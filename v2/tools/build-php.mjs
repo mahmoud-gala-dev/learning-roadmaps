@@ -1,0 +1,109 @@
+// بناء محتوى PHP: دمج دروس من /downloads/wip، تشغيل كل مثال بالـ PHP، وإعادة توليد فهرس البحث.
+// التشغيل: node tools/build-php.mjs
+import fs from 'fs';
+import path from 'path';
+import { execFileSync } from 'child_process';
+
+const ROOT = '/downloads/v2site';
+const WIP = '/downloads/wip';
+const PHP = '/tmp/phpcli/php';
+const TMP = '/tmp/phprun';
+const MOD = path.join(ROOT, 'data/php.json');
+const TODAY = new Date().toISOString().slice(0, 10);
+
+fs.mkdirSync(TMP, { recursive: true });
+const phpVer = execFileSync(PHP, ['-r', 'echo PHP_VERSION;'], { encoding: 'utf8' }).trim();
+
+const mod = JSON.parse(fs.readFileSync(MOD, 'utf8'));
+const byId = new Map();
+for (const s of mod.sections) for (const l of s.lessons) byId.set(l.id, { section: s, lesson: l });
+
+function runPhp(code, tag) {
+  const f = path.join(TMP, tag.replace(/[^a-z0-9]+/gi, '_') + '.php');
+  fs.writeFileSync(f, code, 'utf8');
+  try {
+    const out = execFileSync(PHP, [f], { encoding: 'utf8', timeout: 15000, stdio: ['ignore', 'pipe', 'pipe'] });
+    return { ok: true, out };
+  } catch (e) {
+    return { ok: false, out: (e.stdout || '') + '', err: (e.stderr || '') + String(e.message || '') };
+  }
+}
+
+const wipFiles = fs.existsSync(WIP) ? fs.readdirSync(WIP).filter(f => /\.(json|mjs)$/.test(f)).sort() : [];
+if (!wipFiles.length) { console.error('مفيش ملفات في ' + WIP); process.exit(1); }
+
+const report = [];
+let failed = 0;
+
+for (const file of wipFiles) {
+  const lessons = file.endsWith('.mjs')
+    ? (await import(path.join(WIP, file))).default
+    : JSON.parse(fs.readFileSync(path.join(WIP, file), 'utf8'));
+  for (const w of lessons) {
+    const hit = byId.get(w.id);
+    if (!hit) { console.error('درس مش موجود: ' + w.id); failed++; continue; }
+    const target = hit.lesson;
+    const req = ['title', 'summary', 'why', 'theory', 'examples', 'usage', 'mistakes', 'bestPractices', 'summaryPoints', 'quiz', 'challenge'];
+    const missing = req.filter(k => w[k] === undefined || w[k] === null || (Array.isArray(w[k]) && !w[k].length));
+    if (missing.length) { console.error(w.id + ' ناقص: ' + missing.join(', ')); failed++; continue; }
+
+    let runs = 0, ok = 0;
+    for (const ex of w.examples) {
+      const r = runPhp(ex.code, w.id + '-' + (ex.kind || 'x') + '-' + runs);
+      runs++;
+      if (r.ok) { ok++; ex.out = r.out.replace(/\s+$/, ''); delete ex.err; }
+      else { ex.err = r.err.replace(/\s+$/, ''); console.error('فشل تشغيل مثال في ' + w.id + ':\n' + r.err.slice(0, 800)); failed++; }
+    }
+    if (w.challenge && w.challenge.solution) {
+      const r = runPhp(w.challenge.solution, w.id + '-challenge');
+      runs++;
+      if (r.ok) { ok++; w.challenge.out = r.out.replace(/\s+$/, ''); }
+      else { console.error('فشل حل التحدي في ' + w.id + ':\n' + r.err.slice(0, 800)); failed++; }
+    }
+
+    for (const k of Object.keys(w)) target[k] = w[k];
+    target.status = 'draft';
+    target.updated = TODAY;
+    target.reviewedBy = null;
+    target.ran = { php: phpVer, at: TODAY, samples: ok, of: runs };
+    report.push({ id: w.id, samples: ok + '/' + runs, chars: JSON.stringify(w).length });
+  }
+}
+
+// إعادة توليد فهرس البحث من كل الوحدات المحمّلة
+const items = [];
+for (const s of mod.sections) for (const l of s.lessons) {
+  const body = [l.summary, l.why, l.theory, l.internals, (l.mistakes || []).join(' '), (l.bestPractices || []).join(' '),
+    (l.examples || []).map(e => e.code + ' ' + (e.title ? e.title.ar || e.title.en : '') + ' ' + (e.notes || []).map(n => n.text).join(' ')).join(' ')].join(' ');
+  items.push({
+    id: l.id,
+    t: l.title.en,
+    a: l.title.ar || '',
+    s: l.summary || '',
+    sec: s.title.en,
+    status: l.status,
+    x: ((l.title.en + ' ' + (l.title.ar || '') + ' ' + body).toLowerCase().replace(/\s+/g, ' ')).trim()
+  });
+}
+fs.writeFileSync(path.join(ROOT, 'data/search.json'), JSON.stringify({ schema: 'hub/v2', items }, null, 0));
+
+// تحديث الأعداد في index.json
+const idxPath = path.join(ROOT, 'data/index.json');
+const idx = JSON.parse(fs.readFileSync(idxPath, 'utf8'));
+const r = idx.roadmaps.find(x => x.id === 'php');
+const all = mod.sections.flatMap(s => s.lessons);
+r.counts.lessons = all.length;
+r.counts.sections = mod.sections.length;
+r.counts.written = all.filter(l => l.status !== 'stub').length;
+r.version = mod.version;
+idx.updated = TODAY;
+fs.writeFileSync(idxPath, JSON.stringify(idx, null, 1));
+
+mod.updated = TODAY;
+fs.writeFileSync(MOD, JSON.stringify(mod, null, 1));
+
+console.log('PHP ' + phpVer + ' | دروس محدثة: ' + report.length + ' | أخطاء: ' + failed);
+console.log(report.map(x => x.id + '  ' + x.samples + '  ' + x.chars + 'B').join('\n'));
+const written = all.filter(l => l.status !== 'stub').length;
+console.log('إجمالي المكتوب: ' + written + '/' + all.length + ' | البحث: ' + items.length + ' عنصر');
+process.exit(failed ? 1 : 0);

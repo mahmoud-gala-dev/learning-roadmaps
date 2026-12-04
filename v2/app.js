@@ -222,7 +222,8 @@ async function renderTech(id) {
           <span class="cnt">${dn}/${s.lessons.length}</span></summary>
         ${s.lessons.map(l => `<a class="lrow" href="#/l/${l.id}">
           <span class="n">${l.order}</span>
-          <span class="t">${esc(l.title.en)} ${l.status === 'stub' ? '<span class="badge stub">قيد الكتابة</span>' : (store.isDone(l.id) ? '<span class="badge ok">خلصته</span>' : '')}</span>
+          <span class="t">${esc(l.title.en)}</span>
+          ${l.status === 'stub' ? '<span class="badge stub">قيد الكتابة</span>' : (store.isDone(l.id) ? '<span class="badge ok">خلصته</span>' : '')}
           <span class="badge">L${l.level}</span>
         </a>`).join('')}
       </details>`;
@@ -255,6 +256,7 @@ async function renderLesson(fullId) {
       <span class="badge">${esc(l.version)}</span>
       <span class="badge ${l.status === 'stub' ? 'stub' : l.status === 'draft' ? 'draft' : 'ok'}">${statusAr(l.status)}</span>
       ${l.minutes ? `<span class="badge">${l.minutes} دقايق</span>` : ''}
+      ${l.ran ? `<span class="badge ok">الأمثلة متشغّلة على PHP ${esc(l.ran.php)}</span>` : ''}
       <a class="badge" href="${esc(l.source.url)}" target="_blank" rel="noopener">المصدر الرسمي ↗</a>
     </div>`;
 
@@ -324,6 +326,7 @@ function codeBox(ex) {
   return `<div class="codebox">
     <header><b>${esc(ex.title ? (ex.title.ar || ex.title.en) : 'كود')}</b><span class="sp"></span><span class="badge">${esc(ex.lang)}</span><span data-copy="${id}"></span></header>
     <pre><code id="${id}">${highlight(ex.code, ex.lang)}</code></pre>
+    ${ex.out ? `<div class="runout"><span class="lbl">الناتج الفعلي</span><pre>${esc(ex.out)}</pre></div>` : ''}
     ${ex.notes && ex.notes.length ? `<div class="note">${ex.notes.map(n => `<div class="codeline"><b>${esc(n.line)}</b><span>${esc(n.text)}</span></div>`).join('')}</div>` : ''}
   </div>`;
 }
@@ -353,7 +356,7 @@ function lessonBody(l) {
       <details class="sec"><summary>${esc(l.challenge.brief)}<span class="cnt">افتح</span></summary>
         <div style="padding:0 16px 16px">
           ${l.challenge.hint ? `<div class="note">تلميح: ${esc(l.challenge.hint)}</div>` : ''}
-          ${l.challenge.solution ? `<div class="codebox"><header><b>حل مقترح</b></header><pre><code>${highlight(l.challenge.solution, (l.examples && l.examples[0] && l.examples[0].lang) || 'php')}</code></pre></div>` : ''}
+          ${l.challenge.solution ? `<div class="codebox"><header><b>حل مقترح</b></header><pre><code>${highlight(l.challenge.solution, (l.examples && l.examples[0] && l.examples[0].lang) || 'php')}</code></pre>${l.challenge.out ? `<div class="runout"><span class="lbl">الناتج الفعلي</span><pre>${esc(l.challenge.out)}</pre></div>` : ''}</div>` : ''}
         </div></details>`;
   }
   if (l.related && l.related.length) {
