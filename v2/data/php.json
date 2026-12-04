@@ -2089,7 +2089,7 @@
      "order": 13,
      "title": {
       "en": "Fibers",
-      "ar": null
+      "ar": "الفايبرز"
      },
      "source": {
       "url": "https://www.php.net/manual/en/language.fibers.php",
@@ -2097,17 +2097,152 @@
      },
      "version": "8.4",
      "level": 2,
-     "status": "stub",
-     "minutes": null,
-     "updated": "2026-12-05",
-     "summary": null
+     "status": "draft",
+     "minutes": 11,
+     "updated": "2026-12-04",
+     "summary": "الفايبر خيط تنفيذ خفيف جوه نفس العملية: بيقدر يوقف نفسه في نص الشغل ويسلم التحكم للكود اللي شغّله، وبعدين يكمل من نفس المكان.",
+     "why": "الفايبرز بتخليك تكتب كود غير متزامن بشكل متسلسل مقروء، من غير ما تدخل في مكتبات أو إضافات. مفيدة لجدولة المهام والتعامل مع عمليات بطيئة.",
+     "theory": "الفايبر بيتعمل من `new Fiber(callable)`، وبيتشغل بـ `start()` أو `resume()`، وبيوقف نفسه من جوه بـ `Fiber::suspend($value)` اللي بترجع التحكم للكود الخارجي.\n\nالقيمة اللي بتتبعت لـ `resume($v)` هي اللي بترجع من `suspend()`. لما الدالة تخلص، `getReturn()` بترجع ناتجها، و`isTerminated()` بتقول إنه خلص.\n\nالفايبرز تعاونية (cooperative): مفيش استباق، يعني الفايبر بيشتغل لحد ما هو نفسه يوقف. تعدد المسارات الحقيقي محتاج امتدادات زي Swoole أو parallel.\n\nالفايبر مابيشتغلش جوه سياق فيه فايبر شغال بالفعل من غير تنسيق، ومينفعش تنقله بين فايبرز.",
+     "internals": "الفايبر بيستخدم مكدس منفصل خفيف، فالتنقل بينه وبين الكود الخارجي رخيص مقارنة بخيط نظام كامل. المحرك بيحفظ موضع التنفيذ ويرجعه عند `resume`.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "فايبر بيوقف ويكمل"
+       },
+       "code": "<?php\ndeclare(strict_types=1);\n\n$fiber = new Fiber(function (string $name): string {\n    echo 'بدأنا مع ', $name, PHP_EOL;\n    $got = Fiber::suspend('استنى شوية');\n    echo 'رجعنا بالقيمة: ', $got, PHP_EOL;\n    return 'خلصنا';\n});\n\necho $fiber->start('سارة'), PHP_EOL;\n$fiber->resume('تمام');\necho $fiber->getReturn(), PHP_EOL;\nvar_dump($fiber->isTerminated());",
+       "notes": [
+        {
+         "line": "4",
+         "text": "دالة الفايبر بتتنفذ بس عند `start`"
+        },
+        {
+         "line": "6",
+         "text": "`suspend` بترجع التحكم للخارج ومعاها القيمة"
+        },
+        {
+         "line": "11",
+         "text": "`start` بيرجع القيمة اللي اتبعتت من `suspend`"
+        },
+        {
+         "line": "12",
+         "text": "`resume` بيكمل من نفس نقطة التوقف"
+        },
+        {
+         "line": "13",
+         "text": "`getReturn` بترجع ناتج الدالة بعد ما تخلص"
+        }
+       ],
+       "out": "بدأنا مع سارة\nاستنى شوية\nرجعنا بالقيمة: تمام\nخلصنا\nbool(true)"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "مشغّل مهام بيوزع الوقت"
+       },
+       "code": "<?php\ndeclare(strict_types=1);\n\nfunction task(string $name, int $steps): Fiber\n{\n    return new Fiber(function () use ($name, $steps): string {\n        for ($i = 1; $i <= $steps; $i++) {\n            echo $name, ' خطوة ', $i, PHP_EOL;\n            Fiber::suspend($name);\n        }\n        return $name . ' خلص';\n    });\n}\n\n$tasks = [task('أ', 2), task('ب', 1)];\nforeach ($tasks as $t) {\n    $t->start();\n}\n\nwhile (true) {\n    $alive = false;\n    foreach ($tasks as $t) {\n        if (!$t->isTerminated()) {\n            $t->resume();\n            $alive = true;\n        }\n    }\n    if (!$alive) {\n        break;\n    }\n}\n\nforeach ($tasks as $t) {\n    echo $t->getReturn(), PHP_EOL;\n}",
+       "notes": [
+        {
+         "line": "7",
+         "text": "كل مهمة بتوقف نفسها بعد كل خطوة"
+        },
+        {
+         "line": "14",
+         "text": "بنشغل كل المهام لآخر نقطة توقف"
+        },
+        {
+         "line": "19",
+         "text": "حلقة توزيع: كل لفة بتقدم كل مهمة خطوة"
+        },
+        {
+         "line": "21",
+         "text": "المهمة اللي خلصت مابتترجعش"
+        },
+        {
+         "line": "31",
+         "text": "في الآخر بنقرأ ناتج كل مهمة"
+        }
+       ],
+       "out": "أ خطوة 1\nب خطوة 1\nأ خطوة 2\nأ خلص\nب خلص"
+      }
+     ],
+     "usage": [
+      "جدولة مهام غير متزامنة بشكل تعاوني",
+      "تحويل كود معتمد على callbacks لكود متسلسل",
+      "تنفيذ خطوات طويلة مع إمكانية الإيقاف والاستكمال",
+      "اختبار تدفقات غير متزامنة بدون سيرفر"
+     ],
+     "mistakes": [
+      "توقع تعدد مسارات حقيقي من الفايبر",
+      "استخدام `resume` على فايبر لسه مابدأش",
+      "نسيان إن `suspend` لازم تتنادى من جوه الفايبر",
+      "الاعتماد على الفايبر لحماية موارد مشتركة"
+     ],
+     "bestPractices": [
+      "غلف الفايبر في كلاس أو دالة مساعدة",
+      "افحص `isTerminated` قبل `resume`",
+      "استخدم `getReturn` لقراءة الناتج النهائي",
+      "وثّق إن السلوك تعاوني ومحتاج تعاون المهام"
+     ],
+     "security": [
+      "الفايبر بيشارك نفس الذاكرة، فأي حالة مشتركة بين المهام محتاجة تنسيق واضح"
+     ],
+     "summaryPoints": [
+      "الفايبر بيوقف نفسه ويرجع التحكم للخارج",
+      "`suspend` و`resume` بيتبادلوا القيم",
+      "التنفيذ تعاوني مش استباقي",
+      "`getReturn` بعد `isTerminated`"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيرجع من `Fiber::suspend($v)`؟",
+       "options": [
+        "`$v`",
+        "القيمة اللي بتبعت لـ `resume`",
+        "`null` دايمًا",
+        "ناتج الدالة"
+       ],
+       "answer": 1,
+       "explain": "`suspend` بتبعت `$v` للخارج، واللي بيرجع ليها هو قيمة `resume`."
+      },
+      {
+       "q": "الفايبرز بتشتغل بشكل إيه؟",
+       "options": [
+        "استباقي متوازي",
+        "تعاوني",
+        "على خيط نظام لكل فايبر",
+        "في عملية منفصلة"
+       ],
+       "answer": 1,
+       "explain": "الفايبر بيوقف نفسه بنفسه، فالتنفيذ تعاوني."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل فايبر بيعد من 1 لـ 3 وبيوقف بعد كل رقم، واطبع الأرقام من بره بـ `resume`.",
+      "hint": "حلقة جوه الفايبر بتنادي `Fiber::suspend($i)`، والخارج بيعمل `resume` لحد `isTerminated`.",
+      "solution": "<?php\n$counter = new Fiber(function (): void {\n    for ($i = 1; $i <= 3; $i++) {\n        Fiber::suspend($i);\n    }\n});\n\n$value = $counter->start();\nwhile (!$counter->isTerminated()) {\n    echo 'رقم: ', $value, PHP_EOL;\n    $value = $counter->resume();\n}",
+      "out": "رقم: 1\nرقم: 2\nرقم: 3"
+     },
+     "related": [
+      "php/language-reference/generators",
+      "php/language-reference/error-handling"
+     ],
+     "reviewedBy": null,
+     "ran": {
+      "php": "8.4.13",
+      "at": "2026-12-04",
+      "samples": 3,
+      "of": 3
+     }
     },
     {
      "id": "php/language-reference/generators",
      "order": 14,
      "title": {
       "en": "Generators",
-      "ar": null
+      "ar": "المولدات"
      },
      "source": {
       "url": "https://www.php.net/manual/en/language.generators.php",
@@ -2115,17 +2250,144 @@
      },
      "version": "8.4",
      "level": 2,
-     "status": "stub",
-     "minutes": null,
-     "updated": "2026-12-05",
-     "summary": null
+     "status": "draft",
+     "minutes": 10,
+     "updated": "2026-12-04",
+     "summary": "الدالة اللي فيها `yield` بترجع مولدًا بيدي قيم واحدة واحدة عند الطلب، من غير ما تبني المصفوفة كلها في الذاكرة.",
+     "why": "لو بتقرأ ملف كبير أو نتائج استعلام ضخمة، تحميلها كلها في مصفوفة بيستهلك ذاكرة كبيرة. المولد بيخليك تمر عليها بالتدريج بنفس سهولة `foreach`.",
+     "theory": "`yield $value` بيرجع قيمة وبيوقف الدالة مؤقتًا لحد ما يطلبها المستهلك تاني. `yield $key => $value` بيدي مفتاح صريح.\n\nالقيمة اللي بتبعت لـ `send($v)` بترجع من تعبير `yield`، وده بيسمح بالتواصل في الاتجاهين. `getReturn()` بترجع ناتج الدالة بعد انتهاء المرور.\n\n`yield from` بيفوض لمولد أو مصفوفة تانية، وبيوفر الكود في التجميع. المولد بيتنفذ مرة واحدة بس: لو خلص مينفعش تعيد المرور عليه من الأول.",
+     "internals": "المولد بيتحول لكائن من نوع `Generator` بيحتفظ بحالة الدالة ومتغيراتها. كل `yield` بيحفظ موضع التنفيذ فمفيش إعادة تنفيذ من البداية، والذاكرة بتفضل ثابتة مهما كان عدد العناصر.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "مولد بأرقام ومفاتيح"
+       },
+       "code": "<?php\ndeclare(strict_types=1);\n\nfunction countdown(int $from): Generator\n{\n    for ($i = $from; $i >= 1; $i--) {\n        yield $i => \"العدد {$i}\";\n    }\n}\n\nforeach (countdown(3) as $n => $label) {\n    echo $n, ' => ', $label, PHP_EOL;\n}\n\n$gen = countdown(2);\nforeach ($gen as $v) {\n}\necho 'خلص: ', $gen->valid() ? 'لأ' : 'آه', PHP_EOL;",
+       "notes": [
+        {
+         "line": "4",
+         "text": "نوع الإرجاع `Generator` مش مصفوفة"
+        },
+        {
+         "line": "7",
+         "text": "`yield $key => $value` بيدي مفتاح وقيمة"
+        },
+        {
+         "line": "10",
+         "text": "`foreach` بيطلب القيم واحدة واحدة"
+        },
+        {
+         "line": "16",
+         "text": "المولد بعد ما يخلص بيبقى غير صالح"
+        }
+       ],
+       "out": "3 => العدد 3\n2 => العدد 2\n1 => العدد 1\nخلص: آه"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "قراءة تدريجية وقيمة مرتجعة"
+       },
+       "code": "<?php\ndeclare(strict_types=1);\n\nfunction lines(array $rows): Generator\n{\n    $total = 0;\n    foreach ($rows as $row) {\n        $total += $row['amount'];\n        yield $row['id'] => $row['amount'];\n    }\n    return $total;\n}\n\n$rows = [\n    ['id' => 'A1', 'amount' => 120],\n    ['id' => 'A2', 'amount' => 80],\n    ['id' => 'A3', 'amount' => 45],\n];\n\n$gen = lines($rows);\nforeach ($gen as $id => $amount) {\n    echo $id, ': ', $amount, PHP_EOL;\n}\necho 'الإجمالي: ', $gen->getReturn(), PHP_EOL;",
+       "notes": [
+        {
+         "line": "9",
+         "text": "كل سطر بيتسلم لوحده، مفيش مصفوفة وسيطة"
+        },
+        {
+         "line": "11",
+         "text": "`return` جوه المولد مش بيطبع، بيتقرأ بـ `getReturn`"
+        },
+        {
+         "line": "22",
+         "text": "المرور بيستهلك المولد بالكامل"
+        },
+        {
+         "line": "24",
+         "text": "بعد المرور بنقرأ الإجمالي المحسوب"
+        }
+       ],
+       "out": "A1: 120\nA2: 80\nA3: 45\nالإجمالي: 245"
+      }
+     ],
+     "usage": [
+      "قراءة ملفات كبيرة سطر بسطر",
+      "المرور على نتائج استعلام ضخمة بدون تحميلها كلها",
+      "بناء تدفقات بيانات متسلسلة (pipelines)",
+      "توليد تسلسلات لا نهائية مع حد أعلى للمستهلك"
+     ],
+     "mistakes": [
+      "محاولة المرور على نفس المولد مرتين",
+      "استخدام `count()` على مولد",
+      "تحويل المولد لمصفوفة بـ `iterator_to_array` من غير داعي",
+      "الخلط بين `return` و`yield` في نفس الدالة"
+     ],
+     "bestPractices": [
+      "استخدم `yield` جوه دالة صغيرة واضحة الاسم",
+      "استخدم `yield from` لتفويض التجميع",
+      "استخدم `getReturn` لما تحتاج ناتج نهائي",
+      "فضل المولد على المصفوفة مع أي بيانات كبيرة"
+     ],
+     "security": [
+      "المولد بيأجل التنفيذ، فالأخطاء ممكن تظهر متأخرة عند المرور مش عند الاستدعاء، خلي بالك من معالجة الاستثناءات"
+     ],
+     "summaryPoints": [
+      "`yield` بيرجع قيم بالتدريج",
+      "الذاكرة ثابتة مهما كبرت البيانات",
+      "`send` بتبعت قيمة للمولد",
+      "المولد بيتقرأ مرة واحدة"
+     ],
+     "quiz": [
+      {
+       "q": "إيه ميزة المولد الأساسية؟",
+       "options": [
+        "أسرع دايمًا",
+        "استهلاك ذاكرة أقل",
+        "بيشتغل في الخلفية",
+        "بيشتغل بدون PHP"
+       ],
+       "answer": 1,
+       "explain": "القيم بتتولد عند الطلب فمفيش مصفوفة كاملة في الذاكرة."
+      },
+      {
+       "q": "إزاي تقرأ ناتج `return` جوه مولد؟",
+       "options": [
+        "`$gen->return`",
+        "`$gen->getReturn()`",
+        "`return` بيطبع",
+        "مش ممكن"
+       ],
+       "answer": 1,
+       "explain": "`getReturn` بترجع القيمة بعد انتهاء المرور."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل مولد بيمر على مصفوفة أسماء ويطبع الأسماء اللي طولها أكبر من 3 حروف بس، وبيرجع عددهم.",
+      "hint": "عدّ جوه المولد و`return` العدد، واستخدم `mb_strlen` للنصوص العربية.",
+      "solution": "<?php\nfunction longNames(array $names): Generator\n{\n    $count = 0;\n    foreach ($names as $name) {\n        if (mb_strlen($name) > 3) {\n            $count++;\n            yield $name;\n        }\n    }\n    return $count;\n}\n\n$gen = longNames(['علي', 'سارة', 'محمد', 'نور']);\nforeach ($gen as $name) {\n    echo $name, PHP_EOL;\n}\necho 'العدد: ', $gen->getReturn(), PHP_EOL;",
+      "out": "سارة\nمحمد\nالعدد: 2"
+     },
+     "related": [
+      "php/language-reference/fibers",
+      "php/language-reference/references-explained"
+     ],
+     "reviewedBy": null,
+     "ran": {
+      "php": "8.4.13",
+      "at": "2026-12-04",
+      "samples": 3,
+      "of": 3
+     }
     },
     {
      "id": "php/language-reference/attributes",
      "order": 15,
      "title": {
       "en": "Attributes",
-      "ar": null
+      "ar": "السمات"
      },
      "source": {
       "url": "https://www.php.net/manual/en/language.attributes.php",
@@ -2133,17 +2395,152 @@
      },
      "version": "8.4",
      "level": 2,
-     "status": "stub",
-     "minutes": null,
-     "updated": "2026-12-05",
-     "summary": null
+     "status": "draft",
+     "minutes": 10,
+     "updated": "2026-12-04",
+     "summary": "السمة `#[...]` بيانات وصفية بتتكتب فوق الكلاس أو الدالة أو الخاصية، وبتتقرأ وقت التشغيل بالانعكاس (Reflection).",
+     "why": "قبل السمات كان الوصف بيتكتب في تعليقات نصية والمكتبة بتقرأها بتعبير نمطي، وده هش. السمات بقت جزء من اللغة نفسه: أخطاء واضحة وأدوات تحليل بتفهمها.",
+     "theory": "السمة كلاس عادي مزين بـ `#[Attribute]`، وبيتحدد نطاقه بـ `Attribute::TARGET_CLASS` أو `TARGET_METHOD` وهكذا.\n\nالاستخدام `#[Route('/users')]` فوق الكلاس أو الدالة. القراءة بتحصل وقت التشغيل عبر `ReflectionClass` و`ReflectionMethod` و`getAttributes()` ثم `newInstance()`.\n\nالسمات مابتعملش حاجة لوحدها: لازم كود يقرأها وينفذ السلوك. وده أهم فرق بينها وبين التعليقات: هي بيانات، والتنفيذ مسؤوليتك.\n\nفيه سمات مدمجة زي `#[Deprecated]` في PHP 8.4 و`#[Override]` في 8.3 و`#[SensitiveParameter]`.",
+     "internals": "السمات بتتخزن في جدول بيانات الكلاس وقت الترجمة، فقراءتها بالانعكاس رخيصة ومابتحتاجش تحليل نص. `newInstance()` بتنشئ كائن السمة وبتنادي مشيّدها بالمعاملات المكتوبة.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "سمة وقراءتها بالانعكاس"
+       },
+       "code": "<?php\ndeclare(strict_types=1);\n\n#[Attribute(Attribute::TARGET_CLASS)]\nfinal class Table\n{\n    public function __construct(public string $name) {}\n}\n\n#[Table('users')]\nfinal class User\n{\n    public string $email = 'a@b.co';\n}\n\n$ref = new ReflectionClass(User::class);\n$attrs = $ref->getAttributes(Table::class);\n\nforeach ($attrs as $attr) {\n    $table = $attr->newInstance();\n    echo 'الجدول: ', $table->name, PHP_EOL;\n}\necho 'الكلاس: ', $ref->getName(), PHP_EOL;",
+       "notes": [
+        {
+         "line": "4",
+         "text": "`#[Attribute]` بتخلي الكلاس صالح كسمة"
+        },
+        {
+         "line": "5",
+         "text": "النطاق بيحدد فين تنفع تتكتب"
+        },
+        {
+         "line": "10",
+         "text": "استخدام السمة فوق الكلاس"
+        },
+        {
+         "line": "17",
+         "text": "`getAttributes` بترجع السمات المطلوبة"
+        },
+        {
+         "line": "20",
+         "text": "`newInstance` بتحول السمة لكائن بمعاملاتها"
+        }
+       ],
+       "out": "الجدول: users\nالكلاس: User"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "تسجيل مسارات من السمات"
+       },
+       "code": "<?php\ndeclare(strict_types=1);\n\n#[Attribute(Attribute::TARGET_METHOD)]\nfinal class Route\n{\n    public function __construct(public string $path) {}\n}\n\nfinal class UserController\n{\n    #[Route('/users')]\n    public function index(): string { return 'قائمة المستخدمين'; }\n\n    #[Route('/users/create')]\n    public function create(): string { return 'نموذج الإضافة'; }\n}\n\n$ref = new ReflectionClass(UserController::class);\n$routes = [];\nforeach ($ref->getMethods() as $method) {\n    foreach ($method->getAttributes(Route::class) as $attr) {\n        $routes[$attr->newInstance()->path] = $method->getName();\n    }\n}\n\nforeach ($routes as $path => $action) {\n    echo $path, ' => ', $action, PHP_EOL;\n}",
+       "notes": [
+        {
+         "line": "4",
+         "text": "سمة على مستوى الدالة"
+        },
+        {
+         "line": "12",
+         "text": "كل دالة بتوصف مسارها"
+        },
+        {
+         "line": "21",
+         "text": "بنمر على دوال الكلاس بالانعكاس"
+        },
+        {
+         "line": "22",
+         "text": "بنقرأ سمة `Route` لكل دالة"
+        },
+        {
+         "line": "23",
+         "text": "بنبني خريطة مسار إلى اسم الدالة"
+        }
+       ],
+       "out": "/users => index\n/users/create => create"
+      }
+     ],
+     "usage": [
+      "تسجيل مسارات في إطار عمل",
+      "تعريف تحقق من المدخلات على خصائص الكلاس",
+      "ربط جداول قاعدة البيانات بالكلاسات",
+      "تحديد صلاحيات الدوال أو تعطيلها"
+     ],
+     "mistakes": [
+      "توقع إن السمة بتشتغل لوحدها بدون كود قارئ",
+      "نسيان `#[Attribute]` على كلاس السمة فيطلع خطأ وقت `newInstance`",
+      "استخدام السمات في مكان مش في نطاقها",
+      "قراءة السمات في كل طلب بدون تخزين مؤقت"
+     ],
+     "bestPractices": [
+      "حدد النطاق بدقة في `#[Attribute(...)]`",
+      "خلي منطق التنفيذ في خدمة منفصلة عن قراءة السمات",
+      "استخدم أسماء واضحة للسمات تبدأ بوصف الدور",
+      "خزن نتيجة القراءة في كاش لو بتتكرر كتير"
+     ],
+     "security": [
+      "سمة بتتحكم في الصلاحيات لازم تتقرأ في طبقة موثوقة، ومتسمحش لقيمة من المستخدم تحدد اسم سمة أو مسار كلاس"
+     ],
+     "summaryPoints": [
+      "السمة بيانات وصفية مكتوبة في الكود",
+      "بتتقرأ بالانعكاس وقت التشغيل",
+      "لازم كود ينفذ السلوك",
+      "النطاق بيتحدد في تعريف السمة"
+     ],
+     "quiz": [
+      {
+       "q": "السمات بتشتغل لوحدها؟",
+       "options": [
+        "آه تلقائيًا",
+        "لأ، محتاجة كود يقرأها",
+        "بس في الكلاسات",
+        "بس مع Composer"
+       ],
+       "answer": 1,
+       "explain": "السمة بيانات، ولازم كود يقرأها بالانعكاس وينفذ السلوك."
+      },
+      {
+       "q": "إزاي بتقرأ سمات دالة؟",
+       "options": [
+        "`$method->attributes`",
+        "`$method->getAttributes()`",
+        "`get_class`",
+        "`debug_backtrace`"
+       ],
+       "answer": 1,
+       "explain": "عبر كائن `ReflectionMethod` ودالة `getAttributes`."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل سمة `Max` بتاخد رقم، وحطها على خاصية، واقرأ القيمة بالانعكاس واطبعها.",
+      "hint": "`Attribute::TARGET_PROPERTY` مع `ReflectionProperty::getAttributes()`.",
+      "solution": "<?php\n#[Attribute(Attribute::TARGET_PROPERTY)]\nfinal class Max\n{\n    public function __construct(public int $value) {}\n}\n\nfinal class Profile\n{\n    #[Max(50)]\n    public string $name = 'محمود';\n}\n\n$prop = new ReflectionProperty(Profile::class, 'name');\nforeach ($prop->getAttributes(Max::class) as $a) {\n    echo 'أقصى طول: ', $a->newInstance()->value, PHP_EOL;\n}",
+      "out": "أقصى طول: 50"
+     },
+     "related": [
+      "php/language-reference/classes-and-objects",
+      "php/language-reference/predefined-attributes"
+     ],
+     "reviewedBy": null,
+     "ran": {
+      "php": "8.4.13",
+      "at": "2026-12-04",
+      "samples": 3,
+      "of": 3
+     }
     },
     {
      "id": "php/language-reference/references-explained",
      "order": 16,
      "title": {
       "en": "References Explained",
-      "ar": null
+      "ar": "المراجع بالتفصيل"
      },
      "source": {
       "url": "https://www.php.net/manual/en/language.references.php",
@@ -2151,10 +2548,141 @@
      },
      "version": "8.4",
      "level": 2,
-     "status": "stub",
-     "minutes": null,
-     "updated": "2026-12-05",
-     "summary": null
+     "status": "draft",
+     "minutes": 10,
+     "updated": "2026-12-04",
+     "summary": "المرجع مش مؤشر ولا كائن: هو اسم تاني لنفس القيمة. `&` بتربط متغيرين بحيث أي تعديل على واحد يظهر في التاني.",
+     "why": "المراجع مفيدة في تعديل المصفوفات جوه الدوال وفي الأداء، لكنها سبب أخطاء خفية لو استخدمتها من غير فهم. الفرق بين نسخة ومرجع هو أهم سؤال في أي كود PHP.",
+     "theory": "الإسناد العادي بينسخ القيمة (بـ copy-on-write). `$b = &$a` بيخلي `$b` اسم تاني لنفس القيمة، فتغيير واحد بيغير التاني.\n\nالمعاملات: تمرير بالمرجع `function f(array &$arr)` بيسمح للدالة تعدل الأصل. تمرير كائن من غير `&` بيسمح بتعديل خصائصه برضه، لأن المتغير بيحمل معرّف الكائن.\n\n`foreach ($arr as &$v)` بيخلي `$v` مرجع للعنصر، ولازم `unset($v)` بعد الحلقة وإلا آخر عنصر يفضل مربوط.\n\n`unset($ref)` بتفك الربط بس ومابتمسحش القيمة الأصلية. الدالة اللي بترجع مرجع لازم تعريفها يبدأ بـ `&` والاستدعاء كذلك، وده نادر الاستخدام.",
+     "internals": "كل قيمة في PHP عبارة عن `zval` فيه عدّاد مراجع. المرجع في PHP 7+ هو نفس الـ zval مشترك بين اسمين، فتعديل أي اسم بيأثر على التاني مباشرة بدون نسخ.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "نسخة مقابل مرجع"
+       },
+       "code": "<?php\ndeclare(strict_types=1);\n\n$a = 10;\n$copy = $a;\n$ref = &$a;\n\n$copy = 20;\necho 'بعد تعديل النسخة: ', $a, PHP_EOL;\n\n$ref = 30;\necho 'بعد تعديل المرجع: ', $a, PHP_EOL;\n\nunset($ref);\n$ref = 99;\necho 'بعد فك الربط: ', $a, PHP_EOL;",
+       "notes": [
+        {
+         "line": "5",
+         "text": "`$copy` نسخة مستقلة"
+        },
+        {
+         "line": "6",
+         "text": "`$ref` اسم تاني لنفس القيمة"
+        },
+        {
+         "line": "9",
+         "text": "تعديل النسخة مابيأثرش على الأصل"
+        },
+        {
+         "line": "12",
+         "text": "تعديل المرجع بيأثر على الأصل"
+        },
+        {
+         "line": "15",
+         "text": "`unset` بيفك الربط، وبعدها `$ref` متغير جديد"
+        }
+       ],
+       "out": "بعد تعديل النسخة: 10\nبعد تعديل المرجع: 30\nبعد فك الربط: 30"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "تعديل مصفوفة بالمرجع"
+       },
+       "code": "<?php\ndeclare(strict_types=1);\n\nfunction normalize(array &$names): void\n{\n    foreach ($names as &$name) {\n        $name = trim($name);\n    }\n    unset($name);\n}\n\nfunction withoutReference(array $names): array\n{\n    foreach ($names as $i => $name) {\n        $names[$i] = trim($name);\n    }\n    return $names;\n}\n\n$list = [' سارة ', 'خالد  ', '  منى'];\nnormalize($list);\nprint_r($list);\n\n$other = [' علي ', ' نور'];\n$other = withoutReference($other);\nprint_r($other);",
+       "notes": [
+        {
+         "line": "4",
+         "text": "`&` في المعامل بيخلي التعديل يظهر على الأصل"
+        },
+        {
+         "line": "6",
+         "text": "`&$name` مرجع للعنصر الحالي في المصفوفة"
+        },
+        {
+         "line": "9",
+         "text": "`unset` ضروري لتفكيك الربط بعد الحلقة"
+        },
+        {
+         "line": "12",
+         "text": "البديل: ترجع مصفوفة جديدة بدون مراجع"
+        }
+       ],
+       "out": "Array\n(\n    [0] => سارة\n    [1] => خالد\n    [2] => منى\n)\nArray\n(\n    [0] => علي\n    [1] => نور\n)"
+      }
+     ],
+     "usage": [
+      "تعديل مصفوفة كبيرة في مكانها لتوفير الذاكرة",
+      "دوال بتعدل أكتر من قيمة مع بعض",
+      "فرز مصفوفة بدالة مقارنة بتاخد مراجع",
+      "التعامل مع المتغيرات في دوال مساعدة"
+     ],
+     "mistakes": [
+      "نسيان `unset` بعد `foreach` بمرجع فيتغير آخر عنصر بالغلط",
+      "استخدام `&` في المعاملات بدون داعي فيصعب تتبع التغييرات",
+      "توقّع إن الكائن بيتنسخ عند الإسناد (هو بيتشارك)",
+      "إرجاع مرجع لمتغير محلي"
+     ],
+     "bestPractices": [
+      "استخدم `&` في التعديل بس، وفي القراءة استخدم نسخة",
+      "دايمًا `unset` المتغير المرجعي بعد الحلقة",
+      "فضل إرجاع قيمة جديدة على التعديل بالمرجع",
+      "وثّق الدوال اللي بتعدل معاملاتها"
+     ],
+     "security": [
+      "المراجع بتخلي التغيير يوصل لأماكن بعيدة، فحالة مشتركة غير متوقعة ممكن تسبب ثغرات منطقية في الصلاحيات"
+     ],
+     "summaryPoints": [
+      "المرجع اسم تاني لنفس القيمة",
+      "`unset` بيفك الربط مش بيمسح القيمة",
+      "`foreach` بمرجع محتاج `unset` بعده",
+      "الكائنات بتتشارك عند الإسناد بدون `&`"
+     ],
+     "quiz": [
+      {
+       "q": "`unset($ref)` بتعمل إيه؟",
+       "options": [
+        "بتمسح القيمة الأصلية",
+        "بتفك الربط بس",
+        "بتنسخ القيمة",
+        "بتطلع خطأ"
+       ],
+       "answer": 1,
+       "explain": "`unset` على مرجع بيفك الاسم بس، والقيمة الأصلية بتفضل."
+      },
+      {
+       "q": "ليه بنعمل `unset` بعد `foreach` بمرجع؟",
+       "options": [
+        "للأداء",
+        "عشان آخر عنصر يفضل مربوط",
+        "عشان المصفوفة تتفرغ",
+        "مش لازم"
+       ],
+       "answer": 1,
+       "explain": "المتغير بيفضل مرجع لآخر عنصر، فأي استخدام بعده يعدله بالغلط."
+      }
+     ],
+     "challenge": {
+      "brief": "اكتب دالة `addTax(array &$prices, float $rate)` تضيف الضريبة لكل سعر في المصفوفة الأصلية.",
+      "hint": "مرر المصفوفة بالمرجع وعدّل العناصر مباشرة أو بـ `foreach` بمرجع.",
+      "solution": "<?php\nfunction addTax(array &$prices, float $rate): void\n{\n    foreach ($prices as &$price) {\n        $price = round($price * (1 + $rate), 2);\n    }\n    unset($price);\n}\n\n$prices = [100.0, 250.0];\naddTax($prices, 0.14);\nprint_r($prices);",
+      "out": "Array\n(\n    [0] => 114\n    [1] => 285\n)"
+     },
+     "related": [
+      "php/language-reference/generators",
+      "php/language-reference/variables"
+     ],
+     "reviewedBy": null,
+     "ran": {
+      "php": "8.4.13",
+      "at": "2026-12-04",
+      "samples": 3,
+      "of": 3
+     }
     },
     {
      "id": "php/language-reference/predefined-variables",
