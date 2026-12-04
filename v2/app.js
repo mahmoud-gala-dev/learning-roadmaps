@@ -27,6 +27,7 @@ async function boot() {
   renderNav();
   bind();
   window.addEventListener('hashchange', route);
+  await Promise.all((INDEX.roadmaps || []).filter(r => r.ready).map(r => loadModule(r.id).catch(() => null)));
   route();
 }
 
