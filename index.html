@@ -304,6 +304,11 @@ main,.hdr,header{position:relative;z-index:1}
 .inf-kw{margin-top:10px;font-size:13px}.inf-kw span{display:inline-block;margin:2px;padding:1px 9px;border-radius:99px;background:var(--bg2);font:12px monospace}
 .mtx h4{margin:10px 0 4px}.mtx p,.mtx li{line-height:1.95;font-size:15.5px}.mtx ol{padding-inline-start:22px}
 .lnav{position:sticky;bottom:10px;z-index:30}
+.hlbar{position:absolute;z-index:90;display:none;gap:6px;padding:6px;background:#222;border-radius:12px;box-shadow:0 6px 20px #0006}.hlbar button{width:30px;height:30px;border-radius:50%;border:2px solid #fff;color:#fff;cursor:pointer}
+mark.hl{color:#111;border-radius:4px;padding:0 2px;cursor:pointer}
+.c-note textarea{width:100%;box-sizing:border-box;min-height:70px;border:1px solid var(--bd);border-radius:10px;padding:10px;background:var(--bg);color:var(--tx);font:inherit}
+.nt{border:1px solid var(--bd);border-radius:12px;padding:8px 12px;margin-top:8px;background:var(--card)}.nh{display:flex;justify-content:space-between;align-items:center}.nimg{max-width:100%;max-height:260px;border-radius:10px;margin:6px 4px 0 0;display:block}.nempty{color:var(--mu);margin-top:8px;font-size:14px}
+.cmenu{position:absolute;z-index:100;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 10px 30px #0005;padding:6px;min-width:210px;display:flex;flex-direction:column}.cmenu button{background:none;border:0;color:var(--tx);text-align:start;padding:8px 12px;border-radius:8px;font:inherit;cursor:pointer}.cmenu button:hover{background:var(--bg2)}
 </style><script>/* ===== UI2: highlighter, lesson view, motion ===== */
 const LANGS={
  py:{lc:['#'],kw:'def class return import from if elif else for while in as with try except finally raise lambda yield pass break continue global nonlocal assert del is not and or async await',lit:'None True False self cls'},
@@ -504,6 +509,50 @@ document.body.appendChild(bb);
 /* PWA */
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 let dip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;const b=document.createElement('button');b.className='btn instb';b.textContent='⬇ ثبّت كتطبيق';b.onclick=()=>{dip.prompt();b.remove()};document.body.appendChild(b)});
+/* ---- UI4: ChatGPT prompt, notes (IndexedDB), highlights, context menu ---- */
+const _lt2=lessonTab;
+const HLC={y:'#ffe066',g:'#8ce99a',b:'#74c0fc',p:'#f783ac'};
+let HL=JSON.parse(localStorage.getItem('rm_hl')||'{}');const saveHL=()=>localStorage.setItem('rm_hl',JSON.stringify(HL));
+let DB=null;const dbp=new Promise(res=>{const q=indexedDB.open('rm_notes',1);q.onupgradeneeded=()=>q.result.createObjectStore('n',{keyPath:'id',autoIncrement:true}).createIndex('k','k');q.onsuccess=()=>{DB=q.result;res(DB)};q.onerror=()=>res(null)});
+const dbAll=k=>dbp.then(d=>d?new Promise(r=>{const o=d.transaction('n').objectStore('n').index('k').getAll(k);o.onsuccess=()=>r(o.result);o.onerror=()=>r([])}):[]);
+const dbPut=v=>dbp.then(d=>d&&new Promise(r=>{const t=d.transaction('n','readwrite');t.objectStore('n').put(v);t.oncomplete=r}));
+const dbDel=id=>dbp.then(d=>d&&new Promise(r=>{const t=d.transaction('n','readwrite');t.objectStore('n').delete(id);t.oncomplete=r}));
+function promptFor(r,x){const L=META[r.id][1];return `أنا بتعلم ${L} (${r.title}). اشرحلي درس "${x.title}"${x.topic?` (من موضوع "${x.topic}")`:''} شرح كامل بكل التفاصيل بالعربي المصري المبسط: يعني إيه، ليه بنستخدمه، إزاي بيشتغل، أمثلة عملية من الحياة ومن الكود، الأخطاء الشائعة، وتمارين صغيرة. وبعد الشرح اعمللي إنفوجرافيك (صورة) بتلخص الدرس ده.`}
+function toastx(m){typeof toast==='function'?toast(m):alert(m)}
+window.__gpt=(copyOnly)=>{const r=curR(),L=lessons(r),x=L[POS[r.id]||0],p=promptFor(r,x);
+ (navigator.clipboard?navigator.clipboard.writeText(p):Promise.reject()).catch(()=>{}).finally(()=>{toastx('📋 البرومبت اتنسخ');if(!copyOnly)window.open('https://chatgpt.com/?q='+encodeURIComponent(p),'_blank','noopener')})};
+const linkify=t=>esc(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1<\/a>').replace(/\n/g,'<br>');
+async function renderNotes(k){const box=document.querySelector('#nlist');if(!box)return;const a=(await dbAll(k)).sort((x,y)=>y.ts-x.ts);
+ box.innerHTML=a.length?a.map(n=>`<div class="nt"><div class="nh"><small>${new Date(n.ts).toLocaleString('ar-EG')}<\/small><button class="btn" onclick="__nd(${n.id})">🗑<\/button><\/div><div>${linkify(n.t||'')}<\/div>${(n.imgs||[]).map((b,i)=>`<img data-b="${n.id}:${i}" class="nimg" alt="">`).join('')}<\/div>`).join(''):'<div class="nempty">لسه مفيش ملاحظات. اكتب أو الصق صورة.<\/div>';
+ a.forEach(n=>(n.imgs||[]).forEach((b,i)=>{const im=box.querySelector(`img[data-b="${n.id}:${i}"]`);if(im)im.src=URL.createObjectURL(b)}))}
+window.__nd=async id=>{if(!confirm('تمسح الملاحظة؟'))return;await dbDel(id);const r=curR();renderNotes(lessons(r)[POS[r.id]||0].sk)};
+function noteBox(k){const d=document.createElement('div');d.className='lcard c-note';d.innerHTML='<div class="lh">📝 ملاحظاتي على الدرس <small>(محفوظة على جهازك بس)<\/small><\/div><div class="lb"><textarea id="ntx" rows="3" placeholder="اكتب ملاحظة أو الصق لينك أو صورة (Ctrl+V)..."><\/textarea><div id="npv"><\/div><div class="sbb"><button class="btn go" id="nsave">💾 حفظ الملاحظة<\/button><label class="btn">🖼 إضافة صورة<input id="nfile" type="file" accept="image/*" multiple hidden><\/label><\/div><div id="nlist"><\/div><\/div>';
+ let imgs=[];const pv=d.querySelector('#npv');const addImg=f=>{imgs.push(f);const i=document.createElement('img');i.className='nimg';i.src=URL.createObjectURL(f);pv.appendChild(i)};
+ d.querySelector('#ntx').addEventListener('paste',e=>{[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/')).forEach(f=>{e.preventDefault();addImg(f)})});
+ d.querySelector('#nfile').onchange=e=>[...e.target.files].forEach(addImg);
+ d.querySelector('#nsave').onclick=async()=>{const t=d.querySelector('#ntx').value.trim();if(!t&&!imgs.length)return;await dbPut({k,t,imgs,ts:Date.now()});d.querySelector('#ntx').value='';pv.innerHTML='';imgs=[];renderNotes(k)};
+ setTimeout(()=>renderNotes(k),0);return d}
+function applyHL(k){const list=HL[k]||[];if(!list.length)return;
+ list.forEach(h=>{const w=document.createTreeWalker(document.querySelector('#lc'),NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('pre,textarea,mark.hl,button,script,.lnav,.lprog2,.ltools,.c-note')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});let n;
+  while(n=w.nextNode()){const i=n.data.indexOf(h.t);if(i<0)continue;const rg=document.createRange();rg.setStart(n,i);rg.setEnd(n,i+h.t.length);const m=document.createElement('mark');m.className='hl';m.style.background=HLC[h.c];m.dataset.t=h.t;m.title='اضغط لمسح التحديد';rg.surroundContents(m);break}})}
+let bar=null;
+function hlBar(){if(bar)return bar;bar=document.createElement('div');bar.className='hlbar';bar.innerHTML=Object.entries(HLC).map(([c,v])=>`<button data-c="${c}" style="background:${v}"><\/button>`).join('')+'<button data-c="x">✕<\/button>';document.body.appendChild(bar);
+ bar.addEventListener('mousedown',e=>e.preventDefault());
+ bar.addEventListener('click',e=>{const c=e.target.dataset.c;if(!c)return;const s=getSelection();const t=s.toString().trim();if(c!=='x'&&t){const r=curR(),k=lessons(r)[POS[r.id]||0].sk;(HL[k]=HL[k]||[]).push({t,c});saveHL();s.removeAllRanges();lessonTab(r)}bar.style.display='none'});return bar}
+document.addEventListener('selectionchange',()=>{const s=getSelection();const b=hlBar();const lc=document.querySelector('#lc');if(!lc||!s.rangeCount||s.isCollapsed||!lc.contains(s.anchorNode)||s.anchorNode.parentElement.closest('pre,textarea,.c-note')){b.style.display='none';return}
+ const r=s.getRangeAt(0).getBoundingClientRect();b.style.display='flex';b.style.top=(scrollY+r.top-48)+'px';b.style.left=Math.max(8,Math.min(innerWidth-190,scrollX+r.left))+'px'});
+document.addEventListener('click',e=>{const m=e.target.closest&&e.target.closest('mark.hl');if(!m)return;const r=curR(),k=lessons(r)[POS[r.id]||0].sk;HL[k]=(HL[k]||[]).filter(h=>h.t!==m.dataset.t);saveHL();lessonTab(r)});
+let cm=null;
+document.addEventListener('contextmenu',e=>{const lc=e.target.closest&&e.target.closest('#lc');if(!lc||e.target.closest('textarea,input'))return;if(!getSelection().isCollapsed)return;e.preventDefault();const r=curR(),i=POS[r.id]||0,L=lessons(r),x=L[i];
+ cm&&cm.remove();cm=document.createElement('div');cm.className='cmenu';
+ const it=[['🤖 اشرح بـ ChatGPT','__gpt()'],['📋 انسخ برومبت الشرح','__gpt(1)'],['📝 ملاحظة جديدة',"document.querySelector('#ntx').focus()"],[st[x.sk]?'↩ إلغاء خلصان':'✅ علّم خلصان',`doneL(${i},0)`],['⬅ الدرس السابق',`goL(${i-1},'p')`],['➡ الدرس التالي',`goL(${i+1},'n')`],['📑 الفهرس',"document.body.classList.add('idx')"],['🔎 اشرح أكتر + إنفوجرافيك',"document.querySelector('.mb')&&__more(document.querySelector('.mb'))"],['🧹 امسح تحديداتي في الدرس',`delete HL['${x.sk}'];saveHL();lessonTab(curR())`]];
+ cm.innerHTML=it.map(([l,f])=>`<button onclick="${f.replace(/"/g,'&quot;')};this.parentNode.remove()">${l}<\/button>`).join('');document.body.appendChild(cm);
+ cm.style.left=Math.min(e.pageX,scrollX+innerWidth-230)+'px';cm.style.top=e.pageY+'px'});
+addEventListener('click',e=>{if(cm&&!e.target.closest('.cmenu')){cm.remove();cm=null}});
+lessonTab=function(r,dir){_lt2(r,dir);const lc=document.querySelector('#lc');if(!lc)return;const x=lessons(r)[POS[r.id]||0];
+ const tl=lc.querySelector('.ltools');if(tl){const g=document.createElement('button');g.className='btn';g.textContent='🤖 اشرح بـ ChatGPT';g.onclick=()=>__gpt();tl.prepend(g)}
+ lc.querySelector('.lnav').before(noteBox(x.sk));applyHL(x.sk)};
+
 })();
 
 {const h=location.hash.slice(1).split('/');if(h[0]&&DATA.find(r=>r.id===h[0]))go(h[0],h[1]);else{home();renderNav()}}
