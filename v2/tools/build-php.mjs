@@ -70,6 +70,31 @@ for (const file of wipFiles) {
   }
 }
 
+// تمرير تعويضي: تشغيل أمثلة أي درس مكتوب لسه من غير ناتج مسجل
+let backfill = 0;
+for (const s of mod.sections) for (const l of s.lessons) {
+  if (l.status === 'stub') continue;
+  let ok = 0, runs = 0;
+  for (const ex of (l.examples || [])) {
+    if (ex.out !== undefined && ex.out !== null) continue;
+    const r = runPhp(ex.code, l.id + '-bf-' + runs);
+    runs++;
+    if (r.ok) { ok++; ex.out = r.out.replace(/\s+$/, ''); }
+    else { console.error('فشل تعويضي في ' + l.id + ':\n' + r.err.slice(0, 600)); failed++; }
+  }
+  if (l.challenge && l.challenge.solution && (l.challenge.out === undefined || l.challenge.out === null)) {
+    const r = runPhp(l.challenge.solution, l.id + '-bf-challenge');
+    runs++;
+    if (r.ok) { ok++; l.challenge.out = r.out.replace(/\s+$/, ''); }
+    else { console.error('فشل تعويضي (تحدي) في ' + l.id + ':\n' + r.err.slice(0, 600)); failed++; }
+  }
+  if (runs) {
+    if (!l.ran) l.ran = { php: phpVer, at: TODAY, samples: ok, of: runs };
+    else { l.ran.samples = (l.ran.samples || 0) + ok; l.ran.of = (l.ran.of || 0) + runs; }
+    backfill += runs;
+  }
+}
+
 // إعادة توليد فهرس البحث من كل الوحدات المحمّلة
 const items = [];
 for (const s of mod.sections) for (const l of s.lessons) {
@@ -102,7 +127,7 @@ fs.writeFileSync(idxPath, JSON.stringify(idx, null, 1));
 mod.updated = TODAY;
 fs.writeFileSync(MOD, JSON.stringify(mod, null, 1));
 
-console.log('PHP ' + phpVer + ' | دروس محدثة: ' + report.length + ' | أخطاء: ' + failed);
+console.log('PHP ' + phpVer + ' | دروس محدثة: ' + report.length + ' | أخطاء: ' + failed + ' | تعويضي: ' + backfill);
 console.log(report.map(x => x.id + '  ' + x.samples + '  ' + x.chars + 'B').join('\n'));
 const written = all.filter(l => l.status !== 'stub').length;
 console.log('إجمالي المكتوب: ' + written + '/' + all.length + ' | البحث: ' + items.length + ' عنصر');

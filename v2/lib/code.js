@@ -22,8 +22,11 @@ export function highlight(code, lang) {
   while ((m = re.exec(code))) {
     out += esc(code.slice(last, m.index));
     const tok = m[0];
-    if (m[1]) out += '<span class="c">' + esc(tok) + '</span>';
-    else if (m[2]) out += '<span class="s">' + esc(tok) + '</span>';
+    if (m[1]) out += '<span class="c"><bdi>' + esc(tok) + '</bdi></span>';
+    else if (m[2]) {
+      const plain = !/[$A-Za-z0-9_{}]/.test(tok.slice(1, -1));
+      out += plain ? '<span class="s"><bdi>' + esc(tok) + '</bdi></span>' : '<span class="s">' + esc(tok) + '</span>';
+    }
     else if (/^\d/.test(tok)) out += '<span class="n">' + esc(tok) + '</span>';
     else if (words.has(tok)) out += '<span class="k">' + esc(tok) + '</span>';
     else out += esc(tok);
