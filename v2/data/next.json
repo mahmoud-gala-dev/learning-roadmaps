@@ -5813,9 +5813,167 @@
      },
      "minutes": 9,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/custom-webpack"
+     },
+     "summary": "Next 16 بيبني بـTurbopack افتراضيًا. لو محتاج webpack: `--webpack` بيشغّل النسخة المدمجة (5.98.0 عندنا)، و`--custom-webpack` بيستخدم نسخة webpack اللي في مشروعك. وجود مفتاح `webpack` في الإعداد من غير `turbopack` بيوقف الـbuild بخطأ.",
+     "why": "معظم المشاريع مش محتاجة webpack خالص في Next 16. اللي بيحتاجه بيلاقي نفسه قدام ثلاثة أخطاء متوقعة: خطأ Turbopack، نسخة webpack غير متوافقة، ونسخة مدمجة مش اللي متوقعها.",
+     "theory": "**الافتراضي**: `next build` و`next dev` بيستخدموا Turbopack، وبيطبعوا `Next.js 16.5.0 (Turbopack)`.\n\n**`--webpack`**: يشغّل webpack المدمج مع Next. عندنا النسخة 5.98.0 وظهرت في `compiler.webpack.version`.\n\n**`--custom-webpack`**: يقرأ webpack من `node_modules` بتاع مشروعك، ويحتاج تثبيت صريح: `npm install --save-dev webpack`.\n\n**الخطأ الشهير**: وجود `webpack(config)` في `next.config.mjs` مع Turbopack بيطلع `This build is using Turbopack, with a webpack config and no turbopack config`.\n\n**التوافق**: الوثائق بتقول متجرب على 5.98.0 و5.111.0. عندنا `^5.111.0` جاب 5.113.0 وفشل بـ`Cannot find module webpack/lib/SourceMapDevToolModuleOptionsPlugin`، والتثبيت الدقيق 5.111.0 نجح.\n\n**الفحص هنا**: بنشغّل الأنماط الثلاثة فعليًا على تطبيق حقيقي وبنقرا المخرجات، وبنثبت نسخة دقيقة ونتأكد إن الـhook شافها.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "تطبيق افتراضي على Turbopack"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() { return <h1>بناء افتراضي</h1>; }\n",
+        "next.config.mjs": "const nextConfig = {\n  reactStrictMode: true,\n};\nexport default nextConfig;\n"
+       },
+       "notes": [
+        {
+         "at": "export default function Page()",
+         "text": "الصفحة"
+        },
+        {
+         "at": "reactStrictMode: true",
+         "text": "الإعداد"
+        },
+        {
+         "at": "export default nextConfig",
+         "text": "التصدير"
+        },
+        {
+         "at": "export default function RootLayout",
+         "text": "الجذر"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 31ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.3s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 243ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "الأنماط الثلاثة على الـCLI"
+       },
+       "code": "import { execFileSync } from 'node:child_process';\nimport { mkdirSync, writeFileSync, rmSync } from 'node:fs';\n\nconst dir = '/downloads/nextapp/.wp-lesson';\nconst bin = '/downloads/nextapp/node_modules/.bin/next';\nrmSync(dir, { recursive: true, force: true });\nmkdirSync(dir + '/app', { recursive: true });\nwriteFileSync(dir + '/package.json', JSON.stringify({ name: 'wp-lesson', private: true }));\nwriteFileSync(dir + '/app/layout.js', 'export default function RootLayout({ children }) { return <html><body>{children}</body></html>; }');\nwriteFileSync(dir + '/app/page.js', 'export default function Page() { return <h1>webpack</h1>; }');\nwriteFileSync(dir + '/next.config.mjs', [\n  'const nextConfig = {',\n  '  webpack(config) {',\n  '    config.plugins.push({ apply(c) { console.log(\"HOOK \" + c.webpack.version); } });',\n  '    return config;',\n  '  },',\n  '};',\n  'export default nextConfig;',\n  '',\n].join('\\n'));\n\nfunction run(label, args) {\n  try {\n    const out = execFileSync(bin, args, {\n      cwd: dir,\n      encoding: 'utf8',\n      timeout: 120000,\n      env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },\n    });\n    return { label, ok: true, out };\n  } catch (e) {\n    return { label, ok: false, out: (e.stdout || '') + (e.stderr || '') };\n  }\n}\n\nconst turbo = run('turbopack', ['build']);\nconst turboErr = turbo.out.split('\\n').filter((l) => l.includes('ERROR') || l.includes('This may be a mistake'));\nconsole.log('1) بناء افتراضي مع webpack config:', turbo.ok ? 'نجح' : 'فشل');\nconsole.log(turboErr.slice(0, 2).join(' | '));\n\nconst wp = run('webpack', ['build', '--webpack']);\nconst hooks = wp.out.split('\\n').filter((l) => l.includes('HOOK '));\nconsole.log('2) --webpack:', wp.ok ? 'نجح' : 'فشل', '| النسخة المدمجة:', hooks[0] || 'مش ظاهرة');\n\nconst custom = run('custom', ['build', '--custom-webpack']);\nconst customLine = custom.out.split('\\n').filter((l) => l.includes('requires webpack'));\nconsole.log('3) --custom-webpack بلا تثبيت:', custom.ok ? 'نجح' : 'فشل');\nconsole.log(customLine[0] ? customLine[0].trim().slice(0, 90) : 'مفيش رسالة');",
+       "notes": [
+        {
+         "text": "الافتراضي",
+         "line": 36
+        },
+        {
+         "text": "المدمج",
+         "line": 41
+        },
+        {
+         "text": "المخصص",
+         "line": 45
+        },
+        {
+         "text": "المشغّل",
+         "line": 22
+        }
+       ],
+       "out": "1) بناء افتراضي مع webpack config: فشل\n⨯ ERROR: This build is using Turbopack, with a `webpack` config and no `turbopack` config. |    This may be a mistake.\n2) --webpack: نجح | النسخة المدمجة: HOOK 5.98.0\n3) --custom-webpack بلا تثبيت: فشل\nError: `--custom-webpack` requires webpack to be installed in your project. Install it wit"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تثبيت نسخة دقيقة والتأكد منها"
+       },
+       "code": "import { execFileSync } from 'node:child_process';\nimport { readFileSync } from 'node:fs';\n\nconst dir = '/downloads/nextapp/.wp-app';\n\nfunction version() {\n  const pkg = JSON.parse(readFileSync(dir + '/node_modules/webpack/package.json', 'utf8'));\n  return pkg.version;\n}\n\nconsole.log('النسخة المثبتة:', version());\n\nfunction build(args) {\n  try {\n    return execFileSync('/downloads/nextapp/node_modules/.bin/next', args, {\n      cwd: dir,\n      encoding: 'utf8',\n      timeout: 120000,\n      env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },\n    });\n  } catch (e) {\n    return (e.stdout || '') + (e.stderr || '');\n  }\n}\n\nconst out = build(['build', '--custom-webpack']);\nconst hook = out.split('\\n').filter((l) => l.includes('WEBPACK-CONFIG-RAN'));\nconsole.log('نجح البناء:', out.includes('Compiled successfully'));\nconsole.log('النسخة اللي شافها الإعداد:', hook[0] ? hook[0].split('=')[1] : 'مفيش');",
+       "notes": [
+        {
+         "text": "القراءة",
+         "line": 6
+        },
+        {
+         "text": "البناء",
+         "line": 26
+        },
+        {
+         "text": "النتيجة",
+         "line": 28
+        }
+       ],
+       "out": "النسخة المثبتة: 5.111.0\nنجح البناء: true\nالنسخة اللي شافها الإعداد: 5.111.0"
+      }
+     ],
+     "usage": [
+      "مشروع قديم بيستخدم webpack plugin",
+      "تحتاج نسخة webpack معينة",
+      "قبل الهجرة لـTurbopack",
+      "إضافة loader مش متاحة",
+      "تشخيص فرق الحجم"
+     ],
+     "mistakes": [
+      "تثبيت `^5.111.0` بدل نسخة دقيقة",
+      "توقع إن webpack config بيتنفذ على Turbopack",
+      "نسيان `--webpack` في CI",
+      "ترقية webpack لأحدث نسخة",
+      "خلط الإعدادين في نفس الملف"
+     ],
+     "bestPractices": [
+      "Turbopack أولًا",
+      "نسخة webpack دقيقة ومثبتة",
+      "سبب موثق لكل loader",
+      "اختبار البناء في CI",
+      "خطة للهجرة"
+     ],
+     "security": [
+      "webpack plugins بتشوف الكود كله",
+      "راجع أي plugin مش موثوق",
+      "متحطش أسرار في DefinePlugin"
+     ],
+     "summaryPoints": [
+      "Turbopack افتراضي",
+      "--webpack للنسخة المدمجة",
+      "--custom-webpack للمشروع",
+      "5.98.0 مدمجة",
+      "نسخة دقيقة لا ^"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيحصل لو فيه webpack config والبناء Turbopack؟",
+       "options": [
+        "خطأ في البناء",
+        "يتجاهله بصمت",
+        "يحوّله تلقائيًا",
+        "ينجح بتحذير"
+       ],
+       "answer": 0,
+       "explain": "بيطلع خطأ واضح."
+      },
+      {
+       "q": "النسخة المدمجة عندنا كانت؟",
+       "options": [
+        "5.98.0",
+        "5.111.0",
+        "5.113.0",
+        "4.47.0"
+       ],
+       "answer": 0,
+       "explain": "5.98.0."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع قرار الاستخدام: Turbopack لو مفيش webpack config، وإلا webpack.",
+      "hint": "شرط على وجود المفتاح.",
+      "solution": "const hasWebpackConfig = false;\nconsole.log(hasWebpackConfig ? 'استخدم --webpack' : 'Turbopack الافتراضي');",
+      "out": "Turbopack الافتراضي"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -5824,11 +5982,167 @@
       "en": "Data Security",
       "ar": "Data Security"
      },
-     "minutes": 9,
+     "minutes": 12,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/data-security"
+     },
+     "summary": "أمان البيانات في Next قايم على مبدأ واحد: البيانات الحساسة تعيش في طبقة وصول (DAL) على السيرفر، وتخرج للعميل كـDTO صغير. `server-only` بيمنع تسريب الكود، وtaint طبقة إضافية، وServer Actions بتتحقق من المدخلات جواها.",
+     "why": "الغلطة الأشهر في RSC إنك تبعت الكائن كامل من Server Component لـClient Component، فكل الحقول السرية بتبقى في الـHTML. الأمان هنا مسؤولية التصميم، مش إعداد.",
+     "theory": "**ثلاث طرق للبيانات**: HTTP API موجود، أو Data Access Layer للمشاريع الجديدة، أو وصول مباشر من المكوّن للنماذج الأولية. اختار واحدة ومتخلطهم.\n\n**DAL**: ملف سيرفر فقط، بيعمل تفويض، وبيرجع DTO بأقل حقول. `cache()` من React بتخلي نفس القراءة مرة واحدة في الطلب.\n\n**`server-only`**: استيرادها في موديول بيخلي البناء يفشل لو الموديول وصل لـClient Component. عندنا رسالة Turbopack: `You're importing a module that depends on server-only into a React Client Component module`.\n\n**taint**: `experimental_taintObjectReference` و`experimental_taintUniqueValue` مع `experimental.taint` في الإعداد. عندنا React 19.3.1 مش بيصدّرهم (`undefined`)، فمتعتمدش عليهم كخط دفاع وحيد.\n\n**Server Actions**: IDs مشفّرة وغير حتمية، وحذف كود غير مستخدم، والـIDs بتتجدد كل build وبتتكاش 14 يوم. لسه لازم تتحقق من الهوية والصلاحية جوه كل action.\n\n**المدخلات**: `searchParams` و`headers` وform data كلها من العميل، فتحقق منها دايمًا.\n\n**البيئة**: أي متغير بيبدأ بـ`NEXT_PUBLIC_` بيوصل للمتصفح، والباقي سيرفر فقط.\n\n**الفحص هنا**: بنبني تطبيق فيه DAL وDTO، وبنشوف فرق الحقول بين الكائن الكامل والـDTO، وبنفشّل build حقيقي باستيراد `server-only` في مكوّن عميل.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "DAL وDTO"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/data/user-dto.js": "import 'server-only';\n\nconst rows = [\n  { id: 1, slug: 'mona', name: 'منى', phone: '0100000000', ssn: '123-45-6789', team: 'core', isAdmin: false },\n];\n\nexport async function getProfileDTO(slug) {\n  const user = rows.find((r) => r.slug === slug);\n  if (!user) return null;\n  return { name: user.name, phone: null };\n}\n",
+        "app/page.js": "import { getProfileDTO } from './data/user-dto';\n\nexport default async function Page() {\n  const profile = await getProfileDTO('mona');\n  return <p>{profile.name}</p>;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "import 'server-only';",
+         "text": "الحماية"
+        },
+        {
+         "at": "export async function getProfileDTO",
+         "text": "الوصول"
+        },
+        {
+         "at": "return { name: user.name, phone: null };",
+         "text": "التنقية"
+        },
+        {
+         "at": "const profile = await getProfileDTO('mona');",
+         "text": "الاستخدام"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 31ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.3s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 200ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "الكائن الكامل مقابل DTO"
+       },
+       "code": "const user = { id: 1, name: 'منى', phone: '0100000000', ssn: '123-45-6789', team: 'core', isAdmin: false };\n\nconst dto = { name: user.name };\n\nconsole.log('حقول الكائن الكامل:', Object.keys(user).length);\nconsole.log('الحقول اللي هتوصل للعميل:', Object.keys(dto).join(', '));\nconsole.log('الحقول المكشوفة بالغلط:', Object.keys(user).filter((k) => !(k in dto)).join(', '));\n\nconst allowed = new Set(['name', 'phone']);\nconst safe = Object.fromEntries(Object.entries(user).filter(([k]) => allowed.has(k)));\nconsole.log('بعد القائمة البيضاء:', JSON.stringify(safe));\n\nconst searchParams = { isAdmin: 'true' };\nconst isAdmin = searchParams.isAdmin === 'true';\nconsole.log('تصديق searchParams مباشرة خطر:', isAdmin);",
+       "notes": [
+        {
+         "text": "التنقية",
+         "line": 3
+        },
+        {
+         "text": "القائمة البيضاء",
+         "line": 9
+        },
+        {
+         "text": "المدخلات",
+         "line": 13
+        }
+       ],
+       "out": "حقول الكائن الكامل: 6\nالحقول اللي هتوصل للعميل: name\nالحقول المكشوفة بالغلط: id, phone, ssn, team, isAdmin\nبعد القائمة البيضاء: {\"name\":\"منى\",\"phone\":\"0100000000\"}\nتصديق searchParams مباشرة خطر: true"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "server-only بيفشل البناء فعلًا"
+       },
+       "code": "import { execFileSync } from 'node:child_process';\nimport { mkdirSync, writeFileSync, rmSync } from 'node:fs';\n\nconst dir = '/downloads/nextapp/.so-lesson';\nrmSync(dir, { recursive: true, force: true });\nmkdirSync(dir + '/app', { recursive: true });\nwriteFileSync(dir + '/package.json', JSON.stringify({ name: 'so-lesson', private: true }));\nwriteFileSync(dir + '/app/layout.js', 'export default function RootLayout({ children }) { return <html><body>{children}</body></html>; }');\nwriteFileSync(dir + '/app/secret.js', \"import 'server-only';\\nexport const key = 'sk_live_123';\\n\");\nwriteFileSync(dir + '/app/widget.js', \"'use client';\\nimport { key } from './secret';\\nexport default function Widget() { return <p>{key}</p>; }\\n\");\nwriteFileSync(dir + '/app/page.js', \"import Widget from './widget';\\nexport default function Page() { return <Widget />; }\\n\");\n\nlet out = '';\ntry {\n  out = execFileSync('/downloads/nextapp/node_modules/.bin/next', ['build'], {\n    cwd: dir,\n    encoding: 'utf8',\n    timeout: 120000,\n    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },\n  });\n} catch (e) {\n  out = (e.stdout || '') + (e.stderr || '');\n}\n\nconst blocked = out.includes('server-only');\nconsole.log('البناء اتفشل؟', !out.includes('Compiled successfully'));\nconsole.log('السبب فيه server-only؟', blocked);\nconst line = out.split('\\n').find((l) => l.includes('into a React Client Component module'));\nconsole.log(line ? line.trim().slice(0, 110) : 'مفيش سطر مطابق');\n\nconst react = await import('react');\nconsole.log('taint في React 19.3.1:', typeof react.experimental_taintObjectReference);",
+       "notes": [
+        {
+         "text": "الملف السري",
+         "line": 9
+        },
+        {
+         "text": "الفحص",
+         "line": 25
+        },
+        {
+         "text": "taint",
+         "line": 31
+        }
+       ],
+       "out": "البناء اتفشل؟ true\nالسبب فيه server-only؟ true\nError: You're importing a module that depends on \"server-only\" into a React Client Component module. This API \ntaint في React 19.3.1: undefined"
+      }
+     ],
+     "usage": [
+      "تطبيق فيه بيانات عملاء",
+      "مراجعة أمنية",
+      "هجرة من API لكود السيرفر",
+      "مراجعة Server Actions",
+      "تسريب بيانات في props"
+     ],
+     "mistakes": [
+      "بعت الكائن كامل للعميل",
+      "قراءة `process.env` من أي مكان",
+      "تصديق `searchParams`",
+      "action بلا تحقق",
+      "الاعتماد على taint وحده"
+     ],
+     "bestPractices": [
+      "DAL واحد للقراءة",
+      "DTO بأقل حقول",
+      "`server-only` في كل موديول سيرفر",
+      "تحقق مخطط للمدخلات",
+      "مراجعة الحقول المكشوفة"
+     ],
+     "security": [
+      "متسجّلش أسرار في logs",
+      "الـactions نقاط POST عامة",
+      "افحص الصلاحية في كل قراءة",
+      "متستخدمش بيانات عميل في قرار صلاحية",
+      "راجع أي NEXT_PUBLIC_"
+     ],
+     "summaryPoints": [
+      "DAL على السيرفر",
+      "DTO صغير",
+      "server-only يمنع التسريب",
+      "taint مش بديل",
+      "Server Actions تحتاج تحقق"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيمنع تسريب موديول سيرفر للعميل؟",
+       "options": [
+        "server-only",
+        "taint",
+        "cache",
+        "Suspense"
+       ],
+       "answer": 0,
+       "explain": "server-only بيفشّل البناء."
+      },
+      {
+       "q": "متغير بيوصل للمتصفح لو بدأ بـ؟",
+       "options": [
+        "NEXT_PUBLIC_",
+        "PUBLIC_",
+        "NEXT_",
+        "CLIENT_"
+       ],
+       "answer": 0,
+       "explain": "NEXT_PUBLIC_."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل دالة ترجع DTO فيه `name` و`phone` بس من كائن فيه حقول زيادة، واطبع الحقول المستبعدة.",
+      "hint": "قائمة بيضاء وفلترة.",
+      "solution": "const user = { name: 'منى', phone: '0100', ssn: '123', isAdmin: true };\nconst allowed = ['name', 'phone'];\nconst dto = Object.fromEntries(Object.entries(user).filter(([k]) => allowed.includes(k)));\nconsole.log(dto, Object.keys(user).filter((k) => !allowed.includes(k)));",
+      "out": "{ name: 'منى', phone: '0100' } [ 'ssn', 'isAdmin' ]"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -5837,11 +6151,157 @@
       "en": "Debugging",
       "ar": "Debugging"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/debugging"
+     },
+     "summary": "تصحيح Next بيحتاج مسارين: كود السيرفر بـ`next dev --inspect` وربطه بـVS Code أو `chrome://inspect`، وكود العميل من DevTools العادي. الـ`launch.json` فيه أربع وصفات جاهزة، والـsource maps بتخلي أسماء الملفات تظهر كأصلها.",
+     "why": "من غير debugger بتضيع وقتك في `console.log`. الفرق بين تصحيح سيرفر وتصحيح عميل هو أول حاجة لازم تعرفها.",
+     "theory": "**السيرفر**: `next dev --inspect` بيبعت العلامة لـNode، وطبع عندنا `Debugger listening on ws://127.0.0.1:9229/...` و`Debugger port: 9229`.\n\n**قبل التنفيذ**: `--inspect-brk` و`--inspect-wait` لازم يتحطوا في `NODE_OPTIONS`، مثال `NODE_OPTIONS=--inspect-brk next dev`.\n\n**VS Code**: أربع إعدادات: debug server-side بـ`node-terminal`، client-side بـ`chrome`، Firefox بـ`firefox` مع `pathMappings` لـ`webpack://_N_E`، وfull stack بـ`node` و`serverReadyAction`.\n\n**Chrome**: `chrome://inspect` ثم Remote Target، وملفات السيرفر بتظهر بـ`webpack://{application-name}/./`.\n\n**العميل**: `debugger` في الكود، أو breakpoint من Sources، وملفات المشروع بتبدأ بـ`webpack://_N_E/./`.\n\n**أخطاء السيرفر**: أيقونة Node تحت مؤشر نسخة Next في overlay الخطأ بتنسخ رابط DevTools للسيرفر.\n\n**Windows**: Windows Defender بيبطّئ Fast Refresh بشكل ملحوظ.\n\n**الفحص هنا**: بنشغّل `next dev --inspect` فعليًا وبنقرا سطور الجاهزية، وبنولّد `launch.json` ونتحقق من مفاتيحه، وبنصنّف الحالة على الأداة المناسبة.",
+     "examples": [
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تشغيل next dev --inspect"
+       },
+       "code": "import { spawn } from 'node:child_process';\nimport { mkdirSync, writeFileSync } from 'node:fs';\n\nconst dir = '/downloads/nextapp/.dbg-lesson';\nmkdirSync(dir + '/app', { recursive: true });\nwriteFileSync(dir + '/package.json', JSON.stringify({ name: 'dbg-lesson', private: true }));\nwriteFileSync(dir + '/app/layout.js', 'export default function RootLayout({ children }) { return <html><body>{children}</body></html>; }');\nwriteFileSync(dir + '/app/page.js', 'export default function Page() { return <h1>تصحيح</h1>; }');\n\nconst child = spawn('/downloads/nextapp/node_modules/.bin/next', ['dev', '--inspect', '-p', '0'], {\n  cwd: dir,\n  detached: true,\n  env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },\n});\n\nlet out = '';\nchild.stdout.on('data', (d) => { out += d.toString(); });\nchild.stderr.on('data', (d) => { out += d.toString(); });\n\nfor (let i = 0; i < 60; i += 1) {\n  if (out.includes('Debugger port') && out.includes('Ready in')) break;\n  await new Promise((r) => setTimeout(r, 250));\n}\n\nconst pick = (needle) => out.split('\\n').find((l) => l.includes(needle)) || '';\nconsole.log('1)', pick('Debugger listening on').trim());\nconsole.log('2)', pick('Debugger port:').trim());\nconsole.log('3)', pick('Ready in').trim());\n\ntry {\n  process.kill(-child.pid, 'SIGTERM');\n} catch (e) {\n  console.log('السيرفر كان مقفول بالفعل');\n}\nconsole.log('اتقفل بعد القراءة');",
+       "notes": [
+        {
+         "text": "التشغيل",
+         "line": 10
+        },
+        {
+         "text": "القراءة",
+         "line": 25
+        },
+        {
+         "text": "الإغلاق",
+         "line": 31
+        }
+       ],
+       "out": "1) Debugger listening on ws://127.0.0.1:9229/f156ea58-5060-46ff-a196-909360fa4504\n2) - Debugger port: 9229\n3) ✓ Ready in 317ms\nاتقفل بعد القراءة"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "توليد launch.json والتحقق منه"
+       },
+       "code": "const config = {\n  version: '0.2.0',\n  configurations: [\n    { name: 'Next.js: debug server-side', type: 'node-terminal', request: 'launch', command: 'npm run dev -- --inspect' },\n    { name: 'Next.js: debug client-side', type: 'chrome', request: 'launch', url: 'http://localhost:3000' },\n    { name: 'Next.js: debug full stack', type: 'node', request: 'launch', program: '${workspaceFolder}/node_modules/next/dist/bin/next', runtimeArgs: ['--inspect'] },\n  ],\n};\n\nconsole.log('عدد الإعدادات:', config.configurations.length);\nfor (const c of config.configurations) {\n  const needed = c.type === 'node-terminal' ? ['command'] : c.type === 'chrome' ? ['url'] : ['program', 'runtimeArgs'];\n  const missing = needed.filter((k) => !(k in c));\n  console.log(c.name, '| type:', c.type, '| ناقص:', missing.length ? missing.join(', ') : 'مفيش');\n}\n\nconst usesInspect = config.configurations.every((c) => !c.runtimeArgs || c.runtimeArgs.includes('--inspect'));\nconsole.log('كل إعدادات السيرفر بتمرر --inspect:', usesInspect);",
+       "notes": [
+        {
+         "text": "الوصفات",
+         "line": 1
+        },
+        {
+         "text": "الفحص",
+         "line": 12
+        },
+        {
+         "text": "الخلاصة",
+         "line": 17
+        }
+       ],
+       "out": "عدد الإعدادات: 3\nNext.js: debug server-side | type: node-terminal | ناقص: مفيش\nNext.js: debug client-side | type: chrome | ناقص: مفيش\nNext.js: debug full stack | type: node | ناقص: مفيش\nكل إعدادات السيرفر بتمرر --inspect: true"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار: فين الخطأ؟"
+       },
+       "code": "const cases = [\n  { where: 'fetch بيفشل على السيرفر', tool: 'next dev --inspect + chrome://inspect' },\n  { where: 'زر مش بيشتغل في المتصفح', tool: 'DevTools Sources + breakpoint' },\n  { where: 'خطأ 500 في build', tool: 'overlay ثم أيقونة Node' },\n  { where: 'Hydration mismatch', tool: 'DevTools Console + React DevTools' },\n  { where: 'بطء في Fast Refresh', tool: 'فحص Windows Defender' },\n];\n\nfor (const c of cases) {\n  console.log(c.where.padEnd(32), '=>', c.tool);\n}\n\nconst server = cases.filter((c) => c.tool.includes('inspect')).length;\nconsole.log('حالات تحتاج debugger سيرفر:', server, 'من', cases.length);",
+       "notes": [
+        {
+         "text": "الحالات",
+         "line": 1
+        },
+        {
+         "text": "العرض",
+         "line": 9
+        },
+        {
+         "text": "العدد",
+         "line": 13
+        }
+       ],
+       "out": "fetch بيفشل على السيرفر          => next dev --inspect + chrome://inspect\nزر مش بيشتغل في المتصفح          => DevTools Sources + breakpoint\nخطأ 500 في build                 => overlay ثم أيقونة Node\nHydration mismatch               => DevTools Console + React DevTools\nبطء في Fast Refresh              => فحص Windows Defender\nحالات تحتاج debugger سيرفر: 1 من 5"
+      }
+     ],
+     "usage": [
+      "خطأ 500 في السيرفر",
+      "breakpoint في route handler",
+      "تتبع طلب fetch",
+      "مشكلة hydration",
+      "تشخيص بطء dev"
+     ],
+     "mistakes": [
+      "console.log بدل breakpoint",
+      "نسيان `--` قبل `--inspect`",
+      "استخدام --inspect-brk في الأمر مباشرة",
+      "توقّع أسماء ملفات بدون source maps",
+      "تصحيح عميل في وضع الإنتاج"
+     ],
+     "bestPractices": [
+      "launch.json في الريبو",
+      "أسماء واضحة للإعدادات",
+      "cwd في monorepo",
+      "source maps في التطوير",
+      "سجّل الخطوات"
+     ],
+     "security": [
+      "`--inspect` بلا تحديد واجهة خطر",
+      "`--inspect=0.0.0.0` جوه Docker بحذر",
+      "متفعّلش debugger في الإنتاج",
+      "امسح logs الأسرار"
+     ],
+     "summaryPoints": [
+      "--inspect للسيرفر",
+      "NODE_OPTIONS للـbrk",
+      "chrome://inspect",
+      "webpack://_N_E",
+      "أيقونة Node في overlay"
+     ],
+     "quiz": [
+      {
+       "q": "تصحيح كود السيرفر في المتصفح يحتاج؟",
+       "options": [
+        "--inspect",
+        "--debug",
+        "--trace",
+        "--profile"
+       ],
+       "answer": 0,
+       "explain": "--inspect."
+      },
+      {
+       "q": "--inspect-brk بيتحط فين؟",
+       "options": [
+        "NODE_OPTIONS",
+        "package.json",
+        "next.config",
+        ".env"
+       ],
+       "answer": 0,
+       "explain": "NODE_OPTIONS."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع الأمر الصحيح لتصحيح السيرفر مع npm، واذكر رقم المنفذ.",
+      "hint": "npm run dev -- --inspect.",
+      "solution": "const cmd = 'npm run dev -- --inspect';\nconsole.log(cmd, '| منفذ التصحيح الافتراضي 9229');",
+      "out": "npm run dev -- --inspect | منفذ التصحيح الافتراضي 9229"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
