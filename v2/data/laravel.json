@@ -9520,7 +9520,7 @@
       "en": "Database: Getting Started",
       "ar": "Database: Getting Started"
      },
-     "minutes": 10,
+     "minutes": 11,
      "heads": [
       "Introduction",
       "Running SQL Queries",
@@ -9529,17 +9529,172 @@
       "Inspecting Your Databases",
       "Monitoring Your Databases"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "قاعدة البيانات في Laravel بتتظبط في `config/database.php` و`.env`: الاتصال الافتراضي `DB_CONNECTION`، والاستعلامات إما `DB::select` بـSQL خام أو `DB::table()` كquery builder، والمعاملات (`transactions`) بتجمع عمليات مع بعض.",
+     "why": "كل تطبيق تقريبًا بيتعامل مع بيانات. فهم الاتصال والمعاملات بيحميك من بيانات نص مكتوبة ونسخ تالفة.",
+     "theory": "**الإعداد**: `config/database.php` فيه `default` و`connections` (sqlite وmysql وpgsql وsqlsrv)، و`.env` فيه `DB_CONNECTION` و`DB_HOST` و`DB_DATABASE` و`DB_USERNAME` و`DB_PASSWORD`.\n\n**الخام**: `DB::select('select * from users where id = ?', [1])`، و`DB::insert` و`DB::update` و`DB::delete` و`DB::statement` و`DB::unprepared`.\n\n**الquery builder**: `DB::table('users')->where('active', 1)->get()`.\n\n**اتصالات متعددة**: `DB::connection('mysql2')->table(...)`، و`DB::purge()` لإعادة الاتصال.\n\n**المعاملات**: `DB::transaction(function () {...})` بترجع القيمة أو تعمل rollback عند أي استثناء، و`DB::beginTransaction` و`commit` و`rollback` يدوي، و`DB::transaction($callback, $attempts)` لإعادة المحاولة عند deadlock.\n\n**مراقبة الاستعلامات**: `DB::listen(fn ($query) => ...)` بتشوف الSQL والbindings والزمن، و`DB::getQueryLog()` مع `DB::enableQueryLog()`.\n\n**الفحص هنا**: بنقرا الاتصال الحالي، وبننفذ استعلام خام، وبنلف عملية في معاملة ونرجّعها بrollback، وبنراقب الاستعلامات.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "الاتصال والاستعلام"
+       },
+       "code": "use Illuminate\\Support\\Facades\\DB;\n\necho 'الاتصال الافتراضي: ' . config('database.default') . PHP_EOL;\necho 'قاعدة البيانات: ' . config('database.connections.' . config('database.default') . '.database') . PHP_EOL;\n\n$one = DB::select('select 1 + 1 as result');\necho 'نتيجة حساب: ' . $one[0]->result . PHP_EOL;\n\n$version = DB::select('select sqlite_version() as v');\necho 'نسخة SQLite: ' . $version[0]->v . PHP_EOL;\n\n$tables = DB::select(\"select name from sqlite_master where type = 'table' order by name\");\necho 'عدد الجداول: ' . count($tables) . PHP_EOL;\necho 'فيه users؟ ' . (collect($tables)->contains(fn ($t) => $t->name === 'users') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'فيه migrations؟ ' . (collect($tables)->contains(fn ($t) => $t->name === 'migrations') ? 'أيوه' : 'لأ') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الاتصال",
+         "line": 3
+        },
+        {
+         "text": "SQL خام",
+         "line": 6
+        },
+        {
+         "text": "الجداول",
+         "line": 12
+        },
+        {
+         "text": "الفحص",
+         "line": 14
+        }
+       ],
+       "out": "الاتصال الافتراضي: sqlite\nقاعدة البيانات: /downloads/laravel12/database/database.sqlite\nنتيجة حساب: 2\nنسخة SQLite: 3.45.2\nعدد الجداول: 10\nفيه users؟ أيوه\nفيه migrations؟ أيوه"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "معاملة مع rollback"
+       },
+       "code": "use Illuminate\\Support\\Facades\\DB;\nuse Illuminate\\Support\\Facades\\Schema;\nuse Illuminate\\Database\\Schema\\Blueprint;\n\nSchema::dropIfExists('demo_accounts');\nSchema::create('demo_accounts', function (Blueprint $table) {\n    $table->id();\n    $table->string('name');\n    $table->integer('balance');\n});\n\nDB::table('demo_accounts')->insert([\n    ['name' => 'أ', 'balance' => 100],\n    ['name' => 'ب', 'balance' => 50],\n]);\n\ntry {\n    DB::transaction(function () {\n        DB::table('demo_accounts')->where('name', 'أ')->decrement('balance', 30);\n        DB::table('demo_accounts')->where('name', 'ب')->increment('balance', 30);\n    });\n\n    echo 'بعد التحويل: ' . DB::table('demo_accounts')->sum('balance') . PHP_EOL;\n    echo 'رصيد أ: ' . DB::table('demo_accounts')->where('name', 'أ')->value('balance') . PHP_EOL;\n    echo 'رصيد ب: ' . DB::table('demo_accounts')->where('name', 'ب')->value('balance') . PHP_EOL;\n\n    try {\n        DB::transaction(function () {\n            DB::table('demo_accounts')->where('name', 'أ')->decrement('balance', 500);\n            throw new RuntimeException('فشل التحويل');\n        });\n    } catch (RuntimeException $e) {\n        echo 'المعاملة اترجعت: ' . $e->getMessage() . PHP_EOL;\n    }\n\n    echo 'رصيد أ بعد الفشل: ' . DB::table('demo_accounts')->where('name', 'أ')->value('balance') . PHP_EOL;\n} finally {\n    Schema::dropIfExists('demo_accounts');\n}",
+       "notes": [
+        {
+         "text": "عمود الرصيد",
+         "line": 9
+        },
+        {
+         "text": "معاملة",
+         "line": 19
+        },
+        {
+         "text": "فشل متعمد",
+         "line": 30
+        },
+        {
+         "text": "الرجوع للحالة",
+         "line": 36
+        }
+       ],
+       "out": "بعد التحويل: 150\nرصيد أ: 70\nرصيد ب: 80\nالمعاملة اترجعت: فشل التحويل\nرصيد أ بعد الفشل: 70"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "مراقبة الاستعلامات"
+       },
+       "code": "use Illuminate\\Support\\Facades\\DB;\n\n$logged = [];\nDB::listen(function ($query) use (&$logged) {\n    $logged[] = $query->sql;\n});\n\nDB::table('users')->count();\nDB::table('migrations')->count();\n\necho 'عدد الاستعلامات: ' . count($logged) . PHP_EOL;\nforeach ($logged as $sql) {\n    echo '- ' . $sql . PHP_EOL;\n}\necho 'فيه select على users؟ ' . (collect($logged)->contains(fn ($s) => str_contains($s, 'users')) ? 'أيوه' : 'لأ') . PHP_EOL;\n\nDB::enableQueryLog();\nDB::table('users')->count();\n$log = DB::getQueryLog();\necho 'من الlog: ' . count($log) . PHP_EOL;\necho 'الزمن متسجل؟ ' . (isset($log[0]['time']) ? 'أيوه' : 'لأ') . PHP_EOL;\nDB::disableQueryLog();",
+       "notes": [
+        {
+         "text": "المراقبة",
+         "line": 4
+        },
+        {
+         "text": "استعلام",
+         "line": 9
+        },
+        {
+         "text": "العدد",
+         "line": 11
+        },
+        {
+         "text": "سجل يدوي",
+         "line": 17
+        }
+       ],
+       "out": "عدد الاستعلامات: 2\n- select count(*) as aggregate from \"users\"\n- select count(*) as aggregate from \"migrations\"\nفيه select على users؟ أيوه\nمن الlog: 1\nالزمن متسجل؟ أيوه"
+      }
+     ],
+     "usage": [
+      "لوحة تحكم",
+      "تقارير",
+      "بيانات مستخدمين",
+      "استيراد",
+      "معاملات مالية"
+     ],
+     "mistakes": [
+      "SQL خام بمدخلات مباشرة",
+      "نسيان المعاملة في عمليتين مترابطتين",
+      "اتصالات كتير مفتوحة",
+      "نسيان index على أعمدة الفلترة",
+      "استعلامات في loop"
+     ],
+     "bestPractices": [
+      "bindings دايمًا",
+      "`DB::transaction` للعمليات المترابطة",
+      "راقب الاستعلامات في التطوير",
+      "فهارس مناسبة",
+      "اتصال واحد للقراءة الكتيرة"
+     ],
+     "security": [
+      "bindings بتمنع الحقن",
+      "متبعش بيانات الاتصال في الكود",
+      "صلاحيات أقل لمستخدم القاعدة"
+     ],
+     "summaryPoints": [
+      "`config/database.php`",
+      "`DB::select`",
+      "`DB::table`",
+      "`DB::transaction`",
+      "`DB::listen`"
+     ],
+     "quiz": [
+      {
+       "q": "إزاي تلف عمليتين في معاملة؟",
+       "options": [
+        "`DB::transaction`",
+        "`DB::table`",
+        "`DB::listen`",
+        "`DB::statement`"
+       ],
+       "answer": 0,
+       "explain": "transaction."
+      },
+      {
+       "q": "الbindings فايدتها؟",
+       "options": [
+        "منع حقن SQL",
+        "سرعة",
+        "تنسيق",
+        "لوج"
+       ],
+       "answer": 0,
+       "explain": "أمان."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل جدول مؤقت وأدخل صف واطبع العدد.",
+      "hint": "`Schema::create` ثم `DB::table()->insert`.",
+      "solution": "use Illuminate\\Support\\Facades\\DB;\nuse Illuminate\\Support\\Facades\\Schema;\nuse Illuminate\\Database\\Schema\\Blueprint;\n\nSchema::dropIfExists('demo_x');\nSchema::create('demo_x', function (Blueprint $t) { $t->id(); $t->string('name'); });\nDB::table('demo_x')->insert(['name' => 'a']);\necho DB::table('demo_x')->count() . PHP_EOL;\nSchema::dropIfExists('demo_x');",
+      "out": "1"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/queries/database-query-builder-basics",
      "title": {
-      "en": "Database: Query Builder (basics)",
-      "ar": "Database: Query Builder — الأساسيات"
+      "en": "Query Builder: Basics",
+      "ar": "Query Builder: Basics"
      },
-     "minutes": 11,
+     "minutes": 12,
      "heads": [
       "Introduction",
       "Running Database Queries",
@@ -9550,17 +9705,172 @@
       "Basic Where Clauses",
       "Advanced Where Clauses"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "الquery builder بتبني SQL بسلاسل دوال: `DB::table()` ثم `select` و`where` و`orderBy` و`limit`، والقراءة بـ`get` و`first` و`value` و`pluck`، والتعديل بـ`insert` و`update` و`delete` و`increment`.",
+     "why": "بيديك SQL آمن (bindings تلقائية) وقابل للقراءة، وأسهل من تجميع نصوص SQL في كل مكان.",
+     "theory": "**القراءة**: `get()` بترجع Collection، و`first()` صف واحد أو null، و`find($id)`، و`value('col')`، و`pluck('col')`، و`exists()`، و`count()` و`sum()` و`max()`.\n\n**الفلترة**: `where('col', '=', $v)` و`orWhere` و`whereIn` و`whereNotIn` و`whereNull` و`whereNotNull` و`whereBetween` و`whereDate` و`whereLike` و`whereColumn` و`whereExists`.\n\n**الترتيب والتحديد**: `orderBy('col', 'desc')` و`latest()` و`oldest()` و`limit` و`offset` و`take` و`skip` و`distinct` و`select('a', 'b')` و`addSelect`.\n\n**الكتابة**: `insert([...])` و`insertGetId` و`update([...])` و`increment` و`decrement` و`delete` و`truncate` و`updateOrInsert`.\n\n**الشرط الديناميكي**: `when($condition, fn ($q) => ..., fn ($q) => ...)`.\n\n**الفحص هنا**: بنعمل جدول وندخل صفوف ونجرب الفلترة والترتيب والعدّ، وبنعدل ونحذف، وبنستخدم `when`.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "قراءة وفلترة"
+       },
+       "code": "use Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Support\\Facades\\DB;\nuse Illuminate\\Support\\Facades\\Schema;\n\nSchema::dropIfExists('demo_products');\nSchema::create('demo_products', function (Blueprint $table) {\n    $table->id();\n    $table->string('name');\n    $table->integer('price');\n    $table->boolean('active')->default(true);\n});\n\nDB::table('demo_products')->insert([\n    ['name' => 'لابتوب', 'price' => 15000, 'active' => true],\n    ['name' => 'ماوس', 'price' => 300, 'active' => true],\n    ['name' => 'كيبورد', 'price' => 800, 'active' => false],\n    ['name' => 'شاشة', 'price' => 5000, 'active' => true],\n]);\n\ntry {\n    echo 'الكل: ' . DB::table('demo_products')->count() . PHP_EOL;\n    echo 'المتاح: ' . DB::table('demo_products')->where('active', true)->count() . PHP_EOL;\n    echo 'أغلى من 1000: ' . DB::table('demo_products')->where('price', '>', 1000)->count() . PHP_EOL;\n\n    $cheap = DB::table('demo_products')->where('price', '<', 1000)->orderBy('price')->pluck('name');\n    echo 'الرخيص بالترتيب: ' . $cheap->implode(', ') . PHP_EOL;\n\n    $first = DB::table('demo_products')->orderByDesc('price')->first();\n    echo 'الأغلى: ' . $first->name . ' بـ' . $first->price . PHP_EOL;\n\n    echo 'المتوسط: ' . round(DB::table('demo_products')->avg('price')) . PHP_EOL;\n    echo 'فيه بسعر 300؟ ' . (DB::table('demo_products')->where('price', 300)->exists() ? 'أيوه' : 'لأ') . PHP_EOL;\n    echo 'الاسم بسعر 800: ' . DB::table('demo_products')->where('price', 800)->value('name') . PHP_EOL;\n} finally {\n    Schema::dropIfExists('demo_products');\n}",
+       "notes": [
+        {
+         "text": "جدول",
+         "line": 6
+        },
+        {
+         "text": "فلترة",
+         "line": 23
+        },
+        {
+         "text": "ترتيب وpluck",
+         "line": 25
+        },
+        {
+         "text": "تجميع",
+         "line": 31
+        }
+       ],
+       "out": "الكل: 4\nالمتاح: 3\nأغلى من 1000: 2\nالرخيص بالترتيب: ماوس, كيبورد\nالأغلى: لابتوب بـ15000\nالمتوسط: 5275\nفيه بسعر 300؟ أيوه\nالاسم بسعر 800: كيبورد"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "كتابة وتعديل"
+       },
+       "code": "use Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Support\\Facades\\DB;\nuse Illuminate\\Support\\Facades\\Schema;\n\nSchema::dropIfExists('demo_tasks');\nSchema::create('demo_tasks', function (Blueprint $table) {\n    $table->id();\n    $table->string('title');\n    $table->boolean('done')->default(false);\n    $table->integer('views')->default(0);\n});\n\ntry {\n    $id = DB::table('demo_tasks')->insertGetId(['title' => 'أول مهمة']);\n    echo 'المعرف: ' . $id . PHP_EOL;\n\n    DB::table('demo_tasks')->insert([\n        ['title' => 'تاني مهمة'],\n        ['title' => 'تالت مهمة'],\n    ]);\n    echo 'العدد: ' . DB::table('demo_tasks')->count() . PHP_EOL;\n\n    $affected = DB::table('demo_tasks')->where('id', $id)->update(['done' => true]);\n    echo 'اتعدل: ' . $affected . PHP_EOL;\n\n    DB::table('demo_tasks')->where('id', $id)->increment('views', 5);\n    echo 'المشاهدات: ' . DB::table('demo_tasks')->where('id', $id)->value('views') . PHP_EOL;\n\n    DB::table('demo_tasks')->updateOrInsert(\n        ['title' => 'تاني مهمة'],\n        ['done' => true]\n    );\n    echo 'المكتمل: ' . DB::table('demo_tasks')->where('done', true)->count() . PHP_EOL;\n\n    $deleted = DB::table('demo_tasks')->where('title', 'تالت مهمة')->delete();\n    echo 'اتحذف: ' . $deleted . PHP_EOL;\n    echo 'الباقي: ' . DB::table('demo_tasks')->count() . PHP_EOL;\n} finally {\n    Schema::dropIfExists('demo_tasks');\n}",
+       "notes": [
+        {
+         "text": "إدخال بمعرف",
+         "line": 14
+        },
+        {
+         "text": "تعديل",
+         "line": 23
+        },
+        {
+         "text": "زيادة",
+         "line": 26
+        },
+        {
+         "text": "حذف",
+         "line": 35
+        }
+       ],
+       "out": "المعرف: 1\nالعدد: 3\nاتعدل: 1\nالمشاهدات: 5\nالمكتمل: 2\nاتحذف: 1\nالباقي: 2"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "شروط ديناميكية"
+       },
+       "code": "use Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Support\\Facades\\DB;\nuse Illuminate\\Support\\Facades\\Schema;\n\nSchema::dropIfExists('demo_orders');\nSchema::create('demo_orders', function (Blueprint $table) {\n    $table->id();\n    $table->string('status');\n    $table->integer('total');\n});\n\nDB::table('demo_orders')->insert([\n    ['status' => 'paid', 'total' => 100],\n    ['status' => 'paid', 'total' => 500],\n    ['status' => 'pending', 'total' => 700],\n    ['status' => 'cancelled', 'total' => 50],\n]);\n\nfunction demoQuery(?string $status = null, ?int $min = null)\n{\n    return DB::table('demo_orders')\n        ->when($status, fn ($q) => $q->where('status', $status))\n        ->when($min, fn ($q) => $q->where('total', '>=', $min))\n        ->get();\n}\n\ntry {\n    echo 'بلا شروط: ' . demoQuery()->count() . PHP_EOL;\n    echo 'المدفوع: ' . demoQuery('paid')->count() . PHP_EOL;\n    echo 'أكبر من 400: ' . demoQuery(null, 400)->count() . PHP_EOL;\n    echo 'مدفوع وأكبر من 400: ' . demoQuery('paid', 400)->count() . PHP_EOL;\n\n    $sql = DB::table('demo_orders')\n        ->when(true, fn ($q) => $q->where('status', 'paid'))\n        ->toSql();\n    echo 'الSQL: ' . $sql . PHP_EOL;\n} finally {\n    Schema::dropIfExists('demo_orders');\n}",
+       "notes": [
+        {
+         "text": "شرط اختياري",
+         "line": 22
+        },
+        {
+         "text": "شرط تاني",
+         "line": 23
+        },
+        {
+         "text": "الاتنين",
+         "line": 31
+        },
+        {
+         "text": "قراءة الSQL",
+         "line": 35
+        }
+       ],
+       "out": "بلا شروط: 4\nالمدفوع: 2\nأكبر من 400: 2\nمدفوع وأكبر من 400: 1\nالSQL: select * from \"demo_orders\" where \"status\" = ?"
+      }
+     ],
+     "usage": [
+      "قوائم مع فلترة",
+      "تقارير",
+      "بحث",
+      "لوحات تحكم",
+      "تصدير بيانات"
+     ],
+     "mistakes": [
+      "دمج مدخلات في SQL نص",
+      "`get()` على جدول كبير بلا حد",
+      "نسيان `where` في `update`",
+      "استعلامات في loop",
+      "مقارنة تواريخ كنص"
+     ],
+     "bestPractices": [
+      "bindings تلقائية",
+      "`chunk` للجداول الكبيرة",
+      "`select` الأعمدة المطلوبة",
+      "`when` للشروط",
+      "فهارس على أعمدة الفلترة"
+     ],
+     "security": [
+      "متبعش `DB::raw` بمدخلات",
+      "راجع `update` و`delete` بشرط",
+      "صلاحيات قراءة/كتابة منفصلة"
+     ],
+     "summaryPoints": [
+      "`DB::table`",
+      "`where` و`orWhere`",
+      "`get` و`first` و`value`",
+      "`insert` و`update` و`delete`",
+      "`when`"
+     ],
+     "quiz": [
+      {
+       "q": "`value()` بترجع إيه؟",
+       "options": [
+        "قيمة عمود واحد",
+        "كل الصفوف",
+        "عدد",
+        "Collection"
+       ],
+       "answer": 0,
+       "explain": "قيمة واحدة."
+      },
+      {
+       "q": "`when()` فايدتها؟",
+       "options": [
+        "شرط اختياري في الاستعلام",
+        "ترتيب",
+        "تجميع",
+        "حذف"
+       ],
+       "answer": 0,
+       "explain": "شرط ديناميكي."
+      }
+     ],
+     "challenge": {
+      "brief": "أدخل صفين في جدول واطبع الأغلى.",
+      "hint": "`insert` ثم `orderByDesc()->first()`.",
+      "solution": "use Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Support\\Facades\\DB;\nuse Illuminate\\Support\\Facades\\Schema;\n\nSchema::dropIfExists('demo_q');\nSchema::create('demo_q', function (Blueprint $t) { $t->id(); $t->string('n'); $t->integer('p'); });\nDB::table('demo_q')->insert([['n' => 'a', 'p' => 10], ['n' => 'b', 'p' => 20]]);\necho DB::table('demo_q')->orderByDesc('p')->first()->n . PHP_EOL;\nSchema::dropIfExists('demo_q');",
+      "out": "b"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/queries/database-query-builder-advanced",
      "title": {
-      "en": "Database: Query Builder (advanced)",
-      "ar": "Database: Query Builder — المتقدم"
+      "en": "Query Builder: Advanced",
+      "ar": "Query Builder: Advanced"
      },
-     "minutes": 11,
+     "minutes": 12,
      "heads": [
       "Ordering, Grouping, Limit and Offset",
       "Conditional Clauses",
@@ -9571,15 +9881,170 @@
       "Reusable Query Components",
       "Debugging"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "المستوى المتقدم بيشمل joins وsubqueries و`whereExists` و`union` و`groupBy`/`having` والتجميع، و`chunk` و`cursor` للبيانات الكبيرة، و`upsert` و`insertOrIgnore`، و`lockForUpdate` داخل المعاملات.",
+     "why": "التقارير الحقيقية محتاجة ربط جداول وتجميع، والتعامل مع ملايين الصفوف محتاج `chunk` بدل تحميل الكل في الذاكرة.",
+     "theory": "**الربط**: `join('orders', 'users.id', '=', 'orders.user_id')`، و`leftJoin` و`rightJoin` و`crossJoin`، و`join` بأكتر من شرط `fn ($j) => $j->on(...)->where(...)`.\n\n**التجميع**: `groupBy('status')` و`having('total', '>', 100)` و`selectRaw('status, sum(total) as total')` و`select(DB::raw('count(*) as c'))`.\n\n**الاستعلامات الفرعية**: `whereExists(fn ($q) => $q->select(...)->from(...)->whereColumn(...))`، و`whereIn('id', fn ($q) => ...)`، و`fromSub`، و`selectSub`.\n\n**الدمج**: `$a->union($b)` و`unionAll`.\n\n**البيانات الكبيرة**: `chunk(100, fn ($rows) => ...)` و`chunkById` و`lazy()` و`cursor()`.\n\n**الكتابة الجماعية**: `upsert($values, ['unique'], ['update'])` و`insertOrIgnore`، و`incrementEach` و`decrementEach`.\n\n**القفل**: `lockForUpdate()` و`sharedLock()` جوه معاملة، و`skipLocked()` مع `lockForUpdate` في MySQL 8.\n\n**الفحص هنا**: بنربط جدولين ونجمع، وبنستخدم subquery و`whereExists`، وبنقسّم قراءة بـ`chunk`، وبنستخدم `upsert`.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "ربط وتجميع"
+       },
+       "code": "use Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Support\\Facades\\DB;\nuse Illuminate\\Support\\Facades\\Schema;\n\nSchema::dropIfExists('demo_order_items');\nSchema::dropIfExists('demo_customers');\n\nSchema::create('demo_customers', function (Blueprint $table) {\n    $table->id();\n    $table->string('name');\n});\n\nSchema::create('demo_order_items', function (Blueprint $table) {\n    $table->id();\n    $table->unsignedBigInteger('customer_id');\n    $table->integer('amount');\n});\n\nDB::table('demo_customers')->insert([\n    ['id' => 1, 'name' => 'أحمد'],\n    ['id' => 2, 'name' => 'منى'],\n    ['id' => 3, 'name' => 'سامي'],\n]);\n\nDB::table('demo_order_items')->insert([\n    ['customer_id' => 1, 'amount' => 100],\n    ['customer_id' => 1, 'amount' => 200],\n    ['customer_id' => 2, 'amount' => 50],\n]);\n\ntry {\n    $rows = DB::table('demo_customers')\n        ->leftJoin('demo_order_items', 'demo_customers.id', '=', 'demo_order_items.customer_id')\n        ->select('demo_customers.name', DB::raw('coalesce(sum(demo_order_items.amount), 0) as total'))\n        ->groupBy('demo_customers.id', 'demo_customers.name')\n        ->orderByDesc('total')\n        ->get();\n\n    foreach ($rows as $row) {\n        echo $row->name . ': ' . $row->total . PHP_EOL;\n    }\n\n    $rich = DB::table('demo_customers')\n        ->join('demo_order_items', 'demo_customers.id', '=', 'demo_order_items.customer_id')\n        ->groupBy('demo_customers.id', 'demo_customers.name')\n        ->havingRaw('sum(demo_order_items.amount) > ?', [150])\n        ->pluck('demo_customers.name');\n    echo 'أكبر من 150: ' . $rich->implode(', ') . PHP_EOL;\n} finally {\n    Schema::dropIfExists('demo_order_items');\n    Schema::dropIfExists('demo_customers');\n}",
+       "notes": [
+        {
+         "text": "ربط يسار",
+         "line": 33
+        },
+        {
+         "text": "تجميع",
+         "line": 34
+        },
+        {
+         "text": "ترتيب بالمجموع",
+         "line": 36
+        },
+        {
+         "text": "شرط على المجموع",
+         "line": 46
+        }
+       ],
+       "out": "أحمد: 300\nمنى: 50\nسامي: 0\nأكبر من 150: أحمد"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "استعلام فرعي"
+       },
+       "code": "use Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Support\\Facades\\DB;\nuse Illuminate\\Support\\Facades\\Schema;\n\nSchema::dropIfExists('demo_posts');\nSchema::dropIfExists('demo_authors');\n\nSchema::create('demo_authors', function (Blueprint $table) {\n    $table->id();\n    $table->string('name');\n});\n\nSchema::create('demo_posts', function (Blueprint $table) {\n    $table->id();\n    $table->unsignedBigInteger('author_id');\n    $table->string('title');\n});\n\nDB::table('demo_authors')->insert([\n    ['id' => 1, 'name' => 'كاتب نشيط'],\n    ['id' => 2, 'name' => 'كاتب ساكت'],\n]);\n\nDB::table('demo_posts')->insert([\n    ['author_id' => 1, 'title' => 'مقال أول'],\n    ['author_id' => 1, 'title' => 'مقال تاني'],\n]);\n\ntry {\n    $withPosts = DB::table('demo_authors')\n        ->whereExists(function ($query) {\n            $query->select(DB::raw(1))\n                ->from('demo_posts')\n                ->whereColumn('demo_posts.author_id', 'demo_authors.id');\n        })\n        ->pluck('name');\n    echo 'عندهم مقالات: ' . $withPosts->implode(', ') . PHP_EOL;\n\n    $counts = DB::table('demo_authors')\n        ->select('name')\n        ->selectSub(function ($query) {\n            $query->from('demo_posts')\n                ->whereColumn('demo_posts.author_id', 'demo_authors.id')\n                ->selectRaw('count(*)');\n        }, 'posts_count')\n        ->get();\n    foreach ($counts as $row) {\n        echo $row->name . ': ' . $row->posts_count . PHP_EOL;\n    }\n\n    $a = DB::table('demo_posts')->where('title', 'like', '%أول%');\n    $b = DB::table('demo_posts')->where('title', 'like', '%تاني%');\n    echo 'بالدمج: ' . $a->union($b)->count() . PHP_EOL;\n} finally {\n    Schema::dropIfExists('demo_posts');\n    Schema::dropIfExists('demo_authors');\n}",
+       "notes": [
+        {
+         "text": "وجود مرتبط",
+         "line": 31
+        },
+        {
+         "text": "ربط الأعمدة",
+         "line": 34
+        },
+        {
+         "text": "عمود محسوب",
+         "line": 41
+        },
+        {
+         "text": "union",
+         "line": 53
+        }
+       ],
+       "out": "عندهم مقالات: كاتب نشيط\nكاتب نشيط: 2\nكاتب ساكت: 0\nبالدمج: 2"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "chunk وupsert"
+       },
+       "code": "use Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Support\\Facades\\DB;\nuse Illuminate\\Support\\Facades\\Schema;\n\nSchema::dropIfExists('demo_events');\nSchema::create('demo_events', function (Blueprint $table) {\n    $table->id();\n    $table->string('code')->unique();\n    $table->integer('hits')->default(0);\n});\n\n$rows = [];\nfor ($i = 1; $i <= 250; $i++) {\n    $rows[] = ['code' => 'ev-' . $i, 'hits' => 1];\n}\nforeach (array_chunk($rows, 100) as $batch) {\n    DB::table('demo_events')->insert($batch);\n}\n\ntry {\n    $seen = 0;\n    $batches = 0;\n    DB::table('demo_events')->orderBy('id')->chunk(100, function ($chunk) use (&$seen, &$batches) {\n        $seen += $chunk->count();\n        $batches++;\n    });\n    echo 'اتقرأ: ' . $seen . ' في ' . $batches . ' دفعة' . PHP_EOL;\n\n    $cursorCount = 0;\n    foreach (DB::table('demo_events')->cursor() as $row) {\n        $cursorCount++;\n    }\n    echo 'بالcursor: ' . $cursorCount . PHP_EOL;\n\n    DB::table('demo_events')->upsert([\n        ['code' => 'ev-1', 'hits' => 5],\n        ['code' => 'ev-new', 'hits' => 9],\n    ], ['code'], ['hits']);\n\n    echo 'العدد بعد upsert: ' . DB::table('demo_events')->count() . PHP_EOL;\n    echo 'hits لـev-1: ' . DB::table('demo_events')->where('code', 'ev-1')->value('hits') . PHP_EOL;\n    echo 'ev-new موجود: ' . (DB::table('demo_events')->where('code', 'ev-new')->exists() ? 'أيوه' : 'لأ') . PHP_EOL;\n\n    DB::table('demo_events')->where('code', 'ev-1')->incrementEach(['hits' => 2]);\n    echo 'بعد الزيادة: ' . DB::table('demo_events')->where('code', 'ev-1')->value('hits') . PHP_EOL;\n} finally {\n    Schema::dropIfExists('demo_events');\n}",
+       "notes": [
+        {
+         "text": "chunk",
+         "line": 23
+        },
+        {
+         "text": "cursor",
+         "line": 30
+        },
+        {
+         "text": "upsert",
+         "line": 35
+        },
+        {
+         "text": "زيادة جماعية",
+         "line": 44
+        }
+       ],
+       "out": "اتقرأ: 250 في 3 دفعة\nبالcursor: 250\nالعدد بعد upsert: 251\nhits لـev-1: 5\nev-new موجود: أيوه\nبعد الزيادة: 7"
+      }
+     ],
+     "usage": [
+      "تقارير مبيعات",
+      "لوحات تحكم",
+      "معالجة بيانات كبيرة",
+      "مزامنة خارجية",
+      "إحصائيات"
+     ],
+     "mistakes": [
+      "`get()` على ملايين الصفوف",
+      "join بلا فهرس",
+      "نسيان `groupBy` مع التجميع",
+      "`chunk` مع تعديل عمود الترتيب",
+      "قفل طويل في معاملة"
+     ],
+     "bestPractices": [
+      "`chunkById` مع التعديل",
+      "فهارس على أعمدة الربط",
+      "`selectSub` بدل استعلام لكل صف",
+      "`upsert` للمزامنة",
+      "اختبر خطة الاستعلام"
+     ],
+     "security": [
+      "راجع الاستعلامات الخام",
+      "متبعش بيانات في أسماء الأعمدة من المستخدم",
+      "قيّد صلاحيات القراءة"
+     ],
+     "summaryPoints": [
+      "`join` و`leftJoin`",
+      "`groupBy` و`having`",
+      "`whereExists` و`selectSub`",
+      "`chunk` و`cursor`",
+      "`upsert`"
+     ],
+     "quiz": [
+      {
+       "q": "إزاي تقرا جدول كبير بأمان للذاكرة؟",
+       "options": [
+        "`chunk` أو `cursor`",
+        "`get`",
+        "`first`",
+        "`pluck`"
+       ],
+       "answer": 0,
+       "explain": "على دفعات."
+      },
+      {
+       "q": "`upsert` بتعمل إيه؟",
+       "options": [
+        "تضيف أو تعدل حسب مفتاح",
+        "تحذف",
+        "تنسخ الجدول",
+        "تقفل الجدول"
+       ],
+       "answer": 0,
+       "explain": "إدراج أو تحديث."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل جدولين واربطهم واطبع عدد الصفوف المرتبطة.",
+      "hint": "`join` ثم `count`.",
+      "solution": "use Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Support\\Facades\\DB;\nuse Illuminate\\Support\\Facades\\Schema;\n\nSchema::dropIfExists('demo_c');\nSchema::dropIfExists('demo_o');\nSchema::create('demo_c', function (Blueprint $t) { $t->id(); $t->string('n'); });\nSchema::create('demo_o', function (Blueprint $t) { $t->id(); $t->unsignedBigInteger('cid'); });\nDB::table('demo_c')->insert(['id' => 1, 'n' => 'a']);\nDB::table('demo_o')->insert(['cid' => 1]);\necho DB::table('demo_c')->join('demo_o', 'demo_c.id', '=', 'demo_o.cid')->count() . PHP_EOL;\nSchema::dropIfExists('demo_o');\nSchema::dropIfExists('demo_c');",
+      "out": "1"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/pagination/database-pagination",
      "title": {
-      "en": "Database: Pagination",
-      "ar": "Database: Pagination"
+      "en": "Pagination",
+      "ar": "Pagination"
      },
      "minutes": 10,
      "heads": [
@@ -9590,9 +10055,164 @@
       "Paginator / LengthAwarePaginator Instance Methods",
       "Cursor Paginator Instance Methods"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "الترقيم بيقسّم النتائج صفحات: `paginate($perPage)` بترجع `LengthAwarePaginator` فيه `items` و`total` و`lastPage`، و`simplePaginate` أخف بلا `total`، و`cursorPaginate` أسرع للبيانات المتغيرة، والواجهة بـ`{{ $items->links() }}`.",
+     "why": "تحميل كل الصفوف في صفحة واحدة بيبطأ التطبيق ويهدد الذاكرة. الترقيم بيخلي كل طلب صغير ومتوقع.",
+     "theory": "**الأنواع**: `paginate(15)` بيحسب العدد الكلي (استعلام إضافي)، `simplePaginate(15)` بيجيب صفحة زيادة بس، `cursorPaginate(15)` بيعتمد على `cursor` مش `offset` وأسرع في البيانات المتغيرة.\n\n**الصفحة الحالية**: بتتقرا من `?page=` تلقائيًا، أو `paginate(15, ['*'], 'page', 3)`، و`Paginator::currentPageResolver()` في غير HTTP.\n\n**البيانات**: `$items->items()` و`currentPage()` و`perPage()` و`total()` و`lastPage()` و`hasMorePages()` و`firstItem()` و`lastItem()` و`onEachSide()`.\n\n**الروابط**: `$items->links()` في Blade، و`withQueryString()` بتحافظ على الفلاتر، و`fragment('comments')`، و`appends()`.\n\n**التخصيص**: `Paginator::useBootstrapFive()` أو `useTailwind()`، وviews مخصصة بـ`->links('custom')`.\n\n**الترقيم اليدوي**: `new LengthAwarePaginator($items, $total, $perPage, $page)`.\n\n**الفحص هنا**: بنرقّم جدول حقيقي ونجيب الصفحتين، وبنقارن الأنواع التلاتة، وبنستخدم `withQueryString` والروابط.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "ترقيم جدول"
+       },
+       "code": "use Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Support\\Facades\\DB;\nuse Illuminate\\Support\\Facades\\Schema;\n\nSchema::dropIfExists('demo_items');\nSchema::create('demo_items', function (Blueprint $table) {\n    $table->id();\n    $table->string('name');\n});\n\n$rows = [];\nfor ($i = 1; $i <= 25; $i++) {\n    $rows[] = ['name' => 'عنصر ' . $i];\n}\nDB::table('demo_items')->insert($rows);\n\ntry {\n    $page1 = DB::table('demo_items')->orderBy('id')->paginate(10, ['*'], 'page', 1);\n    echo 'صفحة 1: ' . count($page1->items()) . ' عناصر' . PHP_EOL;\n    echo 'الإجمالي: ' . $page1->total() . PHP_EOL;\n    echo 'آخر صفحة: ' . $page1->lastPage() . PHP_EOL;\n    echo 'الصفحة الحالية: ' . $page1->currentPage() . PHP_EOL;\n    echo 'لكل صفحة: ' . $page1->perPage() . PHP_EOL;\n    echo 'من ' . $page1->firstItem() . ' لـ' . $page1->lastItem() . PHP_EOL;\n    echo 'فيه صفحات تانية؟ ' . ($page1->hasMorePages() ? 'أيوه' : 'لأ') . PHP_EOL;\n\n    $page3 = DB::table('demo_items')->orderBy('id')->paginate(10, ['*'], 'page', 3);\n    echo 'صفحة 3: ' . count($page3->items()) . ' عناصر' . PHP_EOL;\n    echo 'أول عنصر فيها: ' . $page3->items()[0]->name . PHP_EOL;\n    echo 'فيه تاني؟ ' . ($page3->hasMorePages() ? 'أيوه' : 'لأ') . PHP_EOL;\n} finally {\n    Schema::dropIfExists('demo_items');\n}",
+       "notes": [
+        {
+         "text": "صفحة أولى",
+         "line": 18
+        },
+        {
+         "text": "العدد الكلي",
+         "line": 20
+        },
+        {
+         "text": "عدد الصفحات",
+         "line": 21
+        },
+        {
+         "text": "صفحة تالتة",
+         "line": 27
+        }
+       ],
+       "out": "صفحة 1: 10 عناصر\nالإجمالي: 25\nآخر صفحة: 3\nالصفحة الحالية: 1\nلكل صفحة: 10\nمن 1 لـ10\nفيه صفحات تانية؟ أيوه\nصفحة 3: 5 عناصر\nأول عنصر فيها: عنصر 21\nفيه تاني؟ لأ"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "أنواع الترقيم"
+       },
+       "code": "use Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Support\\Facades\\DB;\nuse Illuminate\\Support\\Facades\\Schema;\n\nSchema::dropIfExists('demo_feed');\nSchema::create('demo_feed', function (Blueprint $table) {\n    $table->id();\n    $table->string('title');\n});\n\n$rows = [];\nfor ($i = 1; $i <= 12; $i++) {\n    $rows[] = ['title' => 'خبر ' . $i];\n}\nDB::table('demo_feed')->insert($rows);\n\ntry {\n    $simple = DB::table('demo_feed')->orderBy('id')->simplePaginate(5, ['*'], 'page', 1);\n    echo 'بسيط: ' . count($simple->items()) . ' عناصر' . PHP_EOL;\n    echo 'فيه تاني؟ ' . ($simple->hasMorePages() ? 'أيوه' : 'لأ') . PHP_EOL;\n    echo 'عنده total؟ ' . (method_exists($simple, 'total') ? 'أيوه' : 'لأ') . PHP_EOL;\n\n    $cursor = DB::table('demo_feed')->orderBy('id')->cursorPaginate(5);\n    echo 'cursor: ' . count($cursor->items()) . ' عناصر' . PHP_EOL;\n    echo 'فيه cursor تالي؟ ' . ($cursor->nextCursor() ? 'أيوه' : 'لأ') . PHP_EOL;\n    echo 'الcursor التالي: ' . ($cursor->nextCursor()?->encode() ?? 'مفيش') . PHP_EOL;\n\n    $next = DB::table('demo_feed')->orderBy('id')->cursorPaginate(5, ['*'], 'cursor', $cursor->nextCursor());\n    echo 'الصفحة اللي بعدها: ' . $next->items()[0]->title . PHP_EOL;\n} finally {\n    Schema::dropIfExists('demo_feed');\n}",
+       "notes": [
+        {
+         "text": "بسيط",
+         "line": 18
+        },
+        {
+         "text": "الفرق",
+         "line": 21
+        },
+        {
+         "text": "cursor",
+         "line": 23
+        },
+        {
+         "text": "الصفحة التالية",
+         "line": 28
+        }
+       ],
+       "out": "بسيط: 5 عناصر\nفيه تاني؟ أيوه\nعنده total؟ لأ\ncursor: 5 عناصر\nفيه cursor تالي؟ أيوه\nالcursor التالي: eyJpZCI6NSwiX3BvaW50c1RvTmV4dEl0ZW1zIjp0cnVlfQ\nالصفحة اللي بعدها: خبر 6"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "روابط وفلاتر"
+       },
+       "code": "use Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Support\\Facades\\DB;\nuse Illuminate\\Support\\Facades\\Schema;\n\nSchema::dropIfExists('demo_posts');\nSchema::create('demo_posts', function (Blueprint $table) {\n    $table->id();\n    $table->string('title');\n    $table->string('status');\n});\n\n$rows = [];\nfor ($i = 1; $i <= 20; $i++) {\n    $rows[] = ['title' => 'مقال ' . $i, 'status' => $i % 2 === 0 ? 'published' : 'draft'];\n}\nDB::table('demo_posts')->insert($rows);\n\ntry {\n    $items = DB::table('demo_posts')\n        ->where('status', 'published')\n        ->orderBy('id')\n        ->paginate(5, ['*'], 'page', 1)\n        ->withQueryString()\n        ->onEachSide(1);\n\n    echo 'المنشور: ' . $items->total() . PHP_EOL;\n    echo 'الصفحات: ' . $items->lastPage() . PHP_EOL;\n    echo 'عناصر الصفحة: ' . count($items->items()) . PHP_EOL;\n\n    $links = $items->linkCollection();\n    echo 'عدد الروابط: ' . count($links) . PHP_EOL;\n    foreach ($links as $link) {\n        echo '- ' . ($link['label'] ?? '?') . ' | ' . ($link['url'] ?? 'مفيش') . PHP_EOL;\n    }\n    echo 'مع withQueryString في CLI مفيش فلاتر: ' . (str_contains($items->url(2), 'status') ? 'أيوه' : 'لأ') . PHP_EOL;\n\n    $withFilters = $items->appends(['status' => 'published']);\n    echo 'رابط مع فلتر: ' . $withFilters->url(2) . PHP_EOL;\n    echo 'فيه status؟ ' . (str_contains($withFilters->url(2), 'status=published') ? 'أيوه' : 'لأ') . PHP_EOL;\n} finally {\n    Schema::dropIfExists('demo_posts');\n}",
+       "notes": [
+        {
+         "text": "حفظ الفلاتر",
+         "line": 23
+        },
+        {
+         "text": "عدد الروابط",
+         "line": 24
+        },
+        {
+         "text": "الروابط",
+         "line": 30
+        },
+        {
+         "text": "إضافة فلاتر",
+         "line": 37
+        }
+       ],
+       "out": "المنشور: 10\nالصفحات: 2\nعناصر الصفحة: 5\nعدد الروابط: 4\n- &laquo; Previous | مفيش\n- 1 | http://localhost?page=1\n- 2 | http://localhost?page=2\n- Next &raquo; | http://localhost?page=2\nمع withQueryString في CLI مفيش فلاتر: لأ\nرابط مع فلتر: http://localhost?status=published&page=2\nفيه status؟ أيوه"
+      }
+     ],
+     "usage": [
+      "قوائم المقالات",
+      "نتائج البحث",
+      "سجلات",
+      "واجهات API",
+      "لوحات تحكم"
+     ],
+     "mistakes": [
+      "`paginate` على استعلام ثقيل بلا فهارس",
+      "نسيان `orderBy` فتصير الصفحات عشوائية",
+      "`cursorPaginate` مع ترتيب غير فريد",
+      "نسيان `withQueryString` فالفلاتر تضيع",
+      "perPage كبير جدًا"
+     ],
+     "bestPractices": [
+      "`orderBy` فريد",
+      "`simplePaginate` للسرعة",
+      "`cursorPaginate` للبيانات المتغيرة",
+      "`withQueryString`",
+      "perPage معقول"
+     ],
+     "security": [
+      "متبعش عدد الصفحات الكبير يفتح استعلامات ثقيلة",
+      "قيّد perPage",
+      "راجع الفلاتر الممررة"
+     ],
+     "summaryPoints": [
+      "`paginate`",
+      "`simplePaginate`",
+      "`cursorPaginate`",
+      "`total` و`lastPage`",
+      "`links` و`withQueryString`"
+     ],
+     "quiz": [
+      {
+       "q": "أنهي نوع مش بيحسب الإجمالي؟",
+       "options": [
+        "`simplePaginate`",
+        "`paginate`",
+        "`cursorPaginate`",
+        "الاتنين الأولانيين"
+       ],
+       "answer": 0,
+       "explain": "simple."
+      },
+      {
+       "q": "`withQueryString` فايدتها؟",
+       "options": [
+        "تحفظ الفلاتر في الروابط",
+        "ترتيب",
+        "حد أقصى",
+        "عدد الصفحات"
+       ],
+       "answer": 0,
+       "explain": "الفلاتر."
+      }
+     ],
+     "challenge": {
+      "brief": "رقّم 30 صف ب5 لكل صفحة واطبع عدد الصفحات.",
+      "hint": "`paginate(5, ['*'], 'page', 1)`.",
+      "solution": "use Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Support\\Facades\\DB;\nuse Illuminate\\Support\\Facades\\Schema;\n\nSchema::dropIfExists('demo_p');\nSchema::create('demo_p', function (Blueprint $t) { $t->id(); $t->string('n'); });\n$rows = [];\nfor ($i = 1; $i <= 30; $i++) { $rows[] = ['n' => 'x' . $i]; }\nDB::table('demo_p')->insert($rows);\necho DB::table('demo_p')->orderBy('id')->paginate(5, ['*'], 'page', 1)->lastPage() . PHP_EOL;\nSchema::dropIfExists('demo_p');",
+      "out": "6"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/migrations/database-migrations",
