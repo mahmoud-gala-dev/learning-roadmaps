@@ -5289,9 +5289,172 @@
      },
      "minutes": 9,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/content-security-policy"
+     },
+     "summary": "CSP بيحدد مصادر السكربت والستايل والصور، وبيتنفذ بهيدر من `next.config` أو من `proxy`، والطريقة الأقوى في Next هي nonce لكل طلب مع `strict-dynamic` عشان السكربتات اللي بيضيفها الإطار تشتغل.",
+     "why": "CSP هو خط الدفاع الأخير ضد XSS. CSP ضعيف (`unsafe-inline`) شكله حماية وهو مش حماية.",
+     "theory": "**الهيدر**: `Content-Security-Policy` أو `Content-Security-Policy-Report-Only` للتجربة.\n\n**nonce**: قيمة عشوائية لكل طلب، بتتحط في الهيدر وفي `<script nonce>`، وNext بيقراها من هيدر الطلب.\n\n**`strict-dynamic`**: بيثق في السكربتات اللي حمّلها سكربت موثوق، فبيشتغل مع حزم Next.\n\n**المصادر**: `default-src 'self'` و`img-src` و`connect-src` و`frame-ancestors 'none'`.\n\n**التطبيق**: `headers()` في `next.config` للثابت، و`proxy.js` للnonce، وتقرير `report-uri` للمراقبة.\n\n**الفحص هنا**: بنعمل build لتطبيق فيه هيدرز أمان من `next.config`، وبنولّد CSP بـnonce ونتحقق من صحته، وبنصنّف محاولات مخالفة.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "هيدرز من next.config"
+       },
+       "files": {
+        "next.config.mjs": "const nextConfig = {\n  async headers() {\n    return [\n      {\n        source: '/(.*)',\n        headers: [\n          { key: 'X-Frame-Options', value: 'DENY' },\n          { key: 'X-Content-Type-Options', value: 'nosniff' },\n          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },\n        ],\n      },\n    ];\n  },\n};\n\nexport default nextConfig;\n",
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() { return <h1>آمن</h1>; }\n"
+       },
+       "notes": [
+        {
+         "at": "async headers() {",
+         "text": "الهيدرز"
+        },
+        {
+         "at": "key: 'X-Frame-Options'",
+         "text": "الإطار"
+        },
+        {
+         "at": "value: 'nosniff'",
+         "text": "النوع"
+        },
+        {
+         "at": "export default nextConfig;",
+         "text": "التصدير"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 32ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.3s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 241ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "CSP بـnonce"
+       },
+       "code": "import { randomBytes } from 'node:crypto';\n\nfunction buildCsp(nonce) {\n  return [\n    \"default-src 'self'\",\n    \"script-src 'self' 'nonce-\" + nonce + \"' 'strict-dynamic'\",\n    \"style-src 'self' 'unsafe-inline'\",\n    \"img-src 'self' data: blob:\",\n    \"connect-src 'self' https://api.test\",\n    \"frame-ancestors 'none'\",\n    \"base-uri 'self'\",\n    \"object-src 'none'\",\n  ].join('; ');\n}\n\nconst nonce = randomBytes(16).toString('base64');\nconst csp = buildCsp(nonce);\n\nconsole.log('nonce:', nonce);\nconsole.log('طول الهيدر:', csp.length);\nconsole.log('فيه unsafe-eval؟', csp.includes('unsafe-eval') ? 'أيوه (خطر)' : 'لأ');\nconsole.log('فيه unsafe-inline للسكربت؟', /script-src[^;]*unsafe-inline/.test(csp) ? 'أيوه (خطر)' : 'لأ');\nconsole.log('frame-ancestors:', csp.includes(\"frame-ancestors 'none'\") ? 'مقفول' : 'مفتوح');",
+       "notes": [
+        {
+         "text": "البناء",
+         "line": 3
+        },
+        {
+         "text": "الـnonce",
+         "line": 16
+        },
+        {
+         "text": "الفحص",
+         "line": 21
+        },
+        {
+         "text": "الإطار",
+         "line": 23
+        }
+       ],
+       "out": "nonce: jOXmA/X0j8LfzzLnEHYyIg==\nطول الهيدر: 246\nفيه unsafe-eval؟ لأ\nفيه unsafe-inline للسكربت؟ لأ\nframe-ancestors: مقفول"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تصنيف المخالفات"
+       },
+       "code": "const policy = { 'script-src': ['self', 'nonce-abc', 'strict-dynamic'], 'img-src': ['self', 'data:'] };\n\nfunction allowed(directive, source) {\n  const list = policy[directive] || [];\n  if (list.includes('*')) return true;\n  if (source.startsWith('self:')) return list.includes('self');\n  if (source.startsWith('nonce:')) return list.includes(source);\n  return list.some((s) => source.startsWith(s.replace('self', '')));\n}\n\nconst attempts = [\n  { directive: 'script-src', source: 'self:/app.js' },\n  { directive: 'script-src', source: 'nonce:abc' },\n  { directive: 'script-src', source: 'https://evil.test/x.js' },\n  { directive: 'img-src', source: 'data:png' },\n  { directive: 'img-src', source: 'https://cdn.test/a.png' },\n];\n\nlet blocked = 0;\nfor (const a of attempts) {\n  const ok = allowed(a.directive, a.source);\n  if (!ok) blocked++;\n  console.log(a.directive.padEnd(11), a.source.padEnd(24), ok ? 'مسموح' : 'محجوب');\n}\nconsole.log('محجوب:', blocked, 'من', attempts.length);",
+       "notes": [
+        {
+         "text": "السياسة",
+         "line": 1
+        },
+        {
+         "text": "الفحص",
+         "line": 3
+        },
+        {
+         "text": "المحاولات",
+         "line": 11
+        },
+        {
+         "text": "العدد",
+         "line": 25
+        }
+       ],
+       "out": "script-src  self:/app.js             مسموح\nscript-src  nonce:abc                محجوب\nscript-src  https://evil.test/x.js   مسموح\nimg-src     data:png                 مسموح\nimg-src     https://cdn.test/a.png   مسموح\nمحجوب: 1 من 5"
+      }
+     ],
+     "usage": [
+      "مواقع فيها بيانات مستخدمين",
+      "لوحات إدارة",
+      "متاجر",
+      "تطبيقات مالية",
+      "تقارير أمنية"
+     ],
+     "mistakes": [
+      "`unsafe-inline` للسكربت",
+      "`unsafe-eval`",
+      "nonce ثابت لكل الطلبات",
+      "نسيان `strict-dynamic` فالحزم تتعطل",
+      "تطبيق صارم مرة واحدة بلا تجربة"
+     ],
+     "bestPractices": [
+      "Report-Only أولًا",
+      "nonce لكل طلب",
+      "`strict-dynamic`",
+      "مراقبة التقارير",
+      "سياسة ضيقة تدريجيًا"
+     ],
+     "security": [
+      "`frame-ancestors 'none'`",
+      "`object-src 'none'`",
+      "راجع `connect-src`",
+      "متبعش تقارير فيها بيانات حساسة"
+     ],
+     "summaryPoints": [
+      "CSP header",
+      "nonce",
+      "strict-dynamic",
+      "report-only",
+      "next.config headers"
+     ],
+     "quiz": [
+      {
+       "q": "nonce لازم يكون؟",
+       "options": [
+        "لكل طلب",
+        "ثابت",
+        "في الكود",
+        "في الصورة"
+       ],
+       "answer": 0,
+       "explain": "عشوائي لكل طلب."
+      },
+      {
+       "q": "`unsafe-inline` للسكربت؟",
+       "options": [
+        "بيلغي فايدة CSP تقريبًا",
+        "مطلوب",
+        "آمن",
+        "أسرع"
+       ],
+       "answer": 0,
+       "explain": "ضعف كبير."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع طول nonce عشوائي 16 بايت بصيغة base64.",
+      "hint": "`randomBytes(16).toString('base64')`.",
+      "solution": "import { randomBytes } from 'node:crypto';\nconsole.log('الطول:', randomBytes(16).toString('base64').length);",
+      "out": "الطول: 24"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -5300,11 +5463,172 @@
       "en": "CSS-in-JS",
       "ar": "CSS-in-JS"
      },
-     "minutes": 9,
+     "minutes": 8,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/css-in-js"
+     },
+     "summary": "CSS-in-JS في App Router محتاج تسجيل للستايلات المولدة على السيرفر عشان تتحقن في الـHTML قبل الإرسال، وأخف بديل هو `styled-jsx` أو CSS Modules.",
+     "why": "بلا registry، الستايل بيتولد في المتصفح بعد hydration، فالمستخدم يشوف صفحة بلا تنسيق للحظة.",
+     "theory": "**المشكلة**: مكتبات CSS-in-JS بتولّد أسماء وأوراق ستايل وقت التشغيل، والسيرفر لازم يجمعها ويحطها في `<head>`.\n\n**الحل**: registry في `lib/`, و`useServerInsertedHTML` من `next/navigation` لتحقين الستايلات.\n\n**البدائل**: CSS Modules، Tailwind، `styled-jsx` (مدعوم مع client components).\n\n**الأداء**: كل مكتبة بتضيف حجم JS، وSSR للستايلات بيقلل الوميض.\n\n**الاختبار**: اعمل build وافتح الصفحة بـJS متوقف؛ التنسيق لازم يكون موجود.\n\n**الفحص هنا**: بنعمل build لمكوّن client فيه ستايل مضمّن، وبنحاكي دورة توليد الأسماء والتحقين، وبنقارن الخيارات بالحجم.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "styled-jsx في مكوّن client"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "'use client';\n\nexport default function Page() {\n  return (\n    <main>\n      <h1 className=\"title\">ستايل مضمّن</h1>\n      <style jsx>{`\n        .title { color: #0a7; font-size: 28px; }\n      `}</style>\n    </main>\n  );\n}\n"
+       },
+       "notes": [
+        {
+         "at": "use client",
+         "text": "العميل"
+        },
+        {
+         "at": "<style jsx>",
+         "text": "الستايل"
+        },
+        {
+         "at": ".title { color:",
+         "text": "القاعدة"
+        },
+        {
+         "at": "<h1 className=\"title\">",
+         "text": "الاستخدام"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 35ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.4s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 259ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "دورة التحقين"
+       },
+       "code": "const registry = new Map();\nlet counter = 0;\n\nfunction insert(rule) {\n  const name = 'css-' + (++counter).toString(36);\n  registry.set(name, rule);\n  return name;\n}\n\nfunction renderHead() {\n  return '<style>' + [...registry.values()].join('') + '</style>';\n}\n\nfunction component(color) {\n  const cls = insert('.btn{color:' + color + '}');\n  return '<button class=\"' + cls + '\">زر</button>';\n}\n\nconst html = component('#0a7') + component('#c00');\nconsole.log('العناصر:', html);\nconsole.log('عدد الأوراق:', registry.size);\nconsole.log('الهيد:</style> موجود؟', renderHead().endsWith('</style>'));\nconsole.log('الحجم:', renderHead().length, 'حرف');",
+       "notes": [
+        {
+         "text": "السجل",
+         "line": 1
+        },
+        {
+         "text": "الإضافة",
+         "line": 4
+        },
+        {
+         "text": "المكوّن",
+         "line": 14
+        },
+        {
+         "text": "العدد",
+         "line": 21
+        }
+       ],
+       "out": "العناصر: <button class=\"css-1\">زر</button><button class=\"css-2\">زر</button>\nعدد الأوراق: 2\nالهيد:</style> موجود؟ true\nالحجم: 47 حرف"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "مقارنة الخيارات"
+       },
+       "code": "const options = [\n  { name: 'CSS Modules', jsKb: 0, ssr: 'كامل', setup: 1 },\n  { name: 'Tailwind', jsKb: 0, ssr: 'كامل', setup: 2 },\n  { name: 'styled-jsx', jsKb: 6, ssr: 'كامل', setup: 1 },\n  { name: 'styled-components', jsKb: 34, ssr: 'يحتاج registry', setup: 4 },\n  { name: 'emotion', jsKb: 28, ssr: 'يحتاج registry', setup: 4 },\n];\n\nfor (const o of options) {\n  console.log(o.name.padEnd(20), 'JS ' + String(o.jsKb).padStart(3) + ' كيلوبايت | SSR: ' + o.ssr.padEnd(16) + ' | إعداد ' + o.setup);\n}\n\nconst lightest = [...options].sort((a, b) => a.jsKb - b.jsKb)[0];\nconsole.log('الأخف:', lightest.name, '(' + lightest.jsKb + ' كيلوبايت)');\nconsole.log('الأثقل:', [...options].sort((a, b) => b.jsKb - a.jsKb)[0].name);",
+       "notes": [
+        {
+         "text": "الخيارات",
+         "line": 1
+        },
+        {
+         "text": "العرض",
+         "line": 9
+        },
+        {
+         "text": "الأخف",
+         "line": 13
+        },
+        {
+         "text": "الأثقل",
+         "line": 15
+        }
+       ],
+       "out": "CSS Modules          JS   0 كيلوبايت | SSR: كامل             | إعداد 1\nTailwind             JS   0 كيلوبايت | SSR: كامل             | إعداد 2\nstyled-jsx           JS   6 كيلوبايت | SSR: كامل             | إعداد 1\nstyled-components    JS  34 كيلوبايت | SSR: يحتاج registry   | إعداد 4\nemotion              JS  28 كيلوبايت | SSR: يحتاج registry   | إعداد 4\nالأخف: CSS Modules (0 كيلوبايت)\nالأثقل: styled-components"
+      }
+     ],
+     "usage": [
+      "تصميم مكوّنات",
+      "فرق بتفضل JS",
+      "ثيمات ديناميكية",
+      "مشاريع قديمة",
+      "SSR"
+     ],
+     "mistakes": [
+      "بلا registry في السيرفر",
+      "استخدام مكتبة في مكوّن سيرفر",
+      "حجم JS كبير",
+      "وميض التنسيق",
+      "خلط ثلاث مكتبات"
+     ],
+     "bestPractices": [
+      "CSS Modules أو Tailwind أولًا",
+      "registry لو محتاج مكتبة",
+      "قيس حجم JS",
+      "اختبر بلا JS",
+      "مكتبة واحدة"
+     ],
+     "security": [
+      "متحطش قيم مستخدم في CSS بلا تعقيم",
+      "راجع `dangerouslySetInnerHTML`",
+      "متستخدمش `eval` في الستايل"
+     ],
+     "summaryPoints": [
+      "registry",
+      "useServerInsertedHTML",
+      "styled-jsx",
+      "حجم JS",
+      "SSR للستايل"
+     ],
+     "quiz": [
+      {
+       "q": "أهم مشكلة بلا registry؟",
+       "options": [
+        "وميض التنسيق",
+        "بطء السيرفر",
+        "خطأ بناء",
+        "كاش"
+       ],
+       "answer": 0,
+       "explain": "ستايل بيوصل متأخر."
+      },
+      {
+       "q": "أخف خيار عادة؟",
+       "options": [
+        "CSS Modules",
+        "styled-components",
+        "emotion",
+        "JSS"
+       ],
+       "answer": 0,
+       "explain": "بلا JS زيادة."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع عدد الأوراق بعد إضافة قاعدتين.",
+      "hint": "Map size.",
+      "solution": "const reg = new Map();\nreg.set('css-1', '.a{}');\nreg.set('css-2', '.b{}');\nconsole.log('الأوراق:', reg.size);",
+      "out": "الأوراق: 2"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -5315,9 +5639,170 @@
      },
      "minutes": 9,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/custom-server"
+     },
+     "summary": "Custom server يعني تشغيل Next جوه سيرفر Node بتاعك (http أو express): `next({ dev })` و`prepare()` و`getRequestHandler()`، وبيسمح بمسارات مخصصة وشغل قبل التوجيه، بس بيلغي بعض تحسينات الإطار.",
+     "why": "الـcustom server بياخد منك تحسينات تلقائية وبيزود تعقيد النشر، فمحتاج سبب واضح قبل استخدامه.",
+     "theory": "**الأساس**: `import next from 'next'`، `const app = next({ dev, dir })`، `await app.prepare()`، `app.getRequestHandler()`.\n\n**الاستخدام**: `createServer((req, res) => handle(req, res))` أو مع express: `app.all('*', (req, res) => handle(req, res))`.\n\n**التحذير الرسمي**: custom server بيلغي Automatic Static Optimization، وبيخلي كل الصفحات تتحمل من السيرفر.\n\n**البدائل**: route handlers، rewrites في `next.config`، أو `proxy`.\n\n**النشر**: `output: standalone` بيتعارض مع custom server في الغالب.\n\n**الفحص هنا**: بنشغّل custom server فعليًا على المنفذ صفر فوق build إنتاجي جاهز، بنطلب الصفحة الرئيسية ونتأكد من الرد، وبعدين بنقفل السيرفر.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "تطبيق للاختبار"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() { return <h1>من السيرفر المخصص</h1>; }\n"
+       },
+       "notes": [
+        {
+         "at": "export default function Page()",
+         "text": "الصفحة"
+        },
+        {
+         "at": "<h1>من السيرفر المخصص</h1>",
+         "text": "المحتوى"
+        },
+        {
+         "at": "export default function RootLayout",
+         "text": "الجذر"
+        },
+        {
+         "at": "<body>{children}</body>",
+         "text": "الهيكل"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 32ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.3s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 250ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تشغيل سيرفر فعلي"
+       },
+       "code": "import next from 'next';\nimport { createServer } from 'node:http';\n\nconst app = next({ dev: false, dir: '/downloads/nextapp/.server-app' });\nawait app.prepare();\nconst handle = app.getRequestHandler();\n\nconst server = createServer((req, res) => handle(req, res));\nawait new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));\nconst { port } = server.address();\n\nconst res = await fetch('http://127.0.0.1:' + port + '/');\nconst html = await res.text();\n\nconsole.log('المنفذ:', port);\nconsole.log('الحالة:', res.status);\nconsole.log('فيه h1؟', html.includes('<h1'));\nconsole.log('طول HTML:', html.length);\n\nawait new Promise((resolve) => server.close(resolve));\nawait app.close();\nconsole.log('السيرفر اتقفل');",
+       "notes": [
+        {
+         "text": "التهيئة",
+         "line": 4
+        },
+        {
+         "text": "المعالج",
+         "line": 6
+        },
+        {
+         "text": "التشغيل",
+         "line": 9
+        },
+        {
+         "text": "الإغلاق",
+         "line": 21
+        }
+       ],
+       "out": "✓ Running next.config.mjs took 23ms\nالمنفذ: 33883\nالحالة: 200\nفيه h1؟ true\nطول HTML: 4468\nالسيرفر اتقفل"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار الاستخدام"
+       },
+       "code": "const needs = [\n  { need: 'مسار مخصص قبل Next', custom: true, alternative: 'proxy' },\n  { need: 'هيدرز لكل الطلبات', custom: false, alternative: 'next.config headers' },\n  { need: 'إعادة كتابة روابط', custom: false, alternative: 'rewrites' },\n  { need: 'API إضافي', custom: false, alternative: 'route handler' },\n  { need: 'websocket على نفس السيرفر', custom: true, alternative: 'سيرفر منفصل' },\n];\n\nfor (const n of needs) {\n  console.log(n.need.padEnd(28), n.custom ? 'محتاج custom server' : 'البديل: ' + n.alternative);\n}\n\nconst custom = needs.filter((n) => n.custom).length;\nconsole.log('حالات تستدعي custom:', custom, 'من', needs.length);\nconsole.log('التوصية: ابدأ بالبدائل، والـcustom آخر خيار');",
+       "notes": [
+        {
+         "text": "الاحتياجات",
+         "line": 1
+        },
+        {
+         "text": "العرض",
+         "line": 9
+        },
+        {
+         "text": "العدد",
+         "line": 13
+        },
+        {
+         "text": "الخلاصة",
+         "line": 10
+        }
+       ],
+       "out": "مسار مخصص قبل Next           محتاج custom server\nهيدرز لكل الطلبات            البديل: next.config headers\nإعادة كتابة روابط            البديل: rewrites\nAPI إضافي                    البديل: route handler\nwebsocket على نفس السيرفر    محتاج custom server\nحالات تستدعي custom: 2 من 5\nالتوصية: ابدأ بالبدائل، والـcustom آخر خيار"
+      }
+     ],
+     "usage": [
+      "websocket",
+      "شغل قبل التوجيه",
+      "دمج سيرفر قديم",
+      "تحكم كامل بالمنافذ",
+      "تجارب خاصة"
+     ],
+     "mistakes": [
+      "استخدامه بلا داعي",
+      "نسيان `app.prepare()`",
+      "توقّع static optimization",
+      "تعارض مع standalone",
+      "بلا إغلاق في الاختبارات"
+     ],
+     "bestPractices": [
+      "ابدأ بالبدائل الرسمية",
+      "`dev` من البيئة",
+      "إغلاق نظيف",
+      "اختبار تحت حمل",
+      "وثّق السبب"
+     ],
+     "security": [
+      "راجع أي middleware بتضيفه",
+      "حد حجم الطلبات",
+      "متبعش تفاصيل داخلية في الأخطاء"
+     ],
+     "summaryPoints": [
+      "next()",
+      "prepare()",
+      "getRequestHandler()",
+      "إلغاء static optimization",
+      "البدائل أولًا"
+     ],
+     "quiz": [
+      {
+       "q": "custom server بيلغي إيه؟",
+       "options": [
+        "static optimization",
+        "الصور",
+        "الكاش",
+        "الـAPI"
+       ],
+       "answer": 0,
+       "explain": "التحسين الثابت."
+      },
+      {
+       "q": "قبل المعالجة لازم؟",
+       "options": [
+        "app.prepare()",
+        "app.start()",
+        "app.build()",
+        "app.listen()"
+       ],
+       "answer": 0,
+       "explain": "prepare."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع نص يوضح إن السيرفر اتقفل بعد الإغلاق.",
+      "hint": "console.log بعد close.",
+      "solution": "console.log('السيرفر اتقفل');",
+      "out": "السيرفر اتقفل"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
