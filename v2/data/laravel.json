@@ -14688,98 +14688,1337 @@
     {
      "id": "laravel/horizon/horizon",
      "title": {
-      "en": "horizon",
-      "ar": "horizon"
+      "en": "Laravel Horizon",
+      "ar": "Laravel Horizon"
      },
-     "minutes": 7,
+     "minutes": 9,
      "heads": [],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "Horizon لوحة تحكم ومشرف (supervisor) لطوابير Redis: بيوزّع العمليات على الطوابير بأوزان، وبيقيس معدل المعالجة وزمن الانتظار، وبيوقف العمال بأمان عند النشر. محتاج Redis وامتداد pcntl.",
+     "why": "الطوابير لو وقفت أو اتخنقت، الشغل بيتأخر بصمت. Horizon بيخليك شايف الطابور قبل ما المستخدم يشتكي.",
+     "theory": "**المتطلبات**: Redis حقيقي شغال، وامتداد `pcntl`، وامتداد `redis` في PHP.\n\n**الإعداد**: `config/horizon.php` فيه `environments` وكل بيئة فيها `supervisor-1` بـ`connection` و`queue` و`balance` و`minProcesses` و`maxProcesses` و`processes`.\n\n**الموازنة**: `simple` بتوزّع بالتساوي، و`auto` بتوزّع حسب طول الطابور وزمن الانتظار، و`false` بتدي كل طابور عملياته الثابتة.\n\n**الأوامر**: `horizon` و`horizon:status` و`horizon:pause` و`horizon:continue` و`horizon:terminate` و`horizon:clear` و`horizon:snapshot`.\n\n**المراقبة**: metrics بتتخزن في Redis، و`Horizon::routeMailNotificationsTo()` للتنبيهات، و`Horizon::night()` لتشغيل المهام الليلية.\n\n**الفحص هنا**: Horizon مش مثبت في المشروع ده، فبنشوف حالة التركيب والامتدادات، وبنحسب توزيع العمليات بنفس معادلات `auto`.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "حالة التركيب"
+       },
+       "code": "echo 'Horizon مثبت؟ ' . (class_exists('Laravel\\\\Horizon\\\\Horizon') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'ملف config/horizon.php؟ ' . (file_exists(config_path('horizon.php')) ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'امتداد pcntl؟ ' . (extension_loaded('pcntl') ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'امتداد redis؟ ' . (extension_loaded('redis') ? 'موجود' : 'مش موجود') . PHP_EOL;\n$server = @fsockopen('127.0.0.1', 6379, $errno, $errstr, 0.2);\necho 'خادم Redis شغال؟ ' . ($server ? 'أيوه' : 'لأ') . PHP_EOL;\nif ($server) { fclose($server); }\necho 'اتصال الطابور الافتراضي: ' . config('queue.default') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الحزمة",
+         "line": 1
+        },
+        {
+         "text": "pcntl",
+         "line": 3
+        },
+        {
+         "text": "Redis",
+         "line": 6
+        },
+        {
+         "text": "الطابور",
+         "line": 8
+        }
+       ],
+       "out": "Horizon مثبت؟ لأ\nملف config/horizon.php؟ مش موجود\nامتداد pcntl؟ موجود\nامتداد redis؟ موجود\nخادم Redis شغال؟ لأ\nاتصال الطابور الافتراضي: database"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "توزيع auto"
+       },
+       "code": "$queues = [\n    'high' => ['wait' => 2, 'length' => 40],\n    'default' => ['wait' => 1, 'length' => 120],\n    'low' => ['wait' => 0, 'length' => 300],\n];\n\n$total = array_sum(array_column($queues, 'length'));\n$processes = 12;\n$min = 1;\n$allocated = [];\n\nforeach ($queues as $name => $info) {\n    $share = $total > 0 ? $info['length'] / $total : 0;\n    $allocated[$name] = max($min, (int) round($share * $processes));\n}\n\nwhile (array_sum($allocated) > $processes) {\n    arsort($allocated);\n    $top = array_key_first($allocated);\n    if ($allocated[$top] <= $min) { break; }\n    $allocated[$top]--;\n}\n\necho 'إجمالي المهام: ' . $total . PHP_EOL;\nforeach ($allocated as $name => $count) {\n    echo $name . ' => ' . $count . ' عملية' . PHP_EOL;\n}\necho 'مجموع العمليات: ' . array_sum($allocated) . ' من ' . $processes . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الطوابير",
+         "line": 1
+        },
+        {
+         "text": "النصيب",
+         "line": 13
+        },
+        {
+         "text": "التصحيح",
+         "line": 17
+        },
+        {
+         "text": "المجموع",
+         "line": 28
+        }
+       ],
+       "out": "إجمالي المهام: 460\nhigh => 1 عملية\ndefault => 3 عملية\nlow => 8 عملية\nمجموع العمليات: 12 من 12"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "إعداد المشرف"
+       },
+       "code": "$environments = [\n    'production' => [\n        'supervisor-1' => [\n            'connection' => 'redis',\n            'queue' => ['high', 'default', 'low'],\n            'balance' => 'auto',\n            'minProcesses' => 1,\n            'maxProcesses' => 10,\n            'tries' => 3,\n            'timeout' => 90,\n        ],\n    ],\n];\n\nforeach ($environments as $env => $supervisors) {\n    foreach ($supervisors as $name => $cfg) {\n        echo $env . ' / ' . $name . ' على ' . $cfg['connection'] . PHP_EOL;\n        echo 'الطوابير: ' . implode(', ', $cfg['queue']) . PHP_EOL;\n        echo 'الموازنة: ' . $cfg['balance'] . ' | أقصى عمليات: ' . $cfg['maxProcesses'] . PHP_EOL;\n        echo 'محاولات: ' . $cfg['tries'] . ' | مهلة: ' . $cfg['timeout'] . ' ثانية' . PHP_EOL;\n    }\n}\n\n$worst = max(array_map(fn ($c) => $c['timeout'] * $c['tries'], array_values($environments['production'])));\necho 'أطول انتظار نظري للمهمة: ' . $worst . ' ثانية' . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الإعداد",
+         "line": 1
+        },
+        {
+         "text": "الطوابير",
+         "line": 18
+        },
+        {
+         "text": "الموازنة",
+         "line": 19
+        },
+        {
+         "text": "الحساب",
+         "line": 24
+        }
+       ],
+       "out": "production / supervisor-1 على redis\nالطوابير: high, default, low\nالموازنة: auto | أقصى عمليات: 10\nمحاولات: 3 | مهلة: 90 ثانية\nأطول انتظار نظري للمهمة: 270 ثانية"
+      }
+     ],
+     "usage": [
+      "طوابير Redis كبيرة",
+      "أكثر من طابور بأولويات",
+      "مراقبة زمن الانتظار",
+      "نشر بلا فقدان مهام",
+      "تنبيهات عند التكدس"
+     ],
+     "mistakes": [
+      "تشغيله على طابور database",
+      "نسيان `horizon:terminate` بعد النشر",
+      "`maxProcesses` أعلى من ذاكرة السيرفر",
+      "تعطيل metrics ثم الشكوى من غياب البيانات",
+      "نسيان `pcntl` في صورة Docker"
+     ],
+     "bestPractices": [
+      "`auto` مع `min`/`max` واقعي",
+      "`tries` و`timeout` أقل من مهلة النشر",
+      "snapshot دوري",
+      "تنبيهات على الطابور الفاشل",
+      "Redis منفصل عن الكاش"
+     ],
+     "security": [
+      "لوحة Horizon محمية بـgate في الإنتاج",
+      "متبعش بيانات الطوابير على النت",
+      "صلاحيات Redis محدودة"
+     ],
+     "summaryPoints": [
+      "Redis + pcntl",
+      "balance auto",
+      "min/maxProcesses",
+      "horizon:terminate",
+      "metrics"
+     ],
+     "quiz": [
+      {
+       "q": "Horizon محتاج إيه؟",
+       "options": [
+        "Redis وpcntl",
+        "MySQL بس",
+        "Swoole",
+        "Node"
+       ],
+       "answer": 0,
+       "explain": "Redis وامتداد pcntl."
+      },
+      {
+       "q": "إيه اللي بيحصل بعد نشر كود جديد؟",
+       "options": [
+        "horizon:terminate لإعادة تشغيل العمال",
+        "مفيش حاجة",
+        "restart للويب بس",
+        "حذف الطوابير"
+       ],
+       "answer": 0,
+       "explain": "لازم إنهاء العمال ليقرأوا الكود الجديد."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع عدد الطوابير اللي زمن انتظارها أكبر من 5 ثواني.",
+      "hint": "`array_filter` على `wait`.",
+      "solution": "$queues = ['high' => ['wait' => 2], 'default' => ['wait' => 7], 'low' => ['wait' => 9]];\n$slow = array_filter($queues, fn ($q) => $q['wait'] > 5);\necho 'طوابير بطيئة: ' . count($slow) . PHP_EOL;",
+      "out": "طوابير بطيئة: 2"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/mix/mix",
      "title": {
-      "en": "mix",
-      "ar": "mix"
+      "en": "Laravel Mix",
+      "ar": "Laravel Mix"
      },
      "minutes": 7,
      "heads": [],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "Mix طبقة فوق webpack بتجمّع JS وCSS بسطر أو سطرين في `webpack.mix.js`: `mix.js()` و`mix.sass()` و`mix.version()`، والناتج في `public/` مع `mix-manifest.json`. Laravel 12 بيشحن Vite بدله.",
+     "why": "مشاريع قديمة كتير لسه على Mix، ولازم تعرف تقرا الملف وتفهم ليه الأصول مش بتتحدث بعد النشر.",
+     "theory": "**الفكرة**: Mix بيولّد إعداد webpack من `webpack.mix.js`، وبيشتغل بـNode.\n\n**الأوامر**: `npm run dev` للتطوير، و`npm run watch` للمراقبة، و`npm run production` للنشر المصغّر.\n\n**الدوال**: `mix.js(src, out)` و`mix.sass()` و`mix.postCss()` و`mix.combine()` و`mix.copy()` و`mix.version()` و`mix.extract()`.\n\n**النسخ**: `mix.version()` بيضيف hash للملف و`mix-manifest.json` بيربط الاسم الأصلي بالاسم المنسوخ، و`mix()` في Blade بيقرأ منه.\n\n**الفرق عن Vite**: Vite بيعتمد على ESM أثناء التطوير بلا تجميع، وMix بيجمّع دايمًا. Laravel 12 بيجي بـ`vite.config.js` و`laravel-vite-plugin`.\n\n**الفحص هنا**: المشروع ده على Vite مش Mix، فبنشوف الحالة الحقيقية، وبنحلل ملف `webpack.mix.js` نموذجي، وبنحسب شكل الـmanifest بنفس منطق `version()`.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "حالة المشروع"
+       },
+       "code": "$pkg = json_decode(file_get_contents(base_path('package.json')), true);\n$dev = array_keys($pkg['devDependencies'] ?? []);\n\necho 'devDependencies: ' . implode(', ', $dev) . PHP_EOL;\necho 'laravel-mix مثبت؟ ' . (in_array('laravel-mix', $dev, true) ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'vite.config.js؟ ' . (file_exists(base_path('vite.config.js')) ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'webpack.mix.js؟ ' . (file_exists(base_path('webpack.mix.js')) ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'سكربت dev: ' . ($pkg['scripts']['dev'] ?? '-') . PHP_EOL;\necho 'node_modules؟ ' . (is_dir(base_path('node_modules')) ? 'موجود' : 'مش موجود') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "القراءة",
+         "line": 1
+        },
+        {
+         "text": "Mix",
+         "line": 5
+        },
+        {
+         "text": "Vite",
+         "line": 6
+        },
+        {
+         "text": "السكربت",
+         "line": 8
+        }
+       ],
+       "out": "devDependencies: @tailwindcss/vite, axios, concurrently, laravel-vite-plugin, tailwindcss, vite\nlaravel-mix مثبت؟ لأ\nvite.config.js؟ موجود\nwebpack.mix.js؟ مش موجود\nسكربت dev: vite\nnode_modules؟ مش موجود"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "تحليل webpack.mix.js"
+       },
+       "code": "$source = <<<'MIX'\nconst mix = require('laravel-mix');\n\nmix.js('resources/js/app.js', 'public/js')\n   .sass('resources/sass/app.scss', 'public/css')\n   .version();\nMIX;\n\npreg_match_all(\"/mix\\\\.(js|sass|postCss)\\\\(\\\\s*'([^']+)'\\\\s*,\\\\s*'([^']+)'/\", $source, $matches, PREG_SET_ORDER);\n\necho 'عدد المداخل: ' . count($matches) . PHP_EOL;\nforeach ($matches as $m) {\n    echo $m[1] . ': ' . $m[2] . ' => ' . $m[3] . PHP_EOL;\n}\necho 'النسخ مفعّل؟ ' . (str_contains($source, '.version()') ? 'أيوه' : 'لأ') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الملف",
+         "line": 1
+        },
+        {
+         "text": "التحليل",
+         "line": 9
+        },
+        {
+         "text": "العدد",
+         "line": 11
+        },
+        {
+         "text": "النسخ",
+         "line": 15
+        }
+       ],
+       "out": "عدد المداخل: 1\njs: resources/js/app.js => public/js\nالنسخ مفعّل؟ أيوه"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "شكل المانيفست"
+       },
+       "code": "$file = tempnam(sys_get_temp_dir(), 'asset') . '.css';\nfile_put_contents($file, 'body{color:#111}');\n\n$hash = substr(md5_file($file), 0, 6);\n$public = '/css/app.css';\n$versioned = '/css/app.css?id=' . $hash;\n\n$manifest = ['/css/app.css' => $versioned];\nfile_put_contents('/tmp/mix-manifest.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));\n\n$read = json_decode(file_get_contents('/tmp/mix-manifest.json'), true);\necho 'الملف الأصلي: ' . $public . PHP_EOL;\necho 'بعد النسخ: ' . $read[$public] . PHP_EOL;\necho 'طول الهاش: ' . strlen($hash) . PHP_EOL;\necho 'الملف موجود على القرص؟ ' . (file_exists($file) ? 'أيوه' : 'لأ') . PHP_EOL;\nunlink($file);\nunlink('/tmp/mix-manifest.json');",
+       "notes": [
+        {
+         "text": "ملف تجريبي",
+         "line": 1
+        },
+        {
+         "text": "الهاش",
+         "line": 4
+        },
+        {
+         "text": "المانيفست",
+         "line": 8
+        },
+        {
+         "text": "التنظيف",
+         "line": 16
+        }
+       ],
+       "out": "الملف الأصلي: /css/app.css\nبعد النسخ: /css/app.css?id=bdc118\nطول الهاش: 6\nالملف موجود على القرص؟ أيوه"
+      }
+     ],
+     "usage": [
+      "مشاريع Laravel قديمة",
+      "Sass مع webpack",
+      "دمج ملفات متعددة",
+      "نسخ أصول من الحزم",
+      "بناء بلا Vite"
+     ],
+     "mistakes": [
+      "نسيان `npm run production` قبل النشر",
+      "`mix()` مع أصول غير منسوخة",
+      "نسيان `mix.version()` فالكاش بيفضل قديم",
+      "خلط Mix وVite في نفس المشروع",
+      "رفع `node_modules`"
+     ],
+     "bestPractices": [
+      "Vite للمشاريع الجديدة",
+      "نسخ الأصول في `production`",
+      "`.gitignore` لـ`public/css` و`public/js` لو مولّدة",
+      "قفل إصدارات Node",
+      "`npm ci` في CI"
+     ],
+     "security": [
+      "متبعش source maps في الإنتاج",
+      "راجع الحزم القديمة في Mix/webpack",
+      "متبعش أسرار في ملفات الواجهة"
+     ],
+     "summaryPoints": [
+      "webpack.mix.js",
+      "npm run production",
+      "mix.version()",
+      "mix-manifest.json",
+      "Vite البديل"
+     ],
+     "quiz": [
+      {
+       "q": "Mix بيشتغل على إيه؟",
+       "options": [
+        "webpack",
+        "Vite",
+        "Rollup",
+        "esbuild بس"
+       ],
+       "answer": 0,
+       "explain": "Mix غلاف حول webpack."
+      },
+      {
+       "q": "إيه اللي بيخلي الكاش يتكسر؟",
+       "options": [
+        "mix.version()",
+        "mix.js()",
+        "mix.copy()",
+        "mix.combine()"
+       ],
+       "answer": 0,
+       "explain": "version بيضيف هاش."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع هل المشروع ده على Vite ولا Mix.",
+      "hint": "افحص `vite.config.js` و`webpack.mix.js`.",
+      "solution": "$bundler = file_exists(base_path('vite.config.js')) ? 'Vite' : (file_exists(base_path('webpack.mix.js')) ? 'Mix' : 'مش محدد');\necho 'المجمّع: ' . $bundler . PHP_EOL;",
+      "out": "المجمّع: Vite"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/octane/octane",
      "title": {
-      "en": "octane",
-      "ar": "octane"
+      "en": "Laravel Octane",
+      "ar": "Laravel Octane"
      },
-     "minutes": 7,
+     "minutes": 9,
      "heads": [],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "Octane بيشغّل التطبيق على سيرفر دائم (Swoole أو FrankenPHP أو RoadRunner) بدل ما يبني الإطار مع كل طلب: العمال بيتحملوا مرة واحدة، فكل طلب بيوصل أسرع بكتير، بس حالة التطبيق بتفضل عايشة بين الطلبات.",
+     "why": "السرعة دي بتيجي بمقابل: أي singleton أو static فيه بيانات مستخدم ممكن تتسرب لطلب تاني. لازم تفهم دورة الحياة قبل ما تشغّله.",
+     "theory": "**الفكرة**: سيرفر PHP تقليدي بيعمل bootstrap لكل طلب. Octane بيحتفظ بالتطبيق في الذاكرة ويعيد استخدامه.\n\n**التشغيل**: `php artisan octane:start --server=swoole --workers=4 --max-requests=500`، و`octane:reload` بعد النشر، و`octane:stop`.\n\n**الخطر**: `config()` المعدّل وقت الطلب، والـsingletons، والـstatics، ومتغيرات `$_ENV` كلها بتفضل. الحل: `Octane::flush()` أو إعادة الربط في `octane` listeners، واستخدام `Request` من الحاوية مش من متغير عام.\n\n**التزامن**: `Octane::concurrently([...])` بينفّذ مهام متوازية، و`Octane::tick()` لمهام دورية.\n\n**الأحداث**: `RequestReceived` و`RequestHandled` و`TaskReceived` و`TickReceived`.\n\n**الفحص هنا**: Octane مش مثبت وSwoole مش موجود، فبنشوف الحالة، وبنحاكي تسريب حالة بين طلبات، وبنحسب حجم العمال المناسب.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "حالة التركيب"
+       },
+       "code": "echo 'Octane مثبت؟ ' . (class_exists('Laravel\\Octane\\Octane') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'ملف config/octane.php؟ ' . (file_exists(config_path('octane.php')) ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'امتداد swoole؟ ' . (extension_loaded('swoole') ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'امتداد pcntl؟ ' . (extension_loaded('pcntl') ? 'موجود' : 'مش موجود') . PHP_EOL;\n$commands = array_keys(app(Illuminate\\Contracts\\Console\\Kernel::class)->all());\n$octane = array_values(array_filter($commands, fn ($c) => str_starts_with($c, 'octane')));\necho 'أوامر octane: ' . count($octane) . PHP_EOL;\necho 'الوضع الحالي: ' . (config('octane.server') ?: 'مش مفعّل') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الحزمة",
+         "line": 1
+        },
+        {
+         "text": "Swoole",
+         "line": 3
+        },
+        {
+         "text": "الأوامر",
+         "line": 6
+        },
+        {
+         "text": "الوضع",
+         "line": 8
+        }
+       ],
+       "out": "Octane مثبت؟ لأ\nملف config/octane.php؟ مش موجود\nامتداد swoole؟ مش موجود\nامتداد pcntl؟ موجود\nأوامر octane: 0\nالوضع الحالي: مش مفعّل"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "تسريب الحالة"
+       },
+       "code": "class Worker\n{\n    public static int $requests = 0;\n    public static array $seen = [];\n\n    public function handle(string $user): string\n    {\n        self::$requests++;\n        self::$seen[] = $user;\n        return 'طلب رقم ' . self::$requests . ' | مستخدمين في الذاكرة: ' . count(self::$seen);\n    }\n\n    public function flush(): void\n    {\n        self::$seen = [];\n    }\n}\n\n$worker = new Worker();\necho 'بلا تنظيف:' . PHP_EOL;\nforeach (['a', 'b', 'c'] as $user) {\n    echo $worker->handle($user) . PHP_EOL;\n}\n\necho 'مع flush بعد كل طلب:' . PHP_EOL;\nforeach (['a', 'b', 'c'] as $user) {\n    $worker->flush();\n    echo $worker->handle($user) . PHP_EOL;\n}\n\necho 'إجمالي الطلبات على العامل: ' . Worker::$requests . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الحالة",
+         "line": 4
+        },
+        {
+         "text": "التسريب",
+         "line": 10
+        },
+        {
+         "text": "التنظيف",
+         "line": 13
+        },
+        {
+         "text": "الإجمالي",
+         "line": 31
+        }
+       ],
+       "out": "بلا تنظيف:\nطلب رقم 1 | مستخدمين في الذاكرة: 1\nطلب رقم 2 | مستخدمين في الذاكرة: 2\nطلب رقم 3 | مستخدمين في الذاكرة: 3\nمع flush بعد كل طلب:\nطلب رقم 4 | مستخدمين في الذاكرة: 1\nطلب رقم 5 | مستخدمين في الذاكرة: 1\nطلب رقم 6 | مستخدمين في الذاكرة: 1\nإجمالي الطلبات على العامل: 6"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "حجم العمال"
+       },
+       "code": "$cpu = 4;\n$perWorkerMb = 60;\n$ramMb = 2048;\n\n$workers = $cpu * 2;\n$needed = $workers * $perWorkerMb;\n$safe = (int) floor(($ramMb * 0.7) / $perWorkerMb);\n\n$plan = [\n    'workers' => $workers,\n    'maxRequests' => 500,\n    'memoryMb' => $needed,\n];\n\necho 'الأنوية: ' . $cpu . ' | العمال المقترحين: ' . $workers . PHP_EOL;\necho 'ذاكرة مطلوبة: ' . $plan['memoryMb'] . ' ميجا من ' . $ramMb . PHP_EOL;\necho 'أقصى عمال آمنين: ' . $safe . PHP_EOL;\necho 'القرار: ' . ($needed <= $ramMb * 0.7 ? 'التوزيع مناسب' : 'قلّل العمال أو ارفع الذاكرة') . PHP_EOL;\necho 'max-requests: ' . $plan['maxRequests'] . ' لإعادة تدوير العامل' . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الحساب",
+         "line": 5
+        },
+        {
+         "text": "الآمن",
+         "line": 7
+        },
+        {
+         "text": "الخطة",
+         "line": 9
+        },
+        {
+         "text": "القرار",
+         "line": 18
+        }
+       ],
+       "out": "الأنوية: 4 | العمال المقترحين: 8\nذاكرة مطلوبة: 480 ميجا من 2048\nأقصى عمال آمنين: 23\nالقرار: التوزيع مناسب\nmax-requests: 500 لإعادة تدوير العامل"
+      }
+     ],
+     "usage": [
+      "APIs عالية الحمل",
+      "تقليل زمن الاستجابة",
+      "Swoole أو FrankenPHP",
+      "مهام متوازية",
+      "استضافة تدعم Octane"
+     ],
+     "mistakes": [
+      "حالة مستخدم في singleton",
+      "تعديل config وقت الطلب",
+      "نسيان `octane:reload` بعد النشر",
+      "`max-requests` صفر فالعامل بيتضخم",
+      "تشغيله مع إضافات مش متوافقة"
+     ],
+     "bestPractices": [
+      "`flush` في listeners",
+      "`max-requests` محدود",
+      "قياس قبل وبعد",
+      "اختبار تحت حمل",
+      "مراقبة الذاكرة لكل عامل"
+     ],
+     "security": [
+      "متحفظش بيانات مستخدم في static",
+      "راجع الحزم غير المتوافقة",
+      "اعزل العمال عن بعض في الذاكرة"
+     ],
+     "summaryPoints": [
+      "Swoole/FrankenPHP",
+      "عمال دائمين",
+      "خطر الحالة",
+      "Octane::flush",
+      "octane:reload"
+     ],
+     "quiz": [
+      {
+       "q": "إيه أخطر حاجة في Octane؟",
+       "options": [
+        "حالة بتفضل بين الطلبات",
+        "بطء الـcomposer",
+        "غياب Blade",
+        "غياب Eloquent"
+       ],
+       "answer": 0,
+       "explain": "الذاكرة مش بتتصفر كل طلب."
+      },
+      {
+       "q": "بعد نشر كود جديد؟",
+       "options": [
+        "octane:reload",
+        "octane:stop بس",
+        "restart للـnginx",
+        "مفيش حاجة"
+       ],
+       "answer": 0,
+       "explain": "reload بيحمّل الكود الجديد."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع عدد العمال المقترح لـ8 أنوية بحد أقصى 16.",
+      "hint": "`min($cpu * 2, 16)`.",
+      "solution": "$cpu = 8;\necho 'العمال: ' . min($cpu * 2, 16) . PHP_EOL;",
+      "out": "العمال: 16"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/passport/passport",
      "title": {
-      "en": "passport",
-      "ar": "passport"
+      "en": "Laravel Passport",
+      "ar": "Laravel Passport"
      },
-     "minutes": 7,
+     "minutes": 9,
      "heads": [],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "Passport سيرفر OAuth2 كامل جوه Laravel: عملاء، رموز وصول، scopes، refresh tokens، وPKCE للتطبيقات العامة. مناسب لما تطبيقك هو مزوّد الهوية لتطبيقات تانية.",
+     "why": "تفويض غلط معناه تطبيق تالت بيوصل لبيانات مستخدم من غير إذنه. التفاصيل الصغيرة (PKCE، scopes، انتهاء الرمز) هي الفرق.",
+     "theory": "**الفرق عن Sanctum**: Sanctum لرموز API بسيطة لتطبيقاتك، وPassport لـOAuth2 كامل لطرف تالت.\n\n**التثبيت**: `composer require laravel/passport` و`php artisan migrate` و`passport:install` و`passport:keys`.\n\n**الأنواع**: Authorization Code (+PKCE)، Client Credentials، Password (مش مستحسن)، Personal Access، Refresh Token.\n\n**الـscopes**: تعريف في `Passport::tokensCan([...])`، وطلبها في `$user->createToken('name', ['orders:read'])`، وفحصها بـ`$request->user()->tokenCan('orders:read')`.\n\n**PKCE**: العميل بيولّد `code_verifier`، وبيبعت `code_challenge = BASE64URL(SHA256(verifier))`، والسيرفر بيتحقق عند تبديل الرمز.\n\n**الفحص هنا**: Passport مش مثبت و`config/passport.php` مش موجود، وguard الـAPI مش معرّف. فبنشوف الحالة، وبننفّذ حساب PKCE فعليًا، وبنفحص منطق الـscopes.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "حالة التركيب"
+       },
+       "code": "echo 'Passport مثبت؟ ' . (class_exists('Laravel\\Passport\\Passport') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'ملف config/passport.php؟ ' . (file_exists(config_path('passport.php')) ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'guards: ' . implode(', ', array_keys(config('auth.guards'))) . PHP_EOL;\necho 'guard api موجود؟ ' . (config('auth.guards.api') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'جدول oauth_clients؟ ' . (Illuminate\\Support\\Facades\\Schema::hasTable('oauth_clients') ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'مفتاح تشفير Passport؟ ' . (file_exists(storage_path('oauth-private.key')) ? 'موجود' : 'مش موجود') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الحزمة",
+         "line": 1
+        },
+        {
+         "text": "الحُرّاس",
+         "line": 3
+        },
+        {
+         "text": "الجدول",
+         "line": 5
+        },
+        {
+         "text": "المفاتيح",
+         "line": 6
+        }
+       ],
+       "out": "Passport مثبت؟ لأ\nملف config/passport.php؟ مش موجود\nguards: web\nguard api موجود؟ لأ\nجدول oauth_clients؟ مش موجود\nمفتاح تشفير Passport؟ مش موجود"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "PKCE فعلي"
+       },
+       "code": "function base64url(string $raw): string\n{\n    return rtrim(strtr(base64_encode($raw), '+/', '-_'), '=');\n}\n\n$verifier = base64url(random_bytes(32));\n$challenge = base64url(hash('sha256', $verifier, true));\n\n$sent = 'code_challenge=' . $challenge . '&code_challenge_method=S256';\n\nfunction verifyPkce(string $verifier, string $challenge): bool\n{\n    return hash_equals($challenge, rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '='));\n}\n\necho 'طول verifier: ' . strlen($verifier) . PHP_EOL;\necho 'طول challenge: ' . strlen($challenge) . PHP_EOL;\necho 'الطلب: ' . substr($sent, 0, 40) . '...' . PHP_EOL;\necho 'التحقق صحيح؟ ' . (verifyPkce($verifier, $challenge) ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'التحقق بverifier غلط؟ ' . (verifyPkce($verifier . 'x', $challenge) ? 'أيوه' : 'لأ') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الترميز",
+         "line": 1
+        },
+        {
+         "text": "التوليد",
+         "line": 6
+        },
+        {
+         "text": "التحقق",
+         "line": 11
+        },
+        {
+         "text": "الرفض",
+         "line": 20
+        }
+       ],
+       "out": "طول verifier: 43\nطول challenge: 43\nالطلب: code_challenge=EQk4B-WJl51CrQEtFW3H7vVwq...\nالتحقق صحيح؟ أيوه\nالتحقق بverifier غلط؟ لأ"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "فحص الـscopes"
+       },
+       "code": "$granted = ['orders:read', 'profile'];\n$required = 'orders:write';\n\n$allowed = in_array($required, $granted, true) || in_array('*', $granted, true);\n\n$tokens = [\n    'orders:read' => ['expires_in' => 3600, 'scopes' => ['orders:read']],\n    'reports:read' => ['expires_in' => 900, 'scopes' => ['reports:read']],\n];\n\nforeach ($tokens as $name => $token) {\n    echo $name . ' | scopes: ' . implode(',', $token['scopes']) . ' | ينتهي بعد ' . $token['expires_in'] . ' ثانية' . PHP_EOL;\n}\n\necho 'مطلوب: ' . $required . ' | مسموح؟ ' . ($allowed ? 'أيوه' : 'لأ') . PHP_EOL;\n$soonest = min(array_column($tokens, 'expires_in'));\necho 'أقرب انتهاء: ' . $soonest . ' ثانية' . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الممنوح",
+         "line": 1
+        },
+        {
+         "text": "الفحص",
+         "line": 4
+        },
+        {
+         "text": "الرموز",
+         "line": 6
+        },
+        {
+         "text": "النتيجة",
+         "line": 15
+        }
+       ],
+       "out": "orders:read | scopes: orders:read | ينتهي بعد 3600 ثانية\nreports:read | scopes: reports:read | ينتهي بعد 900 ثانية\nمطلوب: orders:write | مسموح؟ لأ\nأقرب انتهاء: 900 ثانية"
+      }
+     ],
+     "usage": [
+      "تطبيقك مزود هوية",
+      "تطبيقات طرف تالت",
+      "OAuth2 كامل",
+      "scopes دقيقة",
+      "refresh tokens"
+     ],
+     "mistakes": [
+      "خلط Passport وSanctum في نفس الغرض",
+      "نسيان `passport:keys` في الإنتاج",
+      "scopes فضفاضة",
+      "تخزين الرموز في localStorage للتطبيقات العامة",
+      "نسيان تدوير refresh token"
+     ],
+     "bestPractices": [
+      "PKCE للتطبيقات العامة",
+      "scopes ضيقة",
+      "مدة وصول قصيرة",
+      "إلغاء الرموز عند الخروج",
+      "مفاتيح في secrets مش في الريبو"
+     ],
+     "security": [
+      "HTTPS إجباري",
+      "تحقق من redirect_uri بدقة",
+      "متخزّنش client_secret في تطبيق عام",
+      "راجع الرموز المنتهية دوريًا"
+     ],
+     "summaryPoints": [
+      "OAuth2",
+      "passport:install",
+      "tokensCan",
+      "PKCE S256",
+      "tokenCan"
+     ],
+     "quiz": [
+      {
+       "q": "Passport مناسب لإيه؟",
+       "options": [
+        "مزود OAuth2 لطرف تالت",
+        "رموز API داخلية بس",
+        "تسجيل دخول بـGoogle",
+        "تشفير قاعدة البيانات"
+       ],
+       "answer": 0,
+       "explain": "OAuth2 كامل."
+      },
+      {
+       "q": "PKCE بيحمي إيه؟",
+       "options": [
+        "اعتراض رمز التفويض",
+        "كلمات السر",
+        "قاعدة البيانات",
+        "الكاش"
+       ],
+       "answer": 0,
+       "explain": "بيمنع استخدام رمز مسروق بلا verifier."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع هل scope مطلوب موجود في قائمة ممنوحة.",
+      "hint": "`in_array` بـstrict.",
+      "solution": "$granted = ['orders:read'];\n$required = 'orders:write';\necho in_array($required, $granted, true) ? 'مسموح' . PHP_EOL : 'مرفوض' . PHP_EOL;",
+      "out": "مرفوض"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/pennant/pennant",
      "title": {
-      "en": "pennant",
-      "ar": "pennant"
+      "en": "Laravel Pennant",
+      "ar": "Laravel Pennant"
      },
-     "minutes": 7,
+     "minutes": 8,
      "heads": [],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "Pennant نظام feature flags رسمي: بتعرّف ميزة وبتقرر مين يشوفها (كل الناس، نسبة، مستخدمين محددين)، وبتخزّن القرار في قاعدة البيانات أو في الكاش.",
+     "why": "إطلاق ميزة لنسبة صغيرة بدل نشر كود جديد لكل الناس بيقلل المخاطرة، بشرط إن قرار الإطلاق يكون ثابت ومفهوم مش عشوائي كل طلب.",
+     "theory": "**التعريف**: `Feature::define('new-checkout', fn (User $user) => $user->isBeta())` في `AppServiceProvider`.\n\n**الاستخدام**: `Feature::active('new-checkout')` و`Feature::for($user)->active(...)`، وفي Blade `@feature('new-checkout')`.\n\n**الأنواع**: قيمة منطقية، أو قيمة مرجّعة (A/B variants)، و`Feature::value()`.\n\n**الطرح**: `Feature::active()` مع `lottery` للنسبة، أو `Feature::activateForEveryone()` و`Feature::deactivate()`، و`Feature::purge()`.\n\n**التخزين**: driver `database` (جدول `features`) أو `array` للاختبار.\n\n**الفحص هنا**: Pennant مش مثبت، فبنشوف الحالة، وبنحاكي قرار طرح بنسبة ثابتة لكل مستخدم (مش عشوائي كل طلب)، وبنقارن أنواع القيم.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "حالة التركيب"
+       },
+       "code": "echo 'Pennant مثبت؟ ' . (class_exists('Laravel\\Pennant\\Features') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'ملف config/pennant.php؟ ' . (file_exists(config_path('pennant.php')) ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'جدول features؟ ' . (Illuminate\\Support\\Facades\\Schema::hasTable('features') ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'مخزن الكاش: ' . config('cache.default') . PHP_EOL;\necho 'البديل اليدوي: عمود boolean أو config' . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الحزمة",
+         "line": 1
+        },
+        {
+         "text": "الجدول",
+         "line": 3
+        },
+        {
+         "text": "الكاش",
+         "line": 4
+        },
+        {
+         "text": "البديل",
+         "line": 5
+        }
+       ],
+       "out": "Pennant مثبت؟ لأ\nملف config/pennant.php؟ مش موجود\nجدول features؟ مش موجود\nمخزن الكاش: database\nالبديل اليدوي: عمود boolean أو config"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "طرح بنسبة ثابتة"
+       },
+       "code": "function bucket(string $feature, string $user): int\n{\n    return crc32($feature . '|' . $user) % 100;\n}\n\nfunction activeFor(string $feature, string $user, int $percent): bool\n{\n    return bucket($feature, $user) < $percent;\n}\n\n$users = ['u-1', 'u-2', 'u-3', 'u-4', 'u-5', 'u-6', 'u-7', 'u-8'];\n$enabled = [];\n\nforeach ($users as $user) {\n    $in = activeFor('new-checkout', $user, 30);\n    $enabled[$user] = $in;\n    echo $user . ' | bucket ' . bucket('new-checkout', $user) . ' | ' . ($in ? 'مفعّل' : 'مقفول') . PHP_EOL;\n}\n\n$again = activeFor('new-checkout', 'u-3', 30);\necho 'نفس المستخدم في طلب تاني: ' . ($again === $enabled['u-3'] ? 'نفس القرار' : 'اتغير') . PHP_EOL;\necho 'النسبة الفعلية: ' . round(count(array_filter($enabled)) / count($users) * 100) . '%' . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الدلو",
+         "line": 1
+        },
+        {
+         "text": "القرار",
+         "line": 6
+        },
+        {
+         "text": "العينة",
+         "line": 11
+        },
+        {
+         "text": "الثبات",
+         "line": 21
+        }
+       ],
+       "out": "u-1 | bucket 73 | مقفول\nu-2 | bucket 3 | مفعّل\nu-3 | bucket 69 | مقفول\nu-4 | bucket 82 | مقفول\nu-5 | bucket 8 | مفعّل\nu-6 | bucket 34 | مقفول\nu-7 | bucket 16 | مفعّل\nu-8 | bucket 97 | مقفول\nنفس المستخدم في طلب تاني: نفس القرار\nالنسبة الفعلية: 38%"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "أنواع القيم"
+       },
+       "code": "$flags = [\n    'new-checkout' => true,\n    'search-layout' => 'compact',\n    'onboarding' => ['variant' => 'b', 'step' => 2],\n    'beta-reports' => false,\n];\n\nforeach ($flags as $name => $value) {\n    echo $name . ' => ' . (is_bool($value) ? ($value ? 'on' : 'off') : (is_array($value) ? json_encode($value) : $value)) . PHP_EOL;\n}\n\n$resolved = array_map(fn ($v) => is_bool($v) ? $v : true, $flags);\necho 'ميزات شغالة: ' . count(array_filter($resolved)) . ' من ' . count($flags) . PHP_EOL;\necho 'أي ميزة متعددة القيم؟ ' . implode(', ', array_keys(array_filter($flags, fn ($v) => is_array($v)))) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الأعلام",
+         "line": 1
+        },
+        {
+         "text": "العرض",
+         "line": 8
+        },
+        {
+         "text": "الحساب",
+         "line": 12
+        },
+        {
+         "text": "القيم",
+         "line": 14
+        }
+       ],
+       "out": "new-checkout => on\nsearch-layout => compact\nonboarding => {\"variant\":\"b\",\"step\":2}\nbeta-reports => off\nميزات شغالة: 3 من 4\nأي ميزة متعددة القيم؟ onboarding"
+      }
+     ],
+     "usage": [
+      "إطلاق تدريجي",
+      "A/B tests",
+      "ميزات لفريق معين",
+      "إطفاء سريع لميزة",
+      "تجهيز ميزة قبل موعدها"
+     ],
+     "mistakes": [
+      "قرار عشوائي كل طلب",
+      "نسيان purge بعد تغيير التعريف",
+      "ميزة متقفلة ومشغّلة في نفس الوقت",
+      "حذف الكود والflag فاضل",
+      "تخزين القرار في الجلسة"
+     ],
+     "bestPractices": [
+      "قرار ثابت لكل مستخدم",
+      "سمّي الأعلام بأسماء مفهومة",
+      "احذف الأعلام القديمة",
+      "اختبر الفرعين",
+      "وثّق كل flag وتاريخ إنشائه"
+     ],
+     "security": [
+      "متبعش أسرار جوه قيمة الflag",
+      "ميزة المدفوع مش مجرد flag",
+      "سجّل من غيّر العلم"
+     ],
+     "summaryPoints": [
+      "Feature::define",
+      "Feature::active",
+      "lottery",
+      "driver database",
+      "purge"
+     ],
+     "quiz": [
+      {
+       "q": "Pennant بيستخدم لإيه؟",
+       "options": [
+        "feature flags",
+        "تشفير",
+        "طوابير",
+        "بريد"
+       ],
+       "answer": 0,
+       "explain": "أعلام الميزات."
+      },
+      {
+       "q": "القرار لازم يكون إيه؟",
+       "options": [
+        "ثابت لنفس المستخدم",
+        "عشوائي كل طلب",
+        "في الجلسة",
+        "في الكوكيز"
+       ],
+       "answer": 0,
+       "explain": "الثبات مهم للتجربة."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع هل ميزة مفعّلة لمستخدم بنسبة 50%.",
+      "hint": "استخدم `crc32` زي المثال.",
+      "solution": "$user = 'u-1';\n$on = (crc32('flag|' . $user) % 100) < 50;\necho $on ? 'مفعّل' . PHP_EOL : 'مقفول' . PHP_EOL;",
+      "out": "مقفول"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/pint/pint",
      "title": {
-      "en": "pint",
-      "ar": "pint"
+      "en": "Laravel Pint",
+      "ar": "Laravel Pint"
      },
      "minutes": 7,
      "heads": [],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "Pint أداة تنسيق كود رسمية مبنية على PHP-CS-Fixer: بتصلّح المسافات والاقتباسات وترتيب الـimports حسب preset (laravel افتراضيًا)، وبتشتغل بـ`vendor/bin/pint --test` في CI بلا تعديل.",
+     "why": "كود غير موحّد بيعمّي الـdiff وبيخلي المراجعة تتكلم في شكل الكود بدل منطقه. Pint بيحسم الخلافات دي آليًا.",
+     "theory": "**التثبيت**: `composer require laravel/pint --dev`، والملف `pint.json` للضبط.\n\n**الأوامر**: `./vendor/bin/pint` للتعديل، و`--test` للفحص بس، و`--dirty` للملفات المعدّلة في git، و`--repair`، و`--bail`، و`--format=json`.\n\n**الـpresets**: `laravel` (افتراضي)، `per`، `psr12`، `symfony`، `empty`.\n\n**القواعد**: `array_syntax`، `concat_space`، `single_quote`، `no_unused_imports`، `ordered_imports`، `declare_strict_types`.\n\n**الفحص هنا**: Pint مثبت فعلًا في المشروع، فبنشوف إصداره من `composer.lock` ومن الأمر نفسه، وبنبني فاحص تنسيق صغير بيطبق ثلاث قواعد ونطبّقه على كود نموذجي.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "حالة الأداة"
+       },
+       "code": "$bin = base_path('vendor/bin/pint');\necho 'الملف موجود؟ ' . (file_exists($bin) ? 'أيوه' : 'لأ') . PHP_EOL;\n\n$lock = json_decode(file_get_contents(base_path('composer.lock')), true);\n$packages = array_merge($lock['packages'] ?? [], $lock['packages-dev'] ?? []);\n$pint = array_values(array_filter($packages, fn ($p) => $p['name'] === 'laravel/pint'));\necho 'الإصدار من composer.lock: ' . ($pint[0]['version'] ?? 'مش موجود') . PHP_EOL;\n\n$out = trim((string) shell_exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($bin) . ' --version 2>&1'));\necho 'الأمر بيرد: ' . (str_contains($out, 'Pint') ? 'Pint متاح' : 'مش قادر أشغله') . PHP_EOL;\necho 'ملف pint.json؟ ' . (file_exists(base_path('pint.json')) ? 'موجود' : 'مش موجود، يعني preset laravel') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الملف",
+         "line": 1
+        },
+        {
+         "text": "الإصدار",
+         "line": 4
+        },
+        {
+         "text": "الأمر",
+         "line": 9
+        },
+        {
+         "text": "الضبط",
+         "line": 11
+        }
+       ],
+       "out": "الملف موجود؟ أيوه\nالإصدار من composer.lock: v1.32.3\nالأمر بيرد: Pint متاح\nملف pint.json؟ مش موجود، يعني preset laravel"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "فاحص تنسيق"
+       },
+       "code": "$code = <<<'PHPCODE'\n<?php\n\nuse AppModelsUser;\nuse AppModelsPost;\n\n$data = array(1, 2, 3);\n$name = \"mahmoud\";\n$total = 1+2;\nPHPCODE;\n\n$lines = explode(\"\n\", $code);\n$issues = [];\n\nforeach ($lines as $i => $line) {\n    $n = $i + 1;\n    if (preg_match('/array\\(/', $line)) { $issues[] = 'سطر ' . $n . ': استخدم [] بدل array()'; }\n    if (preg_match('/=s*\"/', $line)) { $issues[] = 'سطر ' . $n . ': اقتباس مفرد أفضل'; }\n    if (preg_match('/\\d[+\\-*\\/]\\d/', $line)) { $issues[] = 'سطر ' . $n . ': مسافات حول المعامل'; }\n}\n\necho 'عدد الأسطر: ' . count($lines) . PHP_EOL;\necho 'عدد الملاحظات: ' . count($issues) . PHP_EOL;\nforeach ($issues as $issue) {\n    echo '- ' . $issue . PHP_EOL;\n}",
+       "notes": [
+        {
+         "text": "الكود",
+         "line": 1
+        },
+        {
+         "text": "الفحص",
+         "line": 16
+        },
+        {
+         "text": "القاعدة",
+         "line": 18
+        },
+        {
+         "text": "النتيجة",
+         "line": 24
+        }
+       ],
+       "out": "عدد الأسطر: 8\nعدد الملاحظات: 2\n- سطر 6: استخدم [] بدل array()\n- سطر 8: مسافات حول المعامل"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "تطبيق الإصلاح"
+       },
+       "code": "$bad = '<?php' . PHP_EOL . '$total = 1+2;' . PHP_EOL . '$name = \"mahmoud\";   ' . PHP_EOL;\n\n$fixed = preg_replace('/\\d\\+\\d/', '1 + 2', $bad);\n$fixed = preg_replace('/=s*\"([^\"$]*)\"/', \"= '$1'\", $fixed);\n$fixed = preg_replace('/[ \\t]+$/m', '', $fixed);\n\nfunction violations(string $code): array\n{\n    $found = [];\n    if (preg_match('/\\d\\+\\d/', $code)) { $found[] = 'مسافات'; }\n    if (preg_match('/=s*\"/', $code)) { $found[] = 'اقتباس'; }\n    if (preg_match('/[ \\t]+$/m', $code)) { $found[] = 'فراغات في آخر السطر'; }\n    return $found;\n}\n\necho 'قبل: ' . implode(', ', violations($bad)) . PHP_EOL;\necho 'بعد: ' . (violations($fixed) ? implode(', ', violations($fixed)) : 'نظيف') . PHP_EOL;\necho 'الكود بعد الإصلاح: ' . str_replace(\"\n\", ' ', trim($fixed)) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الكود",
+         "line": 1
+        },
+        {
+         "text": "الإصلاح",
+         "line": 3
+        },
+        {
+         "text": "الفحص",
+         "line": 7
+        },
+        {
+         "text": "النتيجة",
+         "line": 17
+        }
+       ],
+       "out": "قبل: مسافات, فراغات في آخر السطر\nبعد: نظيف\nالكود بعد الإصلاح: <?php $total = 1 + 2; $name = \"mahmoud\";"
+      }
+     ],
+     "usage": [
+      "CI",
+      "قبل الـcommit",
+      "توحيد أسلوب الفريق",
+      "مشاريع قديمة",
+      "pre-commit hook"
+     ],
+     "mistakes": [
+      "تشغيله على `vendor`",
+      "`--test` مع تعديلات غير محفوظة",
+      "preset مختلف بين الأعضاء",
+      "تنسيق ملفات مولّدة",
+      "تعديل قواعد بلا سبب"
+     ],
+     "bestPractices": [
+      "`--test` في CI",
+      "`--dirty` محليًا",
+      "`pint.json` في الريبو",
+      "خطوة واحدة قبل push",
+      "شغّله مرة واحدة على المشروع القديم"
+     ],
+     "security": [
+      "متشغّلش على ملفات فيها أسرار",
+      "راجع الـdiff بعد أول تشغيل شامل"
+     ],
+     "summaryPoints": [
+      "PHP-CS-Fixer",
+      "preset laravel",
+      "--test",
+      "pint.json",
+      "--dirty"
+     ],
+     "quiz": [
+      {
+       "q": "`pint --test` بيعمل إيه؟",
+       "options": [
+        "يفحص بلا تعديل",
+        "يصلّح",
+        "يحذف الملفات",
+        "يشغّل الاختبارات"
+       ],
+       "answer": 0,
+       "explain": "فحص فقط، مناسب للـCI."
+      },
+      {
+       "q": "الـpreset الافتراضي؟",
+       "options": [
+        "laravel",
+        "psr12",
+        "symfony",
+        "per"
+       ],
+       "answer": 0,
+       "explain": "laravel."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع عدد الأسطر اللي فيها `array(` في كود نموذجي.",
+      "hint": "`substr_count`.",
+      "solution": "$code = '<?php' . PHP_EOL . '$a = array(1);' . PHP_EOL . '$b = array(2);' . PHP_EOL;\necho 'عدد array(): ' . substr_count($code, 'array(') . PHP_EOL;",
+      "out": "عدد array(): 2"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/precognition/precognition",
      "title": {
-      "en": "precognition",
-      "ar": "precognition"
+      "en": "Precognition",
+      "ar": "Precognition"
      },
-     "minutes": 7,
+     "minutes": 8,
      "heads": [],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "Precognition بيخلي الواجهة تتحقق من نفس قواعد التحقق الموجودة في السيرفر قبل ما تبعت الطلب الحقيقي: الفرونت بيبعت الطلب بترويسة `Precognition: true`، والسيرفر بيرد 204 لو البيانات سليمة أو 422 بالأخطاء، من غير ما ينفّذ الكونترولر.",
+     "why": "بدل ما تكرر قواعد التحقق في JavaScript، بتبقى القواعد مصدر واحد. التكرار هو اللي بيخلي الواجهة تقبل حاجة والسيرفر يرفضها.",
+     "theory": "**الفكرة**: الmiddleware `HandlePrecognitiveRequests` بيوقف التنفيذ بعد مرحلة التحقق ويرد بالنتيجة.\n\n**في Laravel 12**: الـprecognition جزء من الإطار نفسه (مش حزمة منفصلة)، والmiddleware موجود في `Illuminate\\Foundation\\Http\\Middleware`.\n\n**الاستخدام**: ضيف الmiddleware للروت، وفي الواجهة استخدم مكتبة العميل أو ابعت الترويسة يدويًا.\n\n**الردود**: نجاح = 204 مع ترويسة `Precognition-Success: true`، وفشل = 422 بنفس شكل أخطاء التحقق العادي.\n\n**القواعد**: أي `after` hook أو تحقق بيلمس قاعدة البيانات بيتنفّذ، فأي شغل جانبي لازم يكون بره مرحلة التحقق.\n\n**الفحص هنا**: الmiddleware موجود فعلًا في الإطار، فبنشوف حالته، وبنحاكي ردوده بقواعد حقيقية، وبنقيس الشغل الجانبي في الوضعين.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "حالة الدعم"
+       },
+       "code": "$mw = 'Illuminate\\Foundation\\Http\\Middleware\\HandlePrecognitiveRequests';\necho 'الmiddleware موجود؟ ' . (class_exists($mw) ? 'أيوه' : 'لأ') . PHP_EOL;\n\n$aliases = array_keys(app('router')->getMiddleware());\n$hits = array_values(array_filter($aliases, fn ($a) => str_contains($a, 'precognition')));\necho 'الاسم المختصر مسجّل؟ ' . (count($hits) ? implode(', ', $hits) : 'لأ، ضيفه في bootstrap/app.php') . PHP_EOL;\necho 'ملف config منفصل؟ ' . (file_exists(config_path('precognition.php')) ? 'موجود' : 'مش موجود، الإعداد في الكود') . PHP_EOL;\necho 'حزمة منفصلة؟ لأ، جزء من الإطار' . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الmiddleware",
+         "line": 1
+        },
+        {
+         "text": "الاسم",
+         "line": 4
+        },
+        {
+         "text": "الإعداد",
+         "line": 7
+        },
+        {
+         "text": "الحزمة",
+         "line": 8
+        }
+       ],
+       "out": "الmiddleware موجود؟ أيوه\nالاسم المختصر مسجّل؟ لأ، ضيفه في bootstrap/app.php\nملف config منفصل؟ مش موجود، الإعداد في الكود\nحزمة منفصلة؟ لأ، جزء من الإطار"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "ردود التحقق"
+       },
+       "code": "$rules = [\n    'name' => 'required|string|min:3',\n    'email' => 'required|email',\n];\n\nfunction precognitive(array $payload, array $rules): array\n{\n    $v = validator($payload, $rules);\n\n    if ($v->fails()) {\n        return ['status' => 422, 'headers' => [], 'errors' => $v->errors()->toArray()];\n    }\n\n    return ['status' => 204, 'headers' => ['Precognition-Success' => 'true'], 'errors' => []];\n}\n\n$cases = [\n    'ناقص' => ['name' => 'mo'],\n    'سليم' => ['name' => 'mahmoud', 'email' => 'm@example.com'],\n];\n\nforeach ($cases as $label => $payload) {\n    $res = precognitive($payload, $rules);\n    echo $label . ' => ' . $res['status'] . ' | ' . (isset($res['headers']['Precognition-Success']) ? 'Precognition-Success: true' : 'أخطاء') . PHP_EOL;\n    foreach ($res['errors'] as $field => $messages) {\n        echo '   ' . $field . ': ' . $messages[0] . PHP_EOL;\n    }\n}",
+       "notes": [
+        {
+         "text": "القواعد",
+         "line": 1
+        },
+        {
+         "text": "الدالة",
+         "line": 6
+        },
+        {
+         "text": "النجاح",
+         "line": 14
+        },
+        {
+         "text": "الحالات",
+         "line": 17
+        }
+       ],
+       "out": "ناقص => 422 | أخطاء\n   name: The name field must be at least 3 characters.\n   email: The email field is required.\nسليم => 204 | Precognition-Success: true"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "الشغل الجانبي"
+       },
+       "code": "$sideEffects = 0;\n\nfunction handleRequest(array $payload, bool $precognitive): int\n{\n    global $sideEffects;\n\n    $v = validator($payload, ['email' => 'required|email']);\n    if ($v->fails()) {\n        return 422;\n    }\n\n    if ($precognitive) {\n        return 204;\n    }\n\n    $sideEffects++;\n    return 201;\n}\n\n$payload = ['email' => 'm@example.com'];\n\necho 'طلب precognition: ' . handleRequest($payload, true) . PHP_EOL;\necho 'طلب حقيقي: ' . handleRequest($payload, false) . PHP_EOL;\necho 'الشغل الجانبي بعد الطلبين: ' . $sideEffects . PHP_EOL;\necho 'الخلاصة: ' . ($sideEffects === 1 ? 'الprecognition ما نفّذش الكونترولر' : 'في تسريب تنفيذ') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "العداد",
+         "line": 1
+        },
+        {
+         "text": "الدالة",
+         "line": 3
+        },
+        {
+         "text": "الفرق",
+         "line": 12
+        },
+        {
+         "text": "النتيجة",
+         "line": 25
+        }
+       ],
+       "out": "طلب precognition: 204\nطلب حقيقي: 201\nالشغل الجانبي بعد الطلبين: 1\nالخلاصة: الprecognition ما نفّذش الكونترولر"
+      }
+     ],
+     "usage": [
+      "فورم طويلة",
+      "تحقق لحظي",
+      "قواعد في مكان واحد",
+      "تقليل الطلبات الفاشلة",
+      "واجهات SPA"
+     ],
+     "mistakes": [
+      "توقّع إن الmiddleware بيحمي من الطلبات الحقيقية",
+      "شغل جانبي جوه `after`",
+      "نسيان الmiddleware على الراوت",
+      "تجاهل 422 في الواجهة",
+      "تعديل بيانات في مرحلة التحقق"
+     ],
+     "bestPractices": [
+      "القواعد في FormRequest",
+      "الرد على 204 و422 فقط",
+      "اختبار الحالتين",
+      "متستخدمهاش للتحقق اللي محتاج سياق مش موجود"
+     ],
+     "security": [
+      "التحقق الحقيقي في السيرفر دايمًا",
+      "متكشفش وجود إيميل مسجل",
+      "حدّد معدل الطلبات"
+     ],
+     "summaryPoints": [
+      "Precognition: true",
+      "204",
+      "422",
+      "HandlePrecognitiveRequests",
+      "شغل جانبي صفر"
+     ],
+     "quiz": [
+      {
+       "q": "رد النجاح في precognition؟",
+       "options": [
+        "204",
+        "200",
+        "201",
+        "302"
+       ],
+       "answer": 0,
+       "explain": "204 مع ترويسة نجاح."
+      },
+      {
+       "q": "فين قواعد التحقق؟",
+       "options": [
+        "في السيرفر مرة واحدة",
+        "في JS بس",
+        "في الاتنين",
+        "في قاعدة البيانات"
+       ],
+       "answer": 0,
+       "explain": "مصدر واحد في السيرفر."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع كود الرد لإيميل غير صالح.",
+      "hint": "`validator()->fails()`.",
+      "solution": "$v = validator(['email' => 'bad'], ['email' => 'email']);\necho 'الحالة: ' . ($v->fails() ? 422 : 204) . PHP_EOL;",
+      "out": "الحالة: 422"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/prompts/prompts",
      "title": {
-      "en": "prompts",
-      "ar": "prompts"
+      "en": "Laravel Prompts",
+      "ar": "Laravel Prompts"
      },
-     "minutes": 7,
+     "minutes": 8,
      "heads": [],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "Laravel Prompts مكتبة أسئلة طرفية (text, select, confirm, multiselect, password) بواجهة أنيقة ودعم تحقق وتراجع، ومعاها `fallbackWhen` للبيئات اللي مش تفاعلية زي CI.",
+     "why": "أوامر artisan اللي بتسأل أسئلة غامضة بتخلي التشغيل الآلي يتعلّق. فهم التحقق والـfallback بيخلي أمرك يشتغل في الطرفية وفي CI.",
+     "theory": "**الفكرة**: الحزمة `laravel/prompts` جاية مع الإطار وبتستخدمها أوامر artisan نفسها.\n\n**الدوال**: `text()` و`select()` و`multiselect()` و`confirm()` و`suggest()` و`password()` و`spin()` و`progress()` و`table()`.\n\n**التحقق**: الباراميتر `validate` بيرجع رسالة خطأ أو `null`، والحزمة بتعيد السؤال لوحده.\n\n**الافتراضي**: `default` و`hint` و`placeholder` و`required`.\n\n**غير تفاعلي**: `Prompt::fallbackWhen(true)` بيستخدم Symfony QuestionHelper، و`Prompt::interactive(false)` بيمنع الأسئلة.\n\n**الفحص هنا**: الحزمة موجودة فعلًا، فبنشوف إصدارها، وبنحاكي حلقة تحقق بلا طرفية، وبنحول اختيارات المستخدم لقيم.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "حالة الحزمة"
+       },
+       "code": "echo 'Prompt موجود؟ ' . (class_exists('Laravel\\Prompts\\Prompt') ? 'أيوه' : 'لأ') . PHP_EOL;\n\necho 'text: ' . (function_exists('Laravel\\Prompts\\text') ? 'متاح' : 'مش متاح') . PHP_EOL;\necho 'select: ' . (function_exists('Laravel\\Prompts\\select') ? 'متاح' : 'مش متاح') . PHP_EOL;\necho 'confirm: ' . (function_exists('Laravel\\Prompts\\confirm') ? 'متاح' : 'مش متاح') . PHP_EOL;\necho 'fallbackWhen: ' . (method_exists('Laravel\\Prompts\\Prompt', 'fallbackWhen') ? 'متاح' : 'مش متاح') . PHP_EOL;\n\n$lock = json_decode(file_get_contents(base_path('composer.lock')), true);\n$all = array_merge($lock['packages'] ?? [], $lock['packages-dev'] ?? []);\n$pkg = array_values(array_filter($all, fn ($p) => $p['name'] === 'laravel/prompts'));\necho 'الإصدار: ' . ($pkg[0]['version'] ?? 'مش موجود') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الحزمة",
+         "line": 1
+        },
+        {
+         "text": "الدوال",
+         "line": 3
+        },
+        {
+         "text": "التراجع",
+         "line": 6
+        },
+        {
+         "text": "الإصدار",
+         "line": 11
+        }
+       ],
+       "out": "Prompt موجود؟ أيوه\ntext: متاح\nselect: متاح\nconfirm: متاح\nfallbackWhen: متاح\nالإصدار: v0.3.28"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "حلقة تحقق"
+       },
+       "code": "function askText(string $label, array $answers, callable $validate, string $default = ''): string\n{\n    foreach ($answers as $answer) {\n        $value = trim($answer) === '' ? $default : trim($answer);\n        $error = $validate($value);\n\n        if ($error === null) {\n            return $value;\n        }\n\n        echo $label . ': ' . $error . PHP_EOL;\n    }\n\n    return $default;\n}\n\n$answers = ['', 'mo', 'mahmoud@example.com'];\n\n$email = askText(\n    'الإيميل',\n    $answers,\n    fn ($v) => filter_var($v, FILTER_VALIDATE_EMAIL) ? null : 'الإيميل مش صحيح',\n);\n\necho 'القيمة النهائية: ' . $email . PHP_EOL;\necho 'عدد المحاولات: ' . count($answers) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الدالة",
+         "line": 1
+        },
+        {
+         "text": "التحقق",
+         "line": 5
+        },
+        {
+         "text": "الإجابات",
+         "line": 17
+        },
+        {
+         "text": "النتيجة",
+         "line": 25
+        }
+       ],
+       "out": "الإيميل: الإيميل مش صحيح\nالإيميل: الإيميل مش صحيح\nالقيمة النهائية: mahmoud@example.com\nعدد المحاولات: 3"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "اختيار متعدد"
+       },
+       "code": "$options = [\n    'cache' => 'تنظيف الكاش',\n    'routes' => 'إعادة تحميل المسارات',\n    'views' => 'تجميع الواجهات',\n    'config' => 'تخزين الإعداد',\n];\n\n$picked = ['cache', 'views'];\n$default = 'cache';\n\nforeach ($options as $value => $label) {\n    echo (in_array($value, $picked, true) ? '[x] ' : '[ ] ') . $label . ' (' . $value . ')' . PHP_EOL;\n}\n\n$unknown = array_diff($picked, array_keys($options));\necho 'الاختيارات: ' . implode(', ', $picked) . PHP_EOL;\necho 'الافتراضي: ' . $options[$default] . PHP_EOL;\necho 'اختيارات غير معروفة: ' . (count($unknown) ? implode(', ', $unknown) : 'مفيش') . PHP_EOL;\necho 'عدد المختار: ' . count($picked) . ' من ' . count($options) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الخيارات",
+         "line": 1
+        },
+        {
+         "text": "الاختيار",
+         "line": 8
+        },
+        {
+         "text": "العرض",
+         "line": 11
+        },
+        {
+         "text": "التحقق",
+         "line": 18
+        }
+       ],
+       "out": "[x] تنظيف الكاش (cache)\n[ ] إعادة تحميل المسارات (routes)\n[x] تجميع الواجهات (views)\n[ ] تخزين الإعداد (config)\nالاختيارات: cache, views\nالافتراضي: تنظيف الكاش\nاختيارات غير معروفة: مفيش\nعدد المختار: 2 من 4"
+      }
+     ],
+     "usage": [
+      "أوامر artisan",
+      "مولّدات كود",
+      "إعداد أولي",
+      "أسئلة تفاعلية",
+      "CI بلا تفاعل"
+     ],
+     "mistakes": [
+      "سؤال في بيئة CI بلا fallback",
+      "تحقق في الكونترولر بدل الـprompt",
+      "نسيان `required`",
+      "سؤال كتير في أمر واحد",
+      "طباعة مع `spin`"
+     ],
+     "bestPractices": [
+      "`fallbackWhen` في CI",
+      "`default` لكل سؤال",
+      "تحقق برسالة واضحة",
+      "خيارات بأسماء مفهومة",
+      "اختبار الأمر بـ`expectsQuestion`"
+     ],
+     "security": [
+      "`password()` مش `text()` للأسرار",
+      "متطبعش قيم حساسة",
+      "متبعش الأسرار في سجل الأمر"
+     ],
+     "summaryPoints": [
+      "text/select/confirm",
+      "validate",
+      "fallbackWhen",
+      "interactive(false)",
+      "expectsQuestion"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيخلي الحزمة تشتغل بلا تفاعل؟",
+       "options": [
+        "fallbackWhen(true)",
+        "spin()",
+        "table()",
+        "progress()"
+       ],
+       "answer": 0,
+       "explain": "بيستخدم QuestionHelper."
+      },
+      {
+       "q": "لأخذ كلمة سر؟",
+       "options": [
+        "password()",
+        "text()",
+        "confirm()",
+        "suggest()"
+       ],
+       "answer": 0,
+       "explain": "password بيخفي المدخل."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع هل إجابة إيميل صالحة.",
+      "hint": "`filter_var`.",
+      "solution": "$answer = 'mahmoud@example.com';\necho filter_var($answer, FILTER_VALIDATE_EMAIL) ? 'صالح' . PHP_EOL : 'غير صالح' . PHP_EOL;",
+      "out": "صالح"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/pulse/pulse",
