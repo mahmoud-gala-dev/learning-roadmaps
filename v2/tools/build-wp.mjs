@@ -214,7 +214,15 @@ for (const s2 of mod.sections) for (const l of s2.lessons) {
 mod.schema = 'hub/v2';
 mod.id = 'wp';
 mod.order = 9;
+mod.icon = 'WO';
 mod.name = { en: 'WordPress Plugin Development', ar: 'تطوير إضافات ووردبريس' };
+mod.source = {
+  title: 'WordPress Plugin Handbook',
+  index: 'https://developer.wordpress.org/plugins/',
+  version: 'WordPress 7.1.5'
+};
+// ترقيم الدروس جوه كل قسم زي باقي الطرق
+for (const s3 of mod.sections) (s3.lessons || []).forEach((l, i) => { l.order = i + 1; });
 fs.writeFileSync(MOD, JSON.stringify(mod, null, 1));
 
 buildSearch();
