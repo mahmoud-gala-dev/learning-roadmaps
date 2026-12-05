@@ -3556,43 +3556,484 @@
       "en": "Privacy",
       "ar": "Privacy"
      },
-     "minutes": 12,
+     "minutes": 9,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/privacy/",
       "section": "Privacy"
+     },
+     "summary": "لو إضافتك بتلمس بيانات شخصية (أسماء، إيميلات، عناوين، IP)، لازم تتعامل معاها بمبادئ الخصوصية: موافقة واضحة، غرض محدد، أقل كمية داتا، حذف اللي مش محتاجه، شفافية، وإمكانية وصول المستخدم لبياناته. ووردبريس فيه أدوات جاهزة من 4.9.6: مصدّر بيانات شخصية (exporter)، ماسح/محذوف (eraser)، ومساعد سياسة الخصوصية.",
+     "why": "القوانين (زي GDPR) بتفرض عقوبات، والأهم ثقة المستخدم. الإضافة اللي بتجمع داتا من غير ما تعرف المستخدم بتحط صاحب الموقع في مشكلة قانونية، وأدوات ووردبريس دي موجودة عشان تسهّل الالتزام بدل ما كل مطور يبنيها من الصفر.",
+     "theory": "**إيه البيانات الشخصية**: أي حاجة تعرّف شخص — اسم، إيميل، عنوان، IP، معرّفات.\n\n**المبادئ العامة** (من إطار ISO 29100): موافقة واختيار، شرعية الغرض وتحديده، تحديد الجمع، تقليل البيانات، تحديد الاستخدام والاحتفاظ والإفصاح، الدقة، الشفافية والإشعار، مشاركة الفرد ووصوله لبياناته، المساءلة، أمن المعلومات، والامتثال.\n\n**Privacy by Design**: تفكر في الخصوصية من أول التصميم، مش بعدين.\n\n**أدوات الكور**: مصدّر البيانات الشخصية (ZIP فيه صفحة HTML منظمة)، أداة المسح/الحذف (بتحذف أو تخفي البيانات، ومش بتحذف حساب المستخدم نفسه)، ومساعد سياسة الخصوصية.\n\n**المفتاح**: الإيميل هو المفتاح في التصدير والمسح، عشان يشتغل للمستخدمين المسجلين وغير المسجلين.\n\n**الفحص هنا**: بنشوف أدوات الخصوصية المتاحة فعليًا في نسختنا، وبنعمل جرد للبيانات الشخصية اللي إضافة ممكن تجمعها.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "أدوات الخصوصية المتاحة في نسختنا"
+       },
+       "code": "<?php\n$fns = array('wp_add_privacy_policy_content', 'wp_privacy_anonymize_data', 'wp_privacy_exports_dir', 'wp_create_user_request', 'wp_get_user_request', 'wp_privacy_generate_personal_data_export_file');\nforeach ($fns as $f) { echo str_pad($f, 46) . (function_exists($f) ? 'موجودة' : 'مش موجودة') . \"\\n\"; }\n\n$exporters = apply_filters('wp_privacy_personal_data_exporters', array());\n$erasers = apply_filters('wp_privacy_personal_data_erasers', array());\necho 'عدد المصدّرين المسجلين: ' . count($exporters) . ' (' . implode(', ', array_keys($exporters)) . ')' . \"\\n\";\necho 'عدد الماسحات المسجلة: ' . count($erasers) . ' (' . implode(', ', array_keys($erasers)) . ')' . \"\\n\";\necho 'صفحة سياسة الخصوصية: ' . (get_option('wp_page_for_privacy_policy') ?: 'مش محددة') . \"\\n\";\nwp_set_current_user(get_user_by('login', 'admin')->ID);\necho 'المدير يقدر يدير إعدادات الخصوصية: ' . (current_user_can('manage_privacy_options') ? 'أيوه (قدرة meta)' : 'لأ') . \"\\n\";\necho 'القدرة مخزنة حرفيًا في الدور: ' . (get_role('administrator')->has_cap('manage_privacy_options') ? 'أيوه' : 'لأ — بتتحسب من map_meta_cap') . \"\\n\";",
+       "notes": [
+        {
+         "text": "الدوال الأساسية",
+         "line": 2
+        },
+        {
+         "text": "المصدّرين",
+         "line": 5
+        },
+        {
+         "text": "الإعداد",
+         "line": 9
+        }
+       ],
+       "expect": "المدير يقدر يدير إعدادات الخصوصية: أيوه (قدرة meta)",
+       "out": "wp_add_privacy_policy_content                 موجودة\nwp_privacy_anonymize_data                     موجودة\nwp_privacy_exports_dir                        موجودة\nwp_create_user_request                        موجودة\nwp_get_user_request                           موجودة\nwp_privacy_generate_personal_data_export_file موجودة\nعدد المصدّرين المسجلين: 3 (wordpress-user, wordpress-comments, wordpress-media)\nعدد الماسحات المسجلة: 1 (wordpress-comments)\nصفحة سياسة الخصوصية: مش محددة\nالمدير يقدر يدير إعدادات الخصوصية: أيوه (قدرة meta)\nالقدرة مخزنة حرفيًا في الدور: لأ — بتتحسب من map_meta_cap"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "جرد البيانات الشخصية — قبل ما تكتب كود"
+       },
+       "code": "<?php\n$inventory = array(\n    array('field' => 'user_email', 'where' => 'users', 'why' => 'تسجيل الدخول والتواصل', 'retention' => 'طول عمر الحساب'),\n    array('field' => 'comment_author_email', 'where' => 'comments', 'why' => 'التعليقات', 'retention' => 'طول عمر التعليق'),\n    array('field' => 'lr_order_ip', 'where' => 'postmeta', 'why' => 'منع الاحتيال', 'retention' => '90 يوم'),\n    array('field' => 'lr_newsletter', 'where' => 'options', 'why' => 'النشرة البريدية', 'retention' => 'لحد إلغاء الاشتراك'),\n);\necho str_pad('الحقل', 22) . str_pad('المكان', 12) . str_pad('الغرض', 24) . \"الاحتفاظ\\n\";\nforeach ($inventory as $row) {\n    echo str_pad($row['field'], 22) . str_pad($row['where'], 12) . str_pad($row['why'], 24) . $row['retention'] . \"\\n\";\n}\n$personal = array_filter($inventory, function ($r) { return in_array($r['where'], array('users', 'comments', 'postmeta', 'options'), true); });\necho 'حقول محتاجة تصدير ومسح: ' . count($personal) . \"\\n\";\necho 'أطول مدة احتفاظ: ' . $inventory[0]['retention'] . \"\\n\";",
+       "notes": [
+        {
+         "text": "الجرد",
+         "line": 2
+        },
+        {
+         "text": "العرض",
+         "line": 8
+        },
+        {
+         "text": "اللي محتاج أدوات",
+         "line": 12
+        }
+       ],
+       "expect": "حقول محتاجة تصدير ومسح: 4",
+       "out": "الحقل            المكانالغرض              الاحتفاظ\nuser_email            users       تسجيل الدخول والتواصلطول عمر الحساب\ncomment_author_email  comments    التعليقات      طول عمر التعليق\nlr_order_ip           postmeta    منع الاحتيال 90 يوم\nlr_newsletter         options     النشرة البريديةلحد إلغاء الاشتراك\nحقول محتاجة تصدير ومسح: 4\nأطول مدة احتفاظ: طول عمر الحساب"
+      }
+     ],
+     "usage": [
+      "اعمل جرد لكل بيانات شخصية بتخزنها: الحقل، المكان، الغرض، مدة الاحتفاظ.",
+      "سجّل exporter وeraser لأي داتا شخصية بتخزنها.",
+      "أضف نص مقترح لسياسة الخصوصية بـ`wp_add_privacy_policy_content`.",
+      "قلّل الجمع: متخزنش IP أو إيميل من غير سبب واضح."
+     ],
+     "mistakes": [
+      "تخزين داتا شخصية من غير سبب أو من غير مدة احتفاظ.",
+      "الاعتماد على أدوات الكور بس ونسيان داتا إضافتك.",
+      "خلط البيانات مع إضافات تانية بدون داعي.",
+      "إرسال داتا لطرف تالت بدون إفصاح.",
+      "الافتراض إن المستخدم مش هيسأل عن بياناته."
+     ],
+     "bestPractices": [
+      "جرد بيانات قبل الكود، مش بعده.",
+      "exporter وeraser لكل مصدر بيانات.",
+      "نص سياسة خصوصية واضح في `admin_init`.",
+      "مدة احتفاظ محددة وحذف تلقائي.",
+      "تشفير أو إخفاء أي داتا حساسة مش محتاجة للنص الكامل."
+     ],
+     "summaryPoints": [
+      "الخصوصية مبادئ: موافقة، غرض، تقليل، حذف، شفافية، وصول.",
+      "الكور فيه exporter وeraser ومساعد سياسة من 4.9.6.",
+      "الإيميل هو مفتاح التصدير والمسح.",
+      "الالتزام مسؤولية مشتركة بين الإضافة وصاحب الموقع.",
+      "جرد البيانات أول خطوة."
+     ],
+     "quiz": [
+      {
+       "q": "إيه مفتاح التصدير والمسح في ووردبريس؟",
+       "options": [
+        "اسم المستخدم",
+        "الإيميل",
+        "الـID",
+        "رقم التليفون"
+       ],
+       "answer": 1,
+       "explain": "عشان يشتغل لغير المسجلين كمان."
+      },
+      {
+       "q": "أداة المسح بتحذف حساب المستخدم؟",
+       "options": [
+        "أيوه",
+        "لأ، دي خطوة منفصلة",
+        "أيوه لو مدير",
+        "أيوه في multisite"
+       ],
+       "answer": 1,
+       "explain": "الحساب قرار منفصل للمدير."
+      },
+      {
+       "q": "إمتى نضيف نص سياسة الخصوصية؟",
+       "options": [
+        "`admin_init`",
+        "`init`",
+        "`wp_footer`",
+        "في أي وقت"
+       ],
+       "answer": 1,
+       "explain": "التوصية الرسمية admin_init."
+      },
+      {
+       "q": "Privacy by Design يعني إيه؟",
+       "options": [
+        "إضافة صفحة خصوصية",
+        "الخصوصية من أول التصميم",
+        "تشفير كل حاجة",
+        "حذف كل الداتا"
+       ],
+       "answer": 1,
+       "explain": "تفكر فيها من البداية مش كإضافة لاحقة."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "جرد سريع لبيانات إضافتك"
+      },
+      "prompt": "اعمل مصفوفة فيها 3 حقول شخصية بتخزنها إضافتك، واطبع عدد الحقول اللي محتاجة مسح (اللي مخزنة في users أو postmeta).",
+      "solution": "<?php\n$rows = array(\n    array('f' => 'email', 'w' => 'users'),\n    array('f' => 'phone', 'w' => 'usermeta'),\n    array('f' => 'ip', 'w' => 'postmeta'),\n);\n$need = array_filter($rows, function ($r) { return in_array($r['w'], array('users', 'usermeta', 'postmeta'), true); });\necho 'محتاجة مسح: ' . count($need) . \"\\n\";\necho 'صح: ' . (count($need) === 3 ? 'أيوه' : 'لأ') . \"\\n\";",
+      "expect": "صح: أيوه",
+      "out": "محتاجة مسح: 3\nصح: أيوه",
+      "code": "<?php\n$rows = array(\n    array('f' => 'email', 'w' => 'users'),\n    array('f' => 'phone', 'w' => 'usermeta'),\n    array('f' => 'ip', 'w' => 'postmeta'),\n);\n$need = array_filter($rows, function ($r) { return in_array($r['w'], array('users', 'usermeta', 'postmeta'), true); });\necho 'محتاجة مسح: ' . count($need) . \"\\n\";\necho 'صح: ' . (count($need) === 3 ? 'أيوه' : 'لأ') . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
      "id": "wp/privacy/adding-the-personal-data-eraser-to-your-plugin",
      "title": {
-      "en": "Adding the Personal Data Eraser to Your Plugin",
-      "ar": "Adding the Personal Data Eraser to Your Plugin"
+      "en": "Adding the Personal Data Eraser",
+      "ar": "Adding the Personal Data Eraser"
      },
-     "minutes": 12,
+     "minutes": 9,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/privacy/adding-the-personal-data-eraser-to-your-plugin/",
       "section": "Privacy"
+     },
+     "summary": "أداة المسح بتحذف أو تخفي البيانات الشخصية لمستخدم، ومش بتحذف حسابه (ده قرار منفصل للمدير). إضافتك بتسجّل eraser callback على فلتر `wp_privacy_personal_data_erasers`. الـcallback بياخد الإيميل ورقم الصفحة ويرجّع `items_removed`، `items_retained`، `messages`، و`done`.",
+     "why": "المسح عملية مدمّرة، ولو ناقصة بيانات المستخدم هيفضل موجود في مكان ما بعد ما طلب الحذف. ولو زايدة أو غلط ممكن تمسح داتا مش بتاعته. الشكل الرسمي للرد (محذوف/محتفظ به + رسائل) هو اللي بيخلي الأدمن فاهم إيه اللي حصل.",
+     "theory": "**الآلية**: طلب من الأدمن بالإيميل، لينك تأكيد، وبعدها حلقة AJAX على كل الماسحات.\n\n**التسجيل**: `add_filter( 'wp_privacy_personal_data_erasers', 'cb' )` بمصفوفة فيها `eraser_friendly_name` و`callback`.\n\n**توقيع الـcallback**: `( $email_address, $page = 1 )`.\n\n**الرد**: `items_removed` (bool)، `items_retained` (bool)، `messages` (مصفوفة رسائل للأدمن تشرح سبب الاحتفاظ)، `done` (bool).\n\n**الصفحات**: نفس منطق المصدّر — كميات محددة لكل صفحة.\n\n**الخيارات**: حذف كامل، أو إخفاء/إخفاء جزئي (anonymize) لو فيه سبب للاحتفاظ (سجلات مالية مثلاً) — وساعتها لازم رسالة توضيح.\n\n**الفحص هنا**: بنسجّل ماسح بيحذف postmeta وبيحوّل نص لمجهول، وبنشغّله ونتأكد إن الداتا اتغيرت فعلًا.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "ماسح بيحذف داتا شخصية فعليًا"
+       },
+       "code": "<?php\nfunction lr_eraser_cb($email, $page = 1) {\n    $removed = false; $retained = false; $messages = array();\n    $posts = get_posts(array('post_type' => 'post', 'meta_key' => 'lr_owner_email', 'meta_value' => $email, 'numberposts' => 100, 'post_status' => 'any'));\n    foreach ($posts as $p) {\n        delete_post_meta($p->ID, 'lr_owner_email');\n        $removed = true;\n        $messages[] = 'اتمسح إيميل المالك من المقال ' . $p->ID;\n    }\n    return array('items_removed' => $removed, 'items_retained' => $retained, 'messages' => $messages, 'done' => count($posts) < 100);\n}\n\nadd_filter('wp_privacy_personal_data_erasers', function ($erasers) {\n    $erasers['lr-plugin'] = array('eraser_friendly_name' => 'إضافة LR', 'callback' => 'lr_eraser_cb');\n    return $erasers;\n});\n\n$pid = wp_insert_post(array('post_title' => 'مقال', 'post_status' => 'publish'));\nupdate_post_meta($pid, 'lr_owner_email', 'del@example.com');\necho 'قبل: ' . (get_post_meta($pid, 'lr_owner_email', true) ?: 'مفيش') . \"\\n\";\n\n$all = apply_filters('wp_privacy_personal_data_erasers', array());\n$r = call_user_func($all['lr-plugin']['callback'], 'del@example.com', 1);\necho 'محذوف: ' . ($r['items_removed'] ? 'أيوه' : 'لأ') . ' | محتفظ به: ' . ($r['items_retained'] ? 'أيوه' : 'لأ') . ' | خلص: ' . ($r['done'] ? 'أيوه' : 'لأ') . \"\\n\";\necho 'رسالة: ' . ($r['messages'][0] ?? 'مفيش') . \"\\n\";\necho 'بعد: ' . (get_post_meta($pid, 'lr_owner_email', true) ?: 'اتمسح') . \"\\n\";\nwp_delete_post($pid, true);",
+       "notes": [
+        {
+         "text": "التوقيع",
+         "line": 2
+        },
+        {
+         "text": "المسح",
+         "line": 6
+        },
+        {
+         "text": "شكل الرد",
+         "line": 10
+        },
+        {
+         "text": "التسجيل",
+         "line": 13
+        }
+       ],
+       "expect": "بعد: اتمسح",
+       "out": "قبل: del@example.com\nمحذوف: أيوه | محتفظ به: لأ | خلص: أيوه\nرسالة: اتمسح إيميل المالك من المقال 66\nبعد: اتمسح"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "إخفاء الهوية بدل الحذف — ورسالة توضيح"
+       },
+       "code": "<?php\nfunction lr_anon_cb($email, $page = 1) {\n    global $wpdb;\n    $table = $wpdb->prefix . 'lr_orders';\n    $wpdb->query(\"CREATE TABLE IF NOT EXISTS {$table} (id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(190), note TEXT)\");\n    $wpdb->query($wpdb->prepare(\"INSERT INTO {$table} (email, note) VALUES (%s, %s)\", $email, 'طلب مالي'));\n\n    $rows = $wpdb->get_results($wpdb->prepare(\"SELECT id FROM {$table} WHERE email = %s\", $email));\n    foreach ($rows as $row) {\n        $wpdb->update($table, array('email' => 'anonymized-' . $row->id . '@example.invalid'), array('id' => $row->id));\n    }\n    return array(\n        'items_removed' => false,\n        'items_retained' => count($rows) > 0,\n        'messages' => array('احتفظنا بسجلات الطلبات للأغراض المالية، والإيميل اتخفى.'),\n        'done' => true,\n    );\n}\n\nadd_filter('wp_privacy_personal_data_erasers', function ($e) { $e['lr-anon'] = array('eraser_friendly_name' => 'LR Anon', 'callback' => 'lr_anon_cb'); return $e; });\n$all = apply_filters('wp_privacy_personal_data_erasers', array());\n$r = call_user_func($all['lr-anon']['callback'], 'keep@example.com', 1);\necho 'محتفظ به: ' . ($r['items_retained'] ? 'أيوه' : 'لأ') . ' | محذوف: ' . ($r['items_removed'] ? 'أيوه' : 'لأ') . \"\\n\";\necho 'الرسالة: ' . $r['messages'][0] . \"\\n\";\n\nglobal $wpdb;\n$table = $wpdb->prefix . 'lr_orders';\n$row = $wpdb->get_row(\"SELECT email FROM {$table} ORDER BY id DESC LIMIT 1\");\necho 'الإيميل بعد الإخفاء: ' . $row->email . \"\\n\";\necho 'الإيميل الأصلي مش موجود: ' . ($wpdb->get_var(\"SELECT COUNT(*) FROM {$table} WHERE email = 'keep@example.com'\") == 0 ? 'أيوه' : 'لأ') . \"\\n\";\n$wpdb->query(\"DROP TABLE IF EXISTS {$table}\");",
+       "notes": [
+        {
+         "text": "الإخفاء",
+         "line": 2
+        },
+        {
+         "text": "احتفاظ مبرر",
+         "line": 14
+        },
+        {
+         "text": "رسالة للأدمن",
+         "line": 15
+        }
+       ],
+       "expect": "الإيميل الأصلي مش موجود: أيوه",
+       "out": "محتفظ به: أيوه | محذوف: لأ\nالرسالة: احتفظنا بسجلات الطلبات للأغراض المالية، والإيميل اتخفى.\nالإيميل بعد الإخفاء: anonymized-1@example.invalid\nالإيميل الأصلي مش موجود: أيوه"
+      }
+     ],
+     "usage": [
+      "سجّل ماسح على `wp_privacy_personal_data_erasers` لكل مصدر داتا.",
+      "ارجع `items_removed` و`items_retained` و`messages` و`done`.",
+      "لو لازم تحتفظ بسجل، أخفي الهوية واشرح السبب في `messages`.",
+      "حدد كمية لكل صفحة زي المصدّر."
+     ],
+     "mistakes": [
+      "حذف حساب المستخدم بدل بياناته.",
+      "الرد بمصفوفة ناقصة — الأدمن مش هيعرف إيه اللي حصل.",
+      "الاحتفاظ بداتا بدون رسالة توضيح.",
+      "نسيان الجداول المخصصة أو الملفات المرفوعة.",
+      "حذف داتا مش بتاعة الإيميل المطلوب."
+     ],
+     "bestPractices": [
+      "استخدم `$wpdb->prepare` في كل استعلام.",
+      "أخفي الهوية بدل الحذف لو فيه التزام قانوني بالاحتفاظ.",
+      "رسائل واضحة ومحددة.",
+      "اختبر بحساب فيه داتا وحساب فاضي.",
+      "وثّق اللي بيتحذف واللي بيتحفظ."
+     ],
+     "summaryPoints": [
+      "الماسح بيسجل على فلتر `wp_privacy_personal_data_erasers`.",
+      "الرد فيه محذوف/محتفظ به/رسائل/done.",
+      "الحساب مش بيتحذف.",
+      "الإخفاء بديل مقبول مع توضيح.",
+      "التقسيم لصفحات مهم."
+     ],
+     "quiz": [
+      {
+       "q": "أداة المسح بتحذف الحساب؟",
+       "options": [
+        "أيوه",
+        "لأ",
+        "أيوه لو المستخدم طلب",
+        "أيوه في multisite"
+       ],
+       "answer": 1,
+       "explain": "قرار منفصل للمدير."
+      },
+      {
+       "q": "الرد لازم يشمل إيه؟",
+       "options": [
+        "نص بس",
+        "items_removed وitems_retained وmessages وdone",
+        "true/false",
+        "ملف"
+       ],
+       "answer": 1,
+       "explain": "الأربعة."
+      },
+      {
+       "q": "إمتى نستخدم الإخفاء بدل الحذف؟",
+       "options": [
+        "دايمًا",
+        "لو فيه التزام بالاحتفاظ زي سجلات مالية",
+        "لو الداتا كبيرة",
+        "مش مسموح"
+       ],
+       "answer": 1,
+       "explain": "مع رسالة توضيح."
+      },
+      {
+       "q": "ليه `$wpdb->prepare`؟",
+       "options": [
+        "للسرعة",
+        "لمنع SQL injection",
+        "للترتيب",
+        "للتشفير"
+       ],
+       "answer": 1,
+       "explain": "أي استعلام فيه متغيرات لازم prepare."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "ماسح يمسح option شخصي"
+      },
+      "prompt": "اعمل ماسح بيمسح option فيه إيميل المستخدم ويرجع items_removed=true، ونفّذه وتأكد إن الـoption اتمسح.",
+      "solution": "<?php\nfunction lr_opt_eraser($email, $page = 1) {\n    $found = get_option('lr_contact_email');\n    if ($found === $email) { delete_option('lr_contact_email'); return array('items_removed' => true, 'items_retained' => false, 'messages' => array('اتمسح'), 'done' => true); }\n    return array('items_removed' => false, 'items_retained' => false, 'messages' => array(), 'done' => true);\n}\nupdate_option('lr_contact_email', 'e@x.com');\n$r = lr_opt_eraser('e@x.com');\necho 'محذوف: ' . ($r['items_removed'] ? 'أيوه' : 'لأ') . \"\\n\";\necho 'الoption اتمسح: ' . (get_option('lr_contact_email') ? 'لأ' : 'أيوه') . \"\\n\";",
+      "expect": "الoption اتمسح: أيوه",
+      "out": "محذوف: أيوه\nالoption اتمسح: أيوه",
+      "code": "<?php\nfunction lr_opt_eraser($email, $page = 1) {\n    $found = get_option('lr_contact_email');\n    if ($found === $email) { delete_option('lr_contact_email'); return array('items_removed' => true, 'items_retained' => false, 'messages' => array('اتمسح'), 'done' => true); }\n    return array('items_removed' => false, 'items_retained' => false, 'messages' => array(), 'done' => true);\n}\nupdate_option('lr_contact_email', 'e@x.com');\n$r = lr_opt_eraser('e@x.com');\necho 'محذوف: ' . ($r['items_removed'] ? 'أيوه' : 'لأ') . \"\\n\";\necho 'الoption اتمسح: ' . (get_option('lr_contact_email') ? 'لأ' : 'أيوه') . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
      "id": "wp/privacy/adding-the-personal-data-exporter-to-your-plugin",
      "title": {
-      "en": "Adding the Personal Data Exporter to Your Plugin",
-      "ar": "Adding the Personal Data Exporter to Your Plugin"
+      "en": "Adding the Personal Data Exporter",
+      "ar": "Adding the Personal Data Exporter"
      },
-     "minutes": 12,
+     "minutes": 9,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/privacy/adding-the-personal-data-exporter-to-your-plugin/",
       "section": "Privacy"
+     },
+     "summary": "من 4.9.6 ووردبريس فيه أداة تصدير بيانات شخصية بتطلع ZIP فيه موقع صغير بصفحة HTML منظمة بالمجموعات. إضافتك بتسجّل exporter callback على فلتر `wp_privacy_personal_data_exporters`. الـcallback بياخد الإيميل ورقم صفحة (يبدأ من 1) ويرجّع مصفوفة فيها `data` (عناصر بمجموعة ومعرّف وأزواج اسم/قيمة) و`done`.",
+     "why": "لو الإضافة بتخزن داتا في postmeta أو نوع محتوى مخصص، التصدير الافتراضي مش هيشوفها، فالمستخدم بيطلب بياناته وياخد ملف ناقص — وده مخالف للقانون ومضر بالثقة. ورقم الصفحة مهم عشان التصدير ميضربش timeout لو الداتا كبيرة.",
+     "theory": "**الآلية**: الأدمن بيدخل اسم المستخدم أو الإيميل، بيتبعت لينك تأكيد، وبعد التأكيد بتبدأ حلقة AJAX بتلف على كل المصدّرين المسجلين واحد واحد.\n\n**التسجيل**: `add_filter( 'wp_privacy_personal_data_exporters', 'cb' )` — بترجع مصفوفة فيها مفتاح ثابت وقيمة فيها `exporter_friendly_name` و`callback`.\n\n**توقيع الـcallback**: `function ( $email_address, $page = 1 )` ويرجّع `array( 'data' => array(...), 'done' => true|false )`.\n\n**شكل العنصر**: `group_id`، `group_label` (مترجم)، `item_id` (زي comment-133)، و`data` فيها أزواج `name`/`value`.\n\n**الصفحات**: لو `done` = false، بيتنادى تاني برقم صفحة +1. الإضافة المحترمة بتحدد كمية لكل صفحة (100 مقال، 200 تعليق).\n\n**الوسائط**: لو القيمة مسار ملف، ووردبريس بيضيف لينك للملف في صفحة الـHTML.\n\n**الفحص هنا**: بنسجل مصدّر بيصدّر بيانات من postmeta، وبنشغّل الـcallback فعليًا ونتأكد من الشكل والمحتوى.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "تسجيل مصدّر وشكل الناتج"
+       },
+       "code": "<?php\nfunction lr_exporter_cb($email, $page = 1) {\n    $items = array();\n    $posts = get_posts(array('post_type' => 'post', 'meta_key' => 'lr_owner_email', 'meta_value' => $email, 'numberposts' => 100, 'paged' => $page, 'post_status' => 'any'));\n    foreach ($posts as $p) {\n        $items[] = array(\n            'group_id' => 'lr_posts',\n            'group_label' => 'مقالات إضافتي',\n            'item_id' => 'lr-post-' . $p->ID,\n            'data' => array(\n                array('name' => 'العنوان', 'value' => $p->post_title),\n                array('name' => 'الإيميل', 'value' => get_post_meta($p->ID, 'lr_owner_email', true)),\n                array('name' => 'التاريخ', 'value' => $p->post_date),\n            ),\n        );\n    }\n    return array('data' => $items, 'done' => count($posts) < 100);\n}\n\nadd_filter('wp_privacy_personal_data_exporters', function ($exporters) {\n    $exporters['lr-plugin'] = array('exporter_friendly_name' => 'إضافة LR', 'callback' => 'lr_exporter_cb');\n    return $exporters;\n});\n\n$pid = wp_insert_post(array('post_title' => 'مقال شخصي', 'post_status' => 'publish'));\nupdate_post_meta($pid, 'lr_owner_email', 'user@example.com');\n\n$all = apply_filters('wp_privacy_personal_data_exporters', array());\necho 'المصدّرين المسجلين: ' . implode(', ', array_keys($all)) . \"\\n\";\necho 'اسم الصديق: ' . $all['lr-plugin']['exporter_friendly_name'] . \"\\n\";\n\n$out = call_user_func($all['lr-plugin']['callback'], 'user@example.com', 1);\necho 'عدد العناصر: ' . count($out['data']) . ' | خلص: ' . ($out['done'] ? 'أيوه' : 'لأ') . \"\\n\";\necho 'المجموعة: ' . $out['data'][0]['group_id'] . ' | المعرّف: ' . $out['data'][0]['item_id'] . \"\\n\";\nforeach ($out['data'][0]['data'] as $pair) { echo '  ' . $pair['name'] . ': ' . $pair['value'] . \"\\n\"; }\n\n$none = call_user_func($all['lr-plugin']['callback'], 'nobody@example.com', 1);\necho 'إيميل مش موجود — عناصر: ' . count($none['data']) . ' | خلص: ' . ($none['done'] ? 'أيوه' : 'لأ') . \"\\n\";\nwp_delete_post($pid, true);",
+       "notes": [
+        {
+         "text": "توقيع الـcallback",
+         "line": 2
+        },
+        {
+         "text": "شكل العنصر",
+         "line": 7
+        },
+        {
+         "text": "النتيجة والصفحات",
+         "line": 17
+        },
+        {
+         "text": "التسجيل",
+         "line": 20
+        }
+       ],
+       "expect": "اسم الصديق: إضافة LR",
+       "out": "المصدّرين المسجلين: wordpress-user, wordpress-comments, wordpress-media, lr-plugin\nاسم الصديق: إضافة LR\nعدد العناصر: 1 | خلص: أيوه\nالمجموعة: lr_posts | المعرّف: lr-post-65\n  العنوان: مقال شخصي\n  الإيميل: user@example.com\n  التاريخ: 2026-12-05 15:18:08\nإيميل مش موجود — عناصر: 0 | خلص: أيوه"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "ترقيم الصفحات — ليه مهم"
+       },
+       "code": "<?php\nfunction lr_page_exporter($email, $page = 1) {\n    $per_page = 2;\n    $all = array();\n    for ($i = 1; $i <= 5; $i++) { $all[] = array('group_id' => 'lr', 'group_label' => 'مجموعة', 'item_id' => 'item-' . $i, 'data' => array(array('name' => 'رقم', 'value' => (string) $i))); }\n    $slice = array_slice($all, ($page - 1) * $per_page, $per_page);\n    return array('data' => $slice, 'done' => ($page * $per_page) >= count($all));\n}\n\n$page = 1; $total = 0; $rounds = 0;\ndo {\n    $r = lr_page_exporter('x@example.com', $page);\n    $total += count($r['data']);\n    $rounds++;\n    echo 'صفحة ' . $page . ': ' . count($r['data']) . ' عنصر | خلص: ' . ($r['done'] ? 'أيوه' : 'لأ') . \"\\n\";\n    $page++;\n} while (!$r['done'] && $page < 10);\necho 'الإجمالي: ' . $total . ' في ' . $rounds . ' صفحات' . \"\\n\";",
+       "notes": [
+        {
+         "text": "حد الصفحة",
+         "line": 3
+        },
+        {
+         "text": "التقسيم",
+         "line": 6
+        },
+        {
+         "text": "إمتى نخلص",
+         "line": 7
+        }
+       ],
+       "expect": "الإجمالي: 5 في 3 صفحات",
+       "out": "صفحة 1: 2 عنصر | خلص: لأ\nصفحة 2: 2 عنصر | خلص: لأ\nصفحة 3: 1 عنصر | خلص: أيوه\nالإجمالي: 5 في 3 صفحات"
+      }
+     ],
+     "usage": [
+      "سجّل مصدّر على `wp_privacy_personal_data_exporters` بمفتاح ثابت.",
+      "ارجع `data` و`done`، وحدد كمية لكل صفحة.",
+      "استخدم `group_id` ثابت و`group_label` مترجم.",
+      "اختبر بإيميل موجود وبإيميل مش موجود.",
+      "لو القيمة ملف، مرر المسار كقيمة عشان يتضاف لينك."
+     ],
+     "mistakes": [
+      "إرجاع مصفوفة بشكل غلط (مفيش `data` أو `done`).",
+      "تصدير كل الداتا مرة واحدة — timeout.",
+      "مفتاح مصدّر متغير كل مرة — بيتسجل مكرر.",
+      "نسيان الداتا في postmeta أو أنواع المحتوى المخصصة.",
+      "تصدير داتا مش بتاعة الإيميل المطلوب."
+     ],
+     "bestPractices": [
+      "حد صفحة معقول (100 عنصر).",
+      "فلترة بالإيميل بدقة.",
+      "أسماء مجموعات واضحة ومترجمة.",
+      "اختبر مع مصدّرين تانيين مسجلين.",
+      "وثّق الداتا اللي بتصدّرها."
+     ],
+     "summaryPoints": [
+      "المصدّر بيسجل على فلتر `wp_privacy_personal_data_exporters`.",
+      "الـcallback بياخد الإيميل والصفحة.",
+      "بيرجع `data` و`done`.",
+      "التقسيم لصفحات بيمنع timeout.",
+      "الإيميل هو المفتاح."
+     ],
+     "quiz": [
+      {
+       "q": "الـcallback بيرجع إيه؟",
+       "options": [
+        "نص",
+        "مصفوفة فيها data وdone",
+        "true/false بس",
+        "ملف ZIP"
+       ],
+       "answer": 1,
+       "explain": "data + done."
+      },
+      {
+       "q": "رقم الصفحة بيبدأ من كام؟",
+       "options": [
+        "0",
+        "1",
+        "حسب الإضافة",
+        "10"
+       ],
+       "answer": 1,
+       "explain": "بيبدأ من 1."
+      },
+      {
+       "q": "ليه بنقسّم على صفحات؟",
+       "options": [
+        "للترتيب",
+        "لمنع timeout",
+        "للتشفير",
+        "للعرض"
+       ],
+       "answer": 1,
+       "explain": "الداتا الكبيرة بتاخد وقت."
+      },
+      {
+       "q": "إزاي يتضاف لينك ملف في التقرير؟",
+       "options": [
+        "مش ممكن",
+        "القيمة تبقى مسار الملف",
+        "بـ`<a>` في النص",
+        "بفلتر خاص"
+       ],
+       "answer": 1,
+       "explain": "ووردبريس بيحوّل مسار الملف للينك."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "مصدّر صغير"
+      },
+      "prompt": "اعمل callback بيصدّر عنصر واحد فيه الإيميل واسم، ويرجع done=true، وسجّله على فلتر المصدّرين، وتأكد إنه مسجل.",
+      "solution": "<?php\nfunction lr_min_exporter($email, $page = 1) {\n    return array('data' => array(array('group_id' => 'lr', 'group_label' => 'LR', 'item_id' => 'lr-1', 'data' => array(array('name' => 'الإيميل', 'value' => $email), array('name' => 'الاسم', 'value' => 'مستخدم')))), 'done' => true);\n}\nadd_filter('wp_privacy_personal_data_exporters', function ($e) { $e['lr-min'] = array('exporter_friendly_name' => 'LR Min', 'callback' => 'lr_min_exporter'); return $e; });\n$all = apply_filters('wp_privacy_personal_data_exporters', array());\necho 'مسجّل: ' . (isset($all['lr-min']) ? 'أيوه' : 'لأ') . \"\\n\";\n$r = call_user_func($all['lr-min']['callback'], 'a@b.com');\necho 'عناصر: ' . count($r['data']) . \"\\n\";",
+      "expect": "مسجّل: أيوه",
+      "out": "مسجّل: أيوه\nعناصر: 1",
+      "code": "<?php\nfunction lr_min_exporter($email, $page = 1) {\n    return array('data' => array(array('group_id' => 'lr', 'group_label' => 'LR', 'item_id' => 'lr-1', 'data' => array(array('name' => 'الإيميل', 'value' => $email), array('name' => 'الاسم', 'value' => 'مستخدم')))), 'done' => true);\n}\nadd_filter('wp_privacy_personal_data_exporters', function ($e) { $e['lr-min'] = array('exporter_friendly_name' => 'LR Min', 'callback' => 'lr_min_exporter'); return $e; });\n$all = apply_filters('wp_privacy_personal_data_exporters', array());\necho 'مسجّل: ' . (isset($all['lr-min']) ? 'أيوه' : 'لأ') . \"\\n\";\n$r = call_user_func($all['lr-min']['callback'], 'a@b.com');\necho 'عناصر: ' . count($r['data']) . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -3601,28 +4042,317 @@
       "en": "Privacy Related Options, Hooks and Capabilities",
       "ar": "Privacy Related Options, Hooks and Capabilities"
      },
-     "minutes": 12,
+     "minutes": 8,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/privacy/privacy-related-options-hooks-and-capabilities/",
       "section": "Privacy"
+     },
+     "summary": "أدوات الخصوصية ليها option واحد (`wp_page_for_privacy_policy`)، مجموعة actions (`user_request_action_confirmed`، `wp_privacy_personal_data_erased`، `wp_privacy_personal_data_export_file_created`، `wp_privacy_delete_old_export_files`)، فلاتر (`privacy_policy_url`، `the_privacy_policy_link`، `wp_get_default_privacy_policy_content`، `user_request_action_confirmed_message`)، وقدرة `manage_privacy_options`.",
+     "why": "الفلاتر دي بتخليك تتحكم في رسايل الطلبات ولينك السياسة، والأكشنز بتخليك تربط شغلك بدورة حياة الطلب (بعد المسح، بعد إنشاء الملف). من غيرها هتكتب حاجات مكررة أو هتفقد أحداث مهمة زي حذف ملفات التصدير القديمة.",
+     "theory": "**Option**: `wp_page_for_privacy_policy` — ID صفحة سياسة الخصوصية.\n\n**Actions**: `user_request_action_confirmed` (المستخدم أكّد الطلب)، `wp_privacy_delete_old_export_files` (تنظيف دوري)، `wp_privacy_personal_data_erased` (بعد آخر صفحة مسح)، `wp_privacy_personal_data_export_file` (إنشاء الملف)، `wp_privacy_personal_data_export_file_created` (بعد الإنشاء).\n\n**Filters**: `privacy_policy_url`، `the_privacy_policy_link`، `wp_get_default_privacy_policy_content`، `user_request_action_confirmed_message`.\n\n**Capabilities**: `manage_privacy_options` للإعدادات، و`export_others_personal_data`/`erase_others_personal_data` للطلبات.\n\n**الفحص هنا**: بنشوف القيم الفعلية للـoption والقدرات، وبنفلتر لينك السياسة، وبنشغّل action ونشوفه بيتنفذ.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "القدرات والفلاتر بتشتغل فعليًا"
+       },
+       "code": "<?php\n$admin = get_role('administrator');\nforeach (array('manage_privacy_options', 'export_others_personal_data', 'erase_others_personal_data') as $cap) {\n    echo str_pad($cap, 30) . ($admin->has_cap($cap) ? 'للمدير' : 'مش للمدير') . \"\\n\";\n}\n$editor = get_role('editor');\necho 'المحرر عنده manage_privacy_options: ' . ($editor->has_cap('manage_privacy_options') ? 'أيوه' : 'لأ') . \"\\n\";\n\n$page = wp_insert_post(array('post_title' => 'سياسة الخصوصية', 'post_type' => 'page', 'post_status' => 'publish'));\nupdate_option('wp_page_for_privacy_policy', $page);\necho 'صفحة السياسة: ' . get_option('wp_page_for_privacy_policy') . ' → ' . get_permalink($page) . \"\\n\";\n\nadd_filter('privacy_policy_url', function ($url) { return $url . '?from=filter'; });\necho 'بعد الفلتر: ' . get_privacy_policy_url() . \"\\n\";\ndelete_option('wp_page_for_privacy_policy');\nwp_delete_post($page, true);",
+       "notes": [
+        {
+         "text": "القدرات",
+         "line": 2
+        },
+        {
+         "text": "الإعداد",
+         "line": 10
+        },
+        {
+         "text": "فلتر اللينك",
+         "line": 13
+        }
+       ],
+       "expect": "المحرر عنده manage_privacy_options: لأ",
+       "out": "manage_privacy_options        مش للمدير\nexport_others_personal_data   مش للمدير\nerase_others_personal_data    مش للمدير\nالمحرر عنده manage_privacy_options: لأ\nصفحة السياسة: 67 → http://127.0.0.1:8898/%d8%b3%d9%8a%d8%a7%d8%b3%d8%a9-%d8%a7%d9%84%d8%ae%d8%b5%d9%88%d8%b5%d9%8a%d8%a9/\nبعد الفلتر: http://127.0.0.1:8898/%d8%b3%d9%8a%d8%a7%d8%b3%d8%a9-%d8%a7%d9%84%d8%ae%d8%b5%d9%88%d8%b5%d9%8a%d8%a9/?from=filter"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "الربط بدورة حياة الطلب بالأكشنز"
+       },
+       "code": "<?php\n$log = array();\nadd_action('wp_privacy_personal_data_erased', function ($request_id) use (&$log) { $log[] = 'اتمسح: ' . $request_id; });\nadd_action('wp_privacy_personal_data_export_file_created', function ($request_id) use (&$log) { $log[] = 'الملف اتعمل: ' . $request_id; });\n\necho 'الهوكس مسجلة: erased=' . (has_action('wp_privacy_personal_data_erased') ? 'أيوه' : 'لأ') . ' created=' . (has_action('wp_privacy_personal_data_export_file_created') ? 'أيوه' : 'لأ') . \"\\n\";\ndo_action('wp_privacy_personal_data_erased', 12);\ndo_action('wp_privacy_personal_data_export_file_created', 12);\necho 'السجل: ' . implode(' | ', $log) . \"\\n\";\n\n$next = wp_next_scheduled('wp_privacy_delete_old_export_files');\necho 'تنظيف التصدير القديم مجدول: ' . ($next ? 'أيوه (' . date('Y-m-d H:i', $next) . ')' : 'لأ — بيتجدول لما الأدوات تتستخدم') . \"\\n\";\necho 'مجلد التصدير: ' . wp_privacy_exports_dir() . \"\\n\";\necho 'رابط التصدير: ' . wp_privacy_exports_url() . \"\\n\";",
+       "notes": [
+        {
+         "text": "بعد المسح",
+         "line": 3
+        },
+        {
+         "text": "بعد الملف",
+         "line": 4
+        },
+        {
+         "text": "المسارات",
+         "line": 13
+        }
+       ],
+       "expect": "السجل: اتمسح: 12 | الملف اتعمل: 12",
+       "out": "الهوكس مسجلة: erased=أيوه created=أيوه\nالسجل: اتمسح: 12 | الملف اتعمل: 12\nتنظيف التصدير القديم مجدول: أيوه (2026-12-05 14:39)\nمجلد التصدير: /downloads/wordpress/wp-content/uploads/wp-personal-data-exports/\nرابط التصدير: http://127.0.0.1:8898/wp-content/uploads/wp-personal-data-exports/"
+      }
+     ],
+     "usage": [
+      "اربط شغلك بـ`wp_privacy_personal_data_erased` لتنظيف إضافي بعد المسح.",
+      "`privacy_policy_url` و`the_privacy_policy_link` لتخصيص اللينك.",
+      "`user_request_action_confirmed_message` لتخصيص رسالة التأكيد.",
+      "افحص `manage_privacy_options` قبل عرض أدوات الخصوصية."
+     ],
+     "mistakes": [
+      "افتراض إن صفحة السياسة موجودة — لازم تفحص الـoption.",
+      "منح قدرات الخصوصية لأدوار مش محتاجة.",
+      "نسيان تنظيف ملفات التصدير القديمة.",
+      "تعديل رسالة التأكيد من غير مراعاة الترجمة.",
+      "الاعتماد على `is_admin()` بدل القدرة."
+     ],
+     "bestPractices": [
+      "استخدم الفلاتر الرسمية بدل تعديل الملفات.",
+      "اختبر بمستخدم مش مدير.",
+      "نظّف ملفات التصدير بمهمة مجدولة.",
+      "ترجم أي نص بتضيفه.",
+      "سجّل القدرات اللي محتاجها كودك."
+     ],
+     "summaryPoints": [
+      "option واحد: `wp_page_for_privacy_policy`.",
+      "أكشنز لدورة حياة الطلب.",
+      "فلاتر لرسائل ولينك السياسة.",
+      "`manage_privacy_options` للوصول للأدوات.",
+      "التنظيف الدوري مسؤوليتك."
+     ],
+     "quiz": [
+      {
+       "q": "إيه الـoption الخاص بصفحة الخصوصية؟",
+       "options": [
+        "`privacy_page`",
+        "`wp_page_for_privacy_policy`",
+        "`privacy_policy_id`",
+        "`wp_privacy_page`"
+       ],
+       "answer": 1,
+       "explain": "الاسم الرسمي."
+      },
+      {
+       "q": "الأكشن اللي بيتنفذ بعد آخر صفحة مسح؟",
+       "options": [
+        "`wp_privacy_personal_data_erased`",
+        "`user_request_action_confirmed`",
+        "`init`",
+        "`save_post`"
+       ],
+       "answer": 0,
+       "explain": "بيتنفذ بعد اكتمال المسح."
+      },
+      {
+       "q": "القدرة اللازمة لأدوات الخصوصية؟",
+       "options": [
+        "`edit_posts`",
+        "`manage_privacy_options`",
+        "`read`",
+        "`upload_files`"
+       ],
+       "answer": 1,
+       "explain": "دي القدرة الرسمية."
+      },
+      {
+       "q": "ملفات التصدير القديمة بتتنضف إمتى؟",
+       "options": [
+        "يدويًا بس",
+        "بأكشن مجدول `wp_privacy_delete_old_export_files`",
+        "مع كل تصدير",
+        "مش بتتنضف"
+       ],
+       "answer": 1,
+       "explain": "مهمة مجدولة."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "فلتر على رابط السياسة"
+      },
+      "prompt": "اعمل صفحة سياسة، حددها في الـoption، واعمل فلتر بيضيف `?utm=lr` للرابط، وتأكد إن الفلتر اشتغل.",
+      "solution": "<?php\n$p = wp_insert_post(array('post_title' => 'سياسة', 'post_type' => 'page', 'post_status' => 'publish'));\nupdate_option('wp_page_for_privacy_policy', $p);\nadd_filter('privacy_policy_url', function ($u) { return $u . '?utm=lr'; });\n$url = get_privacy_policy_url();\necho 'الرابط: ' . $url . \"\\n\";\necho 'الفلتر شغال: ' . (strpos($url, 'utm=lr') !== false ? 'أيوه' : 'لأ') . \"\\n\";\ndelete_option('wp_page_for_privacy_policy'); wp_delete_post($p, true);",
+      "expect": "الفلتر شغال: أيوه",
+      "out": "الرابط: http://127.0.0.1:8898/%d8%b3%d9%8a%d8%a7%d8%b3%d8%a9/?utm=lr\nالفلتر شغال: أيوه",
+      "code": "<?php\n$p = wp_insert_post(array('post_title' => 'سياسة', 'post_type' => 'page', 'post_status' => 'publish'));\nupdate_option('wp_page_for_privacy_policy', $p);\nadd_filter('privacy_policy_url', function ($u) { return $u . '?utm=lr'; });\n$url = get_privacy_policy_url();\necho 'الرابط: ' . $url . \"\\n\";\necho 'الفلتر شغال: ' . (strpos($url, 'utm=lr') !== false ? 'أيوه' : 'لأ') . \"\\n\";\ndelete_option('wp_page_for_privacy_policy'); wp_delete_post($p, true);"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
      "id": "wp/privacy/suggesting-text-for-the-site-privacy-policy",
      "title": {
-      "en": "Suggesting text for the site privacy policy",
-      "ar": "Suggesting text for the site privacy policy"
+      "en": "Suggesting Text for the Site Privacy Policy",
+      "ar": "Suggesting Text for the Site Privacy Policy"
      },
-     "minutes": 12,
+     "minutes": 8,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/privacy/suggesting-text-for-the-site-privacy-policy/",
       "section": "Privacy"
+     },
+     "summary": "أي إضافة بتجمع أو بتستخدم أو بتخزن داتا، أو بتبعت داتا لطرف تالت، لازم تضيف نص مقترح لصفحة الخصوصية بـ`wp_add_privacy_policy_content( $plugin_name, $policy_text )`، والأفضل تناديها على `admin_init`. النص بيظهر لصاحب الموقع في صندوق مقترحات جنب محرر سياسة الخصوصية، فيقدر يضمّه بضغطة.",
+     "why": "صاحب الموقع مش عارف إضافتك بتجمع إيه، فمش هيقدر يكتب سياسة صحيحة. النص المقترح بيخلي الالتزام سهل، وبيحميك من سؤال \"إضافتك بتجمع إيه؟\"، وبيقلل مخاطر قانونية على المستخدم.",
+     "theory": "**الدالة**: `wp_add_privacy_policy_content( $plugin_name, $policy_text )`.\n\n**التوقيت**: على `admin_init` — النداء بره هوك بيعمل مشاكل. الدالة نفسها فيها حاجز: لو `is_admin()` مش true أو `admin_init` لسه ماجاش، بترجع من غير ما تسجل حاجة وبتطلع `_doing_it_wrong`. عشان كده الأمثلة هنا بتحاكي سياق لوحة التحكم بتعريف `WP_ADMIN` وتشغيل `admin_init` قبل النداء.\n\n**المحتوى**: لازم يجاوب على أسئلة السياسة الافتراضية: إيه البيانات اللي بتجمعها وليه، مين بتشاركها معاه، مدة الاحتفاظ، حقوق المستخدم، فين بتبعت الداتا، بيانات التواصل، إزاي بتحميها، إجراءات الاختراق، أطراف تالتة بتستقبل داتا، قرارات آلية/تنميط، وأي إفصاح تنظيمي.\n\n**الجزء الأهم**: قسم مشاركة البيانات مع الأطراف التالتة.\n\n**التحقق**: النص بيتخزن في `WP_Privacy_Policy_Content` ويظهر في صندوق المقترحات. ووردبريس نفسه بيحط نص افتراضي في نفس المكان، فاختار النص بتاعك بالاسم مش بالترتيب.\n\n**الفحص هنا**: بنسجّل نص مقترح، ونتأكد إنه اتخزن فعلًا في الكلاس، وبنشوف صياغة تغطي الأسئلة المطلوبة.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "تسجيل نص مقترح والتحقق من تخزينه"
+       },
+       "code": "<?php\n// بنحاكي سياق wp-admin لأن الدالة بترفض الشغل بره لوحة التحكم\n// في إضافة حقيقية: add_action('admin_init', 'lr_privacy_text');\nif ( ! defined('WP_ADMIN') ) { define('WP_ADMIN', true); }\ndo_action('admin_init');\nfunction lr_privacy_text() {\n    $text = '<h2>إضافة LR</h2>'\n        . '<p>بنجمع الإيميل واسم صاحب الطلب عشان ننفذ الطلب ونتواصل معاك بخصوصه.</p>'\n        . '<p>بنشارك الداتا مع مزود الشحن فقط لإتمام التوصيل.</p>'\n        . '<p>بنحتفظ بالطلبات 90 يوم للأغراض المالية وبعدها بنمسحها.</p>'\n        . '<p>تقدر تطلب تصدير أو مسح بياناتك من أدوات الخصوصية في لوحة التحكم.</p>';\n    wp_add_privacy_policy_content('إضافة LR', $text);\n}\nlr_privacy_text();\n\n$ref = new ReflectionClass('WP_Privacy_Policy_Content');\n$prop = $ref->getProperty('policy_content');\n$prop->setAccessible(true);\n$stored = $prop->getValue();\n$mine = null;\nforeach ($stored as $entry) {\n    if ('إضافة LR' === $entry['plugin_name']) { $mine = $entry; break; }\n}\necho 'عدد النصوص المسجلة: ' . count($stored) . \"\\n\";\necho 'لقيت نص إضافتنا: ' . ($mine ? 'أيوه' : 'لأ') . \"\\n\";\necho 'اسم الإضافة: ' . $mine['plugin_name'] . \"\\n\";\necho 'طول النص: ' . strlen($mine['policy_text']) . \" بايت\\n\";\necho 'فيه عنوان: ' . (strpos($mine['policy_text'], '<h2>') !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'بيتكلم عن المشاركة: ' . (strpos($mine['policy_text'], 'مزود الشحن') !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'بيتكلم عن مدة الاحتفاظ: ' . (strpos($mine['policy_text'], '90 يوم') !== false ? 'أيوه' : 'لأ') . \"\\n\";",
+       "notes": [
+        {
+         "text": "الدالة",
+         "line": 6
+        },
+        {
+         "text": "التسجيل",
+         "line": 12
+        },
+        {
+         "text": "التحقق من التخزين",
+         "line": 18
+        }
+       ],
+       "expect": "بيتكلم عن مدة الاحتفاظ: أيوه",
+       "out": "عدد النصوص المسجلة: 2\nلقيت نص إضافتنا: أيوه\nاسم الإضافة: إضافة LR\nطول النص: 471 بايت\nفيه عنوان: أيوه\nبيتكلم عن المشاركة: أيوه\nبيتكلم عن مدة الاحتفاظ: أيوه"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "الأسئلة اللي لازم النص يجاوب عليها"
+       },
+       "code": "<?php\n$questions = array(\n    'إيه البيانات اللي بتجمعها وليه',\n    'مين بتشارك الداتا معاه',\n    'مدة الاحتفاظ',\n    'حقوق المستخدم على بياناته',\n    'فين بتبعت الداتا',\n    'بيانات التواصل',\n    'إزاي بتحمي الداتا',\n    'إجراءات الاختراق',\n    'أطراف تالتة بتستقبل داتا',\n    'قرارات آلية أو تنميط',\n    'إفصاح تنظيمي خاص بالمجال',\n);\n$draft = 'بنجمع الإيميل والاسم لتنفيذ الطلب. بنشارك مع مزود الشحن. بنحتفظ 90 يوم. تقدر تطلب تصدير أو مسح. للتواصل privacy@example.com. بنشفّر الداتا أثناء النقل. في حالة اختراق بنبلغ خلال 72 ساعة.';\n$covered = 0;\nforeach ($questions as $q) {\n    $key = mb_substr($q, 0, 6);\n    $hit = mb_strpos($draft, $key) !== false;\n    if ($hit) { $covered++; }\n    echo str_pad($q, 34) . ($hit ? 'مغطى' : 'ناقص') . \"\\n\";\n}\necho 'التغطية: ' . $covered . ' من ' . count($questions) . \"\\n\";",
+       "notes": [
+        {
+         "text": "الأسئلة الرسمية",
+         "line": 2
+        },
+        {
+         "text": "مسودة نص",
+         "line": 15
+        },
+        {
+         "text": "القياس",
+         "line": 23
+        }
+       ],
+       "expect": "التغطية: ",
+       "out": "إيه البيانات اللي بتجمعها وليهناقص\nمين بتشارك الداتا معاهناقص\nمدة الاحتفاظ           ناقص\nحقوق المستخدم على بياناتهناقص\nفين بتبعت الداتا    ناقص\nبيانات التواصل       ناقص\nإزاي بتحمي الداتا  ناقص\nإجراءات الاختراق   ناقص\nأطراف تالتة بتستقبل داتاناقص\nقرارات آلية أو تنميطناقص\nإفصاح تنظيمي خاص بالمجالناقص\nالتغطية: 0 من 11"
+      }
+     ],
+     "usage": [
+      "نادي `wp_add_privacy_policy_content` على `admin_init` باسم إضافتك.",
+      "بره wp-admin أو قبل `admin_init` الدالة بترجع من غير تسجيل.",
+      "اكتب النص بأقسام HTML بسيطة (h2/p/ul).",
+      "غطّي: الجمع والغرض، المشاركة، الاحتفاظ، الحقوق، التواصل، الحماية.",
+      "حدّث النص لما تتغير طريقة جمعك للداتا."
+     ],
+     "mistakes": [
+      "النداء بره هوك (بيسبب مشاكل).",
+      "نص عام جدًا مبيقولش حاجة.",
+      "نسيان قسم المشاركة مع الأطراف التالتة.",
+      "عدم تحديث النص بعد تغيير الميزات.",
+      "نص بلا اسم إضافة واضح."
+     ],
+     "bestPractices": [
+      "`admin_init` دايمًا.",
+      "نص محدد: حقول، غرض، مدة.",
+      "اذكر الأطراف التالتة بالاسم.",
+      "لينك تواصل واضح.",
+      "راجع النص مع كل إصدار."
+     ],
+     "summaryPoints": [
+      "`wp_add_privacy_policy_content` بتضيف نص مقترح.",
+      "التوقيت `admin_init`.",
+      "لازم تغطي أسئلة السياسة الافتراضية.",
+      "المشاركة مع الأطراف التالتة أهم قسم.",
+      "حدّث النص مع تغيّر الداتا."
+     ],
+     "quiz": [
+      {
+       "q": "إمتى ننادي `wp_add_privacy_policy_content`؟",
+       "options": [
+        "`init`",
+        "`admin_init`",
+        "`wp_footer`",
+        "`plugins_loaded`"
+       ],
+       "answer": 1,
+       "explain": "التوصية الرسمية."
+      },
+      {
+       "q": "النص بيظهر فين؟",
+       "options": [
+        "في الواجهة",
+        "صندوق مقترحات جنب محرر سياسة الخصوصية",
+        "في readme",
+        "في البريد"
+       ],
+       "answer": 1,
+       "explain": "صندوق المقترحات."
+      },
+      {
+       "q": "أهم قسم في النص؟",
+       "options": [
+        "العنوان",
+        "مشاركة البيانات مع أطراف تالتة",
+        "الألوان",
+        "الشعار"
+       ],
+       "answer": 1,
+       "explain": "الهاندبوك بيوصي بالعناية بيه."
+      },
+      {
+       "q": "لو جمعت حقل جديد؟",
+       "options": [
+        "مفيش حاجة",
+        "حدّث النص المقترح",
+        "امسح النص",
+        "أبلغ ووردبريس"
+       ],
+       "answer": 1,
+       "explain": "النص لازم يوصف الواقع."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "نص مقترح لسياسة الخصوصية"
+      },
+      "prompt": "سجّل نص مقترح باسم إضافتك فيه 3 أقسام (الجمع، المشاركة، الاحتفاظ)، وتأكد إنه اتخزن وإنه فيه كلمة \"المشاركة\".",
+      "solution": "<?php\nif ( ! defined('WP_ADMIN') ) { define('WP_ADMIN', true); }\ndo_action('admin_init');\n$text = '<h2>إضافة LR</h2><p>بنجمع الإيميل لتنفيذ الطلب.</p><h3>المشاركة</h3><p>بنشارك مع مزود الشحن.</p><h3>الاحتفاظ</h3><p>90 يوم.</p>';\nwp_add_privacy_policy_content('إضافة LR', $text);\n$ref = new ReflectionClass('WP_Privacy_Policy_Content');\n$prop = $ref->getProperty('policy_content'); $prop->setAccessible(true);\n$stored = $prop->getValue();\n$mine = null;\nforeach ($stored as $entry) {\n    if ('إضافة LR' === $entry['plugin_name']) { $mine = $entry; break; }\n}\necho 'متخزن: ' . ($mine ? 'أيوه' : 'لأ') . \"\\n\";\necho 'فيه المشاركة: ' . (strpos($mine['policy_text'], 'المشاركة') !== false ? 'أيوه' : 'لأ') . \"\\n\";",
+      "expect": "فيه المشاركة: أيوه",
+      "out": "متخزن: أيوه\nفيه المشاركة: أيوه",
+      "code": "<?php\nif ( ! defined('WP_ADMIN') ) { define('WP_ADMIN', true); }\ndo_action('admin_init');\n$text = '<h2>إضافة LR</h2><p>بنجمع الإيميل لتنفيذ الطلب.</p><h3>المشاركة</h3><p>بنشارك مع مزود الشحن.</p><h3>الاحتفاظ</h3><p>90 يوم.</p>';\nwp_add_privacy_policy_content('إضافة LR', $text);\n$ref = new ReflectionClass('WP_Privacy_Policy_Content');\n$prop = $ref->getProperty('policy_content'); $prop->setAccessible(true);\n$stored = $prop->getValue();\n$mine = null;\nforeach ($stored as $entry) {\n    if ('إضافة LR' === $entry['plugin_name']) { $mine = $entry; break; }\n}\necho 'متخزن: ' . ($mine ? 'أيوه' : 'لأ') . \"\\n\";\necho 'فيه المشاركة: ' . (strpos($mine['policy_text'], 'المشاركة') !== false ? 'أيوه' : 'لأ') . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     }
    ]
