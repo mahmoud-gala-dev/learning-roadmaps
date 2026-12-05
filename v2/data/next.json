@@ -3187,11 +3187,171 @@
       "en": "Adopting Partial Prefetching",
       "ar": "Adopting Partial Prefetching"
      },
-     "minutes": 9,
+     "minutes": 8,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/adopting-partial-prefetching"
+     },
+     "summary": "Partial prefetching بيخلي `<Link>` يجيب الأجزاء الثابتة من المسار بس، ويسيب الأجزاء اللي بتعتمد على بيانات لحظية تتجاب عند النقر، فالنقل بيبقى أسرع والطلبات أخف.",
+     "why": "prefetch كامل لكل رابط في صفحة فيها 50 رابط معناه 50 طلب تقيل. الجزئي بيوازن بين السرعة والحمل.",
+     "theory": "**المشكلة**: prefetch تقليدي بيجيب الراوت كامل، ولو فيه أجزاء ديناميكية كتير الحمل بيزيد بلا فايدة.\n\n**الحل**: الصفحة بتتقسم لشيء ثابت (skeleton وlayout ومحتوى ثابت) وشيء ديناميكي بيتجاب وقت الطلب.\n\n**الإعداد**: `experimental.partialPrefetching` في `next.config`، و`<Link>` بيفضل زي ما هو.\n\n**الأثر**: طلب أصغر، وتحميل أسرع للجزء الظاهر، وتأخير بسيط للجزء الديناميكي.\n\n**القياس**: راقب حجم طلبات RSC وزمن التنقل، مش عدد الطلبات بس.\n\n**الفحص هنا**: بنعمل build لتطبيق فيه روابط كتير ونتأكد من جدول المسارات، وبنقارن حجم الحمولة بين prefetch كامل وجزئي بحساب صريح.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "صفحة فيها روابط كتير"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "import Link from 'next/link';\n\nconst ids = Array.from({ length: 12 }, (_, i) => i + 1);\n\nexport default function Page() {\n  return (\n    <ul>\n      {ids.map((id) => (\n        <li key={id}><Link href={'/items/' + id}>عنصر {id}</Link></li>\n      ))}\n    </ul>\n  );\n}\n",
+        "app/items/[id]/page.js": "export default async function Item({ params }) {\n  const { id } = await params;\n  return <article><h1>عنصر {id}</h1><p>تفاصيل</p></article>;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "const ids = Array.from",
+         "text": "القائمة"
+        },
+        {
+         "at": "<Link href={'/items/' + id}>",
+         "text": "الروابط"
+        },
+        {
+         "at": "export default async function Item",
+         "text": "الهدف"
+        },
+        {
+         "at": "const { id } = await params;",
+         "text": "البارام"
+        }
+       ],
+       "expect": "/items/[id]",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 29ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.3s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 237ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n└ ƒ /items/[id]\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "حجم الحمولة"
+       },
+       "code": "const links = 12;\nconst fullPayloadKb = 48;\nconst staticPartKb = 12;\n\nconst full = links * fullPayloadKb;\nconst partial = links * staticPartKb;\n\nconsole.log('روابط:', links);\nconsole.log('prefetch كامل:', full + ' كيلوبايت');\nconsole.log('prefetch جزئي:', partial + ' كيلوبايت');\nconsole.log('التوفير:', Math.round((1 - partial / full) * 100) + '%');\nconsole.log('الفرق:', full - partial, 'كيلوبايت');",
+       "notes": [
+        {
+         "text": "المدخلات",
+         "line": 1
+        },
+        {
+         "text": "الكامل",
+         "line": 5
+        },
+        {
+         "text": "الجزئي",
+         "line": 6
+        },
+        {
+         "text": "التوفير",
+         "line": 11
+        }
+       ],
+       "out": "روابط: 12\nprefetch كامل: 576 كيلوبايت\nprefetch جزئي: 144 كيلوبايت\nالتوفير: 75%\nالفرق: 432 كيلوبايت"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار التفعيل"
+       },
+       "code": "const page = { links: 40, dynamicSections: 3, avgPayloadKb: 55 };\n\nfunction recommend(p) {\n  const total = p.links * p.avgPayloadKb;\n  if (p.links < 5) return { enable: false, why: 'روابط قليلة، prefetch كامل أبسط' };\n  if (p.dynamicSections === 0) return { enable: false, why: 'مفيش أجزاء ديناميكية تستفيد' };\n  if (total > 1000) return { enable: true, why: 'الحمولة كبيرة والجزئي بيوفر' };\n  return { enable: false, why: 'الحمولة مقبولة' };\n}\n\nconst r = recommend(page);\nconsole.log('روابط:', page.links, '| أقسام ديناميكية:', page.dynamicSections);\nconsole.log('الحمولة الكاملة:', page.links * page.avgPayloadKb, 'كيلوبايت');\nconsole.log('التوصية:', r.enable ? 'فعّل الجزئي' : 'سيبه كامل');\nconsole.log('السبب:', r.why);",
+       "notes": [
+        {
+         "text": "الحالة",
+         "line": 1
+        },
+        {
+         "text": "الدالة",
+         "line": 3
+        },
+        {
+         "text": "التشغيل",
+         "line": 11
+        },
+        {
+         "text": "السبب",
+         "line": 15
+        }
+       ],
+       "out": "روابط: 40 | أقسام ديناميكية: 3\nالحمولة الكاملة: 2200 كيلوبايت\nالتوصية: فعّل الجزئي\nالسبب: الحمولة كبيرة والجزئي بيوفر"
+      }
+     ],
+     "usage": [
+      "قوائم طويلة",
+      "كتالوجات",
+      "لوحات تحكم",
+      "صفحات نتايج بحث",
+      "مواقع بمحتوى ثابت كتير"
+     ],
+     "mistakes": [
+      "تفعيله على موقع صغير",
+      "توقّع نفس السلوك في dev وprod",
+      "قياس عدد الطلبات بس",
+      "نسيان اختبار الأجزاء الديناميكية"
+     ],
+     "bestPractices": [
+      "قِس حجم RSC",
+      "اختبر على شبكة بطيئة",
+      "راجع تجربة التنقل كاملة",
+      "وثّق الإعداد في الفريق"
+     ],
+     "security": [
+      "الجزء الثابت ميفيهوش بيانات مستخدم",
+      "راجع الأجزاء الديناميكية للتسريب",
+      "الكاش المشترك مش مكان بيانات شخصية"
+     ],
+     "summaryPoints": [
+      "partialPrefetching",
+      "أجزاء ثابتة وديناميكية",
+      "حجم أصغر",
+      "قياس RSC",
+      "تجربة تنقل"
+     ],
+     "quiz": [
+      {
+       "q": "الجزئي بيجيب إيه؟",
+       "options": [
+        "الأجزاء الثابتة",
+        "كل حاجة",
+        "لا شيء",
+        "الصور فقط"
+       ],
+       "answer": 0,
+       "explain": "الثابت."
+      },
+      {
+       "q": "الفايدة الأساسية؟",
+       "options": [
+        "حمولة أقل",
+        "كود أقل",
+        "صور أوضح",
+        "أمان أعلى"
+       ],
+       "answer": 0,
+       "explain": "طلبات أخف."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع نسبة التوفير لو كامل 100 والجزئي 30.",
+      "hint": "1 - الجزئي/الكامل.",
+      "solution": "const full = 100, partial = 30;\nconsole.log('التوفير:', Math.round((1 - partial / full) * 100) + '%');",
+      "out": "التوفير: 70%"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -3200,11 +3360,173 @@
       "en": "AI Coding Agents",
       "ar": "AI Coding Agents"
      },
-     "minutes": 9,
+     "minutes": 8,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/ai-agents"
+     },
+     "summary": "Next.js 16 بيوفّر أدوات لعملاء الذكاء الاصطناعي: `next-devtools-mcp` بيعرّف الوكيل بمسارات المشروع وحالة البناء، وملفات إرشاد في الجذر بتحدد القواعد، و`next dev` بيطلع معلومات تشخيصية مقروءة.",
+     "why": "الوكيل بلا سياق بيخمّن إصدار Next وقواعد المشروع. إرشاد مكتوب ومصدر واحد للحقيقة بيقلل التعديلات الغلط.",
+     "theory": "**MCP**: `next-devtools-mcp` سيرفر MCP بيعرّف أدوات للوكيل (مسارات، بناء، أخطاء) وبيشتغل مع `next dev`.\n\n**ملفات الإرشاد**: ملف في الجذر (زي `AGENTS.md`) فيه أوامر المشروع وقواعده وحدود الملفات.\n\n**إصدار الدوكس**: `llms.txt` على موقع Next بيوجه الوكيل للنسخة الصح من التوثيق.\n\n**التحقق**: بعد أي تعديل، الوكيل بيشغّل `next build` و`eslint` وبيقرا الأخطاء بدل التخمين.\n\n**الحدود**: الوكيل مش بديل عن مراجعة بشرية، والملفات الحساسة بتتحدد صراحة.\n\n**الفحص هنا**: بنفحص وجود ملفات الإرشاد في المشروع، وبنولّد ملف إرشاد من بنية المشروع فعلًا، وبنعمل build ونتأكد إن المشروع سليم.",
+     "examples": [
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "فحص ملفات الإرشاد"
+       },
+       "code": "import fs from 'node:fs';\n\nconst candidates = ['AGENTS.md', 'CLAUDE.md', '.cursor/rules', 'README.md'];\n\nfor (const f of candidates) {\n  const exists = fs.existsSync(f);\n  const size = exists ? fs.statSync(f).size : 0;\n  console.log(f.padEnd(18), exists ? 'موجود (' + size + ' بايت)' : 'مش موجود');\n}\n\nconst pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));\nconsole.log('سكربتات:', Object.keys(pkg.scripts || {}).join(', ') || 'مفيش');\nconsole.log('إصدار Next:', JSON.parse(fs.readFileSync('node_modules/next/package.json', 'utf8')).version);",
+       "notes": [
+        {
+         "text": "الملفات",
+         "line": 3
+        },
+        {
+         "text": "الفحص",
+         "line": 5
+        },
+        {
+         "text": "المشروع",
+         "line": 11
+        },
+        {
+         "text": "الإصدار",
+         "line": 13
+        }
+       ],
+       "out": "AGENTS.md          مش موجود\nCLAUDE.md          مش موجود\n.cursor/rules      مش موجود\nREADME.md          مش موجود\nسكربتات: مفيش\nإصدار Next: 16.5.0"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "توليد إرشاد"
+       },
+       "code": "const project = {\n  name: 'shop',\n  framework: 'Next.js 16.5.0',\n  router: 'app',\n  scripts: { dev: 'next dev', build: 'next build', lint: 'eslint .' },\n  rules: ['استخدم Server Components افتراضيًا', 'لا تلمس .env', 'شغّل next build قبل أي commit'],\n};\n\nconst lines = [\n  '# ' + project.name,\n  '',\n  '## التقنية',\n  '- ' + project.framework + ' (' + project.router + ' router)',\n  '',\n  '## الأوامر',\n  ...Object.entries(project.scripts).map(([k, v]) => '- ' + k + ': ' + v),\n  '',\n  '## قواعد',\n  ...project.rules.map((r) => '- ' + r),\n];\n\nconst doc = lines.join('\\n');\nconsole.log(doc);\nconsole.log('---');\nconsole.log('عدد الأسطر:', lines.length);",
+       "notes": [
+        {
+         "text": "المشروع",
+         "line": 1
+        },
+        {
+         "text": "البناء",
+         "line": 9
+        },
+        {
+         "text": "الناتج",
+         "line": 22
+        },
+        {
+         "text": "الحجم",
+         "line": 25
+        }
+       ],
+       "out": "# shop\n\n## التقنية\n- Next.js 16.5.0 (app router)\n\n## الأوامر\n- dev: next dev\n- build: next build\n- lint: eslint .\n\n## قواعد\n- استخدم Server Components افتراضيًا\n- لا تلمس .env\n- شغّل next build قبل أي commit\n---\nعدد الأسطر: 14"
+      },
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "تحقق بعد التعديل"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() {\n  return <main><h1>مشروع جاهز للوكيل</h1></main>;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "export default function Page()",
+         "text": "الصفحة"
+        },
+        {
+         "at": "<h1>مشروع جاهز للوكيل</h1>",
+         "text": "المحتوى"
+        },
+        {
+         "at": "export default function RootLayout",
+         "text": "الجذر"
+        },
+        {
+         "at": "<body>{children}</body>",
+         "text": "المحتوى الجذري"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 27ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.1s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 216ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      }
+     ],
+     "usage": [
+      "فرق بتستخدم وكلاء",
+      "مشاريع كبيرة",
+      "توحيد قواعد الكود",
+      "تسريع المهام المتكررة",
+      "مراجعة تلقائية"
+     ],
+     "mistakes": [
+      "إرشاد عام جدًا",
+      "إصدار Next غلط في الإرشاد",
+      "السماح بتعديل `.env`",
+      "الثقة بلا build",
+      "إرشاد مكرر في ملفات كتير"
+     ],
+     "bestPractices": [
+      "إرشاد في الجذر",
+      "أوامر محددة",
+      "قواعد قابلة للفحص",
+      "تحقق آلي بعد التعديل",
+      "مراجعة بشرية للتغييرات الحساسة"
+     ],
+     "security": [
+      "امنع الوصول للأسرار",
+      "حدد الملفات المسموحة",
+      "راجع أي أمر shell يولده الوكيل",
+      "سجّل التغييرات"
+     ],
+     "summaryPoints": [
+      "next-devtools-mcp",
+      "AGENTS.md",
+      "llms.txt",
+      "next build كتحقق",
+      "مراجعة بشرية"
+     ],
+     "quiz": [
+      {
+       "q": "MCP بيفيد الوكيل بإيه؟",
+       "options": [
+        "سياق المشروع",
+        "ألوان",
+        "استضافة",
+        "بريد"
+       ],
+       "answer": 0,
+       "explain": "سياق وأدوات."
+      },
+      {
+       "q": "تحقق بعد التعديل؟",
+       "options": [
+        "next build",
+        "next dev",
+        "npm i",
+        "git push"
+       ],
+       "answer": 0,
+       "explain": "بناء وفحص."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع عدد ملفات الإرشاد الموجودة من قائمة.",
+      "hint": "`fs.existsSync`.",
+      "solution": "import fs from 'node:fs';\nconst list = ['AGENTS.md', 'README.md', 'package.json'];\nconsole.log('موجود:', list.filter((f) => fs.existsSync(f)).length);",
+      "out": "موجود: 1"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -3213,11 +3535,174 @@
       "en": "Analytics",
       "ar": "Analytics"
      },
-     "minutes": 9,
+     "minutes": 8,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/analytics"
+     },
+     "summary": "Next.js بيوفّر `useReportWebVitals` من `next/web-vitals` لقياس مؤشرات الأداء الحقيقية (LCP وINP وCLS)، ومعاها Speed Insights من Vercel أو أي خدمة تستقبل القياسات.",
+     "why": "قياس المختبر مش زي قياس المستخدم الحقيقي على شبكة بطيئة وجهاز قديم. الأرقام الحقيقية هي اللي بتحدد الأولوية.",
+     "theory": "**`useReportWebVitals`**: hook في مكوّن client بياخد callback لكل مقياس مع `value` و`rating` و`id`.\n\n**المقاييس**: LCP (سرعة أكبر عنصر)، INP (استجابة التفاعل)، CLS (الاهتزاز)، TTFB، FCP.\n\n**الحدود**: LCP جيد ≤ 2.5 ثانية، INP جيد ≤ 200 مللي، CLS جيد ≤ 0.1.\n\n**الإرسال**: `navigator.sendBeacon` أو `fetch(..., { keepalive: true })` لضمان الوصول عند إغلاق الصفحة.\n\n**الخدمات**: Speed Insights، أو endpoint خاص بيك.\n\n**الفحص هنا**: بنعمل build لمكوّن بيقيس المؤشرات، وبنصنّف قياسات فعلية حسب الحدود، وبنحسب p75 اللي الخدمات بتعتمد عليه.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "قياس في المتصفح"
+       },
+       "files": {
+        "app/layout.js": "import WebVitals from './web-vitals';\n\nexport default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}<WebVitals /></body></html>);\n}\n",
+        "app/web-vitals.js": "'use client';\n\nimport { useReportWebVitals } from 'next/web-vitals';\n\nexport default function WebVitals() {\n  useReportWebVitals((metric) => {\n    const body = JSON.stringify({ name: metric.name, value: metric.value, rating: metric.rating, id: metric.id });\n    if (navigator.sendBeacon) navigator.sendBeacon('/api/vitals', body);\n  });\n  return null;\n}\n",
+        "app/page.js": "export default function Page() { return <h1>قياس</h1>; }\n",
+        "app/api/vitals/route.js": "export async function POST(request) {\n  const metric = await request.json();\n  console.log('قياس', metric.name, metric.value);\n  return new Response(null, { status: 204 });\n}\n"
+       },
+       "notes": [
+        {
+         "at": "import { useReportWebVitals } from 'next/web-vitals';",
+         "text": "الاستيراد"
+        },
+        {
+         "at": "useReportWebVitals((metric) => {",
+         "text": "الـhook"
+        },
+        {
+         "at": "navigator.sendBeacon",
+         "text": "الإرسال"
+        },
+        {
+         "at": "export async function POST",
+         "text": "المستقبل"
+        }
+       ],
+       "expect": "/api/vitals",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 31ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.6s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/4) ...\n  Generating static pages using 1 worker (1/4) \r\n  Generating static pages using 1 worker (2/4) \r\n  Generating static pages using 1 worker (3/4) \r\n✓ Generating static pages using 1 worker (4/4) in 236ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n└ ƒ /api/vitals\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تصنيف القياسات"
+       },
+       "code": "const limits = { LCP: [2500, 4000], INP: [200, 500], CLS: [0.1, 0.25], TTFB: [800, 1800] };\n\nfunction rating(name, value) {\n  const [good, poor] = limits[name];\n  if (value <= good) return 'جيد';\n  if (value <= poor) return 'محتاج تحسين';\n  return 'ضعيف';\n}\n\nconst samples = [\n  { name: 'LCP', value: 2100 },\n  { name: 'LCP', value: 5200 },\n  { name: 'INP', value: 120 },\n  { name: 'CLS', value: 0.18 },\n];\n\nfor (const s of samples) console.log(s.name.padEnd(5), String(s.value).padEnd(8), rating(s.name, s.value));\nconsole.log('عدد الضعيف:', samples.filter((s) => rating(s.name, s.value) === 'ضعيف').length);",
+       "notes": [
+        {
+         "text": "الحدود",
+         "line": 1
+        },
+        {
+         "text": "التصنيف",
+         "line": 3
+        },
+        {
+         "text": "العينة",
+         "line": 10
+        },
+        {
+         "text": "العدد",
+         "line": 18
+        }
+       ],
+       "out": "LCP   2100     جيد\nLCP   5200     ضعيف\nINP   120      جيد\nCLS   0.18     محتاج تحسين\nعدد الضعيف: 1"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "p75"
+       },
+       "code": "const lcp = [1800, 2100, 2400, 2600, 2800, 3100, 4200, 5200, 6100, 7400];\n\nfunction percentile(values, p) {\n  const sorted = [...values].sort((a, b) => a - b);\n  const index = Math.ceil((p / 100) * sorted.length) - 1;\n  return sorted[index];\n}\n\nconsole.log('المتوسط:', Math.round(lcp.reduce((a, b) => a + b, 0) / lcp.length));\nconsole.log('الوسيط:', percentile(lcp, 50));\nconsole.log('p75:', percentile(lcp, 75));\nconsole.log('p95:', percentile(lcp, 95));\nconsole.log('الفرق بين المتوسط وp75:', percentile(lcp, 75) - Math.round(lcp.reduce((a, b) => a + b, 0) / lcp.length));",
+       "notes": [
+        {
+         "text": "العينة",
+         "line": 1
+        },
+        {
+         "text": "الدالة",
+         "line": 3
+        },
+        {
+         "text": "p75",
+         "line": 11
+        },
+        {
+         "text": "المقارنة",
+         "line": 13
+        }
+       ],
+       "out": "المتوسط: 3770\nالوسيط: 2800\np75: 5200\np95: 7400\nالفرق بين المتوسط وp75: 1430"
+      }
+     ],
+     "usage": [
+      "قياس أداء حقيقي",
+      "مراقبة إنتاج",
+      "تحسين LCP",
+      "مقارنة إصدارات",
+      "تقارير أداء"
+     ],
+     "mistakes": [
+      "قياس في dev بس",
+      "تجاهل p75 والاعتماد على المتوسط",
+      "إرسال بيانات شخصية مع القياس",
+      "قياس بلا عيّنة كافية",
+      "تحسين مقياس على حساب تاني"
+     ],
+     "bestPractices": [
+      "p75 كرقم أساسي",
+      "قياس على أجهزة حقيقية",
+      "قارن قبل وبعد",
+      "احفظ القياسات تاريخيًا",
+      "اربط القياس بالإصدار"
+     ],
+     "security": [
+      "متبعش معرّفات شخصية",
+      "راوت القياس محدود المعدل",
+      "متحطش توكن في الـbeacon"
+     ],
+     "summaryPoints": [
+      "useReportWebVitals",
+      "LCP/INP/CLS",
+      "sendBeacon",
+      "p75",
+      "Speed Insights"
+     ],
+     "quiz": [
+      {
+       "q": "LCP الجيد حدوده؟",
+       "options": [
+        "≤ 2.5 ثانية",
+        "≤ 5 ثواني",
+        "≤ 1 ثانية",
+        "≤ 4 ثواني"
+       ],
+       "answer": 0,
+       "explain": "2.5 ثانية."
+      },
+      {
+       "q": "الرقم اللي الخدمات بتعتمده؟",
+       "options": [
+        "p75",
+        "المتوسط",
+        "أقصى قيمة",
+        "الوسيط"
+       ],
+       "answer": 0,
+       "explain": "p75."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع تصنيف CLS = 0.18.",
+      "hint": "الحدود 0.1 و0.25.",
+      "solution": "const v = 0.18;\nconsole.log(v <= 0.1 ? 'جيد' : v <= 0.25 ? 'محتاج تحسين' : 'ضعيف');",
+      "out": "محتاج تحسين"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -3226,11 +3711,175 @@
       "en": "Authentication",
       "ar": "Authentication"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/authentication"
+     },
+     "summary": "المصادقة في Next.js بتتم بكوكي جلسة `httpOnly` بتتقرا على السيرفر، ودالة تحقق مركزية (DAL) بتستخدمها الصفحات والـServer Actions، و`proxy` بيعمل تحويل سريع للمسارات المحمية قبل ما الصفحة تتحمل.",
+     "why": "أي فحص صلاحية في مكوّن client معناه تجاوز بسطر واحد في المتصفح. الفحص لازم يكون على السيرفر في كل مدخل.",
+     "theory": "**الجلسة**: كوكي `httpOnly` و`secure` و`sameSite=lax`، فيها معرّف جلسة أو JWT موقّع.\n\n**التحقق**: دالة واحدة `getSession()` بتقرا الكوكي وتتحقق من التوقيع والانتهاء، وبترجع `null` لو غلط.\n\n**الحماية**: كل صفحة محمية بتستدعي الدالة، وكل Server Action بتعيد الفحص قبل أي تعديل.\n\n**`proxy`**: بيعمل redirect سريع للزائر غير المسجل، لكنه مش الحماية الوحيدة.\n\n**كلمات السر**: `bcrypt` أو `argon2`، وممنوع تخزين نص صريح.\n\n**الفحص هنا**: بنعمل build لتطبيق فيه تسجيل دخول بكوكي محمي وصفحة محمية، وبنوقّع جلسة ونتحقق منها فعليًا بـHMAC، وبنطبق مصفوفة صلاحيات.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "كوكي جلسة + صفحة محمية"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() { return <h1>عام</h1>; }\n",
+        "app/api/login/route.js": "import { cookies } from 'next/headers';\n\nexport async function POST(request) {\n  const { email, password } = await request.json();\n  if (email !== 'user@test.dev' || password !== 'secret123') {\n    return Response.json({ error: 'بيانات غلط' }, { status: 401 });\n  }\n  const store = await cookies();\n  store.set('session', 'user-1', {\n    httpOnly: true,\n    secure: process.env.NODE_ENV === 'production',\n    sameSite: 'lax',\n    path: '/',\n    maxAge: 60 * 60 * 24,\n  });\n  return Response.json({ ok: true });\n}\n",
+        "app/account/page.js": "import { cookies } from 'next/headers';\nimport { redirect } from 'next/navigation';\n\nexport default async function Account() {\n  const store = await cookies();\n  const session = store.get('session')?.value;\n  if (!session) redirect('/');\n  return <h1>حساب {session}</h1>;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "export async function POST",
+         "text": "الدخول"
+        },
+        {
+         "at": "httpOnly: true,",
+         "text": "الحماية"
+        },
+        {
+         "at": "const session = store.get('session')?.value;",
+         "text": "القراءة"
+        },
+        {
+         "at": "if (!session) redirect",
+         "text": "الحماية"
+        }
+       ],
+       "expect": "/api/login",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 32ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.6s\n  Running TypeScript ...\n  Finished TypeScript in 3ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/5) ...\n  Generating static pages using 1 worker (1/5) \r\n  Generating static pages using 1 worker (2/5) \r\n  Generating static pages using 1 worker (3/5) \r\n✓ Generating static pages using 1 worker (5/5) in 239ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n├ ƒ /account\n└ ƒ /api/login\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "توقيع والتحقق"
+       },
+       "code": "import { createHmac, timingSafeEqual } from 'node:crypto';\n\nconst SECRET = 'dev-secret';\n\nfunction sign(payload) {\n  const body = Buffer.from(JSON.stringify(payload)).toString('base64url');\n  const sig = createHmac('sha256', SECRET).update(body).digest('base64url');\n  return body + '.' + sig;\n}\n\nfunction verify(token) {\n  const [body, sig] = token.split('.');\n  if (!body || !sig) return null;\n  const expected = createHmac('sha256', SECRET).update(body).digest('base64url');\n  const a = Buffer.from(sig), b = Buffer.from(expected);\n  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;\n  const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));\n  if (payload.exp && payload.exp < Date.now()) return null;\n  return payload;\n}\n\nconst token = sign({ sub: 'user-1', role: 'admin', exp: Date.now() + 60000 });\nconsole.log('الرمز:', token.slice(0, 30) + '…');\nconsole.log('صحيح:', JSON.stringify(verify(token)));\nconsole.log('معدّل:', verify(token.slice(0, -2) + 'aa'));\nconsole.log('منتهي:', verify(sign({ sub: 'user-1', exp: Date.now() - 1000 })));",
+       "notes": [
+        {
+         "text": "التوقيع",
+         "line": 5
+        },
+        {
+         "text": "التحقق",
+         "line": 11
+        },
+        {
+         "text": "الرمز",
+         "line": 22
+        },
+        {
+         "text": "التلاعب",
+         "line": 25
+        }
+       ],
+       "out": "الرمز: eyJzdWIiOiJ1c2VyLTEiLCJyb2xlIj…\nصحيح: {\"sub\":\"user-1\",\"role\":\"admin\",\"exp\":1796475119201}\nمعدّل: null\nمنتهي: null"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "مصفوفة الصلاحيات"
+       },
+       "code": "const rules = [\n  { path: '/account', roles: ['user', 'admin'] },\n  { path: '/admin', roles: ['admin'] },\n  { path: '/api/orders', roles: ['admin'], methods: ['POST', 'DELETE'] },\n];\n\nfunction canAccess(session, path, method = 'GET') {\n  const rule = rules.find((r) => path.startsWith(r.path));\n  if (!rule) return true;\n  if (!session) return false;\n  if (rule.methods && !rule.methods.includes(method)) return true;\n  return rule.roles.includes(session.role);\n}\n\nconst cases = [\n  [null, '/account', 'GET'],\n  [{ role: 'user' }, '/account', 'GET'],\n  [{ role: 'user' }, '/admin', 'GET'],\n  [{ role: 'admin' }, '/admin', 'GET'],\n  [{ role: 'user' }, '/api/orders', 'POST'],\n  [{ role: 'admin' }, '/api/orders', 'POST'],\n];\n\nfor (const [s, p, m] of cases) {\n  console.log((s ? s.role : 'زائر').padEnd(6), m.padEnd(5), p.padEnd(14), canAccess(s, p, m) ? 'مسموح' : 'مرفوض');\n}",
+       "notes": [
+        {
+         "text": "القواعد",
+         "line": 1
+        },
+        {
+         "text": "الفحص",
+         "line": 7
+        },
+        {
+         "text": "الحالات",
+         "line": 15
+        },
+        {
+         "text": "النتايج",
+         "line": 24
+        }
+       ],
+       "out": "زائر   GET   /account       مرفوض\nuser   GET   /account       مسموح\nuser   GET   /admin         مرفوض\nadmin  GET   /admin         مسموح\nuser   POST  /api/orders    مرفوض\nadmin  POST  /api/orders    مسموح"
+      }
+     ],
+     "usage": [
+      "تسجيل دخول",
+      "لوحات إدارة",
+      "حسابات مستخدمين",
+      "API محمي",
+      "أدوار"
+     ],
+     "mistakes": [
+      "فحص في مكوّن client",
+      "كوكي بلا `httpOnly`",
+      "تخزين كلمة سر نص صريح",
+      "نسيان الفحص في Server Actions",
+      "الاعتماد على `proxy` وحده"
+     ],
+     "bestPractices": [
+      "DAL مركزية",
+      "كوكي httpOnly وsecure",
+      "توقيع JWT والتحقق منه",
+      "فحص في كل مدخل",
+      "انتهاء جلسة معقول"
+     ],
+     "security": [
+      "`timingSafeEqual` للمقارنة",
+      "متعرضش سبب الفشل بالتفصيل",
+      "حد معدل محاولات الدخول",
+      "ألغِ الجلسة عند تغيير كلمة السر"
+     ],
+     "summaryPoints": [
+      "cookies()",
+      "httpOnly",
+      "DAL",
+      "redirect",
+      "timingSafeEqual"
+     ],
+     "quiz": [
+      {
+       "q": "كوكي الجلسة لازم تكون؟",
+       "options": [
+        "httpOnly",
+        "قابلة للقراءة من JS",
+        "في localStorage",
+        "بلا انتهاء"
+       ],
+       "answer": 0,
+       "explain": "httpOnly."
+      },
+      {
+       "q": "الفحص يكفي في proxy؟",
+       "options": [
+        "لأ، لازم في الصفحة كمان",
+        "أيوه",
+        "مع HTTPS",
+        "مع CSRF"
+       ],
+       "answer": 0,
+       "explain": "طبقة إضافية."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع هل مستخدم بدور user يقدر يدخل /admin.",
+      "hint": "الأدوار المسموحة admin فقط.",
+      "solution": "const session = { role: 'user' };\nconst roles = ['admin'];\nconsole.log(roles.includes(session.role) ? 'مسموح' : 'مرفوض');",
+      "out": "مرفوض"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -3239,11 +3888,172 @@
       "en": "Authentication with Cache Components",
       "ar": "Authentication with Cache Components"
      },
-     "minutes": 9,
+     "minutes": 8,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/authentication-with-cache-components"
+     },
+     "summary": "مع Cache Components الصفحة بتتقسم لأجزاء متخزنة وأجزاء بتعتمد على جلسة المستخدم: البيانات العامة بتتكاش، والجزء الشخصي بيتلف في Suspense ويتجاب وقت الطلب، والمفتاح بيتضمن المستخدم.",
+     "why": "تخزين صفحة فيها بيانات مستخدم معناه تسريبها لمستخدم تاني. التقسيم الصح بيخليك تكاش العام وتسيب الشخصي ديناميكي.",
+     "theory": "**الفكرة**: `'use cache'` على الأجزاء العامة، والجزء اللي بيقرا الكوكي يفضل ديناميكي.\n\n**القراءة**: `cookies()` أو `headers()` جوه `Suspense` عشان مايعطلوش الهيكل الثابت.\n\n**المفاتيح**: `cacheTag('user-' + id)` أو مفتاح صريح فيه معرّف المستخدم، وممنوع كاش مشترك لبيانات شخصية.\n\n**التدفق**: هيكل ثابت → Suspense للجزء الشخصي → تحديث بعد الدخول.\n\n**الاختبار**: افتح الصفحة بحسابين وتأكد إن كل واحد شايف بياناته.\n\n**الفحص هنا**: بنعمل build لصفحة فيها جزء عام وجزء جلسة جوه Suspense، وبنحسب مفاتيح الكاش ونكشف أي مفتاح ناقص فيه معرّف المستخدم.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "جزء عام وجزء جلسة"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "import { Suspense } from 'react';\nimport { cookies } from 'next/headers';\n\nasync function PublicFeed() {\n  const items = ['مقال 1', 'مقال 2'];\n  return <ul>{items.map((i) => <li key={i}>{i}</li>)}</ul>;\n}\n\nasync function UserBadge() {\n  const store = await cookies();\n  const user = store.get('session')?.value;\n  return <p>مرحبًا {user || 'زائر'}</p>;\n}\n\nexport default function Page() {\n  return (\n    <main>\n      <h1>الرئيسية</h1>\n      <Suspense fallback={<p>…</p>}><UserBadge /></Suspense>\n      <PublicFeed />\n    </main>\n  );\n}\n"
+       },
+       "notes": [
+        {
+         "at": "async function PublicFeed",
+         "text": "العام"
+        },
+        {
+         "at": "async function UserBadge",
+         "text": "الشخصي"
+        },
+        {
+         "at": "const store = await cookies();",
+         "text": "الجلسة"
+        },
+        {
+         "at": "<Suspense fallback=",
+         "text": "التعليق"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 29ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.3s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 238ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ƒ /\n└ ○ /_not-found\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "مفاتيح الكاش"
+       },
+       "code": "const entries = [\n  { key: 'feed:public', userScoped: false, data: 'مقالات' },\n  { key: 'profile', userScoped: true, data: 'بيانات مستخدم' },\n  { key: 'orders:42', userScoped: true, data: 'طلبات' },\n];\n\nfunction cacheKey(entry, userId) {\n  if (!entry.userScoped) return entry.key;\n  if (entry.key.includes(':') && /\\d/.test(entry.key)) return entry.key;\n  return entry.key + ':user-' + userId;\n}\n\nfor (const userId of ['7', '9']) {\n  const keys = entries.map((e) => cacheKey(e, userId));\n  console.log('مستخدم ' + userId + ':', keys.join(' | '));\n}\n\nconst risky = entries.filter((e) => e.userScoped && !e.key.includes(':'));\nconsole.log('مفاتيح محتاجة مراجعة:', risky.map((e) => e.key).join(', ') || 'مفيش');\nconsole.log('عدد المدخلات:', entries.length);",
+       "notes": [
+        {
+         "text": "المدخلات",
+         "line": 1
+        },
+        {
+         "text": "المفتاح",
+         "line": 7
+        },
+        {
+         "text": "المقارنة",
+         "line": 13
+        },
+        {
+         "text": "المراجعة",
+         "line": 19
+        }
+       ],
+       "out": "مستخدم 7: feed:public | profile:user-7 | orders:42\nمستخدم 9: feed:public | profile:user-9 | orders:42\nمفاتيح محتاجة مراجعة: profile\nعدد المدخلات: 3"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تدفق الطلب"
+       },
+       "code": "const steps = [\n  { name: 'الهيكل الثابت', cache: 'مشترك', ms: 5 },\n  { name: 'الجزء الشخصي', cache: 'لكل مستخدم', ms: 40 },\n  { name: 'تحديث بعد الدخول', cache: 'لا', ms: 15 },\n];\n\nlet total = 0;\nfor (const s of steps) {\n  total += s.ms;\n  console.log(s.name.padEnd(20), 'كاش: ' + s.cache.padEnd(14), s.ms + ' مللي');\n}\nconsole.log('زمن أول رسم تقريبي:', steps[0].ms, 'مللي');\nconsole.log('زمن اكتمال الصفحة:', total, 'مللي');\nconsole.log('الجزء المتخزن:', steps.filter((s) => s.cache === 'مشترك').length);",
+       "notes": [
+        {
+         "text": "الخطوات",
+         "line": 1
+        },
+        {
+         "text": "الحساب",
+         "line": 7
+        },
+        {
+         "text": "العرض",
+         "line": 8
+        },
+        {
+         "text": "النتيجة",
+         "line": 13
+        }
+       ],
+       "out": "الهيكل الثابت        كاش: مشترك          5 مللي\nالجزء الشخصي         كاش: لكل مستخدم     40 مللي\nتحديث بعد الدخول     كاش: لا             15 مللي\nزمن أول رسم تقريبي: 5 مللي\nزمن اكتمال الصفحة: 60 مللي\nالجزء المتخزن: 1"
+      }
+     ],
+     "usage": [
+      "صفحات فيها هيدر مستخدم",
+      "لوحات",
+      "متاجر بحساب",
+      "محتوى عام + شخصي",
+      "تقليل زمن أول رسم"
+     ],
+     "mistakes": [
+      "كاش لصفحة فيها كوكي",
+      "مفتاح بلا معرّف مستخدم",
+      "Suspense غايب فالجزء الشخصي بيعطّل الكل",
+      "تخزين توكن في بيانات متخزنة",
+      "اختبار بحساب واحد"
+     ],
+     "bestPractices": [
+      "افصل العام عن الشخصي",
+      "Suspense دايًما",
+      "مفاتيح فيها المستخدم",
+      "اختبر بحسابين",
+      "راجع الوسوم"
+     ],
+     "security": [
+      "الكاش المشترك للعام فقط",
+      "متحفظش جلسات في كاش",
+      "راجع الوسوم عند تسريب محتمل"
+     ],
+     "summaryPoints": [
+      "'use cache'",
+      "Suspense",
+      "cookies()",
+      "مفتاح لكل مستخدم",
+      "جزء عام وجزء شخصي"
+     ],
+     "quiz": [
+      {
+       "q": "الجزء اللي بيقرا الكوكي يتكاش؟",
+       "options": [
+        "لأ",
+        "أيوه",
+        "مع tag",
+        "في CDN"
+       ],
+       "answer": 0,
+       "explain": "ديناميكي."
+      },
+      {
+       "q": "مفتاح بيانات المستخدم لازم فيه؟",
+       "options": [
+        "معرّف المستخدم",
+        "اسم الصفحة بس",
+        "التاريخ",
+        "اللغة"
+       ],
+       "answer": 0,
+       "explain": "المستخدم."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع المفتاح الصحيح لملف مستخدم 42.",
+      "hint": "ضم المعرّف.",
+      "solution": "const userId = 42;\nconsole.log('profile:user-' + userId);",
+      "out": "profile:user-42"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -3252,11 +4062,174 @@
       "en": "Backend for Frontend",
       "ar": "Backend for Frontend"
      },
-     "minutes": 9,
+     "minutes": 8,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/backend-for-frontend"
+     },
+     "summary": "Next.js كنقطة وسيطة بين الواجهة وخدماتك: Route Handlers أو مكوّنات سيرفر بتحقن التوكن، بتجمّع عدة خدمات، وبتخفي تفاصيل الـbackend عن المتصفح.",
+     "why": "لو المتصفح بيكلم كل خدمة مباشرة، كل توكن وكل تفصيل داخلي بيبقى مكشوف، وكل خدمة محتاجة CORS وإعداد منفصل.",
+     "theory": "**الدور**: تجميع، تحقق، تحويل شكل البيانات، وتخزين مؤقت.\n\n**التوكن**: بيتحفظ على السيرفر (كوكي httpOnly) وبيتحقن في الهيدر عند الاتصال بالخدمة الداخلية.\n\n**التجميع**: `Promise.all` لعدة خدمات، و`Promise.allSettled` لو فشل واحدة مش مشكلة.\n\n**الأخطاء**: خريطة من أكواد الخدمة لأكواد للعميل، وبلا تفاصيل داخلية.\n\n**الحدود**: زمن مهلة، وحجم رد، ومعدل طلبات.\n\n**الفحص هنا**: بنعمل build لراوت BFF بيجمع خدمتين، وبننفذ المعالج فعليًا بحالات نجاح وفشل، وبنحسب أثر التجميع على الزمن.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "راوت BFF"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() { return <h1>BFF</h1>; }\n",
+        "app/api/dashboard/route.js": "export const dynamic = 'force-dynamic';\n\nexport async function GET(request) {\n  const token = request.cookies.get('session')?.value;\n  if (!token) return Response.json({ error: 'unauthorized' }, { status: 401 });\n\n  const [orders, profile] = await Promise.all([\n    Promise.resolve({ total: 3 }),\n    Promise.resolve({ name: 'محمود' }),\n  ]);\n\n  return Response.json({ orders: orders.total, name: profile.name }, { headers: { 'cache-control': 'no-store' } });\n}\n"
+       },
+       "notes": [
+        {
+         "at": "export const dynamic = 'force-dynamic';",
+         "text": "ديناميكي"
+        },
+        {
+         "at": "const token = request.cookies.get('session')?.value;",
+         "text": "الجلسة"
+        },
+        {
+         "at": "const [orders, profile] = await Promise.all([",
+         "text": "التجميع"
+        },
+        {
+         "at": "cache-control': 'no-store'",
+         "text": "الكاش"
+        }
+       ],
+       "expect": "/api/dashboard",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 31ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.5s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 236ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n└ ƒ /api/dashboard\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تجميع ومهل"
+       },
+       "code": "async function fakeService(name, ms, fail = false) {\n  await new Promise((r) => setTimeout(r, ms));\n  if (fail) throw new Error(name + ' فشل');\n  return { name, ms };\n}\n\nasync function bff() {\n  const started = Date.now();\n  const results = await Promise.allSettled([\n    fakeService('orders', 120),\n    fakeService('profile', 80),\n    fakeService('notifications', 200, true),\n  ]);\n\n  const ok = results.filter((r) => r.status === 'fulfilled').map((r) => r.value.name);\n  const failed = results.filter((r) => r.status === 'rejected').map((r) => r.reason.message);\n\n  return { ms: Date.now() - started, ok, failed };\n}\n\nconst res = await bff();\nconsole.log('الزمن:', res.ms + ' مللي');\nconsole.log('نجح:', res.ok.join(', '));\nconsole.log('فشل:', res.failed.join(', '));\nconsole.log('الرد للعميل:', JSON.stringify({ orders: 'ok', profile: 'ok', notifications: 'غير متاح' }));",
+       "notes": [
+        {
+         "text": "الخدمة",
+         "line": 1
+        },
+        {
+         "text": "التجميع",
+         "line": 9
+        },
+        {
+         "text": "النتايج",
+         "line": 15
+        },
+        {
+         "text": "الرد",
+         "line": 25
+        }
+       ],
+       "out": "الزمن: 199 مللي\nنجح: orders, profile\nفشل: notifications فشل\nالرد للعميل: {\"orders\":\"ok\",\"profile\":\"ok\",\"notifications\":\"غير متاح\"}"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "خريطة الأخطاء"
+       },
+       "code": "const map = {\n  400: { status: 422, message: 'بيانات غير صالحة' },\n  401: { status: 401, message: 'محتاج تسجيل دخول' },\n  403: { status: 403, message: 'مش مسموح' },\n  404: { status: 404, message: 'مش موجود' },\n  500: { status: 502, message: 'خدمة غير متاحة' },\n};\n\nfunction toClient(upstreamStatus) {\n  return map[upstreamStatus] || { status: 502, message: 'خطأ غير متوقع' };\n}\n\nfor (const code of [400, 401, 403, 404, 500, 503]) {\n  const c = toClient(code);\n  console.log('من ' + code + ' إلى ' + c.status + ' | ' + c.message);\n}\nconsole.log('عدد الحالات المعرّفة:', Object.keys(map).length);",
+       "notes": [
+        {
+         "text": "الخريطة",
+         "line": 1
+        },
+        {
+         "text": "التحويل",
+         "line": 9
+        },
+        {
+         "text": "العرض",
+         "line": 13
+        },
+        {
+         "text": "العدد",
+         "line": 17
+        }
+       ],
+       "out": "من 400 إلى 422 | بيانات غير صالحة\nمن 401 إلى 401 | محتاج تسجيل دخول\nمن 403 إلى 403 | مش مسموح\nمن 404 إلى 404 | مش موجود\nمن 500 إلى 502 | خدمة غير متاحة\nمن 503 إلى 502 | خطأ غير متوقع\nعدد الحالات المعرّفة: 5"
+      }
+     ],
+     "usage": [
+      "إخفاء توكنات",
+      "تجميع خدمات",
+      "تقليل CORS",
+      "تحويل بيانات",
+      "تخزين مؤقت مركزي"
+     ],
+     "mistakes": [
+      "تمرير توكن للعميل",
+      "تسلسل الطلبات بدل التوازي",
+      "تسريب رسائل الأخطاء الداخلية",
+      "بلا مهلة زمنية",
+      "كاش لبيانات مستخدم"
+     ],
+     "bestPractices": [
+      "`Promise.allSettled` للتجميع",
+      "خريطة أخطاء",
+      "`no-store` للبيانات الخاصة",
+      "مهلة لكل خدمة",
+      "تسجيل معرّف طلب"
+     ],
+     "security": [
+      "التوكن على السيرفر فقط",
+      "تحقق من الجلسة قبل التمرير",
+      "حد الطلبات",
+      "متكشفش أسماء خدمات داخلية"
+     ],
+     "summaryPoints": [
+      "BFF",
+      "Promise.allSettled",
+      "خريطة أخطاء",
+      "no-store",
+      "إخفاء التوكن"
+     ],
+     "quiz": [
+      {
+       "q": "التوكن بيتحفظ فين؟",
+       "options": [
+        "السيرفر",
+        "localStorage",
+        "URL",
+        "الكوكي المقروء من JS"
+       ],
+       "answer": 0,
+       "explain": "على السيرفر."
+      },
+      {
+       "q": "خدمة فشلت من ثلاث؟",
+       "options": [
+        "allSettled يكمل بالباقي",
+        "كل الرد يفشل",
+        "نعيد كل الطلبات",
+        "نرمي خطأ"
+       ],
+       "answer": 0,
+       "explain": "allSettled."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع عدد الخدمات الناجحة من نتائج allSettled.",
+      "hint": "`filter(status)`.",
+      "solution": "const results = [{ status: 'fulfilled' }, { status: 'rejected' }, { status: 'fulfilled' }];\nconsole.log('نجح:', results.filter((r) => r.status === 'fulfilled').length);",
+      "out": "نجح: 2"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
