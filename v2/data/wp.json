@@ -421,13 +421,190 @@
       "en": "Plugin Basics",
       "ar": "Plugin Basics"
      },
-     "minutes": 12,
+     "minutes": 9,
      "level": 1,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/plugin-basics/",
       "section": "Plugin Basics"
+     },
+     "summary": "الإضافة بتتعمل بخطوات ثابتة: مجلد جوه `wp-content/plugins` باسم الإضافة، وملف PHP واحد بس فيه هيدر، وباقي الملفات بتنضم له بـ`require_once`. ووردبريس بيلاقي الإضافات بالبحث في المجلد ده عن ملفات فيها هيدر. الهوكس الأساسية اللي أي إضافة محتاجاها: تفعيل، تعطيل، وإزالة.",
+     "why": "الشكل ده هو اللي بيخلي ووردبريس يشوف الإضافة ويعرضها في لوحة التحكم، وبيخلي التحديث والحذف آمنين. أي انحراف (هيدرين، مسار غلط، ملف بره المجلد) معناه إن الإضافة مش هتظهر أو هتتعامل معاملة غلط.",
+     "theory": "**الخطوات**: ادخل `wp-content` ثم `plugins`، اعمل مجلد باسم الإضافة، وجواه ملف PHP بنفس الاسم، وحط الهيدر.\n\n**قاعدة واحدة مهمة**: ملف واحد بس في مجلد الإضافة هو اللي بيحمل الهيدر. لو حطيت هيدر في ملفين، ووردبريس بيعتبرهم إضافتين منفصلتين.\n\n**إزاي ووردبريس بيلاقي الإضافات**: بيدور في مجلد `plugins` ومجلداته الفرعية على ملفات PHP فيها هيدر إضافة. ملف واحد في الجذر ممكن يكون إضافة كاملة (زي Hello Dolly)، بس الأكثر شيوعًا مجلد باسم الإضافة.\n\n**الهوكس الثلاثة الأساسية**: `register_activation_hook()` وقت التفعيل (إعداد قيم افتراضية، جداول، rewrite rules)، `register_deactivation_hook()` وقت التعطيل (تنظيف مؤقت)، و`register_uninstall_hook()` أو `uninstall.php` وقت الحذف (مسح البيانات نهائيًا).\n\n**الهوكس بتاعتك**: بتعمل هوكس خاصة بإضافتك بـ`do_action()` عشان غيرك يوسّعها، وتشيل دوال بـ`remove_action()` مع مراعاة الأولوية (priority) لأن الشيل لازم يحصل بعد الإضافة.\n\n**APIs جاهزة**: Options API للتخزين، HTTP API بدل cURL، Plugin API، وSettings API للفورمات.\n\n**الفحص هنا**: بنقرا اللي ووردبريس فاكره عن الإضافات المثبتة، وبنبني إضافة بمجلد وملفات ونشوف ووردبريس بيعرضها إزاي.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "إزاي ووردبريس بيقرا هيدر إضافة موجودة"
+       },
+       "code": "<?php\n$file = WP_PLUGIN_DIR . '/sqlite-database-integration/load.php';\n$data = get_plugin_data($file, false, false);\nforeach (array('Name', 'Version', 'Author', 'RequiresPHP', 'TextDomain', 'Network') as $k) {\n    echo $k . ': ' . (isset($data[$k]) && $data[$k] !== '' ? $data[$k] : '—') . \"\\n\";\n}\necho 'عدد الإضافات المثبتة: ' . count(get_plugins()) . \"\\n\";\necho 'مجلد الإضافات: ' . WP_PLUGIN_DIR . \"\\n\";\necho 'مجلد المحتوى: ' . WP_CONTENT_DIR . \"\\n\";",
+       "notes": [
+        {
+         "text": "قراءة الهيدر من غير تحميل",
+         "line": 3
+        },
+        {
+         "text": "الحقول",
+         "line": 4
+        },
+        {
+         "text": "اللي ووردبريس شايفه",
+         "line": 7
+        }
+       ],
+       "expect": "Name: SQLite Database Integration",
+       "out": "Name: SQLite Database Integration\nVersion: 3.1.3\nAuthor: The WordPress Team\nRequiresPHP: 7.2\nTextDomain: sqlite-database-integration\nNetwork: 1\nعدد الإضافات المثبتة: 4\nمجلد الإضافات: /downloads/wordpress/wp-content/plugins\nمجلد المحتوى: /downloads/wordpress/wp-content"
+      },
+      {
+       "kind": "plugin",
+       "lang": "php",
+       "title": {
+        "ar": "إضافة بمجلد وملفات — الشكل القياسي"
+       },
+       "files": {
+        "lr-basics.php": "<?php\n/**\n * Plugin Name: LR Basics\n * Description: إضافة بمجلد وملفات، ملف رئيسي واحد فيه الهيدر.\n * Version: 1.0.0\n * Author: LR\n */\ndefine('LR_BASICS_DIR', plugin_dir_path(__FILE__));\nrequire_once LR_BASICS_DIR . 'includes/helpers.php';\n",
+        "includes/helpers.php": "<?php\nfunction lr_basics_greeting() {\n    return 'أهلاً من ملف جوه includes';\n}\n",
+        "check.php": "<?php\necho 'الدالة محمّلة: ' . (function_exists('lr_basics_greeting') ? 'أيوه' : 'لأ') . \"\\n\";\necho 'ناتج الدالة: ' . lr_basics_greeting() . \"\\n\";\n$all = get_plugins();\n$mine = array_filter(array_keys($all), function ($f) { return strpos($f, 'lr-') === 0; });\necho 'ووردبريس شايف الإضافة: ' . (count($mine) ? 'أيوه (' . implode(', ', $mine) . ')' : 'لأ') . \"\\n\";\necho 'المسار: ' . plugin_dir_path(WP_PLUGIN_DIR . '/' . $mine[0]) . \"\\n\";\n"
+       },
+       "notes": [
+        {
+         "text": "الهيدر في الملف الرئيسي بس",
+         "line": 4
+        },
+        {
+         "text": "ضم الملفات التانية",
+         "line": 10
+        },
+        {
+         "text": "الفحص",
+         "line": 1
+        },
+        {
+         "text": "اللي ووردبريس شايفه",
+         "line": 1
+        }
+       ],
+       "expect": "ووردبريس شايف الإضافة: أيوه",
+       "out": "الدالة محمّلة: أيوه\nناتج الدالة: أهلاً من ملف جوه includes\nووردبريس شايف الإضافة: أيوه (lr-wp_plugin_basics_1/lr-basics.php, lr-hdr/lr-hdr.php)\nالمسار: /downloads/wordpress/wp-content/",
+       "code": "// lr-basics.php\n<?php\n/**\n * Plugin Name: LR Basics\n * Description: إضافة بمجلد وملفات، ملف رئيسي واحد فيه الهيدر.\n * Version: 1.0.0\n * Author: LR\n */\ndefine('LR_BASICS_DIR', plugin_dir_path(__FILE__));\nrequire_once LR_BASICS_DIR . 'includes/helpers.php';\n\n// includes/helpers.php\n<?php\nfunction lr_basics_greeting() {\n    return 'أهلاً من ملف جوه includes';\n}"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "الفرق بين مسارات الموقع ومسار الإضافة"
+       },
+       "code": "<?php\n$plugin_file = WP_PLUGIN_DIR . '/sqlite-database-integration/load.php';\necho 'basename: ' . plugin_basename($plugin_file) . \"\\n\";\necho 'dir_path: ' . plugin_dir_path($plugin_file) . \"\\n\";\necho 'dir_url: ' . plugin_dir_url($plugin_file) . \"\\n\";\necho 'plugins_url: ' . plugins_url('load.php', $plugin_file) . \"\\n\";\necho 'content_url: ' . content_url() . \"\\n\";\necho 'home_url: ' . home_url('/') . \"\\n\";\necho 'site_url: ' . site_url('/') . \"\\n\";",
+       "notes": [
+        {
+         "text": "المسار النسبي اللي بيتخزن في الداتا",
+         "line": 3
+        },
+        {
+         "text": "رابط المجلد",
+         "line": 5
+        },
+        {
+         "text": "مش نفس site_url",
+         "line": 8
+        }
+       ],
+       "expect": "plugins_url: ",
+       "out": "basename: sqlite-database-integration/load.php\ndir_path: /downloads/wordpress/wp-content/plugins/sqlite-database-integration/\ndir_url: http://127.0.0.1:8898/wp-content/plugins/sqlite-database-integration/\nplugins_url: http://127.0.0.1:8898/wp-content/plugins/sqlite-database-integration/load.php\ncontent_url: http://127.0.0.1:8898/wp-content\nhome_url: http://127.0.0.1:8898/\nsite_url: http://127.0.0.1:8898/"
+      }
+     ],
+     "usage": [
+      "كل إضافة: مجلد + ملف رئيسي بهيدر + `require_once` للملفات التانية من مسار نسبي محسوب بـ`plugin_dir_path( __FILE__ )`.",
+      "الهوكس: `register_activation_hook()` للإعداد الافتراضي، `register_deactivation_hook()` لتنظيف المؤقت، و`uninstall.php` لمسح البيانات نهائيًا.",
+      "المسارات دايمًا من دوال ووردبريس (`plugin_dir_path`، `plugins_url`، `content_url`) مش نص ثابت، لأن المستخدم ممكن يغيّر مكان `wp-content`.",
+      "للإعدادات استخدم Settings API أو Options API بدل كتابة SQL بنفسك."
+     ],
+     "mistakes": [
+      "حطّ هيدر في أكتر من ملف — ووردبريس بيعرضهم كإضافتين.",
+      "مسار ثابت زي `wp-content/plugins/my-plugin` — بيكسر لو المستخدم غيّر مجلد المحتوى أو عمل symlink.",
+      "استخدام `cURL` مباشرة بدل HTTP API — بتفقد الكاش وإعادة المحاولة والبروكسي.",
+      "حذف البيانات في هوك التعطيل — المستخدم ممكن يعطّل مؤقتًا ويرجع يفعّل.",
+      "نسيان `require_once` للملفات — دوال ناقصة وfatal error."
+     ],
+     "bestPractices": [
+      "ملف رئيسي صغير: هيدر + تعريف ثوابت + `require_once`، والمنطق في ملفات منفصلة.",
+      "بادئة فريدة على كل دالة وثابت وoption.",
+      "`plugin_dir_path( __FILE__ )` و`plugins_url( 'x.js', __FILE__ )` بدل أي مسار ثابت.",
+      "افحص `function_exists()` قبل تعريف دالة عامة لو مش متأكد إن مفيش تعارض.",
+      "جرّب التفعيل والتعطيل والحذف على نسخة تجريبية قبل النشر."
+     ],
+     "summaryPoints": [
+      "الإضافة = مجلد في `wp-content/plugins` وملف PHP واحد فيه الهيدر.",
+      "ملف واحد بس بيحمل الهيدر.",
+      "ووردبريس بيلاقي الإضافات بالبحث عن الهيدر في ملفات PHP.",
+      "الهوكس الأساسية: تفعيل، تعطيل، إزالة.",
+      "المسارات بتتحسب بدوال ووردبريس مش بنص ثابت."
+     ],
+     "quiz": [
+      {
+       "q": "عندك إضافة فيها ملفين، كل واحد فيه هيدر. إيه اللي يحصل؟",
+       "options": [
+        "ووردبريس يختار الأول",
+        "هتظهر كإضافتين منفصلتين",
+        "خطأ fatal",
+        "الإضافة مش هتشتغل"
+       ],
+       "answer": 1,
+       "explain": "كل ملف بهيدر بيتعامل كإضافة مستقلة."
+      },
+      {
+       "q": "إمتى نمسح options الإضافة من الداتا؟",
+       "options": [
+        "وقت التعطيل",
+        "وقت الحذف (uninstall)",
+        "وقت التفعيل",
+        "في كل تحميل"
+       ],
+       "answer": 1,
+       "explain": "التعطيل مؤقت؛ المسح النهائي في uninstall."
+      },
+      {
+       "q": "ليه مانستخدمش مسار ثابت لـ wp-content؟",
+       "options": [
+        "لأنه بطيء",
+        "لأن المستخدم ممكن يغيّر مكانه أو يعمل symlink",
+        "لأنه مش موجود في كل النسخ",
+        "لأنه بيتغير مع كل تحديث"
+       ],
+       "answer": 1,
+       "explain": "المسار مش مضمون، عشان كده بنستخدم دوال ووردبريس."
+      },
+      {
+       "q": "إيه اللي بيحدد إن ملف هو الملف الرئيسي للإضافة؟",
+       "options": [
+        "اسم الملف",
+        "وجود هيدر الإضافة فيه",
+        "وجود class فيه",
+        "أول ملف أبجديًا"
+       ],
+       "answer": 1,
+       "explain": "الهيدر هو العلامة الوحيدة."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "إضافة بأقل هيدر ممكن"
+      },
+      "prompt": "اعمل إضافة فيها الهيدر بالحد الأدنى (اسم بس)، وتأكد إن ووردبريس شايفها وإن باقي الحقول فاضية.",
+      "solution": "<?php\n$dir = WP_PLUGIN_DIR . '/lr-minimal';\nif (!is_dir($dir)) { mkdir($dir, 0775, true); }\nfile_put_contents($dir . '/lr-minimal.php', \"<?php\\n/*\\n * Plugin Name: LR Minimal\\n */\\n\");\n$data = get_plugin_data($dir . '/lr-minimal.php', false, false);\necho 'الاسم: ' . $data['Name'] . \"\\n\";\necho 'النسخة: ' . ($data['Version'] !== '' ? $data['Version'] : 'فاضية') . \"\\n\";\necho 'شايفها: ' . (isset(get_plugins()['lr-minimal/lr-minimal.php']) ? 'أيوه' : 'لأ') . \"\\n\";\nunlink($dir . '/lr-minimal.php');\nrmdir($dir);",
+      "expect": "شايفها: أيوه",
+      "out": "الاسم: LR Minimal\nالنسخة: فاضية\nشايفها: أيوه",
+      "code": "<?php\n$dir = WP_PLUGIN_DIR . '/lr-minimal';\nif (!is_dir($dir)) { mkdir($dir, 0775, true); }\nfile_put_contents($dir . '/lr-minimal.php', \"<?php\\n/*\\n * Plugin Name: LR Minimal\\n */\\n\");\n$data = get_plugin_data($dir . '/lr-minimal.php', false, false);\necho 'الاسم: ' . $data['Name'] . \"\\n\";\necho 'النسخة: ' . ($data['Version'] !== '' ? $data['Version'] : 'فاضية') . \"\\n\";\necho 'شايفها: ' . (isset(get_plugins()['lr-minimal/lr-minimal.php']) ? 'أيوه' : 'لأ') . \"\\n\";\nunlink($dir . '/lr-minimal.php');\nrmdir($dir);"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -436,13 +613,169 @@
       "en": "Header Requirements",
       "ar": "Header Requirements"
      },
-     "minutes": 12,
+     "minutes": 8,
      "level": 1,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/plugin-basics/header-requirements/",
       "section": "Plugin Basics"
+     },
+     "summary": "الهيدر هو بلوك تعليق PHP في أول الملف الرئيسي، وأقل حاجة فيه `Plugin Name`. الحقول الاختيارية بتوصف الإضافة (الوصف، النسخة، المؤلف، الرخصة، الحد الأدنى لووردبريس وPHP، Text Domain، Domain Path، Requires Plugins، Update URI). ووردبريس بيقراها ويستخدمها في شاشة الإضافات وفي فحص التوافق.",
+     "why": "الحقول مش زينة: `Requires at least` و`Requires PHP` بيمنعوا تفعيل الإضافة على نسخة مش متوافقة، و`Text Domain` بيربط الترجمة، و`Update URI` بيمنع تحديث غلط من المستودع. حقل غلط أو ناقص = سلوك غلط في لوحة التحكم.",
+     "theory": "**الحد الأدنى**: `Plugin Name` بس. لو ناقص، الملف مش إضافة.\n\n**الحقول المهمة**: `Plugin URI` (لازم يكون فريد ومش رابط على WordPress.org)، `Description` (أقل من 140 حرف)، `Version`، `Requires at least`، `Requires PHP`، `Author`، `Author URI`، `License` و`License URI`، `Text Domain` و`Domain Path`، `Network` (true بس، وبيتساب لو مش محتاجه)، `Update URI`، و`Requires Plugins` (قايمة slugs مفصولة بفواصل).\n\n**`Requires Plugins`**: بياخد slugs من مستودع WordPress.org بس، مش مسار ملف.\n\n**DocBlock**: الهيدر ممكن يكون `/** */` عشان يشتغل كـ PHPDoc وكهيدر ووردبريس في نفس الوقت.\n\n**القراءة**: `get_plugin_data()` بترجع الحقول كمصفوفة مفاتيحها بأسماء إنجليزية (`RequiresPHP`، `TextDomain`، `RequiresPlugins`) — مش نفس الكتابة في الهيدر.\n\n**الفحص هنا**: بنكتب ملفات إضافة بحقول مختلفة ونقرا اللي `get_plugin_data()` رجعته فعلاً.",
+     "examples": [
+      {
+       "kind": "plugin",
+       "lang": "php",
+       "title": {
+        "ar": "هيدر كامل — وقراءة الحقول اللي ووردبريس استخرجها"
+       },
+       "files": {
+        "lr-header.php": "<?php\n/*\n * Plugin Name:       LR Header Demo\n * Plugin URI:        https://example.com/plugins/lr-header/\n * Description:       Handle the basics with this plugin.\n * Version:           1.10.3\n * Requires at least: 5.2\n * Requires PHP:      7.2\n * Author:            John Smith\n * Author URI:        https://author.example.com/\n * License:           GPL v2 or later\n * License URI:       https://www.gnu.org/licenses/gpl-2.0.html\n * Update URI:        https://example.com/my-plugin/\n * Text Domain:       lr-header-demo\n * Domain Path:       /languages\n */\n",
+        "check.php": "<?php\n$d = get_plugin_data(__DIR__ . '/lr-header.php', false, false);\nforeach ($d as $k => $v) {\n    if ($v !== '' && $v !== false) { echo $k . ' = ' . (is_bool($v) ? 'true' : $v) . \"\\n\"; }\n}\necho 'الوصف أقل من 140 حرف: ' . (mb_strlen($d['Description']) < 140 ? 'أيوه' : 'لأ') . \"\\n\";\n"
+       },
+       "notes": [
+        {
+         "text": "الحقل الإلزامي",
+         "line": 4
+        },
+        {
+         "text": "الحد الأدنى لـPHP",
+         "line": 9
+        },
+        {
+         "text": "ربط الترجمة",
+         "line": 15
+        },
+        {
+         "text": "القراءة الفعلية",
+         "line": 1
+        }
+       ],
+       "expect": "RequiresPHP = 7.2",
+       "out": "Name = LR Header Demo\nPluginURI = https://example.com/plugins/lr-header/\nVersion = 1.10.3\nDescription = Handle the basics with this plugin.\nAuthor = John Smith\nAuthorURI = https://author.example.com/\nTextDomain = lr-header-demo\nDomainPath = /languages\nRequiresWP = 5.2\nRequiresPHP = 7.2\nUpdateURI = https://example.com/my-plugin/\nTitle = LR Header Demo\nAuthorName = John Smith\nالوصف أقل من 140 حرف: أيوه",
+       "code": "// lr-header.php\n<?php\n/*\n * Plugin Name:       LR Header Demo\n * Plugin URI:        https://example.com/plugins/lr-header/\n * Description:       Handle the basics with this plugin.\n * Version:           1.10.3\n * Requires at least: 5.2\n * Requires PHP:      7.2\n * Author:            John Smith\n * Author URI:        https://author.example.com/\n * License:           GPL v2 or later\n * License URI:       https://www.gnu.org/licenses/gpl-2.0.html\n * Update URI:        https://example.com/my-plugin/\n * Text Domain:       lr-header-demo\n * Domain Path:       /languages\n */"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "الحد الأدنى مقابل DocBlock وRequires Plugins"
+       },
+       "code": "<?php\n$base = WP_PLUGIN_DIR;\nforeach (array('lr-min', 'lr-doc') as $d) { if (!is_dir($base . '/' . $d)) { mkdir($base . '/' . $d, 0775, true); } }\nfile_put_contents($base . '/lr-min/lr-min.php', \"<?php\n/*\n * Plugin Name: LR Min\n */\n\");\nfile_put_contents($base . '/lr-doc/lr-doc.php', \"<?php\n/**\n * Plugin Name: LR DocBlock\n * Version: 2.0.0\n * Requires Plugins: my-plugin, yet-another-plugin\n */\n\");\n\n$min = get_plugin_data($base . '/lr-min/lr-min.php', false, false);\n$doc = get_plugin_data($base . '/lr-doc/lr-doc.php', false, false);\necho 'الحد الأدنى — الاسم: ' . $min['Name'] . ' | النسخة: ' . ($min['Version'] !== '' ? $min['Version'] : 'فاضية') . \"\n\";\necho 'DocBlock — الاسم: ' . $doc['Name'] . ' | النسخة: ' . $doc['Version'] . \"\n\";\necho 'Requires Plugins: ' . $doc['RequiresPlugins'] . \"\n\";\n$deps = array_filter(array_map('trim', explode(',', $doc['RequiresPlugins'])));\necho 'عدد الاعتماديات: ' . count($deps) . \"\n\";\necho 'الاعتماديات من نوع slug: ' . (count(array_filter($deps, function ($x) { return strpos($x, '/') === false; })) === count($deps) ? 'أيوه' : 'لأ') . \"\n\";\nunlink($base . '/lr-min/lr-min.php'); rmdir($base . '/lr-min');\nunlink($base . '/lr-doc/lr-doc.php'); rmdir($base . '/lr-doc');",
+       "notes": [
+        {
+         "text": "أقل هيدر ممكن",
+         "line": 6
+        },
+        {
+         "text": "DocBlock بيعمل الاتنين",
+         "line": 11
+        },
+        {
+         "text": "slugs مش مسارات",
+         "line": 13
+        },
+        {
+         "text": "القراءة",
+         "line": 23
+        }
+       ],
+       "expect": "عدد الاعتماديات: 2",
+       "out": "الحد الأدنى — الاسم: LR Min | النسخة: فاضية\nDocBlock — الاسم: LR DocBlock | النسخة: 2.0.0\nRequires Plugins: my-plugin, yet-another-plugin\nعدد الاعتماديات: 2\nالاعتماديات من نوع slug: أيوه"
+      }
+     ],
+     "usage": [
+      "اكتب الهيدر كامل من أول يوم: الوصف والنسخة والرخصة والحد الأدنى — ده اللي بيظهر للمستخدم في شاشة الإضافات.",
+      "`Requires at least` و`Requires PHP` بيحموا المستخدم من تفعيل الإضافة على نسخة مش مدعومة.",
+      "`Text Domain` بنفس اسم مجلد الإضافة، و`Domain Path: /languages` لو الترجمة جوه الإضافة.",
+      "`Update URI` لأي إضافة مش منشورة على WordPress.org، عشان متتحدثش بالغلط من المستودع."
+     ],
+     "mistakes": [
+      "هيدر من غير `Plugin Name` — الملف مش إضافة أصلاً.",
+      "`Plugin URI` بيشاور على WordPress.org — الهاندبوك بيمنعه.",
+      "`Requires Plugins` مكتوب بمسار ملف (`my-plugin/my-plugin.php`) — مش مدعوم، لازم slug.",
+      "وصف طويل جدًا — بيتقص في الشاشة.",
+      "`Network: false` مكتوبة — الحقل بياخد `true` بس أو يتشال."
+     ],
+     "bestPractices": [
+      "استخدم صيغة DocBlock (`/** */`) عشان الهيدر يبقى PHPDoc كمان.",
+      "حدّث `Version` مع كل إصدار، والـ cache بيتكسر بالقيمة دي.",
+      "`License` و`License URI` واضحين، وGPLv2+ للتوافق مع الكور.",
+      "خلي `Text Domain` = اسم المجلد بالظبط.",
+      "حط بلوك الرخصة في أول الملف الرئيسي جنب الهيدر."
+     ],
+     "summaryPoints": [
+      "أقل هيدر: `Plugin Name` بس.",
+      "الحقول الاختيارية بتتحكم في العرض والفحص والترجمة والتحديث.",
+      "`get_plugin_data()` بترجع مفاتيح إنجليزية زي `RequiresPHP`.",
+      "`Requires Plugins` بياخد slugs من WordPress.org.",
+      "DocBlock بيدي هيدر ووردبريس + PHPDoc في نفس الوقت."
+     ],
+     "quiz": [
+      {
+       "q": "إيه أقل حقل مطلوب في الهيدر؟",
+       "options": [
+        "Version",
+        "Plugin Name",
+        "Author",
+        "License"
+       ],
+       "answer": 1,
+       "explain": "من غيره الملف مش إضافة."
+      },
+      {
+       "q": "`Requires Plugins` بياخد إيه؟",
+       "options": [
+        "مسارات ملفات",
+        "slugs من WordPress.org",
+        "أسماء دوال",
+        "روابط"
+       ],
+       "answer": 1,
+       "explain": "slug زي my-plugin، مش مسار الملف."
+      },
+      {
+       "q": "`Network: false` صح ولا غلط؟",
+       "options": [
+        "صح",
+        "غلط — الحقل بياخد true بس أو يتشال",
+        "صح لو multisite",
+        "غلط — الحقل مش موجود"
+       ],
+       "answer": 1,
+       "explain": "الهاندبوك بيقول: true بس، وتتساب لو مش محتاجها."
+      },
+      {
+       "q": "`Plugin URI` ممكن يكون رابط WordPress.org؟",
+       "options": [
+        "أيوه",
+        "لأ، لازم يكون فريد ومش على WordPress.org",
+        "أيوه لو الإضافة منشورة",
+        "لأ، لازم https"
+       ],
+       "answer": 1,
+       "explain": "الهاندبوك بيمنع رابط WordPress.org هنا."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "هيدر بحقول التوافق والترجمة"
+      },
+      "prompt": "اكتب ملف إضافة بهيدر فيه `Requires at least` و`Requires PHP` و`Text Domain` و`Domain Path`، واقرا القيم بأسماء المفاتيح الصح.",
+      "solution": "<?php\n$dir = WP_PLUGIN_DIR . '/lr-hdr';\nif (!is_dir($dir)) { mkdir($dir, 0775, true); }\nfile_put_contents($dir . '/lr-hdr.php', \"<?php\\n/*\\n * Plugin Name: LR HDR\\n * Requires at least: 6.4\\n * Requires PHP: 8.0\\n * Text Domain: lr-hdr\\n * Domain Path: /languages\\n */\\n\");\n$d = get_plugin_data($dir . '/lr-hdr.php', false, false);\necho 'Requires at least: ' . $d['RequiresWP'] . \"\\n\";\necho 'Requires PHP: ' . $d['RequiresPHP'] . \"\\n\";\necho 'Text Domain: ' . $d['TextDomain'] . \"\\n\";\necho 'Domain Path: ' . $d['DomainPath'] . \"\\n\";",
+      "expect": "Text Domain: lr-hdr",
+      "out": "Requires at least: 6.4\nRequires PHP: 8.0\nText Domain: lr-hdr\nDomain Path: /languages",
+      "code": "<?php\n$dir = WP_PLUGIN_DIR . '/lr-hdr';\nif (!is_dir($dir)) { mkdir($dir, 0775, true); }\nfile_put_contents($dir . '/lr-hdr.php', \"<?php\\n/*\\n * Plugin Name: LR HDR\\n * Requires at least: 6.4\\n * Requires PHP: 8.0\\n * Text Domain: lr-hdr\\n * Domain Path: /languages\\n */\\n\");\n$d = get_plugin_data($dir . '/lr-hdr.php', false, false);\necho 'Requires at least: ' . $d['RequiresWP'] . \"\\n\";\necho 'Requires PHP: ' . $d['RequiresPHP'] . \"\\n\";\necho 'Text Domain: ' . $d['TextDomain'] . \"\\n\";\necho 'Domain Path: ' . $d['DomainPath'] . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -451,13 +784,165 @@
       "en": "Activation / Deactivation Hooks",
       "ar": "Activation / Deactivation Hooks"
      },
-     "minutes": 12,
+     "minutes": 9,
      "level": 1,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/plugin-basics/activation-deactivation-hooks/",
       "section": "Plugin Basics"
+     },
+     "summary": "هوك التفعيل بيتنفذ مرة واحدة لما المستخدم يفعّل الإضافة: بيعمل rewrite rules، جداول، أو قيم افتراضية. هوك التعطيل بيتنفذ لما يعطّلها: بينضّف الكاش والملفات المؤقتة، ومش بيمسح بيانات المستخدم. المسح النهائي وظيفة الـ uninstall مش التعطيل.",
+     "why": "لو حطيت إنشاء الجداول في مكان تاني (زي `init` في كل تحميل) هتبطّئ الموقع، ولو مسحت البيانات في التعطيل هتضيّع إعدادات المستخدم لمجرد إنه جرّب يعطّل الإضافة. الفرق بين التلاتة (تفعيل/تعطيل/حذف) هو الفرق بين إضافة محترمة وإضافة بتضايق.",
+     "theory": "**التفعيل**: `register_activation_hook( __FILE__, 'callback' )`. الاستخدامات: rewrite rules، جداول مخصصة، قيم افتراضية في options.\n\n**التعطيل**: `register_deactivation_hook( __FILE__, 'callback' )`. الاستخدامات: كاش، ملفات مؤقتة، مهام cron مجدولة.\n\n**الفرق عن الحذف**: هوك الحذف (`register_uninstall_hook` أو `uninstall.php`) هو الوحيد اللي بيمسح options وجداول نهائيًا.\n\n**باراميتر أول**: الملف الرئيسي اللي فيه الهيدر. لو الدالة في ملف تاني، لازم تمرر مسار الملف الرئيسي صح.\n\n**مثال شائع**: إضافة بتسجّل نوع محتوى مخصص لازم تعمل flush للـ rewrite rules بعد التسجيل، وإلا الروابط بتطلع 404. الـ flush بيتم في هوك التفعيل مرة واحدة، مش في كل تحميل.\n\n**ملاحظة تنفيذ**: هوك التفعيل بيتنفذ في سياق طلب التفعيل، فمش بيتنفذ لما الإضافة تتحمّل عادي. في الفحص هنا بننادي الدالة مباشرة عشان نشوف أثرها.",
+     "examples": [
+      {
+       "kind": "plugin",
+       "lang": "php",
+       "title": {
+        "ar": "تفعيل بينشئ option ويعمل flush للروابط"
+       },
+       "files": {
+        "lr-act.php": "<?php\n/**\n * Plugin Name: LR Activation\n * Version: 1.0.0\n */\nfunction lr_act_setup_post_type() {\n    register_post_type('lr_book', array('public' => true, 'label' => 'كتب'));\n}\nadd_action('init', 'lr_act_setup_post_type');\n\nfunction lr_act_activate() {\n    lr_act_setup_post_type();\n    add_option('lr_act_version', '1.0.0');\n    add_option('lr_act_temp', 'cache');\n    flush_rewrite_rules();\n}\nregister_activation_hook(__FILE__, 'lr_act_activate');\n\nfunction lr_act_deactivate() {\n    delete_option('lr_act_temp');\n}\nregister_deactivation_hook(__FILE__, 'lr_act_deactivate');\n",
+        "check.php": "<?php\necho 'بنية الروابط قبل: ' . (get_option('permalink_structure') ?: 'افتراضية (plain)') . \"\\n\";\n$GLOBALS['wp_rewrite']->set_permalink_structure('/%postname%/');\nlr_act_setup_post_type();\nflush_rewrite_rules();\necho 'option النسخة بعد التفعيل: ' . (get_option('lr_act_version') ?: 'مفيش') . \"\\n\";\necho 'option المؤقت بعد التفعيل: ' . (get_option('lr_act_temp') ?: 'مفيش') . \"\\n\";\n$rules = get_option('rewrite_rules');\n$has = false;\nforeach ((array) $rules as $re => $q) { if (strpos($re, 'lr_book') !== false) { $has = true; break; } }\necho 'فيه rewrite rule للنوع: ' . ($has ? 'أيوه' : 'لأ') . \"\\n\";\necho 'عدد الـ rewrite rules: ' . count((array) $rules) . \"\\n\";\nlr_act_deactivate();\necho 'بعد التعطيل — المؤقت: ' . (get_option('lr_act_temp') ?: 'اتمسح') . \"\\n\";\necho 'بعد التعطيل — النسخة: ' . (get_option('lr_act_version') ?: 'اتمسحت') . \"\\n\";\n"
+       },
+       "notes": [
+        {
+         "text": "هوك التفعيل",
+         "line": 18
+        },
+        {
+         "text": "مرة واحدة عند التفعيل",
+         "line": 16
+        },
+        {
+         "text": "هوك التعطيل",
+         "line": 23
+        },
+        {
+         "text": "بنناديها هنا عشان نشوف الأثر",
+         "line": 1
+        }
+       ],
+       "expect": "فيه rewrite rule للنوع: أيوه",
+       "out": "بنية الروابط قبل: /%postname%/\noption النسخة بعد التفعيل: 1.0.0\noption المؤقت بعد التفعيل: cache\nفيه rewrite rule للنوع: أيوه\nعدد الـ rewrite rules: 111\nبعد التعطيل — المؤقت: اتمسح\nبعد التعطيل — النسخة: 1.0.0",
+       "code": "// lr-act.php\n<?php\n/**\n * Plugin Name: LR Activation\n * Version: 1.0.0\n */\nfunction lr_act_setup_post_type() {\n    register_post_type('lr_book', array('public' => true, 'label' => 'كتب'));\n}\nadd_action('init', 'lr_act_setup_post_type');\n\nfunction lr_act_activate() {\n    lr_act_setup_post_type();\n    add_option('lr_act_version', '1.0.0');\n    add_option('lr_act_temp', 'cache');\n    flush_rewrite_rules();\n}\nregister_activation_hook(__FILE__, 'lr_act_activate');\n\nfunction lr_act_deactivate() {\n    delete_option('lr_act_temp');\n}\nregister_deactivation_hook(__FILE__, 'lr_act_deactivate');"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "إمتى الـ flush بيحصل — ومش في كل تحميل"
+       },
+       "code": "<?php\nregister_post_type('lr_movie', array('public' => true, 'label' => 'أفلام'));\nflush_rewrite_rules();\n$rules = (array) get_option('rewrite_rules');\n$found = array();\nforeach ($rules as $re => $q) { if (strpos($re, 'lr_movie') !== false) { $found[] = $re; } }\necho 'قبل ما النوع يتسجل في init: ' . count($found) . \" rule\\n\";\necho 'أول 3 قواعد: ' . implode(' | ', array_slice($found, 0, 3)) . \"\\n\";\necho 'حجم الـ option: ' . strlen(serialize($rules)) . \" بايت\\n\";\necho \"الـ flush مش بيتنادى في تحميل عادي — بس عند التفعيل أو تغيير بنية الروابط.\\n\";",
+       "notes": [
+        {
+         "text": "تسجيل النوع",
+         "line": 2
+        },
+        {
+         "text": "إعادة بناء القواعد",
+         "line": 3
+        },
+        {
+         "text": "النتيجة",
+         "line": 7
+        }
+       ],
+       "expect": "حجم الـ option: ",
+       "out": "قبل ما النوع يتسجل في init: 17 rule\nأول 3 قواعد: lr_movie/[^/]+/attachment/([^/]+)/?$ | lr_movie/[^/]+/attachment/([^/]+)/trackback/?$ | lr_movie/[^/]+/attachment/([^/]+)/feed/(feed|rdf|rss|rss2|atom)/?$\nحجم الـ option: 10232 بايت\nالـ flush مش بيتنادى في تحميل عادي — بس عند التفعيل أو تغيير بنية الروابط."
+      }
+     ],
+     "usage": [
+      "هوك التفعيل: قيم افتراضية (`add_option`)، جداول، و`flush_rewrite_rules()` بعد تسجيل الأنواع.",
+      "هوك التعطيل: امسح الكاش والملفات المؤقتة والمهام المجدولة (`wp_clear_scheduled_hook`).",
+      "هوك الحذف: `uninstall.php` أو `register_uninstall_hook` لمسح options والجداول نهائيًا.",
+      "لو الإضافة بتسجّل نوع محتوى، الـ flush لازم يكون مرة واحدة، مش في كل تحميل."
+     ],
+     "mistakes": [
+      "`flush_rewrite_rules()` في كل تحميل — بطء شديد مع كل طلب.",
+      "مسح options في هوك التعطيل — المستخدم بيفقد إعداداته لما يعطّل مؤقتًا.",
+      "تمرير مسار غلط كأول باراميتر للهوك — الهوك مش بيتنفذ.",
+      "الاعتماد على هوك التفعيل في تسجيل الأنواع بدل `init` — الأنواع بتختفي بعد أول طلب.",
+      "نسيان إلغاء المهام المجدولة عند التعطيل — cron بيفضل بينادي دالة مش موجودة."
+     ],
+     "bestPractices": [
+      "افصل: `activate` للإعداد، `deactivate` للتنظيف المؤقت، `uninstall` للمسح.",
+      "`flush_rewrite_rules()` في التفعيل وبس.",
+      "سجّل دالة التفعيل في الملف الرئيسي نفسه عشان `__FILE__` يبقى صح.",
+      "استخدم `add_option()` مش `update_option()` في التفعيل عشان متكتبش فوق قيمة موجودة.",
+      "اختبر الدورة كاملة: تفعيل → تعطيل → حذف → إعادة تثبيت."
+     ],
+     "summaryPoints": [
+      "هوك التفعيل مرة واحدة عند التفعيل، وهوك التعطيل عند التعطيل.",
+      "التعطيل للتنظيف المؤقت، والحذف لمسح البيانات.",
+      "`flush_rewrite_rules()` في التفعيل بعد تسجيل الأنواع.",
+      "أول باراميتر هو الملف الرئيسي.",
+      "الأنواع والتصنيفات بتتسجل على `init` مش على التفعيل."
+     ],
+     "quiz": [
+      {
+       "q": "فين المكان الصح لـ`flush_rewrite_rules()`؟",
+       "options": [
+        "كل تحميل",
+        "هوك التفعيل بعد تسجيل النوع",
+        "هوك التعطيل",
+        "في `init` كل مرة"
+       ],
+       "answer": 1,
+       "explain": "مرة واحدة عند التفعيل كفاية."
+      },
+      {
+       "q": "المستخدم عطّل الإضافة. إيه اللي المفروض يحصل لبياناته؟",
+       "options": [
+        "تتمسح كلها",
+        "تفضل زي ما هي",
+        "تتنقل لجدول تاني",
+        "تتحول لـ transient"
+       ],
+       "answer": 1,
+       "explain": "التعطيل مؤقت؛ المسح عند الحذف."
+      },
+      {
+       "q": "لو دالة التفعيل في ملف جوه includes، إيه أول باراميتر؟",
+       "options": [
+        "`__FILE__` بتاع نفس الملف",
+        "مسار الملف الرئيسي",
+        "اسم الإضافة",
+        "`__DIR__`"
+       ],
+       "answer": 1,
+       "explain": "الهوك لازم يشاور على الملف الرئيسي."
+      },
+      {
+       "q": "ليه `add_option` أفضل من `update_option` في التفعيل؟",
+       "options": [
+        "أسرع",
+        "مش بيكتب فوق قيمة موجودة",
+        "بيعمل نسخة احتياطية",
+        "بيشتغل في multisite بس"
+       ],
+       "answer": 1,
+       "explain": "بتحافظ على إعدادات المستخدم لو الإضافة اتفعلت قبل كده."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "تفعيل بيسجّل نسخة الإضافة"
+      },
+      "prompt": "اعمل إضافة هوك تفعيلها بيحط option فيه نسخة الإضافة وتاريخ التفعيل، وتأكد إن الاتنين موجودين بعد التفعيل.",
+      "solution": "<?php\nfunction lr_ver_activate() {\n    add_option('lr_ver', '1.0.0');\n    add_option('lr_ver_at', current_time('mysql'));\n}\nlr_ver_activate();\necho 'النسخة: ' . get_option('lr_ver') . \"\\n\";\necho 'تاريخ التفعيل موجود: ' . (get_option('lr_ver_at') ? 'أيوه' : 'لأ') . \"\\n\";\ndelete_option('lr_ver'); delete_option('lr_ver_at');",
+      "expect": "تاريخ التفعيل موجود: أيوه",
+      "out": "النسخة: 1.0.0\nتاريخ التفعيل موجود: أيوه",
+      "code": "<?php\nfunction lr_ver_activate() {\n    add_option('lr_ver', '1.0.0');\n    add_option('lr_ver_at', current_time('mysql'));\n}\nlr_ver_activate();\necho 'النسخة: ' . get_option('lr_ver') . \"\\n\";\necho 'تاريخ التفعيل موجود: ' . (get_option('lr_ver_at') ? 'أيوه' : 'لأ') . \"\\n\";\ndelete_option('lr_ver'); delete_option('lr_ver_at');"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -466,13 +951,166 @@
       "en": "Best Practices",
       "ar": "Best Practices"
      },
-     "minutes": 12,
+     "minutes": 10,
      "level": 1,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/plugin-basics/best-practices/",
       "section": "Plugin Basics"
+     },
+     "summary": "أهم ممارسات الإضافة: بادئة فريدة (4-5 حروف على الأقل) على كل دالة ومتغير وclass وoption، وتنظيم الملفات في مجلدات، وتحميل شرطي (تحميل الكود الإداري في `is_admin()` بس)، وحماية الملفات من الوصول المباشر بـ`if ( ! defined( 'ABSPATH' ) ) exit;`، واختيار نمط معماري واضح (كل الكود في دالة واحدة، أو class، أو namespace).",
+     "why": "كل الإضافات بتشتغل في نفس المساحة العامة، فبدون بادئة بتحصل تعارضات بتطلع fatal error على موقع المستخدم ومش بتظهر عندك. والتحميل الشرطي بيوفر وقت تحميل في كل طلب، والحماية من الوصول المباشر بتمنع تنفيذ كودك من بره ووردبريس.",
+     "theory": "**التعارض (naming collision)**: كل المتغيرات والدوال والclasses بتتعرف في المساحة العامة، فأي إضافة تانية ممكن تكتب فوقها. الحل: بادئة فريدة 4-5 حروف.\n\n**بادئات ممنوعة**: `wp_`، `__`، `_`، `WordPress`، وأي بادئة مشهورة لبلجن كبير (Woo، WooCommerce) لو بتعمل امتداد ليه. استخدامهم جوه class أو namespace مسموح، لكن مش كدالة أو namespace مستقل.\n\n**تنظيم الملفات**: مجلد `includes/` للمنطق، `admin/` للواجهة الإدارية، `assets/` للـ CSS والJS، `languages/` للترجمة.\n\n**التحميل الشرطي**: `if ( is_admin() ) { require ... }` عشان الكود الإداري ميتحمّلش في طلبات الواجهة.\n\n**منع الوصول المباشر**: أول سطر في أي ملف PHP: `if ( ! defined( 'ABSPATH' ) ) { exit; }`.\n\n**الأنماط**: دالة واحدة كبيرة (مناسب للإضافات الصغيرة)، class واحد، أو namespace + classes (الأفضل للمشاريع الكبيرة).\n\n**الفحص هنا**: بنختبر التعارض فعليًا، وبنشوف إزاي البادئة بتمنعه، وبنفحص تحميل الملفات وحمايتها.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "التعارض بين إضافتين — وإزاي البادئة بتحله"
+       },
+       "code": "<?php\n// إضافة أولى بتعرّف دالة عامة\nfunction lr_save_settings() { return 'نسخة الإضافة الأولى'; }\necho 'الأولى: ' . lr_save_settings() . \"\\n\";\n\n// إضافة تانية حاولت تعرّف نفس الاسم → fatal error في الواقع\necho 'الدالة موجودة قبل التعريف التاني: ' . (function_exists('lr_save_settings') ? 'أيوه' : 'لأ') . \"\\n\";\n\n// الحل: فحص قبل التعريف، أو بادئة أطول\nif (!function_exists('lrae_save_settings')) {\n    function lrae_save_settings() { return 'نسخة الإضافة التانية'; }\n}\necho 'التانية: ' . lrae_save_settings() . \"\\n\";\necho 'الاتنين شغالين مع بعض: ' . (lr_save_settings() !== lrae_save_settings() ? 'أيوه' : 'لأ') . \"\\n\";\n\n// نفس المشكلة مع options\nupdate_option('lr_settings', 'أ');\nupdate_option('lrae_settings', 'ب');\necho 'option الأول: ' . get_option('lr_settings') . ' | option التاني: ' . get_option('lrae_settings') . \"\\n\";\ndelete_option('lr_settings'); delete_option('lrae_settings');",
+       "notes": [
+        {
+         "text": "دالة عامة",
+         "line": 3
+        },
+        {
+         "text": "الحماية بفحص الوجود",
+         "line": 10
+        },
+        {
+         "text": "البادئة المختلفة",
+         "line": 13
+        },
+        {
+         "text": "نفس المشكلة في options",
+         "line": 17
+        }
+       ],
+       "expect": "الاتنين شغالين مع بعض: أيوه",
+       "out": "الأولى: نسخة الإضافة الأولى\nالدالة موجودة قبل التعريف التاني: أيوه\nالتانية: نسخة الإضافة التانية\nالاتنين شغالين مع بعض: أيوه\noption الأول: أ | option التاني: ب"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "تحميل شرطي وحماية من الوصول المباشر"
+       },
+       "code": "<?php\n$dir = WP_PLUGIN_DIR . '/lr-structure';\n$sub = $dir . '/includes';\nif (!is_dir($sub)) { mkdir($sub, 0775, true); }\nfile_put_contents($dir . '/lr-structure.php', \"<?php\\nif ( ! defined( 'ABSPATH' ) ) { exit; }\\nif ( is_admin() ) { require_once __DIR__ . '/includes/admin.php'; }\\n\");\nfile_put_contents($sub . '/admin.php', \"<?php\\nif ( ! defined( 'ABSPATH' ) ) { exit; }\\nfunction lr_structure_admin_menu() { return 'قائمة إدارية'; }\\n\");\n\necho 'ABSPATH معرّف جوه ووردبريس: ' . (defined('ABSPATH') ? 'أيوه' : 'لأ') . \"\\n\";\necho 'is_admin في CLI: ' . (is_admin() ? 'أيوه' : 'لأ') . \"\\n\";\n$src = file_get_contents($dir . '/lr-structure.php');\necho 'الملف الرئيسي فيه حماية: ' . (strpos($src, \"defined( 'ABSPATH' )\") !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'الملف الرئيسي فيه تحميل شرطي: ' . (strpos($src, 'is_admin()') !== false ? 'أيوه' : 'لأ') . \"\\n\";\n$files = array_merge((array) glob($dir . '/*.php'), (array) glob($dir . '/includes/*.php'));\necho 'عدد ملفات الإضافة: ' . count($files) . \"\\n\";\nunlink($sub . '/admin.php'); rmdir($sub); unlink($dir . '/lr-structure.php'); rmdir($dir);",
+       "notes": [
+        {
+         "text": "الملف الرئيسي",
+         "line": 5
+        },
+        {
+         "text": "الحماية",
+         "line": 8
+        },
+        {
+         "text": "التحميل الشرطي",
+         "line": 9
+        },
+        {
+         "text": "البنية",
+         "line": 14
+        }
+       ],
+       "expect": "الملف الرئيسي فيه حماية: أيوه",
+       "out": "ABSPATH معرّف جوه ووردبريس: أيوه\nis_admin في CLI: لأ\nالملف الرئيسي فيه حماية: أيوه\nالملف الرئيسي فيه تحميل شرطي: أيوه\nعدد ملفات الإضافة: 2"
+      }
+     ],
+     "usage": [
+      "بادئة 4-5 حروف على كل شيء عام: `lrae_save_post`، `LRAE_Admin`، `lrae_settings`.",
+      "بنية المجلدات: `includes/`، `admin/`، `assets/`، `languages/`.",
+      "`if ( ! defined( 'ABSPATH' ) ) { exit; }` أول سطر في كل ملف PHP.",
+      "تحميل شرطي: `is_admin()` للكود الإداري، و`wp_doing_ajax()` لمسارات AJAX.",
+      "اختر نمط: class واحد أو namespace للإضافات الكبيرة، ودوال بادئة للصغيرة."
+     ],
+     "mistakes": [
+      "بادئة `wp_` أو `my_` — تعارض شبه مؤكد.",
+      "تحميل كل الملفات في كل طلب — وقت تحميل مهدور.",
+      "ملف PHP من غير حماية ABSPATH — ممكن يتنفذ مباشرة ويتعرض.",
+      "أسماء عامة زي `save_post` أو `init_all` — بتصطدم مع الكور أو إضافة تانية.",
+      "class من غير بادئة برضه بيتعارض — الأسماء العامة مش بس الدوال."
+     ],
+     "bestPractices": [
+      "بادئة واحدة ثابتة لكل المشروع، مش بادئات مختلفة في كل ملف.",
+      "`function_exists()` قبل تعريف دالة عامة لو مش متأكد.",
+      "افصل الكود الإداري عن كود الواجهة.",
+      "حماية ABSPATH في كل ملف، مش في الرئيسي بس.",
+      "ملف واحد لكل مسؤولية: `class-lrae-admin.php`، `class-lrae-api.php`."
+     ],
+     "summaryPoints": [
+      "التعارض بيحصل في المساحة العامة، والحل بادئة فريدة.",
+      "`wp_` و`__` و`_` ممنوعين كبادئة.",
+      "نظّم الملفات في مجلدات، وحمّل شرطيًا.",
+      "حماية ABSPATH في كل ملف.",
+      "نمط معماري واضح من أول يوم."
+     ],
+     "quiz": [
+      {
+       "q": "إيه أقل طول مناسب للبادئة؟",
+       "options": [
+        "حرفين",
+        "3 حروف",
+        "4-5 حروف",
+        "10 حروف"
+       ],
+       "answer": 2,
+       "explain": "الهاندبوك: 4 على الأقل، ويفضل 5."
+      },
+      {
+       "q": "ليه بنحمّل كود الإدارة في `is_admin()` بس؟",
+       "options": [
+        "لأنه مش بيشتغل بره",
+        "لتوفير وقت التحميل في طلبات الواجهة",
+        "لأن ووردبريس بيمنعه",
+        "عشان الترجمة"
+       ],
+       "answer": 1,
+       "explain": "الكود الإداري مش محتاج يتحمّل في كل طلب واجهة."
+      },
+      {
+       "q": "`if ( ! defined( 'ABSPATH' ) ) exit;` بيعمل إيه؟",
+       "options": [
+        "بيسرّع الموقع",
+        "بيمنع تنفيذ الملف من بره ووردبريس",
+        "بيسجّل الدخول",
+        "بيحمي الداتا"
+       ],
+       "answer": 1,
+       "explain": "لو الملف اتنفذ مباشرة، ABSPATH مش هيكون معرّف فيخرج."
+      },
+      {
+       "q": "استخدام `wp_` كبادئة جوه class مسموح؟",
+       "options": [
+        "لأ أبدًا",
+        "أيوه جوه class أو namespace",
+        "أيوه في أي مكان",
+        "بس في الثيم"
+       ],
+       "answer": 1,
+       "explain": "الممنوع استخدامها كدالة أو namespace مستقل."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "بادئة تحمي إعداداتك"
+      },
+      "prompt": "اعمل دالتين بنفس المنطق ببادئتين مختلفتين، واحفظ إعدادات في option ببادئة، وتأكد إن القيمتين مش بيتلخبطوا.",
+      "solution": "<?php\nfunction lrae_a() { return 'A'; }\nfunction lrae_b() { return 'B'; }\nupdate_option('lrae_one', lrae_a());\nupdate_option('lrae_two', lrae_b());\necho 'الأول: ' . get_option('lrae_one') . \"\\n\";\necho 'التاني: ' . get_option('lrae_two') . \"\\n\";\necho 'مختلفين: ' . (get_option('lrae_one') !== get_option('lrae_two') ? 'أيوه' : 'لأ') . \"\\n\";\ndelete_option('lrae_one'); delete_option('lrae_two');",
+      "expect": "مختلفين: أيوه",
+      "out": "الأول: A\nالتاني: B\nمختلفين: أيوه",
+      "code": "<?php\nfunction lrae_a() { return 'A'; }\nfunction lrae_b() { return 'B'; }\nupdate_option('lrae_one', lrae_a());\nupdate_option('lrae_two', lrae_b());\necho 'الأول: ' . get_option('lrae_one') . \"\\n\";\necho 'التاني: ' . get_option('lrae_two') . \"\\n\";\necho 'مختلفين: ' . (get_option('lrae_one') !== get_option('lrae_two') ? 'أيوه' : 'لأ') . \"\\n\";\ndelete_option('lrae_one'); delete_option('lrae_two');"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -481,13 +1119,161 @@
       "en": "Determining Plugin and Content Directories",
       "ar": "Determining Plugin and Content Directories"
      },
-     "minutes": 12,
+     "minutes": 9,
      "level": 1,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/plugin-basics/determining-plugin-and-content-directories/",
       "section": "Plugin Basics"
+     },
+     "summary": "متعتمدش على مسار `wp-content` ثابت: المستخدم ممكن يغيّره أو يعمل symlink. استخدم دوال ووردبريس: `plugin_dir_path()` و`plugin_dir_url()` و`plugins_url()` و`plugin_basename()` للإضافة، و`get_template_directory()` و`get_stylesheet_directory()` للثيم، و`content_url()` و`WP_CONTENT_DIR` للمحتوى، و`home_url()` و`site_url()` للموقع.",
+     "why": "مسار ثابت بيشتغل عندك وبيقع عند المستخدم. و`__FILE__` بيفك الـ symlinks تلقائيًا، فالمسارات المحسوبة بالدوال بتفضل صح في كل الحالات — وده الفرق بين إضافة بتشتغل على كل استضافة وإضافة بتشتغل على جهازك بس.",
+     "theory": "**القاعدة**: استخدم دوال ووردبريس دايمًا، ومتكتبش `wp-content/plugins` بنفسك.\n\n**الإضافة**: `plugins_url( 'file.js', __FILE__ )` بيرجع URL كامل؛ `plugin_dir_url( __FILE__ )` رابط المجلد؛ `plugin_dir_path( __FILE__ )` مسار المجلد على القرص؛ `plugin_basename( __FILE__ )` المسار النسبي اللي بيتخزن في الداتا (زي `my-plugin/my-plugin.php`).\n\n**الثيم**: `get_template_directory()` للثيم الأب، `get_stylesheet_directory()` للثيم الابن (child)، و`_uri()` للنسخ بالـ URL.\n\n**الموقع**: `home_url()` هو عنوان الزائر، و`site_url()` هو مكان تثبيت ووردبريس — مختلفين لما ووردبريس يكون في مجلد فرعي.\n\n**الثوابت**: `WP_CONTENT_DIR`، `WP_CONTENT_URL`، `WP_PLUGIN_DIR`، `WP_PLUGIN_URL`، `WPMU_PLUGIN_DIR`، `ABSPATH` — للقراءة، مش لبناء مسارات بنفسك.\n\n**الفحص هنا**: بنقارن ناتج كل دالة على ملف حقيقي في نسختنا.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "كل دالة ومسارها الحقيقي"
+       },
+       "code": "<?php\n$file = WP_PLUGIN_DIR . '/sqlite-database-integration/load.php';\n$rows = array(\n    'plugin_dir_path' => plugin_dir_path($file),\n    'plugin_dir_url' => plugin_dir_url($file),\n    'plugins_url' => plugins_url('load.php', $file),\n    'plugin_basename' => plugin_basename($file),\n    'WP_PLUGIN_DIR' => WP_PLUGIN_DIR,\n    'WP_CONTENT_DIR' => WP_CONTENT_DIR,\n    'content_url' => content_url(),\n    'WPMU_PLUGIN_DIR' => defined('WPMU_PLUGIN_DIR') ? WPMU_PLUGIN_DIR : 'مش معرّف',\n    'ABSPATH' => ABSPATH,\n);\nforeach ($rows as $k => $v) { echo str_pad($k, 18) . ' = ' . $v . \"\\n\"; }",
+       "notes": [
+        {
+         "text": "مسار على القرص",
+         "line": 4
+        },
+        {
+         "text": "URL كامل",
+         "line": 6
+        },
+        {
+         "text": "النسبي",
+         "line": 7
+        },
+        {
+         "text": "mu-plugins",
+         "line": 11
+        }
+       ],
+       "expect": "sqlite-database-integration/load.php",
+       "out": "plugin_dir_path    = /downloads/wordpress/wp-content/plugins/sqlite-database-integration/\nplugin_dir_url     = http://127.0.0.1:8898/wp-content/plugins/sqlite-database-integration/\nplugins_url        = http://127.0.0.1:8898/wp-content/plugins/sqlite-database-integration/load.php\nplugin_basename    = sqlite-database-integration/load.php\nWP_PLUGIN_DIR      = /downloads/wordpress/wp-content/plugins\nWP_CONTENT_DIR     = /downloads/wordpress/wp-content\ncontent_url        = http://127.0.0.1:8898/wp-content\nWPMU_PLUGIN_DIR    = /downloads/wordpress/wp-content/mu-plugins\nABSPATH            = /downloads/wordpress/"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "home_url مقابل site_url — والمجلد الفرعي"
+       },
+       "code": "<?php\necho 'home_url: ' . home_url('/') . \"\\n\";\necho 'site_url: ' . site_url('/') . \"\\n\";\necho 'home_url لمسار: ' . home_url('/about/') . \"\\n\";\necho 'site_url لمسار: ' . site_url('/wp-admin/') . \"\\n\";\necho 'admin_url: ' . admin_url() . \"\\n\";\necho 'includes_url: ' . includes_url() . \"\\n\";\necho 'upload dir: ' . wp_get_upload_dir()['baseurl'] . \"\\n\";\necho 'هل الموقع في مجلد فرعي: ' . (parse_url(site_url(), PHP_URL_PATH) && parse_url(site_url(), PHP_URL_PATH) !== '/' ? 'أيوه' : 'لأ') . \"\\n\";",
+       "notes": [
+        {
+         "text": "عنوان الزائر",
+         "line": 2
+        },
+        {
+         "text": "مكان التثبيت",
+         "line": 3
+        },
+        {
+         "text": "الرفع",
+         "line": 8
+        }
+       ],
+       "expect": "admin_url: ",
+       "out": "home_url: http://127.0.0.1:8898/\nsite_url: http://127.0.0.1:8898/\nhome_url لمسار: http://127.0.0.1:8898/about/\nsite_url لمسار: http://127.0.0.1:8898/wp-admin/\nadmin_url: http://127.0.0.1:8898/wp-admin/\nincludes_url: http://127.0.0.1:8898/wp-includes/\nupload dir: http://127.0.0.1:8898/wp-content/uploads\nهل الموقع في مجلد فرعي: لأ"
+      }
+     ],
+     "usage": [
+      "أي ملف جوه إضافتك: `plugin_dir_path( __FILE__ ) . 'includes/x.php'` للضم، و`plugins_url( 'assets/x.js', __FILE__ )` للتسجيل.",
+      "مسار الإضافة النسبي للتخزين والمقارنة: `plugin_basename( __FILE__ )`.",
+      "الثيم: `get_stylesheet_directory()` لو عايز تحترم child theme، و`get_template_directory()` للأب.",
+      "الروابط: `home_url()` للزائر، `site_url()` للوحة التحكم والملفات، و`admin_url()` للإدارة."
+     ],
+     "mistakes": [
+      "`WP_PLUGIN_DIR . '/my-plugin/x.js'` كـURL — ده مسار قرص مش رابط.",
+      "`'/wp-content/plugins/my-plugin/'` مكتوب يدويًا — بيكسر مع أي تغيير.",
+      "استخدام `get_template_directory()` في child theme وانت عايز ملفات الابن.",
+      "الخلط بين `home_url()` و`site_url()` — روابط غلط في السيرفرات بمجلد فرعي.",
+      "الاعتماد على `__DIR__` بدل `plugin_dir_path( __FILE__ )` مع symlinks."
+     ],
+     "bestPractices": [
+      "`plugin_dir_path( __FILE__ )` للضم، و`plugins_url( '', __FILE__ )` للروابط.",
+      "`wp_enqueue_script` مع ناتج `plugins_url()` ونسخة للكاش.",
+      "اختبر بمجلد `wp-content` مخصص وبـ symlink.",
+      "متستخدمش ثوابت المسار لبناء URLs.",
+      "`wp_get_upload_dir()` بدل مسار uploads ثابت."
+     ],
+     "summaryPoints": [
+      "مفيش مسار `wp-content` ثابت — استخدم الدوال.",
+      "`plugin_dir_path` للقرص، `plugins_url` للرابط، `plugin_basename` للنسبي.",
+      "الثيم: template للأب، stylesheet للابن.",
+      "`home_url` للزائر و`site_url` للتثبيت.",
+      "الثوابت للقراءة بس."
+     ],
+     "quiz": [
+      {
+       "q": "عايز تضم ملف من إضافتك. تستخدم إيه؟",
+       "options": [
+        "`plugins_url()`",
+        "`plugin_dir_path( __FILE__ )`",
+        "`site_url()`",
+        "`WP_PLUGIN_URL`"
+       ],
+       "answer": 1,
+       "explain": "الضم محتاج مسار قرص."
+      },
+      {
+       "q": "`plugin_basename()` بترجع إيه؟",
+       "options": [
+        "مسار كامل",
+        "رابط",
+        "مسار نسبي زي my-plugin/my-plugin.php",
+        "اسم الملف بس"
+       ],
+       "answer": 2,
+       "explain": "ده الشكل اللي بيتخزن في الداتا."
+      },
+      {
+       "q": "إمتى `home_url` و`site_url` يختلفوا؟",
+       "options": [
+        "أبدًا",
+        "لما ووردبريس في مجلد فرعي أو الدومين مختلف",
+        "لما multisite بس",
+        "لما يكون https"
+       ],
+       "answer": 1,
+       "explain": "home هو عنوان الزائر، site هو مكان التثبيت."
+      },
+      {
+       "q": "ليه مانستخدمش `WP_PLUGIN_DIR` في رابط؟",
+       "options": [
+        "لأنه بيتغير",
+        "لأنه مسار قرص مش URL",
+        "لأنه للثيم",
+        "لأنه مش معرّف"
+       ],
+       "answer": 1,
+       "explain": "لازم `plugins_url()` أو `WP_PLUGIN_URL`."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "مسار ورابط لملف جوه إضافتك"
+      },
+      "prompt": "اعمل ملف داخل مجلد إضافة، واطبع مساره على القرص ورابطه الكامل والمسار النسبي، وتأكد إن الرابط بيبدأ بـhttp.",
+      "solution": "<?php\n$dir = WP_PLUGIN_DIR . '/lr-paths';\nif (!is_dir($dir)) { mkdir($dir, 0775, true); }\nfile_put_contents($dir . '/lr-paths.php', \"<?php\\n/*\\n * Plugin Name: LR Paths\\n */\\n\");\n$f = $dir . '/lr-paths.php';\necho 'القرص: ' . plugin_dir_path($f) . \"\\n\";\necho 'الرابط: ' . plugin_dir_url($f) . \"\\n\";\necho 'النسبي: ' . plugin_basename($f) . \"\\n\";\necho 'الرابط يبدأ بـhttp: ' . (strpos(plugin_dir_url($f), 'http') === 0 ? 'أيوه' : 'لأ') . \"\\n\";\nunlink($f); rmdir($dir);",
+      "expect": "الرابط يبدأ بـhttp: أيوه",
+      "out": "القرص: /downloads/wordpress/wp-content/plugins/lr-paths/\nالرابط: http://127.0.0.1:8898/wp-content/plugins/lr-paths/\nالنسبي: lr-paths/lr-paths.php\nالرابط يبدأ بـhttp: أيوه",
+      "code": "<?php\n$dir = WP_PLUGIN_DIR . '/lr-paths';\nif (!is_dir($dir)) { mkdir($dir, 0775, true); }\nfile_put_contents($dir . '/lr-paths.php', \"<?php\\n/*\\n * Plugin Name: LR Paths\\n */\\n\");\n$f = $dir . '/lr-paths.php';\necho 'القرص: ' . plugin_dir_path($f) . \"\\n\";\necho 'الرابط: ' . plugin_dir_url($f) . \"\\n\";\necho 'النسبي: ' . plugin_basename($f) . \"\\n\";\necho 'الرابط يبدأ بـhttp: ' . (strpos(plugin_dir_url($f), 'http') === 0 ? 'أيوه' : 'لأ') . \"\\n\";\nunlink($f); rmdir($dir);"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -496,13 +1282,161 @@
       "en": "Including a Software License",
       "ar": "Including a Software License"
      },
-     "minutes": 12,
+     "minutes": 6,
      "level": 1,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/plugin-basics/including-a-software-license/",
       "section": "Plugin Basics"
+     },
+     "summary": "معظم إضافات ووردبريس بتتصدر تحت GPL (نفس رخصة ووردبريس)، وممكن رخص متوافقة تانية. لازم توضّح الرخصة في الهيدر (`License` و`License URI`) وتحط بلوك نص الرخصة في أول الملف الرئيسي جنب الهيدر، عشان المستخدم يعرف حقوقه والتزاماته من غير ما يدور.",
+     "why": "بدون رخصة واضحة، المستخدم مش عارف هو مسموح له يعدّل ولا يوزّع، والمستودع الرسمي بيرفض إضافات من غير توافق مع GPL. الرخصة الغلط أو الغامضة بتخلي الإضافة غير قابلة للاستخدام في شركات ومشاريع كتير.",
+     "theory": "**الرخصة الافتراضية**: GPL، نفس رخصة ووردبريس. أي رخصة تانية لازم تكون متوافقة مع GPLv2+.\n\n**مكان التوضيح**: حقل `License` في الهيدر (اسم مختصر زي GPLv2) و`License URI` (رابط النص الكامل).\n\n**بلوك الرخصة**: تعليق في أول الملف الرئيسي فيه نص التوزيع المعتاد: البرنامج حر، تقدر تعدّله وتوزّعه تحت نفس الرخصة، وبيجي من غير أي ضمان.\n\n**المستودع**: دليل الإضافات بيشترط توافق مع GPL، وده مذكور في الجايدلاينز الرسمية.\n\n**فرق بين الدوكس والكود**: الهاندبوك بيذكر `License` و`License URI` كحقول هيدر، لكن `get_plugin_data()` في WordPress 7.1.5 مش بيرجّعهم (خريطة الحقول الافتراضية فيه مضمّنة الاسم والوصف والنسخة والتوافق والاعتماديات وبس). لقراءتهم في الكود استخدم `get_file_data()` بخريطة حقول بتحددها بنفسك.\n\n**الفحص هنا**: بنكتب ملف إضافة فيه الهيدر وبلوك الرخصة، ونقرا الحقول بـ`get_file_data()`، ونتأكد إن نص الرخصة موجود فعلاً في الملف.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "هيدر برخصة وبلوك نص الرخصة"
+       },
+       "code": "<?php\n$dir = WP_PLUGIN_DIR . '/lr-license';\nif (!is_dir($dir)) { mkdir($dir, 0775, true); }\n$body = \"<?php\\n\"\n    . \"/*\\n * Plugin Name: LR License\\n * License: GPLv2 or later\\n * License URI: https://www.gnu.org/licenses/gpl-2.0.html\\n */\\n\\n\"\n    . \"/*\\nLR License is free software: you can redistribute it and/or modify\\nit under the terms of the GNU General Public License as published by\\nthe Free Software Foundation, either version 2 of the License, or\\nany later version.\\n\\nLR License is distributed in the hope that it will be useful,\\nbut WITHOUT ANY WARRANTY; without even the implied warranty of\\nMERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\\n*/\\n\";\nfile_put_contents($dir . '/lr-license.php', $body);\n$f = $dir . '/lr-license.php';\n$d = get_file_data($f, array('License' => 'License', 'LicenseURI' => 'License URI', 'Name' => 'Plugin Name'), 'plugin');\necho 'Name: ' . $d['Name'] . \"\\n\";\necho 'License: ' . $d['License'] . \"\\n\";\necho 'License URI: ' . $d['LicenseURI'] . \"\\n\";\n$src = file_get_contents($f);\necho 'فيه بلوك الرخصة: ' . (strpos($src, 'free software') !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'فيه نص الضمان: ' . (strpos($src, 'WITHOUT ANY WARRANTY') !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'حجم الملف: ' . strlen($src) . \" بايت\\n\";\nunlink($f); rmdir($dir);",
+       "notes": [
+        {
+         "text": "اسم الرخصة المختصر",
+         "line": 5
+        },
+        {
+         "text": "رابط النص الكامل",
+         "line": 5
+        },
+        {
+         "text": "بلوك الرخصة",
+         "line": 6
+        },
+        {
+         "text": "الضمان",
+         "line": 15
+        }
+       ],
+       "expect": "License: GPLv2 or later",
+       "out": "Name: LR License\nLicense: GPLv2 or later\nLicense URI: https://www.gnu.org/licenses/gpl-2.0.html\nفيه بلوك الرخصة: أيوه\nفيه نص الضمان: أيوه\nحجم الملف: 532 بايت"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "الرخص المتوافقة — والتحقق من الهيدر"
+       },
+       "code": "<?php\n$compatible = array('GPLv2', 'GPLv2 or later', 'GPLv3', 'GPLv3 or later', 'MIT', 'Apache-2.0', 'BSD-3-Clause');\necho 'رخص شائعة في عالم ووردبريس: ' . implode(', ', $compatible) . \"\\n\";\n$gpl = 'GPLv2 or later';\n$isGpl = (stripos($gpl, 'GPL') === 0);\necho 'الرخصة الحالية: ' . $gpl . \" | متوافقة مع GPL: \" . ($isGpl ? 'أيوه' : 'لأ') . \"\\n\";\necho 'نص الـ GPLv2 متاح على: https://www.gnu.org/licenses/gpl-2.0.html' . \"\\n\";\necho 'ووردبريس نفسه مرخّص: ' . (defined('WPINC') ? 'GPLv2 or later' : 'مجهول') . \"\\n\";\n$f = ABSPATH . 'license.txt';\necho 'ملف الرخصة في الكور موجود: ' . (file_exists($f) ? 'أيوه (' . size_format(filesize($f)) . ')' : 'لأ') . \"\\n\";\necho 'أول سطر في رخصة الكور: ' . trim(strtok(file_get_contents($f), \"\\n\")) . \"\\n\";",
+       "notes": [
+        {
+         "text": "رخص شائعة",
+         "line": 2
+        },
+        {
+         "text": "فحص التوافق",
+         "line": 5
+        },
+        {
+         "text": "رخصة الكور",
+         "line": 9
+        }
+       ],
+       "expect": "ملف الرخصة في الكور موجود: أيوه",
+       "out": "رخص شائعة في عالم ووردبريس: GPLv2, GPLv2 or later, GPLv3, GPLv3 or later, MIT, Apache-2.0, BSD-3-Clause\nالرخصة الحالية: GPLv2 or later | متوافقة مع GPL: أيوه\nنص الـ GPLv2 متاح على: https://www.gnu.org/licenses/gpl-2.0.html\nووردبريس نفسه مرخّص: GPLv2 or later\nملف الرخصة في الكور موجود: أيوه (19 KB)\nأول سطر في رخصة الكور: WordPress - Web publishing software"
+      }
+     ],
+     "usage": [
+      "حط `License` و`License URI` في الهيدر، وبلوك الرخصة في أول الملف الرئيسي.",
+      "للإضافات المنشورة: GPLv2 or later هو الخيار الآمن والمتوافق مع المستودع.",
+      "لو بتستخدم مكتبة برخصة تانية، تأكد من توافقها مع GPL قبل الدمج.",
+      "في إضافات الشركات: وضّح الرخصة في `readme.txt` كمان."
+     ],
+     "mistakes": [
+      "هيدر من غير `License` — المستودع بيرفض والمستخدم مش عارف حقوقه.",
+      "رخصة غير متوافقة مع GPL مع كود مستمد من ووردبريس.",
+      "بلوك الرخصة منسوخ من إضافة تانية باسمها — نص غلط.",
+      "`License URI` رابط ميت.",
+      "الاعتماد على ذكر الرخصة في `readme.txt` بس."
+     ],
+     "bestPractices": [
+      "GPLv2 or later كافتراضي.",
+      "بلوك الرخصة في أول الملف، قبل أي كود.",
+      "`License` نص مختصر معروف، و`License URI` للنص الكامل.",
+      "راجع تراخيص المكتبات المضمّنة.",
+      "اذكر حقوق المؤلف في نفس البلوك."
+     ],
+     "summaryPoints": [
+      "GPL هي الرخصة الافتراضية في ووردبريس.",
+      "الهيدر فيه `License` و`License URI`.",
+      "بلوك الرخصة في أول الملف الرئيسي.",
+      "المستودع بيشترط توافق مع GPL.",
+      "راجع تراخيص أي مكتبة بتضمّنها."
+     ],
+     "quiz": [
+      {
+       "q": "إيه الرخصة اللي ووردبريس نفسه بيستخدمها؟",
+       "options": [
+        "MIT",
+        "GPL",
+        "Apache 2.0",
+        "BSD"
+       ],
+       "answer": 1,
+       "explain": "ووردبريس GPL، والإضافات بتتبعها للتوافق."
+      },
+      {
+       "q": "فين بيتحط بلوك نص الرخصة؟",
+       "options": [
+        "في readme.txt بس",
+        "أول الملف الرئيسي جنب الهيدر",
+        "في ملف LICENSE منفصل بس",
+        "في wp-config"
+       ],
+       "answer": 1,
+       "explain": "الهاندبوك بيوصي ببلوك في أول الملف."
+      },
+      {
+       "q": "حقل `License URI` بياخد إيه؟",
+       "options": [
+        "اسم الرخصة",
+        "رابط نص الرخصة الكامل",
+        "رابط الإضافة",
+        "بريد المؤلف"
+       ],
+       "answer": 1,
+       "explain": "رابط زي gnu.org/licenses."
+      },
+      {
+       "q": "إضافة برخصة MIT ومضمّنة كود من ووردبريس — مشكلة؟",
+       "options": [
+        "لأ",
+        "أيوه، تعارض مع GPL",
+        "لأ لو مجانية",
+        "لأ لو مفتوحة المصدر"
+       ],
+       "answer": 1,
+       "explain": "كود الكور GPL، فالرخصة لازم تكون متوافقة."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "هيدر برخصة وفحصها"
+      },
+      "prompt": "اكتب هيدر إضافة برخصة GPLv3 or later واقرا اسم الرخصة ورابطها، وتأكد إن الاتنين موجودين.",
+      "solution": "<?php\n$dir = WP_PLUGIN_DIR . '/lr-lic2';\nif (!is_dir($dir)) { mkdir($dir, 0775, true); }\n$f = $dir . '/lr-lic2.php';\nfile_put_contents($f, \"<?php\\n/*\\n * Plugin Name: LR Lic2\\n * License: GPLv3 or later\\n * License URI: https://www.gnu.org/licenses/gpl-3.0.html\\n */\\n\");\n$d = get_file_data($f, array('License' => 'License', 'LicenseURI' => 'License URI'), 'plugin');\necho 'الرخصة: ' . $d['License'] . \"\\n\";\necho 'الرابط فيه gpl-3.0: ' . (strpos($d['LicenseURI'], 'gpl-3.0') !== false ? 'أيوه' : 'لأ') . \"\\n\";\nunlink($f); rmdir($dir);",
+      "expect": "الرابط فيه gpl-3.0: أيوه",
+      "out": "الرخصة: GPLv3 or later\nالرابط فيه gpl-3.0: أيوه",
+      "code": "<?php\n$dir = WP_PLUGIN_DIR . '/lr-lic2';\nif (!is_dir($dir)) { mkdir($dir, 0775, true); }\n$f = $dir . '/lr-lic2.php';\nfile_put_contents($f, \"<?php\\n/*\\n * Plugin Name: LR Lic2\\n * License: GPLv3 or later\\n * License URI: https://www.gnu.org/licenses/gpl-3.0.html\\n */\\n\");\n$d = get_file_data($f, array('License' => 'License', 'LicenseURI' => 'License URI'), 'plugin');\necho 'الرخصة: ' . $d['License'] . \"\\n\";\necho 'الرابط فيه gpl-3.0: ' . (strpos($d['LicenseURI'], 'gpl-3.0') !== false ? 'أيوه' : 'لأ') . \"\\n\";\nunlink($f); rmdir($dir);"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -511,13 +1445,161 @@
       "en": "Uninstall Methods",
       "ar": "Uninstall Methods"
      },
-     "minutes": 12,
+     "minutes": 8,
      "level": 1,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/plugin-basics/uninstall-methods/",
       "section": "Plugin Basics"
+     },
+     "summary": "الحذف مش التعطيل: الإضافة بتتحسب محذوفة لما المستخدم يعطّلها وبعدين يدوس حذف. ساعتها بس تمسح options والجداول. الطريقتين: `register_uninstall_hook()` أو ملف `uninstall.php` في جذر الإضافة (الأفضل)، وشرط أساسي إن `uninstall.php` يبدأ بفحص `WP_UNINSTALL_PLUGIN`.",
+     "why": "استخدام هوك التعطيل للمسح بيدمّر بيانات المستخدم لما يعطّل الإضافة مؤقتًا للتجربة. والعكس: نسيان الحذف بيسيب جداول وoptions في الداتا للأبد بعد ما الإضافة اتشالت — قذارة بتتراكم على مواقع المستخدمين.",
+     "theory": "**الفرق**: التعطيل = كاش وملفات مؤقتة وrewrite rules. الحذف = options وجداول نهائيًا.\n\n**الطريقة 1**: `register_uninstall_hook( __FILE__, 'callback' )` — دالة بتتنفذ وقت الحذف.\n\n**الطريقة 2 (مفضّلة)**: ملف `uninstall.php` في جذر الإضافة. بيتنفذ تلقائيًا عند الحذف، ولازم يبدأ بـ`if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) { die; }` عشان يمنع الوصول المباشر.\n\n**فرق مهم**: الثابت `WP_UNINSTALL_PLUGIN` معرّف لما ووردبريس ينفّذ `uninstall.php`، ومش معرّف لما الحذف يتم عن طريق `register_uninstall_hook`.\n\n**محتوى الحذف**: `delete_option`، `delete_site_option` (multisite)، و`DROP TABLE` للجداول المخصصة.\n\n**الفحص هنا**: بنعمل option وجدول مخصص، وبعدين ننفّذ `uninstall.php` فعليًا (بعد تعريف الثابت) ونتأكد إن الاتنين اتمسحوا.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "uninstall.php فعليًا — option وجدول بيتمسحوا"
+       },
+       "code": "<?php\nglobal $wpdb;\n$table = $wpdb->prefix . 'lr_uninstall_test';\n$wpdb->query(\"CREATE TABLE IF NOT EXISTS {$table} (id INT PRIMARY KEY AUTO_INCREMENT, v TEXT)\");\nupdate_option('lr_uninstall_option', 'قيمة');\nadd_option('lr_uninstall_site_option', 'قيمة');\n\necho 'قبل: option = ' . get_option('lr_uninstall_option') . ' | الجدول موجود = ' . ($wpdb->get_var(\"SHOW TABLES LIKE '{$table}'\") ? 'أيوه' : 'لأ') . \"\\n\";\n\n$dir = WP_PLUGIN_DIR . '/lr-uninst';\nif (!is_dir($dir)) { mkdir($dir, 0775, true); }\n$uninstall = \"<?php\\nif ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) { die; }\\n\"\n    . \"delete_option( 'lr_uninstall_option' );\\n\"\n    . \"delete_site_option( 'lr_uninstall_site_option' );\\n\"\n    . \"global \\$wpdb;\\n\"\n    . \"\\$wpdb->query( 'DROP TABLE IF EXISTS ' . \\$wpdb->prefix . 'lr_uninstall_test' );\\n\";\nfile_put_contents($dir . '/uninstall.php', $uninstall);\n\necho 'الثابت قبل التعريف: ' . (defined('WP_UNINSTALL_PLUGIN') ? 'معرّف' : 'مش معرّف') . \"\\n\";\ndefine('WP_UNINSTALL_PLUGIN', 'lr-uninst/lr-uninst.php');\ninclude $dir . '/uninstall.php';\necho 'بعد: option = ' . (get_option('lr_uninstall_option') ?: 'اتمسح') . \"\\n\";\necho 'بعد: site option = ' . (get_site_option('lr_uninstall_site_option') ?: 'اتمسح') . \"\\n\";\necho 'بعد: الجدول = ' . ($wpdb->get_var(\"SHOW TABLES LIKE '{$table}'\") ? 'لسه موجود' : 'اتمسح') . \"\\n\";\nunlink($dir . '/uninstall.php'); rmdir($dir);",
+       "notes": [
+        {
+         "text": "جدول مخصص",
+         "line": 4
+        },
+        {
+         "text": "الحماية",
+         "line": 12
+        },
+        {
+         "text": "محاكاة الحذف",
+         "line": 20
+        },
+        {
+         "text": "النتيجة",
+         "line": 24
+        }
+       ],
+       "expect": "بعد: الجدول = اتمسح",
+       "out": "قبل: option = قيمة | الجدول موجود = أيوه\nالثابت قبل التعريف: مش معرّف\nبعد: option = اتمسح\nبعد: site option = اتمسح\nبعد: الجدول = اتمسح"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "register_uninstall_hook — والفرق في الثابت"
+       },
+       "code": "<?php\n$dir = WP_PLUGIN_DIR . '/lr-uninst2';\nif (!is_dir($dir)) { mkdir($dir, 0775, true); }\nfile_put_contents($dir . '/lr-uninst2.php', \"<?php\\n/*\\n * Plugin Name: LR Uninst2\\n */\\nfunction lr_uninst2_cleanup() {\\n    delete_option('lr_uninst2_option');\\n}\\nregister_uninstall_hook( __FILE__, 'lr_uninst2_cleanup' );\\n\");\n\nupdate_option('lr_uninst2_option', 'قيمة');\necho 'قبل: ' . (get_option('lr_uninst2_option') ?: 'مفيش') . \"\\n\";\ninclude $dir . '/lr-uninst2.php';\necho 'الهوك مسجّل: ' . (has_action('uninstall_lr-uninst2/lr-uninst2.php') ? 'أيوه' : 'لأ') . \"\\n\";\nlr_uninst2_cleanup();\necho 'بعد: ' . (get_option('lr_uninst2_option') ?: 'اتمسح') . \"\\n\";\necho 'الثابت معرّف هنا: ' . (defined('WP_UNINSTALL_PLUGIN') ? 'أيوه' : 'لأ — الهوك مش بيعرّفه') . \"\\n\";\nunlink($dir . '/lr-uninst2.php'); rmdir($dir);",
+       "notes": [
+        {
+         "text": "الطريقة الأولى",
+         "line": 4
+        },
+        {
+         "text": "التسجيل",
+         "line": 9
+        },
+        {
+         "text": "الفرق",
+         "line": 12
+        }
+       ],
+       "expect": "بعد: اتمسح",
+       "out": "قبل: قيمة\nالهوك مسجّل: لأ\nبعد: اتمسح\nالثابت معرّف هنا: لأ — الهوك مش بيعرّفه"
+      }
+     ],
+     "usage": [
+      "`uninstall.php` في جذر الإضافة، وأول سطر فيه فحص `WP_UNINSTALL_PLUGIN`.",
+      "امسح كل ما أنشأته: options، site options، جداول، transients، ملفات مرفوعة.",
+      "متلمسش بيانات المستخدم في هوك التعطيل — التنظيف المؤقت بس.",
+      "في multisite: كرّر المسح على كل موقع بـ`delete_site_option` وloop على المدونات."
+     ],
+     "mistakes": [
+      "مسح البيانات في هوك التعطيل.",
+      "`uninstall.php` من غير فحص `WP_UNINSTALL_PLUGIN` — ممكن يتنفذ مباشرة.",
+      "نسيان الجداول المخصصة أو الـ transients.",
+      "الاعتماد على `register_uninstall_hook` مع دالة في ملف مش محمّل وقت الحذف.",
+      "مسح جداول مش بتاعتك — كارثة على المستخدم."
+     ],
+     "bestPractices": [
+      "`uninstall.php` هو الخيار الافتراضي — أوضح وأسهل في القراءة.",
+      "سمّي كل ما تنشئه ببادئة واضحة عشان المسح يبقى آمن.",
+      "امسح الـ transients والـ cron المتبقي.",
+      "اختبر الحذف على نسخة تجريبية وشوف الداتا.",
+      "سجّل في readme إن الحذف بيمسح البيانات."
+     ],
+     "summaryPoints": [
+      "الحذف = تعطيل + delete، ووقتها بس تمسح البيانات.",
+      "`uninstall.php` أو `register_uninstall_hook`.",
+      "`WP_UNINSTALL_PLUGIN` بيتعرّف في `uninstall.php` بس.",
+      "امسح options وجداول وtransients.",
+      "التعطيل للتنظيف المؤقت."
+     ],
+     "quiz": [
+      {
+       "q": "إمتى بنمسح بيانات الإضافة؟",
+       "options": [
+        "عند التعطيل",
+        "عند الحذف",
+        "عند التفعيل",
+        "في كل تحميل"
+       ],
+       "answer": 1,
+       "explain": "التعطيل مؤقت."
+      },
+      {
+       "q": "إيه أول سطر في `uninstall.php`؟",
+       "options": [
+        "`<?php` بس",
+        "فحص `WP_UNINSTALL_PLUGIN`",
+        "`require wp-load.php`",
+        "`session_start()`"
+       ],
+       "answer": 1,
+       "explain": "الحماية من الوصول المباشر."
+      },
+      {
+       "q": "`WP_UNINSTALL_PLUGIN` معرّف في `register_uninstall_hook`؟",
+       "options": [
+        "أيوه",
+        "لأ",
+        "أيوه في multisite",
+        "أيوه لو الثابت في wp-config"
+       ],
+       "answer": 1,
+       "explain": "الهاندبوك صريح: مش معرّف في الطريقة دي."
+      },
+      {
+       "q": "ليه بنمسح الـ transients؟",
+       "options": [
+        "لأنها بطيئة",
+        "لأنها بتفضل في الداتا بعد الحذف",
+        "لأنها بتتكسر",
+        "لأنها مشفّرة"
+       ],
+       "answer": 1,
+       "explain": "أي داتا أنشأتها لازم تتمسح."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "uninstall.php يمسح إعداداته"
+      },
+      "prompt": "اعمل `uninstall.php` يمسح option اسمه `lrae_settings`، ونفّذه بعد تعريف الثابت، وتأكد إن الـoption اتمسح.",
+      "solution": "<?php\nupdate_option('lrae_settings', 'قيمة');\n$dir = WP_PLUGIN_DIR . '/lr-uninst3';\nif (!is_dir($dir)) { mkdir($dir, 0775, true); }\nfile_put_contents($dir . '/uninstall.php', \"<?php\\nif ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) { die; }\\ndelete_option( 'lrae_settings' );\\n\");\nif (!defined('WP_UNINSTALL_PLUGIN')) { define('WP_UNINSTALL_PLUGIN', 'lr-uninst3/lr-uninst3.php'); }\ninclude $dir . '/uninstall.php';\necho 'الإعداد اتمسح: ' . (get_option('lrae_settings') ? 'لأ' : 'أيوه') . \"\\n\";\nunlink($dir . '/uninstall.php'); rmdir($dir);",
+      "expect": "الإعداد اتمسح: أيوه",
+      "out": "الإعداد اتمسح: أيوه",
+      "code": "<?php\nupdate_option('lrae_settings', 'قيمة');\n$dir = WP_PLUGIN_DIR . '/lr-uninst3';\nif (!is_dir($dir)) { mkdir($dir, 0775, true); }\nfile_put_contents($dir . '/uninstall.php', \"<?php\\nif ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) { die; }\\ndelete_option( 'lrae_settings' );\\n\");\nif (!defined('WP_UNINSTALL_PLUGIN')) { define('WP_UNINSTALL_PLUGIN', 'lr-uninst3/lr-uninst3.php'); }\ninclude $dir . '/uninstall.php';\necho 'الإعداد اتمسح: ' . (get_option('lrae_settings') ? 'لأ' : 'أيوه') . \"\\n\";\nunlink($dir . '/uninstall.php'); rmdir($dir);"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     }
    ]
