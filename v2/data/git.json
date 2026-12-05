@@ -3895,25 +3895,163 @@
       "ar": "The Protocols"
      },
      "level": 2,
-     "minutes": 14,
+     "minutes": 20,
      "order": 1,
-     "status": "stub",
-     "summary": "",
-     "why": "",
-     "theory": "",
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
+     "status": "reviewed",
+     "summary": "Git بيتكلم أربع بروتوكولات: محلي (`file://` ومسار عادي)، SSH (`ssh://` أو `user@host:path`)، HTTP/HTTPS، و`git://` القديم. SSH الأشهر للسيرفرات الخاصة، HTTPS أسهل خلف الجدران النارية، و`git://` اتشال من GitHub ومش مشفّر.",
+     "why": "اختيار البروتوكول بيحدد الأمان وسهولة الوصول: SSH محتاج مفاتيح لكنه آمن وسريع، HTTPS بيعدي أي فايروول بس محتاج توكن، و`file://` للتجارب المحلية. الغلط فيه بيوقف الفريق كله أو بيفتح ثغرة.",
+     "theory": "**البروتوكولات**:\n\n- **محلي**: `/path/repo.git` أو `file:///path/repo.git` — أسرع، للتجارب والنسخ الاحتياطي.\n- **SSH**: `git@host:path` أو `ssh://user@host/path` — مصادقة بمفتاح، شائع للسيرفرات.\n- **HTTP(S)**: `https://host/repo.git` — بيعدي الفايروول، مصادقة بتوكن.\n- **git://**: بدون تشفير وبدون مصادقة، اتوقف في معظم الخدمات.\n\n**فرق مهم**: `file://` بيعمل استنساخ كامل مستقل، لكن المسار العادي (`/path`) بيعمل hardlinks محليًا (أسرع وأوفر مساحة).\n\n**الفحص هنا**: بنستنسخ عبر `file://` وعبر مسار عادي، وبنقارن، وبنقرأ مراجع ريموت محلي بـ`ls-remote`.",
+     "examples": [
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "file:// مقابل مسار عادي"
+       },
+       "code": "git init --bare repo.git >/dev/null\ngit clone -q repo.git seed\ncd seed\necho \"محتوى\" > a.txt; git add a.txt; git commit -q -m \"أول\"; git push -q -u origin HEAD\ncd ..\n\ngit clone -q file://$PWD/repo.git via-file\ngit clone -q ./repo.git via-path\necho 'الاتنين شغالين؟'\ngit -C via-file log --oneline -1\ngit -C via-path log --oneline -1\necho 'الريموت المسجل:'\ngit -C via-file remote -v | head -1\ngit -C via-path remote -v | head -1",
+       "notes": [
+        {
+         "text": "file",
+         "line": 7
+        },
+        {
+         "text": "المسار",
+         "line": 8
+        }
+       ],
+       "expect": "الاتنين شغالين؟",
+       "out": "الاتنين شغالين؟\nb09e8de أول\nb09e8de أول\nالريموت المسجل:\norigin\tfile:///downloads/gitkit/runs/git_git_on_the_server_the_protocols_0/work/repo.git (fetch)\norigin\t/downloads/gitkit/runs/git_git_on_the_server_the_protocols_0/work/./repo.git (fetch)"
+      },
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "قراءة مراجع بدون استنساخ"
+       },
+       "code": "git init --bare r.git >/dev/null\ngit clone -q r.git w\ncd w\necho \"x\" > x.txt; git add x.txt; git commit -q -m \"أول\"\ngit push -q -u origin HEAD\ngit switch -q -c dev\ngit push -q -u origin dev\ncd ..\necho 'المراجع على الريموت:'\ngit ls-remote r.git | sed 's|\\t| -> |'\necho 'عدد المراجع:'\ngit ls-remote r.git | wc -l",
+       "notes": [
+        {
+         "text": "القراءة",
+         "line": 10
+        }
+       ],
+       "expect": "المراجع على الريموت:",
+       "out": "المراجع على الريموت:\n3386bc2f4fba5f00dbe8f2dad8643bbfd81f2401 -> HEAD\n3386bc2f4fba5f00dbe8f2dad8643bbfd81f2401 -> refs/heads/dev\n3386bc2f4fba5f00dbe8f2dad8643bbfd81f2401 -> refs/heads/master\nعدد المراجع:\n3"
+      },
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "شكل عناوين البروتوكولات"
+       },
+       "code": "for u in \"git@github.com:user/repo.git\" \"https://github.com/user/repo.git\" \"ssh://git@host:2222/repo.git\" \"file:///srv/git/repo.git\"; do\n  case \"$u\" in\n    git@*|ssh://*) p=ssh ;;\n    https://*) p=https ;;\n    file://*) p=file ;;\n    *) p=other ;;\n  esac\n  echo \"$p <- $u\"\ndone",
+       "notes": [
+        {
+         "text": "التصنيف",
+         "line": 2
+        }
+       ],
+       "expect": "ssh <- git@github.com",
+       "out": "ssh <- git@github.com:user/repo.git\nhttps <- https://github.com/user/repo.git\nssh <- ssh://git@host:2222/repo.git\nfile <- file:///srv/git/repo.git"
+      }
+     ],
+     "usage": [
+      "SSH للسيرفرات الخاصة والدفع المتكرر.",
+      "HTTPS خلف الفايروول أو للوصول السريع.",
+      "`file://` للتجارب المحلية.",
+      "ماتستخدمش `git://` في شغل جديد.",
+      "`ls-remote` للفحص بدون استنساخ."
+     ],
+     "mistakes": [
+      "استخدام `git://` في بيئة إنتاج.",
+      "الخلط بين `file://` والمسار العادي في الأداء.",
+      "نسيان إن HTTPS محتاج توكن مش باسورد.",
+      "فتح SSH لكل المستخدمين بدون قيود.",
+      "الاعتماد على مسار محلي في CI."
+     ],
+     "bestPractices": [
+      "SSH بمفاتيح لكل مطور.",
+      "HTTPS مع توكن محدود الصلاحية.",
+      "ماتشغّلش `git://` علني.",
+      "قراءة `ls-remote` قبل الاستنساخ.",
+      "توثيق البروتوكول المعتمد."
+     ],
+     "summaryPoints": [
+      "أربع بروتوكولات أساسية.",
+      "SSH الأشهر للسيرفرات الخاصة.",
+      "HTTPS بيعدي الفايروول.",
+      "`git://` بدون تشفير واتوقف.",
+      "`ls-remote` بيقرأ المراجع بدون استنساخ."
+     ],
+     "quiz": [
+      {
+       "q": "أنهي بروتوكول مش مشفّر؟",
+       "options": [
+        "SSH",
+        "HTTPS",
+        "`git://`",
+        "`file://`"
+       ],
+       "answer": 2,
+       "explain": "`git://` بدون تشفير."
+      },
+      {
+       "q": "أنهي بروتوكول أسهل خلف فايروول صارم؟",
+       "options": [
+        "SSH",
+        "HTTPS",
+        "`git://`",
+        "`file://`"
+       ],
+       "answer": 1,
+       "explain": "HTTPS على 443."
+      },
+      {
+       "q": "`ls-remote` بيعمل إيه؟",
+       "options": [
+        "يستنسخ",
+        "يقرأ المراجع",
+        "يدفع",
+        "يعمل فرع"
+       ],
+       "answer": 1,
+       "explain": "بيقرأ المراجع من غير استنساخ."
+      },
+      {
+       "q": "`file://` مفيد في إيه؟",
+       "options": [
+        "الإنتاج",
+        "التجارب المحلية",
+        "الفايروول",
+        "التوقيع"
+       ],
+       "answer": 1,
+       "explain": "تجارب ونسخ محلية."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "قراءة مراجع"
+      },
+      "prompt": "اعمل ريموت محلي فيه فرعين، واطبع عدد المراجع.",
+      "solution": "git init --bare r.git >/dev/null\ngit clone -q r.git w\ncd w\necho x > x.txt; git add x.txt; git commit -q -m \"أول\"; git push -q -u origin HEAD\ngit switch -q -c dev; git push -q -u origin dev\ncd ..\necho \"المراجع: $(git ls-remote r.git | wc -l)\"",
+      "expect": "المراجع:",
+      "out": "المراجع: 3"
+     },
      "tags": [
       "git"
      ],
      "source": {
       "url": "https://git-scm.com/book/en/v2/Git-on-the-Server-The-Protocols",
       "section": "The Protocols"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Git 2.34.1 / Bash 5",
+     "ran": {
+      "runtime": "Git 2.34.1 / Bash 5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -3923,25 +4061,171 @@
       "ar": "Getting Git on a Server"
      },
      "level": 2,
-     "minutes": 14,
+     "minutes": 16,
      "order": 2,
-     "status": "stub",
-     "summary": "",
-     "why": "",
-     "theory": "",
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
+     "status": "reviewed",
+     "summary": "السيرفر محتاج Git نفسه وحساب مستخدم ومجلد مستودعات. أقل إعداد: `git init --bare` في مكان مشترك، ووصول SSH. وممكن تستخدم `git-shell` كصدفة مقيدة للمستخدم بحيث مايعملش أي حاجة غير Git.",
+     "why": "سيرفر Git مش خدمة سحرية: هو Git + حساب + مجلد + صلاحيات. لما تفهم ده، تقدر تعمل ريموت داخلي في دقايق، وتفهم ليه مشاكل الصلاحيات بتحصل، وتقفل حساب Git عن الشل الكامل.",
+     "theory": "**الخطوات**:\n\n- تثبيت Git على السيرفر.\n- إنشاء مستخدم `git` (أو مستخدم مخصص).\n- `git init --bare /srv/git/project.git`.\n- إضافة مفاتيح المطورين في `~git/.ssh/authorized_keys`.\n- (اختياري) `chsh -s $(command -v git-shell) git` لقصر الحساب على Git.\n\n**ملاحظات**:\n\n- المستودع bare مالوش working tree.\n- الصلاحيات على المجلد هي اللي بتحدد مين يدفع.\n- `git-shell` بيرفض أي أمر غير Git.\n\n**الفحص هنا**: بنعمل مستودع bare ونشوف الفرق بينه وبين العادي، وبنفحص وجود `git-shell` و`http-backend` على الجهاز.",
+     "examples": [
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "bare مقابل عادي"
+       },
+       "code": "git init normal >/dev/null\ngit init --bare bare.git >/dev/null\necho 'العادي:'\nls normal | tr '\\n' ' '\necho\necho 'الـbare:'\nls bare.git | tr '\\n' ' '\necho\necho 'core.bare:'\ngit -C normal config core.bare\ngit -C bare.git config core.bare",
+       "notes": [
+        {
+         "text": "الـbare",
+         "line": 2
+        },
+        {
+         "text": "الإعداد",
+         "line": 11
+        }
+       ],
+       "expect": "core.bare:",
+       "out": "العادي:\n\nالـbare:\nHEAD branches config description hooks info objects refs \ncore.bare:\nfalse\ntrue"
+      },
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "أدوات السيرفر على الجهاز"
+       },
+       "code": "echo 'git-shell:'\nls \"$(git --exec-path)\" | grep -c '^git-shell$'\necho 'http-backend:'\nls \"$(git --exec-path)\" | grep -c 'http-backend'\necho 'upload-pack:'\nls \"$(git --exec-path)\" | grep -c 'upload-pack'\necho 'git-daemon:'\ncommand -v git-daemon >/dev/null && echo موجود || echo مش متسطّب",
+       "notes": [
+        {
+         "text": "git-shell",
+         "line": 2
+        },
+        {
+         "text": "daemon",
+         "line": 8
+        }
+       ],
+       "expect": "git-shell:",
+       "out": "git-shell:\n1\nhttp-backend:\n1\nupload-pack:\n1\ngit-daemon:\nمش متسطّب"
+      },
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "مستودع bare يستقبل دفع"
+       },
+       "code": "git init --bare srv.git >/dev/null\ngit clone -q srv.git c\ncd c\necho \"محتوى\" > a.txt\ngit add a.txt\ngit commit -q -m \"أول\"\ngit push -q -u origin HEAD\necho 'المراجع على السيرفر:'\ngit --git-dir=../srv.git for-each-ref --format='%(refname:short)'\necho 'الملفات في bare:'\nls ../srv.git | tr '\\n' ' '",
+       "notes": [
+        {
+         "text": "الدفع",
+         "line": 7
+        },
+        {
+         "text": "المراجع",
+         "line": 9
+        }
+       ],
+       "expect": "المراجع على السيرفر:",
+       "out": "المراجع على السيرفر:\nmaster\nالملفات في bare:\nHEAD branches config description hooks info objects refs"
+      }
+     ],
+     "usage": [
+      "مستودع bare للسيرفر دايماً.",
+      "مستخدم مخصص لـGit.",
+      "`git-shell` لتقييد الحساب.",
+      "صلاحيات مجموعة للفريق.",
+      "نسخ احتياطي للمجلد."
+     ],
+     "mistakes": [
+      "استخدام مستودع عادي كريمون.",
+      "إعطاء الحساب شل كامل بلا داعي.",
+      "صلاحيات مفتوحة للجميع.",
+      "نسيان نسخ احتياطي.",
+      "تثبيت Git قديم على السيرفر."
+     ],
+     "bestPractices": [
+      "bare + مستخدم مخصص.",
+      "`git-shell` أو SSH مقيد.",
+      "مجموعة وصلاحيات مضبوطة.",
+      "مراقبة المساحة.",
+      "نسخ احتياطي منتظم."
+     ],
+     "summaryPoints": [
+      "السيرفر = Git + حساب + مجلد.",
+      "المستودع bare مالوش working tree.",
+      "`git-shell` بيقفل الشل العادي.",
+      "الصلاحيات بتحدد مين يدفع.",
+      "`for-each-ref` بيقرأ مراجع bare."
+     ],
+     "quiz": [
+      {
+       "q": "إيه الفرق بين bare وعادي؟",
+       "options": [
+        "مفيش",
+        "bare بدون working tree",
+        "bare أبطأ",
+        "العادي للسيرفر"
+       ],
+       "answer": 1,
+       "explain": "bare مالوش شغل مباشر."
+      },
+      {
+       "q": "إيه وظيفة `git-shell`؟",
+       "options": [
+        "واجهة رسومية",
+        "صدفة مقيدة لأوامر Git",
+        "سيرفر HTTP",
+        "نسخ احتياطي"
+       ],
+       "answer": 1,
+       "explain": "بترفض غير أوامر Git."
+      },
+      {
+       "q": "إزاي تعمل مستودع سيرفر؟",
+       "options": [
+        "`git init`",
+        "`git init --bare`",
+        "`git clone`",
+        "`git remote`"
+       ],
+       "answer": 1,
+       "explain": "بـ`--bare`."
+      },
+      {
+       "q": "مين بيحدد مين يدفع؟",
+       "options": [
+        "Git",
+        "صلاحيات الملفات",
+        "الفرع",
+        "التاج"
+       ],
+       "answer": 1,
+       "explain": "صلاحيات نظام الملفات."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "سيرفر بسيط"
+      },
+      "prompt": "اعمل مستودع bare، ادفع عليه كوميت، واطبع عدد المراجع.",
+      "solution": "git init --bare s.git >/dev/null\ngit clone -q s.git c\ncd c\necho a > a.txt; git add a.txt; git commit -q -m \"أول\"; git push -q -u origin HEAD\ncd ..\necho \"المراجع: $(git --git-dir=s.git for-each-ref | wc -l)\"",
+      "expect": "المراجع: 1",
+      "out": "المراجع: 1"
+     },
      "tags": [
       "git"
      ],
      "source": {
       "url": "https://git-scm.com/book/en/v2/Git-on-the-Server-Getting-Git-on-a-Server",
       "section": "Getting Git on a Server"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Git 2.34.1 / Bash 5",
+     "ran": {
+      "runtime": "Git 2.34.1 / Bash 5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -3951,25 +4235,167 @@
       "ar": "Generating Your SSH Public Key"
      },
      "level": 2,
-     "minutes": 14,
+     "minutes": 16,
      "order": 3,
-     "status": "stub",
-     "summary": "",
-     "why": "",
-     "theory": "",
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
+     "status": "reviewed",
+     "summary": "مفتاح SSH جوز: خاص بيفضل على جهازك، وعام بترفعه للسيرفر. بتعمله بـ`ssh-keygen -t ed25519`، وبتقرأ البصمة بـ`ssh-keygen -lf`، والعام بيبدأ بـ`ssh-ed25519` أو `ssh-rsa`.",
+     "why": "المفتاح هو بديل الباسورد في Git على السيرفرات، وأمانه بيعتمد على حاجة واحدة: الخاص مايخرجش من جهازك أبدًا. ولو المفتاح اتسرق، أي حد يقدر يدفع باسمك. والفهم الصح بيخليك تعرف تعمل مفتاح لكل جهاز، وتلغي المفقود.",
+     "theory": "**الإنشاء**:\n\n- `ssh-keygen -t ed25519 -C \"comment\"` — النوع الموصى به.\n- `ssh-keygen -t rsa -b 4096` — لو النظام قديم.\n- `-N \"\"` بدون عبارة سرية (مش مستحسن للإنتاج).\n\n**الملفات**:\n\n- `~/.ssh/id_ed25519` — الخاص (صلاحيات 600).\n- `~/.ssh/id_ed25519.pub` — العام (ده اللي بيترفع).\n\n**الفحص**:\n\n- `ssh-keygen -lf ~/.ssh/id_ed25519.pub` — البصمة.\n- `ssh -T git@host` — اختبار الاتصال.\n\n**الفحص هنا**: بنولّد مفتاح في مجلد معزول، وبنقرأ بصمته ونوعه، ونتأكد إن الخاص مش هيتطبع.",
+     "examples": [
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "توليد مفتاح وقراءة بصمته"
+       },
+       "code": "mkdir -p keys\nssh-keygen -q -t ed25519 -N \"\" -C \"mahmoud@example.com\" -f keys/id_ed25519\necho 'الملفات:'\nls keys\necho 'نوع المفتاح العام:'\ncut -d' ' -f1 keys/id_ed25519.pub\necho 'البصمة:'\nssh-keygen -lf keys/id_ed25519.pub | awk '{print $2, $4}'\necho 'صلاحيات الخاص:'\nstat -c '%a' keys/id_ed25519",
+       "notes": [
+        {
+         "text": "التوليد",
+         "line": 2
+        },
+        {
+         "text": "البصمة",
+         "line": 8
+        }
+       ],
+       "expect": "نوع المفتاح العام:",
+       "out": "الملفات:\nid_ed25519\nid_ed25519.pub\nنوع المفتاح العام:\nssh-ed25519\nالبصمة:\nSHA256:ieFZvKatzSTYahYNNu4oShOGrG/xheywQVEUxookxfs (ED25519)\nصلاحيات الخاص:\n600"
+      },
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "الفرق بين الخاص والعام"
+       },
+       "code": "mkdir -p k2\nssh-keygen -q -t ed25519 -N \"\" -f k2/key\necho 'حجم الخاص:'\nwc -c < k2/key\necho 'حجم العام:'\nwc -c < k2/key.pub\necho 'أول سطر من العام:'\ncut -c1-20 k2/key.pub\necho 'الخاص فيه علامة التشفير؟'\nhead -1 k2/key | grep -c 'PRIVATE KEY'",
+       "notes": [
+        {
+         "text": "الخاص",
+         "line": 10
+        }
+       ],
+       "expect": "حجم العام:",
+       "out": "حجم الخاص:\n399\nحجم العام:\n95\nأول سطر من العام:\nssh-ed25519 AAAAC3Nz\nالخاص فيه علامة التشفير؟\n1"
+      },
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "نوعين من المفاتيح"
+       },
+       "code": "mkdir -p k3\nssh-keygen -q -t rsa -b 2048 -N \"\" -f k3/rsa_key\nssh-keygen -q -t ed25519 -N \"\" -f k3/ed_key\necho 'RSA:'\nssh-keygen -lf k3/rsa_key.pub | awk '{print $1, $2}'\necho 'ED25519:'\nssh-keygen -lf k3/ed_key.pub | awk '{print $1, $2}'",
+       "notes": [
+        {
+         "text": "RSA",
+         "line": 2
+        },
+        {
+         "text": "ED25519",
+         "line": 3
+        }
+       ],
+       "expect": "ED25519:",
+       "out": "RSA:\n2048 SHA256:B2mnVpG1u5k9wuxFSsW18FNK+DotcXi4kdb4dsfklUQ\nED25519:\n256 SHA256:3mhtG8CvwA+hmUOuD912jNLnGxOBiuVdOq064Aak7RA"
+      }
+     ],
+     "usage": [
+      "مفتاح لكل جهاز على حدة.",
+      "استخدم ed25519 افتراضيًا.",
+      "ارفع `.pub` بس.",
+      "اقرأ البصمة قبل الرفع.",
+      "احمِ الخاص بصلاحيات 600."
+     ],
+     "mistakes": [
+      "رفع المفتاح الخاص بالغلط.",
+      "مشاركة نفس المفتاح بين أجهزة.",
+      "عبارة سرية فاضية في بيئة إنتاج.",
+      "نسيان إلغاء مفتاح جهاز مفقود.",
+      "استخدام RSA 1024."
+     ],
+     "bestPractices": [
+      "ed25519 أو RSA 4096.",
+      "عبارة سرية مع ssh-agent.",
+      "بصمة موثقة لكل مفتاح.",
+      "إلغاء المفاتيح القديمة.",
+      "مراجعة المفاتيح المرفوعة دوريًا."
+     ],
+     "summaryPoints": [
+      "جوز مفاتيح: خاص وعام.",
+      "العام بس هو اللي بيترفع.",
+      "`ssh-keygen -lf` للبصمة.",
+      "ed25519 هو الافتراضي الحديث.",
+      "الخاص عمره ما يخرج من الجهاز."
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيترفع للسيرفر؟",
+       "options": [
+        "الخاص",
+        "العام",
+        "الاتنين",
+        "ولا واحد"
+       ],
+       "answer": 1,
+       "explain": "العام بس."
+      },
+      {
+       "q": "إيه الأمر اللي يقرأ البصمة؟",
+       "options": [
+        "`ssh-keygen -lf`",
+        "`ssh -V`",
+        "`git key`",
+        "`ssh-add`"
+       ],
+       "answer": 0,
+       "explain": "`-lf`."
+      },
+      {
+       "q": "أنهي نوع مفتاح موصى به؟",
+       "options": [
+        "RSA 1024",
+        "ed25519",
+        "DSA",
+        "MD5"
+       ],
+       "answer": 1,
+       "explain": "ed25519."
+      },
+      {
+       "q": "إيه اللي بيحصل لو الخاص اتسرق؟",
+       "options": [
+        "مفيش حاجة",
+        "حد يقدر يدفع باسمك",
+        "الفرع بيتحذف",
+        "التاج بيتلغي"
+       ],
+       "answer": 1,
+       "explain": "وصول كامل باسمك."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "مفتاح وبصمة"
+      },
+      "prompt": "ولّد مفتاح ed25519، واطبع نوعه وطول البصمة.",
+      "solution": "mkdir -p kk\nssh-keygen -q -t ed25519 -N \"\" -f kk/k\necho \"النوع: $(cut -d' ' -f1 kk/k.pub)\"\necho \"طول البصمة: $(ssh-keygen -lf kk/k.pub | awk '{print length($2)}')\"",
+      "expect": "النوع: ssh-ed25519",
+      "out": "النوع: ssh-ed25519\nطول البصمة: 50"
+     },
      "tags": [
       "git"
      ],
      "source": {
       "url": "https://git-scm.com/book/en/v2/Git-on-the-Server-Generating-Your-SSH-Public-Key",
       "section": "Generating Your SSH Public Key"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Git 2.34.1 / Bash 5",
+     "ran": {
+      "runtime": "Git 2.34.1 / Bash 5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -3979,25 +4405,171 @@
       "ar": "Setting Up the Server"
      },
      "level": 2,
-     "minutes": 14,
+     "minutes": 18,
      "order": 4,
-     "status": "stub",
-     "summary": "",
-     "why": "",
-     "theory": "",
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
+     "status": "reviewed",
+     "summary": "تجهيز السيرفر عمليًا: مجلد مستودعات، مستودع bare لكل مشروع، hooks للتحقق، صلاحيات مجموعة، و`git-shell` للحساب. وبعدها أول دفع من جهاز مطور بيحدد إن كل حاجة متظبطة.",
+     "why": "أغلب مشاكل السيرفر بعد الإعداد مش Git، هي صلاحيات ومسارات. الإعداد الصح بيقلل مشاكل \"permission denied\" و\"not a git repository\"، وبيخلي النسخ الاحتياطي بسيط: مجلد واحد.",
+     "theory": "**الإعداد العملي**:\n\n- مجلد واحد للمستودعات: `/srv/git`.\n- `git init --bare --shared=group project.git` لصلاحيات مجموعة.\n- hooks في `hooks/`: `pre-receive` للتحقق قبل القبول، `post-receive` للنشر.\n- `authorized_keys` لكل مطور بمفتاحه.\n- `git-shell` للحساب.\n\n**الفحص**:\n\n- `git ls-remote` من جهاز مطور.\n- `git push --dry-run` قبل الدفع الحقيقي.\n- مراجعة `hooks/` و`config` في المستودع.\n\n**الفحص هنا**: بنعمل مستودع bare بصلاحيات مجموعة، وبنفحص hooks، وبنعمل push --dry-run وls-remote.",
+     "examples": [
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "مستودع مشترك مع hooks"
+       },
+       "code": "mkdir -p srv\ngit init --bare --shared=group srv/project.git >/dev/null\necho 'الصلاحيات في config:'\ngit -C srv/project.git config core.sharedRepository\necho 'hooks المتاحة:'\nls srv/project.git/hooks | head -4\necho 'عدد الـhooks:'\nls srv/project.git/hooks | wc -l",
+       "notes": [
+        {
+         "text": "المشترك",
+         "line": 2
+        },
+        {
+         "text": "الـhooks",
+         "line": 6
+        }
+       ],
+       "expect": "hooks المتاحة:",
+       "out": "الصلاحيات في config:\n1\nhooks المتاحة:\napplypatch-msg.sample\ncommit-msg.sample\nfsmonitor-watchman.sample\npost-update.sample\nعدد الـhooks:\n13"
+      },
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "فحص قبل الدفع"
+       },
+       "code": "git init --bare srv/app.git >/dev/null\ngit clone -q srv/app.git dev\ncd dev\necho \"محتوى\" > a.txt\ngit add a.txt\ngit commit -q -m \"أول\"\necho 'dry-run:'\ngit push --dry-run origin HEAD 2>&1 | tail -2\necho 'بعد dry-run، المراجع على السيرفر:'\ngit --git-dir=../srv/app.git for-each-ref | wc -l\ngit push -q -u origin HEAD\necho 'بعد الدفع الحقيقي:'\ngit --git-dir=../srv/app.git for-each-ref | wc -l",
+       "notes": [
+        {
+         "text": "التجربة",
+         "line": 8
+        },
+        {
+         "text": "الدفع",
+         "line": 11
+        }
+       ],
+       "expect": "بعد الدفع الحقيقي:",
+       "out": "dry-run:\nTo /downloads/gitkit/runs/git_git_on_the_server_setting_up_the_server_1/work/srv/app.git\n * [new branch]      HEAD -> master\nبعد dry-run، المراجع على السيرفر:\n0\nبعد الدفع الحقيقي:\n1"
+      },
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "hook بسيط للتحقق"
+       },
+       "code": "git init --bare srv/hooked.git >/dev/null\nprintf '#!/bin/sh\\necho \"hook اشتغل\"\nexit 0\\n' > srv/hooked.git/hooks/pre-receive\nchmod +x srv/hooked.git/hooks/pre-receive\ngit clone -q srv/hooked.git d\ncd d\necho \"x\" > x.txt; git add x.txt; git commit -q -m \"أول\"\ngit push -u origin HEAD 2>&1 | grep -c 'hook اشتغل'",
+       "notes": [
+        {
+         "text": "الـhook",
+         "line": 2
+        },
+        {
+         "text": "التنفيذ",
+         "line": 4
+        }
+       ],
+       "expect": "1",
+       "out": "1"
+      }
+     ],
+     "usage": [
+      "مجلد واحد لكل المستودعات.",
+      "`--shared=group` لفرق.",
+      "hooks للتحقق والنشر.",
+      "`push --dry-run` قبل الدفع.",
+      "توثيق المسارات والصلاحيات."
+     ],
+     "mistakes": [
+      "نسيان `chmod +x` على الـhook.",
+      "صلاحيات خاطئة بعد `init`.",
+      "مستودع لكل مشروع في مكان عشوائي.",
+      "نسيان نسخ احتياطي للمجلد.",
+      "hook بيرفض كل حاجة بالغلط."
+     ],
+     "bestPractices": [
+      "إعداد موحد لكل المستودعات.",
+      "hooks في مستودع إعدادات.",
+      "اختبار الـhook على مستودع تجريبي.",
+      "مراقبة السجلات.",
+      "نسخ احتياطي دوري."
+     ],
+     "summaryPoints": [
+      "مجلد واحد لكل المستودعات.",
+      "`--shared` بيظبط الصلاحيات.",
+      "hooks بتشتغل على السيرفر.",
+      "`push --dry-run` بيفحص.",
+      "الصلاحيات أهم من الإعداد."
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي لازم يتعمل على الـhook؟",
+       "options": [
+        "تغيير الاسم",
+        "`chmod +x`",
+        "حذفه",
+        "دفعه"
+       ],
+       "answer": 1,
+       "explain": "لازم يكون قابل للتنفيذ."
+      },
+      {
+       "q": "إيه وظيفة `--shared=group`؟",
+       "options": [
+        "نسخ",
+        "صلاحيات مجموعة",
+        "تشفير",
+        "تاج"
+       ],
+       "answer": 1,
+       "explain": "بيظبط صلاحيات المستودع."
+      },
+      {
+       "q": "`push --dry-run` بيعمل إيه؟",
+       "options": [
+        "يدفع",
+        "يجرب بدون تغيير",
+        "يحذف",
+        "يسحب"
+       ],
+       "answer": 1,
+       "explain": "تجربة بدون أثر."
+      },
+      {
+       "q": "hooks مكانها فين؟",
+       "options": [
+        "`hooks/` في المستودع",
+        "`/etc`",
+        "`~/.git`",
+        "الريموت"
+       ],
+       "answer": 0,
+       "explain": "مجلد `hooks` جوه المستودع."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "سيرفر مع hook"
+      },
+      "prompt": "اعمل مستودع bare فيه `pre-receive` بيطبع سطر، وادفع عليه، واطبع عدد المراجع.",
+      "solution": "git init --bare s.git >/dev/null\nprintf '#!/bin/sh\\nexit 0\\n' > s.git/hooks/pre-receive\nchmod +x s.git/hooks/pre-receive\ngit clone -q s.git c\ncd c\necho a > a.txt; git add a.txt; git commit -q -m \"أول\"; git push -q -u origin HEAD\ncd ..\necho \"المراجع: $(git --git-dir=s.git for-each-ref | wc -l)\"",
+      "expect": "المراجع: 1",
+      "out": "المراجع: 1"
+     },
      "tags": [
       "git"
      ],
      "source": {
       "url": "https://git-scm.com/book/en/v2/Git-on-the-Server-Setting-Up-the-Server",
       "section": "Setting Up the Server"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Git 2.34.1 / Bash 5",
+     "ran": {
+      "runtime": "Git 2.34.1 / Bash 5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
