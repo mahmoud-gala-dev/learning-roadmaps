@@ -87,25 +87,171 @@
       "ar": "What is Git?"
      },
      "level": 1,
-     "minutes": 14,
+     "minutes": 18,
      "order": 3,
-     "status": "stub",
-     "summary": "",
-     "why": "",
-     "theory": "",
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
+     "status": "reviewed",
+     "summary": "Git مش نظام حفظ فروقات، هو نظام حفظ **لقطات** (snapshots). كل كوميت بيسجل صورة كاملة لشجرة الملفات، والمحتوى بيتخزن بالبصمة (`hash`) مش بالاسم. عشان كده Git سريع، وبيتكشف التغيير في أي بايت، والملفات المتطابقة بتتخزن مرة واحدة.",
+     "why": "الفهم ده بيفسّر كل سلوك غريب في Git بعد كده: ليه الفرع رخيص جدًا، ليه الكوميت مش بيتغير بعد ما يتعمل، وليه إعادة كتابة التاريخ ممكنة أصلًا. اللي فاهم إن كل حاجة محتوى + بصمة مش هيتلخبط في `reset` و`rebase` زي اللي حافظها أوامر.",
+     "theory": "**لقطات مش فروقات**: لو ضفت سطر في ملف من 100 سطر، Git بيسجل الملف الجديد كامل (مع إعادة استخدام المحتوى المتطابق داخليًا). مفيش سلسلة فروقات لازم تتطبق بالترتيب.\n\n**كل حاجة ببصمة**: اسم أي كائن في Git هو SHA-1 لمحتواه. نفس المحتوى = نفس البصمة، في أي مستودع في الدنيا. ولو بايت واحد اتغير، البصمة كلها بتتغير.\n\n**التلات حالات**:\n\n- **working directory** — الملفات اللي بتشتغل عليها.\n- **staging area (index)** — اللي جهزته للكوميت الجاي.\n- **repository** — الكوميتات المحفوظة.\n\n**النتيجة**: أي ملف بيمر بـ`modified` ثم `staged` ثم `committed`.\n\n**الفحص هنا**: بنحسب بصمة نفس المحتوى مرتين وبنشوف إنها متطابقة، وبعدين بنعمل كوميتين وبنقرأ الملف كامل من كل واحد عشان نشوف إن كل كوميت شايل صورة كاملة.",
+     "examples": [
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "نفس المحتوى = نفس البصمة"
+       },
+       "code": "echo \"hello git\" > a.txt\necho \"hello git\" > b.txt\n\nha=$(git hash-object a.txt)\nhb=$(git hash-object b.txt)\necho \"بصمة a: $ha\"\necho \"بصمة b: $hb\"\nif [ \"$ha\" = \"$hb\" ]; then echo 'محتوى متطابق: بصمة واحدة'; else echo 'مختلف'; fi\n\necho \"hello git!\" > c.txt\nhc=$(git hash-object c.txt)\necho \"بصمة c: $hc\"\nif [ \"$ha\" = \"$hc\" ]; then echo 'متطابق'; else echo 'بايت واحد غيّر البصمة كلها'; fi",
+       "notes": [
+        {
+         "text": "البصمة",
+         "line": 4
+        },
+        {
+         "text": "بايت زيادة",
+         "line": 10
+        }
+       ],
+       "expect": "بايت واحد غيّر البصمة كلها",
+       "out": "بصمة a: 8d0e41234f24b6da002d962a26c2495ea16a425f\nبصمة b: 8d0e41234f24b6da002d962a26c2495ea16a425f\nمحتوى متطابق: بصمة واحدة\nبصمة c: d1c64694584cf480b01273f2c729fd8b6b7c320c\nبايت واحد غيّر البصمة كلها"
+      },
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "كل كوميت لقطة كاملة"
+       },
+       "code": "git init snaps >/dev/null\ncd snaps\nprintf 'سطر أول\\nسطر تاني\\n' > file.txt\ngit add file.txt\ngit commit -q -m \"v1\"\nfirst=$(git rev-parse HEAD)\n\nprintf 'سطر أول\\nسطر تاني\\nسطر تالت\\n' > file.txt\ngit commit -q -am \"v2\"\n\necho 'محتوى v1 كامل:'\ngit cat-file -p \"$first:file.txt\"\necho 'محتوى v2 كامل:'\ngit cat-file -p HEAD:file.txt\necho 'عدد الكائنات:'\ngit count-objects -v | head -1",
+       "notes": [
+        {
+         "text": "النسخة الأولى",
+         "line": 12
+        },
+        {
+         "text": "النسخة الحالية",
+         "line": 14
+        }
+       ],
+       "expect": "سطر تالت",
+       "out": "محتوى v1 كامل:\nسطر أول\nسطر تاني\nمحتوى v2 كامل:\nسطر أول\nسطر تاني\nسطر تالت\nعدد الكائنات:\ncount: 6"
+      },
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "التلات حالات"
+       },
+       "code": "git init states >/dev/null\ncd states\necho \"نسخة 1\" > note.txt\necho 'بعد الإنشاء (untracked):'\ngit status --short\ngit add note.txt\necho 'بعد الإضافة (staged):'\ngit status --short\ngit commit -q -m \"أول كوميت\"\necho \"نسخة 2\" > note.txt\necho 'بعد التعديل (modified):'\ngit status --short\necho 'الفرق بين الشغل والـindex:'\ngit diff --stat",
+       "notes": [
+        {
+         "text": "التجهيز",
+         "line": 6
+        },
+        {
+         "text": "الفرق",
+         "line": 14
+        }
+       ],
+       "expect": "modified",
+       "out": "بعد الإنشاء (untracked):\n?? note.txt\nبعد الإضافة (staged):\nA  note.txt\nبعد التعديل (modified):\n M note.txt\nالفرق بين الشغل والـindex:\n note.txt | 2 +-\n 1 file changed, 1 insertion(+), 1 deletion(-)"
+      }
+     ],
+     "usage": [
+      "افتكر إن الكوميت لقطة كاملة مش فرق.",
+      "استخدم البصمات للمقارنة بدل أسماء الملفات.",
+      "جهّز اللي عايزه في الـindex قبل الكوميت.",
+      "`git status --short` بيوريك الحالة في سطرين.",
+      "`git cat-file -p` بيقرأ أي كائن من التاريخ."
+     ],
+     "mistakes": [
+      "الاعتماد على أسماء الملفات كهوية بدل المحتوى.",
+      "توقّع إن Git بيحفظ فرق صغير لكل كوميت.",
+      "خلط الـindex مع working directory.",
+      "الظن إن الكوميت بيتعدل بعد إنشائه.",
+      "نسيان إن الملف المتطابق مش بيتخزن مرتين."
+     ],
+     "bestPractices": [
+      "فكّر بلقطات لما تصمم تاريخ المشروع.",
+      "قسّم الكوميتات على لقطات منطقية.",
+      "استخدم `git diff --cached` لمراجعة الـindex.",
+      "اقرأ الكائنات بـ`cat-file` لما تحتاج تفهم.",
+      "متغيّرش كوميت منشور."
+     ],
+     "summaryPoints": [
+      "Git بيحفظ لقطات مش فروقات.",
+      "كل كائن اسمه بصمة محتواه.",
+      "تلات حالات: working وindex وrepo.",
+      "نفس المحتوى بيتخزن مرة واحدة.",
+      "الكوميت مايتغيرش بعد إنشائه."
+     ],
+     "quiz": [
+      {
+       "q": "Git بيحفظ إيه في الكوميت؟",
+       "options": [
+        "فروقات بس",
+        "لقطة كاملة للشجرة",
+        "أسماء الملفات بس",
+        "آخر سطر اتغير"
+       ],
+       "answer": 1,
+       "explain": "لقطة كاملة، مع إعادة استخدام المتطابق."
+      },
+      {
+       "q": "اسم الكائن في Git إيه؟",
+       "options": [
+        "رقم تسلسلي",
+        "بصمة محتواه",
+        "اسم الملف",
+        "تاريخ الإنشاء"
+       ],
+       "answer": 1,
+       "explain": "SHA-1 لمحتواه."
+      },
+      {
+       "q": "فين بتحط الملف اللي جاهز للكوميت؟",
+       "options": [
+        "working directory",
+        "staging area",
+        "remote",
+        "tags"
+       ],
+       "answer": 1,
+       "explain": "في الـindex (staging area)."
+      },
+      {
+       "q": "لو ملفين نفس المحتوى، Git بيخزنهم إزاي؟",
+       "options": [
+        "مرتين",
+        "مرة واحدة بنفس البصمة",
+        "مايخزنهمش",
+        "في فرعين"
+       ],
+       "answer": 1,
+       "explain": "محتوى واحد = كائن واحد."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "بصمة محتوى"
+      },
+      "prompt": "اكتب ملف فيه `git`، واطبع بصمته مرتين: مرة من الملف ومرة من نفس النص عبر stdin، وقارن.",
+      "solution": "printf 'git' > one.txt\nh1=$(git hash-object one.txt)\nh2=$(printf 'git' | git hash-object --stdin)\necho \"من الملف: $h1\"\necho \"من stdin: $h2\"\n[ \"$h1\" = \"$h2\" ] && echo 'متطابقة'",
+      "expect": "متطابقة",
+      "out": "من الملف: 0899c2993dab9bdadd79689c1c3accc971096f18\nمن stdin: 0899c2993dab9bdadd79689c1c3accc971096f18\nمتطابقة"
+     },
      "tags": [
       "git"
      ],
      "source": {
       "url": "https://git-scm.com/book/en/v2/Getting-Started-What-is-Git%3F",
       "section": "What is Git?"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Git 2.34.1 / Bash 5",
+     "ran": {
+      "runtime": "Git 2.34.1 / Bash 5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -349,25 +495,167 @@
       "ar": "Getting Help"
      },
      "level": 1,
-     "minutes": 14,
+     "minutes": 12,
      "order": 7,
-     "status": "stub",
-     "summary": "",
-     "why": "",
-     "theory": "",
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
+     "status": "reviewed",
+     "summary": "Git فيه مساعدة مدمجة: `git help -a` بيسرد الأوامر، `git help -g` بيسرد الأدلة، `git help <command>` بيفتح دليل الأمر، و`git <command> -h` بيطبع ملخص سريع من غير ما يفتح حاجة.",
+     "why": "اللي بيحفظ الأوامر بيقف عند أول خيار مش فاكره، واللي عارف يسأل Git بيكمّل. كمان `-h` بيشتغل على أي جهاز حتى لو صفحات الدليل (man) مش متسطبة، وده الفرق بين إنك تكمل شغل أو تفتح جوجل.",
+     "theory": "**أشكال المساعدة**:\n\n- `git help -a` — كل الأوامر المتاحة على الجهاز.\n- `git help -g` — الأدلة المفاهيمية (`revisions`، `glossary`، `everyday`).\n- `git help <command>` — دليل الأمر الكامل (بيحتاج man أو متصفح).\n- `git <command> -h` — ملخص الخيارات في الشاشة، من غير أي اعتماد خارجي.\n\n**نصايح**:\n\n- `git help revisions` أهم دليل، فيه كل طرق كتابة اسم كوميت.\n- `git help glossary` بيشرح المصطلحات.\n- `git --version` أول أمر تتأكد بيه من البيئة.\n\n**الفحص هنا**: بنقرأ نسخة Git، وبنطبع ملخص أمر بـ`-h`، وبنعدّ الأوامر والأدلة المتاحة على الجهاز ده.",
+     "examples": [
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "النسخة وقائمة الأوامر"
+       },
+       "code": "git --version\necho 'عدد الأوامر المتاحة:'\ngit help -a | wc -l\necho 'أول خمس أدلة:'\ngit help -g | head -5",
+       "notes": [
+        {
+         "text": "النسخة",
+         "line": 1
+        },
+        {
+         "text": "الأوامر",
+         "line": 3
+        }
+       ],
+       "expect": "عدد الأوامر المتاحة:",
+       "out": "git version 2.34.1\nعدد الأوامر المتاحة:\n165\nأول خمس أدلة:\n\nThe Git concept guides are:\n   attributes          Defining attributes per path\n   cli                 Git command-line interface and conventions\n   core-tutorial       A Git core tutorial for developers"
+      },
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "ملخص أمر من غير ما يفتح حاجة"
+       },
+       "code": "echo 'ملخص git commit:'\ngit commit -h 2>&1 | head -6\necho '---'\necho 'فيه خيار amend؟'\ngit commit -h 2>&1 | grep -c -- '--amend'",
+       "notes": [
+        {
+         "text": "الملخص",
+         "line": 2
+        },
+        {
+         "text": "البحث",
+         "line": 5
+        }
+       ],
+       "expect": "فيه خيار amend؟",
+       "out": "ملخص git commit:\nusage: git commit [<options>] [--] <pathspec>...\n\n    -q, --quiet           suppress summary after successful commit\n    -v, --verbose         show diff in commit message template\n\nCommit message options\n---\nفيه خيار amend؟\n2"
+      },
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "الأدلة المفاهيمية"
+       },
+       "code": "git help -g | grep -E 'revisions|glossary|everyday'\necho '---'\necho 'دليل revisions موجود؟'\ngit help -g | grep -c revisions",
+       "notes": [
+        {
+         "text": "التصفية",
+         "line": 1
+        }
+       ],
+       "expect": "revisions",
+       "out": "   everyday            A useful minimum set of commands for Everyday Git\n   glossary            A Git Glossary\n   revisions           Specifying revisions and ranges for Git\n---\nدليل revisions موجود؟\n1"
+      }
+     ],
+     "usage": [
+      "`git <cmd> -h` أسرع مساعدة على أي جهاز.",
+      "`git help -a` لما تنسى اسم الأمر.",
+      "`git help -g` للأدلة المفاهيمية.",
+      "ابحث في الملخص بـ`grep` بدل القراءة كلها.",
+      "اقرأ `revisions` مرة واحدة بتركيز."
+     ],
+     "mistakes": [
+      "الاعتماد على حفظ الخيارات بدل السؤال.",
+      "محاولة `git help` على جهاز بدون man والتوقف.",
+      "قراءة الملخص كله بدل البحث عن الخيار.",
+      "نسيان إن `-h` بيطبع على stderr.",
+      "الخلط بين `help` و`--help`."
+     ],
+     "bestPractices": [
+      "ابدأ بـ`-h` وبعدين الدليل الكامل.",
+      "استخدم `grep` على المخرجات.",
+      "اقرأ `revisions` قبل التعمق في التاريخ.",
+      "ثبّت صفحات man لو هتشتغل كتير.",
+      "سجّل الخيارات اللي بتستخدمها كتير."
+     ],
+     "summaryPoints": [
+      "`git help -a` بيسرد الأوامر.",
+      "`git help -g` بيسرد الأدلة.",
+      "`git <cmd> -h` ملخص سريع بدون man.",
+      "`revisions` أهم دليل.",
+      "`git --version` أول فحص للبيئة."
+     ],
+     "quiz": [
+      {
+       "q": "إيه الأمر اللي يطبع ملخص سريع من غير man؟",
+       "options": [
+        "`git help commit`",
+        "`git commit -h`",
+        "`git commit --doc`",
+        "`git manual commit`"
+       ],
+       "answer": 1,
+       "explain": "`-h` بيطبع الملخص."
+      },
+      {
+       "q": "إيه اللي بيسرده `git help -g`؟",
+       "options": [
+        "الأوامر",
+        "الأدلة المفاهيمية",
+        "الفروع",
+        "الإعدادات"
+       ],
+       "answer": 1,
+       "explain": "الأدلة زي revisions وglossary."
+      },
+      {
+       "q": "فين بتلاقي طرق كتابة اسم كوميت؟",
+       "options": [
+        "`glossary`",
+        "`revisions`",
+        "`everyday`",
+        "`attributes`"
+       ],
+       "answer": 1,
+       "explain": "دليل `revisions`."
+      },
+      {
+       "q": "`-h` بيطبع على أنهي stream؟",
+       "options": [
+        "stdout",
+        "stderr",
+        "ملف",
+        "مفيش مخرجات"
+       ],
+       "answer": 1,
+       "explain": "على stderr، عشان كده بنعمل `2>&1`."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "عدّ الأوامر"
+      },
+      "prompt": "اطبع عدد الأوامر المتاحة على الجهاز، وبعدين اطبع سطر يقول فيه عدد الأدلة المفاهيمية.",
+      "solution": "echo \"الأوامر: $(git help -a | wc -l)\"\necho \"الأدلة: $(git help -g | wc -l)\"",
+      "expect": "الأوامر:",
+      "out": "الأوامر: 165\nالأدلة: 28"
+     },
      "tags": [
       "git"
      ],
      "source": {
       "url": "https://git-scm.com/book/en/v2/Getting-Started-Getting-Help",
       "section": "Getting Help"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Git 2.34.1 / Bash 5",
+     "ran": {
+      "runtime": "Git 2.34.1 / Bash 5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
