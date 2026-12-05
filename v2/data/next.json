@@ -7808,22 +7808,324 @@
      },
      "minutes": 9,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/instrumentation"
+     },
+     "summary": "ملف `instrumentation.js` في جذر المشروع بيصدّر `register()` اللي بتتنفذ مرة واحدة عند بدء السيرفر قبل ما يستقبل طلبات. بتستخدمها لربط المراقبة والـOpenTelemetry وتحميل كود له آثار جانبية حسب البيئة.",
+     "why": "أي إعداد مراقبة محتاج نقطة بداية واحدة تعرف إن السيرفر اشتغل. من غيرها بتعمل تهيئة مبعترة في كل ملف أو متأخرة بعد أول طلب.",
+     "theory": "**المكان**: جذر المشروع، أو داخل `src` لو مستخدمها، ومش جوه `app` أو `pages`.\n\n**التوقيت**: `register` بتتنفذ مرة واحدة عند بدء السيرفر، ولازم تخلص قبل ما السيرفر يبقى جاهز.\n\n**التحقق**: عندنا طبع `INSTRUMENTATION-REGISTERED nodejs` مرة واحدة في لوج `next start`.\n\n**البيئة**: `process.env.NEXT_RUNTIME` بتساوي `nodejs` أو `edge`، فتستورد كود كل بيئة لوحده.\n\n**الاستيراد**: استورد جوه `register` مش في أول الملف، عشان الآثار الجانبية تبقى في مكان واحد.\n\n**`pageExtensions`**: لو ضفت لاحقة، لازم تعدّل اسم الملف بنفس اللاحقة.\n\n**`onRequestError`**: تصدير إضافي بيستقبل أخطاء الطلبات لترسلها لنظام المراقبة.\n\n**الفحص هنا**: بنبني تطبيق فيه instrumentation ونشغّله ونتأكد إن التسجيل حصل مرة واحدة، وبنفرّق بين السيرفر والـedge.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "تسجيل عند البدء"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() { return <p>الرئيسية</p>; }\n",
+        "instrumentation.js": "export function register() {\n  console.log('INSTRUMENTATION-REGISTERED', process.env.NEXT_RUNTIME);\n}\n"
+       },
+       "notes": [
+        {
+         "at": "export function register()",
+         "text": "الدالة"
+        },
+        {
+         "at": "INSTRUMENTATION-REGISTERED",
+         "text": "الأثر"
+        },
+        {
+         "at": "NEXT_RUNTIME",
+         "text": "البيئة"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 34ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.3s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 230ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تشغيل السيرفر والتأكد من التسجيل"
+       },
+       "code": "import { execFileSync, spawn } from 'node:child_process';\n\nconst dir = '/downloads/nextapp/.instr-app';\nconst bin = '/downloads/nextapp/node_modules/.bin/next';\n\nexecFileSync(bin, ['build'], { cwd: dir, encoding: 'utf8', timeout: 120000, env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } });\nconsole.log('1) البناء تم');\n\nconst srv = spawn(bin, ['start', '-p', '4322'], { cwd: dir, detached: true, env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } });\nlet log = '';\nsrv.stdout.on('data', (d) => { log += d.toString(); });\nsrv.stderr.on('data', (d) => { log += d.toString(); });\nfor (let i = 0; i < 60; i += 1) {\n  if (log.includes('Ready')) break;\n  await new Promise((r) => setTimeout(r, 250));\n}\n\nconst hits = log.split('\\n').filter((l) => l.includes('INSTRUMENTATION-REGISTERED'));\nconsole.log('2) عدد مرات التسجيل:', hits.length);\nconsole.log('3) السطر:', hits[0] ? hits[0].trim() : 'مفيش');\nconsole.log('4) البيئة nodejs؟', hits[0] ? hits[0].includes('nodejs') : false);\n\nawait fetch('http://127.0.0.1:4322/');\nconst afterRequest = log.split('\\n').filter((l) => l.includes('INSTRUMENTATION-REGISTERED')).length;\nconsole.log('5) بعد طلب كمان:', afterRequest);\n\ntry { process.kill(-srv.pid, 'SIGTERM'); } catch (e) { console.log('السيرفر مقفول'); }\nconsole.log('6) اتقفل');",
+       "notes": [
+        {
+         "text": "العد",
+         "line": 18
+        },
+        {
+         "text": "الطلب",
+         "line": 23
+        },
+        {
+         "text": "الثبات",
+         "line": 24
+        }
+       ],
+       "out": "1) البناء تم\n2) عدد مرات التسجيل: 1\n3) السطر: INSTRUMENTATION-REGISTERED nodejs\n4) البيئة nodejs؟ true\n5) بعد طلب كمان: 1\n6) اتقفل"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تقسيم حسب البيئة"
+       },
+       "code": "const runtime = 'nodejs';\n\nasync function register() {\n  if (runtime === 'nodejs') return 'instrumentation-node';\n  if (runtime === 'edge') return 'instrumentation-edge';\n  return 'مفيش تحميل';\n}\n\nconsole.log('البيئة الحالية:', runtime, '=> الموديول:', await register());\n\nconst tasks = [\n  { task: 'OpenTelemetry', where: 'register' },\n  { task: 'polyfill', where: 'register قبل أي طلب' },\n  { task: 'قراءة إعداد', where: 'register' },\n  { task: 'تسجيل أخطاء الطلبات', where: 'onRequestError' },\n];\nfor (const t of tasks) console.log(t.task.padEnd(22), '=>', t.where);\n\nconsole.log('التسجيل مرة واحدة لكل عملية:', true);",
+       "notes": [
+        {
+         "text": "الشرط",
+         "line": 3
+        },
+        {
+         "text": "المهام",
+         "line": 11
+        },
+        {
+         "text": "الخلاصة",
+         "line": 19
+        }
+       ],
+       "out": "البيئة الحالية: nodejs => الموديول: instrumentation-node\nOpenTelemetry          => register\npolyfill               => register قبل أي طلب\nقراءة إعداد            => register\nتسجيل أخطاء الطلبات    => onRequestError\nالتسجيل مرة واحدة لكل عملية: true"
+      }
+     ],
+     "usage": [
+      "OpenTelemetry",
+      "تسجيل أخطاء",
+      "polyfill",
+      "قياس أداء",
+      "ربط مراقبة خارجية"
+     ],
+     "mistakes": [
+      "الملف داخل app",
+      "استيراد ثقيل في أول الملف",
+      "توقع تنفيذ لكل طلب",
+      "نسيان NEXT_RUNTIME",
+      "اسم ملف مش مطابق لـpageExtensions"
+     ],
+     "bestPractices": [
+      "register خفيفة",
+      "استيراد جوه الدالة",
+      "تقسيم حسب البيئة",
+      "onRequestError للمراقبة",
+      "اختبر في الإنتاج"
+     ],
+     "security": [
+      "متسجّلش أسرار في الأثر",
+      "حد كمية اللوج",
+      "راجع صلاحيات المراقبة",
+      "متبعش بيانات شخصية"
+     ],
+     "summaryPoints": [
+      "instrumentation.js في الجذر",
+      "register مرة واحدة",
+      "NEXT_RUNTIME",
+      "onRequestError",
+      "استيراد جوه الدالة"
+     ],
+     "quiz": [
+      {
+       "q": "register بتتنفذ كام مرة؟",
+       "options": [
+        "مرة عند بدء السيرفر",
+        "كل طلب",
+        "كل build",
+        "كل تنقل"
+       ],
+       "answer": 0,
+       "explain": "مرة عند البدء."
+      },
+      {
+       "q": "متغير البيئة اللي بيفرق nodejs وedge؟",
+       "options": [
+        "NEXT_RUNTIME",
+        "NODE_ENV",
+        "NEXT_ENV",
+        "RUNTIME"
+       ],
+       "answer": 0,
+       "explain": "NEXT_RUNTIME."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع اسم موديول التهيئة حسب البيئة.",
+      "hint": "شرط على NEXT_RUNTIME.",
+      "solution": "const runtime = 'edge';\nconsole.log(runtime === 'edge' ? 'instrumentation-edge' : 'instrumentation-node');",
+      "out": "instrumentation-edge"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
      "id": "next/guides/interactive-apps",
      "title": {
-      "en": "Interactive apps",
-      "ar": "Interactive apps"
+      "en": "Interactive Apps",
+      "ar": "Interactive Apps"
      },
-     "minutes": 9,
+     "minutes": 11,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/interactive-apps"
+     },
+     "summary": "التطبيق التفاعلي محتاج يوضح إن فيه شغل بيحصل: `Suspense` للقراءة البطيئة، `useOptimistic` للتغيير الفوري، `useTransition` للتنقل، و`useActionState` لدورة حياة النموذج. النتيجة إن المستخدم مش بيسيب شاشة ساكتة.",
+     "why": "كل نقرة بلا رد فوري بتتحول لشك: هل النقرة وصلت؟ ده اللي بيخلي التطبيق يحس بطيء حتى لو السيرفر سريع.",
+     "theory": "**القراءة البطيئة**: حطها في `Suspense` بحدود صغيرة، فالـShell يظهر والبيانات تتدفق.\n\n**التغيير الفوري**: `useOptimistic` بيعرض النتيجة قبل تأكيد السيرفر ويرجع للحقيقة لو فشل.\n\n**التنقل**: `useTransition` بيدي حالة `isPending` وتقدر تعرض مؤشر أثناء التبديل.\n\n**النماذج**: `useActionState` بترجع النتيجة والخطأ والحالة من action واحدة.\n\n**الحذف**: `useFormStatus` جوه زر فرعي بيعرض حالة الإرسال بدون تمرير props.\n\n**التحديث**: `refresh()` من `next/cache` جوه Server Function بعد التغيير بيعيد render السيرفر.\n\n**الجاهزية**: prefetch للرابط الجاي بيخلي الوجهة شبه فورية.\n\n**الأداء**: الأنماط دي بتحسّن FCP وLCP وINP، بس مش بديل عن تقليل JS.\n\n**الفحص هنا**: بنبني مكوّنات فيها حدود تحميل وحالة معلقة، وبنحاكي التحديث المتفائل، وبنقرر النمط لكل حالة.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "حدود وحالة معلقة"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "import { Suspense } from 'react';\nimport Toggle from '../components/toggle';\n\nasync function SlowList() {\n  await new Promise((r) => setTimeout(r, 300));\n  return <ul><li>مهمة واحدة</li></ul>;\n}\n\nexport default function Page() {\n  return (\n    <main>\n      <Toggle />\n      <Suspense fallback={<p>جاري تحميل المهام</p>}>\n        <SlowList />\n      </Suspense>\n    </main>\n  );\n}\n",
+        "components/toggle.js": "'use client';\n\nimport { useOptimistic, useTransition } from 'react';\n\nexport default function Toggle() {\n  const [pending, start] = useTransition();\n  const [state, setOptimistic] = useOptimistic('مفتوح');\n\n  return (\n    <button\n      disabled={pending}\n      onClick={() => start(() => { setOptimistic('مغلق'); })}\n    >\n      {pending ? 'جاري...' : state}\n    </button>\n  );\n}\n"
+       },
+       "notes": [
+        {
+         "at": "async function SlowList()",
+         "text": "البطيء"
+        },
+        {
+         "at": "<Suspense fallback=",
+         "text": "الحد"
+        },
+        {
+         "at": "useOptimistic",
+         "text": "المتفائل"
+        },
+        {
+         "at": "useTransition",
+         "text": "الانتقال"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 35ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.4s\n  Running TypeScript ...\n  Finished TypeScript in 3ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 454ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "محاكاة التحديث المتفائل"
+       },
+       "code": "function reducer(state, action) {\n  if (action.type === 'toggle') return state === 'مفتوح' ? 'مغلق' : 'مفتوح';\n  return state;\n}\n\nlet confirmed = 'مفتوح';\nlet optimistic = reducer(confirmed, { type: 'toggle' });\nconsole.log('1) العرض المتفائل:', optimistic);\n\nconst serverOk = false;\noptimistic = serverOk ? optimistic : confirmed;\nconsole.log('2) بعد فشل السيرفر:', optimistic);\n\nconst states = ['idle', 'pending', 'success', 'error'];\nfor (const s of states) console.log('حالة:', s.padEnd(8), '| واجهة:', s === 'pending' ? 'زر معطل ومؤشر' : s === 'error' ? 'رسالة وخطوة تالية' : 'عادي');\n\nconst needOptimistic = ['toggle', 'like', 'delete'].length;\nconsole.log('عمليات تستفيد من المتفائل:', needOptimistic);",
+       "notes": [
+        {
+         "text": "المخفض",
+         "line": 1
+        },
+        {
+         "text": "الفشل",
+         "line": 10
+        },
+        {
+         "text": "الحالات",
+         "line": 14
+        }
+       ],
+       "out": "1) العرض المتفائل: مغلق\n2) بعد فشل السيرفر: مفتوح\nحالة: idle     | واجهة: عادي\nحالة: pending  | واجهة: زر معطل ومؤشر\nحالة: success  | واجهة: عادي\nحالة: error    | واجهة: رسالة وخطوة تالية\nعمليات تستفيد من المتفائل: 3"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار النمط"
+       },
+       "code": "const cases = [\n  { case: 'قراءة بطيئة في صفحة', pattern: 'Suspense' },\n  { case: 'زر تفعيل فوري', pattern: 'useOptimistic' },\n  { case: 'تنقل بين تبويبات', pattern: 'useTransition' },\n  { case: 'نموذج بخطأ ونتيجة', pattern: 'useActionState' },\n  { case: 'زر إرسال جوه نموذج', pattern: 'useFormStatus' },\n  { case: 'تحديث قائمة بعد حفظ', pattern: 'refresh()' },\n];\n\nfor (const c of cases) console.log(c.case.padEnd(28), '=>', c.pattern);\n\nconst unique = new Set(cases.map((c) => c.pattern)).size;\nconsole.log('أنماط مستخدمة:', unique, 'من', cases.length, 'حالة');",
+       "notes": [
+        {
+         "text": "الحالات",
+         "line": 1
+        },
+        {
+         "text": "العدد",
+         "line": 12
+        }
+       ],
+       "out": "قراءة بطيئة في صفحة          => Suspense\nزر تفعيل فوري                => useOptimistic\nتنقل بين تبويبات             => useTransition\nنموذج بخطأ ونتيجة            => useActionState\nزر إرسال جوه نموذج           => useFormStatus\nتحديث قائمة بعد حفظ          => refresh()\nأنماط مستخدمة: 6 من 6 حالة"
+      }
+     ],
+     "usage": [
+      "قوائم مهام",
+      "لوحة تحكم",
+      "نماذج إضافة",
+      "تبويبات",
+      "حذف بعنصر متفائل"
+     ],
+     "mistakes": [
+      "نقرة بلا رد",
+      "optimistic بلا رجوع عند الفشل",
+      "Suspense بلا fallback مفيد",
+      "تعطيل الزر بدون سبب",
+      "إهمال isPending"
+     ],
+     "bestPractices": [
+      "fallback بيشبه النتيجة",
+      "مؤشرات صغيرة",
+      "رجوع واضح عند الفشل",
+      "prefetch للوجهة",
+      "قلل JS"
+     ],
+     "security": [
+      "الـoptimistic مبيتحققش من صلاحية",
+      "التفويض في السيرفر",
+      "متعرضش بيانات مؤقتة حساسة",
+      "سجّل الفشل"
+     ],
+     "summaryPoints": [
+      "Suspense",
+      "useOptimistic",
+      "useTransition",
+      "useActionState",
+      "refresh()"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيعرض نتيجة قبل تأكيد السيرفر؟",
+       "options": [
+        "useOptimistic",
+        "useTransition",
+        "useFormStatus",
+        "Suspense"
+       ],
+       "answer": 0,
+       "explain": "useOptimistic."
+      },
+      {
+       "q": "حالة الإرسال جوه زر فرعي؟",
+       "options": [
+        "useFormStatus",
+        "useActionState",
+        "useOptimistic",
+        "useTransition"
+       ],
+       "answer": 0,
+       "explain": "useFormStatus."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع حالة الزر أثناء الإرسال وبعده.",
+      "hint": "شرط على pending.",
+      "solution": "const pending = true;\nconsole.log(pending ? 'جاري...' : 'أضف');",
+      "out": "جاري..."
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -7832,11 +8134,162 @@
       "en": "Internationalization",
       "ar": "Internationalization"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/internationalization"
+     },
+     "summary": "التعريب في Next بيمشي بمسار فيه اللغة: `app/[lang]/page.js` مع `generateStaticParams` لكل لغة، و`proxy.js` بيحوّل الجذر للغة المناسبة. القواميس على السيرفر والقراءة من `params`.",
+     "why": "لو خليت اللغة في كوكي بس، الروابط مش هتتقاس ولا تتفهرس لكل لغة. المسار بيخلي كل نسخة عنوان مستقل.",
+     "theory": "**التقسيم**: مجلد `[lang]` جوه `app`، وكل صفحة بتقرا `const { lang } = await params`.\n\n**البناء**: `generateStaticParams` بيرجع اللغات، والبناء طبع عندنا `● /ar` و`● /en` مع مفتاح `● (SSG)`.\n\n**التحويل**: `proxy.js` بيصدّر `proxy(request)` و`config.matcher`، والبناء طبع `ƒ Proxy (Middleware)`.\n\n**التحويل الدائم**: `NextResponse.redirect(new URL('/ar', request.url))` بيرجع 307، ولو محتاج دائم استخدم `308`.\n\n**القواميس**: كائن لكل لغة على السيرفر، ومتبعتهوش كله للعميل، ابعت المفاتيح المستخدمة بس.\n\n**الروابط**: `Link` بمسار فيه اللغة، و`alternates` في metadata لنسخ اللغات.\n\n**الفحص هنا**: بنبني تطبيق بلغتين وبروكسي تحويل، وبنقرا جدول المسارات، وبنفحص اختيار اللغة.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "مسار بلغتين وبروكسي"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/[lang]/page.js": "export function generateStaticParams() {\n  return [{ lang: 'ar' }, { lang: 'en' }];\n}\n\nconst dict = { ar: 'مرحبا', en: 'Hello' };\n\nexport default async function Page({ params }) {\n  const { lang } = await params;\n  return <p>{dict[lang] || dict.en}</p>;\n}\n",
+        "proxy.js": "import { NextResponse } from 'next/server';\n\nexport function proxy(request) {\n  const { pathname } = request.nextUrl;\n  if (pathname === '/') {\n    return NextResponse.redirect(new URL('/ar', request.url));\n  }\n  return NextResponse.next();\n}\n\nexport const config = { matcher: ['/'] };\n"
+       },
+       "notes": [
+        {
+         "at": "export function generateStaticParams()",
+         "text": "اللغات"
+        },
+        {
+         "at": "const { lang } = await params;",
+         "text": "القراءة"
+        },
+        {
+         "at": "export function proxy(request)",
+         "text": "البروكسي"
+        },
+        {
+         "at": "matcher:",
+         "text": "النطاق"
+        }
+       ],
+       "expect": "ƒ Proxy (Middleware)",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 33ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.8s\n  Running TypeScript ...\n  Finished TypeScript in 3ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/4) ...\n  Generating static pages using 1 worker (1/4) \r\n  Generating static pages using 1 worker (2/4) \r\n  Generating static pages using 1 worker (3/4) \r\n✓ Generating static pages using 1 worker (4/4) in 290ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /_not-found\n└   /[lang]\n  ├ ● /ar\n  └ ● /en\n\n\nƒ Proxy (Middleware)\n\n○  (Static)  prerendered as static content\n●  (SSG)     prerendered as static HTML (uses generateStaticParams)"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "اختيار اللغة"
+       },
+       "code": "const supported = ['ar', 'en'];\nconst fallback = 'en';\n\nfunction pick(pathname, cookieLang) {\n  const seg = pathname.split('/').filter(Boolean)[0];\n  if (supported.includes(seg)) return { lang: seg, source: 'المسار' };\n  if (supported.includes(cookieLang)) return { lang: cookieLang, source: 'الكوكي' };\n  return { lang: fallback, source: 'الافتراضي' };\n}\n\nfor (const [path, cookie] of [['/ar/posts', ''], ['/posts', 'ar'], ['/posts', 'fr'], ['/', '']]) {\n  const r = pick(path, cookie);\n  console.log(path.padEnd(12), 'كوكي:', (cookie || '-').padEnd(4), '=>', r.lang, 'من', r.source);\n}\n\nconst redirect = (lang) => ({ status: 307, location: '/' + lang });\nconsole.log('تحويل الجذر:', JSON.stringify(redirect('ar')));\n\nconst dict = { ar: { title: 'مرحبا' }, en: { title: 'Hello' } };\nconst used = ['title'];\nconst payload = Object.fromEntries(used.map((k) => [k, dict.ar[k]]));\nconsole.log('اللي بيتبعت للعميل:', JSON.stringify(payload));",
+       "notes": [
+        {
+         "text": "الاختيار",
+         "line": 4
+        },
+        {
+         "text": "التحويل",
+         "line": 16
+        },
+        {
+         "text": "الحِمل",
+         "line": 21
+        }
+       ],
+       "out": "/ar/posts    كوكي: -    => ar من المسار\n/posts       كوكي: ar   => ar من الكوكي\n/posts       كوكي: fr   => en من الافتراضي\n/            كوكي: -    => en من الافتراضي\nتحويل الجذر: {\"status\":307,\"location\":\"/ar\"}\nاللي بيتبعت للعميل: {\"title\":\"مرحبا\"}"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار: لغة في المسار ولا كوكي"
+       },
+       "code": "const options = [\n  { way: 'مسار [lang]', seo: true, cache: true, note: 'روابط مستقلة لكل لغة' },\n  { way: 'كوكي فقط', seo: false, cache: true, note: 'نفس الرابط بمحتوى مختلف' },\n  { way: 'دومين فرعي', seo: true, cache: true, note: 'إعداد نشر إضافي' },\n];\n\nfor (const o of options) {\n  console.log(o.way.padEnd(16), '| SEO:', o.seo ? 'جيد' : 'ضعيف', '| كاش:', o.cache ? 'ممكن' : 'صعب', '|', o.note);\n}\n\nconst best = options.filter((o) => o.seo && o.cache).map((o) => o.way);\nconsole.log('الأنسب للفهرسة:', best.join(' أو '));",
+       "notes": [
+        {
+         "text": "الخيارات",
+         "line": 1
+        },
+        {
+         "text": "الأنسب",
+         "line": 11
+        }
+       ],
+       "out": "مسار [lang]      | SEO: جيد | كاش: ممكن | روابط مستقلة لكل لغة\nكوكي فقط         | SEO: ضعيف | كاش: ممكن | نفس الرابط بمحتوى مختلف\nدومين فرعي       | SEO: جيد | كاش: ممكن | إعداد نشر إضافي\nالأنسب للفهرسة: مسار [lang] أو دومين فرعي"
+      }
+     ],
+     "usage": [
+      "موقع بلغتين",
+      "متجر إقليمي",
+      "مدونة مترجمة",
+      "تحويل الجذر",
+      "بيانات وصفية للغات"
+     ],
+     "mistakes": [
+      "لغة في كوكي بس",
+      "قاموس كامل للعميل",
+      "نسيان fallback",
+      "تحويل دائم بـ307",
+      "روابط من غير اللغة"
+     ],
+     "bestPractices": [
+      "[lang] في المسار",
+      "generateStaticParams للغات",
+      "fallback واضح",
+      "matcher ضيق للبروكسي",
+      "alternates في metadata"
+     ],
+     "security": [
+      "افحص اللغة قبل الاستخدام",
+      "متثقش في قيمة الكوكي",
+      "متبعش قاموس فيه أسرار",
+      "راجع التحويل المفتوح"
+     ],
+     "summaryPoints": [
+      "app/[lang]",
+      "generateStaticParams",
+      "proxy.js",
+      "fallback",
+      "alternates"
+     ],
+     "quiz": [
+      {
+       "q": "فين اللغة في المسار؟",
+       "options": [
+        "app/[lang]",
+        "app/lang",
+        "app/[locale]/[lang]",
+        "middleware"
+       ],
+       "answer": 0,
+       "explain": "app/[lang]."
+      },
+      {
+       "q": "إيه اللي بيحوّل الجذر؟",
+       "options": [
+        "proxy.js",
+        "layout.js",
+        "route handler",
+        "next.config"
+       ],
+       "answer": 0,
+       "explain": "proxy.js."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع اللغة المختارة مع fallback من مسار.",
+      "hint": "اقسم المسار.",
+      "solution": "const path = '/en/posts';\nconst supported = ['ar', 'en'];\nconst seg = path.split('/').filter(Boolean)[0];\nconsole.log(supported.includes(seg) ? seg : 'en');",
+      "out": "en"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
