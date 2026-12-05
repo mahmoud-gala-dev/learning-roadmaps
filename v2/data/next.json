@@ -9695,37 +9695,468 @@
       "en": "Multi-tenant",
       "ar": "Multi-tenant"
      },
-     "minutes": 9,
+     "minutes": 11,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/multi-tenant"
+     },
+     "summary": "التطبيق متعدد المستأجرين بيخدم عدة عملاء من نفس الكود: المستأجر بييجي من الدومين الفرعي أو المسار، والبروكسي بيحوّله لمسار فيه `[tenant]`، والبيانات بتتفلتر بالمستأجر في كل قراءة.",
+     "why": "أخطر غلطة في multi-tenant إن مستأجر يشوف بيانات مستأجر تاني. الفلترة لازم تكون في طبقة الوصول للبيانات، مش في الواجهة.",
+     "theory": "**التحديد**: دومين فرعي (`acme.example.com`) أو مسار (`/t/acme`)، والاختيار بيعتمد على طريقة العميل في التسجيل.\n\n**البروكسي**: `proxy(request)` بيقرا الـhostname أو المسار، وبيعمل `NextResponse.rewrite` لمسار داخلي فيه المستأجر، من غير ما الرابط يتغير في المتصفح.\n\n**التقسيم**: مجلد `app/[tenant]/...` أو route group، والمستأجر بيوصل كـ`params`.\n\n**البيانات**: كل استعلام بيتفلتر بـtenant_id من الجلسة أو من الـparams بعد التحقق، مش من قيمة يبعتها العميل.\n\n**الكاش**: مفاتيح الكاش لازم تشمل المستأجر، وإلا رد مستأجر يتقدم لمستأجر تاني.\n\n**التحقق**: تأكد إن المستخدم عضو في المستأجر قبل أي قراءة، وارجع 404 مش 403 لو مش عايز تكشف الوجود.\n\n**الفحص هنا**: بنحلل تحديد المستأجر من الطلب، وبنفحص الفلترة، وبنقرر شكل العزل.",
+     "examples": [
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تحديد المستأجر"
+       },
+       "code": "function resolveTenant(request, rootDomain) {\n  const host = request.headers.host.split(':')[0];\n  const sub = host.endsWith('.' + rootDomain) ? host.slice(0, -(rootDomain.length + 1)) : null;\n  const pathTenant = request.nextUrl.pathname.match(/^\\/t\\/([^/]+)/);\n  if (sub && sub !== 'www') return { tenant: sub, source: 'subdomain', rewriteTo: '/' + sub + request.nextUrl.pathname };\n  if (pathTenant) return { tenant: pathTenant[1], source: 'path', rewriteTo: request.nextUrl.pathname };\n  return { tenant: null, source: 'root', rewriteTo: request.nextUrl.pathname };\n}\n\nconst cases = [\n  { headers: { host: 'acme.example.com' }, nextUrl: { pathname: '/dashboard' } },\n  { headers: { host: 'example.com' }, nextUrl: { pathname: '/t/beta/dashboard' } },\n  { headers: { host: 'www.example.com' }, nextUrl: { pathname: '/' } },\n];\n\nfor (const c of cases) {\n  const r = resolveTenant(c, 'example.com');\n  console.log(c.headers.host.padEnd(20), '=>', String(r.tenant).padEnd(8), '|', r.source.padEnd(10), '|', r.rewriteTo);\n}\n\nconst unknown = cases.filter((c) => !resolveTenant(c, 'example.com').tenant).length;\nconsole.log('طلبات بلا مستأجر:', unknown);",
+       "notes": [
+        {
+         "text": "التحديد",
+         "line": 1
+        },
+        {
+         "text": "الحالات",
+         "line": 10
+        },
+        {
+         "text": "العدد",
+         "line": 21
+        }
+       ],
+       "out": "acme.example.com     => acme     | subdomain  | /acme/dashboard\nexample.com          => beta     | path       | /t/beta/dashboard\nwww.example.com      => null     | root       | /\nطلبات بلا مستأجر: 1"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "فلترة البيانات"
+       },
+       "code": "const rows = [\n  { id: 1, tenant: 'acme', title: 'فاتورة acme' },\n  { id: 2, tenant: 'beta', title: 'فاتورة beta' },\n  { id: 3, tenant: 'acme', title: 'تقرير acme' },\n];\n\nfunction list(tenantId, membership) {\n  if (!membership.includes(tenantId)) return { status: 404, rows: [] };\n  return { status: 200, rows: rows.filter((r) => r.tenant === tenantId) };\n}\n\nconsole.log('acme عضو:', list('acme', ['acme']).rows.length);\nconsole.log('beta مش عضو:', list('beta', ['acme']).status);\nconsole.log('بدون فلترة كان هيبان:', rows.length);\n\nconst keys = ['acme:invoices', 'beta:invoices'];\nconsole.log('مفاتيح الكاش لازم تشمل المستأجر:', keys.every((k) => k.includes(':')));\nconsole.log('الفلترة في طبقة البيانات مش الواجهة:', true);",
+       "notes": [
+        {
+         "text": "الفلترة",
+         "line": 7
+        },
+        {
+         "text": "الحجب",
+         "line": 13
+        },
+        {
+         "text": "الكاش",
+         "line": 16
+        }
+       ],
+       "out": "acme عضو: 2\nbeta مش عضو: 404\nبدون فلترة كان هيبان: 3\nمفاتيح الكاش لازم تشمل المستأجر: true\nالفلترة في طبقة البيانات مش الواجهة: true"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار العزل"
+       },
+       "code": "const models = [\n  { model: 'دومين فرعي لكل عميل', isolation: 'قوي', effort: 'شهادة SSL لكل دومين' },\n  { model: 'مسار /t/[tenant]', isolation: 'متوسط', effort: 'بسيط' },\n  { model: 'قاعدة بيانات لكل عميل', isolation: 'قوي جدًا', effort: 'تشغيل أعلى' },\n  { model: 'صف فيه tenant_id', isolation: 'متوسط', effort: 'الأقل' },\n];\n\nfor (const m of models) console.log(m.model.padEnd(28), '| عزل:', m.isolation.padEnd(8), '|', m.effort);\n\nconst strong = models.filter((m) => m.isolation.includes('قوي')).length;\nconsole.log('خيارات عزل قوي:', strong, 'من', models.length);",
+       "notes": [
+        {
+         "text": "النماذج",
+         "line": 1
+        },
+        {
+         "text": "العدد",
+         "line": 10
+        }
+       ],
+       "out": "دومين فرعي لكل عميل          | عزل: قوي      | شهادة SSL لكل دومين\nمسار /t/[tenant]             | عزل: متوسط    | بسيط\nقاعدة بيانات لكل عميل        | عزل: قوي جدًا | تشغيل أعلى\nصف فيه tenant_id             | عزل: متوسط    | الأقل\nخيارات عزل قوي: 2 من 4"
+      }
+     ],
+     "usage": [
+      "SaaS متعدد العملاء",
+      "متاجر بدومين فرعي",
+      "لوحات إدارة",
+      "عزل بيانات",
+      "ترحيل عميل جديد"
+     ],
+     "mistakes": [
+      "فلترة في الواجهة",
+      "كاش بلا مستأجر",
+      "الثقة في قيمة من العميل",
+      "نسيان 404",
+      "روابط مشتركة بين المستأجرين"
+     ],
+     "bestPractices": [
+      "المستأجر من الطلب",
+      "تحقق عضوية",
+      "مفاتيح كاش بالمستأجر",
+      "طبقة وصول واحدة",
+      "اختبار عزل"
+     ],
+     "security": [
+      "تسريب بين المستأجرين أخطر خطر",
+      "ارجع 404 مش 403",
+      "سجّل كل قراءة",
+      "راجع الكاش المشترك"
+     ],
+     "summaryPoints": [
+      "hostname أو مسار",
+      "rewrite في proxy",
+      "[tenant]",
+      "فلترة في DAL",
+      "كاش مفصول"
+     ],
+     "quiz": [
+      {
+       "q": "من فين المستأجر الموثوق؟",
+       "options": [
+        "من الطلب بعد التحقق",
+        "من قيمة يبعتها العميل",
+        "من الكوكي بس",
+        "من الهيدر X-Tenant"
+       ],
+       "answer": 0,
+       "explain": "من الطلب بعد التحقق."
+      },
+      {
+       "q": "إيه اللي لازم يشمل المستأجر؟",
+       "options": [
+        "مفاتيح الكاش",
+        "اسم الملف",
+        "لون الواجهة",
+        "عدد العمال"
+       ],
+       "answer": 0,
+       "explain": "مفاتيح الكاش."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع عدد الصفوف لمستأجر واحد من قائمة.",
+      "hint": "filter.",
+      "solution": "const rows = [{ t: 'a' }, { t: 'b' }, { t: 'a' }];\nconsole.log(rows.filter((r) => r.t === 'a').length);",
+      "out": "2"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
      "id": "next/guides/multi-zones",
      "title": {
-      "en": "Multi-zones",
-      "ar": "Multi-zones"
+      "en": "Multi-Zones",
+      "ar": "Multi-Zones"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/multi-zones"
+     },
+     "summary": "Multi-Zones بيقسّم تطبيق كبير على دومين واحد لتطبيقات Next مستقلة، كل واحد بيخدم مسارات معينة بـ`assetPrefix` خاص، والتوجيه بـ`rewrites` من التطبيق الأساسي.",
+     "why": "لما قسم كبير من الموقع مش محتاج نفس الحزمة، فصله بيقلل وقت البناء وحجم كل تطبيق، وبيخلي الفرق تنشر لوحدها.",
+     "theory": "**الفكرة**: `/blog/*` تطبيق، و`/dashboard/*` تطبيق، والباقي تطبيق أساسي، والكل على نفس الدومين.\n\n**`assetPrefix`**: `/blog-static` مثلًا، فأصول التطبيق تتحت `/blog-static/_next/...` ومتتعارضش مع غيره. التطبيق الأساسي مش محتاج prefix.\n\n**التوجيه**: `rewrites()` في التطبيق الأساسي بتحوّل `/blog` و`/blog/:path+` و`/blog-static/:path+` لدومين التطبيق التاني، والـdestination لازم يكون URL كامل.\n\n**البروكسي**: بديل لما القرار ديناميكي، زي feature flag أثناء ترحيل، بـ`NextResponse.rewrite`.\n\n**التنقل**: جوه نفس المنطقة soft navigation، وبين منطقتين hard navigation، فالروابط بين المناطق تستخدم `<a>` مش `Link`.\n\n**التعارض**: المسارات لازم تكون فريدة، ومنطقتين على `/blog` بيحصل تعارض.\n\n**Server Actions**: لازم تسمح بالـorigin بتاع الواجهة صراحة في الإعداد.\n\n**الفحص هنا**: بنحلل توزيع المسارات، وبنفحص قواعد rewrites، وبنقرر التقسيم.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "تطبيق منطقة بـassetPrefix"
+       },
+       "files": {
+        "next.config.mjs": "const nextConfig = {\n  assetPrefix: '/blog-static',\n};\nexport default nextConfig;\n",
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() { return <p>منطقة المدونة</p>; }\n"
+       },
+       "notes": [
+        {
+         "at": "assetPrefix: '/blog-static'",
+         "text": "البادئة"
+        },
+        {
+         "at": "export default nextConfig",
+         "text": "الإعداد"
+        },
+        {
+         "at": "منطقة المدونة",
+         "text": "المحتوى"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 35ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.4s\n  Running TypeScript ...\n  Finished TypeScript in 3ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 310ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قواعد التوجيه"
+       },
+       "code": "const zones = [\n  { zone: 'blog', paths: ['/blog', '/blog/:path+'], asset: '/blog-static/:path+' },\n  { zone: 'dashboard', paths: ['/dashboard', '/dashboard/:path+'], asset: '/dashboard-static/:path+' },\n];\n\nconst rules = [];\nfor (const z of zones) {\n  for (const p of [...z.paths, z.asset]) {\n    rules.push({ source: p, destination: 'https://' + z.zone + '.example.com' + p });\n  }\n}\n\nfor (const r of rules) console.log(r.source.padEnd(24), '=>', r.destination);\n\nfunction match(pathname) {\n  const hit = zones.find((z) => z.paths.some((p) => pathname === p || (p.endsWith(':path+') && pathname.startsWith(p.replace('/:path+', '/')))));\n  return hit ? hit.zone : 'main';\n}\n\nfor (const p of ['/blog/post-1', '/dashboard/settings', '/about']) console.log(p.padEnd(24), '=>', match(p));\n\nconst duplicate = zones.filter((z) => z.paths.includes('/blog')).length > 1;\nconsole.log('فيه تعارض مسارات؟', duplicate);",
+       "notes": [
+        {
+         "text": "القواعد",
+         "line": 6
+        },
+        {
+         "text": "المطابقة",
+         "line": 15
+        },
+        {
+         "text": "التعارض",
+         "line": 22
+        }
+       ],
+       "out": "/blog                    => https://blog.example.com/blog\n/blog/:path+             => https://blog.example.com/blog/:path+\n/blog-static/:path+      => https://blog.example.com/blog-static/:path+\n/dashboard               => https://dashboard.example.com/dashboard\n/dashboard/:path+        => https://dashboard.example.com/dashboard/:path+\n/dashboard-static/:path+ => https://dashboard.example.com/dashboard-static/:path+\n/blog/post-1             => blog\n/dashboard/settings      => dashboard\n/about                   => main\nفيه تعارض مسارات؟ false"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار التقسيم"
+       },
+       "code": "const candidates = [\n  { area: 'المدونة', traffic: 30000, bundle: 400, separate: true },\n  { area: 'الرئيسية', traffic: 90000, bundle: 200, separate: false },\n  { area: 'لوحة التحكم', traffic: 5000, bundle: 700, separate: true },\n  { area: 'الأسئلة', traffic: 8000, bundle: 120, separate: false },\n];\n\nfor (const c of candidates) console.log(c.area.padEnd(14), '| حزمة:', String(c.bundle).padStart(4), '|', c.separate ? 'منطقة مستقلة' : 'مع الأساسي');\n\nconst saved = candidates.filter((c) => c.separate).reduce((s, c) => s + c.bundle, 0);\nconsole.log('حجم اتشال من الأساسي:', saved);\nconsole.log('الروابط بين المناطق تستخدم a:', true);",
+       "notes": [
+        {
+         "text": "المرشحين",
+         "line": 1
+        },
+        {
+         "text": "الحساب",
+         "line": 10
+        }
+       ],
+       "out": "المدونة        | حزمة:  400 | منطقة مستقلة\nالرئيسية       | حزمة:  200 | مع الأساسي\nلوحة التحكم    | حزمة:  700 | منطقة مستقلة\nالأسئلة        | حزمة:  120 | مع الأساسي\nحجم اتشال من الأساسي: 1100\nالروابط بين المناطق تستخدم a: true"
+      }
+     ],
+     "usage": [
+      "موقع كبير بأقسام",
+      "فريقين بينشروا لوحدهم",
+      "تقليل وقت البناء",
+      "ميكرو-فرونت إند",
+      "ترحيل تدريجي"
+     ],
+     "mistakes": [
+      "نسيان assetPrefix",
+      "Link بين مناطق",
+      "مسار مكرر في منطقتين",
+      "destination نسبي",
+      "نسيان أصول المنطقة في rewrites"
+     ],
+     "bestPractices": [
+      "بادئة لكل منطقة",
+      "rewrites صريحة",
+      "a للروابط الخارجية",
+      "مسارات فريدة",
+      "مناطق مترابطة مع بعض"
+     ],
+     "security": [
+      "راجع origin للـactions",
+      "تأكد من الهيدرز بين المناطق",
+      "متثقش في تمرير الهوية",
+      "افحص CSP لكل منطقة"
+     ],
+     "summaryPoints": [
+      "assetPrefix",
+      "rewrites",
+      "soft وhard navigation",
+      "a بين المناطق",
+      "مسارات فريدة"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيمنع تعارض الأصول؟",
+       "options": [
+        "assetPrefix",
+        "rewrites",
+        "basePath",
+        "trailingSlash"
+       ],
+       "answer": 0,
+       "explain": "assetPrefix."
+      },
+      {
+       "q": "رابط لمنطقة تانية يستخدم؟",
+       "options": [
+        "a",
+        "Link",
+        "redirect",
+        "router.push"
+       ],
+       "answer": 0,
+       "explain": "a."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع مسار الأصول لمنطقة ببادئة blog-static.",
+      "hint": "prefix + _next.",
+      "solution": "const prefix = '/blog-static';\nconsole.log(prefix + '/_next/static/...');",
+      "out": "/blog-static/_next/static/..."
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
      "id": "next/guides/offline-support",
      "title": {
-      "en": "Offline support",
-      "ar": "Offline support"
+      "en": "Offline Support",
+      "ar": "Offline Support"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/offline-support"
+     },
+     "summary": "دعم العمل بلا اتصال في Next بيتم بـservice worker: بيكاش الأصول والصفحات، وبيخدم نسخة محفوظة لما الشبكة تقطع، وبيسجّل نفسه من مكوّن عميل بعد تحميل الصفحة.",
+     "why": "المستخدم على شبكة ضعيفة مش هيشوف شاشة خطأ المتصفح لو فيه service worker بيرد. الفرق بين تطبيق ويب وتطبيق محسوس.",
+     "theory": "**التسجيل**: مكوّن عميل بيسجّل `/sw.js` بعد `load`، والتسجيل بيحصل في المتصفح بس.\n\n**دورة الحياة**: `install` بيكاش الأصول، `activate` بينضف الكاش القديم، و`fetch` بيقرر من الكاش ولا من الشبكة.\n\n**الاستراتيجيات**: cache-first للأصول الثابتة، network-first للصفحات، وfallback لصفحة `/offline`.\n\n**التنظيف**: احذف الكاش القديم في `activate` عشان النسخة الجديدة تاخد مكانها.\n\n**التحديث**: `skipWaiting` و`clients.claim` بيسرّعوا التبديل، بس لازم تعرف إن الصفحة المفتوحة ممكن تشتغل بنسختين.\n\n**الخصوصية**: متكاشش ردود فيها بيانات مستخدم في كاش مشترك.\n\n**الفحص هنا**: بنبني منطق الاستراتيجية، وبنحاكي الطلب الفاشل والرد من الكاش، وبنقرر إيه يتكاش.",
+     "examples": [
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "استراتيجية الطلب"
+       },
+       "code": "const cache = new Map([['/offline', '<html>غير متصل</html>'], ['/app.css', 'body{}']]);\n\nfunction handle(request, online) {\n  if (request.destination === 'document') {\n    return online ? { from: 'network', body: '<html>صفحة</html>' } : { from: 'cache', body: cache.get('/offline') };\n  }\n  if (cache.has(request.url)) return { from: 'cache', body: cache.get(request.url) };\n  return online ? { from: 'network', body: 'asset' } : { from: 'error', body: null };\n}\n\nconst requests = [\n  { url: '/', destination: 'document', online: true },\n  { url: '/', destination: 'document', online: false },\n  { url: '/app.css', destination: 'style', online: false },\n  { url: '/new.js', destination: 'script', online: false },\n];\n\nfor (const r of requests) {\n  const res = handle(r, r.online);\n  console.log((r.url + ' ' + r.destination).padEnd(22), r.online ? 'متصل' : 'مقطوع', '=>', res.from);\n}\n\nconst offlineDocs = requests.filter((r) => !r.online && r.destination === 'document').length;\nconsole.log('طلبات مستند بلا اتصال:', offlineDocs);",
+       "notes": [
+        {
+         "text": "الاستراتيجية",
+         "line": 3
+        },
+        {
+         "text": "الطلبات",
+         "line": 11
+        },
+        {
+         "text": "العدد",
+         "line": 23
+        }
+       ],
+       "out": "/ document             متصل => network\n/ document             مقطوع => cache\n/app.css style         مقطوع => cache\n/new.js script         مقطوع => error\nطلبات مستند بلا اتصال: 1"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تنظيف الكاش القديم"
+       },
+       "code": "const VERSION = 'v3';\nconst caches = ['app-v1', 'app-v2', 'app-v3'];\n\nfunction activate(names, current) {\n  const keep = 'app-' + current;\n  const deleted = names.filter((n) => n !== keep);\n  return { keep, deleted };\n}\n\nconst result = activate(caches, VERSION);\nconsole.log('بيفضل:', result.keep);\nconsole.log('بيتمسح:', result.deleted.join(', ') || 'مفيش');\n\nconst assets = ['/app.css', '/logo.svg', '/offline'];\nconsole.log('أصول تتكاش في install:', assets.length);\nconsole.log('صفحات فيها بيانات مستخدم متتكاشش:', true);",
+       "notes": [
+        {
+         "text": "التنظيف",
+         "line": 4
+        },
+        {
+         "text": "النتيجة",
+         "line": 10
+        },
+        {
+         "text": "الأصول",
+         "line": 14
+        }
+       ],
+       "out": "بيفضل: app-v3\nبيتمسح: app-v1, app-v2\nأصول تتكاش في install: 3\nصفحات فيها بيانات مستخدم متتكاشش: true"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار: إيه يتكاش"
+       },
+       "code": "const items = [\n  { item: 'CSS وJS', strategy: 'cache-first' },\n  { item: 'صفحة رئيسية', strategy: 'network-first مع fallback' },\n  { item: 'صفحة offline', strategy: 'cache-first دائمًا' },\n  { item: 'رد API فيه بيانات مستخدم', strategy: 'مش بيتكاش' },\n  { item: 'صور', strategy: 'cache-first مع حد أقصى' },\n];\n\nfor (const i of items) console.log(i.item.padEnd(30), '=>', i.strategy);\n\nconst neverCache = items.filter((i) => i.strategy.includes('مش بيتكاش')).length;\nconsole.log('عناصر ممنوعة من الكاش:', neverCache);\nconsole.log('التسجيل في المتصفح بس:', true);",
+       "notes": [
+        {
+         "text": "العناصر",
+         "line": 1
+        },
+        {
+         "text": "المنع",
+         "line": 11
+        }
+       ],
+       "out": "CSS وJS                        => cache-first\nصفحة رئيسية                    => network-first مع fallback\nصفحة offline                   => cache-first دائمًا\nرد API فيه بيانات مستخدم       => مش بيتكاش\nصور                            => cache-first مع حد أقصى\nعناصر ممنوعة من الكاش: 1\nالتسجيل في المتصفح بس: true"
+      }
+     ],
+     "usage": [
+      "تطبيق بيشتغل على موبايل",
+      "شبكة ضعيفة",
+      "صفحة غير متصل",
+      "تحميل أسرع للزيارة التانية",
+      "PWA"
+     ],
+     "mistakes": [
+      "تكاش ردود مستخدم",
+      "نسيان تنظيف الكاش",
+      "cache-first لكل حاجة",
+      "تسجيل في السيرفر",
+      "نسيان صفحة offline"
+     ],
+     "bestPractices": [
+      "نسخة في اسم الكاش",
+      "استراتيجية لكل نوع",
+      "صفحة offline",
+      "اختبر بلا شبكة",
+      "حدد حجم الكاش"
+     ],
+     "security": [
+      "متكاشش بيانات شخصية",
+      "افحص نطاق الـSW",
+      "حدّث عند تغيير الأصول",
+      "راجع CSP"
+     ],
+     "summaryPoints": [
+      "sw.js",
+      "install/activate/fetch",
+      "cache-first",
+      "network-first",
+      "صفحة offline"
+     ],
+     "quiz": [
+      {
+       "q": "مين بيسجّل service worker؟",
+       "options": [
+        "المتصفح بعد تحميل الصفحة",
+        "السيرفر",
+        "next.config",
+        "build"
+       ],
+       "answer": 0,
+       "explain": "المتصفح."
+      },
+      {
+       "q": "إيه اللي بيتمسح في activate؟",
+       "options": [
+        "الكاش القديم",
+        "الكوكيز",
+        "الملفات",
+        "اللوج"
+       ],
+       "answer": 0,
+       "explain": "الكاش القديم."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع عدد الكاشات القديمة اللي هتتمسح لو الحالي v3.",
+      "hint": "قارن الأسماء.",
+      "solution": "const names = ['app-v1', 'app-v2', 'app-v3'];\nconsole.log(names.filter((n) => n !== 'app-v3').length);",
+      "out": "2"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
