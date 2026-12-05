@@ -783,7 +783,7 @@ async function renderSearch(q) {
         </div>
         ${r.a ? `<div class="small muted">${mark(r.a, q)}</div>` : ''}
         <div class="small muted">${esc(r.sec)}${r.s ? ' · ' + esc(r.s).slice(0, 120) : ''}</div>
-        ${sn ? `<div class="snip" dir="ltr">${mark(sn, q)}</div>` : ''}
+        ${sn ? `<div class="snip" dir="auto">${mark(sn, q)}</div>` : ''}
       </a>`;
     }).join('') : '<div class="card">مفيش نتايج. جرّب كلمة تانية.</div>'}`;
   done();
