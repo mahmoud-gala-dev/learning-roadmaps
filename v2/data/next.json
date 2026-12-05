@@ -11108,40 +11108,483 @@
     {
      "id": "next/guides/preserving-ui-state",
      "title": {
-      "en": "Preserving UI state",
-      "ar": "Preserving UI state"
+      "en": "Preserving UI State",
+      "ar": "Preserving UI State"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/preserving-ui-state"
+     },
+     "summary": "مع Cache Components، Next بيحفظ حالة الصفحة عند التنقل باستخدام `<Activity>` من React: بيخفي الصفحة بـ`display: none` بدل ما يفكّها، فبتفضل النصوص المكتوبة والسكرول والحالة. بيحفظ 3 مسارات كحد أقصى.",
+     "why": "المستخدم اللي بيرجع لصفحة ويلاقي الفورم فاضي بيعيد الشغل. الحفظ الافتراضي بيوفر عليه، بس لازم تعرف إيه اللي المفروض يتصفّر.",
+     "theory": "**الأساس**: `<Activity>` بيحفظ الـDOM والحالة، والصفحة المخفية بتفضل في المستند.\n\n**الحد**: 3 مسارات، وبعدها الأقدم بيتشال وبيتبني من جديد.\n\n**الشرط**: الميزة بتفترض `cacheComponents: true`.\n\n**التصفير**: الحالة المؤقتة زي قائمة منسدلة مفتوحة تتصفّر في `useLayoutEffect` cleanup.\n\n**`bfcacheId`**: `useRouter().bfcacheId` كـ`key` بيعيد الشجرة عند push/replace ويرجع الحالة مع أزرار المتصفح، وهو أداة ترحيل أكتر من كونه نمط جديد.\n\n**إيه اللي يتحفظ**: نصوص الفورم، موضع السكرول، `details` المفتوحة، تقدم الفيديو.\n\n**إيه اللي يتصفّر**: عناصر مؤقتة زي popover أو dropdown اتعمل بنقرة.\n\n**الفحص هنا**: بنحاكي الحفظ والتصفير، وبنحدد الحالة اللي تستاهل تتحفظ، وبنقرر نمط التصفير.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "حالة محفوظة"
+       },
+       "files": {
+        "next.config.mjs": "const nextConfig = {\n  cacheComponents: true,\n};\nexport default nextConfig;\n",
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "import Draft from '../components/draft';\n\nexport default function Page() {\n  return (\n    <main>\n      <h1>محرر</h1>\n      <Draft />\n    </main>\n  );\n}\n",
+        "components/draft.js": "'use client';\n\nimport { useState } from 'react';\n\nexport default function Draft() {\n  const [text, setText] = useState('');\n  return <textarea value={text} onChange={(e) => setText(e.target.value)} />;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "cacheComponents: true",
+         "text": "الشرط"
+        },
+        {
+         "at": "const [text, setText] = useState",
+         "text": "الحالة"
+        },
+        {
+         "at": "<textarea",
+         "text": "الفورم"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 32ms\n- Cache Components enabled\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.5s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 278ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "إيه اللي يتحفظ وإيه اللي يتصفّر"
+       },
+       "code": "const states = [\n  { state: 'نص مكتوب في فورم', keep: true, why: 'شغل المستخدم' },\n  { state: 'موضع السكرول', keep: true, why: 'سياق القراءة' },\n  { state: 'قسم مفتوح في أكورديون', keep: true, why: 'اختيار مقصود' },\n  { state: 'قائمة منسدلة مفتوحة بنقرة', keep: false, why: 'تفاعل عابر' },\n  { state: 'رسالة نجاح قديمة', keep: false, why: 'مش سياق' },\n];\n\nfor (const s of states) console.log(s.state.padEnd(34), s.keep ? 'يتحفظ' : 'يتصفّر', '|', s.why);\n\nconst kept = states.filter((s) => s.keep).length;\nconsole.log('حالات تتحفظ:', kept, '| تتصفّر:', states.length - kept);\nconsole.log('الحد الأقصى للمسارات المحفوظة:', 3);\n\nconst routes = ['/a', '/b', '/c', '/d'];\nconst keptRoutes = routes.slice(-3);\nconsole.log('بعد 4 تنقلات بيفضل:', keptRoutes.join(', '), '| بيتشال:', routes[0]);",
+       "notes": [
+        {
+         "text": "الحالات",
+         "line": 1
+        },
+        {
+         "text": "العدد",
+         "line": 11
+        },
+        {
+         "text": "المسارات",
+         "line": 15
+        }
+       ],
+       "out": "نص مكتوب في فورم                   يتحفظ | شغل المستخدم\nموضع السكرول                       يتحفظ | سياق القراءة\nقسم مفتوح في أكورديون              يتحفظ | اختيار مقصود\nقائمة منسدلة مفتوحة بنقرة          يتصفّر | تفاعل عابر\nرسالة نجاح قديمة                   يتصفّر | مش سياق\nحالات تتحفظ: 3 | تتصفّر: 2\nالحد الأقصى للمسارات المحفوظة: 3\nبعد 4 تنقلات بيفضل: /b, /c, /d | بيتشال: /a"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "نمط التصفير"
+       },
+       "code": "function onHide(reset) {\n  return () => reset();\n}\n\nlet open = true;\nconst cleanup = onHide(() => { open = false; });\ncleanup();\nconsole.log('القائمة بعد الإخفاء:', open ? 'مفتوحة' : 'مقفولة');\n\nconst patterns = [\n  { pattern: 'useLayoutEffect cleanup', use: 'حالة مؤقتة تتصفّر' },\n  { pattern: 'bfcacheId كـkey', use: 'إعادة الشجرة كاملة' },\n  { pattern: 'حالة في الأب', use: 'مشاركة بين صفحات' },\n];\n\nfor (const p of patterns) console.log(p.pattern.padEnd(26), '=>', p.use);\n\nconsole.log('الحفظ افتراضي مش اختياري:', true);",
+       "notes": [
+        {
+         "text": "التنظيف",
+         "line": 1
+        },
+        {
+         "text": "الأنماط",
+         "line": 10
+        }
+       ],
+       "out": "القائمة بعد الإخفاء: مقفولة\nuseLayoutEffect cleanup    => حالة مؤقتة تتصفّر\nbfcacheId كـkey            => إعادة الشجرة كاملة\nحالة في الأب               => مشاركة بين صفحات\nالحفظ افتراضي مش اختياري: true"
+      }
+     ],
+     "usage": [
+      "فورم طويل",
+      "قائمة مفلترة",
+      "محرر نصوص",
+      "رجوع من صفحة تفاصيل",
+      "سكرول طويل"
+     ],
+     "mistakes": [
+      "توقّع حفظ بلا Cache Components",
+      "حفظ قوائم منسدلة",
+      "الاعتماد على الحفظ بدل الحفظ الحقيقي",
+      "نسيان حد 3 مسارات",
+      "إعادة الشجرة بلا داعي"
+     ],
+     "bestPractices": [
+      "حدد إيه يتحفظ",
+      "نظّف المؤقت",
+      "bfcacheId للترحيل",
+      "اختبر الرجوع",
+      "متخزّنش أسرار في الحالة"
+     ],
+     "security": [
+      "الحالة المخفية بتفضل في المستند",
+      "متسيبش بيانات حساسة في DOM مخفي",
+      "نظّف عند الخروج",
+      "راجع ما يتخزن"
+     ],
+     "summaryPoints": [
+      "Activity",
+      "display: none",
+      "3 مسارات",
+      "useLayoutEffect",
+      "bfcacheId"
+     ],
+     "quiz": [
+      {
+       "q": "إزاي بيحفظ الحالة؟",
+       "options": [
+        "يخفي بـdisplay: none",
+        "يخزّن في الكوكي",
+        "يعيد البناء",
+        "يستخدم localStorage"
+       ],
+       "answer": 0,
+       "explain": "يخفي بـdisplay: none."
+      },
+      {
+       "q": "كام مسار بيتحفظ؟",
+       "options": [
+        "3",
+        "1",
+        "5",
+        "بلا حد"
+       ],
+       "answer": 0,
+       "explain": "3."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع المسارات اللي بتفضل بعد 5 تنقلات.",
+      "hint": "آخر 3.",
+      "solution": "const routes = ['/a', '/b', '/c', '/d', '/e'];\nconsole.log(routes.slice(-3));",
+      "out": "[ '/c', '/d', '/e' ]"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
      "id": "next/guides/preventing-flash-before-hydration",
      "title": {
-      "en": "Preventing Flash",
-      "ar": "Preventing Flash"
+      "en": "Preventing Flash Before Hydration",
+      "ar": "Preventing Flash Before Hydration"
      },
-     "minutes": 9,
+     "minutes": 11,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/preventing-flash-before-hydration"
+     },
+     "summary": "الفلاش بيحصل لما السيرفر يطبع قيمة والمتصفح يصلحها بعد الرسم. الحل: سكربت inline بيتنفذ أثناء تحليل HTML قبل أول رسم، مع `suppressHydrationWarning` على العنصر اللي بيتغير.",
+     "why": "المستخدم بيشوف لحظة بيضاء أو لون غلط قبل ما الصفحة تستقر. الحل مش تخزين في الكوكي ولا تأجيل الرسم، الحل تصحيح قبل الرسم.",
+     "theory": "**المشكلة**: `toLocaleDateString()` على السيرفر بيستخدم إعدادات السيرفر، وفي المتصفح إعدادات المستخدم، فبيحصل اختلاف وفلاش.\n\n**الخطأ الشائع**: مكوّن عميل بيرندر قيمة مختلفة على السيرفر والعميل = خطأ hydration.\n\n**`useEffect`**: بياخد الفلاش من الأول وبيضيف render.\n\n**الحل**: `<script>` inline بعد العنصر بـ`dangerouslySetInnerHTML`، المتصفح بينفذه بشكل متزامن قبل أول رسم.\n\n**`suppressHydrationWarning`**: لازم على العنصر اللي السكربت بيغيّر نصه.\n\n**الاختبار**: شغّل dev بـ`TZ` و`LANG` مختلفين عن المتصفح، زي `TZ=UTC LANG=ja_JP.UTF-8 next dev`.\n\n**الحالات**: التاريخ والوقت، الثيم (dark mode)، حالة محفوظة في localStorage.\n\n**البديل**: لو قيمة السيرفر أو placeholder مقبول، اعرضه وحدّث بعد الترطيب بدل سكربت.\n\n**الفحص هنا**: بنبني صفحة فيها سكربت ثيم ونشوفه في HTML، وبنحاكي الفرق بين السيرفر والمتصفح، وبنقرر السكربت ولا التأجيل.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "سكربت ثيم قبل الرسم"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "const theme = 'light';\n\nexport default function Page() {\n  return (\n    <div>\n      <p id=\"theme-label\" suppressHydrationWarning>{theme}</p>\n      <script\n        dangerouslySetInnerHTML={{\n          __html: \"document.getElementById('theme-label').textContent = (localStorage.getItem('theme') || 'light');\",\n        }}\n      />\n    </div>\n  );\n}\n"
+       },
+       "notes": [
+        {
+         "at": "suppressHydrationWarning",
+         "text": "الكتم"
+        },
+        {
+         "at": "dangerouslySetInnerHTML",
+         "text": "السكربت"
+        },
+        {
+         "at": "const theme = 'light';",
+         "text": "قيمة السيرفر"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 34ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.4s\n  Running TypeScript ...\n  Finished TypeScript in 3ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 249ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "بناء وقراءة HTML"
+       },
+       "code": "import { execFileSync, spawn } from 'node:child_process';\nimport { mkdirSync, writeFileSync, rmSync } from 'node:fs';\n\nconst dir = '/downloads/nextapp/.flash-app';\nconst bin = '/downloads/nextapp/node_modules/.bin/next';\nrmSync(dir, { recursive: true, force: true });\nmkdirSync(dir + '/app', { recursive: true });\nwriteFileSync(dir + '/package.json', JSON.stringify({ name: 'flash-app', private: true }));\nwriteFileSync(dir + '/app/layout.js', 'export default function RootLayout({ children }) { return <html><body>{children}</body></html>; }');\nwriteFileSync(dir + '/app/page.js', \"const theme = 'light';\\nexport default function Page() { return (<div><p id=\\\"theme-label\\\" suppressHydrationWarning>{theme}</p><script dangerouslySetInnerHTML={{ __html: \\\"document.getElementById('theme-label').textContent = (localStorage.getItem('theme') || 'light');\\\" }} /></div>); }\\n\");\n\nexecFileSync(bin, ['build'], { cwd: dir, encoding: 'utf8', timeout: 120000, env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } });\nconsole.log('1) البناء تم');\n\nconst srv = spawn(bin, ['start', '-p', '4327'], { cwd: dir, detached: true, env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } });\nlet log = '';\nsrv.stdout.on('data', (d) => { log += d.toString(); });\nfor (let i = 0; i < 60; i += 1) {\n  if (log.includes('Ready')) break;\n  await new Promise((r) => setTimeout(r, 250));\n}\n\ntry {\n  const html = await (await fetch('http://127.0.0.1:4327/')).text();\n  console.log('2) السكربت في HTML:', html.includes('theme-label'));\n  const posP = html.indexOf('theme-label');\n  const posS = html.indexOf('localStorage');\n  console.log('3) السكربت بعد العنصر:', posS > posP);\n  console.log('4) السكربت inline بلا src:', !/<script[^>]+src=/.test(html.slice(posP, posS + 50)));\n  console.log('5) القيمة الافتراضية موجودة:', html.includes('light'));\n} finally {\n  try { process.kill(-srv.pid, 'SIGTERM'); } catch (e) { console.log('السيرفر مقفول'); }\n}\nconsole.log('6) اتقفل');",
+       "notes": [
+        {
+         "text": "الترتيب",
+         "line": 26
+        },
+        {
+         "text": "الموقع",
+         "line": 27
+        },
+        {
+         "text": "الوجود",
+         "line": 25
+        }
+       ],
+       "out": "1) البناء تم\n2) السكربت في HTML: true\n3) السكربت بعد العنصر: true\n4) السكربت inline بلا src: true\n5) القيمة الافتراضية موجودة: true\n6) اتقفل"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار: سكربت ولا تأجيل"
+       },
+       "code": "const cases = [\n  { case: 'ثيم المستخدم لازم قبل الرسم', choice: 'سكربت inline' },\n  { case: 'تاريخ بإعدادات المستخدم', choice: 'سكربت inline + suppressHydrationWarning' },\n  { case: 'قيمة تقديرية مقبولة', choice: 'اعرض قيمة السيرفر وحدّث بعد الترطيب' },\n  { case: 'نص ثابت', choice: 'سيرفر فقط' },\n];\n\nfor (const c of cases) console.log(c.case.padEnd(34), '=>', c.choice);\n\nconst inline = cases.filter((c) => c.choice.startsWith('سكربت')).length;\nconsole.log('حالات سكربت inline:', inline);\nconsole.log('الفلاش مشكلة ترتيب تنفيذ مش مشكلة بيانات:', true);",
+       "notes": [
+        {
+         "text": "الحالات",
+         "line": 1
+        },
+        {
+         "text": "العدد",
+         "line": 10
+        }
+       ],
+       "out": "ثيم المستخدم لازم قبل الرسم        => سكربت inline\nتاريخ بإعدادات المستخدم            => سكربت inline + suppressHydrationWarning\nقيمة تقديرية مقبولة                => اعرض قيمة السيرفر وحدّث بعد الترطيب\nنص ثابت                            => سيرفر فقط\nحالات سكربت inline: 2\nالفلاش مشكلة ترتيب تنفيذ مش مشكلة بيانات: true"
+      }
+     ],
+     "usage": [
+      "dark mode",
+      "تنسيق تاريخ",
+      "منطقة زمنية",
+      "حالة محفوظة",
+      "تفضيلات مستخدم"
+     ],
+     "mistakes": [
+      "توقّع نفس النتيجة من السيرفر والمتصفح",
+      "نسيان suppressHydrationWarning",
+      "سكربت بـsrc",
+      "useEffect للتثبيت",
+      "تجاهل TZ في الاختبار"
+     ],
+     "bestPractices": [
+      "سكربت صغير متزامن",
+      "suppressHydrationWarning على العنصر",
+      "اختبر بـTZ مختلف",
+      "قيمة افتراضية معقولة",
+      "قلل العمل في السكربت"
+     ],
+     "security": [
+      "inline script محتاج CSP وnonce",
+      "متحطش بيانات مستخدم في السكربت",
+      "راجع dangerouslySetInnerHTML",
+      "تحقق من localStorage"
+     ],
+     "summaryPoints": [
+      "inline script",
+      "قبل أول رسم",
+      "suppressHydrationWarning",
+      "FOUC",
+      "TZ وLANG للاختبار"
+     ],
+     "quiz": [
+      {
+       "q": "إمتى بيتنفذ السكربت inline؟",
+       "options": [
+        "أثناء تحليل HTML قبل الرسم",
+        "بعد التحميل",
+        "بعد الترطيب",
+        "عند النقر"
+       ],
+       "answer": 0,
+       "explain": "أثناء التحليل."
+      },
+      {
+       "q": "إيه اللي بيمنع خطأ الترطيب؟",
+       "options": [
+        "suppressHydrationWarning",
+        "useEffect",
+        "Suspense",
+        "key"
+       ],
+       "answer": 0,
+       "explain": "suppressHydrationWarning."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع ترتيب التنفيذ الصحيح: سكربت inline ثم ترطيب.",
+      "hint": "مصفوفة خطوتين.",
+      "solution": "console.log(['HTML', 'inline script', 'أول رسم', 'hydration']);",
+      "out": "[ 'HTML', 'inline script', 'أول رسم', 'hydration' ]"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
      "id": "next/guides/production-checklist",
      "title": {
-      "en": "Production",
-      "ar": "Production"
+      "en": "Production Checklist",
+      "ar": "Production Checklist"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/production-checklist"
+     },
+     "summary": "قبل النشر: تأكد إن الافتراضيات شغالة لصالحك (Server Components وcode-splitting وprefetch وprerender وكاش)، وإنك غطيت الأخطاء والصفحات والصور والبيانات الوصفية والمراقبة.",
+     "why": "معظم مشاكل الإنتاج بتيجي من حاجات الافتراضي فيها كويس لكن حد كسره: صورة بلا حجم، بيانات وصفية ناقصة، أو صفحة خطأ مش موجودة.",
+     "theory": "**افتراضيات مجانية**: Server Components، code-splitting لكل مقطع، prefetch للروابط، prerender وقت البناء، وكاش للطلبات والأصول.\n\n**التطوير**: layouts للـpartial rendering، و`Link` للتنقل، وصفحات خطأ و404 مخصصة، وحدود `use client` صغيرة، و`Suspense` حول قراءات وقت الطلب.\n\n**البيانات**: fetch على السيرفر، route handlers للعميل بس، streaming، fetch متوازي، وتحقق من الكاش.\n\n**الأصول**: `public` للأصول الثابتة، و`next/image` بأبعاد.\n\n**قبل النشر**: بناء إنتاجي، lint، اختبارات، متغيرات بيئة، هيدرز أمان، مراقبة، وخطة رجوع.\n\n**الفحص هنا**: بنقرا جدول المسارات كفحص، وبنمر على قائمة تحقق، وبنقرر جاهزية النشر.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "صفحات خطأ وnot-found"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() { return <p>جاهز للنشر</p>; }\n",
+        "app/error.js": "'use client';\n\nexport default function Error({ error, reset }) {\n  return (\n    <div>\n      <p>حصل خطأ</p>\n      <button onClick={() => reset()}>حاول تاني</button>\n    </div>\n  );\n}\n",
+        "app/not-found.js": "export default function NotFound() {\n  return <p>الصفحة مش موجودة</p>;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "export default function Error(",
+         "text": "الخطأ"
+        },
+        {
+         "at": "reset()",
+         "text": "الاستعادة"
+        },
+        {
+         "at": "export default function NotFound()",
+         "text": "404"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 34ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.4s\n  Running TypeScript ...\n  Finished TypeScript in 3ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 222ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قائمة تحقق آلية"
+       },
+       "code": "const checks = [\n  { item: 'بناء إنتاجي', weight: 3, pass: true },\n  { item: 'lint', weight: 1, pass: true },\n  { item: 'صفحة error', weight: 2, pass: true },\n  { item: 'صفحة not-found', weight: 2, pass: true },\n  { item: 'metadata', weight: 2, pass: true },\n  { item: 'صور بأبعاد', weight: 2, pass: true },\n  { item: 'هيدرز أمان', weight: 3, pass: false },\n  { item: 'مراقبة', weight: 3, pass: true },\n  { item: 'خطة رجوع', weight: 3, pass: false },\n];\n\nlet score = 0;\nlet max = 0;\nfor (const c of checks) {\n  max += c.weight;\n  if (c.pass) score += c.weight;\n  console.log(c.item.padEnd(18), '| وزن:', c.weight, '|', c.pass ? 'تمام' : 'ناقص');\n}\n\nconsole.log('النسبة:', Math.round((score / max) * 100) + '%');\nconst failing = checks.filter((c) => !c.pass).map((c) => c.item);\nconsole.log('لازم يتظبط قبل النشر:', failing.join(', '));",
+       "notes": [
+        {
+         "text": "الفحوص",
+         "line": 1
+        },
+        {
+         "text": "الحساب",
+         "line": 13
+        },
+        {
+         "text": "الناقص",
+         "line": 22
+        }
+       ],
+       "out": "بناء إنتاجي        | وزن: 3 | تمام\nlint               | وزن: 1 | تمام\nصفحة error         | وزن: 2 | تمام\nصفحة not-found     | وزن: 2 | تمام\nmetadata           | وزن: 2 | تمام\nصور بأبعاد         | وزن: 2 | تمام\nهيدرز أمان         | وزن: 3 | ناقص\nمراقبة             | وزن: 3 | تمام\nخطة رجوع           | وزن: 3 | ناقص\nالنسبة: 71%\nلازم يتظبط قبل النشر: هيدرز أمان, خطة رجوع"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار النشر"
+       },
+       "code": "const gates = [\n  { gate: 'بناء ناجح', blocking: true, pass: true },\n  { gate: 'صفحات الخطأ', blocking: true, pass: true },\n  { gate: 'هيدرز أمان', blocking: true, pass: false },\n  { gate: 'تحسين صور', blocking: false, pass: false },\n];\n\nfor (const g of gates) console.log(g.gate.padEnd(16), '| حاجز:', g.blocking ? 'نعم' : 'لأ', '|', g.pass ? 'تمام' : 'ناقص');\n\nconst blockers = gates.filter((g) => g.blocking && !g.pass);\nconsole.log('حواجز مانعة:', blockers.length);\nconsole.log('ينشر؟', blockers.length === 0);",
+       "notes": [
+        {
+         "text": "الحواجز",
+         "line": 1
+        },
+        {
+         "text": "المائع",
+         "line": 10
+        }
+       ],
+       "out": "بناء ناجح        | حاجز: نعم | تمام\nصفحات الخطأ      | حاجز: نعم | تمام\nهيدرز أمان       | حاجز: نعم | ناقص\nتحسين صور        | حاجز: لأ | ناقص\nحواجز مانعة: 1\nينشر؟ false"
+      }
+     ],
+     "usage": [
+      "قبل أول نشر",
+      "مراجعة إصدار",
+      "تدقيق أداء",
+      "تجهيز مراقبة",
+      "خطة رجوع"
+     ],
+     "mistakes": [
+      "نشر بلا بناء إنتاجي",
+      "نسيان صفحات الخطأ",
+      "صور بلا أبعاد",
+      "متغيرات بيئة ناقصة",
+      "بلا مراقبة أو رجوع"
+     ],
+     "bestPractices": [
+      "قائمة تحقق مكتوبة",
+      "CI قبل النشر",
+      "هيدرز أمان",
+      "مراقبة من اليوم الأول",
+      "خطة رجوع"
+     ],
+     "security": [
+      "هيدرز أمان",
+      "أسرار في بيئة المنصة",
+      "تحديث التبعيات",
+      "مراجعة الصلاحيات",
+      "سجّل الأخطاء بلا بيانات حساسة"
+     ],
+     "summaryPoints": [
+      "افتراضيات مجانية",
+      "error وnot-found",
+      "Suspense",
+      "next/image",
+      "حواجز النشر"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيوقف النشر؟",
+       "options": [
+        "حاجز مانع ناقص",
+        "تحسين صورة",
+        "لون الزر",
+        "عدد الملفات"
+       ],
+       "answer": 0,
+       "explain": "حاجز مانع ناقص."
+      },
+      {
+       "q": "صفحة 404 في App Router؟",
+       "options": [
+        "not-found.js",
+        "404.js",
+        "error.js",
+        "missing.js"
+       ],
+       "answer": 0,
+       "explain": "not-found.js."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع جاهزية النشر لو فيه حاجز ناقص واحد.",
+      "hint": "شرط على العدد.",
+      "solution": "const blockers = 1;\nconsole.log(blockers === 0 ? 'انشر' : 'متـنشرش');",
+      "out": "متـنشرش"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
