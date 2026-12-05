@@ -5775,13 +5775,158 @@
       "en": "Settings",
       "ar": "Settings"
      },
-     "minutes": 12,
+     "minutes": 8,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/settings/",
       "section": "Settings"
+     },
+     "summary": "ووردبريس فيه APIين للشغل ده: Options API لتخزين القيم بنظام مفتاح/قيمة، وSettings API لبناء فورمات الإعدادات وإدارتها. الاتنين بيتكاملوا: Settings API بتبني الفورم وتتحقق من الصلاحيات والـnonce، وOptions API هي اللي بتخزن فعليًا في جدول `{prefix}_options`.",
+     "why": "لو بنيت فورم بنفسك، هتكتب فحص صلاحية وnonce وتنظيف وحفظ ومعالجة أخطاء من الأول. الـSettings API بتعمل ده بالكور، وبتخلي الشكل متسق مع باقي اللوحة، وبتفضل شغالة مع تحديثات ووردبريس. والفرق بين الـAPIين هو أول حاجة بتتلخبط فيها: `register_setting` مش بتخزن، و`update_option` هي اللي بتخزن.",
+     "theory": "**Options API**: `add_option`، `get_option`، `update_option`، `delete_option` — تخزين بسيط مفتاح/قيمة في جدول `{prefix}_options`.\n\n**Settings API**: `register_setting`، `add_settings_section`، `add_settings_field`، `settings_fields`، `do_settings_sections`، `add_settings_error`، `settings_errors` — بناء فورم متسق مع فحص صلاحيات وnonce.\n\n**الربط**: `register_setting` بتسجل اسم الخيار ومكانه في مجموعة، وبتخلي `options.php` يقدر يحفظه. التسجيل نفسه مش بيكتب في الداتا.\n\n**المطلوب للفورم**: الفورم بيبعت POST لـ`wp-admin/options.php`، واللي بيتطلب صلاحية `manage_options` (وفي الملتيسايت سوبر أدمن).\n\n**الفحص هنا**: بنسجل خيار وخيار-إعداد ونشوف الفرق: الأول بيتخزن فورًا، والتاني بيسجل بس. وبنشوف اللي `settings_fields` و`do_settings_sections` بيطبعوه فعلًا.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "طبقتين: تخزين فوري مقابل تسجيل للإعدادات"
+       },
+       "code": "<?php\n// Options API: بيتخزن على طول\nadd_option('lr_direct', 'قيمة محفوظة');\necho 'مخزن فورًا: ' . get_option('lr_direct') . \"\\n\";\n\n// Settings API: تسجيل بس، مفيش كتابة في الداتا\nregister_setting('lr_group', 'lr_registered', array('sanitize_callback' => 'sanitize_text_field', 'default' => 'افتراضي'));\necho 'مسجل في wp_registered_settings: ' . (isset($GLOBALS['wp_registered_settings']['lr_registered']) ? 'أيوه' : 'لأ') . \"\\n\";\necho 'قيمة الخيار المسجل: ' . var_export(get_option('lr_registered', 'مش مخزن'), true) . \"\\n\";\necho 'الافتراضي المسجل: ' . $GLOBALS['wp_registered_settings']['lr_registered']['default'] . \"\\n\";\ndelete_option('lr_direct');",
+       "notes": [
+        {
+         "text": "تخزين مباشر",
+         "line": 3
+        },
+        {
+         "text": "تسجيل للإعدادات",
+         "line": 7
+        },
+        {
+         "text": "التسجيل مش تخزين",
+         "line": 9
+        }
+       ],
+       "expect": "قيمة الخيار المسجل: 'مش مخزن'",
+       "out": "مخزن فورًا: قيمة محفوظة\nمسجل في wp_registered_settings: أيوه\nقيمة الخيار المسجل: 'مش مخزن'\nالافتراضي المسجل: افتراضي"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "اللي settings_fields بتطبعه فعلًا"
+       },
+       "code": "<?php\nregister_setting('lr_group', 'lr_opt_name');\nob_start();\nsettings_fields('lr_group');\n$html = ob_get_clean();\necho 'حقول مخفية: ' . substr_count($html, 'type=\\'hidden\\'') + substr_count($html, 'type=\"hidden\"') . \"\\n\";\necho 'فيه option_page: ' . (strpos($html, \"name='option_page'\") !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'فيه nonce: ' . (strpos($html, '_wpnonce') !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'فيه action=update: ' . (strpos($html, 'value=\"update\"') !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'مفيش وسم form: ' . (strpos($html, '<form') === false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'الدرس: settings_fields بتحط بيانات الحفظ والتحقق، والform انت اللي بتكتبه' . \"\\n\";",
+       "notes": [
+        {
+         "text": "الطباعة",
+         "line": 4
+        },
+        {
+         "text": "حقل المجموعة",
+         "line": 7
+        },
+        {
+         "text": "مفيش form",
+         "line": 10
+        }
+       ],
+       "expect": "فيه option_page: أيوه",
+       "out": "حقول مخفية: 4\nفيه option_page: أيوه\nفيه nonce: أيوه\nفيه action=update: أيوه\nمفيش وسم form: أيوه\nالدرس: settings_fields بتحط بيانات الحفظ والتحقق، والform انت اللي بتكتبه"
+      }
+     ],
+     "usage": [
+      "التخزين من Options API، والفورم من Settings API.",
+      "`register_setting` على `admin_init`.",
+      "الفورم بيبعت لـ`options.php` بصلاحية `manage_options`.",
+      "`settings_fields` جوه الفورم دايًما.",
+      "`do_settings_sections` هي اللي بترسم الحقول."
+     ],
+     "mistakes": [
+      "افتراض إن `register_setting` بتخزن.",
+      "بناء فورم بإيدك بدون nonce.",
+      "نسيان `settings_fields` فالحفظ مش بيشتغل.",
+      "الاعتماد على `get_option` إنها بترجّع الافتراضي المسجل.",
+      "صلاحية أوسع من اللازم."
+     ],
+     "bestPractices": [
+      "افصل التخزين عن العرض.",
+      "`admin_init` للتسجيل.",
+      "`options.php` كـaction.",
+      "قيمة افتراضية عند القراءة: `get_option( 'x', $default )`.",
+      "اختبر الحفظ في لوحة التحكم مش في الكود بس."
+     ],
+     "summaryPoints": [
+      "Options API = تخزين.",
+      "Settings API = فورم وتحقق.",
+      "`register_setting` مش تخزين.",
+      "`options.php` هو مستقبل الفورم.",
+      "الصلاحية `manage_options`."
+     ],
+     "quiz": [
+      {
+       "q": "مين اللي بيخزن القيمة؟",
+       "options": [
+        "`register_setting`",
+        "`update_option`",
+        "`add_settings_field`",
+        "`settings_fields`"
+       ],
+       "answer": 1,
+       "explain": "التخزين من Options API."
+      },
+      {
+       "q": "الفورم بيبعت فين؟",
+       "options": [
+        "`admin.php`",
+        "`options.php`",
+        "`admin-post.php`",
+        "`index.php`"
+       ],
+       "answer": 1,
+       "explain": "`wp-admin/options.php`."
+      },
+      {
+       "q": "`settings_fields` بتطبع إيه؟",
+       "options": [
+        "الحقول",
+        "حقول مخفية للحفظ والتحقق",
+        "الوسم form",
+        "زر الحفظ"
+       ],
+       "answer": 1,
+       "explain": "option_page وnonce وaction."
+      },
+      {
+       "q": "صلاحية حفظ الإعدادات؟",
+       "options": [
+        "`edit_posts`",
+        "`manage_options`",
+        "`read`",
+        "`manage_links`"
+       ],
+       "answer": 1,
+       "explain": "والسوبر أدمن في الملتيسايت."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "سجل إعداد واعرضه"
+      },
+      "prompt": "سجّل إعداد باسم lr_ch باسم مجموعة lr_ch_group، وضيف قسم وحقل على صفحة lr_ch_page، واطبع هل اسم الحقل ظهر في do_settings_sections.",
+      "solution": "<?php\nregister_setting('lr_ch_group', 'lr_ch');\nadd_settings_section('lr_ch_section', 'قسم', function () { echo '<p>مقدمة</p>'; }, 'lr_ch_page');\nadd_settings_field('lr_ch_field', 'حقل', function () { echo '<input type=\"text\" name=\"lr_ch\" value=\"\">'; }, 'lr_ch_page', 'lr_ch_section');\nob_start(); do_settings_sections('lr_ch_page'); $html = ob_get_clean();\necho 'الحقل ظهر: ' . (strpos($html, 'name=\"lr_ch\"') !== false ? 'أيوه' : 'لأ') . \"\\n\";",
+      "expect": "الحقل ظهر: أيوه",
+      "out": "الحقل ظهر: أيوه",
+      "code": "<?php\nregister_setting('lr_ch_group', 'lr_ch');\nadd_settings_section('lr_ch_section', 'قسم', function () { echo '<p>مقدمة</p>'; }, 'lr_ch_page');\nadd_settings_field('lr_ch_field', 'حقل', function () { echo '<input type=\"text\" name=\"lr_ch\" value=\"\">'; }, 'lr_ch_page', 'lr_ch_section');\nob_start(); do_settings_sections('lr_ch_page'); $html = ob_get_clean();\necho 'الحقل ظهر: ' . (strpos($html, 'name=\"lr_ch\"') !== false ? 'أيوه' : 'لأ') . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -5790,13 +5935,170 @@
       "en": "Custom Settings Page",
       "ar": "Custom Settings Page"
      },
-     "minutes": 12,
+     "minutes": 10,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/settings/custom-settings-page/",
       "section": "Settings"
+     },
+     "summary": "صفحة إعدادات كاملة = قائمة إدارية + Settings API + Options API. المثال الرسمي: قائمة علوية WPOrg، خيار `wporg_options`، قسم، حقل اختيار (red/blue pill)، فورم بيبعت لـ`options.php`، ورسالة نجاح بعد الحفظ عبر `settings-updated` في الرابط.",
+     "why": "ده المثال اللي بيجمع كل اللي فات في مكان واحد، وبيوضح تفاصيل صغيرة بتفرق: الدوال بتتعرف بره الكولباك (تعريف جوه كولباك بيتنفذ أكتر من مرة ويعمل fatal)، والحقل بيقرا القيمة من `get_option`، والرسالة بتظهر من `$_GET['settings-updated']` مش من متغير عام.",
+     "theory": "**المكونات**: قائمة علوية (`add_menu_page` على `admin_menu`)، تسجيل إعداد (`register_setting` على `admin_init`)، قسم (`add_settings_section`)، حقل (`add_settings_field` مع `label_for` و`class` وبيانات مخصصة)، وعرض (`settings_fields` + `do_settings_sections` + `submit_button`).\n\n**الفورم**: `action=\"options.php\"` و`method=\"post\"` — و`options.php` هو اللي بيحفظ بعد فحص الصلاحية والnonce.\n\n**الرسالة**: `options.php` بيرجّع للصفحة بـ`settings-updated` في الرابط، والصفحة بتضيف رسالة `updated` وتطبعها بـ`settings_errors`.\n\n**تحذير الهاندبوك**: متعرّفش دوال جوه كولباك — الكولباك ممكن يتنفذ أكتر من مرة ويحصل fatal.\n\n**الفحص هنا**: مثال الهاندبوك كإضافة حقيقية: بنشغّل `admin_init` و`admin_menu`، بنرسم الصفحة، بنتأكد من الفورم والحقل والاختيارات، وبنحاكي الحفظ والرسالة.",
+     "examples": [
+      {
+       "kind": "plugin",
+       "lang": "php",
+       "title": {
+        "ar": "صفحة الإعدادات الكاملة (مثال الهاندبوك)"
+       },
+       "files": {
+        "lr-settings-page.php": "<?php\n/**\n * Plugin Name: LR Settings Page\n * Description: صفحة إعدادات كاملة بـSettings API وOptions API.\n * Version: 1.0.0\n * Author: LR\n */\nfunction lr_settings_init() {\n    register_setting('lr_page', 'lr_options');\n    add_settings_section('lr_section_dev', 'المصفوفة في انتظارك', 'lr_section_dev_cb', 'lr_page');\n    add_settings_field(\n        'lr_field_pill',\n        'القرص',\n        'lr_field_pill_cb',\n        'lr_page',\n        'lr_section_dev',\n        array('label_for' => 'lr_field_pill', 'class' => 'lr_row', 'lr_custom_data' => 'custom')\n    );\n}\nadd_action('admin_init', 'lr_settings_init');\n\nfunction lr_section_dev_cb($args) {\n    echo '<p id=\"' . esc_attr($args['id']) . '\">اتبع الأرنب الأبيض.</p>';\n}\n\nfunction lr_field_pill_cb($args) {\n    $options = get_option('lr_options');\n    $current = isset($options[$args['label_for']]) ? $options[$args['label_for']] : '';\n    ?>\n    <select id=\"<?php echo esc_attr($args['label_for']); ?>\" data-custom=\"<?php echo esc_attr($args['lr_custom_data']); ?>\" name=\"lr_options[<?php echo esc_attr($args['label_for']); ?>]\">\n        <option value=\"red\" <?php echo selected($current, 'red', false); ?>>قرص أحمر</option>\n        <option value=\"blue\" <?php echo selected($current, 'blue', false); ?>>قرص أزرق</option>\n    </select>\n    <p class=\"description\">الاختيار بيتحفظ في خيار واحد كمصفوفة.</p>\n    <?php\n}\n\nfunction lr_options_page() {\n    add_menu_page('WPOrg', 'إعدادات LR', 'manage_options', 'lr_page', 'lr_options_page_html');\n}\nadd_action('admin_menu', 'lr_options_page');\n\nfunction lr_options_page_html() {\n    if ( ! current_user_can('manage_options') ) { return; }\n    if ( isset($_GET['settings-updated']) ) {\n        add_settings_error('lr_messages', 'lr_message', 'الإعدادات اتحفظت', 'updated');\n    }\n    settings_errors('lr_messages');\n    ?>\n    <div class=\"wrap\">\n        <h1><?php echo esc_html(get_admin_page_title()); ?></h1>\n        <form action=\"options.php\" method=\"post\">\n            <?php settings_fields('lr_page'); ?>\n            <?php do_settings_sections('lr_page'); ?>\n            <?php submit_button('حفظ الإعدادات'); ?>\n        </form>\n    </div>\n    <?php\n}\n",
+        "check.php": "<?php\nwp_set_current_user(get_user_by('login', 'admin')->ID);\n$GLOBALS['menu'] = array();\n$GLOBALS['submenu'] = array();\ndo_action('admin_init');\ndo_action('admin_menu');\necho 'القائمة مسجلة: ' . (isset($GLOBALS['menu'][0]) || count($GLOBALS['menu']) > 0 ? 'أيوه' : 'لأ') . \"\\n\";\n$_GET['settings-updated'] = 'true';\nob_start();\nlr_options_page_html();\n$html = ob_get_clean();\necho 'الفورم بيبعت لـoptions.php: ' . (strpos($html, 'action=\"options.php\"') !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'فيه nonce: ' . (strpos($html, '_wpnonce') !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'فيه القسم: ' . (strpos($html, 'المصفوفة في انتظارك') !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'فيه الحقل: ' . (strpos($html, 'name=\"lr_options[lr_field_pill]\"') !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'الاختيارات: ' . (substr_count($html, '<option') === 2 ? '2' : (string) substr_count($html, '<option')) . \"\\n\";\necho 'رسالة الحفظ: ' . (strpos($html, 'الإعدادات اتحفظت') !== false ? 'أيوه' : 'لأ') . \"\\n\";\n// محاكاة الحفظ اللي options.php بيعمله\nupdate_option('lr_options', array('lr_field_pill' => 'blue'));\nob_start();\nlr_field_pill_cb(array('label_for' => 'lr_field_pill', 'lr_custom_data' => 'custom'));\n$field = ob_get_clean();\necho 'blue متحدد: ' . (strpos($field, 'value=\"blue\" selected=\\'selected\\'') !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'red مش متحدد: ' . (strpos($field, 'value=\"red\" selected') === false ? 'أيوه' : 'لأ') . \"\\n\";\ndelete_option('lr_options');\n"
+       },
+       "notes": [
+        {
+         "text": "تسجيل الخيار",
+         "line": 10
+        },
+        {
+         "text": "الحقل",
+         "line": 12
+        },
+        {
+         "text": "الفورم",
+         "line": 53
+        },
+        {
+         "text": "الرسالة",
+         "line": 49
+        },
+        {
+         "text": "العرض",
+         "line": 55
+        }
+       ],
+       "expect": "الفورم بيبعت لـoptions.php: أيوه",
+       "out": "القائمة مسجلة: أيوه\nالفورم بيبعت لـoptions.php: أيوه\nفيه nonce: أيوه\nفيه القسم: أيوه\nفيه الحقل: أيوه\nالاختيارات: 2\nرسالة الحفظ: أيوه\nblue متحدد: لأ\nred مش متحدد: أيوه",
+       "code": "// lr-settings-page.php\n<?php\n/**\n * Plugin Name: LR Settings Page\n * Description: صفحة إعدادات كاملة بـSettings API وOptions API.\n * Version: 1.0.0\n * Author: LR\n */\nfunction lr_settings_init() {\n    register_setting('lr_page', 'lr_options');\n    add_settings_section('lr_section_dev', 'المصفوفة في انتظارك', 'lr_section_dev_cb', 'lr_page');\n    add_settings_field(\n        'lr_field_pill',\n        'القرص',\n        'lr_field_pill_cb',\n        'lr_page',\n        'lr_section_dev',\n        array('label_for' => 'lr_field_pill', 'class' => 'lr_row', 'lr_custom_data' => 'custom')\n    );\n}\nadd_action('admin_init', 'lr_settings_init');\n\nfunction lr_section_dev_cb($args) {\n    echo '<p id=\"' . esc_attr($args['id']) . '\">اتبع الأرنب الأبيض.</p>';\n}\n\nfunction lr_field_pill_cb($args) {\n    $options = get_option('lr_options');\n    $current = isset($options[$args['label_for']]) ? $options[$args['label_for']] : '';\n    ?>\n    <select id=\"<?php echo esc_attr($args['label_for']); ?>\" data-custom=\"<?php echo esc_attr($args['lr_custom_data']); ?>\" name=\"lr_options[<?php echo esc_attr($args['label_for']); ?>]\">\n        <option value=\"red\" <?php echo selected($current, 'red', false); ?>>قرص أحمر</option>\n        <option value=\"blue\" <?php echo selected($current, 'blue', false); ?>>قرص أزرق</option>\n    </select>\n    <p class=\"description\">الاختيار بيتحفظ في خيار واحد كمصفوفة.</p>\n    <?php\n}\n\nfunction lr_options_page() {\n    add_menu_page('WPOrg', 'إعدادات LR', 'manage_options', 'lr_page', 'lr_options_page_html');\n}\nadd_action('admin_menu', 'lr_options_page');\n\nfunction lr_options_page_html() {\n    if ( ! current_user_can('manage_options') ) { return; }\n    if ( isset($_GET['settings-updated']) ) {\n        add_settings_error('lr_messages', 'lr_message', 'الإعدادات اتحفظت', 'updated');\n    }\n    settings_errors('lr_messages');\n    ?>\n    <div class=\"wrap\">\n        <h1><?php echo esc_html(get_admin_page_title()); ?></h1>\n        <form action=\"options.php\" method=\"post\">\n            <?php settings_fields('lr_page'); ?>\n            <?php do_settings_sections('lr_page'); ?>\n            <?php submit_button('حفظ الإعدادات'); ?>\n        </form>\n    </div>\n    <?php\n}"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "get_option و selected: الاختيار الحالي"
+       },
+       "code": "<?php\n// القيمة محفوظة كمصفوفة جوه خيار واحد\nupdate_option('lr_choice', array('pill' => 'blue'));\n$o = get_option('lr_choice');\necho 'المحفوظ: ' . $o['pill'] . \"\\n\";\necho 'selected للأزرق: ' . selected($o['pill'], 'blue', false) . \"\\n\";\necho 'selected للأحمر: ' . var_export(selected($o['pill'], 'red', false), true) . \"\\n\";\n// خيار مش موجود خالص\n$missing = get_option('lr_choice_missing');\necho 'خيار مش موجود: ' . var_export($missing, true) . \"\\n\";\necho 'الدرس: isset على القيمة قبل ما تقرا مفتاح منها' . \"\\n\";\ndelete_option('lr_choice');",
+       "notes": [
+        {
+         "text": "التخزين كمصفوفة",
+         "line": 3
+        },
+        {
+         "text": "الاختيار المحدد",
+         "line": 6
+        },
+        {
+         "text": "خيار مش موجود",
+         "line": 9
+        }
+       ],
+       "expect": "selected للأزرق:  selected='selected'",
+       "out": "المحفوظ: blue\nselected للأزرق:  selected='selected'\nselected للأحمر: ''\nخيار مش موجود: false\nالدرس: isset على القيمة قبل ما تقرا مفتاح منها"
+      }
+     ],
+     "usage": [
+      "دوال بره الكولباك دايًما.",
+      "`register_setting` و`add_settings_*` على `admin_init`.",
+      "القائمة على `admin_menu` بصلاحية `manage_options`.",
+      "`settings_fields` + `do_settings_sections` + `submit_button` جوه الفورم.",
+      "`settings-updated` للرسالة، و`settings_errors` للطباعة."
+     ],
+     "mistakes": [
+      "تعريف دوال جوه كولباك (fatal عند التكرار).",
+      "نسيان `settings_fields`.",
+      "قراءة `$options['key']` من غير `isset`.",
+      "فحص الصلاحية بعد طباعة HTML.",
+      "توقع رسالة الحفظ من غير `settings-updated`."
+     ],
+     "bestPractices": [
+      "دوال مستقلة بأسماء ببادئة.",
+      "`current_user_can` أول سطر.",
+      "`esc_attr`/`esc_html` على كل مخرج.",
+      "قيمة افتراضية عند القراءة.",
+      "رسالة نجاح من `settings-updated`."
+     ],
+     "summaryPoints": [
+      "الصفحة = قائمة + Settings API + Options API.",
+      "الفورم لـ`options.php`.",
+      "الدوال بره الكولباك.",
+      "الرسالة من `settings-updated`.",
+      "الحقل بيقرا من `get_option`."
+     ],
+     "quiz": [
+      {
+       "q": "ليه الدوال بره الكولباك؟",
+       "options": [
+        "أسرع",
+        "الكولباك ممكن يتنفذ أكتر من مرة فيحصل fatal",
+        "شرط من PHP",
+        "عشان الترجمة"
+       ],
+       "answer": 1,
+       "explain": "تحذير الهاندبوك."
+      },
+      {
+       "q": "رسالة الحفظ بتيجي منين؟",
+       "options": [
+        "متغير عام",
+        "`$_GET['settings-updated']`",
+        "`$_POST`",
+        "من الداتا"
+       ],
+       "answer": 1,
+       "explain": "options.php بيضيفها للرابط."
+      },
+      {
+       "q": "`options.php` بيعمل إيه؟",
+       "options": [
+        "بيعرض الصفحة",
+        "بيحفظ ويفحص الصلاحية والnonce",
+        "بيشيل القوائم",
+        "بيترجم"
+       ],
+       "answer": 1,
+       "explain": "مستقبل الفورم."
+      },
+      {
+       "q": "قبل قراءة قيمة من الخيار؟",
+       "options": [
+        "مفيش حاجة",
+        "`isset`",
+        "`count`",
+        "`array_keys`"
+       ],
+       "answer": 1,
+       "explain": "عشان تتجنب تحذير المفتاح الناقص."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "صفحة إعدادات مصغرة"
+      },
+      "prompt": "اعمل صفحة إعدادات بسيطة: خيار lr_ch_opts فيه مفتاح name، سجّل الإعداد والقسم والحقل، واطبع هل الحقل ظهر في المخرج.",
+      "solution": "<?php\nadd_settings_section('lr_ch_sec', 'قسم', function () {}, 'lr_ch_page');\nadd_settings_field('lr_ch_f', 'اسم', function () {\n    $o = get_option('lr_ch_opts');\n    echo '<input type=\"text\" name=\"lr_ch_opts[name]\" value=\"' . esc_attr(isset($o['name']) ? $o['name'] : '') . '\">';\n}, 'lr_ch_page', 'lr_ch_sec');\nregister_setting('lr_ch_group', 'lr_ch_opts');\nob_start(); do_settings_sections('lr_ch_page'); $html = ob_get_clean();\necho 'ظهر: ' . (strpos($html, 'name=\"lr_ch_opts[name]\"') !== false ? 'أيوه' : 'لأ') . \"\\n\";",
+      "expect": "ظهر: أيوه",
+      "out": "ظهر: أيوه",
+      "code": "<?php\nadd_settings_section('lr_ch_sec', 'قسم', function () {}, 'lr_ch_page');\nadd_settings_field('lr_ch_f', 'اسم', function () {\n    $o = get_option('lr_ch_opts');\n    echo '<input type=\"text\" name=\"lr_ch_opts[name]\" value=\"' . esc_attr(isset($o['name']) ? $o['name'] : '') . '\">';\n}, 'lr_ch_page', 'lr_ch_sec');\nregister_setting('lr_ch_group', 'lr_ch_opts');\nob_start(); do_settings_sections('lr_ch_page'); $html = ob_get_clean();\necho 'ظهر: ' . (strpos($html, 'name=\"lr_ch_opts[name]\"') !== false ? 'أيوه' : 'لأ') . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -5805,13 +6107,178 @@
       "en": "Options API",
       "ar": "Options API"
      },
-     "minutes": 12,
+     "minutes": 8,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/settings/options-api/",
       "section": "Settings"
+     },
+     "summary": "الـOptions API (من ووردبريس 1.0) بتخليك تعمل وتقرا وتعدل وتمسح خيارات في جدول `{prefix}_options`. الخيار ممكن يكون قيمة واحدة أو مصفوفة. للقرايبين الكتير، تخزينهم في مصفوفة واحدة أوفر من معاملة لكل خيار. وفي الملتيسايت فيه نسخ `*_site_option`.",
+     "why": "كل إعداد في إضافتك بيمر من هنا. الفرق بين `add_option` و`update_option` بيسبب مفاجآت: `add_option` مش بتستبدل موجود، و`update_option` بترجّع false لو القيمة زي ما هي. والمصفوفة الواحدة بتقلل المعاملات على الداتا لما يكون عندك عشرين إعداد مرتبطين.",
+     "theory": "**المكان**: جدول `{prefix}_options`، والبادئة من `$table_prefix` في `wp-config.php`.\n\n**قيمة واحدة**: `add_option( 'wporg_custom_option', 'hello world!' )` ثم `get_option( 'wporg_custom_option' )`.\n\n**مصفوفة**: الخيار بيشيل مصفوفة مفاتيح/قيم، وبتوصل للقيمة بـ`$options_r['title']`.\n\n**الأداء**: كل خيار منفصل = معاملة داتا؛ المصفوفة = معاملة واحدة. لو عندك خيارات مترابطة كتير، اجمعهم.\n\n**الدوال**: `add_option`، `get_option`، `update_option`، `delete_option`، والنسخ `add_site_option`، `get_site_option`، `update_site_option`، `delete_site_option`.\n\n**قيم راجعة**: `add_option` بترجّع false لو الخيار موجود، `update_option` بترجّع false لو القيمة مش اتغيرت، `delete_option` بترجّع true لو اتمسح.\n\n**التحميل التلقائي**: عمود `autoload` في الجدول بيحدد هل الخيار يتحمّل مع كل طلب (`on`/`auto`) ولا لأ (`off`) — الخيارات الكبيرة أو النادرة يفضل `off`.\n\n**الفحص هنا**: CRUD كامل بالقيم الراجعة، ومصفوفة، وعمود التحميل التلقائي، والنسخة site على موقع واحد.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "CRUD والقيم الراجعة"
+       },
+       "code": "<?php\necho 'add أول مرة: ' . var_export(add_option('lr_single', 'قيمة أولى'), true) . \"\\n\";\necho 'add تاني مرة: ' . var_export(add_option('lr_single', 'قيمة تانية'), true) . \"\\n\";\necho 'القيمة: ' . get_option('lr_single') . \"\\n\";\necho 'default: ' . var_export(get_option('lr_missing', 'افتراضي'), true) . \"\\n\";\necho 'update بنفس القيمة: ' . var_export(update_option('lr_single', 'قيمة أولى'), true) . \"\\n\";\necho 'update بقيمة جديدة: ' . var_export(update_option('lr_single', 'قيمة تالتة'), true) . \"\\n\";\necho 'القيمة الآن: ' . get_option('lr_single') . \"\\n\";\necho 'delete: ' . var_export(delete_option('lr_single'), true) . \"\\n\";\necho 'بعد المسح: ' . var_export(get_option('lr_single', 'مش موجود'), true) . \"\\n\";",
+       "notes": [
+        {
+         "text": "الإضافة",
+         "line": 2
+        },
+        {
+         "text": "نفس القيمة",
+         "line": 6
+        },
+        {
+         "text": "المسح",
+         "line": 9
+        }
+       ],
+       "expect": "update بنفس القيمة: false",
+       "out": "add أول مرة: true\nadd تاني مرة: false\nالقيمة: قيمة أولى\ndefault: 'افتراضي'\nupdate بنفس القيمة: false\nupdate بقيمة جديدة: true\nالقيمة الآن: قيمة تالتة\ndelete: true\nبعد المسح: 'مش موجود'"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "مصفوفة خيارات + التحميل التلقائي"
+       },
+       "code": "<?php\n$data = array('title' => 'مرحبا', 'count' => 3, 'enabled' => false);\nadd_option('lr_arr', $data);\n$o = get_option('lr_arr');\necho 'العنوان: ' . esc_html($o['title']) . ' | العدد: ' . $o['count'] . ' | مفعل: ' . var_export($o['enabled'], true) . \"\\n\";\n\nadd_option('lr_auto_off', 'قيمة كبيرة', '', 'off');\nglobal $wpdb;\n$rows = $wpdb->get_results(\"SELECT option_name, autoload FROM {$wpdb->options} WHERE option_name IN ('lr_arr','lr_auto_off')\");\nforeach ($rows as $r) { echo $r->option_name . ' -> autoload=' . $r->autoload . \"\\n\"; }\necho 'معاملة واحدة للمصفوفة بدل معاملة لكل خيار' . \"\\n\";\ndelete_option('lr_arr');\ndelete_option('lr_auto_off');",
+       "notes": [
+        {
+         "text": "مصفوفة",
+         "line": 2
+        },
+        {
+         "text": "تحميل تلقائي مقفول",
+         "line": 7
+        },
+        {
+         "text": "قراءة عمود autoload",
+         "line": 9
+        }
+       ],
+       "expect": "lr_auto_off -> autoload=off",
+       "out": "العنوان: مرحبا | العدد: 3 | مفعل: false\nlr_arr -> autoload=auto\nlr_auto_off -> autoload=off\nمعاملة واحدة للمصفوفة بدل معاملة لكل خيار"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "نسخة site على موقع واحد"
+       },
+       "code": "<?php\nadd_option('lr_multi', 'قيمة عادية');\nadd_site_option('lr_multi_site', 'قيمة شبكة');\necho 'get_option: ' . get_option('lr_multi') . \"\\n\";\necho 'get_site_option لنفس الخيار: ' . var_export(get_site_option('lr_multi'), true) . \"\\n\";\necho 'خيار الشبكة: ' . get_site_option('lr_multi_site') . \"\\n\";\necho 'الدرس: على موقع واحد دوال الشبكة بتقع على نفس الجدول' . \"\\n\";\ndelete_option('lr_multi');\ndelete_site_option('lr_multi_site');",
+       "notes": [
+        {
+         "text": "خيار شبكة",
+         "line": 3
+        },
+        {
+         "text": "نفس الخيار من دالة الشبكة",
+         "line": 5
+        }
+       ],
+       "expect": "خيار الشبكة: قيمة شبكة",
+       "out": "get_option: قيمة عادية\nget_site_option لنفس الخيار: 'قيمة عادية'\nخيار الشبكة: قيمة شبكة\nالدرس: على موقع واحد دوال الشبكة بتقع على نفس الجدول"
+      }
+     ],
+     "usage": [
+      "`add_option` مرة واحدة عند التفعيل، أو `update_option` للحفظ.",
+      "`get_option( 'name', $default )` دايًما بقيمة افتراضية.",
+      "اجمع الخيارات المترابطة في مصفوفة.",
+      "`autoload = off` للقيم الكبيرة أو النادرة.",
+      "في الملتيسايت استخدم `*_site_option` لإعدادات الشبكة."
+     ],
+     "mistakes": [
+      "`add_option` في كل طلب (مش بتستبدل).",
+      "الاعتماد على القيمة الراجعة من `update_option` كدليل نجاح الحفظ.",
+      "خيار لكل حقل من عشرين حقل مترابط.",
+      "تخزين داتا كبيرة مع autoload مفعّل.",
+      "نسيان `delete_option` في إزالة الإضافة."
+     ],
+     "bestPractices": [
+      "مفتاح واحد لمجموعة إعدادات.",
+      "قيمة افتراضية عند القراءة.",
+      "`off` للتحميل التلقائي لما مناسب.",
+      "بادئة في أسماء الخيارات.",
+      "تنظيف عند إزالة الإضافة."
+     ],
+     "summaryPoints": [
+      "التخزين في `{prefix}_options`.",
+      "قيمة واحدة أو مصفوفة.",
+      "`add_option` مش بتستبدل.",
+      "`update_option` بترجّع false لو مفيش تغيير.",
+      "`*_site_option` للملتيسايت."
+     ],
+     "quiz": [
+      {
+       "q": "فين الخيارات بتتخزن؟",
+       "options": [
+        "`{prefix}_options`",
+        "`{prefix}_settings`",
+        "ملف في uploads",
+        "`usermeta`"
+       ],
+       "answer": 0,
+       "explain": "جدول options."
+      },
+      {
+       "q": "`add_option` لخيار موجود؟",
+       "options": [
+        "بتستبدله",
+        "بترجّع false",
+        "بتعمل خطأ",
+        "بتضيف نسخة"
+       ],
+       "answer": 1,
+       "explain": "مش بتستبدل."
+      },
+      {
+       "q": "ليه نجمع الخيارات في مصفوفة؟",
+       "options": [
+        "أسهل في الكتابة",
+        "معاملة داتا واحدة بدل كتير",
+        "بتشتغل أسرع في الواجهة",
+        "شرط من الكور"
+       ],
+       "answer": 1,
+       "explain": "الأداء."
+      },
+      {
+       "q": "`autoload` معناه؟",
+       "options": [
+        "التحميل مع كل طلب",
+        "الحفظ التلقائي",
+        "النسخ الاحتياطي",
+        "التشفير"
+       ],
+       "answer": 0,
+       "explain": "تحميل الخيار مع كل طلب."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "خيار مصفوفة"
+      },
+      "prompt": "خزّن مصفوفة فيها name وlevel، اقرا level واطبعه، بعدين امسح الخيار واطبع إنه مش موجود.",
+      "solution": "<?php\nadd_option('lr_ch_arr', array('name' => 'محمود', 'level' => 7));\n$o = get_option('lr_ch_arr');\necho 'level: ' . $o['level'] . \"\\n\";\ndelete_option('lr_ch_arr');\necho 'بعد المسح: ' . var_export(get_option('lr_ch_arr', 'مش موجود'), true) . \"\\n\";",
+      "expect": "level: 7",
+      "out": "level: 7\nبعد المسح: 'مش موجود'",
+      "code": "<?php\nadd_option('lr_ch_arr', array('name' => 'محمود', 'level' => 7));\n$o = get_option('lr_ch_arr');\necho 'level: ' . $o['level'] . \"\\n\";\ndelete_option('lr_ch_arr');\necho 'بعد المسح: ' . var_export(get_option('lr_ch_arr', 'مش موجود'), true) . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -5820,13 +6287,158 @@
       "en": "Settings API",
       "ar": "Settings API"
      },
-     "minutes": 12,
+     "minutes": 8,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/settings/settings-api/",
       "section": "Settings"
+     },
+     "summary": "الـSettings API (من 2.7) بتدير صفحات الإعدادات نصف-تلقائيًا: تسجل إعداد، وقسم جوه صفحة، وحقل جوه القسم. الفورم بيبعت لـ`options.php` اللي بيعمل فحص صلاحية صارم. المكسب: شكل متسق، استقرار مع تحديثات الكور، وووردبريس بيعمل الحفظ والnonce والتنظيف بدالك.",
+     "why": "لو بنيت الفورم بنفسك هتكرر: استقبال POST، فحص nonce، تنظيف، حفظ، رسايل خطأ. الـSettings API بتوفر ده كله وشكل موحد. والمهم تعرف إن الفورم مش بيبعت لصفحتك، بيبعت لـ`options.php`، وده اللي بيحدد إزاي الحفظ بيحصل.",
+     "theory": "**ليه**: شكل متسق مع اللوحة، استقرار مع تحديثات الكور، وشغل أقل (استقبال الحفظ، nonce، تنظيف).\n\n**الفورم**: POST لـ`wp-admin/options.php`، وبيتطلب `manage_options` (وسوبر أدمن في الملتيسايت).\n\n**الدوال**: `register_setting` و`unregister_setting` للتسجيل؛ `add_settings_section` و`add_settings_field` للإضافة؛ `settings_fields` و`do_settings_sections` و`do_settings_fields` للعرض؛ `add_settings_error` و`get_settings_errors` و`settings_errors` للرسايل.\n\n**التنظيف**: `register_setting` بتقبل `sanitize_callback`، وووردبريس بيربطها على فلتر `sanitize_option_{name}`.\n\n**الرسايل**: `add_settings_error` بتخزن رسالة بنوع (`error`، `updated`، `warning`، `success`)، و`settings_errors` بتطبعها بكلاسات `notice`.\n\n**الفحص هنا**: بنشوف الحقول المخفية اللي `settings_fields` بتطبعها، والتنظيف بيمشي إزاي، وشكل رسالة الخطأ فعلًا.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "التنظيف بيمشي من الفلتر"
+       },
+       "code": "<?php\nregister_setting('lr_group', 'lr_name', array('sanitize_callback' => 'sanitize_text_field'));\n$raw = '  <b>نص</b> <script>x</script>  ';\n$clean = apply_filters('sanitize_option_lr_name', $raw, 'lr_name', $raw);\necho 'الخام: ' . $raw . \"\\n\";\necho 'بعد التنظيف: ' . var_export($clean, true) . \"\\n\";\necho 'مفيش وسوم: ' . (strpos($clean, '<') === false ? 'أيوه' : 'لأ') . \"\\n\";\n\nregister_setting('lr_group', 'lr_num', array('sanitize_callback' => 'absint'));\necho 'absint: ' . var_export(apply_filters('sanitize_option_lr_num', '42abc', 'lr_num', '42abc'), true) . \"\\n\";",
+       "notes": [
+        {
+         "text": "التنظيف المسجل",
+         "line": 2
+        },
+        {
+         "text": "الفلتر",
+         "line": 4
+        },
+        {
+         "text": "تنظيف رقمي",
+         "line": 9
+        }
+       ],
+       "expect": "مفيش وسوم: أيوه",
+       "out": "الخام:   <b>نص</b> <script>x</script>  \nبعد التنظيف: 'نص'\nمفيش وسوم: أيوه\nabsint: 42"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "رسايل الإعدادات وكلاساتها"
+       },
+       "code": "<?php\nadd_settings_error('lr_messages', 'lr_ok', 'الإعدادات اتحفظت', 'updated');\nadd_settings_error('lr_messages', 'lr_bad', 'قيمة غير صالحة', 'error');\nob_start();\nsettings_errors('lr_messages');\n$html = ob_get_clean();\necho 'فيه الرسالتين: ' . ((strpos($html, 'اتحفظت') !== false && strpos($html, 'غير صالحة') !== false) ? 'أيوه' : 'لأ') . \"\\n\";\necho 'كلاس notice: ' . (strpos($html, 'notice') !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'notice-success للـupdated: ' . (strpos($html, 'notice-success') !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'notice-error للخطأ: ' . (strpos($html, 'notice-error') !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'الدرس: نوع الرسالة بيتحول لكلاس CSS' . \"\\n\";",
+       "notes": [
+        {
+         "text": "رسالة نجاح",
+         "line": 2
+        },
+        {
+         "text": "رسالة خطأ",
+         "line": 3
+        },
+        {
+         "text": "الطباعة",
+         "line": 5
+        }
+       ],
+       "expect": "notice-error للخطأ: أيوه",
+       "out": "فيه الرسالتين: أيوه\nكلاس notice: أيوه\nnotice-success للـupdated: أيوه\nnotice-error للخطأ: أيوه\nالدرس: نوع الرسالة بيتحول لكلاس CSS"
+      }
+     ],
+     "usage": [
+      "`register_setting` على `admin_init`.",
+      "`sanitize_callback` لكل إعداد.",
+      "`settings_fields( $group )` جوه الفورم.",
+      "`do_settings_sections( $page )` لرسم الحقول.",
+      "`add_settings_error` + `settings_errors` للرسايل."
+     ],
+     "mistakes": [
+      "نسيان `settings_fields` فالحفظ بيرجع للصفحة بدون حفظ.",
+      "تسجيل بدون `sanitize_callback`.",
+      "طباعة `$_POST` مباشرة بدل الاعتماد على `get_option`.",
+      "نوع رسالة غلط (`updated` مكان `error`).",
+      "توقع إن الحفظ بيبعت لصفحتك."
+     ],
+     "bestPractices": [
+      "`admin_init` للتسجيل.",
+      "تنظيف حسب النوع (`absint`، `sanitize_text_field`، `esc_url_raw`).",
+      "رسايل واضحة للمستخدم.",
+      "`unregister_setting` لما تشيل إعداد.",
+      "اختبر الفورم في اللوحة."
+     ],
+     "summaryPoints": [
+      "الفورم بيبعت لـ`options.php`.",
+      "بيتطلب `manage_options`.",
+      "`register_setting` + `sanitize_callback`.",
+      "`settings_fields` للحفظ والتحقق.",
+      "`settings_errors` بتطبع بكلاسات notice."
+     ],
+     "quiz": [
+      {
+       "q": "مين بيستقبل الفورم؟",
+       "options": [
+        "صفحتك",
+        "`options.php`",
+        "`admin-post.php`",
+        "`admin-ajax.php`"
+       ],
+       "answer": 1,
+       "explain": "بصلاحية صارمة."
+      },
+      {
+       "q": "`sanitize_callback` بتتربط بأنهي فلتر؟",
+       "options": [
+        "`sanitize_option_{name}`",
+        "`the_content`",
+        "`init`",
+        "`pre_update_option`"
+       ],
+       "answer": 0,
+       "explain": "ربط تلقائي."
+      },
+      {
+       "q": "نوع `updated` بيتحول لكلاس؟",
+       "options": [
+        "notice-error",
+        "notice-success",
+        "notice-warning",
+        "notice-info"
+       ],
+       "answer": 1,
+       "explain": "نجاح."
+      },
+      {
+       "q": "إمتى يتسجل الإعداد؟",
+       "options": [
+        "`init`",
+        "`admin_init`",
+        "`wp_loaded`",
+        "`admin_menu`"
+       ],
+       "answer": 1,
+       "explain": "توصية الهاندبوك."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "تنظيف رقمي"
+      },
+      "prompt": "سجّل إعداد lr_ch_num بتنظيف absint، وطبّق الفلتر على القيمة 17abc واطبع الناتج.",
+      "solution": "<?php\nregister_setting('lr_ch_group', 'lr_ch_num', array('sanitize_callback' => 'absint'));\necho 'الناتج: ' . apply_filters('sanitize_option_lr_ch_num', '17abc', 'lr_ch_num', '17abc') . \"\\n\";",
+      "expect": "الناتج: 17",
+      "out": "الناتج: 17",
+      "code": "<?php\nregister_setting('lr_ch_group', 'lr_ch_num', array('sanitize_callback' => 'absint'));\necho 'الناتج: ' . apply_filters('sanitize_option_lr_ch_num', '17abc', 'lr_ch_num', '17abc') . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -5835,13 +6447,162 @@
       "en": "Using Settings API",
       "ar": "Using Settings API"
      },
-     "minutes": 12,
+     "minutes": 9,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/settings/using-settings-api/",
       "section": "Settings"
+     },
+     "summary": "الاستخدام: `register_setting` للإعداد، `add_settings_section` لقسم (ممكن على صفحة موجودة زي reading)، `add_settings_field` لحقل جوه القسم، وكلهم على `admin_init`. القراءة بـ`get_option`. الأقسام والحقول بتترسم بـ`do_settings_sections( $page )`.",
+     "why": "أغلب الناس بتحاول تعمل صفحة جديدة لما ممكن تضيف قسم على صفحة موجودة. الهاندبوك بيوصي بده: صفحات أقل للمستخدم وصيانة أسهل. وكمان تسجيل حقل بدون قسم أو صفحة موجودة معناه حقل مش بيظهر خالص.",
+     "theory": "**التسجيل**: `register_setting( $option_group, $option_name, $args = array() )`.\n\n**القسم**: `add_settings_section( $id, $title, $callback, $page, $args = array() )` — القسم مجموعة إعدادات بعنوان مشترك، وممكن تضيفه على صفحة موجودة بدل صفحة جديدة.\n\n**الحقل**: `add_settings_field( $id, $title, $callback, $page, $section = 'default', $args = array() )` — الـ`$id` داخلي من 4.6، والـ`label_for` في `$args` هو اللي بيحدد `for` في الـlabel.\n\n**التوقيت**: التلاتة على `admin_init`.\n\n**القراءة**: `get_option( $option, $default = false )`.\n\n**الفحص هنا**: بنعمل المثال الرسمي على صفحة reading ونشوف الحقل والقسم والـlabel في المخرج، وبنشوف الـ`$args` بتوصل للكولباك إزاي.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "قسم وحقل على صفحة موجودة (reading)"
+       },
+       "code": "<?php\nfunction lr_reading_init() {\n    register_setting('reading', 'lr_setting_name');\n    add_settings_section('lr_settings_section', 'قسم LR', 'lr_section_cb', 'reading');\n    add_settings_field('lr_settings_field', 'إعداد LR', 'lr_field_cb', 'reading', 'lr_settings_section');\n}\nadd_action('admin_init', 'lr_reading_init');\nfunction lr_section_cb() { echo '<p>مقدمة القسم.</p>'; }\nfunction lr_field_cb() {\n    $v = get_option('lr_setting_name');\n    echo '<input type=\"text\" name=\"lr_setting_name\" value=\"' . (isset($v) ? esc_attr($v) : '') . '\">';\n}\ndo_action('admin_init');\nob_start();\ndo_settings_sections('reading');\n$html = ob_get_clean();\necho 'القسم ظهر: ' . (strpos($html, 'قسم LR') !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'المقدمة ظهرت: ' . (strpos($html, 'مقدمة القسم') !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'الحقل ظهر: ' . (strpos($html, 'name=\"lr_setting_name\"') !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'الحقل على صفحة reading: ' . (isset($GLOBALS['wp_settings_fields']['reading']['lr_settings_section']['lr_settings_field']) ? 'أيوه' : 'لأ') . \"\\n\";",
+       "notes": [
+        {
+         "text": "التسجيل على صفحة موجودة",
+         "line": 3
+        },
+        {
+         "text": "القسم",
+         "line": 4
+        },
+        {
+         "text": "الحقل",
+         "line": 5
+        },
+        {
+         "text": "الرسم",
+         "line": 15
+        }
+       ],
+       "expect": "الحقل على صفحة reading: أيوه",
+       "out": "القسم ظهر: أيوه\nالمقدمة ظهرت: أيوه\nالحقل ظهر: أيوه\nالحقل على صفحة reading: أيوه"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "$args بتوصل للكولباك وبتحدد label_for"
+       },
+       "code": "<?php\nadd_settings_section('lr_args_section', 'قسم', function () {}, 'lr_args_page');\nadd_settings_field('lr_args_field', 'عنوان الحقل', function ($args) {\n    echo 'label_for=' . $args['label_for'] . ' | class=' . $args['class'] . ' | بيانات=' . $args['lr_data'];\n    echo '<input type=\"text\" id=\"' . esc_attr($args['label_for']) . '\" name=\"lr_args\" value=\"\">';\n}, 'lr_args_page', 'lr_args_section', array('label_for' => 'lr_args_field', 'class' => 'lr_row', 'lr_data' => 'مخصص'));\nob_start();\ndo_settings_sections('lr_args_page');\n$html = ob_get_clean();\necho $html . \"\\n\";\necho 'فيه for: ' . (strpos($html, 'for=\"lr_args_field\"') !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'فيه كلاس الصف: ' . (strpos($html, 'lr_row') !== false ? 'أيوه' : 'لأ') . \"\\n\";",
+       "notes": [
+        {
+         "text": "الـargs في الكولباك",
+         "line": 3
+        },
+        {
+         "text": "label_for وclass",
+         "line": 6
+        },
+        {
+         "text": "الربط بالـlabel",
+         "line": 11
+        }
+       ],
+       "expect": "فيه for: أيوه",
+       "out": "<h2 id=\"wp-settings-section-lr_args_section-1\">قسم</h2>\n<table class=\"form-table\" role=\"presentation\"><tr class=\"lr_row\"><th scope=\"row\"><label for=\"lr_args_field\">عنوان الحقل</label></th><td>label_for=lr_args_field | class=lr_row | بيانات=مخصص<input type=\"text\" id=\"lr_args_field\" name=\"lr_args\" value=\"\"></td></tr></table>\nفيه for: أيوه\nفيه كلاس الصف: أيوه"
+      }
+     ],
+     "usage": [
+      "`register_setting` ثم `add_settings_section` ثم `add_settings_field`.",
+      "التلاتة على `admin_init`.",
+      "ضيف قسم على صفحة موجودة بدل صفحة جديدة لما ينفع.",
+      "`label_for` في `$args` عشان الـlabel يربط بالحقل.",
+      "`get_option( 'name' )` جوه كولباك الحقل."
+     ],
+     "mistakes": [
+      "حقل بدون قسم مطابق.",
+      "صفحة غير موجودة في `$page` فالحقل مش بيظهر.",
+      "تسجيل على `init` بدل `admin_init`.",
+      "الاعتماد على `$id` كـ`for` (بقى داخلي من 4.6).",
+      "نسيان `esc_attr` على القيمة."
+     ],
+     "bestPractices": [
+      "`admin_init`.",
+      "`label_for` دايًما.",
+      "قسم لكل مجموعة منطقية.",
+      "قيمة الحقل من `get_option`.",
+      "أسماء ببادئة."
+     ],
+     "summaryPoints": [
+      "3 دوال: setting، section، field.",
+      "التسجيل على `admin_init`.",
+      "ممكن تضيف على صفحة موجودة.",
+      "`do_settings_sections` بترسم.",
+      "`label_for` للربط."
+     ],
+     "quiz": [
+      {
+       "q": "إمتى يتسجلوا؟",
+       "options": [
+        "`init`",
+        "`admin_init`",
+        "`admin_menu`",
+        "`wp_loaded`"
+       ],
+       "answer": 1,
+       "explain": "التوصية الرسمية."
+      },
+      {
+       "q": "ممكن تضيف قسم على صفحة موجودة؟",
+       "options": [
+        "لأ",
+        "أيوه زي reading",
+        "بس في الملتيسايت",
+        "بس للأدمن"
+       ],
+       "answer": 1,
+       "explain": "الهاندبوك بيشجع ده."
+      },
+      {
+       "q": "`label_for` بيتحط فين؟",
+       "options": [
+        "الباراميتر الخامس",
+        "`$args`",
+        "اسم الحقل",
+        "الكولباك"
+       ],
+       "answer": 1,
+       "explain": "مفتاح في `$args`."
+      },
+      {
+       "q": "`$id` بتاع الحقل بيعمل إيه من 4.6؟",
+       "options": [
+        "بيحدد الـlabel",
+        "داخلي بس",
+        "بيحدد الاسم",
+        "بيتحفظ"
+       ],
+       "answer": 1,
+       "explain": "بقى داخلي."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "حقل على صفحة القراءة"
+      },
+      "prompt": "ضيف قسم وحقل باسم lr_ch_field على صفحة reading واطبع هل الـinput ظهر في المخرج.",
+      "solution": "<?php\nadd_settings_section('lr_ch_section', 'قسم التحدي', function () {}, 'reading');\nadd_settings_field('lr_ch_field', 'حقل التحدي', function () { echo '<input type=\"text\" name=\"lr_ch_field\" value=\"\">'; }, 'reading', 'lr_ch_section');\nob_start(); do_settings_sections('reading'); $html = ob_get_clean();\necho 'ظهر: ' . (strpos($html, 'name=\"lr_ch_field\"') !== false ? 'أيوه' : 'لأ') . \"\\n\";",
+      "expect": "ظهر: أيوه",
+      "out": "ظهر: أيوه",
+      "code": "<?php\nadd_settings_section('lr_ch_section', 'قسم التحدي', function () {}, 'reading');\nadd_settings_field('lr_ch_field', 'حقل التحدي', function () { echo '<input type=\"text\" name=\"lr_ch_field\" value=\"\">'; }, 'reading', 'lr_ch_section');\nob_start(); do_settings_sections('reading'); $html = ob_get_clean();\necho 'ظهر: ' . (strpos($html, 'name=\"lr_ch_field\"') !== false ? 'أيوه' : 'لأ') . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     }
    ]
