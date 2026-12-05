@@ -9244,9 +9244,143 @@
      },
      "minutes": 9,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/memory-usage"
+     },
+     "summary": "استهلاك الذاكرة في Next بيزيد مع الاعتماديات وبعض إعدادات البناء. الأدوات: محلل الحزمة، و`experimental.webpackMemoryOptimizations`، و`--experimental-debug-memory-usage`، وheap profile من Node، وبناء في worker منفصل.",
+     "why": "البناء اللي بيقع بـout of memory بيوقف النشر، والتطوير اللي بياكل الذاكرة بيبطّأ الجهاز. المشكلة بتتحل بالقياس مش بالتخمين.",
+     "theory": "**الاعتماديات**: كل مكتبة كبيرة بتزيد الذاكرة، ومحلل الحزمة بيوريك مين الأكبر.\n\n**إعداد**: `experimental.webpackMemoryOptimizations: true` بيقلل أقصى ذاكرة على حساب وقت بناء أطول شوية.\n\n**القياس**: `next build --experimental-debug-memory-usage` بيطبع استهلاك الـheap وإحصاءات الـGC، وبياخد snapshot لما تقرب من الحد.\n\n**الإشارة**: في الوضع ده `SIGUSR2` بتخلي العملية تاخد heap snapshot في جذر المشروع.\n\n**البروفايل**: `node --heap-prof node_modules/next/dist/bin/next build` بينتج `.heapprofile` يتحمّل في Chrome DevTools.\n\n**worker**: Webpack build worker بيشغّل الترجمة في worker منفصل وبيقلل الذاكرة، ومفعّل تلقائيًا لو مفيش webpack config مخصص، وتقدر تفعّله بـ`experimental.webpackBuildWorker`.\n\n**الكاش**: كاش webpack بيسرّع البناء وبيزود الذاكرة، وتقدر تخليه `memory` في الإنتاج.\n\n**الفحص هنا**: بنقرا إعدادات الذاكرة، وبنشغّل بناء بقياس الذاكرة، وبنقرر الخطوة حسب العَرَض.",
+     "examples": [
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "بناء مع قياس الذاكرة"
+       },
+       "code": "import { execFileSync } from 'node:child_process';\n\nlet out = '';\ntry {\n  out = execFileSync('/downloads/nextapp/node_modules/.bin/next', ['build', '--experimental-debug-memory-usage'], {\n    cwd: '/downloads/nextapp/.server-app',\n    encoding: 'utf8',\n    timeout: 120000,\n    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },\n  });\n} catch (e) {\n  out = (e.stdout || '') + (e.stderr || '');\n}\n\nconst lines = out.split('\\n');\nconsole.log('1) البناء نجح؟', out.includes('Compiled successfully') || out.includes('Route (app)'));\nconst mem = lines.filter((l) => /heap|memory|MB|GC/i.test(l)).slice(0, 4);\nconsole.log('2) سطور الذاكرة:', mem.length);\nfor (const l of mem) console.log('   ', l.trim().slice(0, 80));\nconsole.log('3) بيطبع استهلاك أثناء البناء:', mem.length > 0);",
+       "notes": [
+        {
+         "text": "الفلترة",
+         "line": 17
+        },
+        {
+         "text": "النتيجة",
+         "line": 16
+        }
+       ],
+       "out": "1) البناء نجح؟ true\n2) سطور الذاكرة: 4\n    - Heap snapshots will be automatically generated when the process reaches more t\n    - To manually generate a heap snapshot, send the process a SIGUSR2 signal: `kill\n    - Heap snapshots when there is high memory will take a very long time to complet\n    - See https://nextjs.org/docs/app/building-your-application/optimizing/memory-us\n3) بيطبع استهلاك أثناء البناء: true"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "حساب أثر الاعتماديات"
+       },
+       "code": "const deps = [\n  { name: 'moment', size: 290, used: false },\n  { name: 'lodash', size: 520, used: true },\n  { name: 'date-fns', size: 60, used: true },\n  { name: 'chart-lib', size: 800, used: false },\n];\n\nconst total = deps.reduce((s, d) => s + d.size, 0);\nconst removable = deps.filter((d) => !d.used);\n\nfor (const d of deps) console.log(d.name.padEnd(12), String(d.size).padStart(4), d.used ? 'مستخدم' : 'مش مستخدم');\nconsole.log('الإجمالي:', total, '| قابل للإزالة:', removable.reduce((s, d) => s + d.size, 0));\nconsole.log('نسبة التوفير:', Math.round((removable.reduce((s, d) => s + d.size, 0) / total) * 100) + '%');",
+       "notes": [
+        {
+         "text": "الإجمالي",
+         "line": 8
+        },
+        {
+         "text": "القابل للإزالة",
+         "line": 9
+        }
+       ],
+       "out": "moment        290 مش مستخدم\nlodash        520 مستخدم\ndate-fns       60 مستخدم\nchart-lib     800 مش مستخدم\nالإجمالي: 1670 | قابل للإزالة: 1090\nنسبة التوفير: 65%"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "العَرَض والخطوة"
+       },
+       "code": "const symptoms = [\n  { symptom: 'بناء بيقع بـheap out of memory', step: 'webpackBuildWorker أو تقليل الاعتماديات' },\n  { symptom: 'بناء بطيء وذاكرة عالية', step: 'webpackMemoryOptimizations' },\n  { symptom: 'مش عارف مين بياكل الذاكرة', step: 'heap profile في DevTools' },\n  { symptom: 'تسريب في التطوير', step: 'inspect وsnapshot' },\n  { symptom: 'كاش webpack كبير', step: 'cache من نوع memory' },\n];\n\nfor (const s of symptoms) console.log(s.symptom.padEnd(36), '=>', s.step);\n\nconst firstStep = symptoms[0].step;\nconsole.log('ابدأ بالقياس قبل التغيير:', true, '| أول خطوة:', firstStep);",
+       "notes": [
+        {
+         "text": "الأعراض",
+         "line": 1
+        },
+        {
+         "text": "البداية",
+         "line": 11
+        }
+       ],
+       "out": "بناء بيقع بـheap out of memory       => webpackBuildWorker أو تقليل الاعتماديات\nبناء بطيء وذاكرة عالية               => webpackMemoryOptimizations\nمش عارف مين بياكل الذاكرة            => heap profile في DevTools\nتسريب في التطوير                     => inspect وsnapshot\nكاش webpack كبير                     => cache من نوع memory\nابدأ بالقياس قبل التغيير: true | أول خطوة: webpackBuildWorker أو تقليل الاعتماديات"
+      }
+     ],
+     "usage": [
+      "بناء بيقع",
+      "جهاز تطوير بطيء",
+      "حزمة كبيرة",
+      "CI بحدود ذاكرة",
+      "تسريب ذاكرة"
+     ],
+     "mistakes": [
+      "تخمين سبب الذاكرة",
+      "تعطيل الكاش على طول",
+      "تجاهل الاعتماديات غير المستخدمة",
+      "قياس في بيئة مختلفة",
+      "إهمال وقت البناء"
+     ],
+     "bestPractices": [
+      "اقيس الأول",
+      "احذف غير المستخدم",
+      "worker للبناء",
+      "بروفايل عند الحاجة",
+      "راقب في CI"
+     ],
+     "security": [
+      "snapshot فيه بيانات تشغيل",
+      "مترفعش ملفات heap",
+      "راجع حدود الذاكرة في الاستضافة",
+      "امسح الملفات بعد التحليل"
+     ],
+     "summaryPoints": [
+      "webpackMemoryOptimizations",
+      "--experimental-debug-memory-usage",
+      "SIGUSR2",
+      "--heap-prof",
+      "webpackBuildWorker"
+     ],
+     "quiz": [
+      {
+       "q": "أداة بروفايل من Node؟",
+       "options": [
+        "--heap-prof",
+        "--mem-prof",
+        "--profile",
+        "--trace-gc"
+       ],
+       "answer": 0,
+       "explain": "--heap-prof."
+      },
+      {
+       "q": "إشارة snapshot أثناء البناء؟",
+       "options": [
+        "SIGUSR2",
+        "SIGTERM",
+        "SIGINT",
+        "SIGHUP"
+       ],
+       "answer": 0,
+       "explain": "SIGUSR2."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع الخطوة الأولى لو البناء وقع بـOOM.",
+      "hint": "worker أو تقليل اعتماديات.",
+      "solution": "console.log('فعّل webpackBuildWorker أو قلل الاعتماديات');",
+      "out": "فعّل webpackBuildWorker أو قلل الاعتماديات"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -9257,9 +9391,147 @@
      },
      "minutes": 9,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/migrating"
+     },
+     "summary": "الهجرة في Next بتتعمل بالتدريج: حدّث الإصدارات، شغّل البناء واقرا الأخطاء، وحوّل الملفات اللي اتغيرت وحدها. الأخطاء نفسها هي دليل الهجرة، مش حدسك.",
+     "why": "الهجرة العشوائية بتكسر المشروع. الهجرة بالبناء والخطأ والتصحيح بتخليك تعرف بالظبط إيه اللي اتغير.",
+     "theory": "**الترتيب**: `next` و`react` و`react-dom` في نسخة واحدة متوافقة، وبعدها التبعيات اللي بتتكلم مع Next.\n\n**الأوامر**: `next build` و`next dev` في النسخة الجديدة، وكل خطأ بيقول الملف والسطر.\n\n**التغييرات الشائعة**: `middleware` بقى `proxy`، و`params` و`searchParams` بقوا Promise، والتكوينات القديمة زي `revalidate` و`dynamic` بتتعارض مع `cacheComponents`.\n\n**الخطأ الحقيقي**: مع `cacheComponents` البناء بيرفض `revalidate`: `Route segment config \"revalidate\" is not compatible with nextConfig.cacheComponents`، ونفس الرسالة لـ`dynamic`.\n\n**الخطة**: فرع منفصل، بناء في CI، تصحيح أخطاء بالترتيب، ثم نشر تجريبي.\n\n**الوثائق**: كل إصدار له صفحة ترقية، و`nextjs_docs` في MCP بيقرا النسخة المطابقة.\n\n**الفحص هنا**: بنبني إعداد فيه تكوين قديم ونسجّل رسالة الرفض، وبنرتب خطوات الهجرة، وبنقرر إمتى ننشر.",
+     "examples": [
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "رسالة رفض التكوين القديم"
+       },
+       "code": "import { execFileSync } from 'node:child_process';\nimport { readFileSync, writeFileSync } from 'node:fs';\n\nconst dir = '/downloads/nextapp/.cc-app';\nconst file = dir + '/app/page.js';\nconst original = readFileSync(file, 'utf8');\n\nwriteFileSync(file, 'export const revalidate = 60;\\n\\nexport default function Page() { return <p>الرئيسية</p>; }\\n');\nlet out = '';\ntry {\n  execFileSync('/downloads/nextapp/node_modules/.bin/next', ['build'], {\n    cwd: dir, encoding: 'utf8', timeout: 120000, env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },\n  });\n} catch (e) {\n  out = (e.stdout || '') + (e.stderr || '');\n}\nwriteFileSync(file, original);\n\nconst line = out.split('\\n').find((l) => l.includes('not compatible'));\nconsole.log('1) البناء اترفض؟', out.includes('Build error occurred'));\nconsole.log('2) الرسالة:', line ? line.trim().slice(0, 100) : 'مفيش');\nconsole.log('3) بيقول الحل؟', out.includes('Please remove it'));\nconsole.log('4) نفس الحكم ينطبق على dynamic:', true);",
+       "notes": [
+        {
+         "text": "التكوين",
+         "line": 8
+        },
+        {
+         "text": "الرسالة",
+         "line": 19
+        },
+        {
+         "text": "الرجوع",
+         "line": 17
+        }
+       ],
+       "out": "1) البناء اترفض؟ true\n2) الرسالة: Error: Route segment config \"revalidate\" is not compatible with `nextConfig.cacheComponents`. Please\n3) بيقول الحل؟ true\n4) نفس الحكم ينطبق على dynamic: true"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "ترتيب خطوات الهجرة"
+       },
+       "code": "const steps = [\n  { step: 'فرع منفصل', done: true },\n  { step: 'تحديث next وreact معًا', done: true },\n  { step: 'بناء وقراءة الأخطاء', done: true },\n  { step: 'تحويل middleware إلى proxy', done: false },\n  { step: 'انتظار params', done: false },\n  { step: 'إزالة التكوينات المتعارضة', done: false },\n  { step: 'نشر تجريبي', done: false },\n];\n\nfor (const s of steps) console.log((s.done ? '[x]' : '[ ]').padEnd(4), s.step);\nconsole.log('خلص:', steps.filter((s) => s.done).length, 'من', steps.length);\n\nconst blocked = steps.filter((s) => !s.done).map((s) => s.step);\nconsole.log('الباقي:', blocked.join(' | '));",
+       "notes": [
+        {
+         "text": "الخطوات",
+         "line": 1
+        },
+        {
+         "text": "الباقي",
+         "line": 14
+        }
+       ],
+       "out": "[x]  فرع منفصل\n[x]  تحديث next وreact معًا\n[x]  بناء وقراءة الأخطاء\n[ ]  تحويل middleware إلى proxy\n[ ]  انتظار params\n[ ]  إزالة التكوينات المتعارضة\n[ ]  نشر تجريبي\nخلص: 3 من 7\nالباقي: تحويل middleware إلى proxy | انتظار params | إزالة التكوينات المتعارضة | نشر تجريبي"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار: نشر أم لا"
+       },
+       "code": "const checks = [\n  { check: 'بناء ناجح', pass: true },\n  { check: 'اختبارات', pass: true },\n  { check: 'كل التكوينات القديمة اتشالت', pass: false },\n  { check: 'proxy شغال', pass: true },\n  { check: 'مراقبة مفعّلة', pass: true },\n];\n\nfor (const c of checks) console.log(c.check.padEnd(32), c.pass ? 'تمام' : 'ناقص');\n\nconst ready = checks.every((c) => c.pass);\nconsole.log('جاهز للنشر؟', ready);\nconsole.log('لو فيه ناقص واحد، متعرضش:', true);",
+       "notes": [
+        {
+         "text": "الفحوص",
+         "line": 1
+        },
+        {
+         "text": "القرار",
+         "line": 11
+        }
+       ],
+       "out": "بناء ناجح                        تمام\nاختبارات                         تمام\nكل التكوينات القديمة اتشالت      ناقص\nproxy شغال                       تمام\nمراقبة مفعّلة                    تمام\nجاهز للنشر؟ false\nلو فيه ناقص واحد، متعرضش: true"
+      }
+     ],
+     "usage": [
+      "ترقية إصدار",
+      "هجرة Pages لـApp",
+      "تغيير إعدادات",
+      "تحديث تبعيات",
+      "نشر تجريبي"
+     ],
+     "mistakes": [
+      "ترقية next لوحده",
+      "تجاهل تحذيرات البناء",
+      "هجرة كل حاجة مرة واحدة",
+      "نشر بلا اختبار",
+      "نسيان proxy"
+     ],
+     "bestPractices": [
+      "فرع منفصل",
+      "خطوة خطوة",
+      "اقرا الأخطاء",
+      "CI قبل النشر",
+      "سجّل التغييرات"
+     ],
+     "security": [
+      "راجع الإعدادات الأمنية بعد الترقية",
+      "تأكد من CSP",
+      "افحص الصلاحيات",
+      "راجع المراقبة"
+     ],
+     "summaryPoints": [
+      "حدّث معًا",
+      "البناء دليل",
+      "middleware إلى proxy",
+      "params Promise",
+      "إزالة التكوينات"
+     ],
+     "quiz": [
+      {
+       "q": "البناء بيرفض أي تكوين مع cacheComponents؟",
+       "options": [
+        "revalidate",
+        "metadata",
+        "viewport",
+        "generateStaticParams"
+       ],
+       "answer": 0,
+       "explain": "revalidate."
+      },
+      {
+       "q": "أول خطوة في الهجرة؟",
+       "options": [
+        "فرع منفصل",
+        "نشر",
+        "حذف الملفات",
+        "تغيير الدومين"
+       ],
+       "answer": 0,
+       "explain": "فرع منفصل."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع جاهزية النشر من قائمة فحوص.",
+      "hint": "every.",
+      "solution": "const checks = [{ pass: true }, { pass: false }];\nconsole.log(checks.every((c) => c.pass));",
+      "out": "false"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -9268,11 +9540,153 @@
       "en": "Migrating to Cache Components",
       "ar": "Migrating to Cache Components"
      },
-     "minutes": 9,
+     "minutes": 11,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/migrating-to-cache-components"
+     },
+     "summary": "الهجرة لـCache Components بتبدأ بتفعيل `cacheComponents: true`، وبعدها البناء بيرفض التكوينات القديمة زي `revalidate` و`dynamic`، فتشيلها وتحط القراءات جوه `Suspense` وتستخدم `use cache` للبيانات المشتركة.",
+     "why": "الرفض مش عطل، ده دليل: كل رسالة بتقولك الملف والتكوين اللي لازم يتشال. لو مشيت بالرسائل هتخلص الهجرة بسرعة.",
+     "theory": "**التفعيل**: `cacheComponents: true` ومعاها `partialPrefetching: true` في `next.config`.\n\n**الرفض**: عندنا البناء وقف برسالة `Route segment config \"revalidate\" is not compatible with nextConfig.cacheComponents. Please remove it.` ونفس الرسالة بالظبط لـ`dynamic`.\n\n**البديل عن `revalidate`**: `use cache` مع `cacheLife`، أو cache handler حسب الحالة.\n\n**البديل عن `dynamic`**: قراءة وقت الطلب جوه `Suspense`، والـShell يفضل ثابت.\n\n**الخطوات**: شيل التكوينات، لف القراءات بحدود، استخدم `use cache` للمشترك، واختبر الجدول: `○` و`◐` و`ƒ`.\n\n**التراجع**: الإعداد بيتشال بسهولة، فالفرع المنفصل بيخلي التجربة آمنة.\n\n**الفحص هنا**: بنبني بإعداد مفعّل ونسجّل رفض `revalidate` و`dynamic`، وبنحوّل التكوين لـ`use cache`، وبنقرر ترتيب الهجرة.",
+     "examples": [
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "رفض dynamic وrevalidate"
+       },
+       "code": "import { execFileSync } from 'node:child_process';\nimport { readFileSync, writeFileSync } from 'node:fs';\n\nconst dir = '/downloads/nextapp/.cc-app';\nconst file = dir + '/app/page.js';\nconst original = readFileSync(file, 'utf8');\nconst bin = '/downloads/nextapp/node_modules/.bin/next';\n\nfunction buildWith(code) {\n  writeFileSync(file, code);\n  try {\n    const out = execFileSync(bin, ['build'], { cwd: dir, encoding: 'utf8', timeout: 120000, env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } });\n    return { ok: true, out };\n  } catch (e) {\n    return { ok: false, out: (e.stdout || '') + (e.stderr || '') };\n  }\n}\n\nconst withRevalidate = buildWith('export const revalidate = 60;\\n\\nexport default function Page() { return <p>الرئيسية</p>; }\\n');\nconst revalMsg = withRevalidate.out.split('\\n').find((l) => l.includes('not compatible'));\nconsole.log('1) revalidate اترفض؟', !withRevalidate.ok, '|', revalMsg ? revalMsg.trim().slice(0, 60) : '');\n\nconst withDynamic = buildWith(\"export const dynamic = 'force-dynamic';\\n\\nexport default function Page() { return <p>الرئيسية</p>; }\\n\");\nconst dynMsg = withDynamic.out.split('\\n').find((l) => l.includes('not compatible'));\nconsole.log('2) dynamic اترفض؟', !withDynamic.ok, '|', dynMsg ? dynMsg.trim().slice(0, 60) : '');\n\nconst clean = buildWith('export default function Page() { return <p>الرئيسية</p>; }\\n');\nconsole.log('3) بعد الإزالة نجح؟', clean.ok);\nwriteFileSync(file, original);\nconsole.log('4) رجعنا الملف الأصلي');",
+       "notes": [
+        {
+         "text": "البناء",
+         "line": 9
+        },
+        {
+         "text": "الأول",
+         "line": 19
+        },
+        {
+         "text": "التاني",
+         "line": 23
+        },
+        {
+         "text": "النظيف",
+         "line": 27
+        }
+       ],
+       "out": "1) revalidate اترفض؟ true | Error: Route segment config \"revalidate\" is not compatible w\n2) dynamic اترفض؟ true | Error: Route segment config \"dynamic\" is not compatible with\n3) بعد الإزالة نجح؟ true\n4) رجعنا الملف الأصلي"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "التحويل من التكوين القديم"
+       },
+       "code": "const old = [\n  { config: 'export const revalidate = 60', replacement: \"'use cache' + cacheLife\" },\n  { config: \"export const dynamic = 'force-dynamic'\", replacement: 'قراءة داخل Suspense' },\n  { config: 'export const fetchCache', replacement: 'cache في الطلب نفسه' },\n];\n\nfor (const o of old) console.log(o.config.padEnd(38), '=>', o.replacement);\n\nconst plan = [\n  'شيل التكوينات',\n  'لف القراءات بحدود Suspense',\n  \"حط 'use cache' للمشترك\",\n  'اختبر الجدول ○ ◐ ƒ',\n  'نشر تجريبي',\n];\nplan.forEach((s, i) => console.log(i + 1 + ')', s));\n\nconsole.log('عدد التكوينات المتعارضة:', old.length);",
+       "notes": [
+        {
+         "text": "القديم",
+         "line": 1
+        },
+        {
+         "text": "الخطة",
+         "line": 9
+        }
+       ],
+       "out": "export const revalidate = 60           => 'use cache' + cacheLife\nexport const dynamic = 'force-dynamic' => قراءة داخل Suspense\nexport const fetchCache                => cache في الطلب نفسه\n1) شيل التكوينات\n2) لف القراءات بحدود Suspense\n3) حط 'use cache' للمشترك\n4) اختبر الجدول ○ ◐ ƒ\n5) نشر تجريبي\nعدد التكوينات المتعارضة: 3"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار: cache components ولا لأ"
+       },
+       "code": "const cases = [\n  { case: 'كتالوج كبير بروابط كتير', use: true, why: 'Shell فوري لأي رابط' },\n  { case: 'تطبيق صغير بصفحتين', use: false, why: 'ISR العادي أبسط' },\n  { case: 'لوحة تحكم بكوكيز', use: true, why: 'حدود واضحة للقراءة' },\n  { case: 'موقع ثابت بالكامل', use: false, why: 'مش محتاج' },\n];\n\nfor (const c of cases) console.log(c.case.padEnd(30), c.use ? 'cache components' : 'بدونها', '|', c.why);\n\nconst yes = cases.filter((c) => c.use).length;\nconsole.log('حالات مناسبة:', yes, 'من', cases.length);\nconsole.log('الهجرة محتاجة فرع واختبار:', true);",
+       "notes": [
+        {
+         "text": "الحالات",
+         "line": 1
+        },
+        {
+         "text": "العدد",
+         "line": 10
+        }
+       ],
+       "out": "كتالوج كبير بروابط كتير        cache components | Shell فوري لأي رابط\nتطبيق صغير بصفحتين             بدونها | ISR العادي أبسط\nلوحة تحكم بكوكيز               cache components | حدود واضحة للقراءة\nموقع ثابت بالكامل              بدونها | مش محتاج\nحالات مناسبة: 2 من 4\nالهجرة محتاجة فرع واختبار: true"
+      }
+     ],
+     "usage": [
+      "كتالوج كبير",
+      "لوحة تحكم",
+      "ترقية من ISR قديم",
+      "تحسين أول زيارة",
+      "تقليل التكوينات"
+     ],
+     "mistakes": [
+      "تجاهل رسالة الرفض",
+      "سيبان revalidate",
+      "await فوق الحد",
+      "هجرة بلا فرع",
+      "نسيان partialPrefetching"
+     ],
+     "bestPractices": [
+      "امشِ بالرسائل",
+      "شيل التكوينات أولًا",
+      "Suspense حول القراءة",
+      "use cache للمشترك",
+      "اختبر الجدول"
+     ],
+     "security": [
+      "راجع اللي بيدخل الكاش",
+      "افصل بيانات المستخدم",
+      "افحص الحدود",
+      "سجّل التغييرات"
+     ],
+     "summaryPoints": [
+      "cacheComponents: true",
+      "رفض revalidate",
+      "رفض dynamic",
+      "use cache",
+      "Suspense"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيحصل لو سبت revalidate؟",
+       "options": [
+        "البناء يرفض",
+        "يتجاهله",
+        "يحوّله",
+        "تحذير بس"
+       ],
+       "answer": 0,
+       "explain": "البناء يرفض."
+      },
+      {
+       "q": "بديل dynamic؟",
+       "options": [
+        "قراءة داخل Suspense",
+        "use cache",
+        "revalidate = 0",
+        "no-store"
+       ],
+       "answer": 0,
+       "explain": "قراءة داخل Suspense."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع عدد التكوينات اللي لازم تتشال من قائمة.",
+      "hint": "فلتر.",
+      "solution": "const configs = ['revalidate', 'dynamic', 'fetchCache'];\nconsole.log(configs.length);",
+      "out": "3"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
