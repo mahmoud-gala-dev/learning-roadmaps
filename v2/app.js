@@ -368,16 +368,16 @@ async function renderLesson(fullId) {
       <a class="badge" href="${esc(l.source.url)}" target="_blank" rel="noopener">المصدر الرسمي ↗</a>
     </div>
     <div class="prefs" role="group" aria-label="إعدادات القراءة">
-      <span class="pl">الكود</span>
-      <button class="pf" data-pf="code" data-d="-1" aria-label="تصغير الكود">A−</button>
-      <button class="pf" data-pf="code" data-d="1" aria-label="تكبير الكود">A+</button>
-      <span class="pl">الشرح</span>
-      <button class="pf" data-pf="text" data-d="-1" aria-label="تصغير الشرح">A−</button>
-      <button class="pf" data-pf="text" data-d="1" aria-label="تكبير الشرح">A+</button>
-      <span class="pl">تباعد</span>
-      <button class="pf" data-pf="lh" data-d="-0.1" aria-label="تقليل التباعد">−</button>
-      <button class="pf" data-pf="lh" data-d="0.1" aria-label="زيادة التباعد">+</button>
-      <button class="pf reset" id="prefReset" aria-label="إرجاع الافتراضي">↺</button>
+      <span class="pfg"><span class="pl">الكود</span>
+        <button class="pf" data-pf="code" data-d="-1" aria-label="تصغير الكود">A−</button>
+        <button class="pf" data-pf="code" data-d="1" aria-label="تكبير الكود">A+</button></span>
+      <span class="pfg"><span class="pl">الشرح</span>
+        <button class="pf" data-pf="text" data-d="-1" aria-label="تصغير الشرح">A−</button>
+        <button class="pf" data-pf="text" data-d="1" aria-label="تكبير الشرح">A+</button></span>
+      <span class="pfg"><span class="pl">تباعد</span>
+        <button class="pf" data-pf="lh" data-d="-0.1" aria-label="تقليل التباعد">−</button>
+        <button class="pf" data-pf="lh" data-d="0.1" aria-label="زيادة التباعد">+</button>
+        <button class="pf reset" id="prefReset" aria-label="إرجاع الافتراضي">↺</button></span>
     </div>`;
 
   let body;
