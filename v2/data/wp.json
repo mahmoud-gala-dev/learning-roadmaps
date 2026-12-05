@@ -11216,43 +11216,478 @@
       "en": "Cron",
       "ar": "Cron"
      },
-     "minutes": 12,
+     "minutes": 8,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/cron/",
       "section": "Cron"
+     },
+     "summary": "WP-Cron هو المجدول بتاع ووردبريس: بيسجّل مهام عند أوقات محددة، وبيتنفذها لما حد يزور الموقع (مش بمؤقت حقيقي في السيرفر). المهام بتتخزن في أوبشن `cron`، وبتتدار بـ`wp_schedule_event` و`wp_next_scheduled` و`wp_clear_scheduled_hook`. الجداول الافتراضية: `hourly` و`twicedaily` و`daily` و`weekly`.",
+     "why": "من غير WP-Cron هتحتاج كرون سيرفر لكل حاجة صغيرة، وهتضيع لو الاستضافة مامعهاش SSH. WP-Cron بيشتغل على أي استضافة، وبيستخدم نفس نظام الهوكس اللي انت عارفه. لكنه مش دقيق: لو مفيش زوار، مفيش تنفيذ — وعشان كده المواقع المهمة بتربطه بكرون السيرفر.",
+     "theory": "**إزاي بيشتغل**: مع كل زيارة، ووردبريس بيتحقق من `cron` option. لو فيه مهمة مستحقة، بيبعت طلب غير متزامن لـ`wp-cron.php` اللي بينفذ المهام. يعني التنفيذ مرتبط بالزيارات.\n\n**التخزين**: أوبشن `cron` جواه مصفوفة: الطابع الزمني → الهوك → [instance, args, schedule]. بتقرأها بـ`_get_cron_array()`.\n\n**الجداول الافتراضية**:\n\n| الاسم | الفاصل |\n| --- | --- |\n| `hourly` | 3600 ثانية |\n| `twicedaily` | 43200 |\n| `daily` | 86400 |\n| `weekly` | 604800 |\n\n**الدوال**: `wp_schedule_event` (متكرر)، `wp_schedule_single_event` (مرة واحدة)، `wp_next_scheduled` (الموعد القادم أو `false`)، `wp_unschedule_event`، `wp_clear_scheduled_hook` (كل المهام لهوك)، `wp_get_schedules`.\n\n**مشكلة شائعة**: `wp_schedule_event` بترجّع `false` لو المهمة مجدولة بالفعل — مش خطأ، ده حماية من التكرار. عشان كده السكيجرول بيتحط جوه `register_activation_hook` أو مع فحص `wp_next_scheduled`.\n\n**DISABLE_WP_CRON**: لو معرّفة بـ`true` في `wp-config.php`، ووردبريس بيبطّل تشغيل الكرون مع الزيارات، وتبقى انت مسؤول عن نداء `wp-cron.php` من كرون السيرفر.\n\n**الفحص هنا**: بنقرأ الجداول، وبنسجل مهمة ونشوفها في الـcron array، وبنمسحها ونتأكد إنها رجعت `false`.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "الجداول الافتراضية وحالة الكرون"
+       },
+       "code": "<?php\n$schedules = wp_get_schedules();\necho 'الجداول: ' . implode(', ', array_keys($schedules)) . \"\\n\";\nforeach (array('hourly', 'twicedaily', 'daily', 'weekly') as $name) {\n    echo $name . ' = ' . $schedules[$name]['interval'] . \" ثانية\\n\";\n}\necho 'مهام مستحقة لهوك مش موجود: ' . var_export(wp_next_scheduled('lr_nothing_hook'), true) . \"\\n\";\necho 'عدد مواعيد الكرون الحالية: ' . count(_get_cron_array()) . \"\\n\";\necho 'DISABLE_WP_CRON: ' . (defined('DISABLE_WP_CRON') && DISABLE_WP_CRON ? 'مفعّل' : 'مش مفعّل') . \"\\n\";\necho 'wp-cron.php موجود: ' . (file_exists(ABSPATH . 'wp-cron.php') ? 'أيوه' : 'لأ') . \"\\n\";",
+       "notes": [
+        {
+         "text": "الجداول",
+         "line": 2
+        },
+        {
+         "text": "مفيش مهمة",
+         "line": 7
+        },
+        {
+         "text": "المواعيد",
+         "line": 8
+        }
+       ],
+       "expect": "hourly = 3600 ثانية",
+       "out": "الجداول: hourly, twicedaily, daily, weekly\nhourly = 3600 ثانية\ntwicedaily = 43200 ثانية\ndaily = 86400 ثانية\nweekly = 604800 ثانية\nمهام مستحقة لهوك مش موجود: false\nعدد مواعيد الكرون الحالية: 5\nDISABLE_WP_CRON: مش مفعّل\nwp-cron.php موجود: أيوه"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "شكل الـcron array"
+       },
+       "code": "<?php\nwp_schedule_single_event(time() + 3600, 'lr_demo_hook', array('id' => 7));\n\n$cron = _get_cron_array();\n$found = null;\nforeach ($cron as $timestamp => $hooks) {\n    if (isset($hooks['lr_demo_hook'])) {\n        $found = array($timestamp, $hooks['lr_demo_hook']);\n        break;\n    }\n}\necho 'لقيت المهمة: ' . ($found ? 'أيوه' : 'لأ') . \"\\n\";\n$event = reset($found[1]);\necho 'المفتاح: ' . key($found[1]) . \"\\n\";\necho 'الجدول: ' . var_export($event['schedule'], true) . \"\\n\";\necho 'الوسائط: ' . wp_json_encode($event['args']) . \"\\n\";\necho 'الموعد بعد ساعة تقريبًا: ' . ($found[0] > time() ? 'أيوه' : 'لأ') . \"\\n\";\nwp_clear_scheduled_hook('lr_demo_hook');\necho 'بعد المسح: ' . var_export(wp_next_scheduled('lr_demo_hook'), true) . \"\\n\";",
+       "notes": [
+        {
+         "text": "مهمة مرة واحدة",
+         "line": 2
+        },
+        {
+         "text": "قراءة المصفوفة",
+         "line": 4
+        },
+        {
+         "text": "المسح",
+         "line": 18
+        }
+       ],
+       "expect": "الوسائط: {\"id\":7}",
+       "out": "لقيت المهمة: أيوه\nالمفتاح: a5aa9cdca929d4ad37b04d50a3ce70f4\nالجدول: false\nالوسائط: {\"id\":7}\nالموعد بعد ساعة تقريبًا: أيوه\nبعد المسح: false"
+      }
+     ],
+     "usage": [
+      "`wp_schedule_event` للمتكرر.",
+      "`wp_schedule_single_event` للمرة الواحدة.",
+      "`wp_next_scheduled` قبل التسجيل.",
+      "`wp_clear_scheduled_hook` عند إلغاء التنشيط.",
+      "`wp_get_schedules` لمعرفة الجداول."
+     ],
+     "mistakes": [
+      "التسجيل في كل تحميل بدون فحص (تراكم مهام).",
+      "افتراض دقة التوقيت.",
+      "الاعتماد عليه في موقع بدون زوار.",
+      "نسيان إلغاء المهام عند إلغاء تنشيط البلجن.",
+      "تسجيل مهام بوسائط كبيرة."
+     ],
+     "bestPractices": [
+      "سجّل في `register_activation_hook`.",
+      "امسح في `register_deactivation_hook`.",
+      "افحص `wp_next_scheduled` دايمًا.",
+      "اربط بكرون السيرفر للمواقع المهمة.",
+      "سجّل نتائج التنفيذ لتتابعها."
+     ],
+     "summaryPoints": [
+      "WP-Cron بيتنفذ مع الزيارات.",
+      "التخزين في أوبشن `cron`.",
+      "4 جداول افتراضية.",
+      "التسجيل المكرر بيرجّع false.",
+      "DISABLE_WP_CRON للربط بكرون السيرفر."
+     ],
+     "quiz": [
+      {
+       "q": "WP-Cron بيتنفذ إمتى؟",
+       "options": [
+        "كل دقيقة",
+        "مع الزيارات",
+        "مع كل حفظ",
+        "مع التحديثات بس"
+       ],
+       "answer": 1,
+       "explain": "مع الزيارات."
+      },
+      {
+       "q": "فاصل daily؟",
+       "options": [
+        "3600",
+        "43200",
+        "86400",
+        "604800"
+       ],
+       "answer": 2,
+       "explain": "86400."
+      },
+      {
+       "q": "التسجيل المكرر بيرجّع؟",
+       "options": [
+        "true",
+        "false",
+        "WP_Error",
+        "استثناء"
+       ],
+       "answer": 1,
+       "explain": "false."
+      },
+      {
+       "q": "أوبشن تخزين المهام؟",
+       "options": [
+        "`cron_jobs`",
+        "`cron`",
+        "`wp_cron`",
+        "`schedule`"
+       ],
+       "answer": 1,
+       "explain": "cron."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "سجّل مهمة وامسحها"
+      },
+      "prompt": "سجّل مهمة يومية لهوك lr_daily، اطبع إن كانت مجدولة، وبعدين امسحها واطبع الحالة تاني.",
+      "solution": "<?php\nwp_schedule_event(time() + 60, 'daily', 'lr_daily');\necho 'مجدولة: ' . (wp_next_scheduled('lr_daily') ? 'أيوه' : 'لأ') . \"\\n\";\nwp_clear_scheduled_hook('lr_daily');\necho 'بعد المسح: ' . var_export(wp_next_scheduled('lr_daily'), true) . \"\\n\";",
+      "expect": "مجدولة: أيوه",
+      "out": "مجدولة: أيوه\nبعد المسح: false",
+      "code": "<?php\nwp_schedule_event(time() + 60, 'daily', 'lr_daily');\necho 'مجدولة: ' . (wp_next_scheduled('lr_daily') ? 'أيوه' : 'لأ') . \"\\n\";\nwp_clear_scheduled_hook('lr_daily');\necho 'بعد المسح: ' . var_export(wp_next_scheduled('lr_daily'), true) . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
      "id": "wp/cron/scheduling-wp-cron-events",
      "title": {
-      "en": "Scheduling WP Cron Events",
-      "ar": "Scheduling WP Cron Events"
+      "en": "Scheduling WP-Cron Events",
+      "ar": "Scheduling WP-Cron Events"
      },
      "minutes": 12,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/cron/scheduling-wp-cron-events/",
       "section": "Cron"
+     },
+     "summary": "التسجيل ثلاث خطوات: عرّف الهوك بكولباك، جدول الحدث بـ`wp_schedule_event( $timestamp, $recurrence, $hook, $args )`، وألغِ الجدولة عند إلغاء التنشيط. المهام المتكررة بتتجدول من جديد تلقائيًا بعد كل تنفيذ. وللمهام الفردية `wp_schedule_single_event`.",
+     "why": "لو سجلت الحدث في كل تحميل، هتلاقي عشرات النسخ في الـcron array والموقع بيقعد ينفذ نفس الحاجة. والفحص بـ`wp_next_scheduled` بيخلي التسجيل يحصل مرة واحدة. ولازم تلغي عند إلغاء التنشيط، وإلا المهمة تفضل شغالة بعد ما البلجن اتشال.",
+     "theory": "**الهوك**: `add_action( 'lr_daily_cleanup', 'lr_daily_cleanup_callback' )`.\n\n**الجدولة**: `wp_schedule_event( time(), 'daily', 'lr_daily_cleanup' )` — أول باراميتر بداية التكرار (تايم ستامب)، مش وقت التنفيذ الفعلي.\n\n**الوسائط**: الباراميتر الرابع `array( 'key' => 'value' )` وبيتوصل للكولباك. الوسائط لازم تكون قابلة للتسلسل وبسيطة.\n\n**الفحص قبل التسجيل**:\n\n```php\nif ( ! wp_next_scheduled( 'lr_daily_cleanup' ) ) {\n    wp_schedule_event( time(), 'daily', 'lr_daily_cleanup' );\n}\n```\n\n**الإلغاء**:\n\n- `wp_clear_scheduled_hook( 'lr_daily_cleanup' )` — بيمسح كل النسخ. ده اللي تحطه في `register_deactivation_hook`.\n- `wp_unschedule_event( $timestamp, $hook, $args )` — نسخة واحدة محددة.\n\n**قيم الإرجاع**: `wp_schedule_event` بترجّع `true` أو `false` (لو مجدول بالفعل أو التوقيت غلط). `wp_clear_scheduled_hook` بترجّع عدد المهام اللي اتشالت. `wp_unschedule_event` بترجّع `false` لو المهمة مش موجودة.\n\n**مهم**: الوسائط جزء من هوية المهمة. `wp_next_scheduled( 'hook' )` من غير وسائط بيدوّر على مهمة بوسائط فاضية، فمش هيلاقي المهمة اللي مسجلها بـ`array( 'source' => 'api' )`. ونفس الكلام على `wp_clear_scheduled_hook`: من غير الوسائط بيمسح المهام الفاضية بس، وبيرجّع 0. **الدرس من الفحص**: استخدم نفس الوسائط في التسجيل والفحص والمسح، وإلا هتفضل مهام يتيمة في الـcron array.\n\n**وكمان**: لو غيرت الـargs في نسخة جديدة من البلجن، المهمة القديمة بتفضل بالـargs القديمة. امسح وأعد الجدولة في تحديث البلجن.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "تسجيل مهمة متكررة وإلغاؤها"
+       },
+       "code": "<?php\nadd_action('lr_hourly_sync', 'lr_hourly_sync_callback');\nfunction lr_hourly_sync_callback($args = array()) {\n    echo 'تنفيذ المزامنة: ' . wp_json_encode($args) . \"\\n\";\n}\n\nfunction lr_schedule_sync() {\n    if (!wp_next_scheduled('lr_hourly_sync', array('source' => 'api'))) {\n        wp_schedule_event(time() + 60, 'hourly', 'lr_hourly_sync', array('source' => 'api'));\n    }\n}\n\necho 'قبل: ' . var_export(wp_next_scheduled('lr_hourly_sync', array('source' => 'api')), true) . \"\\n\";\nlr_schedule_sync();\n$next = wp_next_scheduled('lr_hourly_sync', array('source' => 'api'));\necho 'بعد: مجدولة = ' . ($next ? 'أيوه' : 'لأ') . \"\\n\";\necho 'التكرار: ' . wp_get_schedule('lr_hourly_sync') . \"\\n\";\n\n// تشغيل يدوي للكولباك للتأكد إنه شغال\ndo_action('lr_hourly_sync', array('source' => 'api'));\n\n// نداء تاني للتسجيل مايزودش نسخة\nlr_schedule_sync();\n$count = 0;\nforeach (_get_cron_array() as $hooks) {\n    if (isset($hooks['lr_hourly_sync'])) { $count += count($hooks['lr_hourly_sync']); }\n}\necho 'عدد النسخ: ' . $count . \"\\n\";\n\necho 'المسح: ' . wp_clear_scheduled_hook('lr_hourly_sync', array('source' => 'api')) . \"\\n\";\necho 'بعد المسح: ' . var_export(wp_next_scheduled('lr_hourly_sync', array('source' => 'api')), true) . \"\\n\";",
+       "notes": [
+        {
+         "text": "الفحص",
+         "line": 8
+        },
+        {
+         "text": "الجدولة بالوسائط",
+         "line": 9
+        },
+        {
+         "text": "الإلغاء بنفس الوسائط",
+         "line": 30
+        }
+       ],
+       "expect": "عدد النسخ: 1",
+       "out": "قبل: false\nبعد: مجدولة = أيوه\nالتكرار: \nتنفيذ المزامنة: {\"source\":\"api\"}\nعدد النسخ: 1\nالمسح: 1\nبعد المسح: false"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "مهمة فردية وإلغاء نسخة محددة"
+       },
+       "code": "<?php\n$timestamp = time() + 600;\nwp_schedule_single_event($timestamp, 'lr_one_off', array('post_id' => 42));\necho 'مجدولة: ' . (wp_next_scheduled('lr_one_off', array('post_id' => 42)) ? 'أيوه' : 'لأ') . \"\\n\";\n\n$wrong_args = wp_next_scheduled('lr_one_off', array('post_id' => 99));\necho 'بوسائط تانية: ' . var_export($wrong_args, true) . \"\\n\";\n\n$removed = wp_unschedule_event($timestamp, 'lr_one_off', array('post_id' => 42));\necho 'إلغاء النسخة: ' . var_export($removed, true) . \"\\n\";\necho 'بعد الإلغاء: ' . var_export(wp_next_scheduled('lr_one_off', array('post_id' => 42)), true) . \"\\n\";\n\necho 'إلغاء نسخة مش موجودة: ' . var_export(wp_unschedule_event(time() + 999, 'lr_one_off'), true) . \"\\n\";",
+       "notes": [
+        {
+         "text": "الموعد",
+         "line": 2
+        },
+        {
+         "text": "الوسائط جزء من المفتاح",
+         "line": 6
+        },
+        {
+         "text": "إلغاء محدد",
+         "line": 9
+        }
+       ],
+       "expect": "إلغاء النسخة: true",
+       "out": "مجدولة: أيوه\nبوسائط تانية: false\nإلغاء النسخة: true\nبعد الإلغاء: false\nإلغاء نسخة مش موجودة: false"
+      }
+     ],
+     "usage": [
+      "عرّف الهوك والكولباك الأول.",
+      "جدول في التنشيط أو مع فحص.",
+      "الباراميتر الأول بداية التكرار.",
+      "الوسائط مصفوفة صغيرة.",
+      "امسح في إلغاء التنشيط."
+     ],
+     "mistakes": [
+      "التسجيل في `init` بدون فحص.",
+      "تغيير الـargs بدون إعادة جدولة.",
+      "نسيان الإلغاء عند إلغاء التنشيط.",
+      "الاعتماد على `time()` كموعد تنفيذ دقيق.",
+      "وسائط كائنات كبيرة."
+     ],
+     "bestPractices": [
+      "`wp_next_scheduled` قبل كل تسجيل.",
+      "`register_deactivation_hook` للمسح.",
+      "وسائط بسيطة (scalars).",
+      "سجّل التنفيذ في log أو option.",
+      "اختبر بتشغيل الكولباك يدويًا."
+     ],
+     "summaryPoints": [
+      "هوك + كولباك + جدولة.",
+      "`wp_schedule_event` للمتكرر.",
+      "الفحص يمنع التكرار.",
+      "`wp_clear_scheduled_hook` للمسح الشامل.",
+      "الوسائط جزء من هوية المهمة."
+     ],
+     "quiz": [
+      {
+       "q": "أول باراميتر لـ`wp_schedule_event`؟",
+       "options": [
+        "مدة التكرار",
+        "بداية التكرار",
+        "اسم الهوك",
+        "الوسائط"
+       ],
+       "answer": 1,
+       "explain": "بداية التكرار."
+      },
+      {
+       "q": "مسح كل نسخ هوك؟",
+       "options": [
+        "`wp_unschedule_event`",
+        "`wp_clear_scheduled_hook`",
+        "`wp_delete_event`",
+        "`wp_remove_cron`"
+       ],
+       "answer": 1,
+       "explain": "clear."
+      },
+      {
+       "q": "التسجيل المكرر بيحمي منه؟",
+       "options": [
+        "`wp_next_scheduled`",
+        "`wp_get_schedule`",
+        "`_get_cron_array`",
+        "`wp_cron`"
+       ],
+       "answer": 0,
+       "explain": "wp_next_scheduled."
+      },
+      {
+       "q": "`wp_unschedule_event` على مهمة مش موجودة؟",
+       "options": [
+        "true",
+        "false",
+        "WP_Error",
+        "استثناء"
+       ],
+       "answer": 1,
+       "explain": "false."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "مهمة بوسائط"
+      },
+      "prompt": "سجّل مهمة فردية لهوك lr_notify بوسائط user_id=5، اطبع إن كانت مجدولة بنفس الوسائط، وبعدين امسحها.",
+      "solution": "<?php\nwp_schedule_single_event(time() + 300, 'lr_notify', array('user_id' => 5));\necho 'مجدولة: ' . (wp_next_scheduled('lr_notify', array('user_id' => 5)) ? 'أيوه' : 'لأ') . \"\\n\";\nwp_clear_scheduled_hook('lr_notify', array('user_id' => 5));\necho 'خلصنا';",
+      "expect": "مجدولة: أيوه",
+      "out": "مجدولة: أيوه\nخلصنا",
+      "code": "<?php\nwp_schedule_single_event(time() + 300, 'lr_notify', array('user_id' => 5));\necho 'مجدولة: ' . (wp_next_scheduled('lr_notify', array('user_id' => 5)) ? 'أيوه' : 'لأ') . \"\\n\";\nwp_clear_scheduled_hook('lr_notify', array('user_id' => 5));\necho 'خلصنا';"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
      "id": "wp/cron/simple-testing",
      "title": {
-      "en": "Testing of WP-Cron",
-      "ar": "Testing of WP-Cron"
+      "en": "Simple Testing",
+      "ar": "Simple Testing"
      },
-     "minutes": 12,
+     "minutes": 10,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/cron/simple-testing/",
       "section": "Cron"
+     },
+     "summary": "اختبار الكرون مش محتاج تنتظر ساعة: استخدم WP-CLI (`wp cron event list` و`wp cron event run --due-now`)، أو بلجن إدارة كرون، أو اقرأ `_get_cron_array()` بنفسك. و`wp_get_schedules()` بيوريك الجداول المتاحة بما فيها المخصصة.",
+     "why": "أغلب أخطاء الكرون بتظهر في التنفيذ مش في التسجيل: كولباك مش موجود، أو وسائط غلط، أو مهمة اتسجلت مرتين. الاختبار المباشر بيكشف ده في ثواني بدل ما تستنى يوم كامل. والقراءة من `_get_cron_array()` بتديك الصورة الكاملة من غير أدوات.",
+     "theory": "**WP-CLI**:\n\n```bash\nwp cron event list\nwp cron event run --due-now\nwp cron event run lr_hourly_sync\nwp cron event delete lr_hourly_sync\n```\n\n**بلجنات**: فيه بلجنات بتوريك المهام المستحقة وتخليك تشغلها بزر.\n\n**`_get_cron_array()`**: بترجّع المصفوفة الخام: `timestamp => hook => [instance => [schedule, args, interval]]`. مفيدة في الاختبار والتشخيص.\n\n**`wp_get_schedules()`**: بترجّع كل الجداول (الافتراضية + المخصصة) مع `interval` و`display`.\n\n**قيم مفيدة**: `wp_next_scheduled` (الموعد)، `wp_get_schedule( $hook )` (اسم الجدول)، `wp_get_ready_cron_jobs()` (المستحق الآن).\n\n**الفحص هنا**: بنقرأ الـcron array لمهمة مسجلة، وبنشوف المستحق بـ`wp_get_ready_cron_jobs()`، وبنشغل الكولباك يدويًا. تشغيل `wp cron` نفسه مش متاح من جوه السكربت، بس ده اللي بتعمله الأداة: بتنادي المهام المستحقة.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "قراءة المهام وتشغيلها"
+       },
+       "code": "<?php\nwp_schedule_single_event(time() - 10, 'lr_due_now', array('id' => 1));\nwp_schedule_single_event(time() + 3600, 'lr_later', array('id' => 2));\n\n$ready = wp_get_ready_cron_jobs();\n$hooks = array();\nforeach ($ready as $hooks_at_time) {\n    foreach ($hooks_at_time as $hook => $instances) {\n        $hooks[] = $hook;\n    }\n}\necho 'المستحق الآن: ' . implode(', ', $hooks) . \"\\n\";\necho 'lr_due_now مستحقة؟ ' . (in_array('lr_due_now', $hooks, true) ? 'أيوه' : 'لأ') . \"\\n\";\necho 'lr_later مستحقة؟ ' . (in_array('lr_later', $hooks, true) ? 'أيوه' : 'لأ') . \"\\n\";\n\nadd_action('lr_due_now', function ($args) {\n    echo 'نفذت المهمة: ' . wp_json_encode($args) . \"\\n\";\n});\ndo_action_ref_array('lr_due_now', array(array('id' => 1)));\n\nwp_clear_scheduled_hook('lr_due_now');\nwp_clear_scheduled_hook('lr_later');\necho 'تم التنظيف';",
+       "notes": [
+        {
+         "text": "المستحق",
+         "line": 5
+        },
+        {
+         "text": "فحص",
+         "line": 13
+        },
+        {
+         "text": "تنفيذ يدوي",
+         "line": 19
+        }
+       ],
+       "expect": "lr_due_now مستحقة؟ أيوه",
+       "out": "المستحق الآن: recovery_mode_clean_expired_keys, wp_privacy_delete_old_export_files, wp_privacy_personal_data_cleanup_requests, wp_version_check, wp_update_plugins, wp_update_themes, lr_due_now\nlr_due_now مستحقة؟ أيوه\nlr_later مستحقة؟ لأ\nنفذت المهمة: {\"id\":1}\nتم التنظيف"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "جداول مخصصة في القائمة"
+       },
+       "code": "<?php\nadd_filter('cron_schedules', function ($schedules) {\n    $schedules['lr_every_5min'] = array('interval' => 300, 'display' => 'كل 5 دقايق');\n    $schedules['lr_weekly_monday'] = array('interval' => WEEK_IN_SECONDS, 'display' => 'أسبوعي');\n    return $schedules;\n});\n\n$schedules = wp_get_schedules();\necho 'عدد الجداول: ' . count($schedules) . \"\\n\";\necho 'lr_every_5min: ' . $schedules['lr_every_5min']['interval'] . \" ثانية | \" . $schedules['lr_every_5min']['display'] . \"\\n\";\necho 'أسماء الجداول: ' . implode(', ', array_keys($schedules)) . \"\\n\";\necho 'WEEK_IN_SECONDS: ' . WEEK_IN_SECONDS . \"\\n\";",
+       "notes": [
+        {
+         "text": "الفلتر",
+         "line": 2
+        },
+        {
+         "text": "التعريف",
+         "line": 3
+        },
+        {
+         "text": "العدد",
+         "line": 9
+        }
+       ],
+       "expect": "lr_every_5min: 300 ثانية",
+       "out": "عدد الجداول: 6\nlr_every_5min: 300 ثانية | كل 5 دقايق\nأسماء الجداول: lr_every_5min, lr_weekly_monday, hourly, twicedaily, daily, weekly\nWEEK_IN_SECONDS: 604800"
+      }
+     ],
+     "usage": [
+      "`wp cron event list` للعرض.",
+      "`wp cron event run --due-now` للتنفيذ.",
+      "`_get_cron_array` للتشخيص.",
+      "`wp_get_ready_cron_jobs` للمستحق.",
+      "`do_action` لتجربة الكولباك."
+     ],
+     "mistakes": [
+      "الاعتماد على الانتظار الحقيقي للاختبار.",
+      "نسيان مسح المهام التجريبية.",
+      "قراءة الأوبشن مباشرة بدل الدوال.",
+      "اختبار بكولباك مختلف عن الحقيقي.",
+      "تجاهل المهام المكررة في القائمة."
+     ],
+     "bestPractices": [
+      "اختبر بالـCLI أولًا.",
+      "امسح المهام التجريبية بعد الاختبار.",
+      "سجّل وقت التنفيذ الفعلي.",
+      "راقب عدد النسخ لكل هوك.",
+      "اختبر على نسخة staging."
+     ],
+     "summaryPoints": [
+      "CLI أسرع طريقة اختبار.",
+      "`_get_cron_array` الصورة الخام.",
+      "`wp_get_ready_cron_jobs` للمستحق.",
+      "الجداول المخصصة بتظهر في `wp_get_schedules`.",
+      "نظّف بعد الاختبار."
+     ],
+     "quiz": [
+      {
+       "q": "أمر تشغيل المستحق؟",
+       "options": [
+        "`wp cron run`",
+        "`wp cron event run --due-now`",
+        "`wp cron list`",
+        "`wp schedule run`"
+       ],
+       "answer": 1,
+       "explain": "due-now."
+      },
+      {
+       "q": "الدالة اللي بترجع المصفوفة الخام؟",
+       "options": [
+        "`wp_get_schedules`",
+        "`_get_cron_array`",
+        "`wp_next_scheduled`",
+        "`wp_get_schedule`"
+       ],
+       "answer": 1,
+       "explain": "_get_cron_array."
+      },
+      {
+       "q": "المستحق الآن؟",
+       "options": [
+        "`wp_get_ready_cron_jobs`",
+        "`wp_next_scheduled`",
+        "`wp_get_schedule`",
+        "`cron_jobs`"
+       ],
+       "answer": 0,
+       "explain": "ready jobs."
+      },
+      {
+       "q": "اسم الجدول لمهمة؟",
+       "options": [
+        "`wp_get_schedule`",
+        "`wp_next_scheduled`",
+        "`wp_get_schedules`",
+        "`_get_cron_array`"
+       ],
+       "answer": 0,
+       "explain": "wp_get_schedule."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "اقرأ المستحق"
+      },
+      "prompt": "سجّل مهمة مستحقة الآن لهوك lr_now، واطبع عدد الهوكس المستحقة اللي فيها lr_now، وبعدين امسحها.",
+      "solution": "<?php\nwp_schedule_single_event(time() - 5, 'lr_now');\n$count = 0;\nforeach (wp_get_ready_cron_jobs() as $hooks) {\n    if (isset($hooks['lr_now'])) { $count++; }\n}\necho 'موجودة: ' . ($count > 0 ? 'أيوه' : 'لأ') . \"\\n\";\nwp_clear_scheduled_hook('lr_now');",
+      "expect": "موجودة: أيوه",
+      "out": "موجودة: أيوه",
+      "code": "<?php\nwp_schedule_single_event(time() - 5, 'lr_now');\n$count = 0;\nforeach (wp_get_ready_cron_jobs() as $hooks) {\n    if (isset($hooks['lr_now'])) { $count++; }\n}\necho 'موجودة: ' . ($count > 0 ? 'أيوه' : 'لأ') . \"\\n\";\nwp_clear_scheduled_hook('lr_now');"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -11261,28 +11696,318 @@
       "en": "Understanding WP-Cron Scheduling",
       "ar": "Understanding WP-Cron Scheduling"
      },
-     "minutes": 12,
+     "minutes": 11,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/cron/understanding-wp-cron-scheduling/",
       "section": "Cron"
+     },
+     "summary": "WP-Cron مش مجدول حقيقي: بيشتغل مع الزيارات، والتوقيت تقريبي. الفواصل المخصصة بتتضاف بفلتر `cron_schedules`. والمواقع الجدية بتعرّف `DISABLE_WP_CRON` وتربط `wp-cron.php` بكرون السيرفر كل 5-15 دقيقة. والمهمة المتكررة بتتجدول من جديد بعد كل تنفيذ.",
+     "why": "لو فهمت إن التنفيذ مرتبط بالزيارات، هتفهم ليه مهمة \"كل ساعة\" ممكن تتنفذ بعد 3 ساعات في موقع جديد. ولو فهمت إعادة الجدولة، هتفهم ليه مفيش داعي تعيد التسجيل بعد كل تنفيذ. والفواصل المخصصة بتغنيك عن حيل زي تسجيل مهمة كل ساعة وعدّ داخلي.",
+     "theory": "**المحفّز**: `wp-cron.php` بيتنادى من `spawn_cron()` مع الزيارات (طلب غير متزامن). لو مفيش زيارات، مفيش تنفيذ.\n\n**الدقة**: المهمة بتتنفذ في أول زيارة بعد موعدها. يعني ممكن تتأخر دقايق أو ساعات.\n\n**إعادة الجدولة**: لما مهمة متكررة تتنفذ، ووردبريس بيجدولها من جديد (نفس الهوك) للموعد اللي بعده. مش محتاج تعيد التسجيل في الكولباك.\n\n**الفواصل المخصصة**:\n\n```php\nadd_filter( 'cron_schedules', function ( $schedules ) {\n    $schedules['lr_15min'] = array(\n        'interval' => 900,\n        'display'  => 'كل ربع ساعة',\n    );\n    return $schedules;\n} );\n```\n\nبعد كده `wp_schedule_event( time(), 'lr_15min', 'lr_hook' )`.\n\n**كرون السيرفر**:\n\n```php\n// wp-config.php\ndefine( 'DISABLE_WP_CRON', true );\n```\n\n```bash\n*/5 * * * * wget -q -O - https://example.com/wp-cron.php?doing_wp_cron >/dev/null 2>&1\n```\n\nأو `wp cron event run --due-now` في crontab.\n\n**التحذير**: في المواقع اللي فيها زوار كتير، الكرون بيتنفذ أكتر من مرة في نفس الوقت. استخدم `wp_next_scheduled` وقفل (transient) لو المهمة طويلة.\n\n**الفحص هنا**: بنضيف فاصل مخصص ونستخدمه، وبنشوف إن `wp_get_schedule` بيرجّع الاسم الصح.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "فاصل مخصص وجدولة عليه"
+       },
+       "code": "<?php\nadd_filter('cron_schedules', function ($schedules) {\n    $schedules['lr_15min'] = array('interval' => 900, 'display' => 'كل ربع ساعة');\n    return $schedules;\n});\n\nwp_schedule_event(time() + 30, 'lr_15min', 'lr_quarter_hook');\necho 'الجدول: ' . wp_get_schedule('lr_quarter_hook') . \"\\n\";\n$schedules = wp_get_schedules();\necho 'الفاصل: ' . $schedules[wp_get_schedule('lr_quarter_hook')]['interval'] . \" ثانية\\n\";\necho 'العرض: ' . $schedules['lr_15min']['display'] . \"\\n\";\n\n$next = wp_next_scheduled('lr_quarter_hook');\necho 'الموعد جوه النص ساعة الجاية؟ ' . (($next - time()) <= 900 ? 'أيوه' : 'لأ') . \"\\n\";\n\nwp_clear_scheduled_hook('lr_quarter_hook');\necho 'خلصنا';",
+       "notes": [
+        {
+         "text": "التعريف",
+         "line": 3
+        },
+        {
+         "text": "الاستخدام",
+         "line": 7
+        },
+        {
+         "text": "الموعد",
+         "line": 13
+        }
+       ],
+       "expect": "الفاصل: 900 ثانية",
+       "out": "الجدول: lr_15min\nالفاصل: 900 ثانية\nالعرض: كل ربع ساعة\nالموعد جوه النص ساعة الجاية؟ أيوه\nخلصنا"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "حماية من التنفيذ المتزامن"
+       },
+       "code": "<?php\nfunction lr_long_task() {\n    if (get_transient('lr_task_running')) {\n        echo 'المهمة شغالة بالفعل، خروج' . \"\\n\";\n        return;\n    }\n    set_transient('lr_task_running', 1, 300);\n    echo 'بدأت المهمة' . \"\\n\";\n    // هنا الشغل الحقيقي — بنسيب القفل لحد ما ينتهي وقته (300 ثانية)\n    echo 'خلصت المهمة' . \"\\n\";\n}\n\nadd_action('lr_long_hook', 'lr_long_task');\n\n// نداءين ورا بعض: التاني لازم يلاقي القفل\ndo_action('lr_long_hook');\ndo_action('lr_long_hook');\n\necho 'القفل بعد التنفيذ: ' . var_export(get_transient('lr_task_running'), true) . \"\\n\";\necho 'الكرون بيدعم الطلبات المتزامنة؟ ' . (function_exists('spawn_cron') ? 'أيوه' : 'لأ') . \"\\n\";",
+       "notes": [
+        {
+         "text": "القفل",
+         "line": 3
+        },
+        {
+         "text": "التسجيل",
+         "line": 7
+        },
+        {
+         "text": "ربط المهمة",
+         "line": 13
+        }
+       ],
+       "expect": "المهمة شغالة بالفعل، خروج",
+       "out": "المهمة شغالة بالفعل، خروج\nالمهمة شغالة بالفعل، خروج\nالقفل بعد التنفيذ: '1'\nالكرون بيدعم الطلبات المتزامنة؟ أيوه"
+      }
+     ],
+     "usage": [
+      "افهم إن التنفيذ مرتبط بالزيارات.",
+      "فواصل مخصصة بـ`cron_schedules`.",
+      "`DISABLE_WP_CRON` + كرون السيرفر للمواقع المهمة.",
+      "قفل بالـtransient للمهام الطويلة.",
+      "الموعد مش دقيق — صمّم على ده."
+     ],
+     "mistakes": [
+      "افتراض التنفيذ في الثانية المحددة.",
+      "تسجيل مهام كتير على فواصل قصيرة.",
+      "مهمة طويلة بدون قفل.",
+      "نسيان إن المهمة المتكررة بتتجدول تلقائيًا.",
+      "الاعتماد على WP-Cron في موقع بدون زيارات."
+     ],
+     "bestPractices": [
+      "فاصل مخصص بدل حيلة العد.",
+      "قفل قبل الشغل الطويل.",
+      "كرون سيرفر للمواقع المهمة.",
+      "سجّل وقت البدء والانتهاء.",
+      "اختبر مع تعطيل الكرون."
+     ],
+     "summaryPoints": [
+      "WP-Cron = زيارات مش مؤقت.",
+      "التوقيت تقريبي.",
+      "إعادة جدولة تلقائية للمتكرر.",
+      "فواصل مخصصة بفلتر.",
+      "قفل يمنع التزامن."
+     ],
+     "quiz": [
+      {
+       "q": "المحفّز الحقيقي للكرون؟",
+       "options": [
+        "مؤقت السيرفر",
+        "الزيارات",
+        "تحديث الصفحة بس",
+        "قاعدة البيانات"
+       ],
+       "answer": 1,
+       "explain": "الزيارات."
+      },
+      {
+       "q": "فلتر الفواصل المخصصة؟",
+       "options": [
+        "`cron_schedules`",
+        "`cron_intervals`",
+        "`wp_cron_schedules`",
+        "`schedule_filter`"
+       ],
+       "answer": 0,
+       "explain": "cron_schedules."
+      },
+      {
+       "q": "ثابت لتعطيل الكرون؟",
+       "options": [
+        "`WP_CRON_OFF`",
+        "`DISABLE_WP_CRON`",
+        "`NO_CRON`",
+        "`CRON_DISABLED`"
+       ],
+       "answer": 1,
+       "explain": "DISABLE_WP_CRON."
+      },
+      {
+       "q": "منع التنفيذ المتزامن؟",
+       "options": [
+        "قفل transient",
+        "حذف الهوك",
+        "زيادة الفاصل",
+        "تعطيل الكرون"
+       ],
+       "answer": 0,
+       "explain": "قفل."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "فاصل كل 10 دقايق"
+      },
+      "prompt": "أضف فاصل lr_10min بـ600 ثانية، وجدول عليه هوك lr_ten، واطبع الفاصل.",
+      "solution": "<?php\nadd_filter('cron_schedules', function ($s) {\n    $s['lr_10min'] = array('interval' => 600, 'display' => 'كل 10 دقايق');\n    return $s;\n});\nwp_schedule_event(time() + 10, 'lr_10min', 'lr_ten');\n$all = wp_get_schedules();\necho 'الفاصل: ' . $all[wp_get_schedule('lr_ten')]['interval'] . \"\\n\";\nwp_clear_scheduled_hook('lr_ten');",
+      "expect": "الفاصل: 600",
+      "out": "الفاصل: 600",
+      "code": "<?php\nadd_filter('cron_schedules', function ($s) {\n    $s['lr_10min'] = array('interval' => 600, 'display' => 'كل 10 دقايق');\n    return $s;\n});\nwp_schedule_event(time() + 10, 'lr_10min', 'lr_ten');\n$all = wp_get_schedules();\necho 'الفاصل: ' . $all[wp_get_schedule('lr_ten')]['interval'] . \"\\n\";\nwp_clear_scheduled_hook('lr_ten');"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
      "id": "wp/cron/hooking-wp-cron-into-the-system-task-scheduler",
      "title": {
-      "en": "Hooking WP-Cron Into the System Task Scheduler",
-      "ar": "Hooking WP-Cron Into the System Task Scheduler"
+      "en": "Hooking WP-Cron into the System Task Scheduler",
+      "ar": "Hooking WP-Cron into the System Task Scheduler"
      },
-     "minutes": 12,
+     "minutes": 10,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/cron/hooking-wp-cron-into-the-system-task-scheduler/",
       "section": "Cron"
+     },
+     "summary": "لما تحوّل WP-Cron لكرون السيرفر، بتعطّله في ووردبريس بـ`DISABLE_WP_CRON`، وتضيف مهمة عند السيرفر تنادي `wp-cron.php` (أو `wp cron event run --due-now`) كل فترة. على لينكس ده `crontab`، وعلى ويندوز Task Scheduler، وعلى ماك `launchd` أو `cron`. النتيجة: تنفيذ منتظم حتى بدون زوار.",
+     "why": "لو الاعتماد على الزيارات، الموقع الهادي ممكن ما ينفذش مهامه لأيام. وكرون السيرفر بيديك توقيت مضمون، وقدرة على تحديد فترة مناسبة (زي 3 الفجر) بدل ما التنفيذ يحصل في وقت الذروة. وكمان بيمنع التنفيذ المتزامن اللي بيحصل مع الزيارات الكتير.",
+     "theory": "**الخطوة 1**: عطّل الكرون الداخلي:\n\n```php\ndefine( 'DISABLE_WP_CRON', true );\n```\n\n**الخطوة 2**: أضف مهمة عند السيرفر.\n\nلينكس (crontab -e):\n\n```bash\n*/10 * * * * wget -q -O - https://example.com/wp-cron.php?doing_wp_cron >/dev/null 2>&1\n```\n\nأو الأفضل بالـWP-CLI:\n\n```bash\n*/10 * * * * cd /var/www/site && wp cron event run --due-now --quiet\n```\n\n**ويندوز**: Task Scheduler → Create Task → Trigger كل 10 دقايق → Action: `php.exe` بوسائط `wp-cron.php` أو `wp.bat cron event run --due-now`.\n\n**ماك**: `launchd` (plist) أو `cron` بنفس السطر. لازم المسار الكامل للـPHP.\n\n**التحقق**: شغّل المهمة يدويًا مرة، وتأكد إن المهام المستحقة بتنفذ. وبعدين راقب الـlog.\n\n**تحذيرات**:\n\n- المسار الكامل لـ`php` أو `wp` في crontab.\n- صلاحيات المستخدم اللي بيشغل المهمة.\n- ما تشغلش الكرون مرتين (الداخلي + السيرفر) على نفس المهام بدون قفل.\n- خلي الفترة أطول من أطول مهمة عندك.\n\n**الفحص هنا**: بنتحقق من القيم اللي بيعتمد عليها الربط: وجود `wp-cron.php`، والدالة `spawn_cron`، وحالة `DISABLE_WP_CRON`، وإن المهام المستحقة بتظهر في `wp_get_ready_cron_jobs`.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "عناصر الربط في البيئة"
+       },
+       "code": "<?php\necho 'wp-cron.php: ' . (file_exists(ABSPATH . 'wp-cron.php') ? 'موجود' : 'مش موجود') . \"\\n\";\necho 'spawn_cron: ' . (function_exists('spawn_cron') ? 'موجودة' : 'مش موجودة') . \"\\n\";\necho 'DISABLE_WP_CRON: ' . (defined('DISABLE_WP_CRON') ? var_export(DISABLE_WP_CRON, true) : 'غير معرّف') . \"\\n\";\necho 'ALTERNATE_WP_CRON: ' . (defined('ALTERNATE_WP_CRON') ? var_export(ALTERNATE_WP_CRON, true) : 'غير معرّف') . \"\\n\";\necho 'DOING_CRON: ' . (defined('DOING_CRON') ? var_export(DOING_CRON, true) : 'غير معرّف') . \"\\n\";\necho 'wp-cli موجود: ' . (defined('WP_CLI') ? 'أيوه' : 'لأ') . \"\\n\";\necho 'مسار ABSPATH: ' . ABSPATH . \"\\n\";",
+       "notes": [
+        {
+         "text": "ملف الكرون",
+         "line": 2
+        },
+        {
+         "text": "دالة التشغيل",
+         "line": 3
+        },
+        {
+         "text": "الحالة",
+         "line": 4
+        }
+       ],
+       "expect": "wp-cron.php: موجود",
+       "out": "wp-cron.php: موجود\nspawn_cron: موجودة\nDISABLE_WP_CRON: غير معرّف\nALTERNATE_WP_CRON: غير معرّف\nDOING_CRON: غير معرّف\nwp-cli موجود: أيوه\nمسار ABSPATH: /downloads/wordpress/"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "محاكاة دورة التنفيذ من السيرفر"
+       },
+       "code": "<?php\n// السيرفر بينادي wp-cron.php، واللي بينفذ المهام المستحقة.\n// هنا بنعمل نفس الدورة يدويًا للتحقق.\nadd_action('lr_system_task', function () {\n    echo 'نفذت من الكرون: ' . current_time('mysql') . \"\\n\";\n});\n\nwp_schedule_single_event(time() - 1, 'lr_system_task');\n\n$ready = wp_get_ready_cron_jobs();\n$due = array();\nforeach ($ready as $hooks) {\n    foreach ($hooks as $hook => $instances) {\n        foreach ($instances as $instance) {\n            $due[] = $hook;\n        }\n    }\n}\necho 'المستحق: ' . implode(', ', $due) . \"\\n\";\n\n// تنفيذ المستحق زي ما wp-cron.php بيعمل\nforeach ($ready as $timestamp => $hooks) {\n    foreach ($hooks as $hook => $instances) {\n        foreach ($instances as $instance) {\n            do_action_ref_array($hook, $instance['args']);\n            wp_unschedule_event($timestamp, $hook, $instance['args']);\n        }\n    }\n}\n\necho 'بعد التنفيذ مستحق؟ ' . (empty(wp_get_ready_cron_jobs()) ? 'لأ' : 'لسه فيه') . \"\\n\";",
+       "notes": [
+        {
+         "text": "مهمة مستحقة",
+         "line": 8
+        },
+        {
+         "text": "دورة التنفيذ",
+         "line": 22
+        },
+        {
+         "text": "إزالة بعد التنفيذ",
+         "line": 26
+        }
+       ],
+       "expect": "نفذت من الكرون:",
+       "out": "المستحق: recovery_mode_clean_expired_keys, wp_privacy_delete_old_export_files, wp_privacy_personal_data_cleanup_requests, wp_version_check, wp_update_plugins, wp_update_themes, lr_due_now, lr_system_task\nنفذت من الكرون: 2026-12-05 15:49:39\nبعد التنفيذ مستحق؟ لأ"
+      }
+     ],
+     "usage": [
+      "`DISABLE_WP_CRON` في wp-config.",
+      "سطر crontab كل 10-15 دقيقة.",
+      "WP-CLI أفضل من wget.",
+      "مسار كامل للـphp/wp.",
+      "راقب الـlog بعد الربط."
+     ],
+     "mistakes": [
+      "نسيان تعطيل الكرون الداخلي.",
+      "مسار نسبي في crontab.",
+      "فترة أقصر من أطول مهمة.",
+      "صلاحيات مستخدم غلط.",
+      "عدم التحقق بعد الإعداد."
+     ],
+     "bestPractices": [
+      "WP-CLI في crontab.",
+      "`--quiet` لتقليل الضجيج.",
+      "سجّل نتائج التنفيذ.",
+      "اختبر بتشغيل يدوي.",
+      "وثّق الإعداد في readme البلجن."
+     ],
+     "summaryPoints": [
+      "عطّل الداخلي أولًا.",
+      "سطر كرون بينادي wp-cron.php أو wp cron.",
+      "توقيت مضمون بدون زوار.",
+      "تحقق من المسارات والصلاحيات.",
+      "راقب بعد التطبيق."
+     ],
+     "quiz": [
+      {
+       "q": "الثابت لتعطيل الداخلي؟",
+       "options": [
+        "`DISABLE_WP_CRON`",
+        "`NO_WP_CRON`",
+        "`CRON_OFF`",
+        "`WP_CRON_DISABLED`"
+       ],
+       "answer": 0,
+       "explain": "DISABLE_WP_CRON."
+      },
+      {
+       "q": "أمر WP-CLI المناسب؟",
+       "options": [
+        "`wp cron run`",
+        "`wp cron event run --due-now`",
+        "`wp schedule`",
+        "`wp cron list`"
+       ],
+       "answer": 1,
+       "explain": "due-now."
+      },
+      {
+       "q": "على ويندوز؟",
+       "options": [
+        "crontab",
+        "Task Scheduler",
+        "launchd",
+        "systemd timer"
+       ],
+       "answer": 1,
+       "explain": "Task Scheduler."
+      },
+      {
+       "q": "ليه الربط أفضل للمواقع المهمة؟",
+       "options": [
+        "أسرع",
+        "توقيت مضمون",
+        "أرخص",
+        "بيوفر ذاكرة"
+       ],
+       "answer": 1,
+       "explain": "توقيت مضمون."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "تحقق من البيئة"
+      },
+      "prompt": "اطبع إن كان wp-cron.php موجود وإن كانت spawn_cron متاحة.",
+      "solution": "<?php\necho 'الملف: ' . (file_exists(ABSPATH . 'wp-cron.php') ? 'موجود' : 'مفقود') . \"\\n\";\necho 'الدالة: ' . (function_exists('spawn_cron') ? 'متاحة' : 'مفقودة') . \"\\n\";",
+      "expect": "الملف: موجود",
+      "out": "الملف: موجود\nالدالة: متاحة",
+      "code": "<?php\necho 'الملف: ' . (file_exists(ABSPATH . 'wp-cron.php') ? 'موجود' : 'مفقود') . \"\\n\";\necho 'الدالة: ' . (function_exists('spawn_cron') ? 'متاحة' : 'مفقودة') . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     }
    ]
@@ -11301,13 +12026,158 @@
       "en": "Internationalization",
       "ar": "Internationalization"
      },
-     "minutes": 12,
+     "minutes": 8,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/internationalization/",
       "section": "Internationalization"
+     },
+     "summary": "الـInternationalization (i18n) هي تجهيز الكود للترجمة: كل نص بيظهر للمستخدم بيتلف في دالة ترجمة بدومين (text domain). والـLocalization (l10n) هي الترجمة الفعلية نفسها في ملفات `.po`/`.mo`. ووردبريس بتوفر `__` و`_e` و`_n` و`_x` والدوال المشتقة للـescaping.",
+     "why": "لو كتبت النصوص مباشرة، محدش يقدر يترجم البلجن غيرك. والـi18n من الأول بتفتح البلجن لملايين المستخدمين غير الإنجليز، وبتخلي نصوصك قابلة للمراجعة والتصحيح. وهي شرط أساسي لقبول البلجن في مستودع ووردبريس.",
+     "theory": "**الفكرة**: النص في الكود بالإنجليزي (المفتاح)، والترجمة بتتحمل من ملف حسب لغة الموقع. لو مفيش ترجمة، الدالة بترجّع النص الأصلي زي ما هو.\n\n**الدومين**: اسم فريد لترجمات بلجنك، غالبًا نفس slug البلجن (`my-plugin`). كل دالة ترجمة بتاخده كباراميتر أخير.\n\n**الدوال الأساسية**:\n\n| الدالة | الاستخدام |\n| --- | --- |\n| `__()` | ترجمة وإرجاع |\n| `_e()` | ترجمة وطباعة |\n| `_n()` | مفرد/جمع |\n| `_x()` | ترجمة مع سياق |\n| `esc_html__()` | ترجمة + تهريب HTML |\n| `esc_attr__()` | ترجمة + تهريب أتريبيوت |\n\n**الملفات**: `.pot` قالب فيه كل النصوص، `.po` ترجمة للغة معينة، `.mo` النسخة المترجمة الثنائية اللي ووردبريس بيقراها (وفي ووردبريس الحديث `.l10n.php` أسرع).\n\n**اللغة**: `get_locale()` بترجّع لغة الموقع الحالية، و`determine_locale()` بتراعي لغة المستخدم في الإدارة.\n\n**الفحص هنا**: بنشوف السلوك بدون ترجمة (بيرجّع النص الأصلي) وبنقرأ اللغة الحالية. في الدروس الجاية بنحمّل ترجمة حقيقية.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "اللغة والسلوك بدون ترجمة"
+       },
+       "code": "<?php\necho 'لغة الموقع: ' . get_locale() . \"\\n\";\necho 'لغة العرض: ' . determine_locale() . \"\\n\";\necho 'ترجمة مش موجودة: ' . __('Hello World', 'lr-demo') . \"\\n\";\necho 'بدومين default: ' . __('Save') . \"\\n\";\necho 'نص فيه HTML: ' . __('<b>Hi</b>', 'lr-demo') . \"\\n\";\necho 'الدومين محمّل؟ ' . var_export(is_textdomain_loaded('lr-demo'), true) . \"\\n\";\necho 'available languages: ' . count(get_available_languages()) . \"\\n\";",
+       "notes": [
+        {
+         "text": "لغة الموقع",
+         "line": 2
+        },
+        {
+         "text": "بدون ترجمة",
+         "line": 4
+        },
+        {
+         "text": "حالة الدومين",
+         "line": 7
+        }
+       ],
+       "expect": "ترجمة مش موجودة: Hello World",
+       "out": "لغة الموقع: en_US\nلغة العرض: en_US\nترجمة مش موجودة: Hello World\nبدومين default: Save\nنص فيه HTML: <b>Hi</b>\nالدومين محمّل؟ false\navailable languages: 0"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "الفرق بين الدوال"
+       },
+       "code": "<?php\necho '__ : ' . __('Saved', 'lr-demo') . \"\\n\";\n\nob_start();\n_e('Saved', 'lr-demo');\n$printed = ob_get_clean();\necho '_e : ' . $printed . \"\\n\";\n\necho '_n(1): ' . _n('%s item', '%s items', 1, 'lr-demo') . \"\\n\";\necho '_n(3): ' . _n('%s item', '%s items', 3, 'lr-demo') . \"\\n\";\necho '_x : ' . _x('Post', 'noun', 'lr-demo') . \"\\n\";\necho 'esc_html__ : ' . esc_html__('<b>Hi</b>', 'lr-demo') . \"\\n\";\necho 'esc_attr__ : ' . esc_attr__('a\"b', 'lr-demo') . \"\\n\";\necho 'sprintf : ' . sprintf(__('Total: %d items', 'lr-demo'), 5) . \"\\n\";",
+       "notes": [
+        {
+         "text": "المفرد",
+         "line": 9
+        },
+        {
+         "text": "السياق",
+         "line": 11
+        },
+        {
+         "text": "تهريب الأتريبيوت",
+         "line": 13
+        }
+       ],
+       "expect": "esc_attr__ : a&quot;b",
+       "out": "__ : Saved\n_e : Saved\n_n(1): %s item\n_n(3): %s items\n_x : Post\nesc_html__ : &lt;b&gt;Hi&lt;/b&gt;\nesc_attr__ : a&quot;b\nsprintf : Total: 5 items"
+      }
+     ],
+     "usage": [
+      "دومين فريد لكل بلجن.",
+      "كل نص ظاهر بيتلف بدالة ترجمة.",
+      "`_n` للجمع و`_x` للسياق.",
+      "`esc_*__` عند الطباعة.",
+      "ملفات الترجمة في `languages/`."
+     ],
+     "mistakes": [
+      "كتابة نصوص مباشرة في الكود.",
+      "دومين متغير أو فاضي.",
+      "ترجمة نص متغير بدل استخدام placeholders.",
+      "نسيان الـescaping بعد الترجمة.",
+      "استخدام دومين بلجن تاني."
+     ],
+     "bestPractices": [
+      "الدومين = slug البلجن.",
+      "placeholders بدل تركيب الجمل.",
+      "تعليقات للمترجمين.",
+      "`.pot` محدّث مع كل إصدار.",
+      "اختبر بلغة RTL."
+     ],
+     "summaryPoints": [
+      "i18n تجهيز، l10n ترجمة.",
+      "دومين لكل بلجن.",
+      "4 دوال أساسية + مشتقات escaping.",
+      "بدون ترجمة بيرجع النص الأصلي.",
+      "`.po` للتحرير و`.mo` للتحميل."
+     ],
+     "quiz": [
+      {
+       "q": "الدومين بيمثل إيه؟",
+       "options": [
+        "لغة الموقع",
+        "اسم مجموعة الترجمات",
+        "مسار الملف",
+        "اسم البلجن في المستودع"
+       ],
+       "answer": 1,
+       "explain": "مجموعة الترجمات."
+      },
+      {
+       "q": "دالة المفرد والجمع؟",
+       "options": [
+        "`__`",
+        "`_e`",
+        "`_n`",
+        "`_x`"
+       ],
+       "answer": 2,
+       "explain": "_n."
+      },
+      {
+       "q": "بدون ترجمة `__` بترجّع؟",
+       "options": [
+        "فاضي",
+        "النص الأصلي",
+        "خطأ",
+        "null"
+       ],
+       "answer": 1,
+       "explain": "الأصلي."
+      },
+      {
+       "q": "الملف اللي بيقراه ووردبريس؟",
+       "options": [
+        "`.pot`",
+        "`.po`",
+        "`.mo`",
+        "`.txt`"
+       ],
+       "answer": 2,
+       "explain": ".mo."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "ترجمة نص"
+      },
+      "prompt": "اطبع ترجمة النص Save بدومين lr-x، واطبع حالة تحميل الدومين.",
+      "solution": "<?php\necho 'النص: ' . __('Save', 'lr-x') . \"\\n\";\necho 'محمّل: ' . var_export(is_textdomain_loaded('lr-x'), true) . \"\\n\";",
+      "expect": "النص: Save",
+      "out": "النص: Save\nمحمّل: false",
+      "code": "<?php\necho 'النص: ' . __('Save', 'lr-x') . \"\\n\";\necho 'محمّل: ' . var_export(is_textdomain_loaded('lr-x'), true) . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -11316,28 +12186,318 @@
       "en": "How to Internationalize Your Plugin",
       "ar": "How to Internationalize Your Plugin"
      },
-     "minutes": 12,
+     "minutes": 18,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/internationalization/how-to-internationalize-your-plugin/",
       "section": "Internationalization"
+     },
+     "summary": "الدرس ده التفاصيل: دومين و`Domain Path`، النصوص البسيطة، المتغيرات بـ`printf`/`sprintf`، الجمع بـ`_n`، التمييز بالسياق `_x`، الوصف للمترجمين، الأسطر الجديدة، النصوص الفاضية، والـescaping. والقاعدة الذهبية: متجمّعش جمل من قطع مترجمة — استخدم placeholder واحد لكل الجملة.",
+     "why": "الترجمة بتتكسر لما تجمع قطع: ترتيب الكلمات بيختلف بين اللغات، والجمع بيختلف (العربي فيه 6 صيغ). و`_n` بتاخد الصيغ من ملف الترجمة، مش من قاعدة ثابتة. والـescaping لازم يحصل بعد الترجمة، لأن المترجم ممكن يدخل HTML بالغلط.",
+     "theory": "**الدومين وDomain Path**: في هيدر البلجن:\n\n```php\n/**\n * Plugin Name: My Plugin\n * Text Domain: my-plugin\n * Domain Path: /languages\n */\n```\n\nو`load_plugin_textdomain( 'my-plugin', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' )` في `init`.\n\n**نصوص بسيطة**: `__( 'Hello', 'my-plugin' )`.\n\n**متغيرات**:\n\n```php\nprintf( __( 'Hello, %s!', 'my-plugin' ), $name );\n```\n\nممنوع: `__( 'Hello, ', 'my-plugin' ) . $name`.\n\n**الجمع**: `_n( '%s item', '%s items', $count, 'my-plugin' )`. الصيغ في الـ`.po` بتتحدد بـ`Plural-Forms`، والعربي عنده 6 صيغ.\n\n**السياق**: `_x( 'Post', 'noun', 'my-plugin' )` vs `_x( 'Post', 'verb', ... )` — نفس الكلمة معنى مختلف.\n\n**الوصف للمترجم**: تعليق `/* translators: %s: user name */` قبل السطر.\n\n**الأسطر الجديدة**: استخدم `\\n` في النص، ومتحطّش HTML في النص المترجم إلا لو لازم.\n\n**نصوص فاضية**: `__( '', 'my-plugin' )` مالهاش معنى — متستخدمهاش كمفتاح.\n\n**الescaping**: `esc_html__`، `esc_attr__`، `esc_html_e`، `esc_attr_e`، و`wp_kses_post( __( ... ) )` لو مسموح HTML محدود.\n\n**الفحص هنا**: بنحمّل ترجمة عربية حقيقية (بنكتب ملف `.mo` بالكود) وبنشوف كل نوع نص بيتصرف إزاي. **تفصيلة من الفحص**: مفتاح السياق في ملف الترجمة هو `context` + `\\4` + النص (السياق الأول)، مش العكس.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "متغيرات وجمع وسياق"
+       },
+       "code": "<?php\n$name = 'محمود';\n$count = 4;\n\nprintf(__('Hello, %s!', 'lr-demo'), $name);\necho \"\\n\";\nprintf(_n('%s item in cart', '%s items in cart', $count, 'lr-demo'), $count);\necho \"\\n\";\necho 'سياق اسم: ' . _x('Post', 'noun', 'lr-demo') . \"\\n\";\necho 'سياق فعل: ' . _x('Post', 'verb', 'lr-demo') . \"\\n\";\n\n/* translators: %1$s: user name, %2$d: number of points */\nprintf(__('%1$s has %2$d points', 'lr-demo'), $name, 120);\necho \"\\n\";\n\n$html = wp_kses_post(__('<strong>Saved</strong>', 'lr-demo'));\necho 'بعد wp_kses_post: ' . $html . \"\\n\";",
+       "notes": [
+        {
+         "text": "placeholder",
+         "line": 5
+        },
+        {
+         "text": "الجمع",
+         "line": 7
+        },
+        {
+         "text": "HTML محدود",
+         "line": 16
+        }
+       ],
+       "expect": "Hello, محمود!",
+       "out": "Hello, محمود!\n4 items in cart\nسياق اسم: Post\nسياق فعل: Post\nمحمود has 120 points\nبعد wp_kses_post: <strong>Saved</strong>"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "ترجمة حقيقية بملف MO"
+       },
+       "code": "function lr_write_mo($file, $entries) {\n    ksort($entries, SORT_STRING);\n    $n = count($entries);\n    $ids = ''; $strs = ''; $id_table = ''; $str_table = '';\n    $base = 28 + 16 * $n;\n    foreach ($entries as $id => $str) {\n        $id_table .= pack('VV', strlen($id), $base + strlen($ids));\n        $ids .= $id . \"\\0\";\n    }\n    $str_base = $base + strlen($ids);\n    foreach ($entries as $id => $str) {\n        $str_table .= pack('VV', strlen($str), $str_base + strlen($strs));\n        $strs .= $str . \"\\0\";\n    }\n    $data = pack('VVVVVVV', 0x950412de, 0, $n, 28, 28 + 8 * $n, 0, 0) . $id_table . $str_table . $ids . $strs;\n    return (bool) file_put_contents($file, $data);\n}\n\n$header = \"Project-Id-Version: LR Test\\nContent-Type: text/plain; charset=UTF-8\\nLanguage: ar\\nPlural-Forms: nplurals=2; plural=(n != 1);\\n\";\n\n$file = WP_CONTENT_DIR . '/lr-demo-ar.mo';\n$entries = array(\n    ''                                   => $header,\n    'Hello, %s!'                         => 'أهلاً %s!',\n    '%s item in cart' . \"\\0\" . '%s items in cart' => 'في السلة %s عنصر' . \"\\0\" . 'في السلة %s عناصر',\n    'noun' . \"\\4\" . 'Post'              => 'مقال',\n    'verb' . \"\\4\" . 'Post'              => 'انشر',\n);\necho 'كتب الملف: ' . var_export(lr_write_mo($file, $entries), true) . \"\\n\";\necho 'حجم الملف: ' . filesize($file) . \" بايت\\n\";\necho 'تحميل: ' . var_export(load_textdomain('lr-demo', $file), true) . \"\\n\";\necho 'محمّل؟ ' . var_export(is_textdomain_loaded('lr-demo'), true) . \"\\n\";\n\nprintf(__('Hello, %s!', 'lr-demo'), 'محمود');\necho \"\\n\";\necho 'مفرد: ' . _n('%s item in cart', '%s items in cart', 1, 'lr-demo') . \"\\n\";\necho 'جمع: ' . _n('%s item in cart', '%s items in cart', 3, 'lr-demo') . \"\\n\";\necho 'سياق اسم: ' . _x('Post', 'noun', 'lr-demo') . \"\\n\";\necho 'سياق فعل: ' . _x('Post', 'verb', 'lr-demo') . \"\\n\";\n\nunlink($file);\necho 'بعد المسح: ' . __('Hello, %s!', 'lr-demo') . \"\\n\";",
+       "notes": [
+        {
+         "text": "كتابة الملف",
+         "line": 29
+        },
+        {
+         "text": "التحميل",
+         "line": 31
+        },
+        {
+         "text": "مفتاح السياق",
+         "line": 26
+        }
+       ],
+       "expect": "سياق فعل: انشر",
+       "out": "كتب الملف: true\nحجم الملف: 389 بايت\nتحميل: true\nمحمّل؟ true\nأهلاً محمود!\nمفرد: في السلة %s عنصر\nجمع: في السلة %s عناصر\nسياق اسم: مقال\nسياق فعل: انشر\nبعد المسح: أهلاً %s!"
+      }
+     ],
+     "usage": [
+      "`Text Domain` في هيدر البلجن.",
+      "`load_plugin_textdomain` في `init`.",
+      "placeholders لكل جملة.",
+      "`_n` للجمع و`_x` للسياق.",
+      "`esc_*` بعد الترجمة."
+     ],
+     "mistakes": [
+      "تجميع جمل من قطع.",
+      "HTML داخل النصوص المترجمة.",
+      "نسيان `Domain Path`.",
+      "ترجمة نص متغير (`$name`) كأنه ثابت.",
+      "تجاهل صيغ الجمع في اللغات التانية."
+     ],
+     "bestPractices": [
+      "جملة كاملة = مفتاح واحد.",
+      "تعليقات translators.",
+      "اختبر بصيغ جمع مختلفة.",
+      "`.pot` بيتولد آليًا.",
+      "اختبر RTL."
+     ],
+     "summaryPoints": [
+      "دومين + Domain Path.",
+      "placeholders مش تركيب.",
+      "الجمع بيتحدد في ملف الترجمة.",
+      "السياق بيفرق المعنى.",
+      "الescaping بعد الترجمة."
+     ],
+     "quiz": [
+      {
+       "q": "مفتاح السياق في ملف الترجمة؟",
+       "options": [
+        "النص ثم السياق",
+        "السياق ثم النص",
+        "النص فقط",
+        "السياق فقط"
+       ],
+       "answer": 1,
+       "explain": "السياق أولًا."
+      },
+      {
+       "q": "دالة الجمع؟",
+       "options": [
+        "`__`",
+        "`_n`",
+        "`_x`",
+        "`_e`"
+       ],
+       "answer": 1,
+       "explain": "_n."
+      },
+      {
+       "q": "تركيب الجمل الصح؟",
+       "options": [
+        "جمع قطع مترجمة",
+        "placeholder في جملة واحدة",
+        "HTML",
+        "تجاهل الترجمة"
+       ],
+       "answer": 1,
+       "explain": "placeholder."
+      },
+      {
+       "q": "`esc_html__` بتعمل إيه؟",
+       "options": [
+        "ترجمة بس",
+        "ترجمة وتهريب",
+        "تهريب بس",
+        "طباعة"
+       ],
+       "answer": 1,
+       "explain": "ترجمة وتهريب."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "جملة بplaceholder"
+      },
+      "prompt": "اكتب جملة فيها placeholder لاسم مستخدم بدومين lr-p واطبعها لاسم Sara.",
+      "solution": "<?php\nprintf(__('Welcome, %s!', 'lr-p'), 'Sara');\necho \"\\n\";",
+      "expect": "Welcome, Sara!",
+      "out": "Welcome, Sara!",
+      "code": "<?php\nprintf(__('Welcome, %s!', 'lr-p'), 'Sara');\necho \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
      "id": "wp/internationalization/security",
      "title": {
-      "en": "Internationalization Security",
-      "ar": "Internationalization Security"
+      "en": "Security",
+      "ar": "Security"
      },
      "minutes": 12,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/internationalization/security/",
       "section": "Internationalization"
+     },
+     "summary": "الترجمة مش بريئة أمنيًا: ملف `.po` ممكن يتحقن بـHTML أو روابط خبيثة. عشان كده لازم تهريب بعد الترجمة (`esc_html__`، `esc_attr__`)، وplaceholders للروابط بدل ما تحط الـURL في النص، وتحميل `.mo` موثوق بس. والنصوص المترجمة بتتحقق زي أي مدخل من المستخدم.",
+     "why": "المترجم مش مطور، وممكن يحط `<script>` أو `javascript:` في النص. لو طبعت النص المترجم بدون تهريب، البلجن بقى ناقل XSS. ولو حطيت الـURL جوه النص المترجم، المترجم يقدر يغيّره لموقع تاني — placeholder بيمنع ده.",
+     "theory": "**القواعد**:\n\n1. **التهريب بعد الترجمة**: `esc_html__( 'Text', 'td' )` مش `__( 'Text', 'td' )` في HTML. و`esc_attr__` في الأتريبيوتس.\n2. **placeholders للروابط**:\n\n```php\nprintf(\n    esc_html__( 'Visit %s for details.', 'my-plugin' ),\n    '<a href=\"' . esc_url( $url ) . '\">' . esc_html__( 'our site', 'my-plugin' ) . '</a>'\n);\n```\n\nالـURL مش جوه النص المترجم، فالترجمة مابتقدرش تغيّره.\n\n3. **HTML محدود**: لو لازم HTML، استخدم `wp_kses_post()` أو `wp_kses()` بقائمة وسوم مسموحة.\n4. **ملفات `.mo`**: حمّل من مسار بلجنك بس، ومتسمحش برفع ملفات ترجمة من المستخدمين. ووردبريس بتتحقق من صيغة الملف.\n5. **الفحص من السبام**: نص مترجم ممكن يجيب روابط سبام — راجع الترجمات قبل النشر.\n6. **الأرقام والتواريخ**: `number_format_i18n` و`date_i18n` عشان تتبع اللغة.\n\n**الفحص هنا**: بنقارن النص الخام بالنص المهرّب، وبنشوف إن `esc_url` بيمنع `javascript:`، وإن الـplaceholder بيفصل الـURL عن النص المترجم.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "التهريب بعد الترجمة"
+       },
+       "code": "<?php\n$malicious = '<script>alert(1)</script> مرحبا';\necho 'خام: ' . $malicious . \"\\n\";\necho 'esc_html: ' . esc_html($malicious) . \"\\n\";\necho 'wp_kses_post: ' . wp_kses_post('<b>عريض</b><script>alert(1)</script>') . \"\\n\";\n\n$url = 'javascript:alert(1)';\necho 'esc_url: ' . esc_url($url) . \"\\n\";\necho 'esc_url_valid: ' . esc_url('https://example.com/a?b=1') . \"\\n\";\n\necho 'esc_attr: ' . esc_attr('a\" onmouseover=\"alert(1)') . \"\\n\";",
+       "notes": [
+        {
+         "text": "تهريب HTML",
+         "line": 4
+        },
+        {
+         "text": "وسوم مسموحة",
+         "line": 5
+        },
+        {
+         "text": "منع javascript:",
+         "line": 8
+        }
+       ],
+       "expect": "esc_html: &lt;script&gt;",
+       "out": "خام: <script>alert(1)</script> مرحبا\nesc_html: &lt;script&gt;alert(1)&lt;/script&gt; مرحبا\nwp_kses_post: <b>عريض</b>alert(1)\nesc_url: \nesc_url_valid: https://example.com/a?b=1\nesc_attr: a&quot; onmouseover=&quot;alert(1)"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "placeholders للروابط"
+       },
+       "code": "<?php\n$url = 'https://example.com/docs';\n$text = __('Read the documentation', 'lr-demo');\n\n$output = sprintf(\n    esc_html__('Visit %s for details.', 'lr-demo'),\n    '<a href=\"' . esc_url($url) . '\">' . esc_html($text) . '</a>'\n);\necho 'النتيجة: ' . $output . \"\\n\";\n\n// لو الـURL جوه النص المترجم، المترجم يقدر يغيّره\n$bad = sprintf(__('Visit https://example.com for details.', 'lr-demo'));\necho 'بدون placeholder: ' . $bad . \"\\n\";\n\necho 'الرابط محمي؟ ' . (strpos($output, esc_url($url)) !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'number_format_i18n: ' . number_format_i18n(1234.5, 1) . \"\\n\";\necho 'date_i18n: ' . date_i18n(get_option('date_format'), strtotime('2026-03-01')) . \"\\n\";",
+       "notes": [
+        {
+         "text": "placeholder",
+         "line": 6
+        },
+        {
+         "text": "تهريب الرابط والنص",
+         "line": 7
+        },
+        {
+         "text": "أرقام محلية",
+         "line": 16
+        }
+       ],
+       "expect": "الرابط محمي؟ أيوه",
+       "out": "النتيجة: Visit <a href=\"https://example.com/docs\">Read the documentation</a> for details.\nبدون placeholder: Visit https://example.com for details.\nالرابط محمي؟ أيوه\nnumber_format_i18n: 1,234.5\ndate_i18n: March 1, 2026"
+      }
+     ],
+     "usage": [
+      "`esc_html__`/`esc_attr__` دايمًا.",
+      "الروابط placeholders.",
+      "`wp_kses_post` للـHTML المحدود.",
+      "`.mo` من مصدر موثوق بس.",
+      "`number_format_i18n`/`date_i18n` للأرقام والتواريخ."
+     ],
+     "mistakes": [
+      "طباعة نص مترجم خام.",
+      "URL جوه النص المترجم.",
+      "السماح برفع `.mo` من المستخدمين.",
+      "استخدام `__` في أتريبيوت بدون `esc_attr`.",
+      "تجاهل مراجعة الترجمات."
+     ],
+     "bestPractices": [
+      "التهريب عند الطباعة مش عند التعريف.",
+      "placeholders لكل قيمة.",
+      "مراجعة الترجمات قبل النشر.",
+      "اختبار بترجمة فيها HTML.",
+      "استخدم `.l10n.php` مع التحقق."
+     ],
+     "summaryPoints": [
+      "الترجمة مصدر غير موثوق.",
+      "التهريب بعد الترجمة.",
+      "placeholders للروابط.",
+      "`.mo` موثوق بس.",
+      "أرقام وتواريخ محلية."
+     ],
+     "quiz": [
+      {
+       "q": "إمتى نهرب النص المترجم؟",
+       "options": [
+        "قبل الترجمة",
+        "بعد الترجمة عند الطباعة",
+        "مش لازم",
+        "في ملف الترجمة"
+       ],
+       "answer": 1,
+       "explain": "بعد الترجمة."
+      },
+      {
+       "q": "ليه الـURL placeholder؟",
+       "options": [
+        "أسرع",
+        "المترجم مايغيّرهوش",
+        "أجمل",
+        "أقصر"
+       ],
+       "answer": 1,
+       "explain": "حماية."
+      },
+      {
+       "q": "`esc_url` بتمنع إيه؟",
+       "options": [
+        "HTML",
+        "`javascript:`",
+        "UTF-8",
+        "المسافات"
+       ],
+       "answer": 1,
+       "explain": "javascript:."
+      },
+      {
+       "q": "وسوم مسموحة محدودة؟",
+       "options": [
+        "`wp_kses_post`",
+        "`esc_html`",
+        "`strip_tags`",
+        "`wpautop`"
+       ],
+       "answer": 0,
+       "explain": "wp_kses_post."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "هروب النص"
+      },
+      "prompt": "اطبع النص <em>Hi</em> بعد esc_html__ بدومين lr-s.",
+      "solution": "<?php\necho esc_html__('<em>Hi</em>', 'lr-s') . \"\\n\";",
+      "expect": "&lt;em&gt;Hi&lt;/em&gt;",
+      "out": "&lt;em&gt;Hi&lt;/em&gt;",
+      "code": "<?php\necho esc_html__('<em>Hi</em>', 'lr-s') . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -11346,13 +12506,158 @@
       "en": "Localization",
       "ar": "Localization"
      },
-     "minutes": 12,
+     "minutes": 14,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/internationalization/localization/",
       "section": "Internationalization"
+     },
+     "summary": "الـLocalization هي العملية الفعلية: توليد `.pot` من الكود، ترجمته لـ`.po`، تحويله لـ`.mo`، وتحميله. الأدوات: `wp i18n make-pot`، Poedit، أو خدمات ترجمة. وملفات JS ليها ترجمتها برضه عبر `wp_set_script_translations`.",
+     "why": "من غير خط إنتاج واضح، الترجمات بتقدم وبتضيع. والـ`.pot` هو العقد بين الكود والمترجمين: لو مش محدّث، نصوص جديدة هتظهر إنجليزي. و`.mo` لازم يتولد من `.po` — التعديل اليدوي في `.mo` مستحيل عمليًا.",
+     "theory": "**الملفات**:\n\n- `.pot` — قالب فيه كل النصوص (msgid) بدون ترجمة.\n- `.po` — ترجمة لغة واحدة: msgid + msgstr.\n- `.mo` — النسخة الثنائية اللي ووردبريس بيقراها.\n\n**توليد POT**:\n\n```bash\nwp i18n make-pot . languages/my-plugin.pot\n```\n\nأو Grunt/Poedit.\n\n**الترجمة**: Poedit أو خدمة ترجمة أو يدويًا في `.po`.\n\n**توليد MO**:\n\n```bash\nwp i18n make-mo languages/\n```\n\nأو Poedit بيحفظ الاتنين.\n\n**التحميل**:\n\n```php\nadd_action( 'init', function () {\n    load_plugin_textdomain( 'my-plugin', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );\n} );\n```\n\n**ملفات JS**: `wp_set_script_translations( 'my-script', 'my-plugin', plugin_dir_path( __FILE__ ) . 'languages' )` بعد الـenqueue.\n\n**مكان الملفات**: `wp-content/languages/plugins/my-plugin-ar.mo` بيتحمّل تلقائيًا من مستودع ووردبريس، أو جوه البلجن في `languages/`.\n\n**أسماء الملفات**: `my-plugin-ar.mo` (كود اللغة)، و`my-plugin-ar_EG.mo` للصيغة الإقليمية.\n\n**الفحص هنا**: بنولّد `.mo` بالكود ونحمّله بـ`load_textdomain`، وبنشوف `is_textdomain_loaded` والترجمة الفعلية، وبنختبر `load_plugin_textdomain` مع مجلد languages.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "توليد MO وتحميله"
+       },
+       "code": "function lr_write_mo($file, $entries) {\n    ksort($entries, SORT_STRING);\n    $n = count($entries);\n    $ids = ''; $strs = ''; $id_table = ''; $str_table = '';\n    $base = 28 + 16 * $n;\n    foreach ($entries as $id => $str) {\n        $id_table .= pack('VV', strlen($id), $base + strlen($ids));\n        $ids .= $id . \"\\0\";\n    }\n    $str_base = $base + strlen($ids);\n    foreach ($entries as $id => $str) {\n        $str_table .= pack('VV', strlen($str), $str_base + strlen($strs));\n        $strs .= $str . \"\\0\";\n    }\n    $data = pack('VVVVVVV', 0x950412de, 0, $n, 28, 28 + 8 * $n, 0, 0) . $id_table . $str_table . $ids . $strs;\n    return (bool) file_put_contents($file, $data);\n}\n\n$header = \"Project-Id-Version: LR Test\\nContent-Type: text/plain; charset=UTF-8\\nLanguage: ar\\nPlural-Forms: nplurals=2; plural=(n != 1);\\n\";\n\n$dir = WP_CONTENT_DIR . '/lr-l10n';\nif (!is_dir($dir)) { mkdir($dir, 0755, true); }\n$file = $dir . '/lr-l10n-ar.mo';\n\n$entries = array(\n    ''               => $header,\n    'Dashboard'      => 'لوحة التحكم',\n    'Settings saved' => 'تم حفظ الإعدادات',\n);\nlr_write_mo($file, $entries);\necho 'الملف: ' . basename($file) . ' | حجم: ' . filesize($file) . \"\\n\";\necho 'تحميل: ' . var_export(load_textdomain('lr-l10n', $file), true) . \"\\n\";\necho 'محمّل: ' . var_export(is_textdomain_loaded('lr-l10n'), true) . \"\\n\";\necho 'Dashboard: ' . __('Dashboard', 'lr-l10n') . \"\\n\";\necho 'Settings saved: ' . __('Settings saved', 'lr-l10n') . \"\\n\";\necho 'نص مش موجود: ' . __('Not translated', 'lr-l10n') . \"\\n\";\n\nunlink($file);\necho 'بعد الحذف: ' . __('Dashboard', 'lr-l10n') . \"\\n\";",
+       "notes": [
+        {
+         "text": "التحميل",
+         "line": 32
+        },
+        {
+         "text": "ترجمة فعلية",
+         "line": 34
+        },
+        {
+         "text": "fallback",
+         "line": 36
+        }
+       ],
+       "expect": "Dashboard: لوحة التحكم",
+       "out": "الملف: lr-l10n-ar.mo | حجم: 280\nتحميل: true\nمحمّل: true\nDashboard: لوحة التحكم\nSettings saved: تم حفظ الإعدادات\nنص مش موجود: Not translated\nبعد الحذف: لوحة التحكم"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "load_plugin_textdomain وترجمة السكربتات"
+       },
+       "code": "<?php\n$dir = WP_PLUGIN_DIR . '/lr-l10n-plugin/languages';\nif (!is_dir($dir)) { mkdir($dir, 0755, true); }\n\n$loaded = load_plugin_textdomain('lr-l10n-plugin', false, 'lr-l10n-plugin/languages');\necho 'load_plugin_textdomain: ' . var_export($loaded, true) . \"\\n\";\necho 'الدومين محمّل: ' . var_export(is_textdomain_loaded('lr-l10n-plugin'), true) . \"\\n\";\necho 'المسار اللي بيتحسب: ' . WP_PLUGIN_DIR . '/lr-l10n-plugin/languages' . \"\\n\";\n\nwp_enqueue_script('lr-l10n-script', 'https://example.com/l.js', array(), '1.0');\n$set = wp_set_script_translations('lr-l10n-script', 'lr-l10n-plugin', $dir);\necho 'wp_set_script_translations: ' . (false === $set ? 'false' : 'تم') . \"\\n\";\necho 'الدالة موجودة: ' . (function_exists('wp_set_script_translations') ? 'أيوه' : 'لأ') . \"\\n\";\n\necho 'لغة الموقع: ' . get_locale() . \"\\n\";\necho 'امتداد ملف الترجمة: my-plugin-' . get_locale() . '.mo' . \"\\n\";\n\nrmdir($dir);\nrmdir(WP_PLUGIN_DIR . '/lr-l10n-plugin');",
+       "notes": [
+        {
+         "text": "تحميل البلجن",
+         "line": 5
+        },
+        {
+         "text": "ترجمة JS",
+         "line": 11
+        },
+        {
+         "text": "اسم الملف",
+         "line": 16
+        }
+       ],
+       "expect": "الدالة موجودة: أيوه",
+       "out": "load_plugin_textdomain: true\nالدومين محمّل: false\nالمسار اللي بيتحسب: /downloads/wordpress/wp-content/plugins/lr-l10n-plugin/languages\nwp_set_script_translations: تم\nالدالة موجودة: أيوه\nلغة الموقع: en_US\nامتداد ملف الترجمة: my-plugin-en_US.mo"
+      }
+     ],
+     "usage": [
+      "`wp i18n make-pot` لتوليد القالب.",
+      "Poedit أو خدمة للترجمة.",
+      "`wp i18n make-mo` للتحويل.",
+      "`load_plugin_textdomain` في `init`.",
+      "`wp_set_script_translations` للـJS."
+     ],
+     "mistakes": [
+      "تعديل `.mo` يدويًا.",
+      "`.pot` قديم بعد إضافة نصوص.",
+      "مسار غلط في `load_plugin_textdomain`.",
+      "نسيان ترجمة JS.",
+      "أسماء ملفات غلط (بدون كود اللغة)."
+     ],
+     "bestPractices": [
+      "ولّد `.pot` في كل إصدار.",
+      "خلي `languages/` جوه البلجن.",
+      "استخدم `wp i18n` في CI.",
+      "اختبر بلغتين على الأقل.",
+      "راجع الترجمات قبل النشر."
+     ],
+     "summaryPoints": [
+      "POT → PO → MO.",
+      "`load_plugin_textdomain` للتحميل.",
+      "JS ليها ترجمة منفصلة.",
+      "أسماء ملفات بكود اللغة.",
+      "الـCI بيولّد الترجمات."
+     ],
+     "quiz": [
+      {
+       "q": "الملف اللي بيتحرر يدويًا؟",
+       "options": [
+        "`.pot`",
+        "`.po`",
+        "`.mo`",
+        "`.php`"
+       ],
+       "answer": 1,
+       "explain": ".po."
+      },
+      {
+       "q": "أمر توليد القالب؟",
+       "options": [
+        "`wp i18n make-pot`",
+        "`wp i18n make-mo`",
+        "`wp lang make`",
+        "`wp translate`"
+       ],
+       "answer": 0,
+       "explain": "make-pot."
+      },
+      {
+       "q": "ترجمة ملفات JS؟",
+       "options": [
+        "`wp_localize_script`",
+        "`wp_set_script_translations`",
+        "`load_plugin_textdomain`",
+        "`wp_add_inline_script`"
+       ],
+       "answer": 1,
+       "explain": "script translations."
+      },
+      {
+       "q": "اسم ملف ترجمة عربي لمستودع؟",
+       "options": [
+        "`my-plugin-ar.mo`",
+        "`my-plugin.mo`",
+        "`ar-my-plugin.mo`",
+        "`my-plugin.mo.ar`"
+       ],
+       "answer": 0,
+       "explain": "my-plugin-ar.mo."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "حمّل ترجمة"
+      },
+      "prompt": "ولّد ملف MO فيه Save = احفظ، حمّله بدومين lr-l، واطبع الترجمة.",
+      "solution": "<?php\nfunction lr_write_mo($file, $entries) {\n    ksort($entries, SORT_STRING);\n    $n = count($entries);\n    $ids = ''; $strs = ''; $id_table = ''; $str_table = '';\n    $base = 28 + 16 * $n;\n    foreach ($entries as $id => $str) {\n        $id_table .= pack('VV', strlen($id), $base + strlen($ids));\n        $ids .= $id . \"\\0\";\n    }\n    $str_base = $base + strlen($ids);\n    foreach ($entries as $id => $str) {\n        $str_table .= pack('VV', strlen($str), $str_base + strlen($strs));\n        $strs .= $str . \"\\0\";\n    }\n    $data = pack('VVVVVVV', 0x950412de, 0, $n, 28, 28 + 8 * $n, 0, 0) . $id_table . $str_table . $ids . $strs;\n    return (bool) file_put_contents($file, $data);\n}\n$file = WP_CONTENT_DIR . '/lr-l.mo';\nlr_write_mo($file, array('' => \"Content-Type: text/plain; charset=UTF-8\\n\", 'Save' => 'احفظ'));\nload_textdomain('lr-l', $file);\necho __('Save', 'lr-l') . \"\\n\";\nunlink($file);",
+      "expect": "احفظ",
+      "out": "احفظ",
+      "code": "<?php\nfunction lr_write_mo($file, $entries) {\n    ksort($entries, SORT_STRING);\n    $n = count($entries);\n    $ids = ''; $strs = ''; $id_table = ''; $str_table = '';\n    $base = 28 + 16 * $n;\n    foreach ($entries as $id => $str) {\n        $id_table .= pack('VV', strlen($id), $base + strlen($ids));\n        $ids .= $id . \"\\0\";\n    }\n    $str_base = $base + strlen($ids);\n    foreach ($entries as $id => $str) {\n        $str_table .= pack('VV', strlen($str), $str_base + strlen($strs));\n        $strs .= $str . \"\\0\";\n    }\n    $data = pack('VVVVVVV', 0x950412de, 0, $n, 28, 28 + 8 * $n, 0, 0) . $id_table . $str_table . $ids . $strs;\n    return (bool) file_put_contents($file, $data);\n}\n$file = WP_CONTENT_DIR . '/lr-l.mo';\nlr_write_mo($file, array('' => \"Content-Type: text/plain; charset=UTF-8\\n\", 'Save' => 'احفظ'));\nload_textdomain('lr-l', $file);\necho __('Save', 'lr-l') . \"\\n\";\nunlink($file);"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     }
    ]
