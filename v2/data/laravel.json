@@ -10217,8 +10217,8 @@
     {
      "id": "laravel/migrations/database-migrations",
      "title": {
-      "en": "Database: Migrations",
-      "ar": "Database: Migrations"
+      "en": "Migrations",
+      "ar": "Migrations"
      },
      "minutes": 11,
      "heads": [
@@ -10231,25 +10231,335 @@
       "Indexes",
       "Events"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "الميجريشن تاريخ مخطط قاعدة البيانات في كود: كل ملف فيه `up()` و`down()`، وبيتشغل بـ`php artisan migrate` والرجوع بـ`rollback`، والعمليات بتتعمل بـ`Schema::create` و`Schema::table` مع `Blueprint`.",
+     "why": "لما المخطط يتغير لازم كل بيئة تتغير بنفس الشكل. الميجريشن بيخلي التغيير قابل للتكرار والرجوع ومربوط بالكود.",
+     "theory": "**الإنشاء**: `php artisan make:migration create_posts_table` أو `--table=posts` للتعديل، والملف في `database/migrations` باسم فيه التاريخ.\n\n**البناء**: `$table->id()` و`string` و`text` و`integer` و`boolean` و`timestamp` و`foreignId()->constrained()` و`timestamps()` و`softDeletes()` و`index()` و`unique()`.\n\n**التعديل**: `Schema::table('posts', fn (Blueprint $t) => $t->addColumn(...))`، و`->change()` و`->renameColumn()` و`->dropColumn()`، ومحتاج `doctrine/dbal` في الإصدارات القديمة.\n\n**الأوامر**: `migrate` و`migrate:fresh` و`migrate:refresh` و`migrate:rollback --step=1` و`migrate:status` و`migrate --pretend` لقراءة الSQL.\n\n**البيانات**: في الميجريشن ممكن تعمل تحديث بيانات بسيط، لكن الأفضل في seeders منفصلة.\n\n**الفحص هنا**: بنعمل ميجريشن حقيقي في ملف ونشغله بـ`Artisan::call`، وبنشوف الجدول والأعمدة، وبنعمل rollback، وبنستخدم `Schema::table` لتعديل.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "ميجريشن كامل"
+       },
+       "code": "use Illuminate\\Database\\Migrations\\Migration;\nuse Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Support\\Facades\\Artisan;\nuse Illuminate\\Support\\Facades\\Schema;\n\n$file = database_path('migrations/' . date('Y_m_d_His') . '_create_demo_posts_table.php');\n\n$content = '<?php' . PHP_EOL . PHP_EOL\n    . 'use Illuminate\\\\Database\\\\Migrations\\\\Migration;' . PHP_EOL\n    . 'use Illuminate\\\\Database\\\\Schema\\\\Blueprint;' . PHP_EOL\n    . 'use Illuminate\\\\Support\\\\Facades\\\\Schema;' . PHP_EOL . PHP_EOL\n    . 'return new class extends Migration {' . PHP_EOL\n    . '    public function up(): void' . PHP_EOL\n    . '    {' . PHP_EOL\n    . '        Schema::create(\"demo_posts\", function (Blueprint $table) {' . PHP_EOL\n    . '            $table->id();' . PHP_EOL\n    . '            $table->string(\"title\");' . PHP_EOL\n    . '            $table->text(\"body\")->nullable();' . PHP_EOL\n    . '            $table->boolean(\"published\")->default(false);' . PHP_EOL\n    . '            $table->timestamps();' . PHP_EOL\n    . '        });' . PHP_EOL\n    . '    }' . PHP_EOL . PHP_EOL\n    . '    public function down(): void' . PHP_EOL\n    . '    {' . PHP_EOL\n    . '        Schema::dropIfExists(\"demo_posts\");' . PHP_EOL\n    . '    }' . PHP_EOL\n    . '};' . PHP_EOL;\n\nfile_put_contents($file, $content);\n\ntry {\n    Schema::dropIfExists('demo_posts');\n    echo 'قبل: ' . (Schema::hasTable('demo_posts') ? 'موجود' : 'مش موجود') . PHP_EOL;\n\n    Artisan::call('migrate', ['--force' => true]);\n    echo trim(Artisan::output()) . PHP_EOL;\n\n    echo 'بعد: ' . (Schema::hasTable('demo_posts') ? 'موجود' : 'مش موجود') . PHP_EOL;\n    echo 'الأعمدة: ' . implode(', ', Schema::getColumnListing('demo_posts')) . PHP_EOL;\n\n    Artisan::call('migrate:rollback', ['--step' => 1, '--force' => true]);\n    echo trim(Artisan::output()) . PHP_EOL;\n    echo 'بعد الرجوع: ' . (Schema::hasTable('demo_posts') ? 'موجود' : 'مش موجود') . PHP_EOL;\n} finally {\n    @unlink($file);\n    Schema::dropIfExists('demo_posts');\n}",
+       "notes": [
+        {
+         "text": "محتوى الملف",
+         "line": 8
+        },
+        {
+         "text": "التشغيل",
+         "line": 35
+        },
+        {
+         "text": "الأعمدة",
+         "line": 39
+        },
+        {
+         "text": "الرجوع",
+         "line": 41
+        }
+       ],
+       "out": "قبل: مش موجود\nINFO  Running migrations.  \n\n  2026_12_05_121008_create_demo_posts_table ...................... 1.59ms DONE\nبعد: موجود\nالأعمدة: id, title, body, published, created_at, updated_at\nINFO  Rolling back migrations.  \n\n  2026_12_05_121008_create_demo_posts_table ...................... 0.51ms DONE\nبعد الرجوع: مش موجود"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "تعديل جدول"
+       },
+       "code": "use Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Support\\Facades\\Schema;\n\nSchema::dropIfExists('demo_books');\nSchema::create('demo_books', function (Blueprint $table) {\n    $table->id();\n    $table->string('title');\n});\n\ntry {\n    echo 'قبل: ' . implode(', ', Schema::getColumnListing('demo_books')) . PHP_EOL;\n\n    Schema::table('demo_books', function (Blueprint $table) {\n        $table->integer('pages')->default(0);\n        $table->string('isbn')->nullable()->unique();\n    });\n\n    echo 'بعد: ' . implode(', ', Schema::getColumnListing('demo_books')) . PHP_EOL;\n    echo 'فيه pages؟ ' . (Schema::hasColumn('demo_books', 'pages') ? 'أيوه' : 'لأ') . PHP_EOL;\n\n    $indexes = collect(Schema::getIndexes('demo_books'))->pluck('columns')->flatten()->unique()->implode(', ');\n    echo 'أعمدة عليها فهارس: ' . $indexes . PHP_EOL;\n\n    Schema::table('demo_books', function (Blueprint $table) {\n        $table->renameColumn('pages', 'page_count');\n    });\n    echo 'بعد إعادة التسمية: ' . implode(', ', Schema::getColumnListing('demo_books')) . PHP_EOL;\n\n    Schema::table('demo_books', function (Blueprint $table) {\n        $table->dropUnique(['isbn']);\n        $table->dropColumn('isbn');\n    });\n    echo 'بعد الحذف: ' . implode(', ', Schema::getColumnListing('demo_books')) . PHP_EOL;\n} finally {\n    Schema::dropIfExists('demo_books');\n}",
+       "notes": [
+        {
+         "text": "جدول بسيط",
+         "line": 5
+        },
+        {
+         "text": "قبل التعديل",
+         "line": 11
+        },
+        {
+         "text": "إعادة تسمية",
+         "line": 25
+        },
+        {
+         "text": "حذف الفهرس الأول",
+         "line": 30
+        }
+       ],
+       "out": "قبل: id, title\nبعد: id, title, pages, isbn\nفيه pages؟ أيوه\nأعمدة عليها فهارس: isbn, id\nبعد إعادة التسمية: id, title, page_count, isbn\nبعد الحذف: id, title, page_count"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "حالة الميجريشنز"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Artisan;\n\nArtisan::call('migrate:status');\n$status = Artisan::output();\necho 'عدد الأسطر: ' . count(array_filter(explode(PHP_EOL, trim($status)))) . PHP_EOL;\necho 'فيه Ran؟ ' . (str_contains($status, 'Ran') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'فيه Pending؟ ' . (str_contains($status, 'Pending') ? 'أيوه' : 'لأ') . PHP_EOL;\n\n$first = collect(explode(PHP_EOL, trim($status)))->first(fn ($line) => str_contains($line, 'Ran'));\necho 'أول سطر متشغل: ' . trim(preg_replace('/s+/', ' ', (string) $first)) . PHP_EOL;\n\nArtisan::call('migrate:status', ['--pending' => true]);\necho 'المعلّق: ' . trim(Artisan::output()) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الحالة",
+         "line": 3
+        },
+        {
+         "text": "المتشغل",
+         "line": 6
+        },
+        {
+         "text": "المعلّق",
+         "line": 7
+        },
+        {
+         "text": "المعلّق بس",
+         "line": 12
+        }
+       ],
+       "out": "عدد الأسطر: 4\nفيه Ran؟ أيوه\nفيه Pending؟ لأ\nأول سطر متشغل: 0001_01_01_000000_create_u er _table ............................... [1] Ran\nالمعلّق: INFO  No pending migrations."
+      }
+     ],
+     "usage": [
+      "إنشاء الجداول",
+      "تعديل المخطط",
+      "بيئات متعددة",
+      "نشر التحديثات",
+      "فريق مشترك"
+     ],
+     "mistakes": [
+      "تعديل ميجريشن متشغل في الإنتاج",
+      "نسيان `down`",
+      "حذف عمود مستخدم في الكود قبل الميجريشن",
+      "ميجريشن طويل يقفل الجدول",
+      "بيانات في الميجريشن بدل seeder"
+     ],
+     "bestPractices": [
+      "ميجريشن لكل تغيير",
+      "`down` صحيح",
+      "أسماء واضحة",
+      "فهارس من البداية",
+      "اختبر على نسخة قبل الإنتاج"
+     ],
+     "security": [
+      "راجع الصلاحيات في القاعدة",
+      "متبعش بيانات حساسة في الميجريشن",
+      "خد نسخة احتياطية قبل التعديلات"
+     ],
+     "summaryPoints": [
+      "`make:migration`",
+      "`Schema::create`",
+      "`Schema::table`",
+      "`migrate` و`rollback`",
+      "`migrate:status`"
+     ],
+     "quiz": [
+      {
+       "q": "إزاي ترجع آخر ميجريشن؟",
+       "options": [
+        "`migrate:rollback`",
+        "`migrate:fresh`",
+        "`migrate`",
+        "`db:seed`"
+       ],
+       "answer": 0,
+       "explain": "rollback."
+      },
+      {
+       "q": "`down()` بتعمل إيه؟",
+       "options": [
+        "ترجع التغيير",
+        "تشغل الميجريشن",
+        "تنسخ الجدول",
+        "تعمل seed"
+       ],
+       "answer": 0,
+       "explain": "العكس."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل جدول مؤقت بثلاث أعمدة واطبع أسماءها.",
+      "hint": "`Schema::create` ثم `getColumnListing`.",
+      "solution": "use Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Support\\Facades\\Schema;\n\nSchema::dropIfExists('demo_m');\nSchema::create('demo_m', function (Blueprint $t) { $t->id(); $t->string('a'); $t->integer('b'); });\necho implode(', ', Schema::getColumnListing('demo_m')) . PHP_EOL;\nSchema::dropIfExists('demo_m');",
+      "out": "id, a, b"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/seeding/database-seeding",
      "title": {
-      "en": "Database: Seeding",
-      "ar": "Database: Seeding"
+      "en": "Seeding",
+      "ar": "Seeding"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [
       "Introduction",
       "Writing Seeders",
       "Running Seeders"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "الseeders بتملا القاعدة ببيانات أولية: كلاس بيرث من `Seeder` فيه `run()`، بيتشغل بـ`php artisan db:seed` أو `migrate --seed`، وبيستخدم factories لتوليد بيانات وهمية واقعية للاختبار.",
+     "why": "كل بيئة محتاجة بيانات أساسية (أدوار، إعدادات) وبيانات تجريبية للتطوير. الseeders بتخلي ده متكرر ومكتوب مش يدوي.",
+     "theory": "**الإنشاء**: `php artisan make:seeder UserSeeder`، والملف في `database/seeders` بنطاق `Database\\Seeders`، و`DatabaseSeeder::run()` بينادي `$this->call([...])`.\n\n**البيانات الثابتة**: `DB::table('roles')->insert([...])` أو `Role::create([...])`، والأفضل `updateOrInsert` للquery builder أو `updateOrCreate` للموديل عشان التكرار مايفشلش.\n\n**الFactories**: `php artisan make:factory PostFactory --model=Post`، والاستخدام `Post::factory()->count(50)->create()` و`->state([...])` و`->hasComments(3)` و`->make()` بلا حفظ.\n\n**التشغيل**: `db:seed` و`db:seed --class=UserSeeder` (الكلاس لازم يكون في `DatabaseSeeders`) و`migrate:fresh --seed`، و`Model::factory()->create()` في الاختبارات.\n\n**التحكم**: `Model::unguard()` و`Model::reguard()` في الseeders القديمة، والأفضل `fillable` سليم.\n\n**البيئة**: `if (! app()->environment('production'))` لحماية بيانات الإنتاج.\n\n**الفحص هنا**: بنشغّل seeder حقيقي بتعيين الحاوية، وبنستخدم factory لتوليد مستخدمين، وبنشوف `updateOrCreate` بلا تكرار.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "seeder بلا تكرار"
+       },
+       "code": "use Illuminate\\Database\\Seeder;\nuse Illuminate\\Support\\Facades\\Artisan;\nuse Illuminate\\Support\\Facades\\DB;\n\nclass DemoRolesSeeder extends Seeder\n{\n    public function run(): void\n    {\n        foreach (['admin', 'editor', 'viewer'] as $name) {\n            DB::table('demo_roles')->updateOrInsert(['name' => $name], ['name' => $name]);\n        }\n    }\n}\n\nDB::statement('create table if not exists demo_roles (id integer primary key autoincrement, name text unique)');\n\ntry {\n    DB::table('demo_roles')->delete();\n\n    $seeder = new DemoRolesSeeder();\n    $seeder->setContainer(app());\n    $seeder->run();\n    echo 'الseeder اشتغل' . PHP_EOL;\n    echo 'الأدوار: ' . DB::table('demo_roles')->pluck('name')->implode(', ') . PHP_EOL;\n\n    (new DemoRolesSeeder())->setContainer(app())->run();\n    echo 'بعد التشغيل التاني: ' . DB::table('demo_roles')->count() . PHP_EOL;\n} finally {\n    DB::statement('drop table if exists demo_roles');\n}",
+       "notes": [
+        {
+         "text": "الseeder",
+         "line": 5
+        },
+        {
+         "text": "بلا تكرار",
+         "line": 10
+        },
+        {
+         "text": "التشغيل",
+         "line": 22
+        },
+        {
+         "text": "الأثر",
+         "line": 27
+        }
+       ],
+       "out": "الseeder اشتغل\nالأدوار: admin, editor, viewer\nبعد التشغيل التاني: 3"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "factory"
+       },
+       "code": "use Illuminate\\Support\\Facades\\DB;\n\n$made = App\\Models\\User::factory()->count(3)->make();\necho 'بدون حفظ: ' . $made->count() . PHP_EOL;\necho 'كلهم عندهم إيميل؟ ' . ($made->every(fn ($u) => str_contains($u->email, '@')) ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'أول إيميل: ' . $made->first()->email . PHP_EOL;\n\n$created = App\\Models\\User::factory()->count(2)->create();\necho 'اتحفظوا: ' . $created->count() . PHP_EOL;\necho 'في القاعدة؟ ' . (DB::table('users')->whereIn('email', $created->pluck('email'))->count()) . PHP_EOL;\n\n$custom = App\\Models\\User::factory()->make(['name' => 'اسم مخصص']);\necho 'الاسم: ' . $custom->name . PHP_EOL;\n\nforeach ($created as $user) {\n    $user->forceDelete();\n}\necho 'بعد التنظيف: ' . (DB::table('users')->whereIn('email', $created->pluck('email'))->count()) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "بلا حفظ",
+         "line": 4
+        },
+        {
+         "text": "مع حفظ",
+         "line": 9
+        },
+        {
+         "text": "تخصيص",
+         "line": 13
+        },
+        {
+         "text": "تنظيف",
+         "line": 15
+        }
+       ],
+       "out": "بدون حفظ: 3\nكلهم عندهم إيميل؟ أيوه\nأول إيميل: spinka.steve@example.net\nاتحفظوا: 2\nفي القاعدة؟ 2\nالاسم: اسم مخصص\nبعد التنظيف: 0"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "seed مرتبط"
+       },
+       "code": "use Illuminate\\Database\\Seeder;\nuse Illuminate\\Support\\Facades\\Artisan;\nuse Illuminate\\Support\\Facades\\DB;\n\nclass DemoTagsSeeder extends Seeder\n{\n    public function run(): void\n    {\n        DB::table('demo_tags')->insert([['name' => 'laravel'], ['name' => 'php']]);\n    }\n}\n\nclass DemoMainSeeder extends Seeder\n{\n    public function run(): void\n    {\n        $this->call(DemoTagsSeeder::class);\n        echo 'البيانات اتزرعت' . PHP_EOL;\n    }\n}\n\nDB::statement('create table if not exists demo_tags (id integer primary key autoincrement, name text unique)');\n\ntry {\n    DB::table('demo_tags')->delete();\n\n    (new DemoMainSeeder())->setContainer(app())->run();\n    echo 'الوسوم: ' . DB::table('demo_tags')->count() . PHP_EOL;\n    echo 'الأسماء: ' . DB::table('demo_tags')->pluck('name')->implode(', ') . PHP_EOL;\n} finally {\n    DB::statement('drop table if exists demo_tags');\n}",
+       "notes": [
+        {
+         "text": "seeder فرعي",
+         "line": 5
+        },
+        {
+         "text": "الرئيسي",
+         "line": 13
+        },
+        {
+         "text": "النداء",
+         "line": 17
+        },
+        {
+         "text": "النتيجة",
+         "line": 28
+        }
+       ],
+       "out": "البيانات اتزرعت\nالوسوم: 2\nالأسماء: laravel, php"
+      }
+     ],
+     "usage": [
+      "بيانات أولية",
+      "أدوار وصلاحيات",
+      "بيانات تجريبية",
+      "اختبارات",
+      "بيئة عرض"
+     ],
+     "mistakes": [
+      "تشغيل seeder في الإنتاج بلا حماية",
+      "`insert` يكرر البيانات",
+      "بيانات عشوائية غير واقعية",
+      "نسيان ترتيب الseeders",
+      "seeder بطيء جدًا"
+     ],
+     "bestPractices": [
+      "`updateOrInsert`",
+      "`$this->call` للترتيب",
+      "factories للبيانات الوهمية",
+      "حماية الإنتاج",
+      "seeders صغيرة"
+     ],
+     "security": [
+      "متبعش بيانات حقيقية للمستخدمين",
+      "كلمات مرور وهمية للتطوير بس",
+      "امنع seed في الإنتاج بلا قصد"
+     ],
+     "summaryPoints": [
+      "`make:seeder`",
+      "`db:seed`",
+      "`DatabaseSeeder`",
+      "`factory`",
+      "`updateOrInsert`"
+     ],
+     "quiz": [
+      {
+       "q": "إزاي تولد 50 صف وهمي؟",
+       "options": [
+        "`Model::factory()->count(50)->create()`",
+        "`db:seed`",
+        "`migrate`",
+        "`Model::create`"
+       ],
+       "answer": 0,
+       "explain": "factory."
+      },
+      {
+       "q": "`make()` بتعمل إيه؟",
+       "options": [
+        "تبني بلا حفظ",
+        "تحفظ",
+        "تحذف",
+        "تعدل"
+       ],
+       "answer": 0,
+       "explain": "بلا حفظ."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل seeder يدخل صف واحد وشغله واطبع العدد.",
+      "hint": "`Artisan::call('db:seed', ['--class' => ...])`.",
+      "solution": "use Illuminate\\Database\\Seeder;\nuse Illuminate\\Support\\Facades\\Artisan;\nuse Illuminate\\Support\\Facades\\DB;\n\nclass DemoSSeeder extends Seeder\n{\n    public function run(): void\n    {\n        DB::table('demo_s')->insert(['n' => 'x']);\n    }\n}\n\nDB::statement('create table if not exists demo_s (id integer primary key autoincrement, n text)');\n$seeder = new DemoSSeeder();\n$seeder->setContainer(app());\n$seeder->run();\necho DB::table('demo_s')->count() . PHP_EOL;\nDB::statement('drop table if exists demo_s');",
+      "out": "1"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/redis/redis",
@@ -10257,16 +10567,171 @@
       "en": "Redis",
       "ar": "Redis"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [
       "Introduction",
       "Configuration",
       "Interacting With Redis",
       "Pub / Sub"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "Redis مخزن مفتاح/قيمة سريع في الذاكرة، Laravel بيستخدمه للكاش والجلسات والطوابير: `Redis::set` و`get` و`incr` و`expire`، والاتصال في `config/database.php` تحت `redis` مع عميل `phpredis` أو `predis`.",
+     "why": "الكاش في Redis أسرع من القاعدة بكتير، والطوابير فيه بتستحمل حمل أكبر. لكنه ذاكرة مؤقتة، فمينفعش يكون المصدر الوحيد للبيانات المهمة.",
+     "theory": "**الإعداد**: `config/database.php` قسم `redis` فيه `client` (phpredis أو predis) و`default` و`options`، و`.env` فيه `REDIS_HOST` و`REDIS_PORT` و`REDIS_PASSWORD`، ومجموعات `cache` و`default` و`session`.\n\n**الاستخدام**: `Redis::set('key', 'value')` و`Redis::get('key')` و`Redis::incr('counter')` و`Redis::expire('key', 60)` و`Redis::del`، و`Redis::connection('cache')`.\n\n**الكاش**: `Cache::store('redis')->put('k', $v, 60)` و`Cache::remember`.\n\n**الطابور**: `QUEUE_CONNECTION=redis`، و`php artisan queue:work redis`.\n\n**الجلسات**: `SESSION_DRIVER=redis` بتخلي الجلسات مشتركة بين السيرفرات.\n\n**الأوامر**: `php artisan cache:clear` و`redis:cli` في الحزم الخارجية.\n\n**الفحص هنا**: بنقرا إعداد الاتصال، وبنحاول نتصل بسيرفر Redis ونشوف النتيجة الحقيقية، وبنشرح بديل الكاش لما السيرفر مش متاح.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "إعداد الاتصال"
+       },
+       "code": "echo 'العميل: ' . config('database.redis.client') . PHP_EOL;\necho 'الاتصال الافتراضي: ' . config('database.redis.default.host') . ':' . config('database.redis.default.port') . PHP_EOL;\necho 'كاش Redis: ' . config('database.redis.cache.host') . ':' . config('database.redis.cache.port') . PHP_EOL;\necho 'مخزن الكاش الحالي: ' . config('cache.default') . PHP_EOL;\necho 'برنامج الجلسات: ' . config('session.driver') . PHP_EOL;\necho 'برنامج الطابور: ' . config('queue.default') . PHP_EOL;\necho 'فيه كلمة سر؟ ' . (config('database.redis.default.password') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'extension phpredis؟ ' . (extension_loaded('redis') ? 'محمّل' : 'مش محمّل') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "العميل",
+         "line": 1
+        },
+        {
+         "text": "الكاش",
+         "line": 4
+        },
+        {
+         "text": "الجلسة",
+         "line": 5
+        },
+        {
+         "text": "الإضافة",
+         "line": 8
+        }
+       ],
+       "out": "العميل: phpredis\nالاتصال الافتراضي: 127.0.0.1:6379\nكاش Redis: 127.0.0.1:6379\nمخزن الكاش الحالي: database\nبرنامج الجلسات: database\nبرنامج الطابور: database\nفيه كلمة سر؟ لأ\nextension phpredis؟ محمّل"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "محاولة اتصال"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Redis;\n\ntry {\n    $pong = Redis::connection()->ping();\n    echo 'الاتصال شغال: ' . (is_object($pong) ? get_class($pong) : (string) $pong) . PHP_EOL;\n    Redis::set('demo:key', 'قيمة');\n    echo 'القراءة: ' . Redis::get('demo:key') . PHP_EOL;\n    Redis::del('demo:key');\n} catch (Throwable $e) {\n    echo 'مفيش سيرفر Redis في البيئة دي' . PHP_EOL;\n    echo 'نوع الخطأ: ' . class_basename($e) . PHP_EOL;\n    echo 'الرسالة: ' . substr($e->getMessage(), 0, 90) . PHP_EOL;\n    echo 'البديل هنا: ' . config('cache.default') . PHP_EOL;\n}",
+       "notes": [
+        {
+         "text": "اختبار الاتصال",
+         "line": 4
+        },
+        {
+         "text": "كتابة",
+         "line": 6
+        },
+        {
+         "text": "قراءة",
+         "line": 7
+        },
+        {
+         "text": "البديل",
+         "line": 13
+        }
+       ],
+       "out": "مفيش سيرفر Redis في البيئة دي\nنوع الخطأ: RedisException\nالرسالة: Connection refused\nالبديل هنا: database"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "كاش بـAPI متشابه"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Cache;\n\n$store = Cache::store(config('cache.default'));\necho 'المخزن: ' . config('cache.default') . PHP_EOL;\n\n$store->put('demo:counter', 5, 60);\necho 'القيمة: ' . $store->get('demo:counter') . PHP_EOL;\necho 'موجود؟ ' . ($store->has('demo:counter') ? 'أيوه' : 'لأ') . PHP_EOL;\n\n$store->increment('demo:counter', 3);\necho 'بعد الزيادة: ' . $store->get('demo:counter') . PHP_EOL;\n\n$value = Cache::remember('demo:heavy', 60, function () {\n    return 'نتيجة حساب تقيل';\n});\necho 'remember: ' . $value . PHP_EOL;\necho 'تاني مرة: ' . Cache::remember('demo:heavy', 60, fn () => 'قيمة تانية') . PHP_EOL;\n\n$store->forget('demo:counter');\n$store->forget('demo:heavy');\necho 'بعد الحذف: ' . ($store->has('demo:counter') ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'نفس الواجهة مع Redis: Cache::store(\"redis\")' . PHP_EOL;",
+       "notes": [
+        {
+         "text": "المخزن",
+         "line": 3
+        },
+        {
+         "text": "كتابة بمدة",
+         "line": 6
+        },
+        {
+         "text": "زيادة",
+         "line": 10
+        },
+        {
+         "text": "remember",
+         "line": 13
+        }
+       ],
+       "out": "المخزن: database\nالقيمة: 5\nموجود؟ أيوه\nبعد الزيادة: 8\nremember: نتيجة حساب تقيل\nتاني مرة: نتيجة حساب تقيل\nبعد الحذف: مش موجود\nنفس الواجهة مع Redis: Cache::store(\"redis\")"
+      }
+     ],
+     "usage": [
+      "كاش",
+      "جلسات مشتركة",
+      "طوابير",
+      "عدادات",
+      "Rate limiting"
+     ],
+     "mistakes": [
+      "تخزين بيانات مهمة في Redis بلا مصدر دائم",
+      "نسيان `expire` فتمتلي الذاكرة",
+      "مفتاح مش منظم",
+      "الاعتماد على Redis كقاعدة وحيدة",
+      "نسيان كلمة السر على سيرفر مكشوف"
+     ],
+     "bestPractices": [
+      "مفاتيح بادئة واضحة",
+      "مدة لكل مفتاح",
+      "Redis للكاش والطابور",
+      "مراقبة الذاكرة",
+      "نسخ احتياطي عند الحاجة"
+     ],
+     "security": [
+      "كلمة سر واتصال داخلي",
+      "متبعش بيانات حساسة بلا تشفير",
+      "اقفل المنفذ عن الإنترنت"
+     ],
+     "summaryPoints": [
+      "`config/database.php` redis",
+      "`Redis::set` و`get`",
+      "`Cache::store('redis')`",
+      "`QUEUE_CONNECTION=redis`",
+      "`SESSION_DRIVER=redis`"
+     ],
+     "quiz": [
+      {
+       "q": "Redis مناسب لإيه؟",
+       "options": [
+        "كاش وطوابير وجلسات",
+        "ملفات",
+        "نسخ احتياطي دائم",
+        "صور"
+       ],
+       "answer": 0,
+       "explain": "كاش وطوابير."
+      },
+      {
+       "q": "إزاي تستخدم Redis للطابور؟",
+       "options": [
+        "`QUEUE_CONNECTION=redis`",
+        "`CACHE_DRIVER=redis`",
+        "`SESSION_DRIVER=redis`",
+        "مش ممكن"
+       ],
+       "answer": 0,
+       "explain": "متغير الطابور."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع إعداد Redis للكاش وبرنامج الكاش الحالي.",
+      "hint": "`config('database.redis.cache.host')`.",
+      "solution": "echo config('database.redis.cache.host') . ':' . config('database.redis.cache.port') . PHP_EOL;\necho config('cache.default') . PHP_EOL;",
+      "out": "127.0.0.1:6379\ndatabase"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/mongodb/mongodb",
@@ -10281,9 +10746,164 @@
       "Configuration",
       "Features"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "MongoDB قاعدة مستندات: Laravel بيوصلها بحزمة `mongodb/laravel-mongodb`، والاتصال بيتعرّف في `config/database.php` كاتصال `mongodb`، والموديلات بترث من `MongoDB\\Laravel\\Eloquent\\Model`، والاستعلامات بتستخدم `where` و`push` و`pull` على مصفوفات.",
+     "why": "المستندات مفيدة لما الشكل متغير (منتجات بخصائص مختلفة، سجلات أحداث). لكنها مش بديل تلقائي للعلاقات، والاختيار لازم يكون حسب طبيعة البيانات.",
+     "theory": "**التركيب**: `composer require mongodb/laravel-mongodb`، وامتداد `mongodb` في PHP، و`DB_CONNECTION=mongodb`.\n\n**الإعداد**: اتصال `mongodb` في `config/database.php` فيه `dsn` أو `host` و`port` و`database` و`username` و`password`.\n\n**الموديل**: `class Log extends MongoDB\\Laravel\\Eloquent\\Model`، و`$connection = 'mongodb'`، و`$collection`.\n\n**الاستعلامات**: `where('tags', 'all', ['a', 'b'])`، و`push('tags', 'x')` و`pull`، و`where('meta.views', '>', 10)`، و`unset`.\n\n**العلاقات**: بيدعم `embedsMany` و`embedsOne` للمستندات المتداخلة، و`hasMany` العادية.\n\n**الفرق عن SQL**: مفيش ميجريشن إجباري، والschema مرن، لكن التجميع والتحقق مسؤوليتك.\n\n**الفحص هنا**: بنقرا إعداد الاتصال، وبنحاول نتصل ونشوف النتيجة الحقيقية في البيئة دي، وبنوضح الفرق في الشكل.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "الإعداد"
+       },
+       "code": "echo 'الاتصال الافتراضي: ' . config('database.default') . PHP_EOL;\necho 'اتصال mongodb موجود؟ ' . (config('database.connections.mongodb') ? 'أيوه' : 'لأ') . PHP_EOL;\n\n$conn = config('database.connections.mongodb');\nif (is_array($conn)) {\n    echo 'المضيف: ' . ($conn['host'] ?? 'غير محدد') . PHP_EOL;\n    echo 'القاعدة: ' . ($conn['database'] ?? 'غير محدد') . PHP_EOL;\n} else {\n    echo 'محتاج تضيف اتصال mongodb في config/database.php' . PHP_EOL;\n}\n\necho 'امتداد mongodb؟ ' . (extension_loaded('mongodb') ? 'محمّل' : 'مش محمّل') . PHP_EOL;\necho 'حزمة laravel-mongodb؟ ' . (class_exists('MongoDB\\\\Laravel\\\\Eloquent\\\\Model') ? 'مثبتة' : 'مش مثبتة') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الاتصال",
+         "line": 2
+        },
+        {
+         "text": "القراءة",
+         "line": 4
+        },
+        {
+         "text": "الامتداد",
+         "line": 12
+        },
+        {
+         "text": "الحزمة",
+         "line": 13
+        }
+       ],
+       "out": "الاتصال الافتراضي: sqlite\nاتصال mongodb موجود؟ لأ\nمحتاج تضيف اتصال mongodb في config/database.php\nامتداد mongodb؟ مش محمّل\nحزمة laravel-mongodb؟ مش مثبتة"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "محاولة اتصال"
+       },
+       "code": "use Illuminate\\Support\\Facades\\DB;\n\ntry {\n    $result = DB::connection('mongodb')->command(['ping' => 1]);\n    echo 'الاتصال شغال' . PHP_EOL;\n} catch (Throwable $e) {\n    echo 'اتصال mongodb مش متاح هنا' . PHP_EOL;\n    echo 'نوع الخطأ: ' . class_basename($e) . PHP_EOL;\n    echo 'الرسالة: ' . substr($e->getMessage(), 0, 100) . PHP_EOL;\n    echo 'البديل: ' . config('database.default') . ' شغال في البيئة دي' . PHP_EOL;\n    echo 'تأكيد: ' . DB::select('select 1 as ok')[0]->ok . PHP_EOL;\n}",
+       "notes": [
+        {
+         "text": "اختبار",
+         "line": 4
+        },
+        {
+         "text": "النتيجة",
+         "line": 7
+        },
+        {
+         "text": "السبب",
+         "line": 9
+        },
+        {
+         "text": "البديل شغال",
+         "line": 11
+        }
+       ],
+       "out": "اتصال mongodb مش متاح هنا\nنوع الخطأ: InvalidArgumentException\nالرسالة: Database connection [mongodb] not configured.\nالبديل: sqlite شغال في البيئة دي\nتأكيد: 1"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "شكل الاستعلام"
+       },
+       "code": "$query = [\n    'collection' => 'events',\n    'filter' => ['type' => 'login', 'meta.views' => ['$gt' => 10]],\n    'update' => ['$push' => ['tags' => 'security']],\n];\n\necho json_encode($query, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . PHP_EOL;\n\necho 'نوع الفلتر: ' . array_key_first($query['filter']) . PHP_EOL;\necho 'فيه شرط أكبر من؟ ' . (isset($query['filter']['meta.views']['$gt']) ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'عملية الإضافة: ' . array_key_first($query['update']) . PHP_EOL;\n\necho 'في Eloquent بتكتب: Model::where(\"meta.views\", \">\", 10)->push(\"tags\", \"security\")' . PHP_EOL;",
+       "notes": [
+        {
+         "text": "استعلام",
+         "line": 1
+        },
+        {
+         "text": "الفلتر",
+         "line": 3
+        },
+        {
+         "text": "التعديل",
+         "line": 4
+        },
+        {
+         "text": "عملية الإضافة",
+         "line": 11
+        }
+       ],
+       "out": "{\n    \"collection\": \"events\",\n    \"filter\": {\n        \"type\": \"login\",\n        \"meta.views\": {\n            \"$gt\": 10\n        }\n    },\n    \"update\": {\n        \"$push\": {\n            \"tags\": \"security\"\n        }\n    }\n}\nنوع الفلتر: type\nفيه شرط أكبر من؟ أيوه\nعملية الإضافة: $push\nفي Eloquent بتكتب: Model::where(\"meta.views\", \">\", 10)->push(\"tags\", \"security\")"
+      }
+     ],
+     "usage": [
+      "سجلات أحداث",
+      "منتجات بخصائص متغيرة",
+      "محتوى غير منظم",
+      "تحليلات",
+      "تخزين مستندات"
+     ],
+     "mistakes": [
+      "اختيار MongoDB لمجرد الموضة",
+      "مفيش تحقق من الشكل",
+      "استعلامات بلا فهرس",
+      "تخزين علاقات معقدة بلا تصميم",
+      "نسيان النسخ الاحتياطي"
+     ],
+     "bestPractices": [
+      "فهارس من البداية",
+      "تحقق من الشكل في الكود",
+      "تجميع مدروس",
+      "استخدمه لما الشكل متغير",
+      "راقب حجم المستندات"
+     ],
+     "security": [
+      "مستخدم قاعدة بصلاحيات محدودة",
+      "تشفير الاتصال",
+      "متبعش بيانات حساسة بلا حماية"
+     ],
+     "summaryPoints": [
+      "`mongodb/laravel-mongodb`",
+      "اتصال `mongodb`",
+      "موديل خاص",
+      "`where` و`push`",
+      "مستندات مرنة"
+     ],
+     "quiz": [
+      {
+       "q": "حزمة MongoDB لLaravel اسمها؟",
+       "options": [
+        "`mongodb/laravel-mongodb`",
+        "`laravel/mongo`",
+        "`mongo/db`",
+        "مدمجة"
+       ],
+       "answer": 0,
+       "explain": "الحزمة الرسمية."
+      },
+      {
+       "q": "الموديل بيرث من إيه؟",
+       "options": [
+        "موديل خاص بالحزمة",
+        "`Model` العادي",
+        "`DB`",
+        "`Query`"
+       ],
+       "answer": 0,
+       "explain": "موديل الحزمة."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع هل امتداد mongodb محمّل وهل الحزمة مثبتة.",
+      "hint": "`extension_loaded` و`class_exists`.",
+      "solution": "echo extension_loaded('mongodb') ? 'محمّل' . PHP_EOL : 'مش محمّل' . PHP_EOL;\necho class_exists('MongoDB\\\\Laravel\\\\Eloquent\\\\Model') ? 'مثبتة' . PHP_EOL : 'مش مثبتة' . PHP_EOL;",
+      "out": "مش محمّل\nمش مثبتة"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     }
    ],
    "order": 7
