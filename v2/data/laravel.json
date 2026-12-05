@@ -3011,7 +3011,7 @@
       "en": "HTTP Requests",
       "ar": "HTTP Requests"
      },
-     "minutes": 11,
+     "minutes": 12,
      "heads": [
       "Introduction",
       "Interacting With The Request",
@@ -3021,9 +3021,173 @@
       "Configuring Trusted Proxies",
       "Configuring Trusted Hosts"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "`Request` بتحمل كل حاجة عن الطلب: المسار والفعل والمدخلات والملفات والهيدرات والـIP. بتقراها بـ`input()` و`query()` و`string()` و`boolean()` و`file()`، وLaravel بينضّف المسافات ويحوّل النص الفاضي لـ`null` تلقائيًا، والبروكسيات والهوستس الموثوقة بتتظبط من الإعدادات.",
+     "why": "أغلب ثغرات الإدخال بتبدأ من الثقة في قيمة جاية من المستخدم. معرفة `input` و`query` و`boolean` والملفات والبروكسي بتحدد شكل البيانات اللي بتوصل فعلًا.",
+     "theory": "**الوصول**: `$request->input('name', 'افتراضي')`، `$request->query('page')` للـquery string بس، `$request->all()` للكل، `$request->only()` و`except()` للاختيار.\n\n**التحويل**: `$request->string('name')->trim()->upper()`، `$request->boolean('active')`، `$request->integer()`، `$request->date()`، `$request->enum()`.\n\n**الفحص**: `has()` و`filled()` و`missing()`، و`isMethod('post')`، و`is('admin/*')`، و`routeIs('posts.*')`.\n\n**الملفات**: `$request->file('cv')` بترجع `UploadedFile`، و`store('dir', 'disk')` بتحفظه وترجع المسار، و`hasFile()` بتتأكد.\n\n**التنظيف**: `TrimStrings` و`ConvertEmptyStringsToNull` ميدلوير عامة بتحصل قبل الكود، فالنص الفاضي بيوصلك `null`.\n\n**البروكسي والهوست**: `TrustProxies` بيحدد مين يتصدّق في `X-Forwarded-*`، و`TrustHosts` بيرفض هوستس غريبة (حماية من هجوم الهوست).\n\n**الفحص هنا**: بنبني `Request` بالكامل في الكود وبنقرا منه، وبنمرر طلب عبر الكيرنل عشان نشوف التنظيف بيحصل فعلًا.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "قراءة المدخلات"
+       },
+       "code": "use Illuminate\\Http\\Request;\n\n$request = Request::create('/demo?page=2&tags[]=a&tags[]=b', 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode(['title' => '  مقال  ', 'draft' => true, 'count' => '5']));\n\necho 'الفعل: ' . $request->method() . PHP_EOL;\necho 'المسار: ' . $request->path() . PHP_EOL;\necho 'مطابق لـdemo؟ ' . ($request->is('demo') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'query: ' . $request->query('page') . PHP_EOL;\necho 'input زي ما هو: [' . $request->input('title') . ']' . PHP_EOL;\necho 'من JSON: ' . var_export($request->input('draft'), true) . PHP_EOL;\necho 'boolean: ' . var_export($request->boolean('draft'), true) . PHP_EOL;\necho 'بعد التنظيف: ' . $request->string('title')->trim()->upper() . PHP_EOL;\necho 'only: ' . json_encode($request->only(['page', 'count'])) . PHP_EOL;\necho 'فيه tags؟ ' . ($request->has('tags') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'كل المدخلات: ' . json_encode($request->all(), JSON_UNESCAPED_UNICODE) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "طلب JSON مبني بالكامل",
+         "line": 3
+        },
+        {
+         "text": "المسافات موجودة في المدخل",
+         "line": 3
+        },
+        {
+         "text": "من الـquery بس",
+         "line": 8
+        },
+        {
+         "text": "سلسلة تحويلات",
+         "line": 12
+        },
+        {
+         "text": "تحويل لنوع منطقي",
+         "line": 11
+        },
+        {
+         "text": "اختيار مفاتيح",
+         "line": 13
+        }
+       ],
+       "out": "الفعل: POST\nالمسار: demo\nمطابق لـdemo؟ أيوه\nquery: 2\ninput زي ما هو: [  مقال  ]\nمن JSON: true\nboolean: true\nبعد التنظيف: مقال\nonly: {\"page\":\"2\",\"count\":\"5\"}\nفيه tags؟ أيوه\nكل المدخلات: {\"title\":\"  مقال  \",\"draft\":true,\"count\":\"5\",\"page\":\"2\",\"tags\":[\"a\",\"b\"]}"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "الملفات المرفوعة"
+       },
+       "code": "use Illuminate\\Http\\Request;\nuse Illuminate\\Http\\UploadedFile;\nuse Illuminate\\Support\\Facades\\Storage;\n\n$file = UploadedFile::fake()->create('cv.pdf', 120, 'application/pdf');\n$request = Request::create('/upload', 'POST', [], [], ['cv' => $file]);\n\necho 'فيه ملف؟ ' . ($request->hasFile('cv') ? 'أيوه' : 'لأ') . PHP_EOL;\n\n$uploaded = $request->file('cv');\necho 'الاسم الأصلي: ' . $uploaded->getClientOriginalName() . PHP_EOL;\necho 'النوع: ' . $uploaded->getClientMimeType() . PHP_EOL;\necho 'الحجم بالبايت: ' . $uploaded->getSize() . PHP_EOL;\necho 'صالح؟ ' . ($uploaded->isValid() ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'الامتداد: ' . $uploaded->extension() . PHP_EOL;\n\n$path = $uploaded->store('demo-uploads', 'local');\necho 'المسار المخزّن: ' . $path . PHP_EOL;\necho 'موجود على الديسك؟ ' . (Storage::disk('local')->exists($path) ? 'أيوه' : 'لأ') . PHP_EOL;\nStorage::disk('local')->deleteDirectory('demo-uploads');",
+       "notes": [
+        {
+         "text": "ملف وهمي للاختبار",
+         "line": 5
+        },
+        {
+         "text": "التأكد من الوجود",
+         "line": 8
+        },
+        {
+         "text": "الحجم الفعلي",
+         "line": 13
+        },
+        {
+         "text": "الحفظ ومسار الإرجاع",
+         "line": 17
+        }
+       ],
+       "out": "فيه ملف؟ أيوه\nالاسم الأصلي: cv.pdf\nالنوع: application/pdf\nالحجم بالبايت: 122880\nصالح؟ أيوه\nالامتداد: pdf\nالمسار المخزّن: demo-uploads/QqKXi0kb25opZqp310FTJa7QANuMEue5A0Tx3MRM.pdf\nموجود على الديسك؟ أيوه"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "التنظيف والبروكسي والهوست"
+       },
+       "code": "use Illuminate\\Contracts\\Http\\Kernel;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Support\\Facades\\Route;\n\nRoute::post('/demo/trim', fn (Request $request) => response()->json([\n    'name' => $request->input('name'),\n    'note' => $request->input('note'),\n    'note_type' => gettype($request->input('note')),\n]));\n\n$kernel = app(Kernel::class);\n$response = $kernel->handle(Request::create('/demo/trim', 'POST', ['name' => '  محمود  ', 'note' => '']));\necho 'بعد ميدلوير التنظيف: ' . $response->getContent() . PHP_EOL;\n\n$proxied = Request::create('/demo/trim', 'POST');\n$proxied->headers->set('X-Forwarded-For', '203.0.113.9, 10.0.0.1');\necho 'IP قبل الثقة: ' . $proxied->ip() . PHP_EOL;\n$proxied->setTrustedProxies(['127.0.0.1', '10.0.0.1'], Request::HEADER_X_FORWARDED_FOR);\necho 'IP بعد الثقة في البروكسي: ' . $proxied->ip() . PHP_EOL;\n\nRequest::setTrustedHosts(['^demo\\.test$']);\n$badHost = Request::create('http://evil.test/demo');\ntry {\n    echo 'هوست مقبول: ' . $badHost->getHost() . PHP_EOL;\n} catch (Throwable $e) {\n    echo 'هوست مرفوض: ' . class_basename($e) . PHP_EOL;\n}",
+       "notes": [
+        {
+         "text": "راوت بيقرا المدخلات",
+         "line": 5
+        },
+        {
+         "text": "نص فاضي جاي من الفورم",
+         "line": 12
+        },
+        {
+         "text": "لازم تثق في كل حلقة في السلسلة",
+         "line": 18
+        },
+        {
+         "text": "قائمة هوستس مسموحة",
+         "line": 21
+        }
+       ],
+       "out": "بعد ميدلوير التنظيف: {\"name\":\"\\u0645\\u062d\\u0645\\u0648\\u062f\",\"note\":null,\"note_type\":\"NULL\"}\nIP قبل الثقة: 127.0.0.1\nIP بعد الثقة في البروكسي: 203.0.113.9\nهوست مرفوض: SuspiciousOperationException"
+      }
+     ],
+     "usage": [
+      "قراءة الفورم",
+      "رفع ملفات",
+      "واجهات JSON",
+      "فحص الطلبات",
+      "تحويل الأنواع"
+     ],
+     "mistakes": [
+      "استخدام `$_POST` بدل `$request`",
+      "الثقة في `getClientOriginalName()` في المسار",
+      "نسيان `hasFile` قبل `file()`",
+      "قراءة `ip()` من غير ضبط البروكسي",
+      "تحويل النوع يدوي بدل `boolean()`"
+     ],
+     "bestPractices": [
+      "`$request->validated()` بعد التحقق",
+      "`store()` بدل النقل اليدوي",
+      "`boolean()` و`integer()` للأنواع",
+      "`only()` لتقليل المدخلات",
+      "اختبار الطلبات بـ`Request::create`"
+     ],
+     "security": [
+      "متعتمدش على اسم الملف الأصلي في المسار",
+      "حدد أحجام وأنواع الملفات في التحقق",
+      "`TrustProxies` غلط بيخلي `ip()` مزوّر",
+      "`TrustHosts` بيمنع هجوم الهوست"
+     ],
+     "summaryPoints": [
+      "`input` و`query` و`all`",
+      "`string()` و`boolean()`",
+      "`file()` و`store()`",
+      "تنظيف تلقائي للمسافات",
+      "`TrustProxies` و`TrustHosts`"
+     ],
+     "quiz": [
+      {
+       "q": "النص الفاضي في الفورم بيوصل للكود إيه؟",
+       "options": [
+        "`null`",
+        "نص فاضي",
+        "`false`",
+        "مش بيوصل"
+       ],
+       "answer": 0,
+       "explain": "`ConvertEmptyStringsToNull`."
+      },
+      {
+       "q": "إزاي تحفظ ملف مرفوع؟",
+       "options": [
+        "`$file->store('dir', 'disk')`",
+        "`move_uploaded_file` مباشرة",
+        "`copy()`",
+        "`file_put_contents`"
+       ],
+       "answer": 0,
+       "explain": "بترجع المسار."
+      }
+     ],
+     "challenge": {
+      "brief": "اقرا من طلب فيه `q` و`limit` واطبع `q` بحروف كبيرة و`limit` كرقم.",
+      "hint": "`string()` و`integer()`.",
+      "solution": "use Illuminate\\Http\\Request;\n\n$request = Request::create('/search?q=laravel&limit=10');\necho $request->string('q')->upper() . PHP_EOL;\necho $request->integer('limit') + 5 . PHP_EOL;",
+      "out": "LARAVEL\n15"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/responses/http-responses",
@@ -3031,7 +3195,7 @@
       "en": "HTTP Responses",
       "ar": "HTTP Responses"
      },
-     "minutes": 10,
+     "minutes": 11,
      "heads": [
       "Creating Responses",
       "Redirects",
@@ -3039,9 +3203,164 @@
       "Streamed Responses",
       "Response Macros"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "الرد بيتبني بـ`response()`: نص أو JSON أو 204 أو هيدرات، أو تحويل بـ`redirect()` لراوت أو للخلف أو لموقع خارجي، أو رد متدفق بـ`stream()`، أو ماكرو بتعرّفه مرة وتستخدمه في كل مكان.",
+     "why": "شكل الرد هو العقد مع العميل: كود الحالة والنوع والهيدرات. الغلط الشائع إن كل حاجة بترجع 200 نص، فالعميل ما بيعرفش الفرق بين نجاح وخطأ.",
+     "theory": "**الأساس**: `response($content, $status, $headers)`، و`response()->json($data, $status)`، و`response()->noContent()` للـ204.\n\n**الهيدرات**: `->header()` و`->withHeaders()`، و`->cookie()` للكوكيز المشفرة.\n\n**التحويلات**: `redirect()->route()` و`to()` و`back()` و`away()` و`intended()`، و`redirect()->with()` للفلاش، و`redirect()->action()`.\n\n**أنواع تانية**: `view()` للـBlade، `download()` و`streamDownload()` للملفات، `response()->file()`، `response()->stream()` للبث التدريجي.\n\n**الماكرو**: `Response::macro('name', fn () => ...)` بيسجل رد جاهز للاستخدام في المشروع أو الباكدج.\n\n**الفحص هنا**: بنبني كل نوع رد وبنقرا الكود والنوع والهيدرات من الكائن نفسه، وبنشغّل الستريم فعليًا عشان نشوف المحتوى.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "أنواع الردود"
+       },
+       "code": "$json = response()->json(['ok' => true], 201, ['X-Demo' => '1']);\necho 'JSON: ' . $json->getStatusCode() . ' | ' . $json->headers->get('Content-Type') . ' | ' . $json->getContent() . PHP_EOL;\n\n$plain = response('نص عادي')->header('Content-Type', 'text/plain; charset=UTF-8');\necho 'نص: ' . $plain->getContent() . ' | ' . $plain->headers->get('Content-Type') . PHP_EOL;\n\n$empty = response()->noContent();\necho 'بدون محتوى: ' . $empty->getStatusCode() . ' | طول: ' . strlen($empty->getContent()) . PHP_EOL;\n\n$many = response('س')->withHeaders(['X-A' => '1', 'X-B' => '2']);\necho 'هيدرات: ' . $many->headers->get('X-A') . ',' . $many->headers->get('X-B') . PHP_EOL;\n\n$array = response(['a' => 1]);\necho 'مصفوفة بترجع JSON: ' . $array->headers->get('Content-Type') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "كود ونوع وهيدر",
+         "line": 1
+        },
+        {
+         "text": "204 بلا محتوى",
+         "line": 7
+        },
+        {
+         "text": "هيدرات متعددة",
+         "line": 10
+        },
+        {
+         "text": "مصفوفة بتتحول JSON",
+         "line": 13
+        }
+       ],
+       "out": "JSON: 201 | application/json | {\"ok\":true}\nنص: نص عادي | text/plain; charset=UTF-8\nبدون محتوى: 204 | طول: 0\nهيدرات: 1,2\nمصفوفة بترجع JSON: application/json"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "التحويلات"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Route;\n\nRoute::get('/demo/target', fn () => 'الهدف')->name('demo.target');\napp('router')->getRoutes()->refreshNameLookups();\n\n$toRoute = redirect()->route('demo.target');\necho 'للراوت: ' . $toRoute->getStatusCode() . ' -> ' . $toRoute->headers->get('Location') . PHP_EOL;\n\n$toPath = redirect()->to('/dashboard');\necho 'لمسار: ' . $toPath->getTargetUrl() . PHP_EOL;\n\n$away = redirect()->away('https://laravel.com/docs');\necho 'برة: ' . $away->getTargetUrl() . PHP_EOL;\n\n$intended = redirect()->intended('/fallback');\necho 'المقصود: ' . $intended->getTargetUrl() . PHP_EOL;\n\n$withData = redirect('/dashboard')->with('status', 'اتحفظ');\necho 'فلاش في الجلسة: ' . var_export($withData->getSession()->get('status'), true) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "اسم الراوت",
+         "line": 6
+        },
+        {
+         "text": "مسار داخلي",
+         "line": 9
+        },
+        {
+         "text": "موقع خارجي",
+         "line": 12
+        },
+        {
+         "text": "بيانات فلاش",
+         "line": 18
+        }
+       ],
+       "out": "للراوت: 302 -> http://localhost/demo/target\nلمسار: http://localhost/dashboard\nبرة: https://laravel.com/docs\nالمقصود: http://localhost/fallback\nفلاش في الجلسة: 'اتحفظ'"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "ستريم وماكرو"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Response;\n\n$streamed = response()->stream(function () {\n    echo 'جزء أول ';\n    echo 'جزء تاني';\n}, 200, ['Content-Type' => 'text/plain']);\n\nob_start();\n$streamed->sendContent();\n$content = ob_get_clean();\necho 'ستريم: ' . $content . PHP_EOL;\n\n$download = response()->streamDownload(function () {\n    echo \"a,b\\n1,2\";\n}, 'demo.csv');\necho 'تنزيل: ' . $download->headers->get('Content-Disposition') . PHP_EOL;\n\nResponse::macro('demoMacro', fn (string $value) => response('ماكرو: ' . $value));\necho Response::demoMacro('شغال')->getContent() . PHP_EOL;\necho 'الماكرو مسجل؟ ' . (Response::hasMacro('demoMacro') ? 'أيوه' : 'لأ') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "بث تدريجي",
+         "line": 3
+        },
+        {
+         "text": "تنفيذ الستريم",
+         "line": 9
+        },
+        {
+         "text": "تنزيل باسم ملف",
+         "line": 13
+        },
+        {
+         "text": "ماكرو على الكلاس",
+         "line": 18
+        }
+       ],
+       "out": "ستريم: جزء أول جزء تاني\nتنزيل: attachment; filename=demo.csv\nماكرو: شغال\nالماكرو مسجل؟ أيوه"
+      }
+     ],
+     "usage": [
+      "JSON APIs",
+      "تحويل بعد الحفظ",
+      "تنزيل ملفات",
+      "بث تقارير كبيرة",
+      "ردود موحّدة"
+     ],
+     "mistakes": [
+      "كل حاجة 200",
+      "نسيان `Content-Type`",
+      "`redirect()->away()` بمدخل مستخدم",
+      "`streamDownload` بيحسب حجم غلط",
+      "ماكرو بأسماء عامة"
+     ],
+     "bestPractices": [
+      "كود حالة صحيح",
+      "`noContent()` للحذف",
+      "`route()` في التحويلات",
+      "`with()` للفلاش",
+      "ماكرو بأسماء واضحة"
+     ],
+     "security": [
+      "متعملش تحويل لرابط جاي من المستخدم",
+      "حدد `Content-Disposition` و`Content-Type` في التنزيل",
+      "`X-Content-Type-Options: nosniff` مع الملفات"
+     ],
+     "summaryPoints": [
+      "`response()` و`json()`",
+      "كود الحالة والهيدرات",
+      "`redirect()->route/away/back`",
+      "`stream()` و`streamDownload()`",
+      "`Response::macro`"
+     ],
+     "quiz": [
+      {
+       "q": "رد الحذف الناجح الأمثل؟",
+       "options": [
+        "204 بلا محتوى",
+        "200 بنص",
+        "302 تحويل",
+        "500"
+       ],
+       "answer": 0,
+       "explain": "`noContent()`."
+      },
+      {
+       "q": "إزاي تعمل رد جاهز متكرر؟",
+       "options": [
+        "`Response::macro`",
+        "دالة عادية بس",
+        "`Route::macro`",
+        "مش ممكن"
+       ],
+       "answer": 0,
+       "explain": "ماكرو على الفاسيد."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل رد JSON بكود 422 فيه رسالة، واطبع الكود والنوع.",
+      "hint": "`response()->json([...], 422)`.",
+      "solution": "$response = response()->json(['error' => 'بيانات غلط'], 422);\necho $response->getStatusCode() . ' ' . $response->headers->get('Content-Type') . PHP_EOL;\necho $response->getContent() . PHP_EOL;",
+      "out": "422 application/json\n{\"error\":\"\\u0628\\u064a\\u0627\\u0646\\u0627\\u062a \\u063a\\u0644\\u0637\"}"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/views/views",
@@ -3049,7 +3368,7 @@
       "en": "Views",
       "ar": "Views"
      },
-     "minutes": 10,
+     "minutes": 11,
      "heads": [
       "Introduction",
       "Creating and Rendering Views",
@@ -3057,9 +3376,168 @@
       "View Composers",
       "Optimizing Views"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "الـviews ملفات Blade في `resources/views`، بتترندر بـ`view('folder.name', $data)` أو `View::make()`، وبتشارك بيانات عبر `with()` و`share()` و`composer()`، وبتتجمّع في ملفات PHP عشان السرعة مع `view:cache`.",
+     "why": "الفصل بين المنطق والعرض بيمنع خلط PHP بالـHTML، والكومبوزرز بتحل مشكلة البيانات المشتركة (زي قائمة التصنيفات) من غير تكرار في كل كونترولر.",
+     "theory": "**الرندر**: `view('demo.greeting', ['name' => 'محمود'])`، والنقطة بتمثل مجلد، و`view()->exists()` للفحص.\n\n**تمرير البيانات**: مصفوفة أو `->with()` أو `compact()`، و`View::share()` لمتغير عام في كل الـviews.\n\n**الكومبوزر**: `View::composer('demo.*', fn ($view) => $view->with(...))` بيربط بيانات بنمط من أسماء الـviews قبل الرندر، ومناسب للقوائم المشتركة.\n\n**الترتيب**: `View::first(['custom.x', 'default.x'], $data)` بيجرب الأول فالاحتياطي.\n\n**الأداء**: كل view بيتحول لملف PHP في `storage/framework/views` أول مرة، و`php artisan view:cache` بيجهّزهم مقدمًا، و`view:clear` بيمسحهم.\n\n**الفحص هنا**: بنكتب ملف view وقت التشغيل ونرندره ونقيس التجميع، وبعدها بنمسح الملف عشان ما يفضلش أثر.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "إنشاء ورندر"
+       },
+       "code": "use Illuminate\\Support\\Facades\\View;\n\n$path = resource_path('views/demo/greeting.blade.php');\n@mkdir(dirname($path), 0777, true);\nfile_put_contents($path, \"<h1>أهلاً {{ \\$name }}</h1>\\n<p>{{ \\$role }}</p>\");\n\ntry {\n    echo 'الview موجود؟ ' . (View::exists('demo.greeting') ? 'أيوه' : 'لأ') . PHP_EOL;\n    echo 'الرندر:' . PHP_EOL . view('demo.greeting', ['name' => 'محمود', 'role' => 'مطور'])->render() . PHP_EOL;\n    echo 'اسم الملف: ' . view('demo.greeting')->getName() . PHP_EOL;\n} finally {\n    @unlink($path);\n    @rmdir(dirname($path));\n}",
+       "notes": [
+        {
+         "text": "مسار الملف",
+         "line": 3
+        },
+        {
+         "text": "الفحص قبل الرندر",
+         "line": 8
+        },
+        {
+         "text": "تمرير البيانات",
+         "line": 9
+        },
+        {
+         "text": "تحويل لنص",
+         "line": 9
+        }
+       ],
+       "out": "الview موجود؟ أيوه\nالرندر:\n<h1>أهلاً محمود</h1>\n<p>مطور</p>\nاسم الملف: demo.greeting"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "كومبوزر وبيانات مشتركة"
+       },
+       "code": "use Illuminate\\Support\\Facades\\View;\n\n$dir = resource_path('views/demo');\n@mkdir($dir, 0777, true);\nfile_put_contents($dir . '/sidebar.blade.php', \"<aside>{{ \\$site }} | {{ \\$categories }} | {{ \\$year }}</aside>\");\nfile_put_contents($dir . '/footer.blade.php', \"<footer>{{ \\$site }} | {{ \\$categories }}</footer>\");\n\nView::share('site', 'موقعي');\nView::composer('demo.*', function ($view) {\n    $view->with('categories', 'ثلاث تصنيفات');\n});\nView::composer('demo.sidebar', function ($view) {\n    $view->with('year', 2026);\n});\n\ntry {\n    echo view('demo.sidebar')->render() . PHP_EOL;\n    echo view('demo.footer')->render() . PHP_EOL;\n} finally {\n    @unlink($dir . '/sidebar.blade.php');\n    @unlink($dir . '/footer.blade.php');\n    @rmdir($dir);\n}",
+       "notes": [
+        {
+         "text": "متغير لكل الviews",
+         "line": 8
+        },
+        {
+         "text": "كومبوزر بنمط",
+         "line": 9
+        },
+        {
+         "text": "كومبوزر لاسم محدد",
+         "line": 12
+        },
+        {
+         "text": "البيانات وصلت للاتنين",
+         "line": 17
+        }
+       ],
+       "out": "<aside>موقعي | ثلاث تصنيفات | 2026</aside>\n<footer>موقعي | ثلاث تصنيفات</footer>"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "تجميع الviews"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Artisan;\nuse Illuminate\\Support\\Facades\\File;\n\n$dir = storage_path('framework/views');\necho 'قبل أي حاجة: ' . count(File::files($dir)) . ' ملف' . PHP_EOL;\n\nArtisan::call('view:clear');\necho 'بعد view:clear: ' . count(File::files($dir)) . ' ملف' . PHP_EOL;\n\nArtisan::call('view:cache');\necho 'بعد view:cache: ' . count(File::files($dir)) . ' ملف' . PHP_EOL;\necho 'نص الأمر: ' . trim(Artisan::output()) . PHP_EOL;\n\nArtisan::call('view:clear');\necho 'رجّعناها فاضية: ' . count(File::files($dir)) . ' ملف' . PHP_EOL;",
+       "notes": [
+        {
+         "text": "مترجم من تشغيلات سابقة",
+         "line": 5
+        },
+        {
+         "text": "تنظيف",
+         "line": 8
+        },
+        {
+         "text": "تجميع مسبق لكل الviews",
+         "line": 10
+        },
+        {
+         "text": "نص الأمر",
+         "line": 12
+        },
+        {
+         "text": "تنظيف تاني بعد القياس",
+         "line": 15
+        }
+       ],
+       "out": "قبل أي حاجة: 4 ملف\nبعد view:clear: 0 ملف\nبعد view:cache: 61 ملف\nنص الأمر: INFO  Blade templates cached successfully.\nرجّعناها فاضية: 0 ملف"
+      }
+     ],
+     "usage": [
+      "صفحات HTML",
+      "إيميلات",
+      "أجزاء متكررة",
+      "قوائم مشتركة",
+      "قوالب PDF"
+     ],
+     "mistakes": [
+      "منطق قاعدة بيانات جوه الview",
+      "نسيان `->render()` في الاختبار",
+      "`View::share` لقيمة متغيرة لكل طلب",
+      "كومبوزر تقيل في كل view",
+      "تسمية ملف بمسافات"
+     ],
+     "bestPractices": [
+      "مجلدات بأسماء واضحة",
+      "كومبوزر للبيانات المشتركة",
+      "`@include` للأجزاء",
+      "`view:cache` في النشر",
+      "اختبار الرندر بـ`assertSee`"
+     ],
+     "security": [
+      "`{{ }}` بتهرب HTML تلقائيًا",
+      "متستخدمش `{!! !!}` مع مدخل مستخدم",
+      "راجع مسار الview لو جاي من متغير"
+     ],
+     "summaryPoints": [
+      "`view()` و`View::make`",
+      "تمرير البيانات",
+      "`View::share`",
+      "`View::composer`",
+      "`view:cache` و`view:clear`"
+     ],
+     "quiz": [
+      {
+       "q": "النقطة في `demo.greeting` معناها إيه؟",
+       "options": [
+        "مجلد",
+        "امتداد",
+        "مسافة",
+        "تعليق"
+       ],
+       "answer": 0,
+       "explain": "`resources/views/demo/greeting.blade.php`."
+      },
+      {
+       "q": "`view:cache` بيعمل إيه؟",
+       "options": [
+        "بيجمّع الviews مقدمًا",
+        "بيمسح الكاش",
+        "بيبني الأصول",
+        "بيشغل السيرفر"
+       ],
+       "answer": 0,
+       "explain": "أسرع في الإنتاج."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل view بسيط بيرندر متغير واحد، واطبع الناتج.",
+      "hint": "اكتب الملف في `resource_path`.",
+      "solution": "$path = resource_path('views/demo/one.blade.php');\n@mkdir(dirname($path), 0777, true);\nfile_put_contents($path, '<b>{{ $x }}</b>');\necho view('demo.one', ['x' => 'قيمة'])->render() . PHP_EOL;\n@unlink($path);\n@rmdir(dirname($path));",
+      "out": "<b>قيمة</b>"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/blade/blade-templates",
