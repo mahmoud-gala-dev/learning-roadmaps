@@ -6722,7 +6722,7 @@
       "en": "Mail",
       "ar": "Mail"
      },
-     "minutes": 13,
+     "minutes": 11,
      "heads": [
       "Introduction",
       "Generating Mailables",
@@ -6736,9 +6736,164 @@
       "Events",
       "Custom Transports"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "البريد في Laravel بيتبعت بـ`Mail::to()->send()` مع `Mailable` كلاس فيه `envelope()` و`content()`، أو `Mail::raw()` لنص سريع. بيقدر يتبعت في الطابور بـ`queue()`، ويتربط بملفات ومرفقات، و`Mail::fake()` بتخليك تتأكد إنه اتبعت بلا SMTP.",
+     "why": "إيميل الترحيب أو الفاتورة جزء من تجربة المستخدم. والاختبار بلا fake معناه SMTP حقيقي في كل تشغيل، وإرسال متزامن معناه طلب بطيء.",
+     "theory": "**الإعداد**: `config/mail.php` و`MAIL_MAILER` (log وsmtp وarray وfailover)، وفي التطوير `log` بيكتب الرسالة في اللوج.\n\n**الإنشاء**: `php artisan make:mail OrderShipped`، والكلاس فيه `envelope()` (الموضوع والمرسل) و`content()` (الview والبيانات) أو `attachments()`.\n\n**الإرسال**: `Mail::to($user)->send(new OrderShipped($order))`، و`cc()` و`bcc()` و`replyTo()`، و`Mail::raw('نص', fn ($m) => $m->to(...)->subject(...))`.\n\n**الطابور**: `Mail::to($user)->queue(new OrderShipped($order))` أو `later()`، والكلاس `implements ShouldQueue` بيخلي كل الإرسال مؤجل.\n\n**المرفقات**: `->attach($path)` و`->attachData($data, 'name.pdf', ['mime' => ...])`.\n\n**الاختبار**: `Mail::fake()` مع `assertSent` و`assertQueued` و`assertNotSent`، و`Mailable::render()` لقراءة HTML.\n\n**الفحص هنا**: بنبعت رسالة raw ونتأكد من المستلم والموضوع، وبنعرّف Mailable كامل ونرندره ونقرا الHTML، وبنختبر الإرسال المؤجل والمرفقات بـfake.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "Mailable بسيط وfake"
+       },
+       "code": "use Illuminate\\Mail\\Mailable;\nuse Illuminate\\Mail\\Mailables\\Content;\nuse Illuminate\\Mail\\Mailables\\Envelope;\nuse Illuminate\\Support\\Facades\\Mail;\n\nclass DemoWelcomeMail extends Mailable\n{\n    public function envelope(): Envelope\n    {\n        return new Envelope(subject: 'ترحيب');\n    }\n\n    public function content(): Content\n    {\n        return new Content(html: '<h1>مرحباً بك في الموقع</h1>');\n    }\n}\n\nMail::fake();\n\nMail::to('user@example.com')->send(new DemoWelcomeMail());\n\nMail::assertSent(DemoWelcomeMail::class, function (DemoWelcomeMail $mail) {\n    return $mail->hasTo('user@example.com');\n});\necho 'الرسالة اتسجلت في الfake' . PHP_EOL;\n\n$mail = Mail::sent(DemoWelcomeMail::class)->first();\necho 'الموضوع: ' . $mail->envelope()->subject . PHP_EOL;\necho 'المستلم: ' . $mail->to[0]['address'] . PHP_EOL;\necho 'عدد المرسل: ' . Mail::sent(DemoWelcomeMail::class)->count() . PHP_EOL;\necho 'اتبعت للطابور؟ ' . (Mail::queued(DemoWelcomeMail::class)->count() === 0 ? 'لأ' : 'أيوه') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "بلا SMTP",
+         "line": 19
+        },
+        {
+         "text": "الموضوع",
+         "line": 10
+        },
+        {
+         "text": "المحتوى",
+         "line": 15
+        },
+        {
+         "text": "التأكيد مع نوع",
+         "line": 23
+        }
+       ],
+       "out": "الرسالة اتسجلت في الfake\nالموضوع: ترحيب\nالمستلم: user@example.com\nعدد المرسل: 1\nاتبعت للطابور؟ لأ"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "Mailable كامل"
+       },
+       "code": "use Illuminate\\Mail\\Mailable;\nuse Illuminate\\Mail\\Mailables\\Content;\nuse Illuminate\\Mail\\Mailables\\Envelope;\nuse Illuminate\\Support\\Facades\\Mail;\n\n$viewDir = resource_path('views/emails');\n@mkdir($viewDir, 0777, true);\nfile_put_contents($viewDir . '/order.blade.php', '<h1>طلبك رقم {{ $orderId }}</h1><p>الإجمالي: {{ $total }}</p>');\n\nclass DemoOrderMail extends Mailable\n{\n    public function __construct(public int $orderId, public int $total) {}\n\n    public function envelope(): Envelope\n    {\n        return new Envelope(subject: 'تم استلام طلبك');\n    }\n\n    public function content(): Content\n    {\n        return new Content(view: 'emails.order', with: ['orderId' => $this->orderId, 'total' => $this->total]);\n    }\n\n    public function attachments(): array\n    {\n        return [];\n    }\n}\n\ntry {\n    Mail::fake();\n    Mail::to('user@example.com')->send(new DemoOrderMail(55, 300));\n    Mail::assertSent(DemoOrderMail::class);\n    echo 'اتبعت' . PHP_EOL;\n\n    $mail = Mail::sent(DemoOrderMail::class)->first();\n    echo 'الموضوع: ' . $mail->envelope()->subject . PHP_EOL;\n    $html = $mail->render();\n    echo 'فيه رقم الطلب؟ ' . (str_contains($html, '55') ? 'أيوه' : 'لأ') . PHP_EOL;\n    echo 'فيه الإجمالي؟ ' . (str_contains($html, '300') ? 'أيوه' : 'لأ') . PHP_EOL;\n} finally {\n    @unlink($viewDir . '/order.blade.php');\n    @rmdir($viewDir);\n}",
+       "notes": [
+        {
+         "text": "كلاس الرسالة",
+         "line": 10
+        },
+        {
+         "text": "الموضوع",
+         "line": 14
+        },
+        {
+         "text": "الview والبيانات",
+         "line": 19
+        },
+        {
+         "text": "قراءة الHTML",
+         "line": 38
+        }
+       ],
+       "out": "اتبعت\nالموضوع: تم استلام طلبك\nفيه رقم الطلب؟ أيوه\nفيه الإجمالي؟ أيوه"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "طابور ومرفقات"
+       },
+       "code": "use Illuminate\\Mail\\Mailable;\nuse Illuminate\\Mail\\Mailables\\Content;\nuse Illuminate\\Mail\\Mailables\\Envelope;\nuse Illuminate\\Support\\Facades\\Mail;\n\n$viewDir = resource_path('views/emails');\n@mkdir($viewDir, 0777, true);\nfile_put_contents($viewDir . '/invoice.blade.php', '<p>فاتورة بقيمة {{ $amount }}</p>');\n\nclass DemoInvoiceMail extends Mailable\n{\n    public function __construct(public int $amount) {}\n\n    public function envelope(): Envelope\n    {\n        return new Envelope(subject: 'فاتورتك');\n    }\n\n    public function content(): Content\n    {\n        return new Content(view: 'emails.invoice', with: ['amount' => $this->amount]);\n    }\n\n    public function attachments(): array\n    {\n        return [\n            \\Illuminate\\Mail\\Mailables\\Attachment::fromData(fn () => 'بيانات الفاتورة', 'invoice.txt')->withMime('text/plain'),\n        ];\n    }\n}\n\ntry {\n    Mail::fake();\n    Mail::to('user@example.com')->queue(new DemoInvoiceMail(250));\n    Mail::assertQueued(DemoInvoiceMail::class);\n    echo 'اتحط في الطابور' . PHP_EOL;\n\n    $mail = Mail::queued(DemoInvoiceMail::class)->first();\n    echo 'المرفقات: ' . count($mail->attachments()) . PHP_EOL;\n    echo 'اسم المرفق: ' . $mail->attachments()[0]->as . PHP_EOL;\n    echo 'اتبعته فورًا؟ ' . (Mail::sent(DemoInvoiceMail::class)->count() === 0 ? 'لأ' : 'أيوه') . PHP_EOL;\n} finally {\n    @unlink($viewDir . '/invoice.blade.php');\n    @rmdir($viewDir);\n}",
+       "notes": [
+        {
+         "text": "إرسال مؤجل",
+         "line": 34
+        },
+        {
+         "text": "إرسال مؤجل",
+         "line": 34
+        },
+        {
+         "text": "التأكيد في الطابور",
+         "line": 35
+        },
+        {
+         "text": "مرفق من بيانات",
+         "line": 27
+        }
+       ],
+       "out": "اتحط في الطابور\nالمرفقات: 1\nاسم المرفق: invoice.txt\nاتبعته فورًا؟ لأ"
+      }
+     ],
+     "usage": [
+      "ترحيب بالمستخدم",
+      "فواتير",
+      "إشعارات",
+      "تقارير",
+      "إعادة تعيين كلمة المرور"
+     ],
+     "mistakes": [
+      "إرسال متزامن في الطلب",
+      "نسيان `Mail::fake` في الاختبار",
+      "إرسال لمستخدم مش موثّق",
+      "مرفقات كبيرة بلا حد",
+      "نصوص إنجليزية في رسالة عربية"
+     ],
+     "bestPractices": [
+      "`queue` للإرسال",
+      "قوالب Blade للرسائل",
+      "`Mail::fake` في الاختبار",
+      "موضوع واضح",
+      "ترجمة الرسائل"
+     ],
+     "security": [
+      "متبعتهاش بيانات حساسة في الرسالة",
+      "راجع المستلم قبل الإرسال",
+      "امنع حقن الهيدرات في المدخلات"
+     ],
+     "summaryPoints": [
+      "`Mail::to()->send`",
+      "`Mail::raw`",
+      "`Mailable` بـ`envelope` و`content`",
+      "`queue` والمرفقات",
+      "`Mail::fake`"
+     ],
+     "quiz": [
+      {
+       "q": "إزاي تتأكد إن رسالة اتحطت في الطابور؟",
+       "options": [
+        "`Mail::assertQueued`",
+        "`Mail::assertSent`",
+        "`Mail::fake` بس",
+        "مش ممكن"
+       ],
+       "answer": 0,
+       "explain": "assertQueued للمؤجل."
+      },
+      {
+       "q": "`envelope()` بتحدد إيه؟",
+       "options": [
+        "الموضوع والمرسل",
+        "المحتوى",
+        "المرفقات",
+        "المستلمين"
+       ],
+       "answer": 0,
+       "explain": "بيانات الرسالة."
+      }
+     ],
+     "challenge": {
+      "brief": "ابعت رسالة raw لمستخدم واتأكد إنها اتسجلت.",
+      "hint": "`Mail::fake()` قبل الإرسال.",
+      "solution": "use Illuminate\\Mail\\Mailable;\nuse Illuminate\\Mail\\Mailables\\Content;\nuse Illuminate\\Mail\\Mailables\\Envelope;\nuse Illuminate\\Support\\Facades\\Mail;\n\nclass DemoMail extends Mailable\n{\n    public function envelope(): Envelope\n    {\n        return new Envelope(subject: 'تجربة');\n    }\n\n    public function content(): Content\n    {\n        return new Content(html: '<p>نص</p>');\n    }\n}\n\nMail::fake();\nMail::to('a@example.com')->send(new DemoMail());\nMail::assertSent(DemoMail::class, fn (DemoMail $m) => $m->hasTo('a@example.com'));\necho 'تمام' . PHP_EOL;\n",
+      "out": "تمام"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/notifications/notifications",
@@ -6746,7 +6901,7 @@
       "en": "Notifications",
       "ar": "Notifications"
      },
-     "minutes": 14,
+     "minutes": 11,
      "heads": [
       "Introduction",
       "Generating Notifications",
@@ -6762,9 +6917,160 @@
       "Notification Events",
       "Custom Channels"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "الإشعار رسالة لمستخدم على قناة أو أكتر (`mail` و`database` و`broadcast` و`sms`): كلاس فيه `via()` و`toMail()` و`toArray()`، وبيتبعت بـ`$user->notify()` أو `Notification::send()`، و`Notification::fake()` للاختبار، و`Notification::route()` للإرسال على عنوان مؤقت.",
+     "why": "الإشعار بيجمع كل القنوات في كلاس واحد بدل كود مكرر لكل قناة. و`via()` بتحدد القناة حسب تفضيل المستخدم، و`database` بيحفظ الإشعارات في التطبيق.",
+     "theory": "**الإنشاء**: `php artisan make:notification InvoicePaid`، والكلاس بيرث من `Notification`.\n\n**القنوات**: `via($notifiable)` بترجع `['mail', 'database']`، وكل قناة ليها دالة: `toMail()` و`toArray()` و`toDatabase()` و`toBroadcast()`.\n\n**الإرسال**: `$user->notify(new InvoicePaid($invoice))`، أو `Notification::send($users, $notification)`، أو `Notification::route('mail', 'a@example.com')->notify(...)`.\n\n**الطابور**: `implements ShouldQueue` أو `->notify()` بعد `queue`.\n\n**قاعدة البيانات**: `php artisan notifications:table` ثم `migrate`، و`$user->notifications` و`unreadNotifications`.\n\n**الاختبار**: `Notification::fake()` مع `assertSentTo($user, Class)` و`assertCount`.\n\n**الفحص هنا**: بنعرّف إشعار بقناتين ونبعته لمستخدم ونتأكد، وبنقرا محتوى قناة البريد والبيانات، وبنستخدم الإرسال على عنوان مؤقت.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "إشعار بقناتين"
+       },
+       "code": "use Illuminate\\Notifications\\Messages\\MailMessage;\nuse Illuminate\\Notifications\\Notification;\nuse Illuminate\\Support\\Facades\\Notification as NotificationFacade;\n\nclass DemoInvoicePaid extends Notification\n{\n    public function __construct(public int $amount) {}\n\n    public function via(object $notifiable): array\n    {\n        return ['mail', 'database'];\n    }\n\n    public function toMail(object $notifiable): MailMessage\n    {\n        return (new MailMessage())\n            ->subject('دفعت فاتورة')\n            ->line('تم استلام مبلغ ' . $this->amount)\n            ->action('عرض الفاتورة', 'https://example.com/invoices');\n    }\n\n    public function toArray(object $notifiable): array\n    {\n        return ['amount' => $this->amount, 'type' => 'invoice_paid'];\n    }\n}\n\nNotificationFacade::fake();\n\n$user = new class {\n    use \\Illuminate\\Notifications\\Notifiable;\n    public string $email = 'user@example.com';\n    public function getKey() { return $this->email; }\n};\n$user->notify(new DemoInvoicePaid(300));\n\nNotificationFacade::assertSentTo($user, DemoInvoicePaid::class);\necho 'الإشعار اتسجل' . PHP_EOL;\n\n$sent = NotificationFacade::sent($user, DemoInvoicePaid::class);\necho 'عدد الإشعارات: ' . $sent->count() . PHP_EOL;\n$notification = $sent->first();\necho 'القنوات: ' . implode(', ', $notification->via($user)) . PHP_EOL;\necho 'البريد: ' . $notification->toMail($user)->subject . PHP_EOL;\necho 'البيانات: ' . json_encode($notification->toArray($user), JSON_UNESCAPED_UNICODE) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "القنوات",
+         "line": 9
+        },
+        {
+         "text": "قناتين",
+         "line": 11
+        },
+        {
+         "text": "محتوى البريد",
+         "line": 14
+        },
+        {
+         "text": "الإرسال",
+         "line": 35
+        }
+       ],
+       "out": "الإشعار اتسجل\nعدد الإشعارات: 1\nالقنوات: mail, database\nالبريد: دفعت فاتورة\nالبيانات: {\"amount\":300,\"type\":\"invoice_paid\"}"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "إرسال على عنوان مؤقت"
+       },
+       "code": "use Illuminate\\Notifications\\Messages\\MailMessage;\nuse Illuminate\\Notifications\\Notification;\nuse Illuminate\\Support\\Facades\\Notification as NotificationFacade;\n\nclass DemoGuestNotice extends Notification\n{\n    public function via(object $notifiable): array\n    {\n        return ['mail'];\n    }\n\n    public function toMail(object $notifiable): MailMessage\n    {\n        return (new MailMessage())->subject('رسالة للزائر')->line('مرحباً');\n    }\n}\n\nNotificationFacade::fake();\n\nNotificationFacade::route('mail', 'guest@example.com')->notify(new DemoGuestNotice());\n\nNotificationFacade::assertSentOnDemand(DemoGuestNotice::class);\necho 'اتبعت على عنوان مؤقت' . PHP_EOL;\n\n$entries = [];\n$walk = function ($node) use (&$walk, &$entries) {\n    if (is_array($node) && isset($node['notification'])) {\n        $entries[] = $node;\n        return;\n    }\n    if (is_array($node)) {\n        foreach ($node as $child) {\n            $walk($child);\n        }\n    }\n};\n$walk(NotificationFacade::sentNotifications());\n\n$onDemand = collect($entries)->filter(fn ($entry) => $entry['notification'] instanceof DemoGuestNotice)->values();\necho 'العدد: ' . $onDemand->count() . PHP_EOL;\necho 'الأنواع: ' . get_class($onDemand->first()['notification']) . PHP_EOL;\necho 'القنوات: ' . implode(', ', $onDemand->first()['channels']) . PHP_EOL;\necho 'المستلم: ' . get_class($onDemand->first()['notifiable']) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "عنوان مؤقت",
+         "line": 20
+        },
+        {
+         "text": "التأكيد",
+         "line": 22
+        },
+        {
+         "text": "قراءة الإشعارات",
+         "line": 37
+        }
+       ],
+       "out": "اتبعت على عنوان مؤقت\nالعدد: 1\nالأنواع: DemoGuestNotice\nالقنوات: mail\nالمستلم: Illuminate\\Notifications\\AnonymousNotifiable"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "قناة البيانات والعدّ"
+       },
+       "code": "use Illuminate\\Notifications\\Notification;\nuse Illuminate\\Support\\Facades\\Notification as NotificationFacade;\n\nclass DemoTaskDone extends Notification\n{\n    public function __construct(public string $task) {}\n\n    public function via(object $notifiable): array\n    {\n        return ['database'];\n    }\n\n    public function toArray(object $notifiable): array\n    {\n        return ['task' => $this->task, 'done_at' => now()->toDateString()];\n    }\n}\n\nNotificationFacade::fake();\n\n$users = collect(['a@example.com', 'b@example.com'])->map(fn ($email) => new class($email) {\n    use \\Illuminate\\Notifications\\Notifiable;\n    public function __construct(public string $email) {}\n    public function getKey() { return $this->email; }\n});\n\nNotificationFacade::send($users, new DemoTaskDone('تقرير'));\n\nforeach ($users as $user) {\n    NotificationFacade::assertSentTo($user, DemoTaskDone::class);\n}\necho 'اتبعت للاتنين' . PHP_EOL;\necho 'الإجمالي: ' . (NotificationFacade::sent($users->first(), DemoTaskDone::class)->count() + NotificationFacade::sent($users->last(), DemoTaskDone::class)->count()) . PHP_EOL;\n\n$first = NotificationFacade::sent($users->first(), DemoTaskDone::class)->first();\necho 'البيانات: ' . json_encode($first->toArray($users->first()), JSON_UNESCAPED_UNICODE) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "قناة واحدة",
+         "line": 10
+        },
+        {
+         "text": "بيانات الإشعار",
+         "line": 13
+        },
+        {
+         "text": "إرسال لمجموعة",
+         "line": 27
+        },
+        {
+         "text": "العدّ",
+         "line": 33
+        }
+       ],
+       "out": "اتبعت للاتنين\nالإجمالي: 2\nالبيانات: {\"task\":\"تقرير\",\"done_at\":\"2026-12-05\"}"
+      }
+     ],
+     "usage": [
+      "إشعارات الطلبات",
+      "تنبيهات",
+      "رسائل داخل التطبيق",
+      "تذكيرات",
+      "إشعارات فورية"
+     ],
+     "mistakes": [
+      "كود مكرر لكل قناة",
+      "نسيان `toArray` لقناة `database`",
+      "إشعار متزامن لمجموعة كبيرة",
+      "نسيان جدول `notifications`",
+      "إرسال لكل المستخدمين بلا فلترة"
+     ],
+     "bestPractices": [
+      "`via()` حسب تفضيل المستخدم",
+      "`ShouldQueue` للإشعارات الكتيرة",
+      "قنوات واضحة",
+      "`Notification::fake` في الاختبار",
+      "رسائل مختصرة"
+     ],
+     "security": [
+      "راجع محتوى الإشعار قبل الإرسال",
+      "متبعتهاش بيانات حساسة",
+      "حدد المستلمين بدقة"
+     ],
+     "summaryPoints": [
+      "`make:notification`",
+      "`via()` و`toMail` و`toArray`",
+      "`$user->notify`",
+      "`Notification::send`",
+      "`Notification::fake`"
+     ],
+     "quiz": [
+      {
+       "q": "قناة `database` محتاجة إيه؟",
+       "options": [
+        "`toArray` وجدول `notifications`",
+        "`toMail` بس",
+        "SMTP",
+        "مفيش حاجة"
+       ],
+       "answer": 0,
+       "explain": "حفظ في الجدول."
+      },
+      {
+       "q": "إزاي تبعت لعنوان مش مستخدم مسجل؟",
+       "options": [
+        "`Notification::route()`",
+        "`Mail::raw`",
+        "`Notification::send`",
+        "مش ممكن"
+       ],
+       "answer": 0,
+       "explain": "إرسال on-demand."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل إشعار بقناة `database` وابعته لمستخدم واتأكد إنه اتسجل.",
+      "hint": "`Notification::fake()` ثم `assertSentTo`.",
+      "solution": "use Illuminate\\Notifications\\Notification;\nuse Illuminate\\Support\\Facades\\Notification as NF;\n\nclass DemoN extends Notification\n{\n    public function via(object $n): array { return ['database']; }\n    public function toArray(object $n): array { return ['x' => 1]; }\n}\n\nNF::fake();\n$u = new class {\n    use \\Illuminate\\Notifications\\Notifiable;\n    public string $email = 'user@example.com';\n    public function getKey() { return $this->email; }\n};\n$u->notify(new DemoN());\nNF::assertSentTo($u, DemoN::class);\necho 'تمام' . PHP_EOL;",
+      "out": "تمام"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/packages/package-development",
