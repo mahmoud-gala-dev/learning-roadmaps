@@ -218,11 +218,11 @@ async function renderTech(id) {
     ${mod.sections.map((s, i) => {
       const dn = s.lessons.filter(l => store.isDone(l.id)).length;
       return `<details class="sec" open>
-        <summary><span>${esc(s.title.en)}</span>${s.title.ar ? `<span class="muted small">${esc(s.title.ar)}</span>` : ''}
+        <summary><span dir="ltr">${esc(s.title.en)}</span>${s.title.ar ? `<span class="muted small">${esc(s.title.ar)}</span>` : ''}
           <span class="cnt">${dn}/${s.lessons.length}</span></summary>
         ${s.lessons.map(l => `<a class="lrow" href="#/l/${l.id}">
           <span class="n">${l.order}</span>
-          <span class="t">${esc(l.title.en)}</span>
+          <span class="t" dir="ltr">${esc(l.title.en)}</span>
           ${l.status === 'stub' ? '<span class="badge stub">قيد الكتابة</span>' : (store.isDone(l.id) ? '<span class="badge ok">خلصته</span>' : '')}
           <span class="badge">L${l.level}</span>
         </a>`).join('')}
@@ -247,8 +247,8 @@ async function renderLesson(fullId) {
   const isBm = store.isBm(l.id);
 
   const toc = mod.sections.map(s => `<details ${s.id === item.section.id ? 'open' : ''}>
-      <summary>${esc(s.title.en)}</summary>
-      ${s.lessons.map(x => `<a href="#/l/${x.id}" class="${x.id === l.id ? 'cur' : ''}">${esc(x.title.en)}</a>`).join('')}
+      <summary><span dir="ltr">${esc(s.title.en)}</span></summary>
+      ${s.lessons.map(x => `<a href="#/l/${x.id}" class="${x.id === l.id ? 'cur' : ''}"><span dir="ltr">${esc(x.title.en)}</span></a>`).join('')}
     </details>`).join('');
 
   const meta = `<div class="lmeta">
@@ -256,7 +256,7 @@ async function renderLesson(fullId) {
       <span class="badge">${esc(l.version)}</span>
       <span class="badge ${l.status === 'stub' ? 'stub' : l.status === 'draft' ? 'draft' : 'ok'}">${statusAr(l.status)}</span>
       ${l.minutes ? `<span class="badge">${l.minutes} دقايق</span>` : ''}
-      ${l.ran ? `<span class="badge ok">الأمثلة متشغّلة على PHP ${esc(l.ran.php)}</span>` : ''}
+      ${l.ran ? `<span class="badge ok">الأمثلة متشغّلة على ${esc(l.ran.runtime || ('PHP ' + l.ran.php))}</span>` : ''}
       <a class="badge" href="${esc(l.source.url)}" target="_blank" rel="noopener">المصدر الرسمي ↗</a>
     </div>`;
 
@@ -271,7 +271,7 @@ async function renderLesson(fullId) {
     <div class="lgrid">
       <aside class="toc" aria-label="فهرس الدروس">${toc}</aside>
       <article>
-        <div class="small muted"><a href="#/t/${modId}">${esc(mod.name.en)}</a> · ${esc(item.section.title.en)}</div>
+        <div class="small muted"><a href="#/t/${modId}">${esc(mod.name.en)}</a> · <span dir="ltr">${esc(item.section.title.en)}</span></div>
         <h1>${esc(l.title.ar || l.title.en)}</h1>
         <div class="small muted" style="direction:ltr;text-align:right">${esc(l.title.en)}</div>
         ${meta}
@@ -281,8 +281,8 @@ async function renderLesson(fullId) {
           <button class="btn ${isBm ? 'done' : ''}" id="markBm">${isBm ? '★ في المفضلة' : '☆ حفظ'}</button>
         </div>
         <nav style="display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--bd);padding-top:14px">
-          ${item.prev ? `<a class="btn" href="#/l/${item.prev.lesson.id}">→ ${esc(item.prev.lesson.title.en)}</a>` : '<span></span>'}
-          ${item.next ? `<a class="btn" href="#/l/${item.next.lesson.id}">${esc(item.next.lesson.title.en)} ←</a>` : '<span></span>'}
+          ${item.prev ? `<a class="btn" href="#/l/${item.prev.lesson.id}">→ <span dir="ltr">${esc(item.prev.lesson.title.en)}</span></a>` : '<span></span>'}
+          ${item.next ? `<a class="btn" href="#/l/${item.next.lesson.id}"><span dir="ltr">${esc(item.next.lesson.title.en)}</span> ←</a>` : '<span></span>'}
         </nav>
       </article>
     </div>`;

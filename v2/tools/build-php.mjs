@@ -3,6 +3,7 @@
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
+import { buildSearch } from './build-search.mjs';
 
 const ROOT = '/downloads/v2site';
 const WIP = '/downloads/wip';
@@ -113,22 +114,8 @@ function fixNotes(l) {
 }
 for (const s of mod.sections) for (const l of s.lessons) if (l.status !== 'stub') fixNotes(l);
 
-// إعادة توليد فهرس البحث من كل الوحدات المحمّلة
-const items = [];
-for (const s of mod.sections) for (const l of s.lessons) {
-  const body = [l.summary, l.why, l.theory, l.internals, (l.mistakes || []).join(' '), (l.bestPractices || []).join(' '),
-    (l.examples || []).map(e => e.code + ' ' + (e.title ? e.title.ar || e.title.en : '') + ' ' + (e.notes || []).map(n => n.text).join(' ')).join(' ')].join(' ');
-  items.push({
-    id: l.id,
-    t: l.title.en,
-    a: l.title.ar || '',
-    s: l.summary || '',
-    sec: s.title.en,
-    status: l.status,
-    x: ((l.title.en + ' ' + (l.title.ar || '') + ' ' + body).toLowerCase().replace(/\s+/g, ' ')).trim()
-  });
-}
-fs.writeFileSync(path.join(ROOT, 'data/search.json'), JSON.stringify({ schema: 'hub/v2', items }, null, 0));
+// إعادة توليد فهرس البحث من كل الوحدات اللي ليها ملف محتوى
+const items = buildSearch();
 
 // تحديث الأعداد في index.json
 const idxPath = path.join(ROOT, 'data/index.json');
@@ -148,5 +135,5 @@ fs.writeFileSync(MOD, JSON.stringify(mod, null, 1));
 console.log('PHP ' + phpVer + ' | دروس محدثة: ' + report.length + ' | أخطاء: ' + failed + ' | تعويضي: ' + backfill);
 console.log(report.map(x => x.id + '  ' + x.samples + '  ' + x.chars + 'B').join('\n'));
 const written = all.filter(l => l.status !== 'stub').length;
-console.log('إجمالي المكتوب: ' + written + '/' + all.length + ' | البحث: ' + items.length + ' عنصر');
+console.log('إجمالي المكتوب: ' + written + '/' + all.length + ' | البحث: ' + items + ' عنصر');
 process.exit(failed ? 1 : 0);
