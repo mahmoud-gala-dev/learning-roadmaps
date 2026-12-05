@@ -182,16 +182,39 @@ for (const s of mod.sections) for (const l of s.lessons) {
 }
 for (const s of mod.sections) for (const l of s.lessons) if (l.examples && l.examples.length) fixNotes(l);
 
+// تحويل أمثلة الإضافة الكاملة (files) لصيغة كود واحدة عشان الصفحة تعرضها
+function flattenFiles(l) {
+  const blocks = [...(l.examples || []), ...(l.challenge ? [l.challenge] : [])];
+  for (const b of blocks) {
+    if (b.code || !b.files) continue;
+    b.code = Object.entries(b.files).filter(([pth]) => pth !== 'check.php')
+      .map(([pth, body]) => '// ' + pth + '\n' + String(body).replace(/\s+$/, '')).join('\n\n');
+    b.lang = b.lang || 'php';
+    const lines = b.code.split('\n');
+    for (const n of b.notes || []) {
+      const at = n.at;
+      delete n.at;
+      if (at === undefined) continue;
+      const hits = lines.map((t, i) => (t.includes(at) ? i + 1 : 0)).filter(Boolean);
+      n.line = hits.length ? hits[0] : 1;
+    }
+  }
+}
+for (const s2 of mod.sections) for (const l of s2.lessons) if (l.examples && l.examples.length) flattenFiles(l);
+for (const s2 of mod.sections) for (const l of s2.lessons) if (l.challenge && !l.challenge.code && l.challenge.solution) l.challenge.code = l.challenge.solution;
+
 // تطبيع الحقول النصية لقوايم
 for (const s2 of mod.sections) for (const l of s2.lessons) {
-  for (const k of ['mistakes', 'bestPractices', 'summaryPoints']) {
-    if (typeof l[k] === 'string') l[k] = l[k].split('\n').map((x) => x.replace(/^-\s*/, '').trim()).filter(Boolean);
+  for (const k of ['mistakes', 'bestPractices', 'summaryPoints', 'usage', 'security']) {
+    if (typeof l[k] === 'string') l[k] = l[k].split(/\n|\\n/).map((x) => x.replace(/^-\s*/, '').trim()).filter(Boolean);
+    else if (Array.isArray(l[k])) l[k] = l[k].flatMap((x) => String(x).split(/\n|\\n/)).map((x) => x.replace(/^-\s*/, '').trim()).filter(Boolean);
   }
 }
 
 mod.schema = 'hub/v2';
 mod.id = 'wp';
 mod.order = 9;
+mod.name = { en: 'WordPress Plugin Development', ar: 'تطوير إضافات ووردبريس' };
 fs.writeFileSync(MOD, JSON.stringify(mod, null, 1));
 
 buildSearch();
