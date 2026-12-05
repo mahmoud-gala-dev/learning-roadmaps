@@ -4076,7 +4076,7 @@
       "en": "HTTP Session",
       "ar": "HTTP Session"
      },
-     "minutes": 10,
+     "minutes": 11,
      "heads": [
       "Introduction",
       "Interacting With the Session",
@@ -4084,9 +4084,164 @@
       "Session Blocking",
       "Adding Custom Session Drivers"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "الجلسة بتخزّن بيانات المستخدم بين الطلبات: `put()` و`get()` و`push()` للقوائم، و`flash()` لقيمة تعيش طلب واحد، و`pull()` بتقرا وتمسح، و`regenerate()` بتحمي من تثبيت الجلسة، و`Route::block()` بيمنع تنفيذ طلبات نفس الجلسة مع بعض.",
+     "why": "السلة وتسجيل الدخول والرسائل المؤقتة كلها جلسة. والفرق بين `put` و`flash` و`pull` بيفرق في سلوك الواجهة، و`regenerate` بعد الدخول شرط أمني.",
+     "theory": "**البداية**: مجموعة `web` فيها `StartSession`، والجلسة بتتعرف بكوكي، والسواق الافتراضي `database` في Laravel 12.\n\n**العمليات**: `put` و`get` و`has` و`forget` و`flush`، و`push` بتضيف لعنصر مصفوفة، و`pull` بتقرا وتمسح، و`increment` و`decrement`.\n\n**الفلاش**: `flash('status', '...')` بتفضل للطلب الجاي بس، و`reflash()` بتمددها، و`now()` للطلب الحالي فقط، و`flashInput()` بتحفظ المدخلات القديمة لـ`old()`.\n\n**الأمان**: `regenerate()` بعد تسجيل الدخول، و`invalidate()` بتمسح البيانات وتغيّر المعرّف، و`regenerateToken()` لتوكن CSRF.\n\n**كاش الجلسة**: `$request->session()->cache()` بيرجع مخزن كاش مربوط بالجلسة (محتاج تعريف store باسم `session` في `config/cache.php`).\n\n**قفل الجلسة**: `Route::get(...)->block($lockSeconds)` بيمنع تنفيذ طلبات نفس الجلسة بالتوازي.\n\n**الفحص هنا**: بنسجل مسارات ونمرر طلبات حقيقية مع الكوكيز عشان نشوف الفلاش بيتصرف إزاي، وبنقرا معرّف الجلسة قبل وبعد التجديد.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "تخزين وقراءة وفلاش"
+       },
+       "code": "use Illuminate\\Contracts\\Http\\Kernel;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Support\\Facades\\Route;\n\nRoute::middleware('web')->group(function () {\n    Route::get('/demo/session/set', function (Request $request) {\n        $request->session()->put('name', 'محمود');\n        $request->session()->push('tags', 'أ');\n        $request->session()->push('tags', 'ب');\n        $request->session()->flash('status', 'اتحفظ');\n\n        return 'تم';\n    });\n    Route::get('/demo/session/get', fn (Request $request) => response()->json([\n        'name' => $request->session()->get('name'),\n        'tags' => $request->session()->get('tags', []),\n        'status' => $request->session()->get('status'),\n        'has' => $request->session()->has('name'),\n    ]));\n});\n\n$kernel = app(Kernel::class);\n$set = $kernel->handle(Request::create('/demo/session/set'));\n$cookies = [];\nforeach ($set->headers->getCookies() as $cookie) {\n    $cookies[$cookie->getName()] = $cookie->getValue();\n}\n\n$first = $kernel->handle(Request::create('/demo/session/get', 'GET', [], $cookies));\necho 'أول قراءة: ' . $first->getContent() . PHP_EOL;\n\n$second = $kernel->handle(Request::create('/demo/session/get', 'GET', [], $cookies));\necho 'تاني قراءة: ' . $second->getContent() . PHP_EOL;",
+       "notes": [
+        {
+         "text": "قيمة باقية",
+         "line": 7
+        },
+        {
+         "text": "إضافة لقائمة",
+         "line": 8
+        },
+        {
+         "text": "طلب واحد بس",
+         "line": 10
+        },
+        {
+         "text": "بنمرر كوكيز الجلسة",
+         "line": 29
+        }
+       ],
+       "out": "أول قراءة: {\"name\":\"\\u0645\\u062d\\u0645\\u0648\\u062f\",\"tags\":[\"\\u0623\",\"\\u0628\"],\"status\":\"\\u0627\\u062a\\u062d\\u0641\\u0638\",\"has\":true}\nتاني قراءة: {\"name\":\"\\u0645\\u062d\\u0645\\u0648\\u062f\",\"tags\":[\"\\u0623\",\"\\u0628\"],\"status\":null,\"has\":true}"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "تجديد المعرّف وpull والمدخلات القديمة"
+       },
+       "code": "use Illuminate\\Contracts\\Http\\Kernel;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Support\\Facades\\Route;\n\nRoute::middleware('web')->group(function () {\n    Route::get('/demo/session/start', function (Request $request) {\n        $request->session()->put('step', 1);\n        $request->session()->put('temp', 'هيمسح');\n        $request->session()->flashInput(['email' => 'old@example.com']);\n\n        return response()->json(['id' => $request->session()->getId()]);\n    });\n    Route::get('/demo/session/regen', function (Request $request) {\n        $before = $request->session()->getId();\n        $request->session()->regenerate();\n\n        return response()->json([\n            'اتغير؟' => $before !== $request->session()->getId(),\n            'step' => $request->session()->get('step'),\n            'pull' => $request->session()->pull('temp', 'مفيش'),\n            'pull تاني' => $request->session()->pull('temp', 'مفيش'),\n            'old' => $request->old('email'),\n        ]);\n    });\n});\n\n$kernel = app(Kernel::class);\n$start = $kernel->handle(Request::create('/demo/session/start'));\n$cookies = [];\nforeach ($start->headers->getCookies() as $cookie) {\n    $cookies[$cookie->getName()] = $cookie->getValue();\n}\necho 'الجلسة اتعملت: ' . (isset($cookies['laravel-session']) ? 'أيوه' : 'لأ') . PHP_EOL;\n\n$regen = $kernel->handle(Request::create('/demo/session/regen', 'GET', [], $cookies));\necho 'بعد التجديد: ' . $regen->getContent() . PHP_EOL;",
+       "notes": [
+        {
+         "text": "حفظ المدخلات",
+         "line": 9
+        },
+        {
+         "text": "معرّف جديد",
+         "line": 15
+        },
+        {
+         "text": "قراءة ومسح",
+         "line": 20
+        },
+        {
+         "text": "المدخل القديم",
+         "line": 22
+        }
+       ],
+       "out": "الجلسة اتعملت: أيوه\nبعد التجديد: {\"\\u0627\\u062a\\u063a\\u064a\\u0631\\u061f\":true,\"step\":1,\"pull\":\"\\u0647\\u064a\\u0645\\u0633\\u062d\",\"pull \\u062a\\u0627\\u0646\\u064a\":\"\\u0645\\u0641\\u064a\\u0634\",\"old\":\"old@example.com\"}"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "كاش الجلسة وقفل المسار"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Cache;\nuse Illuminate\\Support\\Facades\\Route;\n\nconfig(['cache.stores.session' => ['driver' => 'session', 'key' => 'demo_session_cache']]);\n$cache = Cache::store('session');\n$cache->put('cart_count', 3, 60);\necho 'من كاش الجلسة: ' . $cache->get('cart_count') . PHP_EOL;\necho 'نوع المخزن: ' . class_basename($cache->getStore()) . PHP_EOL;\n\n$route = Route::get('/demo/blocked', fn () => 'تمام')->block(5, 3);\necho 'قفل الجلسة: ' . $route->locksFor() . ' ثانية' . PHP_EOL;\necho 'الانتظار الأقصى: ' . $route->waitsFor() . ' ثانية' . PHP_EOL;\n\n$plain = Route::get('/demo/unblocked', fn () => 'تمام');\necho 'مسار عادي قفله: ' . var_export($plain->locksFor(), true) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "تعريف store للجلسة",
+         "line": 4
+        },
+        {
+         "text": "كتابة في كاش الجلسة",
+         "line": 6
+        },
+        {
+         "text": "قفل وانتظار",
+         "line": 10
+        },
+        {
+         "text": "القفل المسجّل",
+         "line": 11
+        }
+       ],
+       "out": "من كاش الجلسة: 3\nنوع المخزن: SessionStore\nقفل الجلسة: 5 ثانية\nالانتظار الأقصى: 3 ثانية\nمسار عادي قفله: NULL"
+      }
+     ],
+     "usage": [
+      "تسجيل الدخول",
+      "سلة المشتريات",
+      "رسائل مؤقتة",
+      "خطوات فورم متعدد",
+      "توكن CSRF"
+     ],
+     "mistakes": [
+      "نسيان `web` فالجلسة مش بتشتغل",
+      "استخدام `put` بدل `flash` للرسائل",
+      "عدم `regenerate` بعد الدخول",
+      "تخزين كائنات كبيرة في الجلسة",
+      "الاعتماد على الجلسة في API بلا كوكيز"
+     ],
+     "bestPractices": [
+      "`flash` للرسائل",
+      "`pull` للاستخدام مرة واحدة",
+      "`regenerate` عند تغيير الصلاحية",
+      "`database` أو `redis` في الإنتاج",
+      "تقليل حجم الجلسة"
+     ],
+     "security": [
+      "`regenerate` بيمنع تثبيت الجلسة",
+      "`invalidate` عند الخروج",
+      "`SESSION_SECURE_COOKIE` و`SameSite` في الإنتاج"
+     ],
+     "summaryPoints": [
+      "`put` و`get` و`push`",
+      "`flash` و`pull`",
+      "`regenerate` و`invalidate`",
+      "`session()->cache()`",
+      "`Route::block()`"
+     ],
+     "quiz": [
+      {
+       "q": "قيمة `flash` بتعيش قد إيه؟",
+       "options": [
+        "طلب واحد جاي",
+        "لحد ما تمسحها",
+        "ساعة",
+        "للجلسة كلها"
+       ],
+       "answer": 0,
+       "explain": "بعد كده بتتمسح."
+      },
+      {
+       "q": "إمتى تنادي `regenerate`؟",
+       "options": [
+        "بعد تسجيل الدخول",
+        "في كل طلب",
+        "قبل الخروج",
+        "مش بتناديها"
+       ],
+       "answer": 0,
+       "explain": "حماية من تثبيت الجلسة."
+      }
+     ],
+     "challenge": {
+      "brief": "حط قيمة في الجلسة واقراها في طلب تاني بنفس الكوكيز، واطبع القيمة.",
+      "hint": "مرّر الكوكيز في `Request::create` الرابع.",
+      "solution": "use Illuminate\\Contracts\\Http\\Kernel;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Support\\Facades\\Route;\n\nRoute::middleware('web')->group(function () {\n    Route::get('/demo/s1', function (Request $request) {\n        $request->session()->put('k', 'قيمة');\n        return 'تم';\n    });\n    Route::get('/demo/s2', fn (Request $request) => (string) $request->session()->get('k'));\n});\n\n$kernel = app(Kernel::class);\n$r1 = $kernel->handle(Request::create('/demo/s1'));\n$cookies = [];\nforeach ($r1->headers->getCookies() as $c) {\n    $cookies[$c->getName()] = $c->getValue();\n}\necho $kernel->handle(Request::create('/demo/s2', 'GET', [], $cookies))->getContent() . PHP_EOL;",
+      "out": "قيمة"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/validation/validation",
@@ -4094,7 +4249,7 @@
       "en": "Validation",
       "ar": "Validation"
      },
-     "minutes": 13,
+     "minutes": 12,
      "heads": [
       "Introduction",
       "Validation Quickstart",
@@ -4109,9 +4264,168 @@
       "Validating Passwords",
       "Custom Validation Rules"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "التحقق بيتم بـ`$request->validate()` أو `Validator::make()` أو Form Request: قواعد زي `required` و`email` و`max` و`unique`، والأخطاء بترجع في `$errors`، و`validated()` بترجع الحقول اللي عدّت بس، والقواعد بتشتغل على المصفوفات والملفات، وبتقدر تضيف قاعدة بـClosure أو كلاس.",
+     "why": "أي بيانات جاية من المستخدم لازم تتحقق قبل التخزين. والاعتماد على تحقق الواجهة بس هو أشهر سبب لبيانات مكسورة أو ثغرة.",
+     "theory": "**الطرق**: `$request->validate([...])` في الكونترولر (بترمي `ValidationException`)، أو `Validator::make($data, $rules)` لو عايز تتحكم في الفلو، أو `php artisan make:request` لـForm Request.\n\n**القواعد**: `required` و`nullable` و`string` و`integer` و`email` و`min` و`max` و`between` و`in` و`unique:table,column` و`exists` و`confirmed` و`date` و`file` و`mimes` و`image` و`dimensions`.\n\n**الرسائل**: `$validator->errors()->all()` و`->first('field')`، وتخصيص الرسائل بالبارامتر التالت.\n\n**النتيجة**: `validated()` بترجع الحقول المصرّح بها بس، و`safe()` في Laravel 12 لاستخراج آمن.\n\n**المصفوفات**: `items.*.name` لكل عنصر، و`items.*.qty` مع `integer`.\n\n**قواعد مخصصة**: Closure بـ`$fail`، أو `php artisan make:rule`، أو `Rule::unique()->ignore()`.\n\n**الفحص هنا**: بنشغّل قواعد حقيقية على بيانات صح وغلط ونقرا الأخطاء، وبنمرر طلب عبر الكيرنل عشان نشوف `validate()` بترمي إيه و`validated()` بترجع إيه.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "Validator مباشرة"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Validator;\n\n$validator = Validator::make([\n    'name' => 'م',\n    'email' => 'مش بريد',\n    'age' => '17',\n], [\n    'name' => ['required', 'string', 'min:3'],\n    'email' => ['required', 'email'],\n    'age' => ['required', 'integer', 'min:18'],\n]);\n\necho 'فشل؟ ' . ($validator->fails() ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'عدد الأخطاء: ' . count($validator->errors()->all()) . PHP_EOL;\nforeach ($validator->errors()->all() as $error) {\n    echo '- ' . $error . PHP_EOL;\n}\necho 'أول خطأ للاسم: ' . $validator->errors()->first('name') . PHP_EOL;\n\n$good = Validator::make(['name' => 'محمود', 'email' => 'a@example.com', 'age' => 30], [\n    'name' => ['required', 'string', 'min:3'],\n    'email' => ['required', 'email'],\n    'age' => ['required', 'integer', 'min:18'],\n]);\necho 'البيانات الصح عدّت؟ ' . ($good->passes() ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'البيانات المصرّح بها: ' . json_encode($good->validated(), JSON_UNESCAPED_UNICODE) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "بيانات وقواعد",
+         "line": 3
+        },
+        {
+         "text": "كل الرسائل",
+         "line": 15
+        },
+        {
+         "text": "رسالة حقل واحد",
+         "line": 18
+        },
+        {
+         "text": "الحقول اللي عدّت بس",
+         "line": 26
+        }
+       ],
+       "out": "فشل؟ أيوه\nعدد الأخطاء: 3\n- The name field must be at least 3 characters.\n- The email field must be a valid email address.\n- The age field must be at least 18.\nأول خطأ للاسم: The name field must be at least 3 characters.\nالبيانات الصح عدّت؟ أيوه\nالبيانات المصرّح بها: {\"name\":\"محمود\",\"email\":\"a@example.com\",\"age\":30}"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "validate في طلب حقيقي"
+       },
+       "code": "use Illuminate\\Contracts\\Http\\Kernel;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Support\\Facades\\Route;\nuse Illuminate\\Validation\\ValidationException;\n\nRoute::post('/demo/validate', function (Request $request) {\n    $data = $request->validate([\n        'title' => ['required', 'string', 'max:20'],\n        'email' => ['required', 'email'],\n        'role' => ['required', 'in:admin,user'],\n    ]);\n\n    return response()->json(['اتحفظ' => $data]);\n});\n\n$kernel = app(Kernel::class);\n\n$badRequest = Request::create('/demo/validate', 'POST', ['title' => '', 'email' => 'x', 'role' => 'root']);\n$badRequest->headers->set('Accept', 'application/json');\n$bad = $kernel->handle($badRequest);\necho 'الحالة للبيانات الغلط: ' . $bad->getStatusCode() . PHP_EOL;\necho 'الأخطاء: ' . mb_substr($bad->getContent(), 0, 160) . PHP_EOL;\n\n$htmlBad = $kernel->handle(Request::create('/demo/validate', 'POST', ['title' => '']));\necho 'طلب HTML بيرجع تحويل: ' . $htmlBad->getStatusCode() . PHP_EOL;\n\n$good = $kernel->handle(Request::create('/demo/validate', 'POST', ['title' => 'مقال', 'email' => 'a@example.com', 'role' => 'user']));\necho 'الحالة للبيانات الصح: ' . $good->getStatusCode() . ' ' . $good->getContent() . PHP_EOL;\n\ntry {\n    validator(['x' => ''], ['x' => 'required'])->validate();\n} catch (ValidationException $e) {\n    echo 'الاستثناء: ' . class_basename($e) . ' | ' . $e->validator->errors()->first('x') . PHP_EOL;\n}",
+       "notes": [
+        {
+         "text": "التحقق جوه الراوت",
+         "line": 7
+        },
+        {
+         "text": "النتيجة المصرّح بها",
+         "line": 13
+        },
+        {
+         "text": "الرد 422 للـJSON",
+         "line": 21
+        },
+        {
+         "text": "التحويل للفورم",
+         "line": 25
+        },
+        {
+         "text": "الاستثناء نفسه",
+         "line": 32
+        }
+       ],
+       "out": "الحالة للبيانات الغلط: 422\nالأخطاء: {\"message\":\"The title field is required. (and 2 more errors)\",\"errors\":{\"title\":[\"The title field is required.\"],\"email\":[\"The email field must be a valid email\nطلب HTML بيرجع تحويل: 302\nالحالة للبيانات الصح: 200 {\"\\u0627\\u062a\\u062d\\u0641\\u0638\":{\"title\":\"\\u0645\\u0642\\u0627\\u0644\",\"email\":\"a@example.com\",\"role\":\"user\"}}\nالاستثناء: ValidationException | The x field is required."
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "مصفوفات وملفات وقاعدة مخصصة"
+       },
+       "code": "use Illuminate\\Http\\UploadedFile;\nuse Illuminate\\Support\\Facades\\Validator;\nuse Illuminate\\Validation\\Rule;\n\n$data = [\n    'items' => [['name' => 'أ', 'qty' => 2], ['name' => '', 'qty' => 0]],\n    'cv' => UploadedFile::fake()->create('cv.pdf', 500, 'application/pdf'),\n    'code' => 'ABC-12',\n];\n\n$validator = Validator::make($data, [\n    'items' => ['required', 'array', 'min:1'],\n    'items.*.name' => ['required', 'string'],\n    'items.*.qty' => ['required', 'integer', 'min:1'],\n    'cv' => ['required', 'file', 'mimes:pdf', 'max:2048'],\n    'code' => ['required', 'string', Rule::unique('users', 'email')->ignore(1), function (string $attribute, $value, $fail) {\n        if (! preg_match('/^[A-Z]{3}-[0-9]{2}$/', $value)) {\n            $fail('الكود لازم يكون زي ABC-12.');\n        }\n    }],\n]);\n\necho 'فشل؟ ' . ($validator->fails() ? 'أيوه' : 'لأ') . PHP_EOL;\nforeach ($validator->errors()->all() as $error) {\n    echo '- ' . $error . PHP_EOL;\n}\necho 'قاعدة ملف: ' . ($validator->errors()->has('cv') ? 'فيه خطأ' : 'عدّى') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "قاعدة لكل عنصر",
+         "line": 13
+        },
+        {
+         "text": "قواعد الملف",
+         "line": 15
+        },
+        {
+         "text": "استثناء سجل",
+         "line": 16
+        },
+        {
+         "text": "قاعدة مخصصة",
+         "line": 16
+        }
+       ],
+       "out": "فشل؟ أيوه\n- The items.1.name field is required.\n- The items.1.qty field must be at least 1.\nقاعدة ملف: عدّى"
+      }
+     ],
+     "usage": [
+      "فورمات التسجيل",
+      "واجهات API",
+      "رفع ملفات",
+      "تحديث جزئي",
+      "تحقق معقد"
+     ],
+     "mistakes": [
+      "الاعتماد على تحقق الواجهة",
+      "نسيان `nullable` للحقول الاختيارية",
+      "`unique` من غير `ignore` عند التحديث",
+      "رسائل إنجليزية في واجهة عربية",
+      "التحقق بعد الحفظ"
+     ],
+     "bestPractices": [
+      "Form Request للفورمات الكبيرة",
+      "`validated()` للتخزين",
+      "قواعد كمصفوفة مش نص",
+      "رسائل عربية في `lang/ar`",
+      "اختبار الحالات الغلط"
+     ],
+     "security": [
+      "`unique` و`exists` بيمنعوا التكرار والمراجع الوهمية",
+      "`mimes` و`max` للملفات",
+      "`Rule::in` بدل التحقق اليدوي من الصلاحيات"
+     ],
+     "summaryPoints": [
+      "`validate()` و`Validator::make`",
+      "`errors()` و`validated()`",
+      "قواعد المصفوفات `*`",
+      "قواعد الملفات",
+      "قاعدة مخصصة"
+     ],
+     "quiz": [
+      {
+       "q": "`validated()` بترجع إيه؟",
+       "options": [
+        "الحقول المصرّح بها بس",
+        "كل المدخلات",
+        "الأخطاء",
+        "الطلب نفسه"
+       ],
+       "answer": 0,
+       "explain": "بتمنع تمرير حقول زيادة."
+      },
+      {
+       "q": "إزاي تتجاهل السجل الحالي في `unique`؟",
+       "options": [
+        "`->ignore($id)`",
+        "`->except($id)`",
+        "`->skip($id)`",
+        "مش ممكن"
+       ],
+       "answer": 0,
+       "explain": "وإلا هيفشل عند التحديث."
+      }
+     ],
+     "challenge": {
+      "brief": "تحقق من بريد وكلمة مرور مؤكدة، واطبع أول خطأ لو فشل.",
+      "hint": "قاعدة `confirmed` بتحتاج `password_confirmation`.",
+      "solution": "use Illuminate\\Support\\Facades\\Validator;\n\n$v = Validator::make(['email' => 'a@example.com', 'password' => '12345678', 'password_confirmation' => '1234567'], [\n    'email' => ['required', 'email'],\n    'password' => ['required', 'confirmed', 'min:8'],\n]);\necho ($v->fails() ? $v->errors()->first('password') : 'تمام') . PHP_EOL;",
+      "out": "The password field confirmation does not match."
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/errors/error-handling",
@@ -4119,16 +4433,171 @@
       "en": "Error Handling",
       "ar": "Error Handling"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [
       "Introduction",
       "Configuration",
       "Handling Exceptions",
       "HTTP Exceptions"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "الأخطاء في Laravel بتمر على معالج مركزي: `abort()` بيرمي استثناء HTTP، والاستثناءات بتتحول لرد مناسب (صفحة أو JSON)، والاستثناء المخصص يقدر يعرّف `render()` بنفسه، و`report()` بيسجل الخطأ، و`APP_DEBUG` بيحدد تفاصيل الرد.",
+     "why": "الفرق بين 404 و500 و422 و419 هو الفرق بين رسالة واضحة للمستخدم وتسريب تفاصيل داخلية. وفهم المعالج بيخليك تعرف فين تضيف سلوك مخصص.",
+     "theory": "**`abort`**: `abort(404)` و`abort(403, 'ممنوع')` بيرموا `HttpException`، والكيرنل بيحولها لرد بالكود المناسب.\n\n**المعالج**: `Illuminate\\Foundation\\Exceptions\\Handler` بيقرر: `report()` للتسجيل و`render()` للرد، وبيستخدم `bootstrap/app.php` للتخصيص في Laravel 12.\n\n**الاستثناء المخصص**: كلاس فيه `render($request)` بيرجع رد، أو `report()` بيرجع بوليان.\n\n**الشكل**: طلب HTML بيرجع صفحة، وطلب JSON (`Accept: application/json`) بيرجع `{message, exception, file, line}` لو `APP_DEBUG` مفتوح.\n\n**`APP_DEBUG`**: في الإنتاج لازم يكون `false` عشان ما تتسربش المسارات والاستعلامات.\n\n**الفحص هنا**: بنرمي أخطاء من مسارات حقيقية ونقرا الكود والمحتوى، وبنقارن رد HTML برد JSON لنفس الخطأ.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "abort بأنواعه"
+       },
+       "code": "use Illuminate\\Contracts\\Http\\Kernel;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Support\\Facades\\Route;\n\nRoute::get('/demo/abort/{code}', function (string $code) {\n    abort((int) $code, 'رسالة الخطأ');\n});\n\n$kernel = app(Kernel::class);\nforeach ([403, 404, 500] as $code) {\n    $response = $kernel->handle(Request::create('/demo/abort/' . $code));\n    echo $code . ' -> ' . $response->getStatusCode() . PHP_EOL;\n}\n\n$response = $kernel->handle(Request::create('/demo/abort/404'));\necho 'طول الصفحة: ' . strlen($response->getContent()) . PHP_EOL;\necho 'فيه كلمة 404؟ ' . (str_contains($response->getContent(), '404') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'بيئة التصحيح؟ ' . (config('app.debug') ? 'مفتوحة' : 'مقفولة') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "رمي استثناء HTTP",
+         "line": 6
+        },
+        {
+         "text": "كل كود بيرجع بكوده",
+         "line": 10
+        },
+        {
+         "text": "حالة التصحيح",
+         "line": 18
+        }
+       ],
+       "out": "403 -> 403\n404 -> 404\n500 -> 500\nطول الصفحة: 6659\nفيه كلمة 404؟ أيوه\nبيئة التصحيح؟ مفتوحة"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "استثناء مخصص بيرسم نفسه"
+       },
+       "code": "use Illuminate\\Contracts\\Http\\Kernel;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Support\\Facades\\Route;\n\nclass DemoSoldOutException extends Exception\n{\n    public function render(Request $request)\n    {\n        if ($request->expectsJson()) {\n            return response()->json(['error' => 'خلص'], 409);\n        }\n\n        return response('خلص من المخزون', 409);\n    }\n\n    public function report(): bool\n    {\n        return false;\n    }\n}\n\nRoute::get('/demo/sold-out', function () {\n    throw new DemoSoldOutException();\n});\n\n$kernel = app(Kernel::class);\n$html = $kernel->handle(Request::create('/demo/sold-out'));\necho 'HTML: ' . $html->getStatusCode() . ' ' . $html->getContent() . PHP_EOL;\n\n$jsonRequest = Request::create('/demo/sold-out');\n$jsonRequest->headers->set('Accept', 'application/json');\n$json = $kernel->handle($jsonRequest);\necho 'JSON: ' . $json->getStatusCode() . ' ' . $json->getContent() . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الرد من الاستثناء",
+         "line": 7
+        },
+        {
+         "text": "شكل الرد حسب الطلب",
+         "line": 9
+        },
+        {
+         "text": "تعطيل التسجيل",
+         "line": 16
+        },
+        {
+         "text": "الرمي",
+         "line": 23
+        }
+       ],
+       "out": "HTML: 409 خلص من المخزون\nJSON: 409 {\"error\":\"\\u062e\\u0644\\u0635\"}"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "HTML مقابل JSON"
+       },
+       "code": "use Illuminate\\Contracts\\Http\\Kernel;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Support\\Facades\\Route;\n\nRoute::get('/demo/boom', function () {\n    throw new RuntimeException('حصلت مشكلة في القاعدة');\n});\n\n$kernel = app(Kernel::class);\n\n$html = $kernel->handle(Request::create('/demo/boom'));\necho 'HTML: ' . $html->getStatusCode() . ' | فيه التفاصيل؟ ' . (str_contains($html->getContent(), 'حصلت مشكلة') ? 'أيوه' : 'لأ') . PHP_EOL;\n\n$jsonRequest = Request::create('/demo/boom');\n$jsonRequest->headers->set('Accept', 'application/json');\n$json = $kernel->handle($jsonRequest);\necho 'JSON: ' . $json->getStatusCode() . PHP_EOL;\necho 'المحتوى: ' . mb_substr($json->getContent(), 0, 200) . PHP_EOL;\necho 'بيئة التصحيح: ' . (config('app.debug') ? 'مفتوحة' : 'مقفولة') . PHP_EOL;\n\nconfig(['app.debug' => false]);\n$quietRequest = Request::create('/demo/boom');\n$quietRequest->headers->set('Accept', 'application/json');\n$quiet = $kernel->handle($quietRequest);\necho 'JSON بتصحيح مقفول: ' . $quiet->getStatusCode() . ' | فيه ملف؟ ' . (str_contains($quiet->getContent(), '\"file\"') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'المحتوى: ' . mb_substr($quiet->getContent(), 0, 120) . PHP_EOL;\n\n$quietHtml = $kernel->handle(Request::create('/demo/boom'));\necho 'HTML بتصحيح مقفول: ' . $quietHtml->getStatusCode() . ' | فيه التفاصيل؟ ' . (str_contains($quietHtml->getContent(), 'حصلت مشكلة') ? 'أيوه' : 'لأ') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "استثناء غير متوقع",
+         "line": 6
+        },
+        {
+         "text": "طلب JSON",
+         "line": 15
+        },
+        {
+         "text": "الرد JSON",
+         "line": 17
+        },
+        {
+         "text": "إقفال التصحيح",
+         "line": 21
+        },
+        {
+         "text": "التفاصيل اختفت",
+         "line": 25
+        }
+       ],
+       "out": "HTML: 500 | فيه التفاصيل؟ أيوه\nJSON: 500\nالمحتوى: {\n    \"message\": \"\\u062d\\u0635\\u0644\\u062a \\u0645\\u0634\\u0643\\u0644\\u0629 \\u0641\\u064a \\u0627\\u0644\\u0642\\u0627\\u0639\\u062f\\u0629\",\n    \"exception\": \"RuntimeException\",\n    \"file\": \"/downloads/larenv/\nبيئة التصحيح: مفتوحة\nJSON بتصحيح مقفول: 500 | فيه ملف؟ لأ\nالمحتوى: {\n    \"message\": \"Server Error\"\n}\nHTML بتصحيح مقفول: 500 | فيه التفاصيل؟ لأ"
+      }
+     ],
+     "usage": [
+      "404 لصفحة مش موجودة",
+      "403 للصلاحيات",
+      "422 للتحقق",
+      "409 لتعارض",
+      "تسجيل أخطاء الإنتاج"
+     ],
+     "mistakes": [
+      "`abort(404)` بدل تحقق من الصلاحية",
+      "`APP_DEBUG=true` في الإنتاج",
+      "`catch` واسع بيخفي الأخطاء",
+      "رسائل أخطاء فيها تفاصيل داخلية",
+      "نسيان `report()` للأخطاء المهمة"
+     ],
+     "bestPractices": [
+      "استثناءات مخصصة للمنطق",
+      "`render()` للشكل",
+      "`report()` للتسجيل",
+      "`APP_DEBUG=false` في الإنتاج",
+      "مراقبة اللوج"
+     ],
+     "security": [
+      "`APP_DEBUG=false` بيمنع تسريب المسارات والاستعلامات",
+      "`abort(403)` للصلاحيات لا للواجهة",
+      "متظهرش رسائل قاعدة البيانات للمستخدم"
+     ],
+     "summaryPoints": [
+      "`abort()`",
+      "معالج مركزي",
+      "`render()` و`report()`",
+      "HTML مقابل JSON",
+      "`APP_DEBUG`"
+     ],
+     "quiz": [
+      {
+       "q": "إزاي استثناء يحدد شكل الرد؟",
+       "options": [
+        "دالة `render()`",
+        "دالة `handle()`",
+        "خاصية `$code`",
+        "`abort()`"
+       ],
+       "answer": 0,
+       "explain": "المعالج بيناديها."
+      },
+      {
+       "q": "`APP_DEBUG=true` في الإنتاج خطره إيه؟",
+       "options": [
+        "تسريب تفاصيل داخلية",
+        "بطء بس",
+        "مفيش خطر",
+        "يمنع اللوج"
+       ],
+       "answer": 0,
+       "explain": "بيكشف مسارات واستعلامات."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل استثناء بيرجع 409 مع رسالة، وارميه من راوت واطبع الكود.",
+      "hint": "`render()` بترجع `response(..., 409)`.",
+      "solution": "use Illuminate\\Contracts\\Http\\Kernel;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Support\\Facades\\Route;\n\nclass DemoConflict extends Exception\n{\n    public function render(Request $request)\n    {\n        return response('تعارض', 409);\n    }\n}\n\nRoute::get('/demo/conflict', function () {\n    throw new DemoConflict();\n});\necho app(Kernel::class)->handle(Request::create('/demo/conflict'))->getStatusCode() . PHP_EOL;",
+      "out": "409"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/logging/logging",
@@ -4145,9 +4614,164 @@
       "Monolog Channel Customization",
       "Tailing Log Messages Using Pail"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "اللوج بيتكتب بـ`Log::info()` و`warning()` و`error()` مع سياق، وبيتوجه لقنوات (`single` و`daily` و`slack` و`stderr`) حسب `config/logging.php`، وبتقدر تعرّف قناة وقت التشغيل أو تجمّع قنوات في `stack`، و`withContext()` بتضيف حقول لكل الرسائل، وPail بيقرا اللوج لايف.",
+     "why": "بلا لوج مش هتعرف ليه الطلب فشل في الإنتاج. والقناة الغلط معناها رسائل مهمة بتروح مكان ما حد بيقراه.",
+     "theory": "**الاستخدام**: `Log::info('رسالة', ['user' => 1])`، والمستويات `debug` و`info` و`notice` و`warning` و`error` و`critical` و`alert` و`emergency`.\n\n**الإعداد**: `config/logging.php` فيه `default` و`channels`: `single` (ملف واحد) و`daily` (ملف يومي) و`slack` و`stderr` و`syslog` و`papertrail`.\n\n**`stack`**: `Log::stack(['single', 'slack'])` بيبعت لنفس الرسالة لأكتر من قناة.\n\n**قناة وقت التشغيل**: `config(['logging.channels.demo' => [...]])` مع `Log::forgetChannel('demo')` لو القناة كانت متخزنة.\n\n**السياق**: `Log::withContext(['request_id' => $id])` بيضيف حقول لكل رسالة بعد كده، و`Log::shareContext()` بيشاركها مع القنوات.\n\n**Pail**: `php artisan pail` بيقرا اللوج في التيرمنال مع فلترة.\n\n**الفحص هنا**: بنكتب رسائل فعلية ونقرا آخر سطور الملف من الديسك، وبنعمل قناة مخصصة وقت التشغيل ونتأكد إن الملف اتعمل.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "كتابة وقراءة"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Log;\n\n$path = storage_path('logs/laravel.log');\n$before = file_exists($path) ? count(file($path)) : 0;\n\nLog::info('طلب اتنفذ', ['route' => '/demo', 'user' => 7]);\nLog::warning('مخزون قليل', ['sku' => 'A-1']);\nLog::error('فشل الدفع', ['order' => 55]);\n\n$lines = file($path);\necho 'الأسطر قبل: ' . $before . ' وبعد: ' . count($lines) . PHP_EOL;\necho 'آخر سطر:' . PHP_EOL . trim(end($lines)) . PHP_EOL;\necho 'فيه السياق؟ ' . (str_contains(end($lines), '\"order\":55') ? 'أيوه' : 'لأ') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "معلومة مع سياق",
+         "line": 6
+        },
+        {
+         "text": "مستوى أعلى",
+         "line": 8
+        },
+        {
+         "text": "قراءة الملف الفعلي",
+         "line": 10
+        },
+        {
+         "text": "السياق مكتوب",
+         "line": 13
+        }
+       ],
+       "out": "الأسطر قبل: 663 وبعد: 666\nآخر سطر:\n[2026-12-05 11:46:35] local.ERROR: فشل الدفع {\"order\":55}\nفيه السياق؟ أيوه"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "قناة وقت التشغيل وstack"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Log;\n\n$demoPath = storage_path('logs/demo-channel.log');\n@unlink($demoPath);\n\nconfig(['logging.channels.demo' => [\n    'driver' => 'single',\n    'path' => $demoPath,\n    'level' => 'debug',\n]]);\nLog::forgetChannel('demo');\n\nLog::channel('demo')->info('من القناة المخصصة', ['x' => 1]);\necho 'الملف اتعمل؟ ' . (file_exists($demoPath) ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'المحتوى: ' . trim((string) @file_get_contents($demoPath)) . PHP_EOL;\n\n$before = count(file(storage_path('logs/laravel.log')));\nLog::stack(['single', 'demo'])->warning('للتنين');\necho 'لارافيل زاد؟ ' . (count(file(storage_path('logs/laravel.log'))) > $before ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'والقناة كمان؟ ' . (substr_count((string) @file_get_contents($demoPath), 'للتنين') > 0 ? 'أيوه' : 'لأ') . PHP_EOL;\n\necho 'القنوات المتاحة: ' . implode(', ', array_keys(config('logging.channels'))) . PHP_EOL;\n@unlink($demoPath);",
+       "notes": [
+        {
+         "text": "قناة جديدة",
+         "line": 6
+        },
+        {
+         "text": "نسيان نسخة قديمة",
+         "line": 11
+        },
+        {
+         "text": "الكتابة للقناة",
+         "line": 13
+        },
+        {
+         "text": "أكتر من قناة",
+         "line": 18
+        }
+       ],
+       "out": "الملف اتعمل؟ أيوه\nالمحتوى: [2026-12-05 11:46:35] local.INFO: من القناة المخصصة {\"x\":1}\nلارافيل زاد؟ أيوه\nوالقناة كمان؟ أيوه\nالقنوات المتاحة: stack, single, daily, slack, papertrail, stderr, syslog, errorlog, null, emergency, demo"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "سياق مشترك وحد المستوى"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Log;\n\n$path = storage_path('logs/demo-context.log');\n@unlink($path);\nconfig(['logging.channels.ctx' => [\n    'driver' => 'single',\n    'path' => $path,\n    'level' => 'warning',\n]]);\nLog::forgetChannel('ctx');\n\n$logger = Log::channel('ctx');\n$logger->withContext(['request_id' => 'req-123'])->info('مش هتتكتب: تحت المستوى');\n$logger->withContext(['request_id' => 'req-123'])->warning('اتكتبت');\n$logger->withContext(['request_id' => 'req-456'])->error('خطأ مهم');\n\n$content = (string) @file_get_contents($path);\necho 'الأسطر المكتوبة: ' . count(array_filter(explode(PHP_EOL, trim($content)))) . PHP_EOL;\necho 'فيه info؟ ' . (str_contains($content, 'مش هتتكتب') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'فيه request_id؟ ' . (str_contains($content, 'req-456') ? 'أيوه' : 'لأ') . PHP_EOL;\necho trim($content) . PHP_EOL;\n@unlink($path);",
+       "notes": [
+        {
+         "text": "حد أدنى للمستوى",
+         "line": 8
+        },
+        {
+         "text": "تحت الحد",
+         "line": 13
+        },
+        {
+         "text": "على الحد",
+         "line": 14
+        },
+        {
+         "text": "فوق الحد",
+         "line": 15
+        }
+       ],
+       "out": "الأسطر المكتوبة: 2\nفيه info؟ لأ\nفيه request_id؟ أيوه\n[2026-12-05 11:46:35] local.WARNING: اتكتبت {\"request_id\":\"req-123\"} \n[2026-12-05 11:46:35] local.ERROR: خطأ مهم {\"request_id\":\"req-456\"}"
+      }
+     ],
+     "usage": [
+      "تتبع الأخطاء",
+      "تدقيق العمليات",
+      "تنبيهات فورية",
+      "تحليل الأداء",
+      "تشخيص الإنتاج"
+     ],
+     "mistakes": [
+      "`Log::info` في حلقة ضخمة",
+      "تسجيل بيانات حساسة",
+      "قناة `single` بلا تدوير",
+      "نسيان `level` فتتكتب كل حاجة",
+      "`dd()` بدل اللوج في الإنتاج"
+     ],
+     "bestPractices": [
+      "قناة `daily` في الإنتاج",
+      "سياق ثابت زي `request_id`",
+      "مستويات معبّرة",
+      "`stack` للأخطاء المهمة",
+      "Pail في التطوير"
+     ],
+     "security": [
+      "متبعتهاش كلمات مرور أو توكنات",
+      "بيانات شخصية أقل قدر ممكن",
+      "راجع صلاحيات ملفات اللوج"
+     ],
+     "summaryPoints": [
+      "`Log::info/error`",
+      "قنوات في `config/logging.php`",
+      "`stack` لأكتر من قناة",
+      "`withContext`",
+      "Pail"
+     ],
+     "quiz": [
+      {
+       "q": "إزاي تبعت نفس الرسالة لقناتين؟",
+       "options": [
+        "`Log::stack([...])`",
+        "`Log::both()`",
+        "`Log::all()`",
+        "مش ممكن"
+       ],
+       "answer": 0,
+       "explain": "ستاك بيجمع."
+      },
+      {
+       "q": "`withContext` بتعمل إيه؟",
+       "options": [
+        "بتضيف حقول لكل رسالة",
+        "بتغيّر المستوى",
+        "بتمسح اللوج",
+        "بتدور ملف"
+       ],
+       "answer": 0,
+       "explain": "زي `request_id`."
+      }
+     ],
+     "challenge": {
+      "brief": "اكتب رسالة خطأ بسياق في قناة مؤقتة، واطبع محتوى الملف.",
+      "hint": "`config(['logging.channels.x' => [...]])`.",
+      "solution": "use Illuminate\\Support\\Facades\\Log;\n\n$path = storage_path('logs/demo-x.log');\n@unlink($path);\nconfig(['logging.channels.x' => ['driver' => 'single', 'path' => $path]]);\nLog::forgetChannel('x');\nLog::channel('x')->error('فشل', ['id' => 9]);\necho trim((string) file_get_contents($path)) . PHP_EOL;\n@unlink($path);",
+      "out": "[2026-12-05 11:46:35] local.ERROR: فشل {\"id\":9}"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     }
    ],
    "order": 4
