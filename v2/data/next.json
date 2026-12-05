@@ -13032,24 +13032,319 @@
       "en": "Server and Client Boundary",
       "ar": "Server and Client Boundary"
      },
-     "minutes": 9,
+     "minutes": 11,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/server-and-client-boundary"
+     },
+     "summary": "الحد بين السيرفر والعميل في RSC هو حد موديولات: Server Components بتعيش على السيرفر بس، وClient Components بتشتغل في المكانين، والسيرفر بيبعت للعميل RSC payload فيه مراجع وprops متسلسلة.",
+     "why": "كل `use client` بتزود JS للمتصفح، وكل prop بيتبعت بيتسلسل. فهم الحد بيخليك تعرف إيه اللي بيتحمل وإيه اللي بيتسرب.",
+     "theory": "**الشجرة**: Server Component جواه Server Component وجواه Client Component، وClient Component جواها Client Component.\n\n**الموديولات**: كل موديول بينتمي لجراف السيرفر أو جراف العميل أو الاتنين، وNext بيترجم كل بيئة لوحدها.\n\n**الاتجاه**: جراف العميل مبيستوردش جراف السيرفر، بياخد مراجع وprops من الـRSC payload.\n\n**التشغيل**: Server Component على السيرفر بس، وClient Component على السيرفر (للـHTML) وفي المتصفح.\n\n**الحد**: `'use client'` بتحدد بداية جراف العميل، وكل حاجة تحتها بتبقى عميل.\n\n**الـprops**: لازم تكون قابلة للتسلسل، والدوال والكلاسات ممنوعة افتراضيًا.\n\n**الاستيراد**: موديول `server-only` بيمنع استيراده في العميل (شفناه بيفشّل البناء).\n\n**الفحص هنا**: بنصنّف الموديولات، وبنحلل الـprops، وبنقرر مكان الحد.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "حد واضح"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "import Counter from '../components/counter';\nimport { getTitle } from '../lib/data';\n\nexport default async function Page() {\n  const title = await getTitle();\n  return (\n    <main>\n      <h1>{title}</h1>\n      <Counter start={0} />\n    </main>\n  );\n}\n",
+        "lib/data.js": "import 'server-only';\n\nexport async function getTitle() {\n  return 'لوحة';\n}\n",
+        "components/counter.js": "'use client';\n\nimport { useState } from 'react';\n\nexport default function Counter({ start }) {\n  const [n, setN] = useState(start);\n  return <button onClick={() => setN(n + 1)}>{n}</button>;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "import 'server-only';",
+         "text": "السيرفر"
+        },
+        {
+         "at": "'use client';",
+         "text": "العميل"
+        },
+        {
+         "at": "<Counter start={0} />",
+         "text": "الحد"
+        },
+        {
+         "at": "useState(start)",
+         "text": "الحالة"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 31ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.4s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 267ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تصنيف الموديولات"
+       },
+       "code": "const modules = [\n  { name: 'app/page.js', graph: 'server', ships: false },\n  { name: 'lib/data.js', graph: 'server', ships: false },\n  { name: 'components/counter.js', graph: 'client', ships: true },\n  { name: 'lib/format.js', graph: 'both', ships: true },\n];\n\nfor (const m of modules) console.log(m.name.padEnd(28), '| جراف:', m.graph.padEnd(7), '| بيتبعت للمتصفح:', m.ships ? 'نعم' : 'لا');\n\nconst shipped = modules.filter((m) => m.ships).length;\nconsole.log('موديولات بتوصل للمتصفح:', shipped, 'من', modules.length);\n\nconst props = [\n  { prop: 'نص', serializable: true },\n  { prop: 'رقم', serializable: true },\n  { prop: 'دالة', serializable: false },\n  { prop: 'كلاس', serializable: false },\n];\nconsole.log('props غير قابلة للتسلسل:', props.filter((p) => !p.serializable).map((p) => p.prop).join(', '));",
+       "notes": [
+        {
+         "text": "الموديولات",
+         "line": 1
+        },
+        {
+         "text": "العد",
+         "line": 10
+        },
+        {
+         "text": "الprops",
+         "line": 13
+        }
+       ],
+       "out": "app/page.js                  | جراف: server  | بيتبعت للمتصفح: لا\nlib/data.js                  | جراف: server  | بيتبعت للمتصفح: لا\ncomponents/counter.js        | جراف: client  | بيتبعت للمتصفح: نعم\nlib/format.js                | جراف: both    | بيتبعت للمتصفح: نعم\nموديولات بتوصل للمتصفح: 2 من 4\nprops غير قابلة للتسلسل: دالة, كلاس"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار مكان الحد"
+       },
+       "code": "const cases = [\n  { case: 'زر فيه حالة', boundary: 'client' },\n  { case: 'قراءة من قاعدة بيانات', boundary: 'server' },\n  { case: 'تنسيق تاريخ', boundary: 'both أو server' },\n  { case: 'مكتبة تقيلة للعميل', boundary: 'client مع dynamic' },\n];\n\nfor (const c of cases) console.log(c.case.padEnd(28), '=>', c.boundary);\n\nconst client = cases.filter((c) => c.boundary.startsWith('client')).length;\nconsole.log('حالات تحتاج عميل:', client, 'من', cases.length);\nconsole.log('الحد الأعلى أفضل: use client قريبة من التفاعل:', true);",
+       "notes": [
+        {
+         "text": "الحالات",
+         "line": 1
+        },
+        {
+         "text": "العدد",
+         "line": 10
+        }
+       ],
+       "out": "زر فيه حالة                  => client\nقراءة من قاعدة بيانات        => server\nتنسيق تاريخ                  => both أو server\nمكتبة تقيلة للعميل           => client مع dynamic\nحالات تحتاج عميل: 2 من 4\nالحد الأعلى أفضل: use client قريبة من التفاعل: true"
+      }
+     ],
+     "usage": [
+      "تصميم مكوّنات",
+      "تقليل JS",
+      "تمرير props",
+      "حماية كود سيرفر",
+      "تحسين التحميل"
+     ],
+     "mistakes": [
+      "use client في أعلى الشجرة",
+      "تمرير دالة لعميل",
+      "استيراد موديول سيرفر في عميل",
+      "تمرير كائن ضخم",
+      "توقع حالة في Server Component"
+     ],
+     "bestPractices": [
+      "use client قريبة من التفاعل",
+      "props صغيرة",
+      "server-only للموديولات الحساسة",
+      "افصل المنطق",
+      "قِس الحزمة"
+     ],
+     "security": [
+      "كل حاجة في جراف العميل مكشوفة",
+      "server-only للمفاتيح",
+      "مت passingش كائنات كاملة",
+      "راجع الـprops"
+     ],
+     "summaryPoints": [
+      "RSC payload",
+      "جراف سيرفر وجراف عميل",
+      "use client",
+      "props متسلسلة",
+      "server-only"
+     ],
+     "quiz": [
+      {
+       "q": "Client Component بيشتغل فين؟",
+       "options": [
+        "السيرفر والمتصفح",
+        "المتصفح بس",
+        "السيرفر بس",
+        "الحافة بس"
+       ],
+       "answer": 0,
+       "explain": "الاتنين."
+      },
+      {
+       "q": "إيه اللي مش بيتسلسل في props؟",
+       "options": [
+        "الدوال",
+        "النصوص",
+        "الأرقام",
+        "المصفوفات"
+       ],
+       "answer": 0,
+       "explain": "الدوال."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع عدد الموديولات اللي بتوصل للمتصفح من قائمة.",
+      "hint": "filter.",
+      "solution": "const m = [{ ships: true }, { ships: false }];\nconsole.log(m.filter((x) => x.ships).length);",
+      "out": "1"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
      "id": "next/guides/single-page-applications",
      "title": {
-      "en": "SPAs",
-      "ar": "SPAs"
+      "en": "Single-Page Applications",
+      "ar": "Single-Page Applications"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/single-page-applications"
+     },
+     "summary": "SPA في Next يعني تنقل كلاينت وجلب بيانات كلاينت، مع تقسيم كود ومداخل HTML لكل مسار. تقدر تبدأ SPA بسيط وتضيف Server Components وActions بعدين بلا إعادة كتابة.",
+     "why": "الـSPA الصارم بيحمّل JS كبير قبل أي تفاعل. Next بيقسم الكود وبيولد صفحة لكل مسار، فبتاخد سرعة التنقل بلا تكلفة الحزمة الواحدة.",
+     "theory": "**تعريف صارم**: ملف HTML واحد، وكل تنقل وجلب بيانات في المتصفح، بلا إعادة تحميل كاملة.\n\n**مشكلة**: JS كبير قبل التفاعل، وwaterfalls في جلب البيانات.\n\n**حل Next**: code splitting تلقائي، ومدخل HTML لكل مسار، و`next/link` بت prefetch، والراوتنج بيتحفظ في الـURL للينك والمشاركة.\n\n**التدرج**: تبدأ static أو SPA، وتضيف RSC وServer Actions لما تحتاج.\n\n**الأنماط**: `use` جوه Context Provider، وجلب بيانات كلاينت بـSWR أو React Query، وحالة في المتصفح.\n\n**البيانات**: route handlers أو server actions للكتابة.\n\n**الفحص هنا**: بنبني تطبيق كلاينت، وبنحلل حجم وتقسيم، وبنقرر إمتى نضيف سيرفر.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "تطبيق كلاينت"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "'use client';\n\nimport Link from 'next/link';\nimport { useState } from 'react';\n\nexport default function Page() {\n  const [count, setCount] = useState(0);\n  return (\n    <main>\n      <button onClick={() => setCount(count + 1)}>{count}</button>\n      <Link href=\"/about\">عن</Link>\n    </main>\n  );\n}\n",
+        "app/about/page.js": "'use client';\n\nexport default function About() {\n  return <p>صفحة عن</p>;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "'use client';",
+         "text": "العميل"
+        },
+        {
+         "at": "useState(0)",
+         "text": "الحالة"
+        },
+        {
+         "at": "<Link href=\"/about\">",
+         "text": "التنقل"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 30ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.7s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/4) ...\n  Generating static pages using 1 worker (1/4) \r\n  Generating static pages using 1 worker (2/4) \r\n  Generating static pages using 1 worker (3/4) \r\n✓ Generating static pages using 1 worker (4/4) in 321ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n└ ○ /about\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "مقارنة SPA صارم وNext"
+       },
+       "code": "const models = [\n  { model: 'SPA صارم', htmlFiles: 1, jsBeforeInteractive: 'كبير', routeState: 'ذاكرة' },\n  { model: 'Next SPA', htmlFiles: 'لكل مسار', jsBeforeInteractive: 'مقسّم', routeState: 'URL' },\n];\n\nfor (const m of models) console.log(m.model.padEnd(16), '| ملفات HTML:', String(m.htmlFiles).padEnd(12), '| JS:', m.jsBeforeInteractive.padEnd(8), '| الحالة:', m.routeState);\n\nconst routes = ['/', '/about', '/settings'];\nconsole.log('مداخل HTML متوقعة:', routes.length);\nconsole.log('التنقل بيحفظ الحالة في URL:', true);\nconsole.log('prefetch بيقلل زمن التنقل:', true);",
+       "notes": [
+        {
+         "text": "المقارنة",
+         "line": 1
+        },
+        {
+         "text": "المداخل",
+         "line": 8
+        }
+       ],
+       "out": "SPA صارم         | ملفات HTML: 1            | JS: كبير     | الحالة: ذاكرة\nNext SPA         | ملفات HTML: لكل مسار     | JS: مقسّم    | الحالة: URL\nمداخل HTML متوقعة: 3\nالتنقل بيحفظ الحالة في URL: true\nprefetch بيقلل زمن التنقل: true"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار: كلاينت ولا سيرفر"
+       },
+       "code": "const needs = [\n  { need: 'تفاعل كتير بلا بيانات سرية', where: 'client' },\n  { need: 'بيانات من قاعدة بيانات', where: 'server' },\n  { need: 'كتابة وتحديث', where: 'server action' },\n  { need: 'API لتطبيق موبايل', where: 'route handler' },\n];\n\nfor (const n of needs) console.log(n.need.padEnd(32), '=>', n.where);\n\nconst client = needs.filter((n) => n.where === 'client').length;\nconsole.log('حالات كلاينت:', client, 'من', needs.length);\nconsole.log('التدرج ممكن: ابدأ كلاينت وأضف سيرفر:', true);",
+       "notes": [
+        {
+         "text": "الاحتياجات",
+         "line": 1
+        },
+        {
+         "text": "العدد",
+         "line": 10
+        }
+       ],
+       "out": "تفاعل كتير بلا بيانات سرية       => client\nبيانات من قاعدة بيانات           => server\nكتابة وتحديث                     => server action\nAPI لتطبيق موبايل                => route handler\nحالات كلاينت: 1 من 4\nالتدرج ممكن: ابدأ كلاينت وأضف سيرفر: true"
+      }
+     ],
+     "usage": [
+      "لوحة تحكم تفاعلية",
+      "تطبيق داخلي",
+      "هجرة SPA قديم",
+      "نموذج أولي",
+      "واجهة غنية"
+     ],
+     "mistakes": [
+      "كل حاجة use client",
+      "جلب بيانات متسلسل",
+      "حزمة واحدة كبيرة",
+      "تجاهل الـURL",
+      "نسيان prefetch"
+     ],
+     "bestPractices": [
+      "قسّم بالمسار",
+      "Link للتنقل",
+      "جلب متوازي",
+      "أضف سيرفر عند الحاجة",
+      "قِس الحزمة"
+     ],
+     "security": [
+      "العميل مكشوف",
+      "متجيبش بيانات سرية للعميل",
+      "التفويض في السيرفر",
+      "راجع الـAPI"
+     ],
+     "summaryPoints": [
+      "CSR",
+      "code splitting",
+      "مدخل لكل مسار",
+      "prefetch",
+      "تدرج لسيرفر"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيتحسن في Next SPA؟",
+       "options": [
+        "تقسيم الكود",
+        "حجم واحد",
+        "بلا روابط",
+        "بلا JS"
+       ],
+       "answer": 0,
+       "explain": "تقسيم الكود."
+      },
+      {
+       "q": "الحالة بتحفظ فين؟",
+       "options": [
+        "URL",
+        "الذاكرة بس",
+        "الكوكي",
+        "الملف"
+       ],
+       "answer": 0,
+       "explain": "الـURL."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع عدد المسارات اللي ليها مدخل HTML من قائمة.",
+      "hint": "طول القائمة.",
+      "solution": "const routes = ['/', '/about', '/settings'];\nconsole.log(routes.length);",
+      "out": "3"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -13058,11 +13353,162 @@
       "en": "Static Exports",
       "ar": "Static Exports"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/static-exports"
+     },
+     "summary": "`output: 'export'` بيطلع مجلد `out` فيه HTML وCSS وJS لكل مسار، يتحط على أي سيرفر ملفات. بتخسر البروكسي وISR وقراءة الكوكيز وقت الطلب.",
+     "why": "التصدير الثابت أرخص وأسرع وأبسط، بس كل ميزة محتاجة سيرفر بتبقى غير متاحة. لازم تعرف الحدود قبل ما تختاره.",
+     "theory": "**الإعداد**: `output: 'export'` في `next.config`، والبناء بيعمل `out`.\n\n**التحقق**: عندنا البناء نجح وطلع `out/index.html` و`out/404.html` و`_next`.\n\n**خيارات**: `trailingSlash` بيحوّل `/me` لـ`/me/` وبيطلع `index.html`، و`skipTrailingSlashRedirect` بيمنع التحويل التلقائي، و`distDir` بيغيّر مجلد المخرج.\n\n**اللي بيضيع**: proxy، وتحسين الصور الافتراضي (محتاج loader مخصص)، وISR، وقراءة الكوكيز وقت الطلب، والـServer Actions.\n\n**الصور**: تقدر تختار loader مخصص أو `unoptimized`.\n\n**النشر**: أي سيرفر ملفات أو CDN، بلا Node.\n\n**الفحص هنا**: بنعمل تصدير فعلي ونقرا الملفات، وبنحدد الميزات المفقودة، وبنقرر export ولا سيرفر.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "إعداد التصدير"
+       },
+       "files": {
+        "next.config.mjs": "const nextConfig = {\n  output: 'export',\n};\nexport default nextConfig;\n",
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() { return <p>تصدير ثابت</p>; }\n"
+       },
+       "notes": [
+        {
+         "at": "output: 'export'",
+         "text": "الإعداد"
+        },
+        {
+         "at": "export default nextConfig",
+         "text": "التصدير"
+        },
+        {
+         "at": "تصدير ثابت",
+         "text": "المحتوى"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 33ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.0s\n  Running TypeScript ...\n  Finished TypeScript in 1ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 235ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "بناء وقراءة المخرجات"
+       },
+       "code": "import { execFileSync } from 'node:child_process';\nimport { existsSync, readdirSync } from 'node:fs';\n\nconst dir = '/downloads/nextapp/.export-app';\nexecFileSync('/downloads/nextapp/node_modules/.bin/next', ['build'], {\n  cwd: dir, encoding: 'utf8', timeout: 120000, env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },\n});\n\nconst out = dir + '/out';\nconsole.log('1) مجلد out موجود؟', existsSync(out));\nif (existsSync(out)) {\n  const files = readdirSync(out).slice(0, 5);\n  console.log('2) عينة:', files.join(', '));\n  console.log('3) index.html موجود؟', existsSync(out + '/index.html'));\n  console.log('4) 404.html موجود؟', existsSync(out + '/404.html'));\n  console.log('5) مجلد _next موجود؟', existsSync(out + '/_next'));\n}\nconsole.log('6) محتاج Node للتشغيل؟', false);",
+       "notes": [
+        {
+         "text": "المخرج",
+         "line": 9
+        },
+        {
+         "text": "الملفات",
+         "line": 12
+        },
+        {
+         "text": "التحقق",
+         "line": 14
+        }
+       ],
+       "out": "1) مجلد out موجود؟ true\n2) عينة: 404.html, __next.__PAGE__.txt, __next._tree.txt, _next, _not-found\n3) index.html موجود؟ true\n4) 404.html موجود؟ true\n5) مجلد _next موجود؟ true\n6) محتاج Node للتشغيل؟ false"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "الميزات المفقودة"
+       },
+       "code": "const features = [\n  { feature: 'صفحات ثابتة', export: true },\n  { feature: 'proxy', export: false },\n  { feature: 'تحسين صور افتراضي', export: false },\n  { feature: 'ISR', export: false },\n  { feature: 'قراءة كوكيز وقت الطلب', export: false },\n  { feature: 'server actions', export: false },\n];\n\nfor (const f of features) console.log(f.feature.padEnd(26), f.export ? 'مدعوم' : 'مش مدعوم');\n\nconst lost = features.filter((f) => !f.export).length;\nconsole.log('ميزات مفقودة:', lost, 'من', features.length);\n\nconst alternatives = [\n  { need: 'تحسين صور', how: 'loader مخصص أو unoptimized' },\n  { need: 'محتوى متغير', how: 'إعادة بناء أو API خارجي' },\n];\nfor (const a of alternatives) console.log(a.need.padEnd(16), '=>', a.how);",
+       "notes": [
+        {
+         "text": "الميزات",
+         "line": 1
+        },
+        {
+         "text": "المفقود",
+         "line": 12
+        },
+        {
+         "text": "البدائل",
+         "line": 15
+        }
+       ],
+       "out": "صفحات ثابتة                مدعوم\nproxy                      مش مدعوم\nتحسين صور افتراضي          مش مدعوم\nISR                        مش مدعوم\nقراءة كوكيز وقت الطلب      مش مدعوم\nserver actions             مش مدعوم\nميزات مفقودة: 5 من 6\nتحسين صور        => loader مخصص أو unoptimized\nمحتوى متغير      => إعادة بناء أو API خارجي"
+      }
+     ],
+     "usage": [
+      "موقع تسويقي",
+      "مدونة ثابتة",
+      "استضافة مجانية",
+      "CDN فقط",
+      "نسخة تجريبية"
+     ],
+     "mistakes": [
+      "توقع ISR في export",
+      "نسيان loader للصور",
+      "proxy في export",
+      "كوكيز وقت الطلب",
+      "روابط بلا trailingSlash"
+     ],
+     "bestPractices": [
+      "export للمحتوى الثابت",
+      "loader مخصص",
+      "اختبر المخرجات",
+      "خطة للنمو",
+      "CDN مناسب"
+     ],
+     "security": [
+      "الأسرار متتحطش وقت البناء في العميل",
+      "راجع NEXT_PUBLIC_",
+      "متكاشش بيانات حساسة",
+      "افحص الأصول"
+     ],
+     "summaryPoints": [
+      "output: 'export'",
+      "مجلد out",
+      "trailingSlash",
+      "بلا proxy",
+      "loader للصور"
+     ],
+     "quiz": [
+      {
+       "q": "فين بيطلع التصدير؟",
+       "options": [
+        "out",
+        "dist",
+        "build",
+        "public"
+       ],
+       "answer": 0,
+       "explain": "out."
+      },
+      {
+       "q": "إيه اللي مش مدعوم؟",
+       "options": [
+        "proxy",
+        "الصفحات",
+        "CSS",
+        "الصور الثابتة"
+       ],
+       "answer": 0,
+       "explain": "proxy."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع إعداد التصدير الثابت.",
+      "hint": "output.",
+      "solution": "console.log({ output: 'export' });",
+      "out": "{ output: 'export' }"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
