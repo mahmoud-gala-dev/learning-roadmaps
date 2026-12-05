@@ -11446,19 +11446,174 @@
     {
      "id": "laravel/eloquent-mutators/eloquent-mutators-andamp-casting",
      "title": {
-      "en": "Eloquent: Mutators &amp; Casting",
-      "ar": "Eloquent: Mutators &amp; Casting"
+      "en": "Eloquent: Mutators & Casting",
+      "ar": "Eloquent: Mutators & Casting"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [
       "Introduction",
       "Accessors and Mutators",
       "Attribute Casting",
       "Custom Casts"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "الـmutators بتعدل القيمة وقت الحفظ أو القراءة، و`casts()` بتحوّل النوع تلقائيًا: `integer` و`boolean` و`array` و`json` و`datetime` و`encrypted` و`enum`، و`Attribute` للتحكم الكامل.",
+     "why": "القاعدة بترجع نص دايمًا، والcasts بتحولها لنوع PHP مناسب، والmutators بتخلي التنسيق والتشفير في مكان واحد بدل ما يتكرر في كل شاشة.",
+     "theory": "**الcasts**: دالة `protected function casts(): array` في الموديل، أو خاصية `$casts`، والقيم: `int` و`float` و`bool` و`string` و`array` و`json` و`object` و`collection` و`date` و`datetime` و`immutable_datetime` و`timestamp` و`encrypted` و`encrypted:array` و`hashed` و`enum`.\n\n**المتحكم الكامل**: `protected function name(): Attribute` بـ`get:` و`set:`، و`Attribute::make(get: fn ($v) => ..., set: fn ($v) => ...)`.\n\n**التحويلات المركبة**: `AsArrayObject` و`AsCollection` و`AsStringable`.\n\n**الحفظ**: `set` بيشتغل وقت الإسناد، و`get` وقت القراءة، و`$model->getRawOriginal()` للقيمة كما في القاعدة.\n\n**الفرق**: mutator بغيّر القيمة، cast بيغيّر النوع، و`accessor` بيضيف خاصية محسوبة بـ`$appends`.\n\n**الفحص هنا**: بنعرّف موديل بcasts ومutators ونتأكد من الأنواع والقيم المخزنة فعليًا، وبنستخدم `Attribute` للتحويل.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "casts"
+       },
+       "code": "use Illuminate\\Database\\Eloquent\\Model;\nuse Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Support\\Facades\\Schema;\n\nclass DemoProduct extends Model\n{\n    protected $table = 'demo_products';\n    protected $guarded = [];\n    public $timestamps = false;\n\n    protected function casts(): array\n    {\n        return [\n            'price' => 'integer',\n            'active' => 'boolean',\n            'meta' => 'array',\n            'published_at' => 'datetime',\n        ];\n    }\n}\n\nSchema::dropIfExists('demo_products');\nSchema::create('demo_products', function (Blueprint $table) {\n    $table->id();\n    $table->string('name');\n    $table->integer('price');\n    $table->boolean('active');\n    $table->text('meta')->nullable();\n    $table->timestamp('published_at')->nullable();\n});\n\ntry {\n    $product = DemoProduct::create([\n        'name' => 'لابتوب',\n        'price' => '1500',\n        'active' => 1,\n        'meta' => ['color' => 'فضي', 'ram' => 16],\n        'published_at' => '2026-01-15 10:30:00',\n    ]);\n\n    echo 'نوع السعر: ' . gettype($product->price) . PHP_EOL;\n    echo 'نوع التفعيل: ' . gettype($product->active) . PHP_EOL;\n    echo 'التفعيل: ' . ($product->active ? 'مفعّل' : 'مقفول') . PHP_EOL;\n    echo 'لون من المصفوفة: ' . $product->meta['color'] . PHP_EOL;\n    echo 'نوع التاريخ: ' . class_basename($product->published_at) . PHP_EOL;\n    echo 'السنة: ' . $product->published_at->year . PHP_EOL;\n\n    $fresh = $product->fresh();\n    echo 'بعد إعادة الجلب السعر: ' . gettype($fresh->price) . PHP_EOL;\n    echo 'القيمة الخام: ' . var_export($fresh->getRawOriginal('active'), true) . PHP_EOL;\n} finally {\n    Schema::dropIfExists('demo_products');\n}",
+       "notes": [
+        {
+         "text": "التحويلات",
+         "line": 11
+        },
+        {
+         "text": "مصفوفة",
+         "line": 16
+        },
+        {
+         "text": "النوع",
+         "line": 41
+        },
+        {
+         "text": "القيمة كما في القاعدة",
+         "line": 50
+        }
+       ],
+       "out": "نوع السعر: integer\nنوع التفعيل: boolean\nالتفعيل: مفعّل\nلون من المصفوفة: فضي\nنوع التاريخ: Carbon\nالسنة: 2026\nبعد إعادة الجلب السعر: integer\nالقيمة الخام: 1"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "mutator بـAttribute"
+       },
+       "code": "use Illuminate\\Database\\Eloquent\\Casts\\Attribute;\nuse Illuminate\\Database\\Eloquent\\Model;\nuse Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Support\\Facades\\Schema;\n\nclass DemoUser extends Model\n{\n    protected $table = 'demo_users';\n    protected $guarded = [];\n    public $timestamps = false;\n\n    protected function name(): Attribute\n    {\n        return Attribute::make(\n            get: fn (string $value) => ucfirst($value),\n            set: fn (string $value) => strtolower(trim($value)),\n        );\n    }\n\n    protected function email(): Attribute\n    {\n        return Attribute::make(\n            set: fn (string $value) => strtolower(trim($value)),\n        );\n    }\n}\n\nSchema::dropIfExists('demo_users');\nSchema::create('demo_users', function (Blueprint $table) {\n    $table->id();\n    $table->string('name');\n    $table->string('email');\n});\n\ntry {\n    $user = DemoUser::create(['name' => '  MAHMOUD  ', 'email' => '  User@Example.COM ']);\n\n    echo 'الاسم بعد القراءة: ' . $user->name . PHP_EOL;\n    echo 'الاسم في القاعدة: ' . $user->getRawOriginal('name') . PHP_EOL;\n    echo 'الإيميل في القاعدة: ' . $user->getRawOriginal('email') . PHP_EOL;\n    echo 'الإيميل بعد القراءة: ' . $user->email . PHP_EOL;\n\n    $user->name = 'SARA';\n    echo 'قبل الحفظ: ' . $user->getRawOriginal('name') . PHP_EOL;\n    $user->save();\n    echo 'بعد الحفظ: ' . $user->fresh()->getRawOriginal('name') . PHP_EOL;\n} finally {\n    Schema::dropIfExists('demo_users');\n}",
+       "notes": [
+        {
+         "text": "mutator",
+         "line": 12
+        },
+        {
+         "text": "القراءة",
+         "line": 15
+        },
+        {
+         "text": "mutator تاني",
+         "line": 20
+        },
+        {
+         "text": "القيمة الخام",
+         "line": 39
+        }
+       ],
+       "out": "الاسم بعد القراءة: Mahmoud\nالاسم في القاعدة: mahmoud\nالإيميل في القاعدة: user@example.com\nالإيميل بعد القراءة: user@example.com\nقبل الحفظ: mahmoud\nبعد الحفظ: sara"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "cast مشفر وenum"
+       },
+       "code": "use Illuminate\\Database\\Eloquent\\Model;\nuse Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Support\\Facades\\Schema;\n\nenum DemoStatus: string\n{\n    case Draft = 'draft';\n    case Published = 'published';\n}\n\nclass DemoSecret extends Model\n{\n    protected $table = 'demo_secrets';\n    protected $guarded = [];\n    public $timestamps = false;\n\n    protected function casts(): array\n    {\n        return [\n            'payload' => 'encrypted:array',\n            'status' => DemoStatus::class,\n        ];\n    }\n}\n\nSchema::dropIfExists('demo_secrets');\nSchema::create('demo_secrets', function (Blueprint $table) {\n    $table->id();\n    $table->text('payload');\n    $table->string('status');\n});\n\ntry {\n    $row = DemoSecret::create([\n        'payload' => ['token' => 'abc123', 'scope' => 'read'],\n        'status' => 'draft',\n    ]);\n\n    echo 'الحالة كائن؟ ' . (is_object($row->status) ? 'أيوه' : 'لأ') . PHP_EOL;\n    echo 'قيمة الحالة: ' . $row->status->value . PHP_EOL;\n    echo 'التوكن بعد الفك: ' . $row->payload['token'] . PHP_EOL;\n\n    $raw = $row->getRawOriginal('payload');\n    echo 'المخزون مقروء؟ ' . (str_contains($raw, 'abc123') ? 'أيوه' : 'لأ') . PHP_EOL;\n    echo 'طول المخزون: ' . strlen($raw) . PHP_EOL;\n\n    $row->status = DemoStatus::Published;\n    $row->save();\n    echo 'بعد التغيير: ' . $row->fresh()->status->name . PHP_EOL;\n\n    $byEnum = DemoSecret::where('status', DemoStatus::Published)->count();\n    echo 'بالاستعلام بالenum: ' . $byEnum . PHP_EOL;\n} finally {\n    Schema::dropIfExists('demo_secrets');\n}",
+       "notes": [
+        {
+         "text": "enum",
+         "line": 5
+        },
+        {
+         "text": "تشفير تلقائي",
+         "line": 20
+        },
+        {
+         "text": "تحويل لenum",
+         "line": 21
+        },
+        {
+         "text": "التحقق من التشفير",
+         "line": 44
+        }
+       ],
+       "out": "الحالة كائن؟ أيوه\nقيمة الحالة: draft\nالتوكن بعد الفك: abc123\nالمخزون مقروء؟ لأ\nطول المخزون: 256\nبعد التغيير: Published\nبالاستعلام بالenum: 1"
+      }
+     ],
+     "usage": [
+      "أسعار",
+      "حالات الطلب",
+      "إعدادات JSON",
+      "بيانات مشفرة",
+      "تواريخ"
+     ],
+     "mistakes": [
+      "نسيان cast للتاريخ فيرجع نص",
+      "تعديل `meta` كمصفوفة بلا إعادة إسناد",
+      "استخدام `$casts` و`casts()` مع بعض",
+      "cast على عمود مش موجود",
+      "الاعتماد على mutator في الاستعلامات"
+     ],
+     "bestPractices": [
+      "`casts()` للأنواع",
+      "`Attribute` للتنسيق",
+      "`encrypted` للبيانات الحساسة",
+      "enum للحالات",
+      "اختبار القيم الخام"
+     ],
+     "security": [
+      "`encrypted` للأسرار",
+      "`hashed` لكلمات المرور",
+      "متبعش بيانات مشفرة في اللوج"
+     ],
+     "summaryPoints": [
+      "`casts()`",
+      "`Attribute`",
+      "`array` و`datetime`",
+      "`encrypted`",
+      "`enum`"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيحول العمود لمصفوفة؟",
+       "options": [
+        "cast `array`",
+        "mutator",
+        "`$hidden`",
+        "`$appends`"
+       ],
+       "answer": 0,
+       "explain": "cast."
+      },
+      {
+       "q": "`encrypted` بيعمل إيه؟",
+       "options": [
+        "يشفر ويفك تلقائيًا",
+        "يخزن hash",
+        "يضغط",
+        "يخفي من الJSON"
+       ],
+       "answer": 0,
+       "explain": "تشفير ثنائي."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل موديل بـcast للتاريخ واطبع السنة.",
+      "hint": "`'created_at' => 'datetime'` أو عمود مخصص.",
+      "solution": "use Illuminate\\Database\\Eloquent\\Model;\nuse Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Support\\Facades\\Schema;\n\nclass DemoD extends Model { protected $table='demo_d'; protected $guarded=[]; public $timestamps=false; protected function casts(): array { return ['at' => 'datetime']; } }\nSchema::dropIfExists('demo_d');\nSchema::create('demo_d', function (Blueprint $t) { $t->id(); $t->timestamp('at'); });\n$d = DemoD::create(['at' => '2025-06-01 09:00:00']);\necho $d->at->year . PHP_EOL;\nSchema::dropIfExists('demo_d');",
+      "out": "2025"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/eloquent-resources/eloquent-api-resources",
@@ -11474,9 +11629,164 @@
       "Writing Resources",
       "Resource Responses"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "الAPI Resources بتحوّل الموديلات لشكل JSON محدد: `JsonResource` للعنصر و`ResourceCollection` للقائمة، و`toArray()` بتحدد الحقول، و`whenLoaded` و`whenCounted` بتمنع الاستعلامات الزيادة.",
+     "why": "من غير طبقة تحويل، أي عمود جديد بيظهر في الAPI تلقائيًا وده خطر. الresource بتخلي الرد عقد واضح ومستقر.",
+     "theory": "**الإنشاء**: `php artisan make:resource UserResource` و`make:resource UserCollection`.\n\n**الاستخدام**: `new UserResource($user)` أو `UserResource::make($user)`، و`UserResource::collection($users)`، وفي المسار `return UserResource::collection(User::paginate())`.\n\n**الشكل**: `toArray($request)` بترجع مصفوفة، و`$this->id` و`$this->when($cond, $value)` و`$this->mergeWhen`.\n\n**العلاقات**: `$this->whenLoaded('posts', fn () => PostResource::collection($this->posts))`، و`$this->whenCounted('posts')`، و`$this->whenHas('email')`.\n\n**التخصيص**: `with()` للبيانات الإضافية، و`$wrap` لتغيير الغلاف `data`، و`preserveKeys()`.\n\n**الترقيم**: `ResourceCollection` بيحط `meta` و`links` تلقائيًا مع paginator.\n\n**الفحص هنا**: بنعرّف resource ونحول موديل حقيقي ونشوف الJSON، وبنستخدم `when` و`whenLoaded`، وبنحول مجموعة.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "resource للعنصر"
+       },
+       "code": "use Illuminate\\Database\\Eloquent\\Model;\nuse Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Http\\Resources\\Json\\JsonResource;\nuse Illuminate\\Support\\Facades\\Schema;\n\nclass DemoAccount extends Model\n{\n    protected $table = 'demo_accounts';\n    protected $guarded = [];\n    public $timestamps = false;\n}\n\nclass DemoAccountResource extends JsonResource\n{\n    public function toArray(Request $request): array\n    {\n        return [\n            'id' => $this->id,\n            'name' => $this->name,\n            'balance' => $this->balance,\n            'hidden_note' => $this->when($this->balance > 1000, 'رصيد عالي'),\n        ];\n    }\n}\n\nSchema::dropIfExists('demo_accounts');\nSchema::create('demo_accounts', function (Blueprint $table) {\n    $table->id();\n    $table->string('name');\n    $table->integer('balance');\n    $table->string('secret');\n});\n\ntry {\n    $rich = DemoAccount::create(['name' => 'حساب كبير', 'balance' => 5000, 'secret' => 'سري']);\n    $small = DemoAccount::create(['name' => 'حساب صغير', 'balance' => 50, 'secret' => 'سري']);\n\n    $json = (new DemoAccountResource($rich))->resolve(Request::create('/'));\n    echo json_encode($json, JSON_UNESCAPED_UNICODE) . PHP_EOL;\n\n    $smallJson = (new DemoAccountResource($small))->resolve(Request::create('/'));\n    echo 'فيه ملاحظة للحساب الصغير؟ ' . (isset($smallJson['hidden_note']) ? 'أيوه' : 'لأ') . PHP_EOL;\n    echo 'فيه secret؟ ' . (isset($json['secret']) ? 'أيوه' : 'لأ') . PHP_EOL;\n    echo 'الحقول: ' . implode(', ', array_keys($json)) . PHP_EOL;\n} finally {\n    Schema::dropIfExists('demo_accounts');\n}",
+       "notes": [
+        {
+         "text": "الresource",
+         "line": 14
+        },
+        {
+         "text": "الشكل",
+         "line": 16
+        },
+        {
+         "text": "شرط",
+         "line": 22
+        },
+        {
+         "text": "حقل مش مكشوف",
+         "line": 44
+        }
+       ],
+       "out": "{\"id\":1,\"name\":\"حساب كبير\",\"balance\":5000,\"hidden_note\":\"رصيد عالي\"}\nفيه ملاحظة للحساب الصغير؟ لأ\nفيه secret؟ لأ\nالحقول: id, name, balance, hidden_note"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "علاقات محملة"
+       },
+       "code": "use Illuminate\\Database\\Eloquent\\Model;\nuse Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Http\\Resources\\Json\\JsonResource;\nuse Illuminate\\Support\\Facades\\Schema;\n\nclass DemoStore extends Model\n{\n    protected $table = 'demo_stores';\n    protected $guarded = [];\n    public $timestamps = false;\n\n    public function items()\n    {\n        return $this->hasMany(DemoItem::class, 'store_id');\n    }\n}\n\nclass DemoItem extends Model\n{\n    protected $table = 'demo_items';\n    protected $guarded = [];\n    public $timestamps = false;\n}\n\nclass DemoStoreResource extends JsonResource\n{\n    public function toArray(Request $request): array\n    {\n        return [\n            'id' => $this->id,\n            'name' => $this->name,\n            'items' => $this->whenLoaded('items', fn () => DemoItemResource::collection($this->items)),\n            'items_count' => $this->whenCounted('items'),\n        ];\n    }\n}\n\nclass DemoItemResource extends JsonResource\n{\n    public function toArray(Request $request): array\n    {\n        return ['id' => $this->id, 'name' => $this->name];\n    }\n}\n\nSchema::dropIfExists('demo_items');\nSchema::dropIfExists('demo_stores');\nSchema::create('demo_stores', function (Blueprint $table) {\n    $table->id();\n    $table->string('name');\n});\nSchema::create('demo_items', function (Blueprint $table) {\n    $table->id();\n    $table->unsignedBigInteger('store_id');\n    $table->string('name');\n});\n\ntry {\n    $store = DemoStore::create(['name' => 'متجر']);\n    $store->items()->create(['name' => 'منتج 1']);\n    $store->items()->create(['name' => 'منتج 2']);\n\n    $without = (new DemoStoreResource($store))->resolve(Request::create('/'));\n    echo 'بدون تحميل: ' . json_encode($without, JSON_UNESCAPED_UNICODE) . PHP_EOL;\n\n    $with = (new DemoStoreResource($store->load('items')->loadCount('items')))->resolve(Request::create('/'));\n    echo 'مع تحميل: ' . json_encode($with, JSON_UNESCAPED_UNICODE) . PHP_EOL;\n} finally {\n    Schema::dropIfExists('demo_items');\n    Schema::dropIfExists('demo_stores');\n}",
+       "notes": [
+        {
+         "text": "resource المتجر",
+         "line": 26
+        },
+        {
+         "text": "علاقة عند الطلب",
+         "line": 33
+        },
+        {
+         "text": "العدّ",
+         "line": 34
+        },
+        {
+         "text": "بعد التحميل",
+         "line": 68
+        }
+       ],
+       "out": "بدون تحميل: {\"id\":1,\"name\":\"متجر\"}\nمع تحميل: {\"id\":1,\"name\":\"متجر\",\"items\":[{\"id\":1,\"name\":\"منتج 1\"},{\"id\":2,\"name\":\"منتج 2\"}],\"items_count\":2}"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "مجموعة"
+       },
+       "code": "use Illuminate\\Database\\Eloquent\\Model;\nuse Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Http\\Resources\\Json\\JsonResource;\nuse Illuminate\\Support\\Facades\\Schema;\n\nclass DemoTask extends Model\n{\n    protected $table = 'demo_tasks';\n    protected $guarded = [];\n    public $timestamps = false;\n}\n\nclass DemoTaskResource extends JsonResource\n{\n    public static $wrap = null;\n\n    public function toArray(Request $request): array\n    {\n        return [\n            'id' => $this->id,\n            'title' => $this->title,\n            'done' => (bool) $this->done,\n        ];\n    }\n}\n\nSchema::dropIfExists('demo_tasks');\nSchema::create('demo_tasks', function (Blueprint $table) {\n    $table->id();\n    $table->string('title');\n    $table->boolean('done')->default(false);\n});\n\ntry {\n    DemoTask::create(['title' => 'مهمة 1', 'done' => true]);\n    DemoTask::create(['title' => 'مهمة 2']);\n\n    $tasks = DemoTask::orderBy('id')->get();\n    $collection = DemoTaskResource::collection($tasks);\n    $response = $collection->resolve(Request::create('/'));\n\n    echo 'العدد: ' . count($response) . PHP_EOL;\n    echo 'الشكل: ' . json_encode($response, JSON_UNESCAPED_UNICODE) . PHP_EOL;\n    echo 'الغلاف؟ ' . (isset($response['data']) ? 'فيه data' : 'بلا غلاف') . PHP_EOL;\n\n    $single = (new DemoTaskResource($tasks->first()))->resolve(Request::create('/'));\n    echo 'عنصر واحد: ' . json_encode($single, JSON_UNESCAPED_UNICODE) . PHP_EOL;\n    echo 'نوع done: ' . gettype($single['done']) . PHP_EOL;\n} finally {\n    Schema::dropIfExists('demo_tasks');\n}",
+       "notes": [
+        {
+         "text": "بلا غلاف",
+         "line": 16
+        },
+        {
+         "text": "مجموعة",
+         "line": 40
+        },
+        {
+         "text": "التحويل",
+         "line": 41
+        },
+        {
+         "text": "النوع",
+         "line": 49
+        }
+       ],
+       "out": "العدد: 2\nالشكل: [{\"id\":1,\"title\":\"مهمة 1\",\"done\":true},{\"id\":2,\"title\":\"مهمة 2\",\"done\":false}]\nالغلاف؟ بلا غلاف\nعنصر واحد: {\"id\":1,\"title\":\"مهمة 1\",\"done\":true}\nنوع done: boolean"
+      }
+     ],
+     "usage": [
+      "واجهات API",
+      "تطبيقات موبايل",
+      "شركاء",
+      "لوحة تحكم",
+      "تصدير"
+     ],
+     "mistakes": [
+      "إرجاع الموديل مباشرة فيكشف كل الأعمدة",
+      "`whenLoaded` بلا تحميل فالحقل يختفي",
+      "نسيان `$wrap` فتختلف الأشكال",
+      "تحويل التواريخ كنص عشوائي",
+      "N+1 في الresources"
+     ],
+     "bestPractices": [
+      "resource لكل موديل معروض",
+      "`whenLoaded` و`whenCounted`",
+      "شكل ثابت ومسمى",
+      "`$wrap` موحد",
+      "اختبار شكل الJSON"
+     ],
+     "security": [
+      "متبعش أعمدة حساسة",
+      "راجع `$hidden` كمان",
+      "افحص الصلاحية قبل العرض"
+     ],
+     "summaryPoints": [
+      "`JsonResource`",
+      "`ResourceCollection`",
+      "`toArray`",
+      "`whenLoaded`",
+      "`$wrap`"
+     ],
+     "quiz": [
+      {
+       "q": "إزاي تعرض علاقة بس لو محملة؟",
+       "options": [
+        "`whenLoaded`",
+        "`when`",
+        "`mergeWhen`",
+        "`with`"
+       ],
+       "answer": 0,
+       "explain": "whenLoaded."
+      },
+      {
+       "q": "الغلاف الافتراضي اسمه؟",
+       "options": [
+        "`data`",
+        "`items`",
+        "`result`",
+        "مفيش"
+       ],
+       "answer": 0,
+       "explain": "data."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل resource بسيط واطبع شكل JSON.",
+      "hint": "`JsonResource` مع `toArray`.",
+      "solution": "use Illuminate\\Http\\Request;\nuse Illuminate\\Http\\Resources\\Json\\JsonResource;\n\nclass R extends JsonResource { public function toArray(Request $request): array { return ['id' => $this->id]; } }\n$r = new R((object) ['id' => 5]);\necho json_encode($r->resolve(Request::create('/'))) . PHP_EOL;",
+      "out": "{\"id\":5}"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/eloquent-serialization/eloquent-serialization",
@@ -11484,7 +11794,7 @@
       "en": "Eloquent: Serialization",
       "ar": "Eloquent: Serialization"
      },
-     "minutes": 10,
+     "minutes": 9,
      "heads": [
       "Introduction",
       "Serializing Models and Collections",
@@ -11492,9 +11802,164 @@
       "Appending Values to JSON",
       "Date Serialization"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "التسلسل بيحوّل الموديل لJSON أو مصفوفة: `toArray()` و`toJson()`، و`$hidden` و`$visible` بيحددوا الأعمدة، و`$appends` بيضيف خصائص محسوبة، و`$casts` بيأثر على الشكل الناتج.",
+     "why": "كل رد API بيعتمد على التسلسل. التحكم فيه بيمنع تسريب أعمدة داخلية ويضمن شكل ثابت للتواريخ والعلاقات.",
+     "theory": "**الأساس**: `$model->toArray()` و`toJson()` و`json_encode($model)`، والموديل بينفذ `JsonSerializable`.\n\n**الإخفاء**: `$hidden = ['password', 'remember_token']` أو `$visible = ['id', 'name']`، و`makeHidden()` و`makeVisible()` وقت التنفيذ.\n\n**الإضافة**: `$appends = ['full_name']` مع accessor.\n\n**التواريخ**: `serializeDate()` لتغيير الشكل، و`$dateFormat`.\n\n**العلاقات**: بتظهر تلقائيًا لو محملة، و`$hidden` بتخفيها كمان.\n\n**التحويل**: `Collection::toArray()` بتحول كل العناصر، و`JsonResource` بيغطي الحالات الأعقد.\n\n**الفحص هنا**: بنشوف الشكل الافتراضي، وبنخفي ونظهر أعمدة، وبنضيف خاصية محسوبة، وبنغير شكل التاريخ.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "إخفاء وإظهار"
+       },
+       "code": "use Illuminate\\Database\\Eloquent\\Model;\nuse Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Support\\Facades\\Schema;\n\nclass DemoLogin extends Model\n{\n    protected $table = 'demo_logins';\n    protected $guarded = [];\n    public $timestamps = false;\n\n    protected $hidden = ['password', 'remember_token'];\n}\n\nSchema::dropIfExists('demo_logins');\nSchema::create('demo_logins', function (Blueprint $table) {\n    $table->id();\n    $table->string('email');\n    $table->string('password');\n    $table->string('remember_token')->nullable();\n    $table->string('role');\n});\n\ntry {\n    $row = DemoLogin::create([\n        'email' => 'user@example.com',\n        'password' => 'hashed-value',\n        'remember_token' => 'token-123',\n        'role' => 'admin',\n    ]);\n\n    $array = $row->toArray();\n    echo 'الحقول: ' . implode(', ', array_keys($array)) . PHP_EOL;\n    echo 'فيه password؟ ' . (isset($array['password']) ? 'أيوه' : 'لأ') . PHP_EOL;\n\n    $json = json_decode($row->toJson(), true);\n    echo 'فيه remember_token؟ ' . (isset($json['remember_token']) ? 'أيوه' : 'لأ') . PHP_EOL;\n\n    $visible = $row->makeVisible('password')->makeHidden('role')->toArray();\n    echo 'بعد التبديل: ' . implode(', ', array_keys($visible)) . PHP_EOL;\n} finally {\n    Schema::dropIfExists('demo_logins');\n}",
+       "notes": [
+        {
+         "text": "الإخفاء",
+         "line": 11
+        },
+        {
+         "text": "مصفوفة",
+         "line": 31
+        },
+        {
+         "text": "الفحص",
+         "line": 33
+        },
+        {
+         "text": "تبديل وقت التنفيذ",
+         "line": 38
+        }
+       ],
+       "out": "الحقول: email, role, id\nفيه password؟ لأ\nفيه remember_token؟ لأ\nبعد التبديل: email, password, id"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "خاصية محسوبة"
+       },
+       "code": "use Illuminate\\Database\\Eloquent\\Casts\\Attribute;\nuse Illuminate\\Database\\Eloquent\\Model;\nuse Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Support\\Facades\\Schema;\n\nclass DemoPerson extends Model\n{\n    protected $table = 'demo_people';\n    protected $guarded = [];\n    public $timestamps = false;\n\n    protected $appends = ['full_name'];\n\n    protected function fullName(): Attribute\n    {\n        return Attribute::make(\n            get: fn () => $this->first_name . ' ' . $this->last_name,\n        );\n    }\n}\n\nSchema::dropIfExists('demo_people');\nSchema::create('demo_people', function (Blueprint $table) {\n    $table->id();\n    $table->string('first_name');\n    $table->string('last_name');\n});\n\ntry {\n    $person = DemoPerson::create(['first_name' => 'محمود', 'last_name' => 'جلال']);\n\n    echo 'الاسم الكامل: ' . $person->full_name . PHP_EOL;\n\n    $array = $person->toArray();\n    echo 'الحقول: ' . implode(', ', array_keys($array)) . PHP_EOL;\n    echo 'فيه full_name في الJSON؟ ' . (isset($array['full_name']) ? 'أيوه' : 'لأ') . PHP_EOL;\n\n    $hidden = $person->makeHidden('full_name')->toArray();\n    echo 'بعد الإخفاء: ' . (isset($hidden['full_name']) ? 'أيوه' : 'لأ') . PHP_EOL;\n\n    echo 'الJSON: ' . $person->toJson(JSON_UNESCAPED_UNICODE) . PHP_EOL;\n} finally {\n    Schema::dropIfExists('demo_people');\n}",
+       "notes": [
+        {
+         "text": "خاصية مضافة",
+         "line": 12
+        },
+        {
+         "text": "الحساب",
+         "line": 14
+        },
+        {
+         "text": "في التسلسل",
+         "line": 36
+        },
+        {
+         "text": "الإخراج",
+         "line": 41
+        }
+       ],
+       "out": "الاسم الكامل: محمود جلال\nالحقول: first_name, last_name, id, full_name\nفيه full_name في الJSON؟ أيوه\nبعد الإخفاء: لأ\nالJSON: {\"first_name\":\"محمود\",\"last_name\":\"جلال\",\"id\":1}"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "شكل التاريخ والمجموعة"
+       },
+       "code": "use Illuminate\\Database\\Eloquent\\Model;\nuse Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Support\\Facades\\Schema;\n\nclass DemoEvent extends Model\n{\n    protected $table = 'demo_events';\n    protected $guarded = [];\n    public $timestamps = false;\n\n    protected function casts(): array\n    {\n        return ['starts_at' => 'datetime'];\n    }\n\n    protected function serializeDate(DateTimeInterface $date): string\n    {\n        return $date->format('Y-m-d');\n    }\n}\n\nSchema::dropIfExists('demo_events');\nSchema::create('demo_events', function (Blueprint $table) {\n    $table->id();\n    $table->string('title');\n    $table->timestamp('starts_at');\n});\n\ntry {\n    DemoEvent::create(['title' => 'اجتماع', 'starts_at' => '2026-03-10 14:30:00']);\n    DemoEvent::create(['title' => 'ورشة', 'starts_at' => '2026-04-05 09:00:00']);\n\n    $events = DemoEvent::orderBy('id')->get();\n    $array = $events->toArray();\n\n    echo 'العدد: ' . count($array) . PHP_EOL;\n    echo 'شكل التاريخ: ' . $array[0]['starts_at'] . PHP_EOL;\n    echo 'فيه وقت؟ ' . (str_contains($array[0]['starts_at'], ':') ? 'أيوه' : 'لأ') . PHP_EOL;\n    echo 'كل الأحداث: ' . $events->pluck('title')->implode(', ') . PHP_EOL;\n\n    $one = $events->first()->toArray();\n    echo 'عنصر واحد: ' . json_encode($one, JSON_UNESCAPED_UNICODE) . PHP_EOL;\n} finally {\n    Schema::dropIfExists('demo_events');\n}",
+       "notes": [
+        {
+         "text": "شكل التاريخ",
+         "line": 16
+        },
+        {
+         "text": "التنسيق",
+         "line": 18
+        },
+        {
+         "text": "المجموعة",
+         "line": 34
+        },
+        {
+         "text": "الفحص",
+         "line": 38
+        }
+       ],
+       "out": "العدد: 2\nشكل التاريخ: 2026-03-10\nفيه وقت؟ لأ\nكل الأحداث: اجتماع, ورشة\nعنصر واحد: {\"id\":1,\"title\":\"اجتماع\",\"starts_at\":\"2026-03-10\"}"
+      }
+     ],
+     "usage": [
+      "ردود API",
+      "تصدير",
+      "تخزين مؤقت",
+      "سجلات",
+      "تكامل خارجي"
+     ],
+     "mistakes": [
+      "نسيان `$hidden` لكلمة المرور",
+      "`$appends` على علاقة مش محملة",
+      "تغيير شكل التاريخ في كل مكان",
+      "إرجاع الموديل مباشرة",
+      "`toArray` على مجموعة كبيرة بلا حد"
+     ],
+     "bestPractices": [
+      "`$hidden` للأعمدة الحساسة",
+      "`$appends` للخصائص المفيدة",
+      "`serializeDate` موحد",
+      "resource للAPI",
+      "اختبار الشكل"
+     ],
+     "security": [
+      "أخفِ كلمة المرور والتوكنات",
+      "راجع الحقول المكشوفة",
+      "متبعش بيانات داخلية"
+     ],
+     "summaryPoints": [
+      "`toArray`",
+      "`toJson`",
+      "`$hidden` و`$visible`",
+      "`$appends`",
+      "`serializeDate`"
+     ],
+     "quiz": [
+      {
+       "q": "إزاي تخفي عمود من الJSON؟",
+       "options": [
+        "`$hidden`",
+        "`$appends`",
+        "`$casts`",
+        "`$table`"
+       ],
+       "answer": 0,
+       "explain": "hidden."
+      },
+      {
+       "q": "`$appends` فايدته؟",
+       "options": [
+        "يضيف خصائص محسوبة للتسلسل",
+        "يخفي",
+        "يحول النوع",
+        "يرتب"
+       ],
+       "answer": 0,
+       "explain": "إضافة."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل موديل يخفي عمودًا واطبع الحقول.",
+      "hint": "`protected $hidden = ['x']`.",
+      "solution": "use Illuminate\\Database\\Eloquent\\Model;\nuse Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Support\\Facades\\Schema;\n\nclass DemoH extends Model { protected $table='demo_h'; protected $guarded=[]; public $timestamps=false; protected $hidden=['secret']; }\nSchema::dropIfExists('demo_h');\nSchema::create('demo_h', function (Blueprint $t) { $t->id(); $t->string('name'); $t->string('secret'); });\n$h = DemoH::create(['name' => 'a', 'secret' => 'b']);\necho implode(', ', array_keys($h->toArray())) . PHP_EOL;\nSchema::dropIfExists('demo_h');",
+      "out": "name, id"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/eloquent-factories/eloquent-factories",
@@ -11509,9 +11974,164 @@
       "Creating Models Using Factories",
       "Factory Relationships"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "الfactories بتولّد بيانات وهمية للموديلات: كلاس بيرث من `Factory` فيه `definition()`، وبتستخدم `Model::factory()->count(10)->create()`، وبتدعم الحالات `state()` والعلاقات و`afterCreating`.",
+     "why": "بيانات الاختبار اليدوية بتتكرر وبتبقى غير واقعية. الfactory بتعطيك بيانات متسقة في سطر واحد.",
+     "theory": "**الإنشاء**: `php artisan make:factory PostFactory --model=Post`، والملف في `database/factories` بنطاق `Database\\Factories`.\n\n**التعريف**: `definition(): array` بترجع القيم بـFaker: `fake()->name()` و`unique()->safeEmail()` و`randomElement` و`numberBetween` و`date()`.\n\n**الاستخدام**: `Post::factory()->create()` و`count(50)` و`make()` و`createMany`، و`raw()` لمصفوفة بلا موديل.\n\n**الحالات**: `->state(['published' => true])` أو دالة في الfactory بترجع `$this->state(...)`.\n\n**العلاقات**: `->for($user)` و`->hasComments(3)` و`->has(Post::factory()->count(2))`.\n\n**بعد الإنشاء**: `afterCreating(fn ($post) => ...)` و`afterMaking`.\n\n**الفحص هنا**: بنستخدم UserFactory الحقيقي، وبنعمل factory مخصص لموديل مؤقت ونستخدم الحالات والعلاقات، وبنشوف `raw`.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "factory جاهز"
+       },
+       "code": "use Illuminate\\Support\\Facades\\DB;\n\necho 'الحالات المتاحة: ' . (method_exists(App\\Models\\User::factory(), 'unverified') ? 'فيها unverified' : 'بسيطة') . PHP_EOL;\n\n$raw = App\\Models\\User::factory()->raw();\necho 'حقول raw: ' . implode(', ', array_keys($raw)) . PHP_EOL;\necho 'فيه password؟ ' . (isset($raw['password']) ? 'أيوه' : 'لأ') . PHP_EOL;\n\n$users = App\\Models\\User::factory()->count(4)->create();\necho 'اتعملوا: ' . $users->count() . PHP_EOL;\necho 'كلهم إيميلات مختلفة؟ ' . ($users->pluck('email')->unique()->count() === 4 ? 'أيوه' : 'لأ') . PHP_EOL;\n\n$unverified = App\\Models\\User::factory()->unverified()->create();\necho 'غير مؤكد؟ ' . ($unverified->email_verified_at === null ? 'أيوه' : 'لأ') . PHP_EOL;\n\nforeach ($users->push($unverified) as $user) {\n    $user->forceDelete();\n}\necho 'بعد التنظيف: ' . DB::table('users')->count() . PHP_EOL;",
+       "notes": [
+        {
+         "text": "بلا حفظ",
+         "line": 6
+        },
+        {
+         "text": "إنشاء",
+         "line": 10
+        },
+        {
+         "text": "حالة",
+         "line": 14
+        },
+        {
+         "text": "تنظيف",
+         "line": 16
+        }
+       ],
+       "out": "الحالات المتاحة: فيها unverified\nحقول raw: name, email, email_verified_at, password, remember_token\nفيه password؟ أيوه\nاتعملوا: 4\nكلهم إيميلات مختلفة؟ أيوه\nغير مؤكد؟ أيوه\nبعد التنظيف: 0"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "factory مخصص"
+       },
+       "code": "use Illuminate\\Database\\Eloquent\\Factories\\HasFactory;\nuse Illuminate\\Database\\Eloquent\\Factories\\Factory;\nuse Illuminate\\Database\\Eloquent\\Model;\nuse Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Support\\Facades\\Schema;\n\nclass DemoPost extends Model\n{\n    use HasFactory;\n\n    protected $table = 'demo_posts';\n    protected $guarded = [];\n    public $timestamps = false;\n\n    protected static function newFactory()\n    {\n        return DemoPostFactory::new();\n    }\n}\n\nclass DemoPostFactory extends Factory\n{\n    protected $model = DemoPost::class;\n\n    public function definition(): array\n    {\n        return [\n            'title' => fake()->sentence(4),\n            'status' => 'draft',\n            'views' => fake()->numberBetween(0, 100),\n        ];\n    }\n\n    public function published(): static\n    {\n        return $this->state(fn () => ['status' => 'published', 'views' => 500]);\n    }\n}\n\nSchema::dropIfExists('demo_posts');\nSchema::create('demo_posts', function (Blueprint $table) {\n    $table->id();\n    $table->string('title');\n    $table->string('status');\n    $table->integer('views');\n});\n\ntry {\n    $post = DemoPost::factory()->create();\n    echo 'الحالة الافتراضية: ' . $post->status . PHP_EOL;\n    echo 'العنوان مش فاضي؟ ' . (strlen($post->title) > 0 ? 'أيوه' : 'لأ') . PHP_EOL;\n\n    $published = DemoPost::factory()->published()->create();\n    echo 'بعد الحالة: ' . $published->status . ' / مشاهدات ' . $published->views . PHP_EOL;\n\n    $many = DemoPost::factory()->count(3)->create();\n    echo 'العدد الكلي: ' . DemoPost::count() . PHP_EOL;\n    echo 'المشاهدات المتوسطة: ' . round(DemoPost::avg('views')) . PHP_EOL;\n\n    $raw = DemoPost::factory()->raw();\n    echo 'raw مفاتيح: ' . implode(', ', array_keys($raw)) . PHP_EOL;\n} finally {\n    Schema::dropIfExists('demo_posts');\n}",
+       "notes": [
+        {
+         "text": "الfactory",
+         "line": 21
+        },
+        {
+         "text": "التعريف",
+         "line": 25
+        },
+        {
+         "text": "حالة",
+         "line": 36
+        },
+        {
+         "text": "عدد",
+         "line": 56
+        }
+       ],
+       "out": "الحالة الافتراضية: draft\nالعنوان مش فاضي؟ أيوه\nبعد الحالة: published / مشاهدات 500\nالعدد الكلي: 5\nالمشاهدات المتوسطة: 137\nraw مفاتيح: title, status, views"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "علاقات وحالات بعد الإنشاء"
+       },
+       "code": "use Illuminate\\Database\\Eloquent\\Factories\\Factory;\nuse Illuminate\\Database\\Eloquent\\Model;\nuse Illuminate\\Database\\Schema\\Blueprint;\nuse Illuminate\\Support\\Facades\\Schema;\n\nclass DemoCompany extends Model\n{\n    protected $table = 'demo_companies';\n    protected $guarded = [];\n    public $timestamps = false;\n\n    public function employees()\n    {\n        return $this->hasMany(DemoEmployee::class, 'company_id');\n    }\n}\n\nclass DemoEmployee extends Model\n{\n    protected $table = 'demo_employees';\n    protected $guarded = [];\n    public $timestamps = false;\n\n    public function company()\n    {\n        return $this->belongsTo(DemoCompany::class, 'company_id');\n    }\n}\n\nSchema::dropIfExists('demo_employees');\nSchema::dropIfExists('demo_companies');\nSchema::create('demo_companies', function (Blueprint $table) {\n    $table->id();\n    $table->string('name');\n    $table->integer('employees_count')->default(0);\n});\nSchema::create('demo_employees', function (Blueprint $table) {\n    $table->id();\n    $table->unsignedBigInteger('company_id');\n    $table->string('name');\n    $table->string('role');\n});\n\ntry {\n    $company = DemoCompany::create(['name' => 'شركة']);\n\n    DemoEmployee::create(['company_id' => $company->id, 'name' => 'موظف 1', 'role' => 'مطور']);\n    DemoEmployee::create(['company_id' => $company->id, 'name' => 'موظف 2', 'role' => 'مصمم']);\n    DemoEmployee::create(['company_id' => $company->id, 'name' => 'موظف 3', 'role' => 'مطور']);\n\n    echo 'الموظفين: ' . $company->employees()->count() . PHP_EOL;\n    echo 'المطورين: ' . $company->employees()->where('role', 'مطور')->count() . PHP_EOL;\n\n    $company->employees()->create(['name' => 'موظف 4', 'role' => 'مدير']);\n    echo 'بعد الإضافة: ' . $company->employees()->count() . PHP_EOL;\n\n    $roles = $company->employees()->pluck('role')->countBy();\n    foreach ($roles as $role => $count) {\n        echo $role . ': ' . $count . PHP_EOL;\n    }\n} finally {\n    Schema::dropIfExists('demo_employees');\n    Schema::dropIfExists('demo_companies');\n}",
+       "notes": [
+        {
+         "text": "العلاقة",
+         "line": 12
+        },
+        {
+         "text": "إنشاء مرتبط",
+         "line": 54
+        },
+        {
+         "text": "فلترة",
+         "line": 52
+        },
+        {
+         "text": "تجميع",
+         "line": 57
+        }
+       ],
+       "out": "الموظفين: 3\nالمطورين: 2\nبعد الإضافة: 4\nمطور: 2\nمصمم: 1\nمدير: 1"
+      }
+     ],
+     "usage": [
+      "اختبارات",
+      "بيانات تجريبية",
+      "بيئة عرض",
+      "seeders",
+      "أداء"
+     ],
+     "mistakes": [
+      "بيانات ثابتة تكرر مفاتيح فريدة",
+      "نسيان `newFactory` لموديل بنطاق مخصص",
+      "`create` في الاختبار بلا تنظيف",
+      "بيانات غير واقعية",
+      "factory بطيء بأعداد ضخمة"
+     ],
+     "bestPractices": [
+      "`fake()` للقيم",
+      "حالات مسماة",
+      "`raw` عند الحاجة لمصفوفة",
+      "`for` و`has` للعلاقات",
+      "أعداد معقولة"
+     ],
+     "security": [
+      "كلمات مرور وهمية فقط",
+      "متبعش بيانات حقيقية",
+      "امنع factories في الإنتاج"
+     ],
+     "summaryPoints": [
+      "`make:factory`",
+      "`definition`",
+      "`count` و`make`",
+      "`state`",
+      "`for` و`has`"
+     ],
+     "quiz": [
+      {
+       "q": "`make()` بتحفظ في القاعدة؟",
+       "options": [
+        "لأ",
+        "أيوه",
+        "أحيانًا",
+        "بتحذف"
+       ],
+       "answer": 0,
+       "explain": "بلا حفظ."
+      },
+      {
+       "q": "`state` فايدتها؟",
+       "options": [
+        "تغيير قيم لحالة معينة",
+        "حذف",
+        "ترتيب",
+        "علاقة"
+       ],
+       "answer": 0,
+       "explain": "حالة."
+      }
+     ],
+     "challenge": {
+      "brief": "استخدم UserFactory لإنشاء مستخدم واطبع إيميله ثم احذفه.",
+      "hint": "`factory()->create()` ثم `forceDelete`.",
+      "solution": "$u = App\\Models\\User::factory()->create();\necho $u->email . PHP_EOL;\n$u->forceDelete();",
+      "out": "waters.rubie@example.net"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     }
    ],
    "order": 8
