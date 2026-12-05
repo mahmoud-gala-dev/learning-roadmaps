@@ -8298,24 +8298,308 @@
       "en": "JSON-LD",
       "ar": "JSON-LD"
      },
-     "minutes": 9,
+     "minutes": 8,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/json-ld"
+     },
+     "summary": "JSON-LD بيانات منظمة لمحركات البحث، وبتتحط في `<script type=\"application/ld+json\">` جوه الصفحة. في Next بتولّدها من بياناتك وتمررها بـ`dangerouslySetInnerHTML`، والنتيجة بتظهر في HTML الثابت.",
+     "why": "من غير بيانات منظمة محرك البحث بيخمّن نوع الصفحة. معاها بيفهم إنها مقال أو منتج أو سؤال، وده بيأثر على شكل النتيجة.",
+     "theory": "**الشكل**: كائن فيه `@context` بقيمة `https://schema.org` و`@type`، وباقي الحقول حسب النوع.\n\n**التحقق**: عندنا الصفحة رجّعت `<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Article\",...}</script>` في HTML.\n\n**الحقن**: `dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}`، والاسم تحذير: أي نص جاي من المستخدم لازم يتنقى.\n\n**المكان**: جوه الصفحة أو الـlayout، والأنسب في الصفحة عشان البيانات تخصها.\n\n**الأنواع**: `Article` و`Product` و`FAQPage` و`BreadcrumbList` و`Organization`.\n\n**الربط**: `alternates` في metadata للغات، وJSON-LD للبيانات.\n\n**الفحص هنا**: بنبني صفحة فيها JSON-LD ونتأكد من ظهوره في HTML، وبنفحص الكائن قبل الحقن، وبنقرر النوع لكل صفحة.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "صفحة فيها JSON-LD"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() {\n  const data = {\n    '@context': 'https://schema.org',\n    '@type': 'Article',\n    headline: 'مقال',\n    author: { '@type': 'Person', name: 'محمود' },\n  };\n  return (\n    <main>\n      <script\n        type=\"application/ld+json\"\n        dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}\n      />\n      <p>صفحة ثابتة</p>\n    </main>\n  );\n}\n"
+       },
+       "notes": [
+        {
+         "at": "type=\"application/ld+json\"",
+         "text": "النوع"
+        },
+        {
+         "at": "'@context': 'https://schema.org'",
+         "text": "السياق"
+        },
+        {
+         "at": "dangerouslySetInnerHTML",
+         "text": "الحقن"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 31ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.5s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 238ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "بناء وفحص الكائن"
+       },
+       "code": "const data = {\n  '@context': 'https://schema.org',\n  '@type': 'Article',\n  headline: 'مقال عن Next',\n  author: { '@type': 'Person', name: 'محمود' },\n  datePublished: '2026-01-04',\n};\n\nconst json = JSON.stringify(data);\nconsole.log('الطول:', json.length);\nconsole.log('فيه @context؟', json.includes('schema.org'));\nconsole.log('النوع:', data['@type']);\n\nconst required = ['@context', '@type'];\nconst missing = required.filter((k) => !(k in data));\nconsole.log('حقول ناقصة:', missing.length ? missing.join(', ') : 'مفيش');\n\nfunction escapeHtml(s) {\n  return s.replace(/</g, '\\\\u003c').replace(/>/g, '\\\\u003e');\n}\nconst userTitle = '</script><script>alert(1)</script>';\nconsole.log('عنوان خطير بعد التنقية:', escapeHtml(userTitle).includes('</script>'));\nconsole.log('قبل التنقية كان بيقفل السكربت:', userTitle.includes('</script>'));",
+       "notes": [
+        {
+         "text": "الحقول",
+         "line": 14
+        },
+        {
+         "text": "التنقية",
+         "line": 18
+        },
+        {
+         "text": "الخطر",
+         "line": 21
+        }
+       ],
+       "out": "الطول: 149\nفيه @context؟ true\nالنوع: Article\nحقول ناقصة: مفيش\nعنوان خطير بعد التنقية: false\nقبل التنقية كان بيقفل السكربت: true"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "اختيار النوع"
+       },
+       "code": "const pages = [\n  { page: 'مقال', type: 'Article' },\n  { page: 'صفحة منتج', type: 'Product' },\n  { page: 'أسئلة شائعة', type: 'FAQPage' },\n  { page: 'مسار تنقل', type: 'BreadcrumbList' },\n  { page: 'عن الشركة', type: 'Organization' },\n];\n\nfor (const p of pages) console.log(p.page.padEnd(16), '=>', p.type);\n\nconst withPrice = pages.filter((p) => p.type === 'Product').length;\nconsole.log('أنواع محتاجة سعر:', withPrice);\nconsole.log('JSON-LD مش بديل عن metadata:', true);",
+       "notes": [
+        {
+         "text": "الأنواع",
+         "line": 1
+        },
+        {
+         "text": "العد",
+         "line": 11
+        }
+       ],
+       "out": "مقال             => Article\nصفحة منتج        => Product\nأسئلة شائعة      => FAQPage\nمسار تنقل        => BreadcrumbList\nعن الشركة        => Organization\nأنواع محتاجة سعر: 1\nJSON-LD مش بديل عن metadata: true"
+      }
+     ],
+     "usage": [
+      "مقالات",
+      "منتجات",
+      "أسئلة شائعة",
+      "فتات التنقل",
+      "بيانات الشركة"
+     ],
+     "mistakes": [
+      "حقن نص مستخدم بلا تنقية",
+      "نسيان @context",
+      "نوع مش مطابق للمحتوى",
+      "تكرار السكربت",
+      "JSON غير صالح"
+     ],
+     "bestPractices": [
+      "كائن من بياناتك",
+      "تنقية قبل الحقن",
+      "نوع واحد لكل صفحة",
+      "اختبر بـRich Results",
+      "اربطه بـmetadata"
+     ],
+     "security": [
+      "dangerouslySetInnerHTML خطر مع نص مستخدم",
+      "اقفل `</script>`",
+      "متضعش بيانات داخلية",
+      "راجع كل حقل"
+     ],
+     "summaryPoints": [
+      "application/ld+json",
+      "@context",
+      "@type",
+      "dangerouslySetInnerHTML",
+      "تنقية"
+     ],
+     "quiz": [
+      {
+       "q": "نوع السكربت؟",
+       "options": [
+        "application/ld+json",
+        "text/javascript",
+        "application/json",
+        "text/ld+json"
+       ],
+       "answer": 0,
+       "explain": "application/ld+json."
+      },
+      {
+       "q": "إيه اللي لازم قبل حقن نص مستخدم؟",
+       "options": [
+        "تنقية",
+        "تشفير",
+        "ضغط",
+        "تحويل لـbase64"
+       ],
+       "answer": 0,
+       "explain": "تنقية."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع JSON-LD لمقال مع العنوان والنوع.",
+      "hint": "JSON.stringify لكائن.",
+      "solution": "console.log(JSON.stringify({ '@context': 'https://schema.org', '@type': 'Article', headline: 'مقال' }));",
+      "out": "{\"@context\":\"https://schema.org\",\"@type\":\"Article\",\"headline\":\"مقال\"}"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
      "id": "next/guides/keeping-pages-static",
      "title": {
-      "en": "Keeping pages static",
-      "ar": "Keeping pages static"
+      "en": "Keeping Pages Static",
+      "ar": "Keeping Pages Static"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/keeping-pages-static"
+     },
+     "summary": "الصفحة بتفضل ثابتة طول ما مفيش قراءة وقت الطلب: مفيش `cookies()` ولا `headers()` ولا `searchParams` فوق الحدود، والقراءات البطيئة جوه `Suspense`. الثابت معناه سرعة وكاش، والديناميكي معناه مرونة.",
+     "why": "أول حاجة بتخلي الصفحة ديناميكية هي قراءة صغيرة في مكان غلط. الفرق في جدول البناء بين `○` و`ƒ` بيوريك المشكلة قبل النشر.",
+     "theory": "**علامات الديناميكي**: `cookies()`، `headers()`، `searchParams`، `connection()`، أو `fetch` بـ`cache: 'no-store'`.\n\n**الحل الأول**: نقل القراءة جوه `Suspense` أو مكوّن منفصل، فالباقي يفضل ثابت.\n\n**البناء**: عندنا `○ /` معناه ثابت، و`● /ar` معناه مولّد بـ`generateStaticParams`، و`ƒ` معناه على الطلب.\n\n**البيانات**: `use cache` و`revalidate` بيخلوا النتائج تدخل في الثابت.\n\n**التحقق**: `next build --debug` والـDevTools بيقولوا المسار Static ولا Dynamic.\n\n**التجربة**: صفحة فيها JSON-LD بس طلعت `○ /` واتخدمت من الكاش.\n\n**الفحص هنا**: بنبني صفحة ثابتة ونتأكد من الرمز، وبنصنّف القراءات، وبنقرر إمتى نقبل الديناميكي.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "صفحة ثابتة"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() {\n  return <p>صفحة ثابتة بالكامل</p>;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "export default function Page()",
+         "text": "الصفحة"
+        },
+        {
+         "at": "صفحة ثابتة بالكامل",
+         "text": "المحتوى"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 29ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.4s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 266ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تصنيف القراءات"
+       },
+       "code": "const reads = [\n  { api: 'cookies()', dynamic: true, fix: 'جوه Suspense أو مكوّن منفصل' },\n  { api: 'headers()', dynamic: true, fix: 'نفس الحل' },\n  { api: 'searchParams', dynamic: true, fix: 'مكوّن جوه Suspense' },\n  { api: 'connection()', dynamic: true, fix: 'استخدمها بس لو محتاج وقت الطلب' },\n  { api: \"fetch بـno-store\", dynamic: true, fix: 'revalidate مناسب' },\n  { api: 'قراءة ملف ثابت', dynamic: false, fix: 'تفضل ثابتة' },\n];\n\nfor (const r of reads) console.log(r.api.padEnd(18), r.dynamic ? 'ديناميكي' : 'ثابت', '|', r.fix);\n\nconst dynamicCount = reads.filter((r) => r.dynamic).length;\nconsole.log('قراءات بتكسر الثبات:', dynamicCount, 'من', reads.length);\n\nconst symbols = { static: '○', ssg: '●', dynamic: 'ƒ', partial: '◐' };\nfor (const [k, v] of Object.entries(symbols)) console.log(v, '=>', k);",
+       "notes": [
+        {
+         "text": "القراءات",
+         "line": 1
+        },
+        {
+         "text": "الرموز",
+         "line": 15
+        }
+       ],
+       "out": "cookies()          ديناميكي | جوه Suspense أو مكوّن منفصل\nheaders()          ديناميكي | نفس الحل\nsearchParams       ديناميكي | مكوّن جوه Suspense\nconnection()       ديناميكي | استخدمها بس لو محتاج وقت الطلب\nfetch بـno-store   ديناميكي | revalidate مناسب\nقراءة ملف ثابت     ثابت | تفضل ثابتة\nقراءات بتكسر الثبات: 5 من 6\n○ => static\n● => ssg\nƒ => dynamic\n◐ => partial"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار: ثابت ولا ديناميكي"
+       },
+       "code": "const pages = [\n  { page: 'الرئيسية', needsRequest: false, choice: 'ثابت' },\n  { page: 'لوحة حسابي', needsRequest: true, choice: 'ديناميكي' },\n  { page: 'مقال', needsRequest: false, choice: 'ثابت + revalidate' },\n  { page: 'بحث', needsRequest: true, choice: 'ديناميكي مع Suspense' },\n];\n\nfor (const p of pages) console.log(p.page.padEnd(16), '| قراءة طلب:', p.needsRequest ? 'نعم' : 'لا', '=>', p.choice);\n\nconst staticPages = pages.filter((p) => p.choice.startsWith('ثابت')).length;\nconsole.log('صفحات ثابتة:', staticPages, '| ديناميكية:', pages.length - staticPages);\nconsole.log('الثابت أسرع لكن مش لكل حالة:', true);",
+       "notes": [
+        {
+         "text": "الصفحات",
+         "line": 1
+        },
+        {
+         "text": "العد",
+         "line": 10
+        }
+       ],
+       "out": "الرئيسية         | قراءة طلب: لا => ثابت\nلوحة حسابي       | قراءة طلب: نعم => ديناميكي\nمقال             | قراءة طلب: لا => ثابت + revalidate\nبحث              | قراءة طلب: نعم => ديناميكي مع Suspense\nصفحات ثابتة: 2 | ديناميكية: 2\nالثابت أسرع لكن مش لكل حالة: true"
+      }
+     ],
+     "usage": [
+      "صفحات تسويق",
+      "مقالات",
+      "كتالوج",
+      "تحسين Core Web Vitals",
+      "تقليل تكلفة السيرفر"
+     ],
+     "mistakes": [
+      "cookies في layout",
+      "searchParams فوق الحد",
+      "no-store في كل fetch",
+      "تجاهل رمز البناء",
+      "خلط الثابت بالديناميكي"
+     ],
+     "bestPractices": [
+      "افصل القراءة في مكوّن",
+      "Suspense حول الديناميكي",
+      "revalidate بدل no-store",
+      "راقب جدول البناء",
+      "اختبر في الإنتاج"
+     ],
+     "security": [
+      "الثابت ميعرضش بيانات مستخدم",
+      "افحص الكوكيز في مكوّن معزول",
+      "متكاشش ردود شخصية",
+      "راجع صلاحية الكاش"
+     ],
+     "summaryPoints": [
+      "○ ثابت",
+      "ƒ ديناميكي",
+      "● SSG",
+      "cookies وheaders",
+      "Suspense"
+     ],
+     "quiz": [
+      {
+       "q": "رمز المسار الثابت في البناء؟",
+       "options": [
+        "○",
+        "ƒ",
+        "●",
+        "◐"
+       ],
+       "answer": 0,
+       "explain": "○."
+      },
+      {
+       "q": "إيه اللي بيخلي الصفحة ديناميكية؟",
+       "options": [
+        "cookies()",
+        "Suspense",
+        "use cache",
+        "Link"
+       ],
+       "answer": 0,
+       "explain": "cookies()."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع رمز المسار حسب حاجته لقراءة طلب.",
+      "hint": "شرط بسيط.",
+      "solution": "const needsRequest = false;\nconsole.log(needsRequest ? 'ƒ ديناميكي' : '○ ثابت');",
+      "out": "○ ثابت"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -8326,9 +8610,160 @@
      },
      "minutes": 9,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/lazy-loading"
+     },
+     "summary": "التحميل المتأخر في Next بـ`next/dynamic`: المكوّن بيتحمّل في حزمة منفصلة لما يحتاجه، و`ssr: false` بيمنعه من HTML السيرفر وبيعرض `loading` بداله. الفايدة حجم JS أقل في أول تحميل.",
+     "why": "كل كيلوبايت في الحزمة الأولى بيتحسب على كل زائر. المكوّنات الثقيلة اللي بتظهر بعد تفاعل مش لازم تتحمل من الأول.",
+     "theory": "**الأساس**: `const Heavy = dynamic(() => import('./heavy'))`، ومعاها `loading` و`ssr`.\n\n**`ssr: false`**: المكوّن مبيظهرش في HTML السيرفر. عندنا صفحة `/lazy` رجّعت `تحميل` (الـfallback) في HTML، والمكوّن نفسه اتحمّل في المتصفح.\n\n**الشرط**: `ssr: false` بيتحط في Client Component بس، والبناء طلع `○ /lazy` ثابت.\n\n**`next/image`**: بتحمّل الصور بتحسين وأحجام مناسبة.\n\n**`next/link`**: prefetch للرابط لما يقرب من الشاشة.\n\n**البديل**: `Suspense` و`lazy` من React لما تحتاج تحكم في الحدود.\n\n**القياس**: قارن حجم الحزمة الأولى قبل وبعد، متخمّنش.\n\n**الفحص هنا**: بنبني صفحة فيها مكوّن متأخر ونتأكد إن الـfallback هو اللي في HTML، وبنقرر إيه يتحمل متأخر.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "مكوّن متأخر"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "components/heavy.js": "'use client';\n\nexport default function Heavy() {\n  return <p>مكوّن ثقيل</p>;\n}\n",
+        "app/lazy/page.js": "'use client';\n\nimport dynamic from 'next/dynamic';\n\nconst Heavy = dynamic(() => import('../../components/heavy'), {\n  ssr: false,\n  loading: () => <p>تحميل</p>,\n});\n\nexport default function Page() {\n  return <Heavy />;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "import dynamic from 'next/dynamic';",
+         "text": "الاستيراد"
+        },
+        {
+         "at": "ssr: false",
+         "text": "الإعداد"
+        },
+        {
+         "at": "loading: () => <p>تحميل</p>",
+         "text": "البديل"
+        },
+        {
+         "at": "'use client';",
+         "text": "العميل"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 31ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.4s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 263ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /_not-found\n└ ○ /lazy\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "إيه اللي يتحمل متأخر"
+       },
+       "code": "const parts = [\n  { part: 'محرر نصوص', size: 220, used: 'بعد نقرة', lazy: true },\n  { part: 'مخطط بياني', size: 140, used: 'بعد تمرير', lazy: true },\n  { part: 'شريط تنقل', size: 12, used: 'دائمًا', lazy: false },\n  { part: 'نموذج بحث', size: 30, used: 'فوق الشاشة', lazy: false },\n  { part: 'مودال إعدادات', size: 60, used: 'بعد نقرة', lazy: true },\n];\n\nconst lazy = parts.filter((p) => p.lazy);\nconst saved = lazy.reduce((sum, p) => sum + p.size, 0);\nconst total = parts.reduce((sum, p) => sum + p.size, 0);\n\nfor (const p of parts) console.log(p.part.padEnd(16), '| حجم:', String(p.size).padStart(4), '|', p.lazy ? 'متأخر' : 'أولي');\nconsole.log('الحزمة الأولية:', total - saved, 'من', total);\nconsole.log('نسبة التوفير:', Math.round((saved / total) * 100) + '%');",
+       "notes": [
+        {
+         "text": "الأجزاء",
+         "line": 1
+        },
+        {
+         "text": "الحساب",
+         "line": 10
+        },
+        {
+         "text": "النسبة",
+         "line": 11
+        }
+       ],
+       "out": "محرر نصوص        | حجم:  220 | متأخر\nمخطط بياني       | حجم:  140 | متأخر\nشريط تنقل        | حجم:   12 | أولي\nنموذج بحث        | حجم:   30 | أولي\nمودال إعدادات    | حجم:   60 | متأخر\nالحزمة الأولية: 42 من 462\nنسبة التوفير: 91%"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار: dynamic ولا عادي"
+       },
+       "code": "const cases = [\n  { case: 'محرر يظهر بنقرة', choice: 'dynamic + ssr: false' },\n  { case: 'قسم مهم للفهرسة', choice: 'استيراد عادي' },\n  { case: 'خريطة تفاعلية', choice: 'dynamic + loading' },\n  { case: 'صورة كبيرة', choice: 'next/image' },\n  { case: 'رابط لصفحة تانية', choice: 'next/link prefetch' },\n];\n\nfor (const c of cases) console.log(c.case.padEnd(26), '=>', c.choice);\n\nconst lazyCount = cases.filter((c) => c.choice.startsWith('dynamic')).length;\nconsole.log('حالات تحميل متأخر:', lazyCount);\nconsole.log('المكوّن اللي فوق الشاشة ميتأخرش:', true);",
+       "notes": [
+        {
+         "text": "الحالات",
+         "line": 1
+        },
+        {
+         "text": "العدد",
+         "line": 11
+        }
+       ],
+       "out": "محرر يظهر بنقرة            => dynamic + ssr: false\nقسم مهم للفهرسة            => استيراد عادي\nخريطة تفاعلية              => dynamic + loading\nصورة كبيرة                 => next/image\nرابط لصفحة تانية           => next/link prefetch\nحالات تحميل متأخر: 2\nالمكوّن اللي فوق الشاشة ميتأخرش: true"
+      }
+     ],
+     "usage": [
+      "محرر نصوص",
+      "مخططات",
+      "مودالات",
+      "خرائط",
+      "تقليل الحزمة"
+     ],
+     "mistakes": [
+      "ssr: false لمحتوى مهم للفهرسة",
+      "تحميل متأخر لكل حاجة",
+      "fallback بيقفز التصميم",
+      "نسيان use client",
+      "قياس بالحدس"
+     ],
+     "bestPractices": [
+      "قس الحزمة",
+      "متأخر لما يظهر بعد تفاعل",
+      "fallback بنفس الحجم",
+      "next/image للصور",
+      "prefetch للروابط"
+     ],
+     "security": [
+      "المكوّن المتأخر بيتحمل من الشبكة",
+      "راجع مصدر الحزم",
+      "متأخرش كود تفويض",
+      "افحص CSP للسكربتات"
+     ],
+     "summaryPoints": [
+      "next/dynamic",
+      "ssr: false",
+      "loading",
+      "next/image",
+      "قياس الحزمة"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيعرضه HTML مع ssr: false؟",
+       "options": [
+        "loading fallback",
+        "المكوّن كامل",
+        "لا شيء",
+        "خطأ"
+       ],
+       "answer": 0,
+       "explain": "الـfallback."
+      },
+      {
+       "q": "أداة تحميل الصور؟",
+       "options": [
+        "next/image",
+        "next/link",
+        "next/dynamic",
+        "next/font"
+       ],
+       "answer": 0,
+       "explain": "next/image."
+      }
+     ],
+     "challenge": {
+      "brief": "احسب نسبة التوفير لو حمّلت 100 من 400 متأخر.",
+      "hint": "قسمة.",
+      "solution": "const lazy = 100, total = 400;\nconsole.log(Math.round((lazy / total) * 100) + '%');",
+      "out": "25%"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
