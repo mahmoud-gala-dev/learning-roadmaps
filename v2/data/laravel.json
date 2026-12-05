@@ -6031,7 +6031,7 @@
       "en": "File Storage",
       "ar": "File Storage"
      },
-     "minutes": 12,
+     "minutes": 11,
      "heads": [
       "Introduction",
       "Configuration",
@@ -6043,9 +6043,160 @@
       "Testing",
       "Custom Filesystems"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "`Storage` بيوحّد التعامل مع الملفات فوق أقراص (`local` و`public` و`s3`): `put` و`get` و`exists` و`delete`، و`url()` للروابط العامة، و`makeDirectory` و`files` للمجلدات، و`Storage::fake()` في الاختبار.",
+     "why": "كتابة الملفات بمسارات مطلقة بتكسر لما تنقل السيرفر أو تروح S3. الأقراص بتخلي نفس الكود يشتغل في التطوير والإنتاج، والـfake بيمنع الاختبار من لمس ملفات حقيقية.",
+     "theory": "**الأقراص**: `config/filesystems.php` فيه `local` (جذره `storage/app/private` في Laravel 12) و`public` (في `storage/app/public` مع رابط في `public/storage`) و`s3`.\n\n**الكتابة**: `Storage::put('path/file.txt', 'محتوى')`، و`Storage::disk('public')->put(...)`، و`putFileAs()` للملفات المرفوعة.\n\n**القراءة**: `get()` و`exists()` و`missing()` و`size()` و`lastModified()` و`mimeType()`.\n\n**الحذف**: `delete()` و`deleteDirectory()`.\n\n**المجلدات**: `makeDirectory()` و`files('dir')` و`allFiles()` و`directories()`.\n\n**الروابط**: `url('file.jpg')` على قرص `public` بيرجع `/storage/file.jpg`، و`temporaryUrl()` للسحابة.\n\n**الاختبار**: `Storage::fake('local')` بيستبدل القرص بمجلد مؤقت.\n\n**الفحص هنا**: بنكتب ونقرا ونفحص الحجم والتاريخ على القرص الفعلي، وبنشتغل على مجلد كامل ونمسحه، وبنستخدم `fake` ونشوف إن الملف مش في المكان الحقيقي.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "كتابة وقراءة"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Storage;\n\n$disk = Storage::disk('local');\n$disk->put('demo/note.txt', 'محتوى تجريبي');\n\necho 'موجود؟ ' . ($disk->exists('demo/note.txt') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'المحتوى: ' . $disk->get('demo/note.txt') . PHP_EOL;\necho 'الحجم: ' . $disk->size('demo/note.txt') . ' بايت' . PHP_EOL;\necho 'آخر تعديل: ' . date('Y-m-d', $disk->lastModified('demo/note.txt')) . PHP_EOL;\necho 'النوع: ' . $disk->mimeType('demo/note.txt') . PHP_EOL;\necho 'المسار الكامل: ' . $disk->path('demo/note.txt') . PHP_EOL;\n\n$disk->delete('demo/note.txt');\necho 'بعد الحذف: ' . ($disk->missing('demo/note.txt') ? 'اتمسح' : 'لسه موجود') . PHP_EOL;\n@rmdir(storage_path('app/demo'));",
+       "notes": [
+        {
+         "text": "كتابة",
+         "line": 4
+        },
+        {
+         "text": "حجم الملف",
+         "line": 8
+        },
+        {
+         "text": "النوع",
+         "line": 10
+        },
+        {
+         "text": "الحذف",
+         "line": 13
+        }
+       ],
+       "out": "موجود؟ أيوه\nالمحتوى: محتوى تجريبي\nالحجم: 23 بايت\nآخر تعديل: 2026-12-05\nالنوع: text/plain\nالمسار الكامل: /downloads/laravel12/storage/app/private/demo/note.txt\nبعد الحذف: اتمسح"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "مجلدات وروابط"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Storage;\n\n$disk = Storage::disk('local');\n$disk->makeDirectory('demo/many');\n$disk->put('demo/many/a.txt', 'أ');\n$disk->put('demo/many/b.txt', 'ب');\n\necho 'ملفات المجلد: ' . implode(', ', array_map('basename', $disk->files('demo/many'))) . PHP_EOL;\necho 'كل الملفات: ' . count($disk->allFiles('demo')) . PHP_EOL;\necho 'المجلدات: ' . implode(', ', $disk->directories('demo')) . PHP_EOL;\n\n$public = Storage::disk('public');\n$public->put('demo/logo.txt', 'شعار');\necho 'رابط عام: ' . $public->url('demo/logo.txt') . PHP_EOL;\necho 'موجود؟ ' . ($public->exists('demo/logo.txt') ? 'أيوه' : 'لأ') . PHP_EOL;\n\n$disk->deleteDirectory('demo/many');\n$public->delete('demo/logo.txt');\necho 'بعد مسح المجلد: ' . count($disk->allFiles('demo/many')) . ' ملف' . PHP_EOL;\n@rmdir(storage_path('app/demo'));\n@rmdir(storage_path('app/public/demo'));",
+       "notes": [
+        {
+         "text": "إنشاء مجلد",
+         "line": 4
+        },
+        {
+         "text": "ملفات مباشرة",
+         "line": 8
+        },
+        {
+         "text": "رابط القرص العام",
+         "line": 14
+        },
+        {
+         "text": "مسح مجلد كامل",
+         "line": 17
+        }
+       ],
+       "out": "ملفات المجلد: a.txt, b.txt\nكل الملفات: 2\nالمجلدات: demo/many\nرابط عام: http://localhost/storage/demo/logo.txt\nموجود؟ أيوه\nبعد مسح المجلد: 0 ملف"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "fake في الاختبار"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Storage;\n\nStorage::fake('local');\n$disk = Storage::disk('local');\n\n$disk->put('test.txt', 'محتوى وهمي');\necho 'موجود في الfake؟ ' . ($disk->exists('test.txt') ? 'أيوه' : 'لأ') . PHP_EOL;\n$fakePath = $disk->path('test.txt');\necho 'المسار: ' . (str_contains($fakePath, 'framework/testing') ? 'مجلد مؤقت' : $fakePath) . PHP_EOL;\necho 'الملف في المكان الحقيقي؟ ' . (file_exists(storage_path('app/test.txt')) || file_exists(storage_path('app/private/test.txt')) ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'نوع القرص: ' . class_basename($disk) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "قرص وهمي",
+         "line": 3
+        },
+        {
+         "text": "كتابة عليه",
+         "line": 6
+        },
+        {
+         "text": "مفيش أثر حقيقي",
+         "line": 10
+        }
+       ],
+       "out": "موجود في الfake؟ أيوه\nالمسار: مجلد مؤقت\nالملف في المكان الحقيقي؟ لأ\nنوع القرص: LocalFilesystemAdapter"
+      }
+     ],
+     "usage": [
+      "رفع ملفات",
+      "صور المنتجات",
+      "نسخ احتياطي",
+      "تصدير تقارير",
+      "تخزين مؤقت"
+     ],
+     "mistakes": [
+      "مسار مطلق بدل القرص",
+      "نسيان `storage:link` للقرص العام",
+      "قراءة ملف ضخم كامل بـ`get`",
+      "نسيان التحقق من نوع الملف",
+      "الاعتماد على اسم الملف الأصلي"
+     ],
+     "bestPractices": [
+      "أقراص بأسماء واضحة",
+      "`putFileAs` بأسماء مولّدة",
+      "`fake` في الاختبار",
+      "`temporaryUrl` للسحابة",
+      "تنظيف الملفات القديمة"
+     ],
+     "security": [
+      "متخزّنش ملفات بامتدادات خطرة في `public`",
+      "راجع النوع والحجم قبل الحفظ",
+      "امنع تنفيذ PHP في مجلد التحميلات"
+     ],
+     "summaryPoints": [
+      "`Storage::disk`",
+      "`put` و`get` و`exists`",
+      "`url` للقرص العام",
+      "`files` و`deleteDirectory`",
+      "`Storage::fake`"
+     ],
+     "quiz": [
+      {
+       "q": "ملف على قرص `local` بيتخزن فين؟",
+       "options": [
+        "`storage/app`",
+        "`public`",
+        "`resources`",
+        "`database`"
+       ],
+       "answer": 0,
+       "explain": "مش متاح للويب مباشرة."
+      },
+      {
+       "q": "إزاي تختبر رفع ملف بلا لمس ملفات حقيقية؟",
+       "options": [
+        "`Storage::fake()`",
+        "`Storage::temp()`",
+        "`unlink`",
+        "مش ممكن"
+       ],
+       "answer": 0,
+       "explain": "قرص مؤقت."
+      }
+     ],
+     "challenge": {
+      "brief": "اكتب ملف على القرص المحلي، اقراه، اطبع محتواه، وبعدها امسحه.",
+      "hint": "`Storage::disk('local')`.",
+      "solution": "use Illuminate\\Support\\Facades\\Storage;\n\n$disk = Storage::disk('local');\n$disk->put('demo/x.txt', 'تمام');\necho $disk->get('demo/x.txt') . PHP_EOL;\n$disk->delete('demo/x.txt');\necho ($disk->exists('demo/x.txt') ? 'لسه' : 'اتمسح') . PHP_EOL;\n@rmdir(storage_path('app/demo'));",
+      "out": "تمام\nاتمسح"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/helpers/helpers",
@@ -6225,7 +6376,7 @@
       "en": "HTTP Client",
       "ar": "HTTP Client"
      },
-     "minutes": 10,
+     "minutes": 11,
      "heads": [
       "Introduction",
       "Making Requests",
@@ -6234,9 +6385,164 @@
       "Testing",
       "Events"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "`Http` بتبعت طلبات خارجية: `Http::get()` و`post()` مع بيانات وهيدرات ومصادقة ومهلة وإعادة محاولة، والرد فيه `json()` و`status()` و`successful()`، و`Http::fake()` بتخليك تختبر بلا شبكة.",
+     "why": "التكامل مع أي API خارجي بيمر من هنا. والأخطاء الشائعة: بلا مهلة فالسيرفر بيعلّق، وبلا إعادة محاولة فأسقطت الشبكة بتكسر العملية، وبلا fake فالاختبار بيحتاج إنترنت.",
+     "theory": "**الطلب**: `Http::get($url, $query)`، `Http::post($url, $data)`، `Http::withHeaders([...])`، `Http::withToken($token)`، `Http::withBasicAuth($u, $p)`.\n\n**الخيارات**: `timeout(5)` و`connectTimeout(2)` و`retry(3, 100)` و`withOptions()` لخيارات Guzzle.\n\n**الرد**: `status()` و`json()` و`body()` و`object()` و`collect()` و`successful()` و`failed()` و`clientError()` و`serverError()`، و`throw()` للرمي عند الفشل.\n\n**الطلبات المتوازية**: `Http::pool(fn ($pool) => [...])`.\n\n**الماكرو**: `Http::macro('github', fn () => ...)`.\n\n**الاختبار**: `Http::fake([...])` و`Http::assertSent()` و`Http::fakeSequence()`، و`Http::preventStrayRequests()`.\n\n**الفحص هنا**: بنستخدم `fake` عشان نشوف الردود والأخطاء وإعادة المحاولة بلا شبكة، وبنفحص الطلب اللي اتبعت فعلًا.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "طلب وقراءة رد"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Http;\n\nHttp::fake([\n    'api.example.com/users' => Http::response([\n        ['id' => 1, 'name' => 'محمود'],\n        ['id' => 2, 'name' => 'سارة'],\n    ], 200),\n]);\n\n$response = Http::get('https://api.example.com/users');\necho 'الحالة: ' . $response->status() . PHP_EOL;\necho 'نجح؟ ' . ($response->successful() ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'عدد المستخدمين: ' . count($response->json()) . PHP_EOL;\necho 'الأول: ' . $response->json('0.name') . PHP_EOL;\necho 'كولكشن: ' . $response->collect()->pluck('name')->implode(', ') . PHP_EOL;\necho 'النوع: ' . $response->header('Content-Type') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "رد وهمي",
+         "line": 3
+        },
+        {
+         "text": "الطلب",
+         "line": 10
+        },
+        {
+         "text": "قراءة مسار",
+         "line": 14
+        },
+        {
+         "text": "كولكشن",
+         "line": 15
+        }
+       ],
+       "out": "الحالة: 200\nنجح؟ أيوه\nعدد المستخدمين: 2\nالأول: محمود\nكولكشن: محمود, سارة\nالنوع: application/json"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "بيانات وهيدرات وإعادة محاولة"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Http;\n\nHttp::fake([\n    'api.example.com/orders' => Http::response(['id' => 99], 201),\n    'api.example.com/flaky' => Http::sequence()\n        ->pushStatus(500)\n        ->push(['ok' => true], 200),\n]);\n\n$created = Http::withToken('demo-token')\n    ->withHeaders(['X-Source' => 'demo'])\n    ->post('https://api.example.com/orders', ['item' => 'كتاب', 'qty' => 2]);\n\necho 'الإنشاء: ' . $created->status() . ' | ' . $created->json('id') . PHP_EOL;\n\n$attempts = 0;\n$flaky = Http::retry(3, 10, function ($exception, $request) use (&$attempts) {\n    $attempts++;\n\n    return true;\n})->get('https://api.example.com/flaky');\necho 'بعد المحاولات: ' . $flaky->status() . ' | ' . json_encode($flaky->json()) . PHP_EOL;\n\nHttp::assertSent(function ($request) {\n    return $request->url() === 'https://api.example.com/orders'\n        && $request['item'] === 'كتاب'\n        && $request->hasHeader('Authorization');\n});\necho 'الطلب اتسجل بالبيانات والهيدر' . PHP_EOL;",
+       "notes": [
+        {
+         "text": "مصادقة وهيدر",
+         "line": 10
+        },
+        {
+         "text": "بيانات الطلب",
+         "line": 12
+        },
+        {
+         "text": "ردود متتالية",
+         "line": 5
+        },
+        {
+         "text": "فحص الطلب المرسل",
+         "line": 24
+        }
+       ],
+       "out": "الإنشاء: 201 | 99\nبعد المحاولات: 200 | {\"ok\":true}\nالطلب اتسجل بالبيانات والهيدر"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "أخطاء وماكرو"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Http;\n\nHttp::fake([\n    'api.example.com/missing' => Http::response(['message' => 'مش موجود'], 404),\n    'api.example.com/down' => Http::response('', 503),\n    '*' => Http::response(['ok' => true], 200),\n]);\n\n$missing = Http::get('https://api.example.com/missing');\necho '404: ' . $missing->status() . ' | ' . ($missing->clientError() ? 'خطأ عميل' : '؟') . ' | ' . $missing->json('message') . PHP_EOL;\n\n$down = Http::get('https://api.example.com/down');\necho '503: ' . $down->status() . ' | ' . ($down->serverError() ? 'خطأ سيرفر' : '؟') . PHP_EOL;\n\ntry {\n    Http::get('https://api.example.com/down')->throw();\n} catch (Throwable $e) {\n    echo 'throw: ' . class_basename($e) . PHP_EOL;\n}\n\nHttp::macro('demoApi', fn () => Http::withHeaders(['X-Demo' => '1'])->baseUrl('https://api.example.com'));\necho 'ماكرو: ' . Http::demoApi()->get('/any')->status() . PHP_EOL;\n\n$sent = Http::recorded();\necho 'عدد الطلبات المسجلة: ' . count($sent) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "رد 404",
+         "line": 9
+        },
+        {
+         "text": "تصنيف الخطأ",
+         "line": 10
+        },
+        {
+         "text": "الرمي",
+         "line": 16
+        },
+        {
+         "text": "ماكرو",
+         "line": 21
+        }
+       ],
+       "out": "404: 404 | خطأ عميل | مش موجود\n503: 503 | خطأ سيرفر\nthrow: RequestException\nماكرو: 200\nعدد الطلبات المسجلة: 4"
+      }
+     ],
+     "usage": [
+      "تكامل مع APIs",
+      "بوابات دفع",
+      "خدمات خرائط",
+      "إشعارات خارجية",
+      "مزامنة بيانات"
+     ],
+     "mistakes": [
+      "بلا `timeout` فالسيرفر بيعلّق",
+      "بلا `retry` لطلب شبكة",
+      "قراءة `json()` على رد فاضي",
+      "نسيان `fake` في الاختبار",
+      "تخزين التوكن في الكود"
+     ],
+     "bestPractices": [
+      "`timeout` و`connectTimeout` دايمًا",
+      "`retry` مع تأخير",
+      "`throw()` أو فحص `successful()`",
+      "`Http::fake` في الاختبار",
+      "توكن من `.env`"
+     ],
+     "security": [
+      "متبعتهاش التوكنات في اللوج",
+      "راجع رد الطرف التاني قبل الثقة",
+      "`baseUrl` ثابت مش من مدخل مستخدم"
+     ],
+     "summaryPoints": [
+      "`Http::get/post`",
+      "هيدرات وتوكن",
+      "`timeout` و`retry`",
+      "`json` و`status` و`successful`",
+      "`Http::fake`"
+     ],
+     "quiz": [
+      {
+       "q": "إزاي تختبر طلب HTTP بلا شبكة؟",
+       "options": [
+        "`Http::fake()`",
+        "`sleep`",
+        "`curl`",
+        "مش ممكن"
+       ],
+       "answer": 0,
+       "explain": "ردود وهمية."
+      },
+      {
+       "q": "`clientError()` معناها كود؟",
+       "options": [
+        "4xx",
+        "5xx",
+        "2xx",
+        "3xx"
+       ],
+       "answer": 0,
+       "explain": "خطأ من العميل."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل fake لرد JSON واطبع حقل منه وكود الحالة.",
+      "hint": "`Http::fake(['*' => Http::response([...], 200)])`.",
+      "solution": "use Illuminate\\Support\\Facades\\Http;\n\nHttp::fake(['*' => Http::response(['status' => 'ok'], 200)]);\n$r = Http::get('https://example.test/ping');\necho $r->status() . ' ' . $r->json('status') . PHP_EOL;",
+      "out": "200 ok"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/localization/localization",
@@ -6244,16 +6550,171 @@
       "en": "Localization",
       "ar": "Localization"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [
       "Introduction",
       "Defining Translation Strings",
       "Retrieving Translation Strings",
       "Overriding Package Language Files"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "الترجمة في Laravel بملفات في `lang/<locale>/<file>.php`، وبتُقرا بـ`__('file.key')` أو `trans()`، وبتاخد بدائل بـ`:name`، والجمع بـ`trans_choice`، واللغة الحالية بـ`app()->setLocale()`، والاحتياطي في `config('app.fallback_locale')`.",
+     "why": "واجهة عربية مع نصوص إنجليزية مكتوبة في الكود بتصعب تغييرها. ملفات الترجمة بتخلي النص في مكان واحد، والجمع العربي بيحتاج صيغ مختلفة عن الإنجليزي.",
+     "theory": "**المكان**: `lang/en/messages.php` بيرجع مصفوفة مفاتيح، و`lang/ar/messages.php` نفس المفاتيح بالعربي.\n\n**الاستخدام**: `__('messages.welcome')` و`trans('messages.welcome')`، ومع بدائل `__('messages.welcome', ['name' => 'محمود'])`.\n\n**الجمع**: `trans_choice('messages.apples', 5, ['count' => 5])` مع صيغ `{0}`, `{1}`, `[2,*]`.\n\n**اللغة**: `app()->setLocale('ar')` و`app()->getLocale()`، والاحتياطي `config('app.fallback_locale')`، و`App::isLocale('ar')`.\n\n**المفاتيح الناقصة**: `__('missing.key')` بترجع المفتاح نفسه، و`Lang::has()` بتفحص قبل الاستخدام.\n\n**ملفات الباكدجات**: `php artisan lang:publish` بيطلع ملفات الترجمة للتعديل.\n\n**الفحص هنا**: بنكتب ملفات ترجمة وقت التشغيل، وبنبدّل اللغة، وبنقرا نص عادي ونص ببدائل ونص جمع، وبنشوف سلوك المفتاح الناقص والاحتياطي.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "ملف ترجمة وقراءة"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Lang;\n\n$dir = lang_path('ar');\n@mkdir($dir, 0777, true);\nfile_put_contents($dir . '/messages.php', \"<?php\\nreturn [\\n    'welcome' => 'أهلاً :name',\\n    'bye' => 'سلام',\\n];\\n\");\n\ntry {\n    app()->setLocale('ar');\n    echo 'اللغة: ' . app()->getLocale() . PHP_EOL;\n    echo 'ترحيب: ' . __('messages.welcome', ['name' => 'محمود']) . PHP_EOL;\n    echo 'وداع: ' . trans('messages.bye') . PHP_EOL;\n    echo 'المفتاح موجود؟ ' . (Lang::has('messages.welcome') ? 'أيوه' : 'لأ') . PHP_EOL;\n    echo 'مفتاح ناقص: ' . __('messages.missing') . PHP_EOL;\n\n    app()->setLocale('en');\n    echo 'بالإنجليزي بلا ملف: ' . __('messages.welcome', ['name' => 'Mahmoud']) . PHP_EOL;\n} finally {\n    @unlink($dir . '/messages.php');\n    @rmdir($dir);\n}",
+       "notes": [
+        {
+         "text": "ملف الترجمة",
+         "line": 5
+        },
+        {
+         "text": "تغيير اللغة",
+         "line": 8
+        },
+        {
+         "text": "نص ببديل",
+         "line": 10
+        },
+        {
+         "text": "بيرجع المفتاح",
+         "line": 13
+        }
+       ],
+       "out": "اللغة: ar\nترحيب: أهلاً محمود\nوداع: سلام\nالمفتاح موجود؟ أيوه\nمفتاح ناقص: messages.missing\nبالإنجليزي بلا ملف: messages.welcome"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "الجمع"
+       },
+       "code": "$dir = lang_path('ar');\n@mkdir($dir, 0777, true);\nfile_put_contents($dir . '/messages.php', \"<?php\\nreturn [\\n    'apples' => '{0} مفيش تفاح|{1} تفاحة واحدة|[2,3] :count تفاحتين|[4,*] :count تفاحة',\\n];\\n\");\n\ntry {\n    app()->setLocale('ar');\n    foreach ([0, 1, 2, 3, 5, 11] as $count) {\n        echo $count . ' -> ' . trans_choice('messages.apples', $count, ['count' => $count]) . PHP_EOL;\n    }\n} finally {\n    @unlink($dir . '/messages.php');\n    @rmdir($dir);\n}",
+       "notes": [
+        {
+         "text": "صيغ الجمع",
+         "line": 3
+        },
+        {
+         "text": "حالات مختلفة",
+         "line": 7
+        },
+        {
+         "text": "الاختيار حسب العدد",
+         "line": 8
+        }
+       ],
+       "out": "0 -> مفيش تفاح\n1 -> تفاحة واحدة\n2 -> 2 تفاحتين\n3 -> 3 تفاحتين\n5 -> 5 تفاحة\n11 -> 11 تفاحة"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "الاحتياطي والملفات"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Lang;\n\n$ar = lang_path('ar');\n$en = lang_path('en');\n@mkdir($ar, 0777, true);\n@mkdir($en, 0777, true);\nfile_put_contents($ar . '/site.php', \"<?php\\nreturn ['title' => 'موقعي', 'only_ar' => 'عربي بس'];\\n\");\nfile_put_contents($en . '/site.php', \"<?php\\nreturn ['title' => 'My Site'];\\n\");\n\ntry {\n    app()->setLocale('ar');\n    echo 'عنوان: ' . __('site.title') . PHP_EOL;\n    echo 'موجود في ar؟ ' . (Lang::has('site.only_ar') ? 'أيوه' : 'لأ') . PHP_EOL;\n\n    app()->setLocale('fr');\n    echo 'لغة نادرة: ' . app()->getLocale() . PHP_EOL;\n    echo 'مع الاحتياطي: ' . __('site.title') . PHP_EOL;\n    echo 'الاحتياطي في الإعدادات: ' . config('app.fallback_locale') . PHP_EOL;\n\n    app()->setLocale('ar');\n    echo 'كل مفاتيح site: ' . implode(', ', array_keys(Lang::get('site'))) . PHP_EOL;\n    echo 'مسار ملفات الترجمة: ' . str_replace(base_path(), '', lang_path()) . PHP_EOL;\n} finally {\n    @unlink($ar . '/site.php');\n    @rmdir($ar);\n    @unlink($en . '/site.php');\n    @rmdir($en);\n}",
+       "notes": [
+        {
+         "text": "ملف تاني",
+         "line": 7
+        },
+        {
+         "text": "ملف الاحتياطي",
+         "line": 8
+        },
+        {
+         "text": "لغة بلا ملفات",
+         "line": 15
+        },
+        {
+         "text": "بيرجع للاحتياطي",
+         "line": 17
+        },
+        {
+         "text": "كل مفاتيح الملف",
+         "line": 21
+        }
+       ],
+       "out": "عنوان: موقعي\nموجود في ar؟ أيوه\nلغة نادرة: fr\nمع الاحتياطي: My Site\nالاحتياطي في الإعدادات: en\nكل مفاتيح site: title, only_ar\nمسار ملفات الترجمة: /lang"
+      }
+     ],
+     "usage": [
+      "واجهات متعددة اللغات",
+      "رسائل التحقق",
+      "إيميلات",
+      "تواريخ وأرقام",
+      "روابط بلغة"
+     ],
+     "mistakes": [
+      "نص مكتوب في الكود بدل ملف",
+      "نسيان `:count` في الجمع",
+      "مفاتيح مختلفة بين اللغات",
+      "الاعتماد على الاحتياطي في كل حاجة",
+      "نسيان تمرير اللغة في المسار"
+     ],
+     "bestPractices": [
+      "مفاتيح وصفية",
+      "ملفات لكل نطاق",
+      "صيغ جمع لكل لغة",
+      "`Lang::has` قبل الاستخدام",
+      "اختبار لغتين"
+     ],
+     "security": [
+      "راجع النصوص قبل النشر",
+      "متمررش مدخل مستخدم كاسم ملف ترجمة",
+      "احترس من HTML في النصوص المترجمة"
+     ],
+     "summaryPoints": [
+      "`lang/<locale>`",
+      "`__()` و`trans()`",
+      "بدائل `:name`",
+      "`trans_choice`",
+      "`setLocale` والاحتياطي"
+     ],
+     "quiz": [
+      {
+       "q": "مفتاح ترجمة مش موجود بيرجع إيه؟",
+       "options": [
+        "المفتاح نفسه",
+        "نص فاضي",
+        "خطأ",
+        "`null`"
+       ],
+       "answer": 0,
+       "explain": "علامة على نقص."
+      },
+      {
+       "q": "إزاي تختار صيغة جمع؟",
+       "options": [
+        "`trans_choice`",
+        "`__`",
+        "`Lang::has`",
+        "`str_replace`"
+       ],
+       "answer": 0,
+       "explain": "حسب العدد."
+      }
+     ],
+     "challenge": {
+      "brief": "اكتب ملف ترجمة عربي بمفتاح واحد، اقراه، واطبعه.",
+      "hint": "`lang_path('ar')`.",
+      "solution": "$dir = lang_path('ar');\n@mkdir($dir, 0777, true);\nfile_put_contents($dir . '/demo.php', \"<?php\\nreturn ['hi' => 'أهلاً'];\\n\");\napp()->setLocale('ar');\necho __('demo.hi') . PHP_EOL;\n@unlink($dir . '/demo.php');\n@rmdir($dir);",
+      "out": "أهلاً"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/mail/mail",
