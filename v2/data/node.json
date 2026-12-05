@@ -11655,31 +11655,158 @@
      },
      "version": "Node.js 26.14.0",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 9,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "الـstream في Node أربع أنواع: `Readable` و`Writable` و`Duplex` و`Transform`، وكلها بتحقق واجهة `stream` العامة اللي بتخلي أي مصدر أو هدف بيانات يشتغل مع `pipe` و`pipeline`.",
+     "why": "أي معالجة بيانات كبيرة في Node (ملفات، HTTP، ضغط، تشفير) مبنية على streams. لو مش فاهم الأنواع هتخلط بين `Duplex` و`Transform` وتكتب كود بيقفل الـstream بدري.",
+     "theory": "**الأنواع الأربعة**:\n\n- `Readable`: مصدر بيانات (ملف للقراءة، طلب HTTP، `process.stdin`).\n- `Writable`: هدف بيانات (ملف للكتابة، استجابة HTTP، `process.stdout`).\n- `Duplex`: الاتنين مع بعض لكن الاتجاهين مستقلين (socket).\n- `Transform`: `Duplex` بس الكتابة بتتحول لقراءة (ضغط، تشفير، تحليل JSON).\n\n**objectMode**: بدل `Buffer` و`String` بتمرر أي قيمة JS. بيستخدم في المعالجة على مستوى العناصر مش البايتات.\n\n**highWaterMark**: حجم المخزن الداخلي. لما يتعدى الحد، `write()` بترجع `false` و`push()` بترجع `false` — وده أساس الـbackpressure.\n\n**الوراثة**: `Transform` بترث من `Duplex`، و`Duplex` بترث من `Stream`. عشان كده `instanceof` مش دقيق لوحده: أي `Transform` هو كمان `Duplex`.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "الأنواع والوراثة"
+       },
+       "code": "import { Readable, Writable, Duplex, Transform, PassThrough, pipeline } from 'node:stream';\n\nconsole.log('pipeline دالة؟', typeof pipeline === 'function');\nconsole.log('Readable.from دالة؟', typeof Readable.from === 'function');\n\nconst r = Readable.from(['أ', 'ب']);\nconsole.log('r قابل للقراءة؟', r.readable === true, 'قابل للكتابة؟', r.writable === true);\n\nconst t = new PassThrough();\nconsole.log('PassThrough هو Transform؟', t instanceof Transform);\nconsole.log('PassThrough هو Duplex؟', t instanceof Duplex);\nconsole.log('Writable بيقرأ؟', new Writable({ write(c, e, cb) { cb(); } }).readable === false);",
+       "notes": [
+        {
+         "text": "PassThrough = Transform بسيط",
+         "line": 9
+        },
+        {
+         "text": "Transform هو Duplex كمان",
+         "line": 11
+        }
+       ],
+       "out": "pipeline دالة؟ true\nReadable.from دالة؟ true\nr قابل للقراءة؟ true قابل للكتابة؟ false\nPassThrough هو Transform؟ true\nPassThrough هو Duplex؟ true\nWritable بيقرأ؟ false"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "objectMode: تحويل عناصر"
+       },
+       "code": "import { Readable, Transform, Writable } from 'node:stream';\nimport { pipeline } from 'node:stream/promises';\n\nconst src = Readable.from([{ n: 1 }, { n: 2 }, { n: 3 }]);\nconst times2 = new Transform({\n  objectMode: true,\n  transform(chunk, enc, cb) { cb(null, { n: chunk.n * 2 }); }\n});\nconst seen = [];\nconst sink = new Writable({\n  objectMode: true,\n  write(chunk, enc, cb) { seen.push(chunk.n); cb(); }\n});\n\nawait pipeline(src, times2, sink);\nconsole.log('النتيجة:', seen.join(','));\nconsole.log('الـsink خلص؟', sink.writableFinished);",
+       "notes": [
+        {
+         "text": "كل chunk قيمة JS كاملة",
+         "line": 5
+        },
+        {
+         "text": "التحويل",
+         "line": 7
+        },
+        {
+         "text": "التشغيل",
+         "line": 15
+        }
+       ],
+       "out": "النتيجة: 2,4,6\nالـsink خلص؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "highWaterMark والـbackpressure"
+       },
+       "code": "import { Readable, Writable } from 'node:stream';\n\nlet produced = 0;\nlet consumed = 0;\nlet pushRefused = 0;\n\nconst src = new Readable({\n  objectMode: true,\n  highWaterMark: 2,\n  read() {\n    produced++;\n    if (this.push({ i: produced }) === false) pushRefused++;\n    if (produced === 6) this.push(null);\n  }\n});\n\nconst sink = new Writable({\n  objectMode: true,\n  highWaterMark: 2,\n  write(chunk, enc, cb) { consumed++; setTimeout(cb, 1); }\n});\n\nsrc.pipe(sink);\nsink.on('finish', () => {\n  console.log('اتنتج', produced, 'واتستهلك', consumed);\n  console.log('push رجعت false مرة على الأقل؟', pushRefused > 0);\n});",
+       "notes": [
+        {
+         "text": "المخزن 2 عناصر بس",
+         "line": 10
+        },
+        {
+         "text": "إشارة الامتلاء",
+         "line": 12
+        },
+        {
+         "text": "pipe بتوقف المصدر لوحده",
+         "line": 23
+        }
+       ],
+       "out": "اتنتج 6 واتستهلك 6\npush رجعت false مرة على الأقل؟ true"
+      }
+     ],
+     "usage": [
+      "قراءة ملفات كبيرة",
+      "بروكسي HTTP",
+      "ضغط وتحليل",
+      "خطوط معالجة بيانات",
+      "نقل بين عمليتين"
+     ],
+     "mistakes": [
+      "الخلط بين `Duplex` و`Transform`",
+      "نسيان `objectMode` في المعالجة على كائنات",
+      "تجاهل قيمة `write()` الراجعة",
+      "استخدام `data` مع `pipe` معًا بلا داعي",
+      "افتراض إن `instanceof Readable` وحده كفاية للتصنيف"
+     ],
+     "bestPractices": [
+      "اختار أقل نوع يكفي",
+      "استخدم `objectMode` للمعالجة المنطقية",
+      "راقب `write()` و`push()` للـbackpressure",
+      "`pipeline` بدل `pipe`",
+      "وثّق `highWaterMark` لو ضبطته"
+     ],
+     "security": [
+      "حدود `highWaterMark` الكبيرة = ذاكرة قابلة للاستهلاك",
+      "stream بلا حد أقصى = هجوم إغراق",
+      "افحص النوع قبل الثقة بمصدر خارجي"
+     ],
+     "summaryPoints": [
+      "أربع أنواع",
+      "`Transform` نوع من `Duplex`",
+      "`objectMode` للكائنات",
+      "`highWaterMark` = المخزن",
+      "الـbackpressure إشارة `false`"
+     ],
+     "quiz": [
+      {
+       "q": "إيه أقرب وصف لـ`Transform`؟",
+       "options": [
+        "`Duplex` الكتابة فيه بتغذي القراءة",
+        "`Writable` عادي",
+        "`Readable` عادي",
+        "مش stream خالص"
+       ],
+       "answer": 0,
+       "explain": "الكتابة بتتحول لمخرجات قراءة."
+      },
+      {
+       "q": "`highWaterMark` بتاعة `Readable` بتقيس إيه؟",
+       "options": [
+        "حجم المخزن الداخلي",
+        "عدد المستمعين",
+        "زمن الانتظار",
+        "حجم الملف"
+       ],
+       "answer": 0,
+       "explain": "حد التخزين قبل الـbackpressure."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل `Transform` في objectMode بيضيف حقل `total` تراكمي لمجموع `n`.",
+      "hint": "احتفظ بمتغير في الـclosure.",
+      "solution": "import { Readable, Transform, Writable } from 'node:stream';\nimport { pipeline } from 'node:stream/promises';\n\nlet total = 0;\nconst add = new Transform({\n  objectMode: true,\n  transform(c, e, cb) { total += c.n; cb(null, { n: c.n, total }); }\n});\nconst out = [];\nconst sink = new Writable({ objectMode: true, write(c, e, cb) { out.push(c.total); cb(); } });\nawait pipeline(Readable.from([{ n: 1 }, { n: 2 }, { n: 5 }]), add, sink);\nconsole.log(out.join(','));",
+      "out": "1,3,8"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "node/stream/readable-writable",
      "order": 2,
      "title": {
-      "en": "Readable and Writable",
-      "ar": "Readable and Writable"
+      "en": "Readable و Writable بالتفصيل",
+      "ar": "Readable و Writable بالتفصيل"
      },
      "source": {
       "url": "https://nodejs.org/api/stream.html",
@@ -11687,31 +11814,162 @@
      },
      "version": "Node.js 26.14.0",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 10,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`Readable` بيبعت البيانات بـ`push()` أو بـ`for await`، و`Writable` بيستقبلها بـ`write()` و`end()`. الأحداث المهمة: `data` و`end` و`finish` و`error` و`close`.",
+     "why": "أغلب أخطاء الـstreams مش في الأنواع، لكن في ترتيب الأحداث وفي نسيان معالجة `error` أو نسيان `end()` — والنتيجة تعليق أو تسريب.",
+     "theory": "**`Readable`**: فيه وضعين — flowing (بيقرأ لوحده لما تضيف مستمع `data`) وpaused (بتسحب بـ`read()` أو `for await`).\n\n**`push(null)`**: بتعلن النهاية، وبعدها `end` بيطلع.\n\n**`Writable`**: `write(chunk)` بترجع `false` لو المخزن امتلى، و`end()` بيعلن النهاية ويطلع `finish` بعد ما كل الكتابات تخلص.\n\n**`decodeStrings: false`**: بيخلي الـchunk يوصل كنص زي ما هو مش `Buffer`.\n\n**`destroy(err)`**: بيقفل الـstream ويطلع `error` (لو فيه) وبعده `close`.\n\n**الترتيب**: في `Writable` الحدث `finish` معناه \"استلمت كل حاجة\"، أما `close` معناه \"اتقفلت الموارد\" — ومش دايمًا بيحصلوا في نفس اللحظة.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "for await على Readable"
+       },
+       "code": "import { Readable } from 'node:stream';\n\nasync function* gen() {\n  for (let i = 1; i <= 3; i++) yield 'سطر ' + i + '\\n';\n}\n\nconst r = Readable.from(gen());\nlet text = '';\nfor await (const chunk of r) text += chunk;\n\nconsole.log('عدد الأسطر:', text.trim().split('\\n').length);\nconsole.log('خلصت القراءة؟', r.readableEnded);\nconsole.log('اتقفلت؟', r.closed);",
+       "notes": [
+        {
+         "text": "مصدر async",
+         "line": 3
+        },
+        {
+         "text": "سحب بـawait",
+         "line": 9
+        },
+        {
+         "text": "علامة النهاية",
+         "line": 12
+        }
+       ],
+       "out": "عدد الأسطر: 3\nخلصت القراءة؟ true\nاتقفلت؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "Writable وأحداثه"
+       },
+       "code": "import { Writable } from 'node:stream';\n\nconst parts = [];\nconst w = new Writable({\n  decodeStrings: false,\n  write(chunk, enc, cb) { parts.push(String(chunk)); cb(); },\n  final(cb) { parts.push('[final]'); cb(); }\n});\n\nw.on('pipe', () => console.log('اتوصل بيه pipe'));\nw.on('finish', () => console.log('finish:', parts.join('|')));\nw.on('close', () => console.log('close بعد finish'));\n\nw.write('a');\nw.end('b');\nconsole.log('write رجعت قبل النهاية');",
+       "notes": [
+        {
+         "text": "النص يوصل كنص",
+         "line": 5
+        },
+        {
+         "text": "قبل الإعلان النهائي",
+         "line": 7
+        },
+        {
+         "text": "آخر كتابة + نهاية",
+         "line": 15
+        }
+       ],
+       "out": "write رجعت قبل النهاية\nfinish: a|b|[final]\nclose بعد finish"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "خطأ وdestroy"
+       },
+       "code": "import { Readable } from 'node:stream';\n\nconst r = new Readable({\n  read() { this.destroy(new Error('فشل القراءة')); }\n});\n\nr.on('error', (e) => console.log('error:', e.message, '| متقفل؟', r.destroyed));\nr.on('close', () => console.log('close بعد الخطأ'));\nr.resume();\nconsole.log('فورًا بعد resume لسه ما اتقفلش؟', !r.destroyed);",
+       "notes": [
+        {
+         "text": "إعلان الفشل",
+         "line": 4
+        },
+        {
+         "text": "لازم مستمع error",
+         "line": 7
+        },
+        {
+         "text": "تشغيل القراءة",
+         "line": 9
+        }
+       ],
+       "out": "فورًا بعد resume لسه ما اتقفلش؟ true\nerror: فشل القراءة | متقفل؟ true\nclose بعد الخطأ"
+      }
+     ],
+     "usage": [
+      "قراءة ملف سطر سطر",
+      "استقبال رفع ملفات",
+      "تجميع نص من أجزاء",
+      "معالجة دفق شبكة",
+      "كتابة تقارير كبيرة"
+     ],
+     "mistakes": [
+      "نسيان مستمع `error`",
+      "نسيان `end()` فالبرنامج بيعلّق",
+      "الخلط بين `finish` و`close`",
+      "استخدام `data` و`for await` مع بعض",
+      "الاعتماد على `readableEnded` قبل انتهاء السحب"
+     ],
+     "bestPractices": [
+      "`for await` للمصادر",
+      "`error` دايمًا",
+      "`end()` في `finally`",
+      "استخدم `finished()` للانتظار",
+      "افصل بين منطق الكتابة والتنظيف"
+     ],
+     "security": [
+      "`error` غير معالج = انهيار العملية",
+      "لا تطبع محتوى الـchunk في اللوج",
+      "حدد سقف حجم قبل التجميع في الذاكرة"
+     ],
+     "summaryPoints": [
+      "`push(null)` = نهاية",
+      "`for await` للقراءة",
+      "`write`/`end` للكتابة",
+      "`finish` ≠ `close`",
+      "`destroy(err)` + مستمع `error`"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيعلن نهاية `Readable`؟",
+       "options": [
+        "`push(null)`",
+        "`end()`",
+        "`close()`",
+        "`resume()`"
+       ],
+       "answer": 0,
+       "explain": "`push(null)` جوه `read`."
+      },
+      {
+       "q": "الحدث `finish` بيطلع إمتى؟",
+       "options": [
+        "بعد استلام كل الكتابات",
+        "لحظة إنشاء الـstream",
+        "عند أول `write`",
+        "بعد `close`"
+       ],
+       "answer": 0,
+       "explain": "بعد اكتمال الكتابة."
+      }
+     ],
+     "challenge": {
+      "brief": "اجمع كل أجزاء `Readable` في نص واحد واطبع طوله، مع معالجة الخطأ.",
+      "hint": "`for await` جوه `try`.",
+      "solution": "import { Readable } from 'node:stream';\n\nconst r = Readable.from(['مرحبا ', 'بالعالم']);\nlet all = '';\ntry {\n  for await (const c of r) all += c;\n  console.log('الطول:', all.length);\n} catch (e) {\n  console.log('فشل:', e.message);\n}",
+      "out": "الطول: 13"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "node/stream/pipeline",
      "order": 3,
      "title": {
-      "en": "pipeline and finished",
-      "ar": "pipeline and finished"
+      "en": "pipeline و chain",
+      "ar": "pipeline و chain"
      },
      "source": {
       "url": "https://nodejs.org/api/stream.html",
@@ -11719,24 +11977,147 @@
      },
      "version": "Node.js 26.14.0",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 9,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`pipeline` بيوصل عدة streams ببعض، وبيضمن إن كل واحد يتقفل لو حصل خطأ في أي حلقة. النسخة الـpromise من `node:stream/promises` بتخليك تستخدم `await` و`try/catch`.",
+     "why": "`pipe` مش بتنقل الأخطاء ولا بتنضف الموارد. `pipeline` هي الطريقة الآمنة، وهي الموصى بها في الدوكس لأي سلسلة streams.",
+     "theory": "**`pipe`**: بتربط مصدر بهدف وترجع الهدف. لو الهدف طلع خطأ، المصدر مش بيتقفل تلقائيًا.\n\n**`pipeline`**: بتستقبل المصدر، أي عدد من الـtransforms، والهدف في الآخر. أي خطأ بيوصل للـcallback أو بيرفض الـpromise، وكل الـstreams بتتقفل.\n\n**الصيغة الـpromise**: `await pipeline(a, b, c)` من `node:stream/promises`.\n\n**مصادر مقبولة**: `Readable`، async iterable، async generator function. والهدف ممكن يكون async function كمان.\n\n**الفرق العملي**: مع `pipeline` مش محتاج تسمع `error` على كل stream في السلسلة.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "سلسلة تحويل"
+       },
+       "code": "import { Readable, Transform, Writable } from 'node:stream';\nimport { pipeline } from 'node:stream/promises';\n\nconst upper = new Transform({\n  transform(chunk, enc, cb) { cb(null, String(chunk).toUpperCase()); }\n});\nconst out = [];\nconst sink = new Writable({\n  write(chunk, enc, cb) { out.push(String(chunk)); cb(); }\n});\n\nawait pipeline(Readable.from(['ab', 'cd']), upper, sink);\nconsole.log('الناتج:', out.join('|'));",
+       "notes": [
+        {
+         "text": "حلقة التحويل",
+         "line": 4
+        },
+        {
+         "text": "الربط",
+         "line": 12
+        }
+       ],
+       "out": "الناتج: AB|CD"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "الخطأ بيوصل وبيقفل الكل"
+       },
+       "code": "import { Readable, Transform, Writable } from 'node:stream';\nimport { pipeline } from 'node:stream/promises';\n\nconst bad = new Transform({\n  transform(chunk, enc, cb) { cb(new Error('قيمة مرفوضة')); }\n});\nconst sink = new Writable({ write(c, e, cb) { cb(); } });\n\ntry {\n  await pipeline(Readable.from(['x']), bad, sink);\n} catch (e) {\n  console.log('pipeline رجّع:', e.message);\n  console.log('الـtransform اتقفل؟', bad.destroyed);\n  console.log('الـsink اتقفل؟', sink.destroyed);\n}",
+       "notes": [
+        {
+         "text": "خطأ في النص",
+         "line": 5
+        },
+        {
+         "text": "الخطأ بيطلع هنا",
+         "line": 11
+        },
+        {
+         "text": "التنظيف التلقائي",
+         "line": 14
+        }
+       ],
+       "out": "pipeline رجّع: قيمة مرفوضة\nالـtransform اتقفل؟ true\nالـsink اتقفل؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "مصدر async generator"
+       },
+       "code": "import { Writable } from 'node:stream';\nimport { pipeline } from 'node:stream/promises';\n\nconst seen = [];\nconst sink = new Writable({\n  objectMode: true,\n  write(c, e, cb) { seen.push(c); cb(); }\n});\n\nasync function* source() {\n  yield 'أول';\n  yield 'تاني';\n  yield 'تالت';\n}\n\nawait pipeline(source, sink);\nconsole.log('عدد العناصر:', seen.length);\nconsole.log('آخر عنصر:', seen[seen.length - 1]);",
+       "notes": [
+        {
+         "text": "المصدر",
+         "line": 10
+        },
+        {
+         "text": "pipeline بتقبل الدالة نفسها",
+         "line": 16
+        }
+       ],
+       "out": "عدد العناصر: 3\nآخر عنصر: تالت"
+      }
+     ],
+     "usage": [
+      "ضغط ملف",
+      "تشفير دفق",
+      "تحويل صيغ",
+      "خط أنابيب CLI",
+      "معالجة رفع ملفات"
+     ],
+     "mistakes": [
+      "استخدام `pipe` في كود إنتاجي بلا معالجة أخطاء",
+      "خلط `pipe` و`pipeline` على نفس السلسلة",
+      "نسيان `await`",
+      "توقّع إن `pipeline` بترجع الناتج",
+      "إضافة هدف مش `Writable`"
+     ],
+     "bestPractices": [
+      "`stream/promises`",
+      "`await` جوه `try/catch`",
+      "سلسلة واحدة واضحة",
+      "اختبر الخطأ في النص",
+      "استخدم `AbortSignal` للإلغاء"
+     ],
+     "security": [
+      "خطأ بلا `pipeline` = موارد مفتوحة",
+      "الإلغاء بمؤقت يمنع التعليق",
+      "افحص حجم الناتج قبل الكتابة"
+     ],
+     "summaryPoints": [
+      "`pipeline` = ربط آمن",
+      "`pipe` مش بتنقل الأخطاء",
+      "النسخة promise",
+      "بتقبل async generator",
+      "بتقفل الكل عند الخطأ"
+     ],
+     "quiz": [
+      {
+       "q": "إيه ميزة `pipeline` على `pipe`؟",
+       "options": [
+        "بتنقل الأخطاء وتقفل السلسلة",
+        "أسرع دايمًا",
+        "بتشتغل على الملفات بس",
+        "بترجع الناتج"
+       ],
+       "answer": 0,
+       "explain": "الأمان والتنظيف."
+      },
+      {
+       "q": "من فين بنستورد النسخة الـpromise؟",
+       "options": [
+        "`node:stream/promises`",
+        "`node:stream`",
+        "`node:util`",
+        "`node:fs`"
+       ],
+       "answer": 0,
+       "explain": "مسار فرعي في `stream`."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل سلسلة: مصدر أرقام → تحويل لمربعات → هدف يجمعها، واستخدم `pipeline`.",
+      "hint": "objectMode في الكل.",
+      "solution": "import { Readable, Transform, Writable } from 'node:stream';\nimport { pipeline } from 'node:stream/promises';\n\nconst sq = new Transform({ objectMode: true, transform(n, e, cb) { cb(null, n * n); } });\nconst sum = [];\nconst sink = new Writable({ objectMode: true, write(n, e, cb) { sum.push(n); cb(); } });\nawait pipeline(Readable.from([1, 2, 3], { objectMode: true }), sq, sink);\nconsole.log(sum.join(','));",
+      "out": "1,4,9"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     }
    ]
   },
@@ -11915,8 +12296,8 @@
      "id": "node/test-runner/test-basics",
      "order": 1,
      "title": {
-      "en": "test basics",
-      "ar": "test basics"
+      "en": "Test runner: الأساسيات",
+      "ar": "Test runner: الأساسيات"
      },
      "source": {
       "url": "https://nodejs.org/api/test.html",
@@ -11924,31 +12305,162 @@
      },
      "version": "Node.js 26.14.0",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 9,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`node:test` هو مشغّل الاختبارات المدمج: بتكتب `test()` و`describe()` في ملف، وتشغّله بـ`node --test`، وبيطلع تقرير TAP أو spec وكود خروج غير صفري لو فيه فشل.",
+     "why": "مش محتاج تثبيت أي حزمة عشان تبدأ اختبارات. ومع `--test` المشغّل بيلاقي الملفات اللي اسمها `*.test.*` وبيشغلها في عمليات منفصلة.",
+     "theory": "**التشغيل**: `node --test` بيدور على ملفات مطابقة لأنماط زي `*.test.mjs` و`test/**`. أو `node --test path/to/file.mjs` لملف محدد.\n\n**الواجهة**: `test(name, fn)` و`describe(name, fn)` و`it()` و`before/after/beforeEach/afterEach`.\n\n**المُبلِّغ**: `--test-reporter=tap` أو `spec` أو `dot` أو `junit`.\n\n**الفلترة**: `--test-name-pattern` بيشغّل الاختبارات اللي اسمها يطابق النمط بس.\n\n**كود الخروج**: صفر لو كله عدّى، غير صفري لو فيه فشل — وده اللي CI بيعتمد عليه.\n\n**ملحوظة**: الملف اللي فيه `test()` ممكن يتشغّل بـ`node file.mjs` عادي، والاختبارات بتتنفذ وبيطلع TAP.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "أول ملف اختبار"
+       },
+       "code": "import { spawnSync } from 'node:child_process';\nimport { mkdtempSync, writeFileSync, rmSync } from 'node:fs';\nimport { join } from 'node:path';\nimport { tmpdir } from 'node:os';\n\nconst dir = mkdtempSync(join(tmpdir(), 'nt-'));\nconst file = join(dir, 'sum.test.mjs');\nwriteFileSync(file, [\n  \"import test from 'node:test';\",\n  \"import assert from 'node:assert/strict';\",\n  \"test('جمع', () => { assert.equal(2 + 2, 4); });\",\n  \"test('مقارنة غلط', () => { assert.equal(1, 2); });\"\n].join('\\n'));\n\nconst r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', file], { encoding: 'utf8' });\nconst summary = r.stdout.split('\\n').filter((l) => /^# (tests|pass|fail)/.test(l));\nconsole.log(summary.join(' | '));\nconsole.log('كود الخروج:', r.status);\nrmSync(dir, { recursive: true, force: true });",
+       "notes": [
+        {
+         "text": "ملف اختبار",
+         "line": 7
+        },
+        {
+         "text": "التشغيل",
+         "line": 15
+        },
+        {
+         "text": "1 لأن فيه فشل",
+         "line": 18
+        }
+       ],
+       "out": "# tests 2 | # pass 1 | # fail 1\nكود الخروج: 1"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "describe/it والفلترة"
+       },
+       "code": "import { spawnSync } from 'node:child_process';\nimport { mkdtempSync, writeFileSync, rmSync } from 'node:fs';\nimport { join } from 'node:path';\nimport { tmpdir } from 'node:os';\n\nconst dir = mkdtempSync(join(tmpdir(), 'nt-'));\nconst file = join(dir, 'math.test.mjs');\nwriteFileSync(file, [\n  \"import { describe, it } from 'node:test';\",\n  \"import assert from 'node:assert/strict';\",\n  \"describe('الحساب', () => {\",\n  \"  it('يجمع', () => { assert.equal(1 + 1, 2); });\",\n  \"  it('يطرح', () => { assert.equal(5 - 2, 3); });\",\n  \"});\"\n].join('\\n'));\n\nconst pass = (s) => Number((s.match(/# pass (\\d+)/) || [0, 0])[1]);\nconst all = spawnSync(process.execPath, ['--test', '--test-reporter=tap', file], { encoding: 'utf8' });\nconst one = spawnSync(process.execPath, ['--test', '--test-reporter=tap', '--test-name-pattern=يجمع', file], { encoding: 'utf8' });\nconsole.log('كل الاختبارات الناجحة:', pass(all.stdout));\nconsole.log('بعد الفلترة:', pass(one.stdout));\nconsole.log('الفشل في الحالتين:', /^# fail 0/m.test(all.stdout), /^# fail 0/m.test(one.stdout));\nrmSync(dir, { recursive: true, force: true });",
+       "notes": [
+        {
+         "text": "تجميع",
+         "line": 11
+        },
+        {
+         "text": "فلترة بالاسم",
+         "line": 19
+        },
+        {
+         "text": "عدّ الناجح من الملخص",
+         "line": 17
+        }
+       ],
+       "out": "كل الاختبارات الناجحة: 2\nبعد الفلترة: 1\nالفشل في الحالتين: true true"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "skip و todo"
+       },
+       "code": "import { spawnSync } from 'node:child_process';\nimport { mkdtempSync, writeFileSync, rmSync } from 'node:fs';\nimport { join } from 'node:path';\nimport { tmpdir } from 'node:os';\n\nconst dir = mkdtempSync(join(tmpdir(), 'nt-'));\nconst file = join(dir, 'flags.test.mjs');\nwriteFileSync(file, [\n  \"import test from 'node:test';\",\n  \"test('عادي', () => {});\",\n  \"test('متخطى', { skip: 'مش جاهز' }, () => {});\",\n  \"test('مؤجل', { todo: true }, () => { throw new Error('لسه'); });\"\n].join('\\n'));\n\nconst r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', file], { encoding: 'utf8' });\nconst flags = r.stdout.split('\\n').filter((l) => /# (SKIP|TODO)/.test(l));\nconsole.log('علامات:', flags.length > 0);\nconsole.log(r.stdout.split('\\n').filter((l) => /^# (tests|pass|fail|skipped|todo)/.test(l)).join(' | '));\nconsole.log('كود الخروج:', r.status);\nrmSync(dir, { recursive: true, force: true });",
+       "notes": [
+        {
+         "text": "skip",
+         "line": 11
+        },
+        {
+         "text": "todo مش فشل",
+         "line": 12
+        },
+        {
+         "text": "صفر رغم الـtodo",
+         "line": 19
+        }
+       ],
+       "out": "علامات: true\n# tests 3 | # pass 1 | # fail 0 | # skipped 1 | # todo 1\nكود الخروج: 0"
+      }
+     ],
+     "usage": [
+      "اختبارات وحدة",
+      "CI بلا تبعيات",
+      "اختبار سكربتات",
+      "اختبار CLI",
+      "فحص سريع لمكتبة"
+     ],
+     "mistakes": [
+      "نسيان `--test` فالملف بيتشغّل كسكربت عادي",
+      "الاعتماد على ترتيب التنفيذ",
+      "اختبارات بتفتح موارد بلا `after`",
+      "أسماء مكررة للاختبارات",
+      "تجاهل كود الخروج في CI"
+     ],
+     "bestPractices": [
+      "ملف لكل وحدة",
+      "`describe` للتجميع",
+      "`--test-reporter=tap` في CI",
+      "`--test-name-pattern` للتطوير",
+      "نظّف الموارد في `after`"
+     ],
+     "security": [
+      "اختبارات بتلمس شبكة حقيقية = نتائج غير مستقرة",
+      "لا تحط أسرار في أسماء الاختبارات",
+      "شغّل الاختبارات في بيئة معزولة"
+     ],
+     "summaryPoints": [
+      "`node:test` مدمج",
+      "`node --test`",
+      "`describe`/`it`",
+      "`--test-name-pattern`",
+      "كود الخروج للـCI"
+     ],
+     "quiz": [
+      {
+       "q": "إزاي تشغّل الاختبارات؟",
+       "options": [
+        "`node --test`",
+        "`node test`",
+        "`npm test` فقط",
+        "`node:test` كأمر"
+       ],
+       "answer": 0,
+       "explain": "خيار `--test`."
+      },
+      {
+       "q": "الاختبار بـ`todo: true` بيعمل إيه لكود الخروج؟",
+       "options": [
+        "بيسيبه صفر",
+        "بيخليه 1",
+        "بيوقف التشغيل",
+        "بيتجاهل الملف"
+       ],
+       "answer": 0,
+       "explain": "مش فشل."
+      }
+     ],
+     "challenge": {
+      "brief": "اكتب ملف اختبار فيه `describe` بحالتين وواحدة `skip`، وشغّله واطبع ملخص `# pass`.",
+      "hint": "TAP + فلترة الأسطر.",
+      "solution": "import { spawnSync } from 'node:child_process';\nimport { writeFileSync, mkdtempSync, rmSync } from 'node:fs';\nimport { join } from 'node:path';\nimport { tmpdir } from 'node:os';\n\nconst dir = mkdtempSync(join(tmpdir(), 'nt-'));\nconst file = join(dir, 'c.test.mjs');\nwriteFileSync(file, [\n  \"import { describe, it } from 'node:test';\",\n  \"import assert from 'node:assert/strict';\",\n  \"describe('س', () => { it('أ', () => assert.ok(true)); it('ب', { skip: true }, () => {}); });\"\n].join('\\n'));\nconst r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', file], { encoding: 'utf8' });\nconsole.log(r.stdout.split('\\n').filter((l) => /^# (pass|skipped)/.test(l)).join(' | '));\nrmSync(dir, { recursive: true, force: true });",
+      "out": "# pass 1 | # skipped 1"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "node/test-runner/test-assertions",
      "order": 2,
      "title": {
-      "en": "Assertions in tests",
-      "ar": "Assertions in tests"
+      "en": "Test runner: التأكيدات",
+      "ar": "Test runner: التأكيدات"
      },
      "source": {
       "url": "https://nodejs.org/api/test.html",
@@ -11956,31 +12468,162 @@
      },
      "version": "Node.js 26.14.0",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 8,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`node:assert/strict` فيه `strictEqual` و`deepStrictEqual` و`throws` و`rejects` و`match` — وهي اللي بتحدد نجاح الاختبار. الفرق بين `assert` و`assert/strict` مهم.",
+     "why": "تأكيد ضعيف = اختبار بيعدّي وهو مش بيفحص حاجة. الفرق بين `==` و`===` في التأكيد بيفرق في اكتشاف الأخطاء.",
+     "theory": "**`assert` العادي**: `equal` بيستخدم `==`، و`deepEqual` بيستخدم مقارنة مرنة.\n\n**`assert/strict`**: `equal` بقى `strictEqual` (`===`)، و`deepEqual` بقى `deepStrictEqual`. ده الافتراضي الموصى به.\n\n**`throws(fn, [error], [message])`**: بيتحقق إن الدالة بترمي، وممكن تحدد الصنف أو النمط.\n\n**`rejects(promise, ...)`**: للـpromises. `doesNotReject` العكس.\n\n**`match(value, regexp)`**: للنصوص.\n\n**`AssertionError`**: بيحمل `actual` و`expected` و`operator` و`code = 'ERR_ASSERTION'`.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "strict ضد المرن"
+       },
+       "code": "import assert from 'node:assert/strict';\n\ntry { assert.strictEqual(1, '1'); } catch (e) { console.log('strictEqual:', e.code); }\ntry { assert.equal(1, '1'); } catch (e) { console.log('equal في strict:', e.code); }\ntry { assert.deepStrictEqual({ a: 1 }, { a: '1' }); } catch (e) { console.log('deepStrictEqual:', e.operator); }\nconsole.log('deepStrictEqual ناجح؟');\nassert.deepStrictEqual({ a: [1, 2] }, { a: [1, 2] });",
+       "notes": [
+        {
+         "text": "نوع مختلف",
+         "line": 3
+        },
+        {
+         "text": "في strict ده كمان صارم",
+         "line": 4
+        },
+        {
+         "text": "المقارنة العميقة",
+         "line": 7
+        }
+       ],
+       "out": "strictEqual: ERR_ASSERTION\nequal في strict: ERR_ASSERTION\ndeepStrictEqual: deepStrictEqual\ndeepStrictEqual ناجح؟"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "rejects و throws و match"
+       },
+       "code": "import assert from 'node:assert/strict';\n\nawait assert.rejects(async () => { throw new Error('فشل'); }, { message: 'فشل' });\nawait assert.doesNotReject(async () => 1);\nassert.throws(() => { throw new RangeError('بعيد'); }, RangeError);\nassert.throws(() => { throw new Error('رمز 404'); }, /404/);\nassert.match('v22.23.5', /^v\\d+\\.\\d+\\.\\d+$/);\nassert.ok(Number.isInteger(3));\nconsole.log('كل التأكيدات عدّت');",
+       "notes": [
+        {
+         "text": "رفض متوقع",
+         "line": 3
+        },
+        {
+         "text": "بالنوع",
+         "line": 5
+        },
+        {
+         "text": "بالنمط",
+         "line": 7
+        }
+       ],
+       "out": "كل التأكيدات عدّت"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "شكل رسالة الفشل"
+       },
+       "code": "import assert from 'node:assert/strict';\n\ntry {\n  assert.deepStrictEqual({ a: 1 }, { a: 2 }, 'رسالة مخصصة');\n} catch (e) {\n  console.log('الاسم:', e.name);\n  console.log('الكود:', e.code);\n  console.log('فيها الرسالة المخصصة؟', e.message.includes('رسالة مخصصة'));\n  console.log('actual/expected:', e.actual.a, e.expected.a);\n}",
+       "notes": [
+        {
+         "text": "فشل مقصود",
+         "line": 4
+        },
+        {
+         "text": "ERR_ASSERTION",
+         "line": 7
+        },
+        {
+         "text": "قيم المقارنة",
+         "line": 9
+        }
+       ],
+       "out": "الاسم: AssertionError\nالكود: ERR_ASSERTION\nفيها الرسالة المخصصة؟ true\nactual/expected: 1 2"
+      }
+     ],
+     "usage": [
+      "فحص قيم الإرجاع",
+      "فحص الأخطاء المتوقعة",
+      "فحص النصوص",
+      "مقارنة كائنات",
+      "توثيق السلوك المتوقع"
+     ],
+     "mistakes": [
+      "استخدام `assert(value)` بدل `assert.ok(value)` في كود مشترك",
+      "`assert.equal` مع أرقام كنصوص",
+      "`throws` من غير نوع فالاختبار بيعدّي على أي خطأ",
+      "مقارنة كائنات بـ`strictEqual`",
+      "نسيان `await` قبل `rejects`"
+     ],
+     "bestPractices": [
+      "`node:assert/strict` دايمًا",
+      "حدد النوع أو النمط في `throws`",
+      "رسالة مخصصة عند الحاجة",
+      "تأكيد واحد واضح لكل فكرة",
+      "استخدم `deepStrictEqual` للكائنات"
+     ],
+     "security": [
+      "اختبار بيفحص رسالة الخطأ بس ممكن يعدّي على خطأ تاني بنفس النص",
+      "افحص الكود مش النص",
+      "لا تطبع القيم الحقيقية لو فيها أسرار"
+     ],
+     "summaryPoints": [
+      "`assert/strict` الافتراضي الصح",
+      "`strictEqual` = `===`",
+      "`deepStrictEqual` للكائنات",
+      "`throws`/`rejects` للأخطاء",
+      "`match` للنصوص"
+     ],
+     "quiz": [
+      {
+       "q": "في `assert/strict`، `assert.equal` بتعمل إيه؟",
+       "options": [
+        "`===`",
+        "`==`",
+        "مقارنة عميقة",
+        "مافيش فرق"
+       ],
+       "answer": 0,
+       "explain": "بتتحول لـstrict."
+      },
+      {
+       "q": "إيه اللي بيتحقق من رفض promise؟",
+       "options": [
+        "`assert.rejects`",
+        "`assert.throws`",
+        "`assert.match`",
+        "`assert.ok`"
+       ],
+       "answer": 0,
+       "explain": "نسخة الـpromise."
+      }
+     ],
+     "challenge": {
+      "brief": "اتحقق إن دالة بترمي `TypeError` برسالة فيها كلمة `مطلوب`.",
+      "hint": "`assert.throws` بنوع ونمط.",
+      "solution": "import assert from 'node:assert/strict';\n\nconst need = (x) => { if (!x) throw new TypeError('حقل مطلوب'); return x; };\nassert.throws(() => need(''), (e) => e instanceof TypeError && /مطلوب/.test(e.message));\nconsole.log('التأكيد عدّى');",
+      "out": "التأكيد عدّى"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "node/test-runner/test-mocking",
      "order": 3,
      "title": {
-      "en": "Mocking and coverage",
-      "ar": "Mocking and coverage"
+      "en": "Test runner: المحاكاة",
+      "ar": "Test runner: المحاكاة"
      },
      "source": {
       "url": "https://nodejs.org/api/test.html",
@@ -11988,24 +12631,155 @@
      },
      "version": "Node.js 26.14.0",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 9,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "الـtest runner فيه أدوات محاكاة مدمجة: `t.mock.fn` لدالة وهمية، `t.mock.method` لمراقبة دالة موجودة، و`t.mock.timers` للتحكم في الوقت — كلها بتترجع تلقائيًا بعد الاختبار.",
+     "why": "من غير محاكاة هتضطر تنتظر مؤقتات حقيقية أو تنادي شبكة، والاختبارات هتبقى بطيئة وغير مستقرة.",
+     "theory": "**`t.mock.fn(impl)`**: دالة وهمية. `fn.mock.callCount()` و`fn.mock.calls` و`fn.mock.results` بتراقب الاستخدام، و`mockImplementation` بتغيّر السلوك.\n\n**`t.mock.method(obj, 'name', impl?)`**: بيلف دالة موجودة على كائن ويسجل النداءات، وبيرجع `spy`. من غير `impl` بينادي الأصلية.\n\n**`t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })`**: بيوقف الوقت. `tick(ms)` بتقدّم الساعة، فالـcallbacks بتشتغل فورًا.\n\n**التنظيف**: كل المحاكاات بتترجع بعد الاختبار لوحده، وممكن تنضف يدويًا بـ`t.mock.restoreAll()`.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "دالة وهمية"
+       },
+       "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\n\ntest('t.mock.fn', (t) => {\n  const fn = t.mock.fn((x) => x * 2);\n  assert.equal(fn(3), 6);\n  fn(5);\n  console.log('عدد النداءات:', fn.mock.callCount());\n  console.log('أول وسيط:', fn.mock.calls[0].arguments[0]);\n  console.log('نتيجة النداء التاني:', fn.mock.calls[1].result);\n});",
+       "notes": [
+        {
+         "text": "الدالة الوهمية",
+         "line": 5
+        },
+        {
+         "text": "عدّ النداءات",
+         "line": 8
+        },
+        {
+         "text": "القيم الراجعة",
+         "line": 10
+        }
+       ],
+       "out": "عدد النداءات: 2\nأول وسيط: 3\nنتيجة النداء التاني: 10\nTAP version 13\n# Subtest: t.mock.fn\nok 1 - t.mock.fn\n  ---\n  duration_ms: 1.641165\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 8.662494"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "مراقبة دالة موجودة"
+       },
+       "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\n\ntest('t.mock.method', (t) => {\n  const api = { send: (msg) => 'تم: ' + msg };\n  const spy = t.mock.method(api, 'send');\n\n  console.log('نداء عادي:', api.send('أ'));\n  console.log('سجل النداءات:', spy.mock.callCount());\n\n  spy.mock.mockImplementation(() => 'مزيّف');\n  console.log('بعد التغيير:', api.send('ب'));\n  console.log('إجمالي النداءات:', spy.mock.callCount());\n\n  t.mock.restoreAll();\n  console.log('بعد الاسترجاع:', api.send('ج'));\n});",
+       "notes": [
+        {
+         "text": "بدون impl = بينادي الأصلية",
+         "line": 6
+        },
+        {
+         "text": "تغيير السلوك",
+         "line": 11
+        },
+        {
+         "text": "استرجاع",
+         "line": 15
+        }
+       ],
+       "out": "نداء عادي: تم: أ\nسجل النداءات: 1\nبعد التغيير: مزيّف\nإجمالي النداءات: 2\nبعد الاسترجاع: تم: ج\nTAP version 13\n# Subtest: t.mock.method\nok 1 - t.mock.method\n  ---\n  duration_ms: 1.814202\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 8.926721"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "محاكاة المؤقتات"
+       },
+       "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\n\ntest('t.mock.timers', (t) => {\n  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });\n\n  let fired = 0;\n  setTimeout(() => { fired++; }, 1000);\n  console.log('قبل التقدم:', fired);\n\n  t.mock.timers.tick(999);\n  console.log('بعد 999ms:', fired);\n\n  t.mock.timers.tick(1);\n  console.log('بعد 1000ms:', fired);\n  assert.equal(fired, 1);\n});",
+       "notes": [
+        {
+         "text": "الوقت بقى تحت السيطرة",
+         "line": 5
+        },
+        {
+         "text": "تقدم جزئي",
+         "line": 11
+        },
+        {
+         "text": "اكتمال المدة",
+         "line": 14
+        }
+       ],
+       "out": "قبل التقدم: 0\nبعد 999ms: 0\nبعد 1000ms: 1\nTAP version 13\n# Subtest: t.mock.timers\nok 1 - t.mock.timers\n  ---\n  duration_ms: 1.983095\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 9.353532"
+      }
+     ],
+     "usage": [
+      "عزل الشبكة",
+      "اختبار منطق الوقت",
+      "فحص عدد النداءات",
+      "اختبار كود بيرمي أخطاء",
+      "تسريع الاختبارات"
+     ],
+     "mistakes": [
+      "محاكاة الشكل بدل السلوك",
+      "نسيان إن المحاكاة بترجع تلقائيًا",
+      "محاكاة `Date` بدون `setTimeout` فتتلخبط الأزمنة",
+      "محاكاة دالة مستوردة مباشرة بدل الكائن",
+      "اختبار بيعتمد على وقت حقيقي"
+     ],
+     "bestPractices": [
+      "حاكي الحدود بس",
+      "افحص النداءات لما يهم",
+      "`tick` بخطوات صغيرة",
+      "استرجع يدويًا لو محتاج",
+      "اختبار واحد لكل سلوك"
+     ],
+     "security": [
+      "محاكاة حقيقية بلا عزل = تسريب بيانات",
+      "لا تحاكي دوال التحقق الأمني في اختبار تكامل",
+      "تأكد إن المحاكاة مش بتخفي خطأ إنتاج"
+     ],
+     "summaryPoints": [
+      "`t.mock.fn`",
+      "`t.mock.method`",
+      "`t.mock.timers`",
+      "`mock.callCount()`",
+      "استرجاع تلقائي"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيوقف الوقت في الاختبار؟",
+       "options": [
+        "`t.mock.timers.enable`",
+        "`setTimeout(0)`",
+        "`process.nextTick`",
+        "`await sleep`"
+       ],
+       "answer": 0,
+       "explain": "محاكاة المؤقتات."
+      },
+      {
+       "q": "`t.mock.method(obj, \"x\")` من غير impl بتعمل إيه؟",
+       "options": [
+        "بتنادي الأصلية وتسجل",
+        "بترمي خطأ",
+        "بترجع undefined",
+        "بتشيل الدالة"
+       ],
+       "answer": 0,
+       "explain": "مراقبة بلا تغيير."
+      }
+     ],
+     "challenge": {
+      "brief": "حاكي مؤقت 5000ms واتحقق إن الـcallback اشتغل مرة واحدة بعد 5000 بالظبط.",
+      "hint": "`enable` ثم `tick`.",
+      "solution": "import test from 'node:test';\nimport assert from 'node:assert/strict';\n\ntest('مؤقت', (t) => {\n  t.mock.timers.enable({ apis: ['setTimeout'] });\n  let n = 0;\n  setTimeout(() => { n++; }, 5000);\n  t.mock.timers.tick(5000);\n  assert.equal(n, 1);\n  console.log('مرة واحدة:', n);\n});",
+      "out": "مرة واحدة: 1\nTAP version 13\n# Subtest: مؤقت\nok 1 - مؤقت\n  ---\n  duration_ms: 1.799344\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 9.069833"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     }
    ]
   },
@@ -12022,8 +12796,8 @@
      "id": "node/timers/timers-basics",
      "order": 1,
      "title": {
-      "en": "Timers basics",
-      "ar": "Timers basics"
+      "en": "المؤقتات: setTimeout و setInterval",
+      "ar": "المؤقتات: setTimeout و setInterval"
      },
      "source": {
       "url": "https://nodejs.org/api/timers.html",
@@ -12031,31 +12805,162 @@
      },
      "version": "Node.js 26.14.0",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 9,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`setTimeout` و`setInterval` و`setImmediate` هي مؤقتات Node. كل واحدة بترجع كائن `Timeout` فيه `ref()` و`unref()` و`hasRef()` و`refresh()`، والترتيب بينها بيتحدد بالمرحلة اللي الكود شغال فيها.",
+     "why": "أغلب مشاكل المؤقتات مش في الاستخدام نفسه، لكن في الترتيب المتوقع غلط وفي المؤقتات اللي بتمنع العملية إنها تقفل.",
+     "theory": "**المراحل**: الحدث loop فيه مراحل. `setTimeout` بيشتغل في مرحلة timers، و`setImmediate` في مرحلة check اللي بعد poll.\n\n**داخل callback بتاع I/O**: `setImmediate` بيسبق `setTimeout(..., 0)` بشكل مضمون. لكن في الكود الأعلى (main module) الترتيب بينهم مش مضمون.\n\n**`process.nextTick`**: بيشتغل قبل أي حاجة تانية بعد الكود الحالي، حتى قبل الـmicrotasks.\n\n**`unref()`**: المؤقت مش هيمنع العملية إنها تقفل. `ref()` بترجّعها.\n\n**`refresh()`**: بتعيد ضبط الوقت من غير ما تعمل مؤقت جديد.\n\n**`setInterval`**: بيرجع يشتغل كل مدة لحد `clearInterval`.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "الترتيب جوه callback I/O"
+       },
+       "code": "import { readFile } from 'node:fs';\n\nconsole.log('1 مزامن');\n\nreadFile(import.meta.url, () => {\n  setTimeout(() => console.log('4 setTimeout جوه I/O'), 0);\n  setImmediate(() => console.log('3 setImmediate جوه I/O'));\n  process.nextTick(() => console.log('2 nextTick'));\n  Promise.resolve().then(() => console.log('2b microtask'));\n});",
+       "notes": [
+        {
+         "text": "داخل مرحلة I/O",
+         "line": 5
+        },
+        {
+         "text": "مرحلة check",
+         "line": 7
+        },
+        {
+         "text": "بعدها",
+         "line": 6
+        }
+       ],
+       "out": "1 مزامن\n2 nextTick\n2b microtask\n3 setImmediate جوه I/O\n4 setTimeout جوه I/O"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "unref و ref و clearInterval"
+       },
+       "code": "const t = setTimeout(() => console.log('هيتنفذ بعد 5 ثواني'), 5000);\nconsole.log('النوع:', t.constructor.name);\nconsole.log('بيأثر على العملية؟', t.hasRef());\n\nt.unref();\nconsole.log('بعد unref:', t.hasRef());\n\nt.ref();\nconsole.log('بعد ref:', t.hasRef());\nclearTimeout(t);\n\nlet n = 0;\nconst i = setInterval(() => { n++; if (n === 2) clearInterval(i); }, 10);\n\nprocess.on('exit', () => console.log('العملية قفلت، والعداد:', n));",
+       "notes": [
+        {
+         "text": "مش هيمنع الإغلاق",
+         "line": 5
+        },
+        {
+         "text": "حالة المرجع",
+         "line": 6
+        },
+        {
+         "text": "لحظة الإغلاق",
+         "line": 15
+        }
+       ],
+       "out": "النوع: Timeout\nبيأثر على العملية؟ true\nبعد unref: false\nبعد ref: true\nالعملية قفلت، والعداد: 2"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "refresh وإعادة الضبط"
+       },
+       "code": "const t0 = Date.now();\nlet fired = 0;\n\nconst t = setTimeout(() => {\n  fired++;\n  console.log('اشتغل بعد ~', Date.now() - t0 >= 60);\n  console.log('عدد المرات:', fired);\n}, 60);\n\nsetTimeout(() => {\n  t.refresh();\n  console.log('اتعمل refresh عند 30ms');\n}, 30);",
+       "notes": [
+        {
+         "text": "المؤقت الأصلي 60ms",
+         "line": 4
+        },
+        {
+         "text": "بيبدأ العد من جديد",
+         "line": 11
+        },
+        {
+         "text": "لحظة الإعادة",
+         "line": 13
+        }
+       ],
+       "out": "اتعمل refresh عند 30ms\nاشتغل بعد ~ true\nعدد المرات: 1"
+      }
+     ],
+     "usage": [
+      "تأخير إعادة المحاولة",
+      "polling دوري",
+      "مهلة انتهاء",
+      "جدولة تنظيف",
+      "خفض سرعة الطلبات"
+     ],
+     "mistakes": [
+      "توقّع ترتيب ثابت بين `setTimeout(0)` و`setImmediate` في الكود الأعلى",
+      "مؤقت بلا `clear` بيسرّب",
+      "`setInterval` مع عملية بطيئة = تكدس",
+      "نسيان `unref` في مؤقت طويل",
+      "استخدام `refresh` بدل مؤقت جديد بلا سبب"
+     ],
+     "bestPractices": [
+      "`clearTimeout` في `finally`",
+      "`unref` للمؤقتات الخلفية",
+      "`setImmediate` للفصل بين المراحل",
+      "احسب المدة بفرق الوقت مش بعدّ النداءات",
+      "اختبر بمؤقتات محاكاة"
+     ],
+     "security": [
+      "`setInterval` بلا حد = استهلاك CPU",
+      "مهلة بلا سقف = تعليق",
+      "لا تعتمد على المؤقت كآلية أمان"
+     ],
+     "summaryPoints": [
+      "`Timeout` كائن",
+      "`unref`/`ref`/`hasRef`",
+      "`refresh`",
+      "الترتيب بيعتمد على المرحلة",
+      "`setImmediate` بعد poll"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيخلي المؤقت مايمنعش العملية إنها تقفل؟",
+       "options": [
+        "`unref()`",
+        "`ref()`",
+        "`refresh()`",
+        "`clear()`"
+       ],
+       "answer": 0,
+       "explain": "بيلغي المرجع."
+      },
+      {
+       "q": "جوه callback I/O، مين بيسبق؟",
+       "options": [
+        "`setImmediate`",
+        "`setTimeout(0)`",
+        "الاتنين بنفس الترتيب",
+        "`setInterval`"
+       ],
+       "answer": 0,
+       "explain": "مرحلة check بعد poll."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل مؤقت 100ms واطبعه، وألغيه قبل ما يشتغل، واتحقق إنه ماشتغلش.",
+      "hint": "`clearTimeout` في مؤقت تاني.",
+      "solution": "let fired = false;\nconst t = setTimeout(() => { fired = true; }, 100);\nsetTimeout(() => {\n  clearTimeout(t);\n  console.log('اشتغل؟', fired);\n}, 10);",
+      "out": "اشتغل؟ false"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "node/timers/timers-promises",
      "order": 2,
      "title": {
-      "en": "Timers promises",
-      "ar": "Timers promises"
+      "en": "المؤقتات بوعد (timers/promises)",
+      "ar": "المؤقتات بوعد (timers/promises)"
      },
      "source": {
       "url": "https://nodejs.org/api/timers.html",
@@ -12064,23 +12969,154 @@
      "version": "Node.js 26.14.0",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`node:timers/promises` بيحوّل المؤقتات لـpromises: `setTimeout` بترجع promise بتتحل بعد المدة، و`setInterval` بترجع async iterator، والاتنين بيقبلوا `AbortSignal`.",
+     "why": "بدل ما تلف `setTimeout` في promise بإيدك، الوحدة دي بتديك إلغاء وiteration جاهزين — وكود أنضف في `async/await`.",
+     "theory": "**`setTimeout(ms, value, options)`**: بترجع promise بتتحل بالقيمة بعد `ms`. الخيارات فيها `signal` و`ref`.\n\n**الإلغاء**: لو `signal` اتلغى، الـpromise بترفض بـ`AbortError` وكودها `ABORT_ERR`.\n\n**`setInterval(ms, value, options)`**: async iterator بينتج قيمة كل مدة. `break` بيوقف المؤقت وينضف.\n\n**`setImmediate(value)`**: نسخة promise من `setImmediate`.\n\n**`scheduler.wait(ms, options)`**: نسخة أحدث لانتظار بسيط بدون قيمة.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "sleep وإلغاء"
+       },
+       "code": "import { setTimeout as sleep } from 'node:timers/promises';\n\nconst t0 = Date.now();\nawait sleep(30);\nconsole.log('استنى 30ms على الأقل؟', Date.now() - t0 >= 25);\n\nconst ac = new AbortController();\nglobalThis.setTimeout(() => ac.abort(), 10);\ntry {\n  await sleep(5000, null, { signal: ac.signal });\n  console.log('مستناش');\n} catch (e) {\n  console.log('اتلغى:', e.name, e.code);\n}",
+       "notes": [
+        {
+         "text": "انتظار بسيط",
+         "line": 4
+        },
+        {
+         "text": "قابل للإلغاء",
+         "line": 10
+        },
+        {
+         "text": "ABORT_ERR",
+         "line": 13
+        }
+       ],
+       "out": "استنى 30ms على الأقل؟ true\nاتلغى: AbortError ABORT_ERR"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "setInterval كـiterator"
+       },
+       "code": "import { setInterval } from 'node:timers/promises';\n\nlet n = 0;\nlet last = null;\n\nfor await (const v of setInterval(5, 'قيمة')) {\n  n++;\n  last = v;\n  if (n === 3) break;\n}\n\nconsole.log('عدد التكرارات:', n);\nconsole.log('آخر قيمة:', last);\nconsole.log('المؤقت وقف بعد break');",
+       "notes": [
+        {
+         "text": "الـiterator",
+         "line": 6
+        },
+        {
+         "text": "الخروج بينضف",
+         "line": 9
+        },
+        {
+         "text": "القيمة المتكررة",
+         "line": 13
+        }
+       ],
+       "out": "عدد التكرارات: 3\nآخر قيمة: قيمة\nالمؤقت وقف بعد break"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "setImmediate و scheduler"
+       },
+       "code": "import { setImmediate as soon, scheduler } from 'node:timers/promises';\n\nawait soon();\nconsole.log('setImmediate خلص');\n\nconsole.log('scheduler.wait متاحة؟', typeof scheduler.wait === 'function');\nif (typeof scheduler.wait === 'function') {\n  const t0 = Date.now();\n  await scheduler.wait(20);\n  console.log('استنت 20ms؟', Date.now() - t0 >= 15);\n}",
+       "notes": [
+        {
+         "text": "نسخة promise",
+         "line": 3
+        },
+        {
+         "text": "الفحص قبل الاستخدام",
+         "line": 7
+        },
+        {
+         "text": "انتظار بلا قيمة",
+         "line": 9
+        }
+       ],
+       "out": "setImmediate خلص\nscheduler.wait متاحة؟ true\nاستنت 20ms؟ true"
+      }
+     ],
+     "usage": [
+      "مهلة بين المحاولات",
+      "انتظار في الاختبارات",
+      "polling بـawait",
+      "مهلة إلغاء للطلبات",
+      "جدولة مهام"
+     ],
+     "mistakes": [
+      "نسيان إن الإلغاء بيرفض الـpromise",
+      "استخدام `setInterval` بلا `break`",
+      "توقّع قيمة من `scheduler.wait`",
+      "نسيان `ref: false` في انتظار خلفي",
+      "انتظار طويل في اختبار بلا `signal`"
+     ],
+     "bestPractices": [
+      "مرر `signal` من الطلب",
+      "`break` للخروج",
+      "`try/catch` حول الانتظار القابل للإلغاء",
+      "استخدم القيمة الراجعة بدل متغير خارجي",
+      "مهل قصيرة في الاختبارات"
+     ],
+     "security": [
+      "مهلة بلا سقف = تعليق العملية",
+      "الإلغاء لازم يوصل للمؤقت",
+      "لا تطبع القيم الحساسة من الـiterator"
+     ],
+     "summaryPoints": [
+      "`timers/promises`",
+      "`setTimeout` بترجع promise",
+      "`AbortSignal` للإلغاء",
+      "`setInterval` iterator",
+      "`scheduler.wait`"
+     ],
+     "quiz": [
+      {
+       "q": "الـpromise بتاعة `setTimeout` بترفض بإيه عند الإلغاء؟",
+       "options": [
+        "`AbortError`",
+        "`TimeoutError`",
+        "`RangeError`",
+        "مش بترفض"
+       ],
+       "answer": 0,
+       "explain": "كودها ABORT_ERR."
+      },
+      {
+       "q": "إزاي توقف `setInterval` الـiterator؟",
+       "options": [
+        "`break`",
+        "`clearInterval`",
+        "`return` من الدالة",
+        "`unref`"
+       ],
+       "answer": 0,
+       "explain": "الخروج من الحلقة."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل retry 3 مرات بانتظار 10ms بينهم واطبع رقم المحاولة.",
+      "hint": "حلقة `for` مع `sleep`.",
+      "solution": "import { setTimeout as sleep } from 'node:timers/promises';\n\nfor (let i = 1; i <= 3; i++) {\n  console.log('محاولة', i);\n  if (i < 3) await sleep(10);\n}",
+      "out": "محاولة 1\nمحاولة 2\nمحاولة 3"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     }
    ]
   },
@@ -12106,24 +13142,156 @@
      },
      "version": "Node.js 26.14.0",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 10,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "وحدة `node:tls` بتديك TLS فوق TCP: سيرفر بـ`tls.createServer` وشClient بـ`tls.connect`، مع تحقق من الشهادة (`rejectUnauthorized`) وسياق أمان (`createSecureContext`) وثوابت زي أقل وأعلى إصدار.",
+     "why": "أي اتصال مشفّر (HTTPS، قواعد بيانات، gRPC) بيمر من هنا. الفهم الغلط لأشهر خطأ — تعطيل التحقق — بيسيب الاتصال عرضة للاعتراض.",
+     "theory": "**`createSecureContext(options)`**: بيجهز شهادة ومفتاح وCA مرة واحدة وتستخدمه في أكتر من سيرفر.\n\n**`tls.createServer(options, cb)`**: سيرفر TLS. محتاج `key` و`cert` على الأقل.\n\n**`tls.connect(options)`**: عميل. `servername` بتحدد SNI.\n\n**`rejectUnauthorized`**: `true` افتراضيًا. لو الشهادة موقعة ذاتيًا هيرفض بكود زي `DEPTH_ZERO_SELF_SIGNED_CERT`.\n\n**`ca`**: قائمة الشهادات الموثوقة. تمرير شهادة السيرفر هنا بيخلي `socket.authorized = true`.\n\n**`getPeerCertificate()`**: بيانات شهادة الطرف التاني (الموضوع، الجهة، الصلاحية).\n\n**mTLS**: لو عايز السيرفر يتحقق من العميل، `requestCert: true` مع `ca` عند السيرفر و`cert`/`key` عند العميل.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "الثوابت والسياق"
+       },
+       "code": "import tls from 'node:tls';\n\nconsole.log('أقل إصدار:', tls.DEFAULT_MIN_VERSION);\nconsole.log('أعلى إصدار:', tls.DEFAULT_MAX_VERSION);\nconsole.log('عدد الأصفار الافتراضية:', tls.DEFAULT_CIPHERS.length > 0);\n\nconst ctx = tls.createSecureContext();\nconsole.log('نوع السياق:', ctx.constructor.name);\nconsole.log('Server دالة؟', typeof tls.createServer === 'function');\nconsole.log('connect دالة؟', typeof tls.connect === 'function');",
+       "notes": [
+        {
+         "text": "الحد الأدنى",
+         "line": 3
+        },
+        {
+         "text": "سياق بلا شهادة",
+         "line": 7
+        },
+        {
+         "text": "SecureContext",
+         "line": 8
+        }
+       ],
+       "out": "أقل إصدار: TLSv1.2\nأعلى إصدار: TLSv1.3\nعدد الأصفار الافتراضية: true\nنوع السياق: SecureContext\nServer دالة؟ true\nconnect دالة؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "سيرفر وعميل بشهادة ذاتية"
+       },
+       "code": "import tls from 'node:tls';\nimport { spawnSync } from 'node:child_process';\nimport { mkdtempSync, readFileSync, rmSync } from 'node:fs';\nimport { join } from 'node:path';\nimport { tmpdir } from 'node:os';\n\nif (spawnSync('openssl', ['version']).status !== 0) {\n  console.log('openssl مش متاح على الجهاز، المثال محتاجه لتوليد شهادة');\n  process.exit(0);\n}\n\nconst dir = mkdtempSync(join(tmpdir(), 'tls-'));\nspawnSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes',\n  '-keyout', join(dir, 'key.pem'), '-out', join(dir, 'cert.pem'),\n  '-days', '1', '-subj', '/CN=localhost'], { stdio: 'ignore' });\n\nconst key = readFileSync(join(dir, 'key.pem'));\nconst cert = readFileSync(join(dir, 'cert.pem'));\n\nconst server = tls.createServer({ key, cert }, (s) => {\n  s.end('أهلاً من السيرفر');\n});\n\nserver.listen(0, '127.0.0.1', () => {\n  const c = tls.connect({\n    port: server.address().port,\n    host: '127.0.0.1',\n    servername: 'localhost',\n    rejectUnauthorized: false\n  }, () => console.log('الإصدار:', c.getProtocol()));\n\n  c.setEncoding('utf8');\n  c.on('data', (d) => console.log('وصل:', d.trim()));\n  c.on('close', () => { server.close(); rmSync(dir, { recursive: true, force: true }); });\n});",
+       "notes": [
+        {
+         "text": "توليد شهادة مؤقتة",
+         "line": 13
+        },
+        {
+         "text": "بدون تحقق — للتجربة بس",
+         "line": 29
+        },
+        {
+         "text": "TLSv1.3 هنا",
+         "line": 30
+        }
+       ],
+       "out": "الإصدار: TLSv1.3\nوصل: أهلاً من السيرفر"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "التحقق و ca"
+       },
+       "code": "import tls from 'node:tls';\nimport { spawnSync } from 'node:child_process';\nimport { mkdtempSync, readFileSync, rmSync } from 'node:fs';\nimport { join } from 'node:path';\nimport { tmpdir } from 'node:os';\n\nif (spawnSync('openssl', ['version']).status !== 0) {\n  console.log('openssl مش متاح');\n  process.exit(0);\n}\n\nconst dir = mkdtempSync(join(tmpdir(), 'tls-'));\nspawnSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes',\n  '-keyout', join(dir, 'key.pem'), '-out', join(dir, 'cert.pem'),\n  '-days', '1', '-subj', '/CN=localhost'], { stdio: 'ignore' });\n\nconst key = readFileSync(join(dir, 'key.pem'));\nconst cert = readFileSync(join(dir, 'cert.pem'));\nconst server = tls.createServer({ key, cert }, (s) => s.end('ok'));\n\nserver.listen(0, '127.0.0.1', () => {\n  const port = server.address().port;\n  const strict = tls.connect({ port, host: '127.0.0.1', servername: 'localhost', rejectUnauthorized: true });\n\n  strict.on('error', (e) => {\n    console.log('بدون ca:', e.code);\n    const trusted = tls.connect({ port, host: '127.0.0.1', servername: 'localhost', ca: cert }, () => {\n      console.log('مع ca متحقق؟', trusted.authorized);\n      console.log('CN الشهادة:', trusted.getPeerCertificate().subject.CN);\n      trusted.destroy();\n      server.close();\n      rmSync(dir, { recursive: true, force: true });\n    });\n    trusted.on('error', () => server.close());\n  });\n});",
+       "notes": [
+        {
+         "text": "الافتراضي: تحقق كامل",
+         "line": 23
+        },
+        {
+         "text": "DEPTH_ZERO_SELF_SIGNED_CERT",
+         "line": 26
+        },
+        {
+         "text": "الثقة بالشهادة",
+         "line": 27
+        }
+       ],
+       "out": "بدون ca: DEPTH_ZERO_SELF_SIGNED_CERT\nمع ca متحقق؟ true\nCN الشهادة: localhost"
+      }
+     ],
+     "usage": [
+      "سيرفر مشفر",
+      "اتصال بقاعدة بيانات",
+      "mTLS بين خدمات",
+      "اختبار شهادات",
+      "بروكسي TLS"
+     ],
+     "mistakes": [
+      "`rejectUnauthorized: false` في الإنتاج",
+      "نسيان `servername` فيفشل التحقق من الاسم (`ERR_TLS_CERT_ALTNAME_INVALID`)",
+      "استخدام شهادة منتهية",
+      "تضمين المفتاح في الكود",
+      "الخلط بين TLS وHTTPS (HTTPS طبقة فوقه)"
+     ],
+     "bestPractices": [
+      "التحقق دايمًا شغال",
+      "`ca` للشهادات الداخلية",
+      "جدّد الشهادات قبل الانتهاء",
+      "حدد أقل إصدار مقبول",
+      "اختبر mTLS قبل النشر"
+     ],
+     "security": [
+      "تعطيل التحقق = عرضة لرجل في المنتصف",
+      "الشهادة الذاتية للتطوير بس",
+      "افحص `authorized` قبل الثقة",
+      "لا تسجّل محتوى الجلسة"
+     ],
+     "summaryPoints": [
+      "`tls.createServer`/`connect`",
+      "`createSecureContext`",
+      "`rejectUnauthorized` افتراضيًا true",
+      "`ca` للثقة",
+      "`getPeerCertificate`"
+     ],
+     "quiz": [
+      {
+       "q": "إيه قيمة `rejectUnauthorized` الافتراضية؟",
+       "options": [
+        "`true`",
+        "`false`",
+        "`undefined`",
+        "بتعتمد على المنصة"
+       ],
+       "answer": 0,
+       "explain": "التحقق مفعّل افتراضيًا."
+      },
+      {
+       "q": "إيه الكود المتوقع لشهادة موقعة ذاتيًا؟",
+       "options": [
+        "`DEPTH_ZERO_SELF_SIGNED_CERT`",
+        "`ECONNREFUSED`",
+        "`ERR_TLS_CERT`",
+        "`EPROTO`"
+       ],
+       "answer": 0,
+       "explain": "خطأ عمق السلسلة."
+      }
+     ],
+     "challenge": {
+      "brief": "اتصل بسيرفر TLS محلي بشهادة ذاتية مع تمرير `ca` واطبع `authorized`.",
+      "hint": "زي المثال التالت، بس من غير `rejectUnauthorized`.",
+      "solution": "import tls from 'node:tls';\nimport { spawnSync } from 'node:child_process';\nimport { mkdtempSync, readFileSync, rmSync } from 'node:fs';\nimport { join } from 'node:path';\nimport { tmpdir } from 'node:os';\n\nconst dir = mkdtempSync(join(tmpdir(), 'tls-'));\nspawnSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes',\n  '-keyout', join(dir, 'k.pem'), '-out', join(dir, 'c.pem'),\n  '-days', '1', '-subj', '/CN=localhost'], { stdio: 'ignore' });\nconst key = readFileSync(join(dir, 'k.pem'));\nconst cert = readFileSync(join(dir, 'c.pem'));\nconst server = tls.createServer({ key, cert }, (s) => s.end('x'));\nserver.listen(0, '127.0.0.1', () => {\n  const c = tls.connect({ port: server.address().port, host: '127.0.0.1', servername: 'localhost', ca: cert }, () => {\n    console.log('authorized:', c.authorized);\n    c.destroy();\n    server.close();\n    rmSync(dir, { recursive: true, force: true });\n  });\n});",
+      "out": "authorized: true"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     }
    ]
   },
@@ -12150,23 +13318,154 @@
      "version": "Node.js 26.14.0",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`node:trace_events` بيفعّل تصنيفات تتبع (categories) في V8 وNode، والتتبع بيتكتب في ملف JSON قابل للفتح في `chrome://tracing`. بتستخدمه لتحليل أداء دقيق مش لحظي.",
+     "why": "لما `--cpu-prof` مش كفاية، التتبع بيوريك الأحداث نفسها: تجميع البيانات المهملة، عمليات async، وأحداث V8.",
+     "theory": "**`createTracing({ categories })`**: بيرجع كائن فيه `enable()` و`disable()` و`enabled`.\n\n**`getEnabledCategories()`**: بيرجع نص التصنيفات المفعّلة حاليًا، أو `undefined` لو مفيش.\n\n**من سطر الأوامر**: `--trace-event-categories=v8,node.async_hooks` مع `--trace-event-file-pattern=name.json`.\n\n**الملف**: JSON فيه `traceEvents` — كل حدث فيه `name` و`cat` و`ph` و`ts`.\n\n**الاستخدام**: التتبع بيضيف عبء، فشغّله في جلسة قياس مش في الإنتاج.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "تفعيل وإيقاف"
+       },
+       "code": "import { createTracing, getEnabledCategories } from 'node:trace_events';\n\nconsole.log('قبل:', getEnabledCategories());\n\nconst tracing = createTracing({ categories: ['node.perf'] });\ntracing.enable();\nconsole.log('شغال؟', tracing.enabled);\nconsole.log('بعد:', getEnabledCategories());\n\ntracing.disable();\nconsole.log('بعد الإيقاف:', tracing.enabled);\nconsole.log('التصنيفات:', getEnabledCategories());",
+       "notes": [
+        {
+         "text": "تصنيف واحد",
+         "line": 5
+        },
+        {
+         "text": "التشغيل",
+         "line": 6
+        },
+        {
+         "text": "undefined بعد الإيقاف",
+         "line": 12
+        }
+       ],
+       "out": "قبل: undefined\nشغال؟ true\nبعد: node.perf\nبعد الإيقاف: false\nالتصنيفات: undefined"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "ملف تتبع من عملية فرعية"
+       },
+       "code": "import { spawnSync } from 'node:child_process';\nimport { existsSync, readFileSync, rmSync } from 'node:fs';\nimport { join } from 'node:path';\n\nconst file = join(process.cwd(), 'trace-check.json');\nrmSync(file, { force: true });\n\nconst r = spawnSync(process.execPath, [\n  '--trace-event-categories=v8,node.async_hooks',\n  '--trace-event-file-pattern=' + file,\n  '-e', 'let s = 0; for (let i = 0; i < 20000; i++) s += i; console.log(s > 0);'\n], { encoding: 'utf8' });\n\nconsole.log('العملية نجحت؟', r.status === 0);\nconsole.log('الملف موجود؟', existsSync(file));\n\nconst trace = JSON.parse(readFileSync(file, 'utf8'));\nconsole.log('فيه traceEvents؟', Array.isArray(trace.traceEvents));\nconsole.log('فيه أحداث؟', trace.traceEvents.length > 0);\n\nconst cats = new Set(trace.traceEvents.map((e) => e.cat).filter(Boolean));\nconsole.log('فيه تصنيف v8؟', [...cats].some((c) => c.includes('v8')));\nrmSync(file, { force: true });",
+       "notes": [
+        {
+         "text": "التصنيفات",
+         "line": 9
+        },
+        {
+         "text": "مسار الملف",
+         "line": 10
+        },
+        {
+         "text": "التصنيفات اللي ظهرت",
+         "line": 21
+        }
+       ],
+       "out": "العملية نجحت؟ true\nالملف موجود؟ true\nفيه traceEvents؟ true\nفيه أحداث؟ true\nفيه تصنيف v8؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "قراءة أحداث التتبع"
+       },
+       "code": "import { spawnSync } from 'node:child_process';\nimport { readFileSync, rmSync } from 'node:fs';\nimport { join } from 'node:path';\n\nconst file = join(process.cwd(), 'trace-read.json');\nrmSync(file, { force: true });\n\nspawnSync(process.execPath, [\n  '--trace-event-categories=node.perf',\n  '--trace-event-file-pattern=' + file,\n  '-e', 'const { performance } = require(\"node:perf_hooks\"); performance.mark(\"بداية\"); for (let i = 0; i < 50000; i++); performance.mark(\"نهاية\");'\n]);\n\nconst trace = JSON.parse(readFileSync(file, 'utf8'));\nconst names = trace.traceEvents.map((e) => e.name).filter(Boolean);\nconst uniq = [...new Set(names)];\nconsole.log('أول 4 أسماء:', uniq.slice(0, 4).join(' | '));\nconsole.log('فيه أحداث بمراحل (ph)؟', trace.traceEvents.every((e) => typeof e.ph === 'string'));\nrmSync(file, { force: true });",
+       "notes": [
+        {
+         "text": "تصنيف الأداء",
+         "line": 9
+        },
+        {
+         "text": "أسماء الأحداث",
+         "line": 15
+        },
+        {
+         "text": "كل حدث له مرحلة",
+         "line": 18
+        }
+       ],
+       "out": "أول 4 أسماء: process_name | version | thread_name | node\nفيه أحداث بمراحل (ph)؟ true"
+      }
+     ],
+     "usage": [
+      "تحليل GC",
+      "قياس عمليات async",
+      "مقارنة إصدارات",
+      "تشخيص تأخير",
+      "تقارير أداء"
+     ],
+     "mistakes": [
+      "تشغيل التتبع في الإنتاج",
+      "نسيان إيقاف التتبع",
+      "توقّع ملف صغير (بيوصل ميجابايت)",
+      "الخلط بينه وبين `perf_hooks`",
+      "فتح الملف قبل ما العملية تقفل"
+     ],
+     "bestPractices": [
+      "جلسة قياس قصيرة",
+      "تصنيفات محددة",
+      "قارن نفس السيناريو",
+      "افتح الملف في `chrome://tracing`",
+      "امسح الملفات بعد التحليل"
+     ],
+     "security": [
+      "ملف التتبع ممكن يحتوي مسارات وأسماء دوال",
+      "لا تشارك الملف قبل المراجعة",
+      "شغّله على بيانات غير حساسة"
+     ],
+     "summaryPoints": [
+      "`createTracing`",
+      "`enable`/`disable`",
+      "`--trace-event-categories`",
+      "ملف فيه `traceEvents`",
+      "لتحليل الأداء مش للإنتاج"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيرجع تصنيفات التتبع المفعّلة؟",
+       "options": [
+        "`getEnabledCategories`",
+        "`createTracing`",
+        "`tracing.enabled`",
+        "`process.trace`"
+       ],
+       "answer": 0,
+       "explain": "دالة من الوحدة."
+      },
+      {
+       "q": "فين بتفتح ملف التتبع؟",
+       "options": [
+        "`chrome://tracing`",
+        "`about:profiles`",
+        "`node --inspect`",
+        "`devtools://`"
+       ],
+       "answer": 0,
+       "explain": "عارض كروم للتتبع."
+      }
+     ],
+     "challenge": {
+      "brief": "فعّل تصنيف `node.perf` واطبع حالة `enabled` ثم أوقفه.",
+      "hint": "`createTracing` ثم `enable`.",
+      "solution": "import { createTracing } from 'node:trace_events';\n\nconst t = createTracing({ categories: ['node.perf'] });\nt.enable();\nconsole.log('شغال:', t.enabled);\nt.disable();\nconsole.log('بعد:', t.enabled);",
+      "out": "شغال: true\nبعد: false"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     }
    ]
   },
@@ -12192,24 +13491,155 @@
      },
      "version": "Node.js 26.14.0",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "وحدة `node:tty` بتتعامل مع الطرفيات: `isatty(fd)` بتقولك إن الواصف طرفية، و`tty.WriteStream`/`tty.ReadStream` بيدّوا خصائص زي الأعمدة وعمق الألوان. `process.stdout.isTTY` بيستخدمها.",
+     "why": "سلوك البرامج بيتغير لو المخرجات طرفية: ألوان، أشرطة تقدم، ومؤشرات تفاعلية. لو مش عارف تفرّق، هتطلع رموز تحكم في ملفات اللوج.",
+     "theory": "**`tty.isatty(fd)`**: `true` لو الواصف مربوط بطرفية.\n\n**`process.stdout.isTTY`**: `true` في طرفية، `undefined` لما المخرجات ملف أو أنبوب.\n\n**`getColorDepth()` و`hasColors()`**: بتساعد تقرر تستخدم ألوان ولا لأ.\n\n**`columns`/`rows`**: أبعاد الطرفية. ممكن تكون `undefined` أو صفر لو مش طرفية.\n\n**`tty.WriteStream`**: بتحتاج واصف طرفية فعلي. لو مررت ملف، البناء بيفشل بكود `ERR_TTY_INIT_FAILED`.\n\n**الفحص العملي**: شغّل نفس السكربت مباشرة (طرفية) وبـ`script` (طرفية مزيفة) وشوف الفرق.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "isatty على الواصفات"
+       },
+       "code": "import { isatty } from 'node:tty';\nimport { openSync } from 'node:fs';\nimport { join } from 'node:path';\nimport { tmpdir } from 'node:os';\n\nconsole.log('stdout.isTTY:', process.stdout.isTTY);\nconsole.log('isatty(1):', isatty(1));\n\nconst fd = openSync(join(tmpdir(), 'tty-check.txt'), 'w');\nconsole.log('ملف عادي؟', isatty(fd));\nconsole.log('getColorDepth موجودة؟', typeof process.stdout.getColorDepth === 'function');\nconsole.log('hasColors دالة؟', typeof process.stdout.hasColors === 'function');",
+       "notes": [
+        {
+         "text": "undefined في تشغيل غير تفاعلي",
+         "line": 6
+        },
+        {
+         "text": "false للملف",
+         "line": 10
+        },
+        {
+         "text": "بتظهر على طرفية فعلية بس",
+         "line": 12
+        }
+       ],
+       "out": "stdout.isTTY: undefined\nisatty(1): false\nملف عادي؟ false\ngetColorDepth موجودة؟ false\nhasColors دالة؟ false"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "WriteStream محتاج طرفية"
+       },
+       "code": "import { WriteStream } from 'node:tty';\nimport { openSync } from 'node:fs';\nimport { join } from 'node:path';\nimport { tmpdir } from 'node:os';\n\ntry {\n  const ws = new WriteStream(openSync(join(tmpdir(), 'tty-w.txt'), 'w'), {});\n  console.log('اشتغل، isTTY:', ws.isTTY);\n} catch (e) {\n  console.log('فشل البناء:', e.code);\n}\n\nconsole.log('process.stdout من النوع WriteStream؟', process.stdout.constructor.name);",
+       "notes": [
+        {
+         "text": "واصف ملف مش طرفية",
+         "line": 7
+        },
+        {
+         "text": "ERR_TTY_INIT_FAILED",
+         "line": 10
+        },
+        {
+         "text": "في طرفية بيبقى WriteStream",
+         "line": 13
+        }
+       ],
+       "out": "فشل البناء: ERR_TTY_INIT_FAILED\nprocess.stdout من النوع WriteStream؟ Socket"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "طرفية حقيقية عبر script"
+       },
+       "code": "import { spawnSync } from 'node:child_process';\nimport { writeFileSync, mkdtempSync, rmSync } from 'node:fs';\nimport { join } from 'node:path';\nimport { tmpdir } from 'node:os';\n\nconst dir = mkdtempSync(join(tmpdir(), 'tty-'));\nconst script = join(dir, 'probe.mjs');\nwriteFileSync(script, [\n  \"import tty from 'node:tty';\",\n  \"console.log('isTTY:', process.stdout.isTTY);\",\n  \"console.log('WriteStream؟', process.stdout instanceof tty.WriteStream);\",\n  \"console.log('أعمدة:', typeof process.stdout.columns === 'number');\"\n].join('\\n'));\n\nconst r = spawnSync('script', ['-qec', process.execPath + ' ' + script, '/dev/null'], {\n  encoding: 'utf8',\n  env: { ...process.env, NODE_DISABLE_COLORS: '1' }\n});\n\nif (r.status !== 0) {\n  console.log('أمر script مش متاح على الجهاز');\n} else {\n  console.log(r.stdout.replace(/\\r/g, '').trim());\n}\nrmSync(dir, { recursive: true, force: true });",
+       "notes": [
+        {
+         "text": "طرفية مزيفة",
+         "line": 15
+        },
+        {
+         "text": "النوع الحقيقي",
+         "line": 11
+        },
+        {
+         "text": "أبعاد متاحة",
+         "line": 12
+        }
+       ],
+       "out": "isTTY: true\nWriteStream؟ true\nأعمدة: true"
+      }
+     ],
+     "usage": [
+      "ألوان شرطية",
+      "أشرطة تقدم",
+      "قراءة كلمة مرور",
+      "أوامر CLI تفاعلية",
+      "كشف إعادة التوجيه"
+     ],
+     "mistakes": [
+      "طبع أكواد ANSI في ملفات لوج",
+      "الاعتماد على `columns` دايمًا موجودة",
+      "استخدام `tty.WriteStream` مع ملف",
+      "نسيان `isTTY` في CI",
+      "قياس العرض قبل أول رسم"
+     ],
+     "bestPractices": [
+      "افحص `isTTY` قبل التنسيق",
+      "`hasColors()` بدل تخمين",
+      "نسخة بلا ألوان في اللوج",
+      "عرض افتراضي عند غياب `columns`",
+      "استخدم مكتبة ألوان تحترم البيئة"
+     ],
+     "security": [
+      "ألوان طرفية ممكن تخفي نص",
+      "لا تقرأ كلمة مرور بلا وضع مخفي",
+      "تحقق من `NO_COLOR` لو المستخدم طلبه"
+     ],
+     "summaryPoints": [
+      "`isatty`",
+      "`process.stdout.isTTY`",
+      "`getColorDepth`",
+      "`WriteStream` محتاج طرفية",
+      "`columns` مش مضمونة"
+     ],
+     "quiz": [
+      {
+       "q": "إيه قيمة `process.stdout.isTTY` في CI؟",
+       "options": [
+        "`undefined`",
+        "`true`",
+        "`false`",
+        "`0`"
+       ],
+       "answer": 0,
+       "explain": "مش طرفية، فبيبقى undefined."
+      },
+      {
+       "q": "`tty.WriteStream` بواصف ملف بيعمل إيه؟",
+       "options": [
+        "بيفشل بـ`ERR_TTY_INIT_FAILED`",
+        "بيشتغل عادي",
+        "بيحوّل الملف لطرفية",
+        "بيطنّش"
+       ],
+       "answer": 0,
+       "explain": "محتاج طرفية فعلية."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع رسالة ملوّنة فقط لو `process.stdout.isTTY` و`hasColors()`، وإلا اطبع نسخة عادية.",
+      "hint": "شرط واحد + نصين.",
+      "solution": "const color = process.stdout.isTTY && process.stdout.hasColors();\nconsole.log(color ? '\\u001b[32mتم\\u001b[0m' : 'تم');",
+      "out": "تم"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     }
    ]
   },
@@ -12226,8 +13656,8 @@
      "id": "node/udp-datagram/udp-datagram",
      "order": 1,
      "title": {
-      "en": "UDP/datagram",
-      "ar": "UDP/datagram"
+      "en": "UDP/dgram",
+      "ar": "UDP/dgram"
      },
      "source": {
       "url": "https://nodejs.org/api/dgram.html",
@@ -12235,24 +13665,155 @@
      },
      "version": "Node.js 26.14.0",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 8,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`node:dgram` بيبعت ويستقبل حزم UDP: `createSocket('udp4')` ثم `bind` للاستقبال و`send` للإرسال. مفيش اتصال ولا ضمان وصول — وده الفرق الأساسي عن TCP.",
+     "why": "UDP مستخدم في DNS وNTP والألعاب والبث المباشر: أسرع وأخف، لكن بلا ترتيب ولا إعادة إرسال.",
+     "theory": "**`createSocket(type)`**: `udp4` أو `udp6`.\n\n**`bind(port, address)`**: بيستقبل على منفذ. المنفذ 0 معناها منفذ متاح يختاره النظام.\n\n**`send(msg, port, host, cb)`**: البعت غير متزامن، والـcallback بيقول إن الحزمة اتبعتت من الجهاز مش إنها وصلت.\n\n**`message`**: الحدث اللي بيجيب `(msg, rinfo)`، و`rinfo` فيه عنوان ورقم منفذ المرسل.\n\n**حدود الحجم**: أقصى حمولة UDP حوالي 64 كيلوبايت. أكبر من كده بيرجع خطأ `EMSGSIZE`.\n\n**`reuseAddr`**: بيسمح لأكتر من socket على نفس المنفذ في بعض الحالات.\n\n**مفيش ضمان**: ممكن تفقد حزم أو توصل بترتيب مختلف.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "إنشاء socket وخصائصه"
+       },
+       "code": "import dgram from 'node:dgram';\n\nconst s = dgram.createSocket('udp4');\nconsole.log('النوع:', s.type);\nconsole.log('دالة address متاحة؟', typeof s.address === 'function');\n\ns.bind(0, '127.0.0.1', () => {\n  const a = s.address();\n  console.log('العائلة:', a.family, 'منفذ > 0؟', a.port > 0);\n  console.log('العنوان:', a.address);\n  s.close();\n});",
+       "notes": [
+        {
+         "text": "socket IPv4",
+         "line": 3
+        },
+        {
+         "text": "منفذ تلقائي",
+         "line": 7
+        },
+        {
+         "text": "بيانات العنوان",
+         "line": 9
+        }
+       ],
+       "out": "النوع: udp4\nدالة address متاحة؟ true\nالعائلة: IPv4 منفذ > 0؟ true\nالعنوان: 127.0.0.1"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "إرسال واستقبال"
+       },
+       "code": "import dgram from 'node:dgram';\n\nconst server = dgram.createSocket('udp4');\n\nserver.on('message', (msg, rinfo) => {\n  console.log('وصل:', msg.toString());\n  console.log('من عنوان؟', typeof rinfo.address === 'string', 'منفذ:', rinfo.port > 0);\n  server.close();\n});\n\nserver.bind(0, '127.0.0.1', () => {\n  const port = server.address().port;\n  const client = dgram.createSocket('udp4');\n  client.send('ping', port, '127.0.0.1', (err) => {\n    console.log('الإرسال نجح (err = null)؟', err === null);\n    client.close();\n  });\n});",
+       "notes": [
+        {
+         "text": "الاستقبال",
+         "line": 5
+        },
+        {
+         "text": "الإرسال",
+         "line": 14
+        },
+        {
+         "text": "null = اتبعتت",
+         "line": 15
+        }
+       ],
+       "out": "الإرسال نجح (err = null)؟ true\nوصل: ping\nمن عنوان؟ true منفذ: true"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "حدود الحجم والأخطاء"
+       },
+       "code": "import dgram from 'node:dgram';\n\nconst server = dgram.createSocket('udp4');\nconst client = dgram.createSocket('udp4');\n\nserver.bind(0, '127.0.0.1', () => {\n  const port = server.address().port;\n  client.send(Buffer.alloc(70000), port, '127.0.0.1', (err) => {\n    console.log('حزمة كبيرة:', err && err.code);\n    client.send('صغيرة', port, '127.0.0.1', (e2) => {\n      console.log('الصغيرة اتبعتت؟', e2 === null);\n      client.close();\n      server.close();\n    });\n  });\n});\n\nserver.on('message', (m) => console.log('حجم اللي وصل:', m.length));",
+       "notes": [
+        {
+         "text": "أكبر من الحد",
+         "line": 8
+        },
+        {
+         "text": "EMSGSIZE",
+         "line": 9
+        },
+        {
+         "text": "الصغيرة وصلت",
+         "line": 18
+        }
+       ],
+       "out": "حزمة كبيرة: EMSGSIZE\nالصغيرة اتبعتت؟ true"
+      }
+     ],
+     "usage": [
+      "DNS محلي",
+      "ألعاب",
+      "بث حالة",
+      "قياس شبكة",
+      "خدمات خفيفة"
+     ],
+     "mistakes": [
+      "توقّع ضمان وصول",
+      "إرسال حزمة أكبر من 64KB",
+      "نسيان `bind` قبل الاستقبال",
+      "تجاهل `error` على الـsocket",
+      "افتراض الترتيب"
+     ],
+     "bestPractices": [
+      "رقم تسلسل في التطبيق",
+      "حد أقصى للحجم",
+      "`rinfo` للرد على المرسل",
+      "`close` بعد الانتهاء",
+      "مهلة للانتظار"
+     ],
+     "security": [
+      "UDP سهل التزوير (spoofing)",
+      "حدد المرسل قبل تنفيذ أي أمر",
+      "لا تستخدم UDP لنقل أسرار بلا تشفير"
+     ],
+     "summaryPoints": [
+      "`udp4`/`udp6`",
+      "`bind` و`send`",
+      "`message` + `rinfo`",
+      "أقصى ~64KB",
+      "مفيش ضمان"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيحدد أقصى حجم حزمة UDP عمليًا؟",
+       "options": [
+        "حوالي 64 كيلوبايت",
+        "1 ميجابايت",
+        "16 كيلوبايت",
+        "بلا حد"
+       ],
+       "answer": 0,
+       "explain": "حد الحمولة."
+      },
+      {
+       "q": "الـcallback بتاع `send` معناها إيه؟",
+       "options": [
+        "الحزمة اتبعتت من الجهاز",
+        "الحزمة وصلت",
+        "الطرف التاني رد",
+        "الاتصال اتقفل"
+       ],
+       "answer": 0,
+       "explain": "مفيش تأكيد وصول."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل سيرفر UDP بيرد بنفس النص على المرسل.",
+      "hint": "استخدم `rinfo.port` و`rinfo.address` في `send`.",
+      "solution": "import dgram from 'node:dgram';\n\nconst s = dgram.createSocket('udp4');\ns.on('message', (msg, rinfo) => {\n  s.send('رد: ' + msg.toString(), rinfo.port, rinfo.address, () => s.close());\n});\ns.bind(0, '127.0.0.1', () => {\n  const c = dgram.createSocket('udp4');\n  c.on('message', (m) => { console.log(m.toString()); c.close(); });\n  c.send('أهلاً', s.address().port, '127.0.0.1', () => {});\n});",
+      "out": "رد: أهلاً"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     }
    ]
   },
@@ -12269,8 +13830,8 @@
      "id": "node/url/url-class",
      "order": 1,
      "title": {
-      "en": "URL class",
-      "ar": "URL class"
+      "en": "فئة URL",
+      "ar": "فئة URL"
      },
      "source": {
       "url": "https://nodejs.org/api/url.html",
@@ -12278,31 +13839,163 @@
      },
      "version": "Node.js 26.14.0",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 8,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`URL` الكلاس العالمي بيحلل الروابط ويطبعها، وبيحل الروابط النسبية مقابل أساس، وبيتعامل مع النطاقات الدولية تلقائيًا. `node:url` بيضيف `fileURLToPath` و`pathToFileURL` و`domainToASCII`.",
+     "why": "بناء رابط بـ string concatenation بيطلّع روابط مكسورة أو غير آمنة. `URL` بيشفّر الأجزاء الصح ويتحقق من الصلاحية.",
+     "theory": "**البناء**: `new URL(input, base?)`. لو الرابط غير صالح بيرمي `TypeError` بكود `ERR_INVALID_URL`.\n\n**الأجزاء**: `protocol` و`username` و`password` و`host` و`hostname` و`port` و`pathname` و`search` و`hash` و`origin`.\n\n**الحل النسبي**: `new URL('../x', 'https://a.com/b/c')`.\n\n**التطبيع**: المسارات بتتطبع، والحروف غير اللاتينية في النطاق بتتحول لـpunycode، والمسافات بتتحول لـ`%20`.\n\n**`URL.canParse`**: فحص سريع بلا استثناء.\n\n**ملفات**: `pathToFileURL` و`fileURLToPath` للتحويل بين مسار وURL.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "تحليل رابط"
+       },
+       "code": "const u = new URL('https://user:pw@api.example.com:8443/v1/items?page=2&sort=asc#top');\n\nconsole.log('البروتوكول:', u.protocol);\nconsole.log('المضيف:', u.hostname, 'المنفذ:', u.port);\nconsole.log('المسار:', u.pathname);\nconsole.log('الاستعلام:', u.search);\nconsole.log('الجزء:', u.hash);\nconsole.log('الأصل:', u.origin);\nconsole.log('فيه بيانات دخول؟', u.username !== '', u.password !== '');",
+       "notes": [
+        {
+         "text": "رابط كامل",
+         "line": 1
+        },
+        {
+         "text": "المصدر",
+         "line": 8
+        },
+        {
+         "text": "الاعتماد في الرابط",
+         "line": 9
+        }
+       ],
+       "out": "البروتوكول: https:\nالمضيف: api.example.com المنفذ: 8443\nالمسار: /v1/items\nالاستعلام: ?page=2&sort=asc\nالجزء: #top\nالأصل: https://api.example.com:8443\nفيه بيانات دخول؟ true true"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "روابط نسبية وتطبيع"
+       },
+       "code": "const base = 'https://example.com/a/b/c.html';\n\nconsole.log(new URL('../d.html', base).href);\nconsole.log(new URL('/root', base).href);\nconsole.log(new URL('?q=1', base).href);\nconsole.log(new URL('//other.com/x', base).href);\n\nconst ar = new URL('https://مثال.com/صفحة');\nconsole.log('النطاق:', ar.hostname.startsWith('xn--'));\nconsole.log('المسار مشفّر؟', ar.pathname.includes('%'));\n\nconsole.log('canParse:', URL.canParse('https://ok.com'), URL.canParse('مش رابط'));",
+       "notes": [
+        {
+         "text": "نسبي",
+         "line": 3
+        },
+        {
+         "text": "نطاق عربي",
+         "line": 8
+        },
+        {
+         "text": "فحص بلا استثناء",
+         "line": 12
+        }
+       ],
+       "out": "https://example.com/a/d.html\nhttps://example.com/root\nhttps://example.com/a/b/c.html?q=1\nhttps://other.com/x\nالنطاق: true\nالمسار مشفّر؟ true\ncanParse: true false"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "تعديل الرابط وملفات"
+       },
+       "code": "import { pathToFileURL, fileURLToPath } from 'node:url';\n\nconst u = new URL('https://example.com/a?x=1');\nu.pathname = '/b';\nu.searchParams.set('y', '2');\nu.hash = 'part';\nconsole.log(u.href);\n\nu.port = '8080';\nconsole.log('مع منفذ:', u.port, u.host);\n\ntry {\n  new URL('not a url');\n} catch (e) {\n  console.log('رابط غلط:', e.code, e.name);\n}\n\nconst fileUrl = pathToFileURL('/tmp/data/report.txt');\nconsole.log('file URL:', fileUrl.href);\nconsole.log('رجوع للمسار:', fileURLToPath(fileUrl));",
+       "notes": [
+        {
+         "text": "تعديل جزء",
+         "line": 4
+        },
+        {
+         "text": "ERR_INVALID_URL",
+         "line": 15
+        },
+        {
+         "text": "مسار → URL",
+         "line": 18
+        }
+       ],
+       "out": "https://example.com/b?x=1&y=2#part\nمع منفذ: 8080 example.com:8080\nرابط غلط: ERR_INVALID_URL TypeError\nfile URL: file:///tmp/data/report.txt\nرجوع للمسار: /tmp/data/report.txt"
+      }
+     ],
+     "usage": [
+      "بناء روابط API",
+      "تحقق من redirect",
+      "قراءة معاملات",
+      "روابط ملفات",
+      "تطبيع نطاقات"
+     ],
+     "mistakes": [
+      "تجميع روابط بـ`+`",
+      "نسيان `base` في الروابط النسبية",
+      "افتراض إن `pathname` مشفّر بشكل مقروء",
+      "مقارنة `href` بدون تطبيع",
+      "استخدام `url.parse` القديمة"
+     ],
+     "bestPractices": [
+      "`new URL` دايمًا",
+      "`URL.canParse` للفحص",
+      "`searchParams` للمعاملات",
+      "`origin` للمقارنة بين مصادر",
+      "`pathToFileURL` للملفات"
+     ],
+     "security": [
+      "افحص `protocol` قبل أي تحويل (منع `javascript:`)",
+      "قارن `origin` مش `href`",
+      "احذر بيانات الدخول داخل الرابط",
+      "طبّع المسار لمنع `..`"
+     ],
+     "summaryPoints": [
+      "`new URL(input, base)`",
+      "أجزاء كثيرة قابلة للتعديل",
+      "حل نسبي",
+      "تطبيع تلقائي",
+      "`fileURLToPath`/`pathToFileURL`"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيحصل لو الرابط غير صالح؟",
+       "options": [
+        "`TypeError` بكود `ERR_INVALID_URL`",
+        "بترجع `null`",
+        "بتطبع تحذير",
+        "بترجع كائن فاضي"
+       ],
+       "answer": 0,
+       "explain": "استثناء."
+      },
+      {
+       "q": "إيه اللي بيحوّل مسار لـURL؟",
+       "options": [
+        "`pathToFileURL`",
+        "`fileURLToPath`",
+        "`URL.parse`",
+        "`resolve`"
+       ],
+       "answer": 0,
+       "explain": "من `node:url`."
+      }
+     ],
+     "challenge": {
+      "brief": "خد رابط، غيّر المسار لـ`/v2` وضيف `lang=ar`، واطبع `href`.",
+      "hint": "`pathname` و`searchParams`.",
+      "solution": "const u = new URL('https://api.example.com/v1/items?page=1');\nu.pathname = '/v2';\nu.searchParams.set('lang', 'ar');\nconsole.log(u.href);",
+      "out": "https://api.example.com/v2?page=1&lang=ar"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "node/url/urlsearchparams",
      "order": 2,
      "title": {
-      "en": "URLSearchParams and legacy API",
-      "ar": "URLSearchParams and legacy API"
+      "en": "URLSearchParams",
+      "ar": "URLSearchParams"
      },
      "source": {
       "url": "https://nodejs.org/api/url.html",
@@ -12311,23 +14004,155 @@
      "version": "Node.js 26.14.0",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`URLSearchParams` بيتعامل مع نص الاستعلام: قراءة، إضافة، تعديل، حذف، ترتيب، وتكرار المفاتيح. وهو مربوط بـ`url.searchParams` فالتغيير فيه بيغيّر الرابط.",
+     "why": "المعاملات فيها تكرار وترميز وحروف عربية، والتعامل اليدوي مع `split('&')` بيطلع أخطاء في الحالتين دول.",
+     "theory": "**البناء**: `new URLSearchParams('a=1&b=2')` أو من كائن أو من مصفوفة أزواج.\n\n**القراءة**: `get` بترجع أول قيمة، `getAll` بترجع كل القيم، `has` و`size`.\n\n**التعديل**: `append` بتضيف قيمة تانية لنفس المفتاح، `set` بتستبدل كل القيم، `delete` بتحذف.\n\n**الترتيب**: `sort()` بترتب حسب اسم المفتاح.\n\n**الترميز**: `toString()` بيشفّر المسافات كـ`+` والحروف العربية كنسب مئوية.\n\n**الربط**: `url.searchParams` كائن حي — أي تعديل فيه بيظهر في `url.href` فورًا، ولو غيّرت `url.search` بيتحدث هو كمان.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "قراءة وتعديل"
+       },
+       "code": "const p = new URLSearchParams('a=1&a=2&b=hello+world&c=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7');\n\nconsole.log('get a:', p.get('a'));\nconsole.log('getAll a:', p.getAll('a').join(','));\nconsole.log('has b:', p.has('b'));\nconsole.log('قيمة c:', p.get('c'));\nconsole.log('العدد:', p.size);\n\np.set('a', '9');\np.append('d', 'جديد');\np.delete('b');\nconsole.log('بعد التعديل:', p.toString());",
+       "notes": [
+        {
+         "text": "كل القيم",
+         "line": 4
+        },
+        {
+         "text": "فك الترميز",
+         "line": 6
+        },
+        {
+         "text": "استبدال المكرر",
+         "line": 9
+        }
+       ],
+       "out": "get a: 1\ngetAll a: 1,2\nhas b: true\nقيمة c: مرحبا\nالعدد: 4\nبعد التعديل: a=9&c=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7&d=%D8%AC%D8%AF%D9%8A%D8%AF"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "الترتيب والتكرار"
+       },
+       "code": "const p = new URLSearchParams();\np.append('z', '1');\np.append('a', '2');\np.append('a', '3');\n\nconsole.log('قبل الترتيب:', p.toString());\np.sort();\nconsole.log('بعد الترتيب:', p.toString());\n\nconst pairs = [...p];\nconsole.log('أزواج:', pairs.map((x) => x.join(':')).join('|'));\n\nfor (const [k, v] of p) console.log('مفتاح', k, 'قيمة', v);",
+       "notes": [
+        {
+         "text": "ترتيب أبجدي",
+         "line": 7
+        },
+        {
+         "text": "قابل للتفكيك",
+         "line": 10
+        },
+        {
+         "text": "التكرار",
+         "line": 13
+        }
+       ],
+       "out": "قبل الترتيب: z=1&a=2&a=3\nبعد الترتيب: a=2&a=3&z=1\nأزواج: a:2|a:3|z:1\nمفتاح a قيمة 2\nمفتاح a قيمة 3\nمفتاح z قيمة 1"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "الربط مع URL"
+       },
+       "code": "const u = new URL('https://example.com/search?q=node&page=1');\n\nu.searchParams.set('page', '2');\nu.searchParams.append('tag', 'عربي');\nconsole.log('الرابط اتغير؟', u.href.includes('page=2'), u.href.includes('tag='));\n\nu.search = '?fresh=1';\nconsole.log('بعد استبدال search:', u.searchParams.get('fresh'), u.searchParams.get('q'));\n\nconst fromObj = new URLSearchParams({ a: '1', b: 'نص' });\nconsole.log('من كائن:', fromObj.toString());\nconsole.log('طول النص:', fromObj.toString().length > 6);",
+       "notes": [
+        {
+         "text": "كائن حي",
+         "line": 3
+        },
+        {
+         "text": "العكس برضه متزامن",
+         "line": 7
+        },
+        {
+         "text": "بناء من كائن",
+         "line": 10
+        }
+       ],
+       "out": "الرابط اتغير؟ true true\nبعد استبدال search: 1 null\nمن كائن: a=1&b=%D9%86%D8%B5\nطول النص: true"
+      }
+     ],
+     "usage": [
+      "بناء استعلام بحث",
+      "قراءة فلاتر",
+      "ترقيم صفحات",
+      "توقيع روابط",
+      "تحليل نموذج"
+     ],
+     "mistakes": [
+      "استخدام `get` مع مفاتيح مكررة",
+      "نسيان `toString` قبل الإرسال",
+      "ترميز يدوي فوق ترميز الوحدة",
+      "الخلط بين `set` و`append`",
+      "افتراض إن الترتيب محفوظ بعد `sort` بس"
+     ],
+     "bestPractices": [
+      "`append` للتكرار",
+      "`getAll` للقوائم",
+      "`sort` لتوقيع ثابت",
+      "`toString` عند البناء",
+      "استخدم `searchParams` بدل قص النص"
+     ],
+     "security": [
+      "معاملات غير موثوقة لازم تتحقق",
+      "ترتيب ثابت مهم للتوقيع",
+      "احذر حقن مفاتيح مكررة في التفويض",
+      "حدد قائمة مفاتيح مسموحة"
+     ],
+     "summaryPoints": [
+      "`get`/`getAll`",
+      "`set` ضد `append`",
+      "`sort` للتوقيع",
+      "`toString` بيشفّر",
+      "مربوط بـ`url.searchParams`"
+     ],
+     "quiz": [
+      {
+       "q": "إيه الفرق بين `set` و`append`؟",
+       "options": [
+        "`set` بيمسح القديم، `append` بيضيف",
+        "مفيش فرق",
+        "`append` بيرتب",
+        "`set` بيحذف المفتاح"
+       ],
+       "answer": 0,
+       "explain": "التكرار مقابل الاستبدال."
+      },
+      {
+       "q": "`url.searchParams.set(...)` بيعمل إيه في `url.href`؟",
+       "options": [
+        "بيتحدث فورًا",
+        "محتاج `url.toString()`",
+        "مش بيتأثر",
+        "بيرمي خطأ"
+       ],
+       "answer": 0,
+       "explain": "كائن حي."
+      }
+     ],
+     "challenge": {
+      "brief": "ابني استعلام من كائن فيه مصفوفة قيم واطبعه مرتبًا.",
+      "hint": "`append` ثم `sort`.",
+      "solution": "const p = new URLSearchParams();\nfor (const t of ['b', 'a']) p.append('tag', t);\np.set('q', 'node');\np.sort();\nconsole.log(p.toString());",
+      "out": "q=node&tag=b&tag=a"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     }
    ]
   },
@@ -12763,6 +14588,6 @@
  "counts": {
   "sections": 39,
   "lessons": 102,
-  "written": 76
+  "written": 90
  }
 }
