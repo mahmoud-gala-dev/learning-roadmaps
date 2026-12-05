@@ -4970,7 +4970,7 @@
       "en": "Broadcasting",
       "ar": "Broadcasting"
      },
-     "minutes": 14,
+     "minutes": 10,
      "heads": [
       "Introduction",
       "Quickstart",
@@ -4986,9 +4986,164 @@
       "Client Events",
       "Notifications"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "البث بيوصّل حدث من السيرفر للمتصفح لحظيًا: حدث `implements ShouldBroadcast` و`broadcastOn()` بترجع قناة عامة أو خاصة، و`broadcastAs()` و`broadcastWith()` بيحددوا الاسم والبيانات، والاستقبال في الواجهة بـEcho على نفس اسم القناة.",
+     "why": "العدادات والإشعارات والدردشة محتاجة تحديث فوري بلا تحديث الصفحة. والفكرة إن السيرفر بيبعت الحدث على قناة، والمتصفح المشترك فيها بيستقبله.",
+     "theory": "**الإعداد**: `BROADCAST_CONNECTION` في `.env` (reverb وpusher وably وlog وnull)، و`php artisan install:broadcast` بيظبط Reverb وEcho.\n\n**الحدث**: كلاس `implements ShouldBroadcast` فيه `broadcastOn()` بترجع `Channel` أو `PrivateChannel` أو `PresenceChannel`.\n\n**التخصيص**: `broadcastAs()` اسم الحدث في الواجهة، `broadcastWith()` البيانات المرسلة، `broadcastWhen()` شرط الإرسال، `broadcastQueue()` و`broadcastConnection()` للطابور، و`ShouldBroadcastNow` للإرسال الفوري بلا طابور.\n\n**الأسماء**: القناة العامة اسمها زي ما هي، والخاصة بيسبقها `private-`، والحضور `presence-`، والاسم ده اللي الواجهة بتشترك عليه.\n\n**التصريح**: `routes/channels.php` فيه `Broadcast::channel('orders.{id}', fn ($user, $id) => ...)`.\n\n**الاستقبال**: `Echo.private('orders.1').listen('.order.shipped', cb)` في JS.\n\n**الفحص هنا**: بنعرّف حدث بث ونشوف القنوات والاسم والبيانات، وبنشتغل على القنوات الخاصة والحضور، وبنختبر الإرسال الشرطي بـ`Event::fake`.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "حدث بث وقناته"
+       },
+       "code": "use Illuminate\\Broadcasting\\Channel;\nuse Illuminate\\Contracts\\Broadcasting\\ShouldBroadcast;\nuse Illuminate\\Support\\Facades\\Event;\n\nclass DemoOrderShipped implements ShouldBroadcast\n{\n    public function __construct(public int $orderId) {}\n\n    public function broadcastOn(): array\n    {\n        return [new Channel('orders')];\n    }\n\n    public function broadcastAs(): string\n    {\n        return 'order.shipped';\n    }\n\n    public function broadcastWith(): array\n    {\n        return ['order_id' => $this->orderId, 'status' => 'shipped'];\n    }\n}\n\nEvent::fake();\nevent(new DemoOrderShipped(42));\nEvent::assertDispatched(DemoOrderShipped::class);\necho 'الحدث اتبعت' . PHP_EOL;\n\n$event = new DemoOrderShipped(42);\necho 'نوع الحدث: ' . ($event instanceof ShouldBroadcast ? 'بث' : 'عادي') . PHP_EOL;\necho 'القناة: ' . $event->broadcastOn()[0]->name . PHP_EOL;\necho 'الاسم في الواجهة: ' . $event->broadcastAs() . PHP_EOL;\necho 'البيانات: ' . json_encode($event->broadcastWith(), JSON_UNESCAPED_UNICODE) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "حدث بث",
+         "line": 5
+        },
+        {
+         "text": "القناة",
+         "line": 11
+        },
+        {
+         "text": "اسم الحدث",
+         "line": 14
+        },
+        {
+         "text": "البيانات",
+         "line": 19
+        }
+       ],
+       "out": "الحدث اتبعت\nنوع الحدث: بث\nالقناة: orders\nالاسم في الواجهة: order.shipped\nالبيانات: {\"order_id\":42,\"status\":\"shipped\"}"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "قنوات خاصة وحضور"
+       },
+       "code": "use Illuminate\\Broadcasting\\Channel;\nuse Illuminate\\Broadcasting\\PresenceChannel;\nuse Illuminate\\Broadcasting\\PrivateChannel;\n\n$private = new PrivateChannel('users.7');\n$presence = new PresenceChannel('chat.5');\n$public = new Channel('news');\n\necho 'الخاصة: ' . $private->name . PHP_EOL;\necho 'الحضور: ' . $presence->name . PHP_EOL;\necho 'العامة: ' . $public->name . PHP_EOL;\necho 'الخاصة بتبدأ بـprivate-؟ ' . (str_starts_with($private->name, 'private-') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'الحضور بيبدأ بـpresence-؟ ' . (str_starts_with($presence->name, 'presence-') ? 'أيوه' : 'لأ') . PHP_EOL;\n\n$channels = [new PrivateChannel('orders.1'), new PrivateChannel('orders.2')];\n$names = array_map(fn ($c) => $c->name, $channels);\necho 'قنوات الحدث: ' . implode(' | ', $names) . PHP_EOL;\necho 'العدد: ' . count($channels) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "قناة خاصة",
+         "line": 5
+        },
+        {
+         "text": "قناة حضور",
+         "line": 6
+        },
+        {
+         "text": "الاسم بعد البادئة",
+         "line": 9
+        },
+        {
+         "text": "كل القنوات",
+         "line": 16
+        }
+       ],
+       "out": "الخاصة: private-users.7\nالحضور: presence-chat.5\nالعامة: news\nالخاصة بتبدأ بـprivate-؟ أيوه\nالحضور بيبدأ بـpresence-؟ أيوه\nقنوات الحدث: private-orders.1 | private-orders.2\nالعدد: 2"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "شرط الإرسال"
+       },
+       "code": "use Illuminate\\Broadcasting\\Channel;\nuse Illuminate\\Contracts\\Broadcasting\\ShouldBroadcastNow;\nuse Illuminate\\Support\\Facades\\Event;\n\nclass DemoStockLow implements ShouldBroadcastNow\n{\n    public function __construct(public int $left) {}\n\n    public function broadcastOn(): array\n    {\n        return [new Channel('stock')];\n    }\n\n    public function broadcastWhen(): bool\n    {\n        return $this->left < 5;\n    }\n}\n\nEvent::fake();\n\nevent(new DemoStockLow(10));\nevent(new DemoStockLow(2));\nEvent::assertDispatchedTimes(DemoStockLow::class, 2);\necho 'الحدثين اتبعتوا' . PHP_EOL;\n\necho 'فوري بلا طابور؟ ' . (new DemoStockLow(1) instanceof ShouldBroadcastNow ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'بيبعت لما المخزون 10؟ ' . ((new DemoStockLow(10))->broadcastWhen() ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'بيبعت لما المخزون 2؟ ' . ((new DemoStockLow(2))->broadcastWhen() ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'قناة المخزون: ' . (new DemoStockLow(2))->broadcastOn()[0]->name . PHP_EOL;",
+       "notes": [
+        {
+         "text": "إرسال فوري",
+         "line": 5
+        },
+        {
+         "text": "شرط الإرسال",
+         "line": 14
+        },
+        {
+         "text": "الشرط",
+         "line": 16
+        },
+        {
+         "text": "العدد",
+         "line": 24
+        }
+       ],
+       "out": "الحدثين اتبعتوا\nفوري بلا طابور؟ أيوه\nبيبعت لما المخزون 10؟ لأ\nبيبعت لما المخزون 2؟ أيوه\nقناة المخزون: stock"
+      }
+     ],
+     "usage": [
+      "إشعارات فورية",
+      "عدادات",
+      "دردشة",
+      "حالة طلب",
+      "لوحات متابعة"
+     ],
+     "mistakes": [
+      "نسيان تشغيل الطابور",
+      "قناة عامة لبيانات خاصة",
+      "إرسال الحدث قبل الحفظ",
+      "بيانات كبيرة في البث",
+      "نسيان التصريح للقناة الخاصة"
+     ],
+     "bestPractices": [
+      "`PrivateChannel` للبيانات الخاصة",
+      "بيانات صغيرة في الحدث",
+      "`ShouldBroadcastNow` للحرج",
+      "تصريح القنوات",
+      "`broadcastWith` صريح"
+     ],
+     "security": [
+      "القناة العامة مكشوفة للجميع",
+      "صرّح القنوات الخاصة في `channels.php`",
+      "متبعتهاش أسرار في البث"
+     ],
+     "summaryPoints": [
+      "`ShouldBroadcast`",
+      "`broadcastOn`",
+      "`broadcastAs` و`broadcastWith`",
+      "`PrivateChannel` و`PresenceChannel`",
+      "`broadcastWhen`"
+     ],
+     "quiz": [
+      {
+       "q": "القناة الخاصة اسمها في الواجهة بيبدأ بـإيه؟",
+       "options": [
+        "`private-`",
+        "`public-`",
+        "`presence-`",
+        "مفيش بادئة"
+       ],
+       "answer": 0,
+       "explain": "البادئة `private-`."
+      },
+      {
+       "q": "`broadcastWhen()` وظيفتها؟",
+       "options": [
+        "شرط إرسال الحدث",
+        "اسم الحدث",
+        "بيانات الحدث",
+        "القناة"
+       ],
+       "answer": 0,
+       "explain": "شرط الإرسال."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل حدث بث على قناة `news` واسمه `news.added` واتأكد إنه اتبعت.",
+      "hint": "`Event::fake()` ثم `assertDispatched`.",
+      "solution": "use Illuminate\\Broadcasting\\Channel;\nuse Illuminate\\Contracts\\Broadcasting\\ShouldBroadcast;\nuse Illuminate\\Support\\Facades\\Event;\n\nclass DemoNews implements ShouldBroadcast\n{\n    public function broadcastOn(): array { return [new Channel('news')]; }\n    public function broadcastAs(): string { return 'news.added'; }\n    public function broadcastWith(): array { return ['title' => 'خبر']; }\n}\n\nEvent::fake();\nevent(new DemoNews());\nEvent::assertDispatched(DemoNews::class);\necho (new DemoNews())->broadcastOn()[0]->name . PHP_EOL;",
+      "out": "news"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/cache/cache",
@@ -7271,7 +7426,7 @@
       "en": "Queues",
       "ar": "Queues"
      },
-     "minutes": 14,
+     "minutes": 11,
      "heads": [
       "Introduction",
       "Creating Jobs",
@@ -7287,9 +7442,164 @@
       "Testing",
       "Job Events"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "الطابور بيأجل الشغل التقيل لوركر: كلاس `implements ShouldQueue` فيه `handle()`، وبيتبعت بـ`dispatch()` أو `Job::dispatch()`، والاتصال `sync` بينفذ فورًا و`database` و`redis` بيخزنوا. و`Queue::fake()` بتتأكد من الإرسال، و`tries` و`backoff` و`failed()` بيتحكموا في الفشل.",
+     "why": "إرسال إيميل أو توليد PDF جوه الطلب بيبطأ المستخدم. الطابور بينقل الشغل للوركر، ولو فشل بيعيد المحاولة بدل ما يضيع.",
+     "theory": "**الإعداد**: `QUEUE_CONNECTION` في `.env` (sync وdatabase وredis وsqs)، و`php artisan queue:table` و`migrate` لاتصال database.\n\n**الإنشاء**: `php artisan make:job ProcessPodcast`، والكلاس `implements ShouldQueue` و`handle()`.\n\n**الإرسال**: `ProcessPodcast::dispatch($podcast)`، أو `dispatch(new ProcessPodcast($p))`، أو `dispatch()->onQueue('emails')`، أو `dispatchAfterResponse()`.\n\n**التشغيل**: `php artisan queue:work` في الإنتاج، و`queue:listen` في التطوير، و`queue:failed` و`queue:retry` للفشل.\n\n**التحكم**: `$tries` و`$maxExceptions` و`$backoff` و`$timeout`، و`retryUntil()`، و`failed(Throwable $e)`، و`ShouldBeUnique`.\n\n**الاختبار**: `Queue::fake()` مع `assertPushed` و`assertPushedOn` و`assertNotPushed`، و`Bus::fake()` للأوامر.\n\n**الفحص هنا**: بنشوف الطابور بيستقبل الشغل، وبننفذ جوب فعليًا على `sync`، وبنفحص `tries` و`backoff` و`failed`.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "جوب في الطابور"
+       },
+       "code": "use Illuminate\\Contracts\\Queue\\ShouldQueue;\nuse Illuminate\\Support\\Facades\\Queue;\n\nclass DemoSendReport implements ShouldQueue\n{\n    use \\Illuminate\\Foundation\\Bus\\Dispatchable;\n    use \\Illuminate\\Queue\\InteractsWithQueue;\n    use \\Illuminate\\Foundation\\Queue\\Queueable;\n    use \\Illuminate\\Queue\\SerializesModels;\n\n    public int $tries = 3;\n    public int $backoff = 10;\n\n    public function __construct(public int $reportId) {}\n\n    public function handle(): void\n    {\n        echo 'اتنفذ التقرير ' . $this->reportId . PHP_EOL;\n    }\n}\n\nQueue::fake();\n\nDemoSendReport::dispatch(7);\n\nQueue::assertPushed(DemoSendReport::class);\nQueue::assertPushed(DemoSendReport::class, fn ($job) => $job->reportId === 7);\necho 'الجوب اتحط في الطابور' . PHP_EOL;\n\n$job = new DemoSendReport(7);\necho 'جوب طابور؟ ' . ($job instanceof ShouldQueue ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'المحاولات: ' . $job->tries . PHP_EOL;\necho 'الانتظار بين المحاولات: ' . $job->backoff . PHP_EOL;\necho 'اتنفذ دلوقتي؟ ' . 'لأ، مستني الوركر' . PHP_EOL;",
+       "notes": [
+        {
+         "text": "جوب طابور",
+         "line": 4
+        },
+        {
+         "text": "عدد المحاولات",
+         "line": 11
+        },
+        {
+         "text": "الإرسال",
+         "line": 24
+        },
+        {
+         "text": "التأكيد بالبيانات",
+         "line": 27
+        }
+       ],
+       "out": "الجوب اتحط في الطابور\nجوب طابور؟ أيوه\nالمحاولات: 3\nالانتظار بين المحاولات: 10\nاتنفذ دلوقتي؟ لأ، مستني الوركر"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "تنفيذ فوري على sync"
+       },
+       "code": "use Illuminate\\Contracts\\Queue\\ShouldQueue;\n\nclass DemoGreeting implements ShouldQueue\n{\n    use \\Illuminate\\Foundation\\Bus\\Dispatchable;\n    use \\Illuminate\\Queue\\InteractsWithQueue;\n    use \\Illuminate\\Foundation\\Queue\\Queueable;\n    use \\Illuminate\\Queue\\SerializesModels;\n\n    public function __construct(public string $name) {}\n\n    public function handle(): void\n    {\n        echo 'أهلاً ' . $this->name . PHP_EOL;\n    }\n}\n\nconfig(['queue.default' => 'sync']);\necho 'الاتصال: ' . config('queue.default') . PHP_EOL;\n\nDemoGreeting::dispatch('محمود');\necho 'بعد الإرسال' . PHP_EOL;\n\nconfig(['queue.default' => 'database']);\necho 'الاتصال التاني: ' . config('queue.default') . PHP_EOL;\necho 'بيحتاج جدول jobs؟ ' . (config('queue.default') === 'database' ? 'أيوه' : 'لأ') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "جوب بسيط",
+         "line": 3
+        },
+        {
+         "text": "اتصال sync",
+         "line": 18
+        },
+        {
+         "text": "الإرسال",
+         "line": 21
+        },
+        {
+         "text": "اتنفذ قبل السطر ده",
+         "line": 22
+        }
+       ],
+       "out": "الاتصال: sync\nأهلاً محمود\nبعد الإرسال\nالاتصال التاني: database\nبيحتاج جدول jobs؟ أيوه"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "الفشل وإعادة المحاولة"
+       },
+       "code": "use Illuminate\\Contracts\\Queue\\ShouldQueue;\nuse Illuminate\\Support\\Facades\\Queue;\n\nclass DemoFlakyJob implements ShouldQueue\n{\n    use \\Illuminate\\Foundation\\Bus\\Dispatchable;\n    use \\Illuminate\\Queue\\InteractsWithQueue;\n    use \\Illuminate\\Foundation\\Queue\\Queueable;\n    use \\Illuminate\\Queue\\SerializesModels;\n\n    public int $tries = 5;\n    public int $maxExceptions = 2;\n    public array $backoff = [10, 30, 60];\n\n    public function handle(): void\n    {\n        throw new RuntimeException('خدمة خارجية واقعة');\n    }\n\n    public function failed(?Throwable $e): void\n    {\n        echo 'فشل نهائي: ' . $e->getMessage() . PHP_EOL;\n    }\n}\n\nQueue::fake();\n\n$job = new DemoFlakyJob();\ntry {\n    $job->handle();\n} catch (RuntimeException $e) {\n    $job->failed($e);\n}\n\necho 'المحاولات: ' . $job->tries . PHP_EOL;\necho 'أقصى استثناءات: ' . $job->maxExceptions . PHP_EOL;\necho 'الانتظارات: ' . implode(', ', $job->backoff) . PHP_EOL;\n\nQueue::assertNotPushed(DemoFlakyJob::class);\necho 'مافيش نسخة في الطابور' . PHP_EOL;",
+       "notes": [
+        {
+         "text": "خمس محاولات",
+         "line": 11
+        },
+        {
+         "text": "انتظار متزايد",
+         "line": 13
+        },
+        {
+         "text": "دالة الفشل",
+         "line": 20
+        },
+        {
+         "text": "مفيش إرسال",
+         "line": 39
+        }
+       ],
+       "out": "فشل نهائي: خدمة خارجية واقعة\nالمحاولات: 5\nأقصى استثناءات: 2\nالانتظارات: 10, 30, 60\nمافيش نسخة في الطابور"
+      }
+     ],
+     "usage": [
+      "إرسال إيميلات",
+      "توليد تقارير",
+      "معالجة صور",
+      "مزامنة بيانات",
+      "استدعاء واجهات بطيئة"
+     ],
+     "mistakes": [
+      "نسيان تشغيل `queue:work`",
+      "شغل طويل بلا `timeout`",
+      "بيانات كبيرة جوه الجوب",
+      "مفيش `failed`",
+      "الاعتماد على `sync` في الإنتاج"
+     ],
+     "bestPractices": [
+      "`$tries` و`$backoff`",
+      "`failed()` للتسجيل",
+      "جوب صغير وواضح",
+      "`ShouldBeUnique` عند التكرار",
+      "مراقبة الطابور"
+     ],
+     "security": [
+      "متبعتهاش بيانات حساسة في الحمولة",
+      "راجع صلاحيات الجوب",
+      "امنع تكرار العمليات المالية"
+     ],
+     "summaryPoints": [
+      "`ShouldQueue`",
+      "`dispatch`",
+      "`queue:work`",
+      "`tries` و`backoff`",
+      "`Queue::fake`"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيشغل الجوبات في الإنتاج؟",
+       "options": [
+        "`queue:work`",
+        "`queue:table`",
+        "`dispatch`",
+        "الطلب نفسه"
+       ],
+       "answer": 0,
+       "explain": "الوركر."
+      },
+      {
+       "q": "`backoff` بتحدد إيه؟",
+       "options": [
+        "الانتظار قبل إعادة المحاولة",
+        "عدد المحاولات",
+        "وقت التنفيذ",
+        "اسم الطابور"
+       ],
+       "answer": 0,
+       "explain": "الانتظار."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل جوب `ShouldQueue` وابعته واتأكد إنه في الطابور.",
+      "hint": "`Queue::fake()` قبل الإرسال.",
+      "solution": "use Illuminate\\Contracts\\Queue\\ShouldQueue;\nuse Illuminate\\Support\\Facades\\Queue;\n\nclass DemoJ implements ShouldQueue\n{\n    use \\Illuminate\\Foundation\\Bus\\Dispatchable;\n    use \\Illuminate\\Queue\\InteractsWithQueue;\n    use \\Illuminate\\Foundation\\Queue\\Queueable;\n    use \\Illuminate\\Queue\\SerializesModels;\n\n    public function handle(): void {}\n}\n\nQueue::fake();\nDemoJ::dispatch();\nQueue::assertPushed(DemoJ::class);\necho 'تمام' . PHP_EOL;",
+      "out": "تمام"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/rate-limiting/rate-limiting",
@@ -7297,14 +7607,169 @@
       "en": "Rate Limiting",
       "ar": "Rate Limiting"
      },
-     "minutes": 8,
+     "minutes": 9,
      "heads": [
       "Introduction",
       "Basic Usage"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "تحديد المعدل بيحمي التطبيق من الإساءة: `RateLimiter::attempt()` بتسمح بعدد محاولات في مدة، و`tooManyAttempts` و`availableIn` بيقولوا إمتى نقفل، و`Limit::perMinute()` بتعرّف حدود بأسماء تتربط بـ`throttle:اسم` في المسارات.",
+     "why": "تسجيل الدخول وإرسال الكود وواجهات الAPI أهداف للتخمين والتكرار. الحد بيقلل الضرر ويوزع الحمل، ورسالة 429 بتقول للمستخدم يستنى.",
+     "theory": "**المخزن**: العدادات بتتخزن في الكاش، فالحد مشترك بين السيرفرات لو الكاش مشترك.\n\n**المحاولة**: `RateLimiter::attempt('key', $maxAttempts, $callback, $decaySeconds)` بترجع نتيجة الcallback أو `false` لو تعدى الحد.\n\n**الفحص**: `RateLimiter::tooManyAttempts($key, $max)` و`RateLimiter::availableIn($key)` بالثواني، و`RateLimiter::clear($key)` بيصفّر، و`RateLimiter::hit($key, $decay)` بيزود عداد.\n\n**الأسماء**: في `AppServiceProvider` أو `bootstrap/app.php`: `RateLimiter::for('login', fn ($request) => Limit::perMinute(5)->by($request->ip()))`، وفي المسار `->middleware('throttle:login')` أو `throttle:60,1`.\n\n**الرد**: `Limit::response(fn () => response('استنى شوية', 429))`، و`Limit::none()` بيلغي الحد، و`->by()` بيحدد المفتاح.\n\n**الفحص هنا**: بنجرب محاولات لحد ما الحد يقفل، وبنشوف الوقت الباقي والتصفير، وبنبني `Limit` بأسماء ومفاتيح.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "محاولات وحد"
+       },
+       "code": "use Illuminate\\Support\\Facades\\RateLimiter;\n\n$key = 'demo-login:' . uniqid();\n$allowed = [];\n\nfor ($i = 1; $i <= 4; $i++) {\n    $result = RateLimiter::attempt($key, 3, function () use ($i) {\n        return 'محاولة ' . $i;\n    }, 60);\n    $allowed[] = $result === false ? 'مرفوضة' : $result;\n}\n\necho implode(' | ', $allowed) . PHP_EOL;\necho 'تعدى الحد؟ ' . (RateLimiter::tooManyAttempts($key, 3) ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'الثواني الباقية: ' . RateLimiter::availableIn($key) . PHP_EOL;\necho 'عدد المحاولات: ' . RateLimiter::attempts($key) . PHP_EOL;\n\nRateLimiter::clear($key);\necho 'بعد التصفير تعدى؟ ' . (RateLimiter::tooManyAttempts($key, 3) ? 'أيوه' : 'لأ') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "٣ محاولات",
+         "line": 7
+        },
+        {
+         "text": "الفحص",
+         "line": 14
+        },
+        {
+         "text": "مدة الانتظار",
+         "line": 15
+        },
+        {
+         "text": "التصفير",
+         "line": 18
+        }
+       ],
+       "out": "محاولة 1 | محاولة 2 | محاولة 3 | مرفوضة\nتعدى الحد؟ أيوه\nالثواني الباقية: 60\nعدد المحاولات: 3\nبعد التصفير تعدى؟ لأ"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "عداد يدوي"
+       },
+       "code": "use Illuminate\\Support\\Facades\\RateLimiter;\n\n$key = 'demo-api:' . uniqid();\n\nfor ($i = 0; $i < 3; $i++) {\n    RateLimiter::hit($key, 30);\n}\n\necho 'المحاولات: ' . RateLimiter::attempts($key) . PHP_EOL;\necho 'الحد 3؟ ' . (RateLimiter::tooManyAttempts($key, 3) ? 'اتعدى' : 'لسه') . PHP_EOL;\necho 'الحد 5؟ ' . (RateLimiter::tooManyAttempts($key, 5) ? 'اتعدى' : 'لسه') . PHP_EOL;\necho 'الباقي بالثواني: ' . RateLimiter::availableIn($key) . PHP_EOL;\n\nRateLimiter::clear($key);\necho 'بعد المسح: ' . RateLimiter::attempts($key) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "تسجيل محاولة",
+         "line": 6
+        },
+        {
+         "text": "قارن بالحد",
+         "line": 10
+        },
+        {
+         "text": "وقت الفتح",
+         "line": 12
+        },
+        {
+         "text": "مسح العداد",
+         "line": 14
+        }
+       ],
+       "out": "المحاولات: 3\nالحد 3؟ اتعدى\nالحد 5؟ لسه\nالباقي بالثواني: 30\nبعد المسح: 0"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "حد مسمّى"
+       },
+       "code": "use Illuminate\\Cache\\RateLimiting\\Limit;\n\n$limit = Limit::perMinute(5);\necho 'أقصى محاولات: ' . $limit->maxAttempts . PHP_EOL;\necho 'مدة النافذة بالثواني: ' . $limit->decaySeconds . PHP_EOL;\n\n$byUser = Limit::perMinute(5)->by('user:7');\necho 'المفتاح: ' . $byUser->key . PHP_EOL;\n\n$hourly = Limit::perHour(100)->by('ip:10.0.0.1');\necho 'في الساعة: ' . $hourly->maxAttempts . PHP_EOL;\necho 'نافذة الساعة: ' . $hourly->decaySeconds . PHP_EOL;\n\n$none = Limit::none();\necho 'بلا حد (أكبر رقم ممكن): ' . $none->maxAttempts . PHP_EOL;\n\necho 'الاسم في المسار: throttle:5,1' . PHP_EOL;",
+       "notes": [
+        {
+         "text": "حد بالدقيقة",
+         "line": 3
+        },
+        {
+         "text": "مفتاح المستخدم",
+         "line": 7
+        },
+        {
+         "text": "حد بالساعة",
+         "line": 10
+        },
+        {
+         "text": "بلا حد",
+         "line": 14
+        }
+       ],
+       "out": "أقصى محاولات: 5\nمدة النافذة بالثواني: 60\nالمفتاح: user:7\nفي الساعة: 100\nنافذة الساعة: 3600\nبلا حد (أكبر رقم ممكن): 9223372036854775807\nالاسم في المسار: throttle:5,1"
+      }
+     ],
+     "usage": [
+      "تسجيل الدخول",
+      "واجهات API",
+      "إرسال كود",
+      "بحث متكرر",
+      "رفع ملفات"
+     ],
+     "mistakes": [
+      "مفتاح واحد لكل المستخدمين",
+      "نافذة طويلة بلا داعي",
+      "مفيش رسالة 429 واضحة",
+      "الاعتماد على كاش محلي في تعدد سيرفرات",
+      "حد صارم على الAPI العامة بلا توثيق"
+     ],
+     "bestPractices": [
+      "مفتاح حسب المستخدم أو الIP",
+      "`Limit::response` برد واضح",
+      "`throttle` مسمّى",
+      "كاش مشترك",
+      "مراقبة الرفض"
+     ],
+     "security": [
+      "حد أقصى على المحاولات الفاشلة",
+      "سجّل المحاولات المشبوهة",
+      "متبعتهاش تفاصيل داخلية في رسالة الرفض"
+     ],
+     "summaryPoints": [
+      "`RateLimiter::attempt`",
+      "`tooManyAttempts` و`availableIn`",
+      "`Limit::perMinute`",
+      "`throttle` في المسار",
+      "`clear` للتصفير"
+     ],
+     "quiz": [
+      {
+       "q": "`RateLimiter::attempt` بترجع إيه لما تتعدى الحد؟",
+       "options": [
+        "`false`",
+        "`0`",
+        "استثناء",
+        "`null`"
+       ],
+       "answer": 0,
+       "explain": "بترجع false."
+      },
+      {
+       "q": "`availableIn` بترجع إيه؟",
+       "options": [
+        "الثواني الباقية",
+        "عدد المحاولات",
+        "المفتاح",
+        "الحد"
+       ],
+       "answer": 0,
+       "explain": "ثواني الانتظار."
+      }
+     ],
+     "challenge": {
+      "brief": "اسمح بمحاولتين بس واتأكد إن التالتة مرفوضة.",
+      "hint": "`RateLimiter::attempt` بمفتاح فريد.",
+      "solution": "use Illuminate\\Support\\Facades\\RateLimiter;\n\n$key = 'demo:' . uniqid();\n$a = RateLimiter::attempt($key, 2, fn () => 'ok', 60);\n$b = RateLimiter::attempt($key, 2, fn () => 'ok', 60);\n$c = RateLimiter::attempt($key, 2, fn () => 'ok', 60);\necho ($a === 'ok' && $b === 'ok' && $c === false) ? 'تمام' . PHP_EOL : 'مش متوقع' . PHP_EOL;",
+      "out": "تمام"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/search/search",
