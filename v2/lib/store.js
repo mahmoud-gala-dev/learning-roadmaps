@@ -26,6 +26,22 @@ const write = (key, val) => {
 const DAY = 86400000;
 
 export const store = {
+  // نسخة احتياطية كاملة لكل الحالة (تصدير/استيراد ملف JSON)
+  exportAll() {
+    const data = {};
+    for (const k of Object.keys(K)) data[K[k]] = read(K[k], null);
+    return { schema: 'hub/v2-backup', version: 1, at: new Date().toISOString(), data };
+  },
+  importAll(obj) {
+    if (!obj || obj.schema !== 'hub/v2-backup' || !obj.data || typeof obj.data !== 'object') throw new Error('bad-backup');
+    let n = 0;
+    for (const k of Object.keys(K)) {
+      const v = obj.data[K[k]];
+      if (v === undefined || v === null) continue;
+      write(K[k], v); n++;
+    }
+    return n;
+  },
   progress: () => read(K.progress, {}),
   isDone: id => !!read(K.progress, {})[id],
   setDone(id, on) {

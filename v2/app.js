@@ -67,8 +67,7 @@ async function boot() {
   renderNav();
   bind();
   window.addEventListener('hashchange', route);
-  await Promise.all((INDEX.roadmaps || []).filter(r => r.ready).map(r => loadModule(r.id).catch(() => null)));
-  ART_PLAN = buildArtPlan([...LIDX.values()].map(x => ({ id: x.lesson.id, concept: conceptOf(x.lesson) }))).plan;
+  // مفيش تحميل مسبق: كل تقنية بتتحمّل لما تتفتح، والعدادات بتيجي من data/index.json
   route();
   registerSW();
 }
@@ -154,7 +153,15 @@ async function loadModule(id) {
     x.next = flat[i + 1] || null;
     LIDX.set(x.lesson.id, x);
   });
+  ensureArt(mod);
   return mod;
+}
+
+// رسم الدروس بيتحسب لكل موديول لحظة تحميله بدل ما يتحسب لكل الدروس مرة واحدة.
+function ensureArt(mod) {
+  const items = mod.sections.flatMap(s => s.lessons.map(l => ({ id: l.id, concept: conceptOf(l) })));
+  const { plan } = buildArtPlan(items);
+  for (const [k, v] of plan) ART_PLAN.set(k, v);
 }
 
 async function loadPath() {
@@ -194,7 +201,9 @@ function renderNav() {
 
 /* ---------- router ---------- */
 function route() {
-  const h = location.hash.replace(/^#\/?/, '');
+  const raw = location.hash.replace(/^#\/?/, '');
+  const [h, anchor] = raw.split('#');
+  pendingAnchor = anchor ? decodeURIComponent(anchor) : '';
   const [pathPart, qs] = h.split('?');
   const parts = pathPart.split('/');
   curLesson = null;
@@ -211,6 +220,7 @@ function route() {
   renderHome();
 }
 
+let pendingAnchor = '';
 let sceneIO = null;
 if ('IntersectionObserver' in window) {
   sceneIO = new IntersectionObserver(es => {
@@ -233,6 +243,10 @@ function done(then) {
   then && then();
   view().focus({ preventScroll: true });
   window.scrollTo({ top: 0, behavior: 'instant' in document.documentElement.style ? 'instant' : 'auto' });
+  if (pendingAnchor) {
+    const el = document.getElementById(pendingAnchor);
+    if (el) { el.scrollIntoView({ block: 'start' }); pendingAnchor = ''; }
+  }
 }
 
 /* ---------- home ---------- */
@@ -278,7 +292,7 @@ function renderHome() {
         return `<a class="r-card" href="#/t/${r.id}">
           <div class="hd"><span class="ico">${esc(r.icon)}</span><b>${esc(r.name.en)}</b>
             ${r.ready ? '' : '<span class="badge stub">قيد الإعداد</span>'}</div>
-          <small class="muted">${r.counts.sections} قسم · ${total} درس${r.ready ? ' · ' + (mod ? writtenCount(mod) : 0) + ' مكتوب' : ''}</small>
+          <small class="muted">${r.counts.sections} قسم · ${total} درس${r.ready ? ' · ' + (mod ? writtenCount(mod) : (r.counts.written || 0)) + ' مكتوب' : ''}</small>
           <div class="bar"><i style="width:${pct(d, total)}%"></i></div>
           <small class="muted">${d} خلصت</small>
         </a>`;
@@ -521,35 +535,36 @@ function codeBox(ex) {
 }
 
 function lessonBody(l) {
+  const H = (id, text) => `<h4 id="${id}">${text}<a class="hanchor" href="#/l/${l.id}#${id}" title="لينك للقسم ده" aria-label="لينك للقسم">#</a></h4>`;
   let h = '';
   if (l.summary) h += `<div class="note">${fmt(l.summary)}</div>`;
-  if (l.why) h += `<h4>ليه بنحتاجه؟</h4>${fmt(l.why)}`;
-  if (l.theory) h += `<h4>الشرح</h4>${fmt(l.theory)}`;
-  if (l.internals) h += `<h4>كيف يعمل من الداخل</h4>${fmt(l.internals)}`;
+  if (l.why) h += H('why', 'ليه بنحتاجه؟') + fmt(l.why);
+  if (l.theory) h += H('theory', 'الشرح') + fmt(l.theory);
+  if (l.internals) h += H('internals', 'كيف يعمل من الداخل') + fmt(l.internals);
   if (l.examples && l.examples.length) {
-    h += `<h4>أمثلة</h4>` + l.examples.map(codeBox).join('');
+    h += H('examples', 'أمثلة') + l.examples.map(codeBox).join('');
   }
-  if (l.usage && l.usage.length) h += `<h4>استخدامات عملية</h4>${list(l.usage)}`;
-  if (l.mistakes && l.mistakes.length) h += `<h4>أخطاء شائعة</h4>${list(l.mistakes)}`;
-  if (l.bestPractices && l.bestPractices.length) h += `<h4>أفضل الممارسات</h4>${list(l.bestPractices)}`;
+  if (l.usage && l.usage.length) h += H('usage', 'استخدامات عملية') + list(l.usage);
+  if (l.mistakes && l.mistakes.length) h += H('mistakes', 'أخطاء شائعة') + list(l.mistakes);
+  if (l.bestPractices && l.bestPractices.length) h += H('best', 'أفضل الممارسات') + list(l.bestPractices);
   if (l.security && l.security.length) h += `<div class="note secnote"><b>أمان:</b>${list(l.security)}</div>`;
-  if (l.summaryPoints && l.summaryPoints.length) h += `<h4>ملخص الدرس</h4>${list(l.summaryPoints)}`;
+  if (l.summaryPoints && l.summaryPoints.length) h += H('summary', 'ملخص الدرس') + list(l.summaryPoints);
   if (l.quiz && l.quiz.length) {
-    h += `<h4>اختبر نفسك</h4><div class="score" data-score hidden></div>` + l.quiz.map((q, i) => `<div class="quiz" data-quiz="${i}">
+    h += H('quiz', 'اختبر نفسك') + `<div class="score" data-score hidden></div>` + l.quiz.map((q, i) => `<div class="quiz" data-quiz="${i}">
       <p><b>${esc(q.q)}</b></p>
       ${q.options.map((o, oi) => `<button class="qopt" data-o="${oi}">${esc(o)}</button>`).join('')}
       <div class="qexp" hidden></div></div>`).join('');
   }
   if (l.challenge) {
-    h += `<h4>تحدي عملي</h4>
+    h += H('challenge', 'تحدي عملي') + `
       <details class="sec"><summary>${esc(l.challenge.brief)}<span class="cnt">افتح</span></summary>
         <div style="padding:0 16px 16px">
           ${l.challenge.hint ? `<div class="note">تلميح: ${esc(l.challenge.hint)}</div>` : ''}
-          ${l.challenge.solution ? `<div class="codebox"><header><b>حل مقترح</b></header><pre><code>${highlight(l.challenge.solution, (l.examples && l.examples[0] && l.examples[0].lang) || 'php')}</code></pre>${l.challenge.out ? `<div class="runout"><span class="lbl">الناتج الفعلي</span><pre>${arWrap(esc(l.challenge.out))}</pre></div>` : ''}</div>` : ''}
+          ${l.challenge.solution ? codeBox({ title: { ar: 'حل مقترح' }, code: l.challenge.solution, lang: (l.examples && l.examples[0] && l.examples[0].lang) || 'php', out: l.challenge.out }) : ''}
         </div></details>`;
   }
   if (l.related && l.related.length) {
-    h += `<h4>دروس مرتبطة</h4><ul>` + l.related.map(r => `<li><a href="#/l/${r}">${esc(r)}</a></li>`).join('') + '</ul>';
+    h += H('related', 'دروس مرتبطة') + `<ul>` + l.related.map(r => `<li><a href="#/l/${r}">${esc(r)}</a></li>`).join('') + '</ul>';
   }
   return h;
 }
@@ -860,11 +875,10 @@ async function renderMe() {
   const ready = (INDEX.roadmaps || []).filter(r => r.ready);
   const rows = [];
   for (const r of ready) {
-    const mod = await loadModule(r.id);
-    if (!mod) continue;
-    const total = totalLessons(mod);
+    const mod = MODS.get(r.id);
+    const total = mod ? totalLessons(mod) : r.counts.lessons;
     const d = store.doneCount(r.id + '/');
-    rows.push(`<div class="kv"><span><a href="#/t/${r.id}">${esc(mod.name.en)}</a></span><span>${d}/${total} · ${pct(d, total)}% · <a href="#/review/${r.id}">${store.dueCount(r.id + '/')} مراجعة</a> · <a href="#/notes/${r.id}">${store.noteCount(r.id + '/')} ملاحظة</a></span></div>`);
+    rows.push(`<div class="kv"><span><a href="#/t/${r.id}">${esc(r.name.en)}</a></span><span>${d}/${total} · ${pct(d, total)}% · <a href="#/review/${r.id}">${store.dueCount(r.id + '/')} مراجعة</a> · <a href="#/notes/${r.id}">${store.noteCount(r.id + '/')} ملاحظة</a></span></div>`);
   }
   const quiz = store.quiz();
   let answered = 0, correct = 0;
@@ -884,12 +898,48 @@ async function renderMe() {
       <h3 style="margin-top:0">المفضلة (${bm.length})</h3>
       ${bm.length ? bm.slice(0, 8).map(id => `<div class="kv"><a href="#/l/${id}">${esc(LIDX.get(id) ? (LIDX.get(id).lesson.title.ar || LIDX.get(id).lesson.title.en) : id)}</a></div>`).join('') + (bm.length > 8 ? `<p class="small muted"><a href="#/bm">كل المفضلة</a></p>` : '') : '<p class="muted">مفيش دروس محفوظة.</p>'}
     </div>
+    <div class="card" style="margin-bottom:14px">
+      <h3 style="margin-top:0">نسخة احتياطية</h3>
+      <p class="muted small">كل حاجتك — التقدم، الملاحظات، المفضلة، درجات الكويز، قائمة المراجعة، آخر موضع، والإعدادات — في ملف JSON واحد. الاستيراد بيرجّعها زي ما كانت وبيعيد تحميل الصفحة.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary" id="expBtn">صدّر نسخة</button>
+        <label class="btn" for="impFile">استورد نسخة</label>
+        <input id="impFile" type="file" accept="application/json,.json" hidden>
+      </div>
+      <p class="small muted" id="impMsg" hidden></p>
+    </div>
     <div class="card">
       <h3 style="margin-top:0">نقل التقدم من النسخة القديمة</h3>
       <p class="muted small">بيقرأ تقدمك القديم من نفس المتصفح ويحوّله للدروس الجديدة. القديم بيفضل زي ما هو.</p>
       <button class="btn" id="migrate">${store.migrated() ? 'تم النقل قبل كده، أعملها تاني' : 'انقل تقدمي'}</button>
     </div>`;
   $('#migrate').addEventListener('click', migrate);
+  const expBtn = $('#expBtn');
+  if (expBtn) expBtn.addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(store.exportAll(), null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'hub-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast('تم تصدير النسخة');
+  });
+  const impFile = $('#impFile');
+  if (impFile) impFile.addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0];
+    const msg = $('#impMsg');
+    if (!f) return;
+    try {
+      const obj = JSON.parse(await f.text());
+      const n = store.importAll(obj);
+      msg.hidden = false;
+      msg.textContent = 'تم استيراد ' + n + ' مجموعة بيانات. الصفحة هتعيد التحميل…';
+      setTimeout(() => location.reload(), 900);
+    } catch (err) {
+      msg.hidden = false;
+      msg.textContent = 'الملف مش نسخة احتياطية صالحة.';
+    }
+  });
   done();
 }
 
