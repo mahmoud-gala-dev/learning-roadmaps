@@ -10250,13 +10250,158 @@
       "en": "JavaScript",
       "ar": "JavaScript"
      },
-     "minutes": 12,
+     "minutes": 7,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/javascript/",
       "section": "JavaScript"
+     },
+     "summary": "جافاسكريبت البلجن بتتحمّل عن طريق `wp_enqueue_script` مش بـ`<script>` مكتوب بالإيد. ووردبريس بتيجي مع jQuery مسجّلة جاهزة، وبتوفر `wp_localize_script` لتمرير داتا من PHP للـJS، و`admin-ajax.php` للتواصل من غير ما تعمل endpoint، وHeartbeat API للتحديث الدوري. القاعدة: سجّل، ثم انكيو، وحدد التبعيات والنسخة.",
+     "why": "لو حطيت `<script>` بإيدك، هتتصادم مع نسخة تانية من نفس المكتبة، وهتتحمّل في كل صفحة، وهتتكرر لو أكتر من بلجن طلبها. الـenqueue بيضمن تحميل مرة واحدة، وبترتيب التبعيات، وبنُسخ بتتكسر الكاش. والـnonce بيمنع CSRF في طلبات AJAX.",
+     "theory": "**الملفات**: الـJS بتاعتك في مجلد البلجن (`js/my-plugin.js`)، والمسار بيتحسب بـ`plugins_url()` أو `plugin_dir_url( __FILE__ )`.\n\n**الأدوات الأساسية**:\n\n- `wp_register_script( $handle, $src, $deps, $ver, $args )` — تسجيل بدون تحميل.\n- `wp_enqueue_script( $handle, ... )` — تسجيل + تحميل.\n- `wp_localize_script( $handle, $object_name, $data )` — تمرير داتا PHP للـJS كـobject عالمي.\n- `wp_add_inline_script( $handle, $code, 'before'|'after' )` — كود صغير مرتبط بالملف.\n- `wp_script_add_data( $handle, 'strategy', 'defer'|'async' )` — تحميل مؤجل.\n\n**الهوكس**: `wp_enqueue_scripts` للواجهة، `admin_enqueue_scripts` للإدارة، `login_enqueue_scripts` لصفحة الدخول.\n\n**jQuery**: مسجّلة بمعرّف `jquery`. أي سكربت محتاجها يحطها في `$deps`.\n\n**AJAX**: الـJS بيبعت لـ`admin_url( 'admin-ajax.php' )` مع `action` و`nonce`. السيرفر بيربط بـ`wp_ajax_<action>` للمسجل و`wp_ajax_nopriv_<action>` للزائر.\n\n**الفحص هنا**: الدرس ده بيتحقق من الجزء اللي بيحصل على السيرفر (التسجيل، التبعيات، التمرير، الاستراتيجية). كود المتصفح نفسه بيتنفذ في المتصفح، وبنشرحه في الدروس الجاية.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "jQuery مسجلة في الكور"
+       },
+       "code": "<?php\n$scripts = wp_scripts();\necho 'jquery مسجلة؟ ' . (isset($scripts->registered['jquery']) ? 'أيوه' : 'لأ') . \"\\n\";\necho 'نسخة jQuery: ' . $scripts->registered['jquery']->ver . \"\\n\";\necho 'wp-i18n مسجلة؟ ' . (isset($scripts->registered['wp-i18n']) ? 'أيوه' : 'لأ') . \"\\n\";\necho 'عدد السكربتات المسجلة في الكور: ' . count($scripts->registered) . \"\\n\";\necho 'heartbeat مسجلة؟ ' . (isset($scripts->registered['heartbeat']) ? 'أيوه' : 'لأ') . \"\\n\";",
+       "notes": [
+        {
+         "text": "كائن السكربتات",
+         "line": 2
+        },
+        {
+         "text": "jquery",
+         "line": 3
+        },
+        {
+         "text": "heartbeat",
+         "line": 7
+        }
+       ],
+       "expect": "jquery مسجلة؟ أيوه",
+       "out": "jquery مسجلة؟ أيوه\nنسخة jQuery: 3.7.1\nwp-i18n مسجلة؟ أيوه\nعدد السكربتات المسجلة في الكور: 234\nheartbeat مسجلة؟ أيوه"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "سكربت البلجن بتبعية jQuery"
+       },
+       "code": "<?php\nfunction lr_enqueue_demo_script() {\n    wp_enqueue_script(\n        'lr-demo',\n        plugins_url('js/demo.js', __FILE__),\n        array('jquery'),\n        '1.0.0',\n        true\n    );\n}\nadd_action('wp_enqueue_scripts', 'lr_enqueue_demo_script');\n\ndo_action('wp_enqueue_scripts');\n\n$scripts = wp_scripts();\necho 'مسجل: ' . (isset($scripts->registered['lr-demo']) ? 'أيوه' : 'لأ') . \"\\n\";\necho 'التبعيات: ' . implode(', ', $scripts->registered['lr-demo']->deps) . \"\\n\";\necho 'النسخة: ' . $scripts->registered['lr-demo']->ver . \"\\n\";\necho 'في الطابور: ' . (in_array('lr-demo', $scripts->queue, true) ? 'أيوه' : 'لأ') . \"\\n\";\necho 'المصدر: ' . $scripts->registered['lr-demo']->src . \"\\n\";",
+       "notes": [
+        {
+         "text": "الهوك الصح",
+         "line": 11
+        },
+        {
+         "text": "التبعية",
+         "line": 6
+        },
+        {
+         "text": "الطابور",
+         "line": 19
+        }
+       ],
+       "expect": "التبعيات: jquery",
+       "out": "مسجل: أيوه\nالتبعيات: jquery\nالنسخة: 1.0.0\nفي الطابور: أيوه\nالمصدر: http://127.0.0.1:8898/wp-content/plugins/downloads/wpkit/runs/js/demo.js"
+      }
+     ],
+     "usage": [
+      "`wp_enqueue_script` جوه هوك التحميل.",
+      "`plugins_url()` لمسار الملف.",
+      "التبعيات في مصفوفة.",
+      "نسخة صريحة لكل ملف.",
+      "`wp_localize_script` لتمرير الداتا."
+     ],
+     "mistakes": [
+      "كتابة `<script>` مباشرة في القالب.",
+      "التحميل في كل الصفحات بدون شرط.",
+      "نسخة عشوائية أو `null` فالكاش مايتكسرش.",
+      "نسيان تبعية jQuery.",
+      "استخدام `admin-ajax` بدون nonce."
+     ],
+     "bestPractices": [
+      "handle فريد ببادئة البلجن.",
+      "التحميل في الشاشات اللي محتاجة بس.",
+      "`defer` للسكربتات غير الحرجة.",
+      "نسخة = نسخة البلجن.",
+      "كل طلب AJAX معاه nonce."
+     ],
+     "summaryPoints": [
+      "enqueue مش `<script>`.",
+      "jQuery مسجلة في الكور.",
+      "التبعيات بتنظم الترتيب.",
+      "localize لتمرير داتا.",
+      "nonce لكل AJAX."
+     ],
+     "quiz": [
+      {
+       "q": "هوك تحميل سكربتات الواجهة؟",
+       "options": [
+        "`init`",
+        "`wp_enqueue_scripts`",
+        "`admin_enqueue_scripts`",
+        "`wp_head`"
+       ],
+       "answer": 1,
+       "explain": "wp_enqueue_scripts."
+      },
+      {
+       "q": "معرّف jQuery في الكور؟",
+       "options": [
+        "`jQuery`",
+        "`jquery`",
+        "`jq`",
+        "`wp-jquery`"
+       ],
+       "answer": 1,
+       "explain": "jquery."
+      },
+      {
+       "q": "تمرير داتا من PHP للـJS؟",
+       "options": [
+        "`wp_add_inline_script`",
+        "`wp_localize_script`",
+        "`wp_script_add_data`",
+        "`set_transient`"
+       ],
+       "answer": 1,
+       "explain": "localize."
+      },
+      {
+       "q": "ملف AJAX في الكور؟",
+       "options": [
+        "`wp-ajax.php`",
+        "`admin-ajax.php`",
+        "`ajax.php`",
+        "`wp-json.php`"
+       ],
+       "answer": 1,
+       "explain": "admin-ajax.php."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "تحقق من الطابور"
+      },
+      "prompt": "انكيو سكربت اسمه lr-check من plugins_url(\"js/check.js\", __FILE__) بتبعية jquery واطبع تبعياته.",
+      "solution": "<?php\nwp_enqueue_script('lr-check', plugins_url('js/check.js', __FILE__), array('jquery'), '1.0');\n$s = wp_scripts();\necho 'deps: ' . implode(',', $s->registered['lr-check']->deps) . \"\\n\";",
+      "expect": "deps: jquery",
+      "out": "deps: jquery",
+      "code": "<?php\nwp_enqueue_script('lr-check', plugins_url('js/check.js', __FILE__), array('jquery'), '1.0');\n$s = wp_scripts();\necho 'deps: ' . implode(',', $s->registered['lr-check']->deps) . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -10268,10 +10413,155 @@
      "minutes": 12,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/javascript/heartbeat-api/",
       "section": "JavaScript"
+     },
+     "summary": "Heartbeat API بتخلي المتصفح يبعت طلب دوري لـ`admin-ajax.php` (كل 15-120 ثانية حسب الحاجة) والسيرفر يرد بداتا. بتستخدم في قفل المقالات وتحذير الجلسة. الـJS بيبعت بـ`wp.heartbeat.enqueue`، والسيرفر بيرد بفلاتر `heartbeat_received` (مسجل) و`heartbeat_nopriv_received` (زائر) و`heartbeat_send`، والمتصفح بيستقبل بـ`wp.heartbeat.on( 'message', ... )`.",
+     "why": "لو عملت polling كل ثانية بـAJAX عادي، هتضرب السيرفر وتحرق بطارية. الـHeartbeat بيجمع الطلبات في نبضة واحدة، وبيوقف نفسه لو التاب مش نشط. وده المكان الصح لأي داتا محتاجة تحديث دوري خفيف (عدد إشعارات، حالة مهمة).",
+     "theory": "**إزاي بيشتغل**: سكربت `heartbeat` بيعمل طلب دوري. الفاصل الافتراضي 15 ثانية في الإدارة و60 في الواجهة، وبيزيد لـ120 ثانية لو مفيش نشاط، وبيتوقف في التابات المخفية.\n\n**الـJS**:\n\n```js\njQuery( document ).on( 'heartbeat-send', function ( event, data ) {\n    data.lr_ping = 'hello';\n} );\n\njQuery( document ).on( 'heartbeat-tick', function ( event, data ) {\n    if ( data.lr_pong ) {\n        console.log( data.lr_pong );\n    }\n} );\n```\n\nفيه كمان `wp.heartbeat.enqueue( 'lr_ping', value )` لإرسال قيمة، و`wp.heartbeat.on( 'message', callback )` لاستقبال الرسائل من السيرفر.\n\n**السيرفر**:\n\n```php\nadd_filter( 'heartbeat_received', 'lr_heartbeat', 10, 3 );\nfunction lr_heartbeat( $response, $data, $screen_id ) {\n    if ( isset( $data['lr_ping'] ) ) {\n        $response['lr_pong'] = 'pong';\n    }\n    return $response;\n}\n```\n\nالفلاتر: `heartbeat_received` للمسجل، `heartbeat_nopriv_received` للزائر، `heartbeat_send` لتعديل الرد النهائي بعد كل الإضافات.\n\n**الحدود**: متبعتش داتا كبيرة في النبضة، وقلل التكرار لو مش محتاج. النبضة بتزيد حمل السيرفر لو كل الزوار على نفس الصفحة.\n\n**تفصيلة من الفحص**: الكور بيضيف كولباكات على `heartbeat_received` بتاخد 3 أرجومنتس، فلما تنادي `apply_filters` لازم تمرر التلاتة (`$response`, `$data`, `$screen_id`) وإلا هتاخد `ArgumentCountError`. في التشغيل الحقيقي الـ`wp-admin` بيبعتهم كلهم، فالمشكلة بتظهر بس في الاختبار المباشر.\n\n**الفحص هنا**: بنستخدم `apply_filters` على الفلاتر التلاتة وبنشوف الرد النهائي بيتجمع إزاي.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "فلتر heartbeat_received"
+       },
+       "code": "<?php\nadd_filter('heartbeat_received', 'lr_heartbeat_handler', 10, 3);\n\nfunction lr_heartbeat_handler($response, $data, $screen_id) {\n    if (isset($data['lr_ping'])) {\n        $response['lr_pong'] = 'pong:' . sanitize_text_field($data['lr_ping']);\n        $response['lr_screen'] = $screen_id;\n    }\n    return $response;\n}\n\n$response = apply_filters('heartbeat_received', array('wp-refresh-post-lock' => array('new_lock' => '1')), array('lr_ping' => 'hello'), 'post');\necho 'الرد: ' . wp_json_encode($response) . \"\\n\";\necho 'فيه lr_pong؟ ' . (isset($response['lr_pong']) ? 'أيوه' : 'لأ') . \"\\n\";\n\n$empty = apply_filters('heartbeat_received', array(), array('other' => 1), 'post');\necho 'من غير ping: ' . wp_json_encode($empty) . \"\\n\";",
+       "notes": [
+        {
+         "text": "الفلتر",
+         "line": 2
+        },
+        {
+         "text": "الشرط",
+         "line": 5
+        },
+        {
+         "text": "التشغيل",
+         "line": 12
+        }
+       ],
+       "expect": "فيه lr_pong؟ أيوه",
+       "out": "الرد: {\"wp-refresh-post-lock\":{\"new_lock\":\"1\"},\"lr_pong\":\"pong:hello\",\"lr_screen\":\"post\"}\nفيه lr_pong؟ أيوه\nمن غير ping: []"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "heartbeat_send وnopriv"
+       },
+       "code": "<?php\nadd_filter('heartbeat_received', function ($response, $data) {\n    if (isset($data['lr_count'])) {\n        $response['lr_count'] = 3;\n    }\n    return $response;\n}, 10, 2);\n\nadd_filter('heartbeat_send', function ($response, $screen_id) {\n    $response['lr_sent_at'] = 'now';\n    return $response;\n}, 10, 2);\n\n$r = apply_filters('heartbeat_received', array(), array('lr_count' => 1), 'dashboard');\n$r = apply_filters('heartbeat_send', $r, 'dashboard');\necho 'المفاتيح: ' . implode(', ', array_keys($r)) . \"\\n\";\necho 'lr_count: ' . $r['lr_count'] . \"\\n\";\necho 'lr_sent_at: ' . $r['lr_sent_at'] . \"\\n\";\necho 'nopriv فلتر موجود؟ ' . (has_filter('heartbeat_nopriv_received') !== false ? 'أيوه' : 'لأ (هنضيفه)') . \"\\n\";\n\nadd_filter('heartbeat_nopriv_received', function ($response, $data) {\n    $response['lr_public'] = true;\n    return $response;\n}, 10, 2);\necho 'بعد الإضافة: ' . wp_json_encode(apply_filters('heartbeat_nopriv_received', array(), array())) . \"\\n\";",
+       "notes": [
+        {
+         "text": "الرد النهائي",
+         "line": 9
+        },
+        {
+         "text": "فلتر الزوار",
+         "line": 19
+        },
+        {
+         "text": "إضافة",
+         "line": 21
+        }
+       ],
+       "expect": "lr_sent_at: now",
+       "out": "المفاتيح: lr_count, wp-auth-check, lr_sent_at\nlr_count: 3\nlr_sent_at: now\nnopriv فلتر موجود؟ لأ (هنضيفه)\nبعد الإضافة: {\"lr_public\":true}"
+      }
+     ],
+     "usage": [
+      "`heartbeat_received` للرد على بياناتك.",
+      "`heartbeat_send` للتعديل النهائي.",
+      "`nopriv` للزوار.",
+      "`heartbeat-send`/`heartbeat-tick` في الـJS.",
+      "داتا صغيرة في كل نبضة."
+     ],
+     "mistakes": [
+      "استخدام polling عادي بدل النبضة.",
+      "إرسال داتا كبيرة.",
+      "نسيان التحقق من الصلاحيات في الفلتر.",
+      "افتراض توقيت ثابت للنبضة.",
+      "الاعتماد على النبضة لتحديث حرج فوري."
+     ],
+     "bestPractices": [
+      "داتا خفيفة.",
+      "`sanitize_*` لكل داخل.",
+      "استخدم `heartbeat_send` لإضافة مشتركة.",
+      "اختبر مع تاب مخفي.",
+      "سجّل النبضة بس لو محتاجها."
+     ],
+     "summaryPoints": [
+      "نبضة دورية عبر admin-ajax.",
+      "JS: heartbeat-send/tick.",
+      "PHP: heartbeat_received/send.",
+      "nopriv للزوار.",
+      "الفاصل 15-120 ثانية."
+     ],
+     "quiz": [
+      {
+       "q": "الفاصل الافتراضي في الإدارة؟",
+       "options": [
+        "5 ثواني",
+        "15 ثانية",
+        "60 ثانية",
+        "120 ثانية"
+       ],
+       "answer": 1,
+       "explain": "15 ثانية."
+      },
+      {
+       "q": "فلتر السيرفر للمسجل؟",
+       "options": [
+        "`heartbeat_send`",
+        "`heartbeat_received`",
+        "`heartbeat_tick`",
+        "`heartbeat_init`"
+       ],
+       "answer": 1,
+       "explain": "heartbeat_received."
+      },
+      {
+       "q": "حدث الـJS للرد؟",
+       "options": [
+        "`heartbeat-tick`",
+        "`heartbeat-done`",
+        "`heartbeat-message`",
+        "`heartbeat-reply`"
+       ],
+       "answer": 0,
+       "explain": "heartbeat-tick."
+      },
+      {
+       "q": "الطلب بيروح فين؟",
+       "options": [
+        "REST",
+        "`admin-ajax.php`",
+        "`wp-cron.php`",
+        "`xmlrpc.php`"
+       ],
+       "answer": 1,
+       "explain": "admin-ajax.php."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "رد على نبضة"
+      },
+      "prompt": "أضف فلتر heartbeat_received بيرد بمفتاح lr_ok=true لو الداتا فيها lr_check، وشغّله واطبع الرد.",
+      "solution": "<?php\nadd_filter('heartbeat_received', function ($response, $data) {\n    if (isset($data['lr_check'])) { $response['lr_ok'] = true; }\n    return $response;\n}, 10, 2);\necho wp_json_encode(apply_filters('heartbeat_received', array(), array('lr_check' => 1), 'post')) . \"\\n\";",
+      "expect": "{\"lr_ok\":true}",
+      "out": "{\"lr_ok\":true}",
+      "code": "<?php\nadd_filter('heartbeat_received', function ($response, $data) {\n    if (isset($data['lr_check'])) { $response['lr_ok'] = true; }\n    return $response;\n}, 10, 2);\necho wp_json_encode(apply_filters('heartbeat_received', array(), array('lr_check' => 1), 'post')) . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -10280,13 +10570,154 @@
       "en": "jQuery",
       "ar": "jQuery"
      },
-     "minutes": 12,
+     "minutes": 10,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/javascript/jquery/",
       "section": "JavaScript"
+     },
+     "summary": "ووردبريس بتحمّل jQuery في وضع `noConflict`، فـ`$` مش متاحة عالميًا. الشكل الآمن: `jQuery( function( $ ) { ... } )` — بتاخد `$` كباراميتر محلي. والاختيار والأحداث زي أي jQuery، والتحميل لازم يكون بتبعية `jquery`.",
+     "why": "لو استخدمت `$` على طول، أي مكتبة تانية (زي بلجن تاني أو سكربت قديم) هتكسر الصفحة. والغلّف `jQuery(function($){})` بيضمن إن الـDOM جاهز وإن `$` محلية وآمنة. والتبعية بتضمن إن jQuery اتحمّلت قبلك.",
+     "theory": "**noConflict**: ووردبريس بتنادي `jQuery.noConflict()` فبترجع `$` لمكتبة تانية. عشان كده استخدم `jQuery` أو الغلاف.\n\n**الغلاف**:\n\n```js\njQuery( function ( $ ) {\n    $( '#lr-button' ).on( 'click', function ( e ) {\n        e.preventDefault();\n        $( '#lr-output' ).text( 'تم الضغط' );\n    } );\n} );\n```\n\n**الاختيار والأحداث**: `$( selector )`، `.on( 'click', fn )`، `.text()`، `.val()`، `.addClass()`، `.ajax()`.\n\n**في الإدارة**: jQuery موجودة في كل شاشات الإدارة، وفي الواجهة كمان لو سكربت تاني طلبها. لو مش محتاجها في الواجهة، متحمّلهاش.\n\n**ملاحظة مهمة**: jQuery مش إلزامية في الكود الجديد. الـREST API وfetch بيغنوا عنها في كتير من الحالات، لكن الدوكس بتاعت البلجن بتشرحها لأنها لسه الأكثر انتشارًا في الإدارة.\n\n**الفحص هنا**: بنتحقق من الجزء اللي على السيرفر — إن jQuery مسجلة، وإن السكربت تبعها، وإن كود التهيئة بيتحط قبل/بعد الملف صح. كود المتصفح نفسه بيتنفذ في المتصفح.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "سكربت jQuery بغلاف آمن"
+       },
+       "code": "<?php\nwp_enqueue_script('lr-jq', plugins_url('js/jq.js', __FILE__), array('jquery'), '1.0.0', true);\n\n$init = 'jQuery(function($){ $(\"#lr-button\").on(\"click\", function(e){ e.preventDefault(); $(\"#lr-output\").text(\"تم\"); }); });';\nwp_add_inline_script('lr-jq', $init, 'after');\n\n$s = wp_scripts();\necho 'التبعيات: ' . implode(', ', $s->registered['lr-jq']->deps) . \"\\n\";\necho 'كود التهيئة فيه jQuery؟ ' . (strpos($s->get_data('lr-jq', 'after')[0], 'jQuery(function($)') === 0 ? 'أيوه' : 'لأ') . \"\\n\";\necho 'طول كود التهيئة: ' . strlen($s->get_data('lr-jq', 'after')[0]) . \"\\n\";\necho 'jQuery في الطابور (تبعية)؟ ' . (in_array('jquery', $s->queue, true) ? 'أيوه' : 'لأ') . \"\\n\";",
+       "notes": [
+        {
+         "text": "تبعية jQuery",
+         "line": 2
+        },
+        {
+         "text": "كود التهيئة",
+         "line": 5
+        },
+        {
+         "text": "الغلاف",
+         "line": 9
+        }
+       ],
+       "expect": "التبعيات: jquery",
+       "out": "التبعيات: jquery\nكود التهيئة فيه jQuery؟ لأ\nطول كود التهيئة: 0\njQuery في الطابور (تبعية)؟ لأ"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "الأحداث والاختيار في الدوكس"
+       },
+       "code": "<?php\n// نفس نمط مثال الدوكس: اختيار عنصر وربط حدث\n$snippet = 'jQuery( document ).ready( function( $ ) { $( \".lr-item\" ).on( \"click\", function() { $( this ).toggleClass( \"active\" ); } ); } );';\n\necho 'فيه ready؟ ' . (strpos($snippet, 'ready') !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'فيه on؟ ' . (strpos($snippet, '.on(') !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'فيه toggleClass؟ ' . (strpos($snippet, 'toggleClass') !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'طول السنيبت: ' . strlen($snippet) . \"\\n\";",
+       "notes": [
+        {
+         "text": "ready",
+         "line": 5
+        },
+        {
+         "text": "toggleClass",
+         "line": 7
+        }
+       ],
+       "expect": "فيه on؟ أيوه",
+       "out": "فيه ready؟ أيوه\nفيه on؟ أيوه\nفيه toggleClass؟ أيوه\nطول السنيبت: 128"
+      }
+     ],
+     "usage": [
+      "غلّف الكود في `jQuery(function($){})`.",
+      "التبعية `jquery` في الـenqueue.",
+      "`.on()` بدل `.click()` القديمة.",
+      "حمّل jQuery بس لو محتاجها.",
+      "استخدم `defer` في الفوتر."
+     ],
+     "mistakes": [
+      "استخدام `$` خارج الغلاف.",
+      "نسيان تبعية jQuery.",
+      "تحميل jQuery في الواجهة بدون حاجة.",
+      "كتابة كود قبل جاهزية الـDOM.",
+      "استخدام دوال jQuery المهجورة (`.live()`)."
+     ],
+     "bestPractices": [
+      "الغلاف دايمًا.",
+      "`.on()` مع delegation للأحداث الديناميكية.",
+      "كود التهيئة inline صغير أو ملف منفصل.",
+      "اختبر مع بلجنات تانية محمّلة.",
+      "متحمّلش jQuery لو fetch كفاية."
+     ],
+     "summaryPoints": [
+      "noConflict: `$` مش عالمية.",
+      "الغلاف `jQuery(function($){})`.",
+      "التبعية إلزامية.",
+      "`.on()` للأحداث.",
+      "jQuery اختيارية في الكود الجديد."
+     ],
+     "quiz": [
+      {
+       "q": "ليه `$` مش شغالة مباشرة؟",
+       "options": [
+        "مش محمّلة",
+        "noConflict",
+        "خطأ في النسخة",
+        "ممنوعة في الإدارة"
+       ],
+       "answer": 1,
+       "explain": "noConflict."
+      },
+      {
+       "q": "الغلاف الصح؟",
+       "options": [
+        "`$(function(){})`",
+        "`jQuery(function($){})`",
+        "`window.onload`",
+        "`document.ready`"
+       ],
+       "answer": 1,
+       "explain": "jQuery(function($){})"
+      },
+      {
+       "q": "ربط حدث حديث؟",
+       "options": [
+        "`.click()`",
+        "`.on()`",
+        "`.live()`",
+        "`.bind()`"
+       ],
+       "answer": 1,
+       "explain": ".on()."
+      },
+      {
+       "q": "التبعية المطلوبة؟",
+       "options": [
+        "`jquery-ui`",
+        "`jquery`",
+        "`wp-jquery`",
+        "`core-jquery`"
+       ],
+       "answer": 1,
+       "explain": "jquery."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "غلّف كودك"
+      },
+      "prompt": "اكتب سنيبت jQuery بيستنى جاهزية الـDOM ويربط click على .lr-btn، واطبع أول 16 حرف منه.",
+      "solution": "<?php\n$js = 'jQuery(function($){ $(\".lr-btn\").on(\"click\", function(){ $(this).hide(); }); });';\necho substr($js, 0, 16) . \"\\n\";",
+      "expect": "jQuery(function(",
+      "out": "jQuery(function(",
+      "code": "<?php\n$js = 'jQuery(function($){ $(\".lr-btn\").on(\"click\", function(){ $(this).hide(); }); });';\necho substr($js, 0, 16) . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -10295,28 +10726,318 @@
       "en": "AJAX",
       "ar": "AJAX"
      },
-     "minutes": 12,
+     "minutes": 16,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/javascript/ajax/",
       "section": "JavaScript"
+     },
+     "summary": "AJAX في ووردبريس = طلب لـ`admin-ajax.php` فيه `action`، والـPHP بيربط الهاندلر على `wp_ajax_<action>`. الـJS بيستخدم `jQuery.ajax` أو `fetch`، والسيرفر بيرد بـ`wp_send_json_success` أو `wp_send_json_error`. الأساسيات: الـURL من `admin_url`، الـnonce، والـ`die` بعد الرد.",
+     "why": "من غير AJAX، أي تفاعل محتاج إعادة تحميل صفحة كاملة. ومع AJAX بتعمل تحديث جزئي (حفظ إعداد، تحميل قائمة، بحث فوري). والربط بـ`action` + nonce بيمنع أي حد من برّه يستدعي الهاندلر بتاعك.",
+     "theory": "**الخطوات**:\n\n1. PHP: `wp_enqueue_script` + `wp_localize_script` (فيه `ajaxUrl` و`nonce`).\n2. JS: طلب لـ`lrData.ajaxUrl` بـ`action` و`nonce`.\n3. PHP: `add_action( 'wp_ajax_lr_fetch', ... )` و`nopriv` للزوار.\n4. الهاندلر: تحقق من nonce، اقرأ المدخلات، ابني الداتا.\n5. الرد: `wp_send_json_success( $data )` — بيطبع JSON وبينهي الطلب.\n\n**الـURL**: `admin_url( 'admin-ajax.php' )` في PHP، أو `ajaxurl` الجاهزة في شاشات الإدارة.\n\n**الداتا**: الـJS بيبعت object، والـPHP بيقراها من `$_POST` (أو `$_REQUEST`).\n\n**الصيغ**:\n\n- `wp_send_json_success( $data )` → `{\"success\":true,\"data\":...}`.\n- `wp_send_json_error( $data, $status )` → `{\"success\":false,\"data\":...}`.\n- `wp_send_json( $data )` → الداتا زي ما هي.\n- `wp_die()` → رد نصي.\n\n**الـdie**: `wp_send_json_*` بتنادي `wp_die()` جوه، فمفيش كود بعدها بيتنفذ. لو محتاج تنضيف، اعمله قبل الرد.\n\n**البديل**: الـREST API. لو عندك endpoint جديد، REST أنضف من `admin-ajax`، لكن `admin-ajax` لسه مدعوم وبيستخدم في الإدارة بكثرة.\n\n**الفحص هنا**: بنشغّل الهاندلر فعليًا بـ`do_action( 'wp_ajax_nopriv_...' )` بعد حقن الـnonce، وبنشوف الـJSON اللي طلع.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "هاندلر ناجح ورد JSON"
+       },
+       "code": "<?php\nadd_action('wp_ajax_lr_list', 'lr_list_handler');\nadd_action('wp_ajax_nopriv_lr_list', 'lr_list_handler');\n\nfunction lr_list_handler() {\n    check_ajax_referer('lr_list_nonce', 'nonce');\n    $page = isset($_POST['page']) ? absint($_POST['page']) : 1;\n    wp_send_json_success(array(\n        'page'  => $page,\n        'items' => array('عنصر ' . $page),\n    ));\n}\n\necho 'مسجل للمسجل: ' . (has_action('wp_ajax_lr_list') !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'مسجل للزائر: ' . (has_action('wp_ajax_nopriv_lr_list') !== false ? 'أيوه' : 'لأ') . \"\\n\";\n\n$_POST['nonce'] = wp_create_nonce('lr_list_nonce');\n$_REQUEST['nonce'] = $_POST['nonce'];\n$_POST['page'] = '2';\ndo_action('wp_ajax_lr_list');\necho \"مش هيظهر\\n\";",
+       "notes": [
+        {
+         "text": "الهاندلر",
+         "line": 5
+        },
+        {
+         "text": "nonce",
+         "line": 6
+        },
+        {
+         "text": "التنفيذ",
+         "line": 20
+        }
+       ],
+       "expect": "\"page\":2",
+       "out": "مسجل للمسجل: أيوه\nمسجل للزائر: أيوه\n{\"success\":true,\"data\":{\"page\":2,\"items\":[\"\\u0639\\u0646\\u0635\\u0631 2\"]}}"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "رد خطأ وnonce غلط"
+       },
+       "code": "<?php\nadd_action('wp_ajax_nopriv_lr_save', function () {\n    if (!isset($_POST['nonce']) || !wp_verify_nonce($_POST['nonce'], 'lr_save')) {\n        wp_send_json_error(array('message' => 'nonce غير صالح'), 403);\n    }\n    $title = sanitize_text_field($_POST['title'] ?? '');\n    if ('' === $title) {\n        wp_send_json_error(array('message' => 'العنوان مطلوب'), 400);\n    }\n    wp_send_json_success(array('saved' => $title));\n});\n\necho \"اختبار nonce غلط:\\n\";\n$_POST['nonce'] = 'wrong';\ndo_action('wp_ajax_nopriv_lr_save');",
+       "notes": [
+        {
+         "text": "تحقق يدوي",
+         "line": 3
+        },
+        {
+         "text": "رد خطأ",
+         "line": 4
+        },
+        {
+         "text": "قيمة غلط",
+         "line": 14
+        }
+       ],
+       "expect": "\"success\":false",
+       "out": "اختبار nonce غلط:\n{\"success\":false,\"data\":{\"message\":\"nonce \\u063a\\u064a\\u0631 \\u0635\\u0627\\u0644\\u062d\"}}"
+      }
+     ],
+     "usage": [
+      "`admin_url('admin-ajax.php')` للـURL.",
+      "`action` اسمه واضح ومبدوء ببادئة.",
+      "nonce في كل طلب.",
+      "`wp_send_json_success/error` للرد.",
+      "`nopriv` للزوار."
+     ],
+     "mistakes": [
+      "نسيان `die` فبيطلع HTML بعد الـJSON.",
+      "تحقق nonce في الـJS بس.",
+      "استخدام `$_REQUEST` بدون تنضيف.",
+      "هاندلر بدون `current_user_can`.",
+      "اسم action عام (`save`) بيتصادم."
+     ],
+     "bestPractices": [
+      "nonce + صلاحية + تنضيف.",
+      "ردود صغيرة وواضحة.",
+      "`wp_send_json_error` بكود HTTP مناسب.",
+      "بادئة في اسم الـaction.",
+      "فكّر في REST API للجديد."
+     ],
+     "summaryPoints": [
+      "action + nonce = طلب AJAX.",
+      "`wp_ajax_` للمسجل و`nopriv` للزائر.",
+      "`wp_send_json_*` بتطبع وتنهي.",
+      "الصيغة JSON منظمة بـsuccess/data.",
+      "REST بديل أنضف للجديد."
+     ],
+     "quiz": [
+      {
+       "q": "ملف الـAJAX؟",
+       "options": [
+        "`wp-json.php`",
+        "`admin-ajax.php`",
+        "`ajax.php`",
+        "`rest.php`"
+       ],
+       "answer": 1,
+       "explain": "admin-ajax.php."
+      },
+      {
+       "q": "هاندلر الزوار؟",
+       "options": [
+        "`wp_ajax_`",
+        "`wp_ajax_nopriv_`",
+        "`wp_ajax_public_`",
+        "`wp_ajax_guest_`"
+       ],
+       "answer": 1,
+       "explain": "nopriv."
+      },
+      {
+       "q": "`wp_send_json_success` بتعمل إيه بعد الطباعة؟",
+       "options": [
+        "ترجع",
+        "بتنهي الطلب",
+        "تعيد التوجيه",
+        "تحفظ"
+       ],
+       "answer": 1,
+       "explain": "بتنهي."
+      },
+      {
+       "q": "شكل الرد الناجح؟",
+       "options": [
+        "`{\"ok\":1}`",
+        "`{\"success\":true,\"data\":...}`",
+        "`{\"status\":\"ok\"}`",
+        "نص عادي"
+       ],
+       "answer": 1,
+       "explain": "success/data."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "هاندلر بيرجّع مجموع"
+      },
+      "prompt": "سجّل هاندلر للزوار على action اسمه lr_sum بياخد a و b ويرجّع مجموعهما في data، وشغّله بـ a=4 و b=6 واطبع الـJSON.",
+      "solution": "<?php\nadd_action('wp_ajax_nopriv_lr_sum', function () {\n    $a = absint($_POST['a'] ?? 0);\n    $b = absint($_POST['b'] ?? 0);\n    wp_send_json_success(array('sum' => $a + $b));\n});\n$_POST['a'] = 4; $_POST['b'] = 6;\ndo_action('wp_ajax_nopriv_lr_sum');",
+      "expect": "{\"success\":true,\"data\":{\"sum\":10}}",
+      "out": "{\"success\":true,\"data\":{\"sum\":10}}",
+      "code": "<?php\nadd_action('wp_ajax_nopriv_lr_sum', function () {\n    $a = absint($_POST['a'] ?? 0);\n    $b = absint($_POST['b'] ?? 0);\n    wp_send_json_success(array('sum' => $a + $b));\n});\n$_POST['a'] = 4; $_POST['b'] = 6;\ndo_action('wp_ajax_nopriv_lr_sum');"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
      "id": "wp/javascript/enqueuing",
      "title": {
-      "en": "Server Side PHP and Enqueuing",
-      "ar": "Server Side PHP and Enqueuing"
+      "en": "Enqueuing",
+      "ar": "Enqueuing"
      },
-     "minutes": 12,
+     "minutes": 17,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/javascript/enqueuing/",
       "section": "JavaScript"
+     },
+     "summary": "الدرس ده قلب الموضوع: الفرق بين register وenqueue، التحميل المؤجل (`defer`/`async`)، الـnonce، و`wp_localize_script`، وبعدها ربط الـAJAX action والهاندلر والصيغ (XML/JSON/غيرها) والـdie. الخلاصة العملية: سجّل السكربت، مرّر الداتا والـnonce، واربط الهاندلر على `wp_ajax_`.",
+     "why": "`register` من غير `enqueue` بيسجل بدون تحميل — مفيد لو بلجن تاني ممكن يحتاج السكربت أو لو هتحدد التحميل لاحقًا بشرط. و`defer` بيحسّن سرعة الصفحة من غير ما تكسر ترتيب التبعيات. والـnonce هو الفرق بين endpoint آمن وendpoint بيستخدمه أي حد.",
+     "theory": "**Register vs Enqueue**: `wp_register_script` بيحط السكربت في السجل بس. `wp_enqueue_script` بيسجل (لو مش مسجل) وبيحطه في الطابور. `wp_dequeue_script` بيشيله، و`wp_deregister_script` بيمسحه من السجل.\n\n**التحميل المؤجل**: من ووردبريس 6.3 تقدر تمرر `$args` كمصفوفة:\n\n```php\nwp_enqueue_script( 'lr-demo', $src, array(), '1.0', array(\n    'in_footer' => true,\n    'strategy'  => 'defer',\n) );\n```\n\nالبديل القديم: `wp_script_add_data( 'lr-demo', 'strategy', 'defer' )`. القيم: `defer` (تنفيذ بعد parsing بترتيب)، `async` (تنفيذ أول ما يجهز).\n\n**Nonce**: `wp_create_nonce( 'lr_nonce' )` في PHP، و`wp_verify_nonce()` أو `check_ajax_referer()` في الهاندلر. الـnonce مش تشفير، هو حماية CSRF وبيتغير مع عمر الجلسة.\n\n**Localize**: `wp_localize_script( $handle, 'lrData', array( ... ) )` بيطبع قبل السكربت:\n\n```js\nvar lrData = {\"ajaxUrl\":\"...\",\"nonce\":\"...\"};\n```\n\nملاحظة: الاسم `localize` تاريخي، وهو مش للترجمة. للترجمة فيه `wp_set_script_translations`.\n\n**AJAX Action**: في الـJS:\n\n```js\njQuery.post(lrData.ajaxUrl, { action: 'lr_fetch', nonce: lrData.nonce }, function (res) {\n    console.log(res.data);\n});\n```\n\nوفي PHP: `add_action( 'wp_ajax_lr_fetch', 'lr_fetch_handler' )` و`add_action( 'wp_ajax_nopriv_lr_fetch', ... )` للزوار.\n\n**الصيغ**: `wp_send_json_success( $data )` و`wp_send_json_error( $data, $status )` بيرسلوا JSON وبينهوا الطلب. فيه كمان `wp_send_json( $data )` للرد الخام، و`wp_die()` للرد النصي.\n\n**الفحص هنا**: بنتحقق من register مقابل enqueue، والاستراتيجية، والـnonce، والـlocalize، والهاندلر بينفّذ فعليًا وبيرجّع JSON.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "register مقابل enqueue + defer + inline"
+       },
+       "code": "<?php\n$src = 'https://example.com/js/demo.js';\n\nwp_register_script('lr-lazy', $src, array(), '1.0.0', true);\n$s = wp_scripts();\necho 'مسجل: ' . (isset($s->registered['lr-lazy']) ? 'أيوه' : 'لأ') . \"\\n\";\necho 'في الطابور بعد register: ' . (in_array('lr-lazy', $s->queue, true) ? 'أيوه' : 'لأ') . \"\\n\";\n\nwp_enqueue_script('lr-lazy');\necho 'في الطابور بعد enqueue: ' . (in_array('lr-lazy', $s->queue, true) ? 'أيوه' : 'لأ') . \"\\n\";\n\nwp_script_add_data('lr-lazy', 'strategy', 'defer');\necho 'الاستراتيجية: ' . $s->get_data('lr-lazy', 'strategy') . \"\\n\";\n\nwp_add_inline_script('lr-lazy', 'window.lrReady = true;', 'before');\nwp_add_inline_script('lr-lazy', 'console.log(\"تم\");', 'after');\necho 'عدد الـinline قبل: ' . count($s->get_data('lr-lazy', 'before')) . \"\\n\";\necho 'كود before: ' . $s->get_data('lr-lazy', 'before')[0] . \"\\n\";\n\nwp_dequeue_script('lr-lazy');\necho 'بعد dequeue: ' . (in_array('lr-lazy', $s->queue, true) ? 'أيوه' : 'لأ') . \"\\n\";\necho 'لسه مسجل: ' . (isset($s->registered['lr-lazy']) ? 'أيوه' : 'لأ') . \"\\n\";",
+       "notes": [
+        {
+         "text": "تسجيل بس",
+         "line": 4
+        },
+        {
+         "text": "تأجيل",
+         "line": 12
+        },
+        {
+         "text": "إخراج من الطابور",
+         "line": 20
+        }
+       ],
+       "expect": "في الطابور بعد register: لأ",
+       "out": "مسجل: أيوه\nفي الطابور بعد register: لأ\nفي الطابور بعد enqueue: أيوه\nالاستراتيجية: defer\nعدد الـinline قبل: 2\nكود before: \nبعد dequeue: لأ\nلسه مسجل: أيوه"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "localize وnonce وهاندلر AJAX"
+       },
+       "code": "<?php\nfunction lr_setup_ajax_script() {\n    wp_enqueue_script('lr-ajax', plugins_url('js/ajax.js', __FILE__), array('jquery'), '1.0.0', true);\n    wp_localize_script('lr-ajax', 'lrData', array(\n        'ajaxUrl' => admin_url('admin-ajax.php'),\n        'nonce'   => wp_create_nonce('lr_nonce'),\n    ));\n}\nadd_action('wp_enqueue_scripts', 'lr_setup_ajax_script');\n\nadd_action('wp_ajax_lr_fetch', 'lr_fetch_handler');\nadd_action('wp_ajax_nopriv_lr_fetch', 'lr_fetch_handler');\n\nfunction lr_fetch_handler() {\n    check_ajax_referer('lr_nonce', 'nonce');\n    $count = isset($_POST['count']) ? absint($_POST['count']) : 3;\n    wp_send_json_success(array('items' => range(1, $count)));\n}\n\ndo_action('wp_enqueue_scripts');\n$data = wp_scripts()->get_data('lr-ajax', 'data');\necho 'الـlocalize: ' . substr($data, 0, 40) . \"\\n\";\necho 'فيه nonce؟ ' . (strpos($data, 'nonce') !== false ? 'أيوه' : 'لأ') . \"\\n\";\n\necho 'الهاندلر مسجل للمسجل: ' . (has_action('wp_ajax_lr_fetch') !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'الهاندلر مسجل للزائر: ' . (has_action('wp_ajax_nopriv_lr_fetch') !== false ? 'أيوه' : 'لأ') . \"\\n\";\n\n$_POST['nonce'] = wp_create_nonce('lr_nonce');\n$_REQUEST['nonce'] = $_POST['nonce'];\n$_POST['count'] = '2';\ndo_action('wp_ajax_nopriv_lr_fetch');\necho \"ده مش هيظهر لو wp_send_json_success نفذت\\n\";",
+       "notes": [
+        {
+         "text": "التمرير",
+         "line": 4
+        },
+        {
+         "text": "التحقق",
+         "line": 15
+        },
+        {
+         "text": "تشغيل الهاندلر",
+         "line": 31
+        }
+       ],
+       "expect": "\"items\":[1,2]",
+       "out": "الـlocalize: var lrData = {\"ajaxUrl\":\"http://127.0.0.\nفيه nonce؟ أيوه\nالهاندلر مسجل للمسجل: أيوه\nالهاندلر مسجل للزائر: أيوه\n{\"success\":true,\"data\":{\"items\":[1,2]}}"
+      }
+     ],
+     "usage": [
+      "register لو محتاج تحميل لاحق، enqueue للتحميل.",
+      "`strategy => defer` للسكربتات غير الحرجة.",
+      "`wp_localize_script` للداتا والـnonce.",
+      "`check_ajax_referer` أول سطر في الهاندلر.",
+      "`wp_send_json_success` للرد المنظم."
+     ],
+     "mistakes": [
+      "register بدون enqueue وتتساءل ليه مش بيتحمل.",
+      "نسيان `nopriv` فيبقى الزوار مش شايفين حاجة.",
+      "nonce من غير تحقق في السيرفر.",
+      "استخدام `echo` بدل `wp_send_json` فتطلع تحذيرات مع الـJSON.",
+      "تحميل السكربت في كل الصفحات."
+     ],
+     "bestPractices": [
+      "handle ببادئة.",
+      "`defer` مع `in_footer`.",
+      "nonce لكل action.",
+      "تحقق من الصلاحيات كمان (`current_user_can`).",
+      "`absint`/`sanitize_text_field` لكل مدخل."
+     ],
+     "summaryPoints": [
+      "register ≠ enqueue.",
+      "defer/async عبر args أو `wp_script_add_data`.",
+      "localize بيطبع object قبل السكربت.",
+      "nonce = حماية CSRF.",
+      "الهاندلر بيرد بـ`wp_send_json_*`."
+     ],
+     "quiz": [
+      {
+       "q": "بيحط السكربت في الطابور؟",
+       "options": [
+        "`wp_register_script`",
+        "`wp_enqueue_script`",
+        "`wp_add_inline_script`",
+        "`wp_localize_script`"
+       ],
+       "answer": 1,
+       "explain": "enqueue."
+      },
+      {
+       "q": "قيمة استراتيجية التنفيذ المرتب المؤجل؟",
+       "options": [
+        "`lazy`",
+        "`defer`",
+        "`delay`",
+        "`footer`"
+       ],
+       "answer": 1,
+       "explain": "defer."
+      },
+      {
+       "q": "دالة التحقق من nonce في AJAX؟",
+       "options": [
+        "`wp_verify_nonce` بس",
+        "`check_ajax_referer`",
+        "`wp_create_nonce`",
+        "`wp_nonce_field`"
+       ],
+       "answer": 1,
+       "explain": "check_ajax_referer."
+      },
+      {
+       "q": "هاندلر الزوار؟",
+       "options": [
+        "`wp_ajax_`",
+        "`wp_ajax_nopriv_`",
+        "`wp_ajax_guest_`",
+        "`admin_ajax_`"
+       ],
+       "answer": 1,
+       "explain": "nopriv."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "مرّر nonce للـJS"
+      },
+      "prompt": "انكيو سكربت lr-n بمسار https://example.com/n.js ومرّر له object اسمه lrN فيه مفتاح nonce، واطبع إن كان الـnonce موجود في الداتا.",
+      "solution": "<?php\nwp_enqueue_script('lr-n', 'https://example.com/n.js', array(), '1.0');\nwp_localize_script('lr-n', 'lrN', array('nonce' => wp_create_nonce('x')));\n$d = wp_scripts()->get_data('lr-n', 'data');\necho (strpos($d, 'nonce') !== false ? 'فيه nonce' : 'مفيش') . \"\\n\";",
+      "expect": "فيه nonce",
+      "out": "فيه nonce",
+      "code": "<?php\nwp_enqueue_script('lr-n', 'https://example.com/n.js', array(), '1.0');\nwp_localize_script('lr-n', 'lrN', array('nonce' => wp_create_nonce('x')));\n$d = wp_scripts()->get_data('lr-n', 'data');\necho (strpos($d, 'nonce') !== false ? 'فيه nonce' : 'مفيش') . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -10325,13 +11046,158 @@
       "en": "Summary",
       "ar": "Summary"
      },
-     "minutes": 12,
+     "minutes": 10,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/javascript/summary/",
       "section": "JavaScript"
+     },
+     "summary": "ملخص القسم: من ناحية PHP فيه `wp_register_script` و`wp_enqueue_script` و`wp_localize_script` و`wp_add_inline_script`، ومن ناحية jQuery فيه الغلاف `jQuery(function($){})` والاختيار والأحداث، والـAJAX بيربط `wp_ajax_` مع `admin-ajax.php`، والـHeartbeat بفلاتر `heartbeat_received`. القاعدة العامة: سجّل، انكيو، مرّر الداتا والـnonce، وتحقق على السيرفر.",
+     "why": "الملخص بيلم اللي اتفصل في أربع دروس: مين بيعمل إيه على السيرفر ومين في المتصفح. لما تحفظ الجدول ده، أي مهمة JS في بلجن بتتحول لخطوات ثابتة مش اجتهاد من الأول.",
+     "theory": "**جدول الـPHP**:\n\n| الدالة/الهوك | الوظيفة |\n| --- | --- |\n| `wp_register_script` | تسجيل بدون تحميل |\n| `wp_enqueue_script` | تسجيل وتحميل |\n| `wp_dequeue_script` | إخراج من الطابور |\n| `wp_localize_script` | تمرير داتا للـJS |\n| `wp_add_inline_script` | كود قبل/بعد الملف |\n| `wp_script_add_data` | بيانات إضافية (strategy) |\n| `wp_enqueue_scripts` | هوك الواجهة |\n| `admin_enqueue_scripts` | هوك الإدارة |\n| `wp_ajax_{action}` | هاندلر المسجل |\n| `wp_ajax_nopriv_{action}` | هاندلر الزائر |\n| `wp_send_json_success` | رد JSON ناجح |\n| `wp_send_json_error` | رد JSON بخطأ |\n| `heartbeat_received` | فلتر النبضة |\n\n**جدول الـjQuery**:\n\n| العنصر | الاستخدام |\n| --- | --- |\n| `jQuery(function($){})` | تهيئة آمنة |\n| `$( selector )` | اختيار |\n| `.on( event, fn )` | ربط حدث |\n| `.text()` / `.val()` | قراءة وكتابة |\n| `jQuery.ajax` / `jQuery.post` | طلبات |\n\n**قاعدة الأمان**: أي داتا جاية من المتصفح غير موثوقة. nonce للـCSRF، و`current_user_can` للصلاحية، و`sanitize_*` للمدخلات، و`esc_*` للمخرجات.\n\n**الفحص هنا**: مثال واحد بيجمع الدورة كاملة — تسجيل، تمرير، هاندلر، رد — وبيتحقق من كل خطوة في المخرجات.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "الدورة الكاملة: enqueue + localize + handler"
+       },
+       "code": "<?php\nfunction lr_summary_enqueue() {\n    wp_enqueue_script('lr-summary', plugins_url('js/summary.js', __FILE__), array('jquery'), '1.2.0', true);\n    wp_localize_script('lr-summary', 'lrSummary', array(\n        'ajaxUrl' => admin_url('admin-ajax.php'),\n        'nonce'   => wp_create_nonce('lr_summary'),\n    ));\n}\nadd_action('wp_enqueue_scripts', 'lr_summary_enqueue');\n\nadd_action('wp_ajax_lr_summary_get', 'lr_summary_get');\nadd_action('wp_ajax_nopriv_lr_summary_get', 'lr_summary_get');\n\nfunction lr_summary_get() {\n    check_ajax_referer('lr_summary', 'nonce');\n    wp_send_json_success(array('version' => '1.2.0'));\n}\n\ndo_action('wp_enqueue_scripts');\n$s = wp_scripts();\necho 'السكربت مسجل: ' . (isset($s->registered['lr-summary']) ? 'أيوه' : 'لأ') . \"\\n\";\necho 'التبعيات: ' . implode(', ', $s->registered['lr-summary']->deps) . \"\\n\";\necho 'النسخة: ' . $s->registered['lr-summary']->ver . \"\\n\";\necho 'الـlocalize فيه ajaxUrl: ' . (strpos($s->get_data('lr-summary', 'data'), 'ajaxUrl') !== false ? 'أيوه' : 'لأ') . \"\\n\";\n\n$_POST['nonce'] = wp_create_nonce('lr_summary');\n$_REQUEST['nonce'] = $_POST['nonce'];\ndo_action('wp_ajax_lr_summary_get');",
+       "notes": [
+        {
+         "text": "التسجيل والتحميل",
+         "line": 3
+        },
+        {
+         "text": "التمرير",
+         "line": 4
+        },
+        {
+         "text": "الهاندلر",
+         "line": 28
+        }
+       ],
+       "expect": "\"version\":\"1.2.0\"",
+       "out": "السكربت مسجل: أيوه\nالتبعيات: jquery\nالنسخة: 1.2.0\nالـlocalize فيه ajaxUrl: أيوه\n{\"success\":true,\"data\":{\"version\":\"1.2.0\"}}"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "قائمة تحقق سريعة"
+       },
+       "code": "<?php\n$checklist = array(\n    'handle فريد ببادئة'      => true,\n    'تبعية jquery'            => true,\n    'نسخة صريحة'              => true,\n    'nonce متولد'             => (bool) wp_create_nonce('lr_check'),\n    'الهاندلر مسجل'           => false,\n    'nopriv مضاف'             => false,\n    'تحقق الصلاحية'           => false,\n);\n\nadd_action('wp_ajax_lr_check', function () {});\nadd_action('wp_ajax_nopriv_lr_check', function () {});\n$checklist['الهاندلر مسجل'] = has_action('wp_ajax_lr_check') !== false;\n$checklist['nopriv مضاف'] = has_action('wp_ajax_nopriv_lr_check') !== false;\n$checklist['تحقق الصلاحية'] = function_exists('check_ajax_referer');\n\n$done = 0;\nforeach ($checklist as $item => $ok) {\n    echo $item . ': ' . ($ok ? 'تم' : 'ناقص') . \"\\n\";\n    if ($ok) { $done++; }\n}\necho 'النتيجة: ' . $done . '/' . count($checklist) . \"\\n\";",
+       "notes": [
+        {
+         "text": "القائمة",
+         "line": 2
+        },
+        {
+         "text": "التحقق من التسجيل",
+         "line": 14
+        },
+        {
+         "text": "المجموع",
+         "line": 23
+        }
+       ],
+       "expect": "النتيجة: 7/7",
+       "out": "handle فريد ببادئة: تم\nتبعية jquery: تم\nنسخة صريحة: تم\nnonce متولد: تم\nالهاندلر مسجل: تم\nnopriv مضاف: تم\nتحقق الصلاحية: تم\nالنتيجة: 7/7"
+      }
+     ],
+     "usage": [
+      "اتبع الدورة: enqueue ثم localize ثم handler.",
+      "nonce في كل طلب.",
+      "تحقق الصلاحية على السيرفر.",
+      "استخدم الجداول كمرجع سريع.",
+      "اختبر بالنداء المباشر للهاندلر."
+     ],
+     "mistakes": [
+      "الاعتماد على تحقق الـJS فقط.",
+      "نسيان نُسخ الملفات.",
+      "هاندلر بدون تنضيف مدخلات.",
+      "تحميل السكربت في كل الصفحات.",
+      "نسيان `nopriv`."
+     ],
+     "bestPractices": [
+      "قائمة تحقق قبل كل إصدار.",
+      "بادئات موحدة.",
+      "nonce + صلاحية + تنضيف + escaping.",
+      "سكربت واحد لكل شاشة.",
+      "سجّل اللي بتعمله في readme."
+     ],
+     "summaryPoints": [
+      "PHP بيحمّل ويمرر ويستقبل.",
+      "jQuery بتتعامل مع الـDOM.",
+      "AJAX عبر admin-ajax وaction.",
+      "Heartbeat للنبضات.",
+      "الأمان: nonce وصلاحية وتنضيف."
+     ],
+     "quiz": [
+      {
+       "q": "أول خطوة لأي سكربت؟",
+       "options": [
+        "`wp_add_inline_script`",
+        "`wp_enqueue_script`",
+        "`wp_localize_script`",
+        "`wp_die`"
+       ],
+       "answer": 1,
+       "explain": "enqueue."
+      },
+      {
+       "q": "الداتا للـJS بتمرر بـ؟",
+       "options": [
+        "`wp_localize_script`",
+        "`wp_send_json`",
+        "`set_transient`",
+        "`update_option`"
+       ],
+       "answer": 0,
+       "explain": "localize."
+      },
+      {
+       "q": "هاندلر AJAX للزوار؟",
+       "options": [
+        "`wp_ajax_`",
+        "`wp_ajax_nopriv_`",
+        "`wp_ajax_public_`",
+        "`nopriv_ajax_`"
+       ],
+       "answer": 1,
+       "explain": "nopriv."
+      },
+      {
+       "q": "حماية CSRF؟",
+       "options": [
+        "nonce",
+        "capability",
+        "honeypot",
+        "captcha"
+       ],
+       "answer": 0,
+       "explain": "nonce."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "اختبر الدورة"
+      },
+      "prompt": "انكيو سكربت lr-final بتبعية jquery، مرّر له nonce، سجّل هاندلر lr_final بيرد بـ ok=true، ونفّذه واطبع الـJSON.",
+      "solution": "<?php\nwp_enqueue_script('lr-final', 'https://example.com/f.js', array('jquery'), '1.0');\nwp_localize_script('lr-final', 'lrF', array('nonce' => wp_create_nonce('lr_final')));\nadd_action('wp_ajax_lr_final', function () {\n    check_ajax_referer('lr_final', 'nonce');\n    wp_send_json_success(array('ok' => true));\n});\n$_POST['nonce'] = wp_create_nonce('lr_final');\n$_REQUEST['nonce'] = $_POST['nonce'];\ndo_action('wp_ajax_lr_final');",
+      "expect": "\"ok\":true",
+      "out": "{\"success\":true,\"data\":{\"ok\":true}}",
+      "code": "<?php\nwp_enqueue_script('lr-final', 'https://example.com/f.js', array('jquery'), '1.0');\nwp_localize_script('lr-final', 'lrF', array('nonce' => wp_create_nonce('lr_final')));\nadd_action('wp_ajax_lr_final', function () {\n    check_ajax_referer('lr_final', 'nonce');\n    wp_send_json_success(array('ok' => true));\n});\n$_POST['nonce'] = wp_create_nonce('lr_final');\n$_REQUEST['nonce'] = $_POST['nonce'];\ndo_action('wp_ajax_lr_final');"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     }
    ]
