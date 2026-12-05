@@ -491,13 +491,13 @@ const PROP_BASE = {
   terminal: 26, spark: 42, bubble: 47, tree: 32, doc: 36, plant: 0, coffee: -4,
   folder: 12, chart: 0, clock: 6, rocket: 16, phone: 0, bell: 0, puzzle: 12, box: 0
 };
-const GROUND = 214, DESK_TOP = 196;
+const GROUND = 214, DESK_TOP = 198;
 
 const LAYOUTS = {
   split:  { char: 'translate(0 0)',              main: [352, 0.95], second: null,            side: [258, 218], wide: false },
   mirror: { char: 'translate(148 0)',            main: [112, 0.95], second: null,            side: [394, 218], wide: false },
   center: { char: 'translate(74 0)',             main: [376, 0.82], second: [82, 0.74],      side: [302, 218], wide: false },
-  desk:   { char: 'translate(-30 -6)',          main: [250, 0.62, 1], second: [392, 0.62],   side: [346, 218], wide: false },
+  desk:   { char: 'translate(-30 -2)',          main: [250, 0.62, 1], second: [392, 0.62],   side: [346, 218], wide: false },
   wide:   { char: 'translate(-40 22) scale(.86)', main: [368, 0.72], second: null,           side: [166, 214], wide: true }
 };
 
@@ -508,17 +508,17 @@ function propY(prop, scale, onDesk) {
 
 function desk(c) {
   return `<g>
-    <rect x="20" y="196" width="320" height="15" rx="5" fill="${c[1]}" stroke="${INK}" stroke-width="3"/>
-    <path d="M20 203h320" stroke="${INK}" stroke-width="3" opacity=".2"/>
-    <rect x="40" y="211" width="12" height="15" rx="4" fill="${c[1]}" stroke="${INK}" stroke-width="3"/>
-    <rect x="308" y="211" width="12" height="15" rx="4" fill="${c[1]}" stroke="${INK}" stroke-width="3"/>
+    <rect x="20" y="198" width="320" height="15" rx="5" fill="${c[1]}" stroke="${INK}" stroke-width="3"/>
+    <path d="M20 205h320" stroke="${INK}" stroke-width="3" opacity=".2"/>
+    <rect x="40" y="213" width="12" height="13" rx="4" fill="${c[1]}" stroke="${INK}" stroke-width="3"/>
+    <rect x="308" y="213" width="12" height="13" rx="4" fill="${c[1]}" stroke="${INK}" stroke-width="3"/>
   </g>`;
 }
 
 function chair(c) {
   return `<g>
-    <rect x="54" y="140" width="128" height="66" rx="14" fill="${c[0]}" opacity=".2" stroke="${INK}" stroke-width="3"/>
-    <path d="M54 196h128" stroke="${INK}" stroke-width="3" opacity=".35"/>
+    <rect x="54" y="142" width="128" height="62" rx="14" fill="${c[0]}" opacity=".2" stroke="${INK}" stroke-width="3"/>
+    <path d="M54 198h128" stroke="${INK}" stroke-width="3" opacity=".35"/>
   </g>`;
 }
 
@@ -574,7 +574,7 @@ export function sceneFor(lesson, opts = {}) {
   const L = LAYOUTS[plan.template] || LAYOUTS.split;
   const spec = { prop: plan.prop, pose: plan.pose, mood: plan.mood, line: LINES[concept] || LINES.node };
   const uid = 'n' + (seed % 99991).toString(36);
-  const tilt = ((seed >> 3) % 5) - 2;
+  const tilt = plan.template === 'desk' ? 0 : ((seed >> 3) % 5) - 2;
   const bg = BACKDROPS[hash(tech + '|bg') % BACKDROPS.length];
   const wideKind = ['track', 'shelf', 'skyline'][(seed >> 9) % 3];
   const grad = `url(#${uid}p)`;
