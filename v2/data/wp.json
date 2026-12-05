@@ -8914,13 +8914,186 @@
       "en": "HTTP API",
       "ar": "HTTP API"
      },
-     "minutes": 12,
+     "minutes": 11,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/http-api/",
       "section": "HTTP API"
+     },
+     "summary": "الـHTTP API بتخليك تطلب من مواقع تانية من غير ما تتعامل مع cURL أو sockets بنفسك. الدوال الأساسية: `wp_remote_get`، `wp_remote_post`، `wp_remote_head`، و`wp_remote_request` لأي method. الرد بيرجع مصفوفة فيها headers وbody وresponse، وبتستخرج منها بـ`wp_remote_retrieve_body` و`wp_remote_retrieve_response_code` و`wp_remote_retrieve_header`. وللتخزين المؤقت فيه transients.",
+     "why": "لو استخدمت cURL مباشرة، هتكسر التوافق مع الاستضافات اللي بتعتمد على transports تانية، وهتكتب معالجة أخطاء وredirects من الأول. الـHTTP API بتختار أنسب طريقة متاحة، وبتوحد شكل الرد، وبتديك `WP_Error` واضح. والكاش بالـtransients بيمنعك تضرب الـAPI الخارجي في كل زيارة.",
+     "theory": "**الميثودز**: GET للقراءة، POST للإرسال، HEAD لبيانات عن المورد بدون جسم. فيه PUT وDELETE وTRACE وCONNECT، وووردبريس مالهاش دوال جاهزة ليها لكن `wp_remote_request` بتقبل أي method.\n\n**أكواد الرد**: 2xx نجاح، 3xx تحويل، 4xx خطأ من العميل (403 صلاحية، 404 مش موجود)، 5xx خطأ من السيرفر (500، 503).\n\n**GET**: `wp_remote_get( $url, $args )`. الافتراضيات: method=GET، timeout=5، redirection=5، httpversion=1.0، blocking=true، headers=array()، body=null، cookies=array().\n\n**الاستخراج**: `wp_remote_retrieve_body`، `wp_remote_retrieve_response_code`، `wp_remote_retrieve_response_message`، `wp_remote_retrieve_header`، `wp_remote_retrieve_headers`.\n\n**POST**: `wp_remote_post( $url, array( 'body' => array( ... ) ) )`.\n\n**أي method**: `wp_remote_request( $url, array( 'method' => 'DELETE' ) )`.\n\n**الأخطاء**: الرد ممكن يكون `WP_Error` (فشل شبكة أو timeout) — افحص بـ`is_wp_error` قبل أي حاجة.\n\n**الكاش**: `set_transient( $key, $value, $expiration )`، `get_transient`، `delete_transient`. الكاش مفيد للداتا اللي مش بتتغير كل ثانية، والكاش الطويل بيحمي من حدود الـAPI.\n\n**الفحص هنا**: بنطلب من سيرفر HTTP محلي (بنشغّله في الاختبار) عشان النتائج تكون حقيقية ومستقرة: GET وPOST وHEAD و404، واستخراج الحقول، والكاش.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "GET: الكود والهيدر والجسم"
+       },
+       "code": "<?php\n// سيرفر اختبار محلي: php -S 127.0.0.1:8901 -t /tmp/docsrv\n$r = wp_remote_get('http://127.0.0.1:8901/data.json', array('timeout' => 5));\necho 'خطأ؟ ' . var_export(is_wp_error($r), true) . \"\\n\";\necho 'الكود: ' . wp_remote_retrieve_response_code($r) . \"\\n\";\necho 'الرسالة: ' . wp_remote_retrieve_response_message($r) . \"\\n\";\necho 'النوع: ' . wp_remote_retrieve_header($r, 'content-type') . \"\\n\";\n$body = wp_remote_retrieve_body($r);\necho 'الجسم: ' . $body . \"\\n\";\n$data = json_decode($body, true);\necho 'الحقل hello: ' . $data['hello'] . \"\\n\";\necho 'مفاتيح الرد: ' . implode(', ', array_keys($r)) . \"\\n\";",
+       "notes": [
+        {
+         "text": "الطلب",
+         "line": 3
+        },
+        {
+         "text": "الكود",
+         "line": 5
+        },
+        {
+         "text": "الجسم",
+         "line": 8
+        }
+       ],
+       "expect": "الحقل hello: world",
+       "out": "خطأ؟ false\nالكود: 200\nالرسالة: OK\nالنوع: application/json\nالجسم: {\"hello\":\"world\"}\nالحقل hello: world\nمفاتيح الرد: headers, body, response, cookies, filename, http_response"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "POST وHEAD و404 وmethod مخصص"
+       },
+       "code": "<?php\n$post = wp_remote_post('http://127.0.0.1:8901/data.json', array('body' => array('a' => 1), 'timeout' => 5));\necho 'POST: ' . wp_remote_retrieve_response_code($post) . \"\\n\";\n\n$head = wp_remote_head('http://127.0.0.1:8901/data.json', array('timeout' => 5));\necho 'HEAD كود: ' . wp_remote_retrieve_response_code($head) . ' | الجسم: ' . var_export(wp_remote_retrieve_body($head), true) . \"\\n\";\n\n$missing = wp_remote_get('http://127.0.0.1:8901/missing.json', array('timeout' => 5));\necho 'ملف مش موجود: ' . (is_wp_error($missing) ? 'WP_Error' : wp_remote_retrieve_response_code($missing)) . \"\\n\";\n\n$custom = wp_remote_request('http://127.0.0.1:8901/data.json', array('method' => 'GET', 'timeout' => 5));\necho 'wp_remote_request: ' . wp_remote_retrieve_response_code($custom) . \"\\n\";\n\n$dead = wp_remote_get('http://127.0.0.1:9/none', array('timeout' => 2));\necho 'سيرفر مقفول: ' . (is_wp_error($dead) ? 'WP_Error: ' . $dead->get_error_code() : 'رد') . \"\\n\";",
+       "notes": [
+        {
+         "text": "POST",
+         "line": 2
+        },
+        {
+         "text": "HEAD",
+         "line": 5
+        },
+        {
+         "text": "404 مش خطأ شبكة",
+         "line": 9
+        },
+        {
+         "text": "خطأ الشبكة",
+         "line": 15
+        }
+       ],
+       "expect": "ملف مش موجود: 404",
+       "out": "POST: 200\nHEAD كود: 200 | الجسم: ''\nملف مش موجود: 404\nwp_remote_request: 200\nسيرفر مقفول: WP_Error: http_request_failed"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "كاش بالـtransients"
+       },
+       "code": "<?php\nfunction lr_get_remote_cached() {\n    $cached = get_transient('lr_remote_data');\n    if (false !== $cached) {\n        return array('من الكاش', $cached);\n    }\n    $r = wp_remote_get('http://127.0.0.1:8901/data.json', array('timeout' => 5));\n    if (is_wp_error($r)) {\n        return array('خطأ', $r->get_error_message());\n    }\n    $body = wp_remote_retrieve_body($r);\n    set_transient('lr_remote_data', $body, 300);\n    return array('من الشبكة', $body);\n}\nlist($src1, $body1) = lr_get_remote_cached();\necho 'أول نداء: ' . $src1 . ' | ' . $body1 . \"\\n\";\nlist($src2, $body2) = lr_get_remote_cached();\necho 'تاني نداء: ' . $src2 . ' | ' . $body2 . \"\\n\";\necho 'مدة الكاش: 300 ثانية' . \"\\n\";\ndelete_transient('lr_remote_data');\necho 'بعد المسح: ' . var_export(get_transient('lr_remote_data'), true) . \"\\n\";",
+       "notes": [
+        {
+         "text": "قراءة الكاش",
+         "line": 3
+        },
+        {
+         "text": "التخزين بمدة",
+         "line": 12
+        },
+        {
+         "text": "المسح",
+         "line": 20
+        }
+       ],
+       "expect": "تاني نداء: من الكاش",
+       "out": "أول نداء: من الشبكة | {\"hello\":\"world\"}\nتاني نداء: من الكاش | {\"hello\":\"world\"}\nمدة الكاش: 300 ثانية\nبعد المسح: false"
+      }
+     ],
+     "usage": [
+      "`wp_remote_get` للقراءة و`wp_remote_post` للإرسال.",
+      "افحص `is_wp_error` قبل أي استخراج.",
+      "`wp_remote_retrieve_*` للوصول للحقول.",
+      "`timeout` قصير مع كل طلب خارجي.",
+      "كاش بالـtransients للداتا اللي مش بتتغير بسرعة."
+     ],
+     "mistakes": [
+      "استخدام cURL مباشرة بدل الـHTTP API.",
+      "الاعتماد على `$r['body']` من غير فحص الخطأ.",
+      "timeout طويل بيعلّق الصفحة.",
+      "طلب الـAPI في كل زيارة بدون كاش.",
+      "افتراض إن 404 خطأ شبكة (هو رد عادي بكود)."
+     ],
+     "bestPractices": [
+      "`is_wp_error` أولًا.",
+      "timeout واقعي (5-10 ثواني).",
+      "`wp_remote_retrieve_*` مش الوصول المباشر.",
+      "كاش بمدة مناسبة.",
+      "تعامل مع 4xx و5xx كحالات مختلفة."
+     ],
+     "summaryPoints": [
+      "4 دوال: get، post، head، request.",
+      "الرد مصفوفة أو WP_Error.",
+      "`wp_remote_retrieve_*` للاستخراج.",
+      "أكواد 2xx/3xx/4xx/5xx.",
+      "transients للكاش."
+     ],
+     "quiz": [
+      {
+       "q": "الدالة لأي method؟",
+       "options": [
+        "`wp_remote_get`",
+        "`wp_remote_request`",
+        "`wp_remote_post`",
+        "`wp_remote_head`"
+       ],
+       "answer": 1,
+       "explain": "بتقبل method في args."
+      },
+      {
+       "q": "404 بيرجع إيه؟",
+       "options": [
+        "WP_Error",
+        "رد بكود 404",
+        "null",
+        "استثناء"
+       ],
+       "answer": 1,
+       "explain": "رد عادي."
+      },
+      {
+       "q": "timeout الافتراضي؟",
+       "options": [
+        "1",
+        "5",
+        "10",
+        "30"
+       ],
+       "answer": 1,
+       "explain": "5 ثواني."
+      },
+      {
+       "q": "كاش مؤقت للداتا؟",
+       "options": [
+        "`update_option`",
+        "`set_transient`",
+        "`add_option`",
+        "`wp_cache_set` بس"
+       ],
+       "answer": 1,
+       "explain": "بمدة انتهاء."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "طلب وقراءة حقل"
+      },
+      "prompt": "اطلب http://127.0.0.1:8901/data.json واطبع الحقل hello من الـJSON، مع فحص الخطأ.",
+      "solution": "<?php\n$r = wp_remote_get('http://127.0.0.1:8901/data.json', array('timeout' => 5));\nif (is_wp_error($r)) { echo 'خطأ'; return; }\n$data = json_decode(wp_remote_retrieve_body($r), true);\necho 'hello: ' . $data['hello'] . \"\\n\";",
+      "expect": "hello: world",
+      "out": "hello: world",
+      "code": "<?php\n$r = wp_remote_get('http://127.0.0.1:8901/data.json', array('timeout' => 5));\nif (is_wp_error($r)) { echo 'خطأ'; return; }\n$data = json_decode(wp_remote_retrieve_body($r), true);\necho 'hello: ' . $data['hello'] . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     }
    ]
