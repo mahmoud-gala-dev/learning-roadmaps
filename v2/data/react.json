@@ -22472,23 +22472,142 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "القاعدة بتحذّر من مكتبات بتخزّن حالتها جوه نفس الكائن (interior mutability)، فالمذكرة اليدوية أو التلقائية بتفشل وبتفضل القيمة قديمة.",
+     "why": "لما المكتبة تغيّر محتواها بدون ما تغيّر المرجع، `useMemo` والمترجم مش بيشوفوا تغيير، والواجهة بتتجمد.",
+     "theory": "**المشكلة**: كائن ثابت المرجع، محتواه بيتغير في الخفاء.\n\n**أمثلة معروفة**: `watch` من react-hook-form، و`useReactTable` من TanStack Table.\n\n**البديل**: `useWatch` مع `control` بدل `watch`، أو حالة غير قابلة للتغيير من المكتبة.\n\n**MobX**: `observer` من النمط ده، والقاعدة لسه مش بتمسكه؛ استخدم `\"use no memo\"`.\n\n**التحقق هنا**: بنشوف رسالة القاعدة الحقيقية، وبنشرح ليه المذكرة بتفشل بمثال تشغيل.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "نفس الصندوق"
+       },
+       "code": "const box = { value: 1 };\nconst memo = new Map();\n\nconst read = (obj, compute) => {\n  if (!memo.has(obj)) memo.set(obj, compute(obj));\n  return memo.get(obj);\n};\n\nconsole.log('أول قراءة:', read(box, (b) => b.value * 10));\nbox.value = 2;\nconsole.log('بعد التغيير:', read(box, (b) => b.value * 10));\nconsole.log('المرجع نفسه؟', memo.has(box));\nconsole.log('القيمة الحقيقية:', box.value);",
+       "notes": [
+        {
+         "text": "تغيير خفي",
+         "line": 10
+        },
+        {
+         "text": "القيمة القديمة",
+         "line": 11
+        }
+       ],
+       "out": "أول قراءة: 10\nبعد التغيير: 10\nالمرجع نفسه؟ true\nالقيمة الحقيقية: 2"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "رسالة القاعدة"
+       },
+       "code": "import { ESLint } from 'eslint';\nimport reactHooks from 'eslint-plugin-react-hooks';\n\nconst lint = async (rule, code) => {\n  const eslint = new ESLint({\n    overrideConfigFile: true,\n    overrideConfig: [{\n      files: ['**/*.jsx'],\n      languageOptions: {\n        ecmaVersion: 2024,\n        sourceType: 'module',\n        parserOptions: { ecmaFeatures: { jsx: true } }\n      },\n      plugins: { 'react-hooks': reactHooks },\n      rules: { ['react-hooks/' + rule]: 'error' }\n    }]\n  });\n  const [result] = await eslint.lintText(code, { filePath: 'App.jsx' });\n  return result.messages.map((m) => m.ruleId + ' | ' + m.message.split('\\n')[0]);\n};\n\nconst bad = [\n  \"import { useForm } from 'react-hook-form';\",\n  \"export function Form() {\",\n  \"  const { watch } = useForm();\",\n  \"  const value = watch('field');\",\n  \"  return <p>{value}</p>;\",\n  \"}\"\n].join('\\n');\n\nconst messages = await lint('incompatible-library', bad);\nconsole.log('عدد الملاحظات:', messages.length);\nconsole.log(messages[0].slice(0, 100));",
+       "notes": [
+        {
+         "text": "النداء",
+         "line": 26
+        },
+        {
+         "text": "الرسالة",
+         "line": 33
+        }
+       ],
+       "out": "عدد الملاحظات: 1\nreact-hooks/incompatible-library | Compilation Skipped: Use of incompatible library"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "البديل الصح"
+       },
+       "code": "const immutable = { name: 'محمود', version: 1 };\nconst memo = new Map();\n\nconst read = (state, compute) => {\n  if (!memo.has(state)) memo.set(state, compute(state));\n  return memo.get(state);\n};\n\nconsole.log('أول قراءة:', read(immutable, (s) => s.name + ' v' + s.version));\nconst updated = { ...immutable, version: 2 };\nconsole.log('بعد التحديث:', read(updated, (s) => s.name + ' v' + s.version));\nconsole.log('مرجع جديد؟', updated !== immutable);\nconsole.log('عدد المدخلات في الذاكرة:', memo.size);",
+       "notes": [
+        {
+         "text": "نسخة جديدة",
+         "line": 10
+        },
+        {
+         "text": "النتيجة",
+         "line": 13
+        }
+       ],
+       "out": "أول قراءة: محمود v1\nبعد التحديث: محمود v2\nمرجع جديد؟ true\nعدد المدخلات في الذاكرة: 2"
+      }
+     ],
+     "usage": [
+      "اقرا قائمة المكتبات غير المتوافقة",
+      "استخدم `useWatch` في react-hook-form",
+      "اختبر المذكرة مع المكتبة",
+      "`\"use no memo\"` لو لازم",
+      "بلّغ صاحب المكتبة"
+     ],
+     "mistakes": [
+      "`useMemo` حوالين `watch`",
+      "الاعتماد على كائن متغير المرجع",
+      "تجاهل تحذير القاعدة",
+      "مذكرة يدوية لمكتبة غير متوافقة",
+      "تحديث المكتبة بدون اختبار"
+     ],
+     "bestPractices": [
+      "حالة غير قابلة للتغيير",
+      "دوال تحديث صريحة",
+      "اختبارات للحالة المشتقة",
+      "قراءة التوثيق",
+      "مراجعة عند الترقية"
+     ],
+     "security": [
+      "قيمة قديمة في نموذج ممكن ترسل بيانات غلط",
+      "تجمّد الواجهة ممكن يخفي صلاحية ملغاة",
+      "اختبر نماذج فيها بيانات حساسة"
+     ],
+     "summaryPoints": [
+      "interior mutability بتكسر المذكرة",
+      "`watch` و`useReactTable` أمثلة",
+      "`useWatch` بديل",
+      "MobX مش متمسك بعد",
+      "حالة غير قابلة للتغيير"
+     ],
+     "quiz": [
+      {
+       "q": "ليه المذكرة بتفشل مع المكتبات دي؟",
+       "options": [
+        "بطيئة",
+        "المحتوى بيتغير والمرجع ثابت",
+        "مفيش TypeScript",
+        "بتستخدم CSS"
+       ],
+       "answer": 1,
+       "explain": "React بيقارن المرجع."
+      },
+      {
+       "q": "بديل `watch` في react-hook-form؟",
+       "options": [
+        "`register`",
+        "`useWatch`",
+        "`useFormState`",
+        "`setValue`"
+       ],
+       "answer": 1,
+       "explain": "`useWatch` مع `control`."
+      }
+     ],
+     "challenge": {
+      "brief": "بيّن بمثال إن الكائن المتغير المرجع بيرجّع قيمة مذكورة قديمة.",
+      "hint": "استخدم `Map` كمذكرة.",
+      "solution": "const box = { v: 1 };\nconst memo = new Map();\nconst read = (o, f) => { if (!memo.has(o)) memo.set(o, f(o)); return memo.get(o); };\nconsole.log(read(box, (b) => b.v));\nbox.v = 2;\nconsole.log(read(box, (b) => b.v));",
+      "out": "1\n1"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/eslint-plugin-react-hooks-lints/preserve-manual-memoization",
@@ -22503,24 +22622,143 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "القاعدة بتتأكد إن المذكرة اليدوية (`useMemo`/`useCallback`) اعتمادياتها كاملة، لأن المترجم بيحترمها وبيتوقف لو مش قادر يحافظ عليها.",
+     "why": "لو الاعتماديات ناقصة، المترجم بيوقف تحسين المكوّن، والمذكرة اليدوية نفسها بتبقى غلط.",
+     "theory": "**القاعدة**: المترجم بيحتفظ بالمذكرة اليدوية زي ما هي، ومش بيشيلها.\n\n**الشرط**: الاعتماديات كاملة، وإلا بيحصل `Compilation Skipped`.\n\n**السبب**: تدفّق البيانات بيبقى غير واضح للمترجم.\n\n**البديل**: شيل المذكرة اليدوية وخلي المترجم يعملها.\n\n**التحقق هنا**: بنشوف الرسالة على `useCallback` ناقص اعتمادية، وبنقارن بمصفوفة كاملة.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "اعتماديات ناقصة"
+       },
+       "code": "const makeKey = (deps) => deps.slice().sort().join('|');\n\nconst callA = ['onUpdate'];\nconst callB = ['onUpdate', 'value'];\n\nconsole.log('مفتاح أ:', makeKey(callA));\nconsole.log('مفتاح ب:', makeKey(callB));\nconsole.log('نفس المفتاح؟', makeKey(callA) === makeKey(callB));\nconsole.log('الفرق:', callB.filter((d) => !callA.includes(d)));",
+       "notes": [
+        {
+         "text": "ناقصة",
+         "line": 3
+        },
+        {
+         "text": "الفرق",
+         "line": 9
+        }
+       ],
+       "out": "مفتاح أ: onUpdate\nمفتاح ب: onUpdate|value\nنفس المفتاح؟ false\nالفرق: [ 'value' ]"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "رسالة القاعدة"
+       },
+       "code": "import { ESLint } from 'eslint';\nimport reactHooks from 'eslint-plugin-react-hooks';\n\nconst lint = async (rule, code) => {\n  const eslint = new ESLint({\n    overrideConfigFile: true,\n    overrideConfig: [{\n      files: ['**/*.jsx'],\n      languageOptions: {\n        ecmaVersion: 2024,\n        sourceType: 'module',\n        parserOptions: { ecmaFeatures: { jsx: true } }\n      },\n      plugins: { 'react-hooks': reactHooks },\n      rules: { ['react-hooks/' + rule]: 'error' }\n    }]\n  });\n  const [result] = await eslint.lintText(code, { filePath: 'App.jsx' });\n  return result.messages.map((m) => m.ruleId + ' | ' + m.message.split('\\n')[0]);\n};\n\nconst bad = [\n  \"import { useCallback } from 'react';\",\n  \"export function C({ onUpdate, value }) {\",\n  \"  const handleClick = useCallback(() => { onUpdate(value); }, [onUpdate]);\",\n  \"  return <button onClick={handleClick}>x</button>;\",\n  \"}\"\n].join('\\n');\n\nconst messages = await lint('preserve-manual-memoization', bad);\nconsole.log('عدد الملاحظات:', messages.length);\nconsole.log(messages[0].slice(0, 100));",
+       "notes": [
+        {
+         "text": "ناقصة",
+         "line": 25
+        },
+        {
+         "text": "الرسالة",
+         "line": 32
+        }
+       ],
+       "out": "عدد الملاحظات: 1\nreact-hooks/preserve-manual-memoization | Compilation Skipped: Existing memoization could not be pre"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "اعتماديات كاملة"
+       },
+       "code": "import { ESLint } from 'eslint';\nimport reactHooks from 'eslint-plugin-react-hooks';\n\nconst lint = async (rule, code) => {\n  const eslint = new ESLint({\n    overrideConfigFile: true,\n    overrideConfig: [{\n      files: ['**/*.jsx'],\n      languageOptions: {\n        ecmaVersion: 2024,\n        sourceType: 'module',\n        parserOptions: { ecmaFeatures: { jsx: true } }\n      },\n      plugins: { 'react-hooks': reactHooks },\n      rules: { ['react-hooks/' + rule]: 'error' }\n    }]\n  });\n  const [result] = await eslint.lintText(code, { filePath: 'App.jsx' });\n  return result.messages.map((m) => m.ruleId + ' | ' + m.message.split('\\n')[0]);\n};\n\nconst good = [\n  \"import { useCallback } from 'react';\",\n  \"export function C({ onUpdate, value }) {\",\n  \"  const handleClick = useCallback(() => { onUpdate(value); }, [onUpdate, value]);\",\n  \"  return <button onClick={handleClick}>x</button>;\",\n  \"}\"\n].join('\\n');\n\nconst messages = await lint('preserve-manual-memoization', good);\nconsole.log('عدد الملاحظات بعد التصليح:', messages.length);\nconsole.log('اتحفظت؟', messages.length === 0);",
+       "notes": [
+        {
+         "text": "كاملة",
+         "line": 25
+        },
+        {
+         "text": "النتيجة",
+         "line": 32
+        }
+       ],
+       "out": "عدد الملاحظات بعد التصليح: 0\nاتحفظت؟ true"
+      }
+     ],
+     "usage": [
+      "كمّل الاعتماديات",
+      "أو شيل المذكرة",
+      "اقرا `Compilation Skipped`",
+      "راجع `useCallback` القديمة",
+      "قارن الأداء بعد الحذف"
+     ],
+     "mistakes": [
+      "مصفوفة فاضية",
+      "نسيان prop مستخدم",
+      "مذكرة مكررة بلا داعي",
+      "تعطيل القاعدة",
+      "خلط المذكرة اليدوية والتلقائية"
+     ],
+     "bestPractices": [
+      "اعتماديات كاملة",
+      "مذكرة قليلة وواضحة",
+      "سيب المترجم يعمل شغله",
+      "اقرا الرسالة كاملة",
+      "اختبر قبل وبعد"
+     ],
+     "security": [
+      "دالة مذكورة قديمة ممكن تستخدم بيانات قديمة",
+      "تحديث صلاحية مش بيوصل",
+      "راجع المذكرة في كود الحماية"
+     ],
+     "summaryPoints": [
+      "المترجم بيحترم المذكرة اليدوية",
+      "الاعتماديات الناقصة بتوقف التحسين",
+      "الرسالة `Compilation Skipped`",
+      "شيلها لو مش محتاجها",
+      "اختبر بعد التغيير"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيحصل لو الاعتماديات ناقصة؟",
+       "options": [
+        "كل حاجة تتعطل",
+        "المترجم بيتخطى المكوّن",
+        "بيتحذف الكود",
+        "مفيش تأثير"
+       ],
+       "answer": 1,
+       "explain": "الرسالة بتبقى `Compilation Skipped`."
+      },
+      {
+       "q": "إيه أبسط حل؟",
+       "options": [
+        "تعطيل المترجم",
+        "شيل المذكرة اليدوية",
+        "زيد `useRef`",
+        "امسح المصفوفة"
+       ],
+       "answer": 1,
+       "explain": "المترجم بيعمل التحسين بنفسه."
+      }
+     ],
+     "challenge": {
+      "brief": "أصلح `useCallback` ناقص اعتمادية واطبع إن مفيش ملاحظات.",
+      "hint": "ضيف `value` للمصفوفة.",
+      "solution": "const { ESLint } = await import('eslint');\nconst { default: reactHooks } = await import('eslint-plugin-react-hooks');\nconst eslint = new ESLint({ overrideConfigFile: true, overrideConfig: [{ files: ['**/*.jsx'], languageOptions: { ecmaVersion: 2024, sourceType: 'module', parserOptions: { ecmaFeatures: { jsx: true } } }, plugins: { 'react-hooks': reactHooks }, rules: { 'react-hooks/preserve-manual-memoization': 'error' } }] });\nconst code = [\"import { useCallback } from 'react';\", \"export function C({ f, v }) {\", \"  const h = useCallback(() => f(v), [f, v]);\", \"  return <button onClick={h}>x</button>;\", \"}\"].join('\\n');\nconst [r] = await eslint.lintText(code, { filePath: 'App.jsx' });\nconsole.log(r.messages.length);",
+      "out": "0"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/eslint-plugin-react-hooks-lints/purity",
@@ -22536,23 +22774,150 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "قاعدة `purity` بتمنع نداء دوال غير نقية أثناء الرندر زي `Math.random()` و`Date.now()`، لأن الناتج بيتغير في كل رندر.",
+     "why": "الناتج المتغير كل رندر بيكسر الـhydration والمذكرة، وبيخلي الواجهة مختلفة بين السيرفر والعميل.",
+     "theory": "**الدوال الممنوعة في الرندر**: `Math.random()`، `Date.now()`، `new Date()`، `crypto.randomUUID()`، `performance.now()`.\n\n**السبب**: نفس المدخلات لازم ترجّع نفس الناتج.\n\n**الحل**: قيمة ثابتة من `useState(() => crypto.randomUUID())`، أو الوقت في `useEffect` مع مؤقت.\n\n**مش معناها**: ممنوع تستخدم الوقت خالص، لكن مش وقت الرندر.\n\n**التحقق هنا**: بنشوف رسالة القاعدة، وبعدها بنقارن قيمة ثابتة بقيمة بتتغير كل رندر في React.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "نقي وغير نقي"
+       },
+       "code": "const pure = (a, b) => a + b;\nconst impure = () => Math.random();\n\nconsole.log('نقي:', pure(2, 3), pure(2, 3));\nconsole.log('نفس الناتج؟', pure(2, 3) === pure(2, 3));\nconst first = impure();\nconst second = impure();\nconsole.log('غير نقي اتغير؟', first !== second);\nconsole.log('الفرق أقل من 1؟', Math.abs(first - second) < 1);",
+       "notes": [
+        {
+         "text": "نقي",
+         "line": 1
+        },
+        {
+         "text": "غير نقي",
+         "line": 2
+        },
+        {
+         "text": "النتيجة",
+         "line": 8
+        }
+       ],
+       "out": "نقي: 5 5\nنفس الناتج؟ true\nغير نقي اتغير؟ true\nالفرق أقل من 1؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "رسالة القاعدة"
+       },
+       "code": "import { ESLint } from 'eslint';\nimport reactHooks from 'eslint-plugin-react-hooks';\n\nconst lint = async (rule, code) => {\n  const eslint = new ESLint({\n    overrideConfigFile: true,\n    overrideConfig: [{\n      files: ['**/*.jsx'],\n      languageOptions: {\n        ecmaVersion: 2024,\n        sourceType: 'module',\n        parserOptions: { ecmaFeatures: { jsx: true } }\n      },\n      plugins: { 'react-hooks': reactHooks },\n      rules: { ['react-hooks/' + rule]: 'error' }\n    }]\n  });\n  const [result] = await eslint.lintText(code, { filePath: 'App.jsx' });\n  return result.messages.map((m) => m.ruleId + ' | ' + m.message.split('\\n')[0]);\n};\n\nconst bad = [\n  \"export function Clock() {\",\n  \"  const now = Date.now();\",\n  \"  return <p>{now}</p>;\",\n  \"}\"\n].join('\\n');\n\nconst messages = await lint('purity', bad);\nconsole.log('عدد الملاحظات:', messages.length);\nconsole.log(messages[0].slice(0, 100));",
+       "notes": [
+        {
+         "text": "النداء",
+         "line": 24
+        },
+        {
+         "text": "الرسالة",
+         "line": 31
+        }
+       ],
+       "out": "عدد الملاحظات: 1\nreact-hooks/purity | Error: Cannot call impure function during render"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "قيمة ثابتة"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { useState } from 'react';\n\nfunction Card() {\n  const [id] = useState(() => 'id-' + Math.floor(Math.random() * 1000));\n  const random = Math.random();\n  return <p className=\"out\">{id + ' | ' + String(random).slice(0, 6)}</p>;\n}\n\nconst root = await render(<Card />);\nconst first = document.querySelector('.out').textContent;\nawait act(async () => { root.render(<Card />); });\nconst second = document.querySelector('.out').textContent;\nconsole.log('أول:', first);\nconsole.log('تاني:', second);\nconsole.log('المعرّف ثابت؟', first.split(' | ')[0] === second.split(' | ')[0]);\nconsole.log('العشوائي اتغير؟', first.split(' | ')[1] !== second.split(' | ')[1]);",
+       "notes": [
+        {
+         "text": "ثابت",
+         "line": 19
+        },
+        {
+         "text": "متغير كل رندر",
+         "line": 20
+        },
+        {
+         "text": "النتيجة",
+         "line": 31
+        }
+       ],
+       "out": "أول: id-610 | 0.4632\nتاني: id-610 | 0.5195\nالمعرّف ثابت؟ true\nالعشوائي اتغير؟ true"
+      }
+     ],
+     "usage": [
+      "قيمة عشوائية مرة واحدة في `useState`",
+      "الوقت في `useEffect`",
+      "`useId` للمعرّفات",
+      "الوقت من السيرفر كـprop",
+      "اختبر مع StrictMode"
+     ],
+     "mistakes": [
+      "`Math.random()` في الرندر",
+      "`Date.now()` في الرندر",
+      "`new Date()` لعرض التاريخ",
+      "`crypto.randomUUID()` في الرندر",
+      "`performance.now()` لحساب مدة"
+     ],
+     "bestPractices": [
+      "الرندر نقي",
+      "قيم عشوائية مرة واحدة",
+      "`useId` بدل العشوائي",
+      "الوقت من بره",
+      "افحص مع StrictMode"
+     ],
+     "security": [
+      "`Math.random()` مش آمن للتوكينات",
+      "استخدم `crypto` للقيم الأمنية",
+      "متعتمدش على العشوائي في الصلاحيات"
+     ],
+     "summaryPoints": [
+      "مفيش دوال غير نقية في الرندر",
+      "نفس المدخلات نفس الناتج",
+      "`useState` للقيمة الثابتة",
+      "`useEffect` للوقت",
+      "hydration بيفشل مع العشوائي"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيكسر النقاء؟",
+       "options": [
+        "`a + b`",
+        "`Math.random()`",
+        "`{...obj}`",
+        "`map`"
+       ],
+       "answer": 1,
+       "explain": "ناتج مختلف كل نداء."
+      },
+      {
+       "q": "إزاي تعمل معرّف ثابت لمكوّن؟",
+       "options": [
+        "`Math.random()` كل رندر",
+        "`useState(() => crypto.randomUUID())`",
+        "متغير خارجي",
+        "`Date.now()`"
+       ],
+       "answer": 1,
+       "explain": "بيتحسب مرة واحدة."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل مكوّن بمعرّف ثابت من `useState` واطبعه بعد رندرين.",
+      "hint": "دالة التهيئة بتتنفذ مرة واحدة.",
+      "solution": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { useState } from 'react';\nconst dom = new JSDOM('<!doctype html><html><body></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\nlet calls = 0;\nfunction C() { const [id] = useState(() => { calls += 1; return 'id'; }); return <p className=\"o\">{id}</p>; }\nconst host = document.createElement('div');\nconst root = createRoot(host);\nawait act(async () => { root.render(<C />); });\nawait act(async () => { root.render(<C />); });\nconsole.log(calls, host.querySelector('.o').textContent);",
+      "out": "1 id"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/eslint-plugin-react-hooks-lints/refs",
@@ -22568,23 +22933,142 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "قاعدة `refs` بتمنع قراءة أو كتابة `ref.current` أثناء الرندر؛ الـref للتفاعلات والتأثيرات، مش لحساب الواجهة.",
+     "why": "قيمة الـref مش بتسبب رندر، فقراءتها في الرندر بتخلي الواجهة تعتمد على قيمة مفيش حاجة بتحدّثها.",
+     "theory": "**ممنوع**: قراءة `ref.current` في الرندر، أو الكتابة عليه في الرندر.\n\n**مسموح**: في معالج حدث، أو `useEffect`، أو `useLayoutEffect`.\n\n**الاستخدام الصح**: الإشارة لعنصر DOM، أو تخزين قيمة بين الرندرات بدون رندر.\n\n**لو محتاج قيمة تظهر في الواجهة**: دي حالة `useState` مش ref.\n\n**التحقق هنا**: بنشوف الرسالة، وبعدها بنقارن قراءة الـref في الرندر بقيمته الصح في `useEffect`.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "قيمة مش بتحدّث"
+       },
+       "code": "const ref = { current: 0 };\nconst view = () => 'القيمة: ' + ref.current;\n\nconsole.log(view());\nref.current = 5;\nconsole.log('بعد التعديل في المكان:', view());\nconsole.log('نفس الكائن؟', ref.current === 5);",
+       "notes": [
+        {
+         "text": "القراءة",
+         "line": 2
+        },
+        {
+         "text": "التعديل",
+         "line": 5
+        }
+       ],
+       "out": "القيمة: 0\nبعد التعديل في المكان: القيمة: 5\nنفس الكائن؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "رسالة القاعدة"
+       },
+       "code": "import { ESLint } from 'eslint';\nimport reactHooks from 'eslint-plugin-react-hooks';\n\nconst lint = async (rule, code) => {\n  const eslint = new ESLint({\n    overrideConfigFile: true,\n    overrideConfig: [{\n      files: ['**/*.jsx'],\n      languageOptions: {\n        ecmaVersion: 2024,\n        sourceType: 'module',\n        parserOptions: { ecmaFeatures: { jsx: true } }\n      },\n      plugins: { 'react-hooks': reactHooks },\n      rules: { ['react-hooks/' + rule]: 'error' }\n    }]\n  });\n  const [result] = await eslint.lintText(code, { filePath: 'App.jsx' });\n  return result.messages.map((m) => m.ruleId + ' | ' + m.message.split('\\n')[0]);\n};\n\nconst bad = [\n  \"import { useEffect, useRef } from 'react';\",\n  \"export function C() {\",\n  \"  const r = useRef(0);\",\n  \"  r.current += 1;\",\n  \"  return <p>{r.current}</p>;\",\n  \"}\"\n].join('\\n');\n\nconst messages = await lint('refs', bad);\nconsole.log('عدد الملاحظات:', messages.length);\nconsole.log(messages[0].slice(0, 90));",
+       "notes": [
+        {
+         "text": "التعديل",
+         "line": 26
+        },
+        {
+         "text": "الرسالة",
+         "line": 33
+        }
+       ],
+       "out": "عدد الملاحظات: 3\nreact-hooks/refs | Error: Cannot access refs during render"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "القراءة في تأثير"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { useEffect, useRef, useState } from 'react';\n\nfunction Counter() {\n  const r = useRef(0);\n  const [shown, setShown] = useState(0);\n\n  useEffect(() => {\n    r.current += 1;\n    setShown(r.current);\n  }, []);\n\n  return <p className=\"out\">{'ref: ' + r.current + ' | حالة: ' + shown}</p>;\n}\n\nawait render(<Counter />);\nconsole.log(document.querySelector('.out').textContent);\nconsole.log('الحالة اتعرضت؟', document.querySelector('.out').textContent.includes('حالة: 1'));",
+       "notes": [
+        {
+         "text": "في التأثير",
+         "line": 23
+        },
+        {
+         "text": "النتيجة",
+         "line": 32
+        }
+       ],
+       "out": "ref: 1 | حالة: 1\nالحالة اتعرضت؟ true"
+      }
+     ],
+     "usage": [
+      "الـref لعنصر DOM",
+      "تخزين قيمة بين الرندرات",
+      "مؤقتات في `useEffect`",
+      "القراءة في معالج حدث",
+      "`useState` للقيمة المعروضة"
+     ],
+     "mistakes": [
+      "قراءة `ref.current` في الرندر",
+      "الكتابة في الرندر",
+      "الاعتماد على ref لتحديث الواجهة",
+      "نسيان التنظيف",
+      "استخدام ref بدل prop"
+     ],
+     "bestPractices": [
+      "الـref للتفاعل",
+      "الحالة للعرض",
+      "تنظيف المؤقتات",
+      "`useImperativeHandle` عند الحاجة",
+      "افحص بالـlint"
+     ],
+     "security": [
+      "ref لتوكين في الذاكرة مقبول، بس متطبعوش",
+      "متعرضش قيمة الـref في الواجهة",
+      "راجع المؤقتات قبل الخروج"
+     ],
+     "summaryPoints": [
+      "مفيش قراءة ref في الرندر",
+      "مسموح في التأثير والحدث",
+      "الحالة للعرض",
+      "الـref للإشارة",
+      "القاعدة بتمسك الاتنين"
+     ],
+     "quiz": [
+      {
+       "q": "فين مسموح تقرا `ref.current`؟",
+       "options": [
+        "في الرندر",
+        "في `useEffect` أو معالج حدث",
+        "في `useMemo`",
+        "في جسم المكوّن"
+       ],
+       "answer": 1,
+       "explain": "بره مرحلة الرندر."
+      },
+      {
+       "q": "قيمة لازم تظهر في الواجهة تتخزن في إيه؟",
+       "options": [
+        "`useRef`",
+        "`useState`",
+        "متغير خارجي",
+        "`window`"
+       ],
+       "answer": 1,
+       "explain": "الحالة بتسبب رندر."
+      }
+     ],
+     "challenge": {
+      "brief": "خزّن عدّاد في ref واقراه في `useEffect` واطبعه.",
+      "hint": "القراءة بعد الرندر.",
+      "solution": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { useEffect, useRef } from 'react';\nconst dom = new JSDOM('<!doctype html><html><body></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\nlet seen = 0;\nfunction C() { const r = useRef(0); useEffect(() => { r.current += 1; seen = r.current; }, []); return <p>x</p>; }\nconst host = document.createElement('div');\nconst root = createRoot(host);\nawait act(async () => { root.render(<C />); });\nconsole.log(seen);",
+      "out": "1"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/eslint-plugin-react-hooks-lints/set-state-in-effect",
@@ -23669,6 +24153,6 @@
  "counts": {
   "sections": 27,
   "lessons": 158,
-  "written": 137
+  "written": 141
  }
 }
