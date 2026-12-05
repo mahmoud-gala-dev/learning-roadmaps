@@ -2,7 +2,7 @@ import { store } from './lib/store.js';
 import { highlight, copyButton, arWrap } from './lib/code.js';
 import { search } from './lib/search.js';
 import { emptyArt, sectionArt, conceptOf } from './lib/art.js';
-import { lessonArt, heroArt } from './lib/scene.js';
+import { lessonArt, heroArt, buildArtPlan } from './lib/scene.js';
 
 const $ = s => document.querySelector(s);
 const view = () => $('#view');
@@ -25,6 +25,7 @@ const ICO = {
 let INDEX = null;
 const MODS = new Map();
 const LIDX = new Map();
+let ART_PLAN = new Map();
 let curLesson = null;
 let PATH = null;
 let pendingQuery = '';
@@ -67,6 +68,7 @@ async function boot() {
   bind();
   window.addEventListener('hashchange', route);
   await Promise.all((INDEX.roadmaps || []).filter(r => r.ready).map(r => loadModule(r.id).catch(() => null)));
+  ART_PLAN = buildArtPlan([...LIDX.values()].map(x => ({ id: x.lesson.id, concept: conceptOf(x.lesson) }))).plan;
   route();
   registerSW();
 }
@@ -209,8 +211,25 @@ function route() {
   renderHome();
 }
 
+let sceneIO = null;
+if ('IntersectionObserver' in window) {
+  sceneIO = new IntersectionObserver(es => {
+    es.forEach(e => e.target.classList.toggle('paused', !e.isIntersecting));
+  }, { rootMargin: '150px' });
+}
+function watchScenes() {
+  document.querySelectorAll('.scene').forEach(el => {
+    if (sceneIO) sceneIO.observe(el);
+    else el.classList.add('paused');
+  });
+}
+document.addEventListener('visibilitychange', () => {
+  document.documentElement.classList.toggle('tab-hidden', document.hidden);
+});
+
 function done(then) {
   renderNav();
+  watchScenes();
   then && then();
   view().focus({ preventScroll: true });
   window.scrollTo({ top: 0, behavior: 'instant' in document.documentElement.style ? 'instant' : 'auto' });
@@ -402,7 +421,7 @@ async function renderLesson(fullId) {
         <div class="small muted"><a href="#/t/${modId}">${esc(mod.name.en)}</a> · <span dir="ltr">${esc(item.section.title.en)}</span></div>
         <h1>${esc(l.title.ar || l.title.en)}</h1>
         <div class="small muted" style="direction:ltr;text-align:right">${esc(l.title.en)}</div>
-        <div class="lart">${lessonArt(l, { tech: modId, section: item.section.id })}</div>
+        <div class="lart">${lessonArt(l, { tech: modId, section: item.section.id, plan: ART_PLAN.get(l.id) })}</div>
         ${meta}
         <div class="lbody">${body}</div>
         ${notesPanel(l.id)}
@@ -412,7 +431,7 @@ async function renderLesson(fullId) {
           <button class="btn" id="addNoteBtn">✎ ملاحظة</button>
           ${rv ? `<span class="badge">المراجعة الجاية: ${fmtDate(rv.due)}</span>` : ''}
         </div>
-        <nav style="display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--bd);padding-top:14px">
+        <nav class="lnav">
           ${item.prev ? `<a class="btn" href="#/l/${item.prev.lesson.id}">→ <span dir="ltr">${esc(item.prev.lesson.title.en)}</span></a>` : '<span></span>'}
           ${item.next ? `<a class="btn" href="#/l/${item.next.lesson.id}"><span dir="ltr">${esc(item.next.lesson.title.en)}</span> ←</a>` : '<span></span>'}
         </nav>

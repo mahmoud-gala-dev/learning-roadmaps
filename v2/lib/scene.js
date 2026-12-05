@@ -149,66 +149,178 @@ const PROPS = {
   doc: c => `
   <path d="M-44 -68h62l28 28v76h-90z" fill="#fbfcff" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>
   <path d="M18 -68v28h28" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>
-  <path d="M-28 -24h52M-28 -6h52M-28 12h32" stroke="${c[0]}" stroke-width="4.4" stroke-linecap="round"/>`
+  <path d="M-28 -24h52M-28 -6h52M-28 12h32" stroke="${c[0]}" stroke-width="4.4" stroke-linecap="round"/>`,
+  plant: c => `
+  <path d="M-22 0h44l-6 -26h-32z" fill="${c[1]}" stroke="${INK}" stroke-width="3.4" stroke-linejoin="round"/>
+  <path d="M-14 -26v-12" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M-14 -34c-16-2-22-14-20-26 14-2 22 8 20 26z" fill="${c[0]}" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M-14 -34c14-4 20-16 16-26-12 0-18 10-16 26z" fill="${c[0]}" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>`,
+  coffee: c => `
+  <path d="M-26 -44h52v26a14 14 0 0 1-14 14h-24a14 14 0 0 1-14-14z" fill="#fbfcff" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>
+  <path d="M26 -38h8a9 9 0 0 1 0 18h-8" fill="none" stroke="${INK}" stroke-width="3.4"/>
+  <path d="M-14 -52c0-6 8-6 8-12M2 -52c0-6 8-6 8-12" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+  <path d="M-26 -34h52" stroke="${c[0]}" stroke-width="5"/>`,
+  folder: c => `
+  <path d="M-52 -52h26l8 10h26v46a8 8 0 0 1-8 8h-52a8 8 0 0 1-8-8v-48a8 8 0 0 1 8-8z" fill="${c[1]}" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>
+  <path d="M-60 -34h64" stroke="${INK}" stroke-width="3.2" opacity=".45"/>`,
+  chart: c => `
+  <path d="M-52 0h96M-52 0v-72" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>
+  <rect x="-42" y="-28" width="18" height="28" rx="4" fill="${c[0]}" stroke="${INK}" stroke-width="3.2"/>
+  <rect x="-16" y="-46" width="18" height="46" rx="4" fill="${c[1]}" stroke="${INK}" stroke-width="3.2"/>
+  <rect x="10" y="-64" width="18" height="64" rx="4" fill="${c[0]}" stroke="${INK}" stroke-width="3.2"/>`,
+  clock: c => `
+  <circle cx="0" cy="-36" r="34" fill="#fbfcff" stroke="${INK}" stroke-width="3.8"/>
+  <circle cx="0" cy="-36" r="26" fill="none" stroke="${c[0]}" stroke-width="3" opacity=".5"/>
+  <path d="M0 -36v-18M0 -36l14 8" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
+  <path d="M0 -2v6" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`,
+  rocket: c => `
+  <path d="M0 -74c16 14 24 32 24 50 0 10-4 18-10 24h-28c-6-6-10-14-10-24 0-18 8-36 24-50z" fill="#fbfcff" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>
+  <circle cx="0" cy="-42" r="11" fill="${c[1]}" stroke="${INK}" stroke-width="3.4"/>
+  <path d="M-24 -30l-14 12 14 8M24 -30l14 12-14 8" fill="${c[0]}" stroke="${INK}" stroke-width="3.4" stroke-linejoin="round"/>
+  <path d="M-8 0h16l-8 16z" fill="${c[0]}" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>`,
+  phone: c => `
+  <rect x="-26" y="-72" width="52" height="72" rx="10" fill="#fbfcff" stroke="${INK}" stroke-width="3.8"/>
+  <path d="M-8 -64h16" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/>
+  <rect x="-16" y="-52" width="32" height="30" rx="5" fill="${c[1]}" stroke="${INK}" stroke-width="3"/>
+  <path d="M-8 -12h16" stroke="${INK}" stroke-width="3.4" stroke-linecap="round" opacity=".6"/>`,
+  bell: c => `
+  <path d="M0 -68c-15 0-24 11-24 26 0 14-4 20-10 26h68c-6-6-10-12-10-26 0-15-9-26-24-26z" fill="${c[1]}" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>
+  <path d="M-8 0a8 8 0 0 0 16 0" fill="${c[0]}" stroke="${INK}" stroke-width="3.4" stroke-linejoin="round"/>
+  <path d="M0 -68v-8" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/>`,
+  puzzle: c => `
+  <path d="M-52 -12h22a10 10 0 1 0 0-16h-22v-24h24a10 10 0 1 1 16 0h22v64h-62z" fill="${c[1]}" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>
+  <path d="M10 12v-24h22a9 9 0 1 1 0-14H10" fill="${c[0]}" stroke="${INK}" stroke-width="3.4" stroke-linejoin="round" opacity=".95"/>`,
+  box: c => `
+  <path d="M-46 -46h92v46h-92z" fill="${c[1]}" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>
+  <path d="M-52 -58h104v12h-104z" fill="${c[0]}" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>
+  <path d="M0 -46v46" stroke="${INK}" stroke-width="3.4" opacity=".5"/>
+  <path d="M-10 -58h20" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/>`
+
 };
 
-/* ---------- موضوع الدرس → مشهد ---------- */
-const SCENES = {
-  types:   { prop: 'cards',     pose: 'present', mood: 'curious',   line: 'كل قيمة ليها نوع' },
-  fn:      { prop: 'machine',   pose: 'present', mood: 'happy',     line: 'مدخل جوه، ناتج بره' },
-  array:   { prop: 'crates',    pose: 'cheer',   mood: 'happy',     line: 'الترتيب بيفرق' },
-  db:      { prop: 'db',        pose: 'inspect', mood: 'focused',   line: 'البيانات محفوظة هنا' },
-  queue:   { prop: 'crates',    pose: 'push',    mood: 'focused',   line: 'واحد ورا التاني' },
-  route:   { prop: 'route',     pose: 'present', mood: 'happy',     line: 'الطلب بيروح فين؟' },
-  ui:      { prop: 'laptop',    pose: 'type',    mood: 'focused',   line: 'نبني الواجهة' },
-  class:   { prop: 'tree',      pose: 'present', mood: 'curious',   line: 'كل حاجة ليها أصل' },
-  error:   { prop: 'bug',       pose: 'inspect', mood: 'surprised', line: 'فيه باج هنا!' },
-  shield:  { prop: 'shield',    pose: 'present', mood: 'focused',   line: 'البيانات في أمان' },
-  key:     { prop: 'key',       pose: 'present', mood: 'curious',   line: 'مفتاح الدخول' },
-  test:    { prop: 'terminal',  pose: 'type',    mood: 'focused',   line: 'الاختبار عدّى' },
-  config:  { prop: 'gear',      pose: 'build',   mood: 'focused',   line: 'إعدادات منظمة' },
-  perf:    { prop: 'spark',     pose: 'cheer',   mood: 'surprised', line: 'أسرع بكتير' },
-  cache:   { prop: 'db',        pose: 'present', mood: 'happy',     line: 'محفوظ للاستخدام' },
-  file:    { prop: 'doc',       pose: 'read',    mood: 'focused',   line: 'الملف اتقرا' },
-  string:  { prop: 'doc',       pose: 'read',    mood: 'happy',     line: 'نص بيتعالج' },
-  number:  { prop: 'machine',   pose: 'present', mood: 'focused',   line: 'حساب بالظبط' },
-  event:   { prop: 'bubble',    pose: 'present', mood: 'surprised', line: 'حصل حدث' },
-  session: { prop: 'key',       pose: 'present', mood: 'curious',   line: 'الجلسة محفوظة' },
-  form:    { prop: 'doc',       pose: 'type',    mood: 'focused',   line: 'تحقق من المدخلات' },
-  module:  { prop: 'tree',      pose: 'present', mood: 'happy',     line: 'حزم مترابطة' },
-  data:    { prop: 'doc',       pose: 'read',    mood: 'curious',   line: 'بيانات مقروءة' },
-  branch:  { prop: 'branch',    pose: 'present', mood: 'happy',     line: 'فرع جديد' },
-  async:   { prop: 'cloud',     pose: 'cheer',   mood: 'happy',     line: 'شغال في الخلفية' },
-  compass: { prop: 'book',      pose: 'read',    mood: 'curious',   line: 'نبدأ من هنا' },
-  node:    { prop: 'book',      pose: 'read',    mood: 'happy',     line: 'خطوة جديدة' }
+/* ---------- موضوع الدرس → عناصره ووضعياته ---------- */
+const LINES = {
+  types: 'كل قيمة ليها نوع', fn: 'مدخل جوه، ناتج بره', array: 'الترتيب بيفرق',
+  db: 'البيانات محفوظة هنا', queue: 'واحد ورا التاني', route: 'الطلب بيروح فين؟',
+  ui: 'نبني الواجهة', class: 'كل حاجة ليها أصل', error: 'فيه باج هنا!',
+  shield: 'البيانات في أمان', key: 'مفتاح الدخول', test: 'الاختبار عدّى',
+  config: 'إعدادات منظمة', perf: 'أسرع بكتير', cache: 'محفوظ للاستخدام',
+  file: 'الملف اتقرا', string: 'نص بيتعالج', number: 'حساب بالظبط',
+  event: 'حصل حدث', session: 'الجلسة محفوظة', form: 'تحقق من المدخلات',
+  module: 'حزم مترابطة', data: 'بيانات مقروءة', branch: 'فرع جديد',
+  async: 'شغال في الخلفية', compass: 'نبدأ من هنا', node: 'خطوة جديدة'
 };
+
+// كل موضوع وليه مجموعة عناصر منطقية ليه. العنصر بيتغيّر جوّه المجموعة عشان المشاهد متتكررش.
+const PROP_SETS = {
+  types:   ['cards', 'doc', 'terminal', 'laptop', 'chart', 'folder'],
+  fn:      ['machine', 'laptop', 'terminal', 'book', 'gear', 'puzzle'],
+  array:   ['crates', 'folder', 'box', 'chart', 'stack', 'tree'],
+  db:      ['db', 'folder', 'chart', 'terminal', 'box', 'tree'],
+  queue:   ['crates', 'box', 'clock', 'route', 'stack', 'folder'],
+  route:   ['route', 'cloud', 'phone', 'chart', 'tree', 'rocket'],
+  ui:      ['laptop', 'phone', 'puzzle', 'chart', 'terminal', 'folder'],
+  class:   ['tree', 'folder', 'puzzle', 'box', 'stack', 'gear'],
+  error:   ['bug', 'terminal', 'magnifier', 'bell', 'chart', 'coffee'],
+  shield:  ['shield', 'key', 'magnifier', 'bell', 'phone', 'folder'],
+  key:     ['key', 'shield', 'phone', 'folder', 'box', 'bell'],
+  test:    ['terminal', 'chart', 'bell', 'doc', 'gear', 'clock'],
+  config:  ['gear', 'puzzle', 'clock', 'folder', 'box', 'machine'],
+  perf:    ['spark', 'chart', 'clock', 'rocket', 'gear', 'phone'],
+  cache:   ['db', 'box', 'folder', 'clock', 'stack', 'chart'],
+  file:    ['doc', 'folder', 'book', 'stack', 'box', 'coffee'],
+  string:  ['doc', 'book', 'coffee', 'phone', 'folder', 'stack'],
+  number:  ['machine', 'chart', 'clock', 'spark', 'gear', 'terminal'],
+  event:   ['bubble', 'bell', 'phone', 'cloud', 'rocket', 'coffee'],
+  session: ['key', 'phone', 'clock', 'shield', 'box', 'folder'],
+  form:    ['doc', 'laptop', 'phone', 'puzzle', 'terminal', 'chart'],
+  module:  ['tree', 'folder', 'puzzle', 'box', 'stack', 'gear'],
+  data:    ['doc', 'chart', 'folder', 'db', 'terminal', 'stack'],
+  branch:  ['branch', 'tree', 'rocket', 'cloud', 'gear', 'puzzle'],
+  async:   ['cloud', 'clock', 'rocket', 'phone', 'spark', 'bell'],
+  compass: ['book', 'stack', 'coffee', 'plant', 'folder', 'chart'],
+  node:    ['book', 'stack', 'laptop', 'terminal', 'plant', 'coffee', 'chart', 'folder', 'box', 'spark']
+};
+
+const POSES = ['present', 'think', 'type', 'read', 'cheer', 'push', 'inspect', 'build', 'sleep', 'wave', 'shrug', 'pointdown'];
+const MOODS = ['happy', 'curious', 'focused', 'surprised', 'sleepy'];
+
+/* ---------- خطة الرسم: توزيع حتمي بيضمن إن مفيش مشهدين متطابقين ---------- */
+// بنجمّع الدروس حسب الموضوع، وبندّي كل درس ثلاثية (عنصر، وضعية، تعبير) مش مستخدمة قبل كده في أي درس.
+export function buildArtPlan(items) {
+  const all = items.slice().sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const used = new Set();
+  const plan = new Map();
+  const stat = { total: all.length, assigned: 0, unique: 0, maxProbe: 0, duplicates: 0 };
+  for (const it of all) {
+    const concept = it.concept || 'node';
+    const props = PROP_SETS[concept] || PROP_SETS.node;
+    const P = props.length, Q = POSES.length, M = MOODS.length;
+    const space = P * Q * M;
+    const start = hash(String(it.id) + '|' + concept) % space;
+    let picked = null;
+    for (let k = 0; k < space; k++) {
+      const slot = (start + k * 7) % space; // قفزة أولية عشان التوزيع ميبقاش متتالي
+      const prop = props[slot % P];
+      const pose = POSES[Math.floor(slot / P) % Q];
+      const mood = MOODS[Math.floor(slot / (P * Q)) % M];
+      const key = prop + '|' + pose + '|' + mood;
+      if (!used.has(key)) { picked = { prop, pose, mood, key }; stat.maxProbe = Math.max(stat.maxProbe, k); break; }
+    }
+    if (!picked) {
+      // مساحة الموضوع خلصت: نوسّع على مجموعة node (١٠ عناصر = ٦٠٠ احتمال)
+      const wide = PROP_SETS.node, WP = wide.length;
+      for (let k = 0; k < WP * Q * M; k++) {
+        const slot = (start + k * 7) % (WP * Q * M);
+        const prop = wide[slot % WP];
+        const pose = POSES[Math.floor(slot / WP) % Q];
+        const mood = MOODS[Math.floor(slot / (WP * Q)) % M];
+        const key = prop + '|' + pose + '|' + mood;
+        if (!used.has(key)) { picked = { prop, pose, mood, key }; stat.widened = (stat.widened || 0) + 1; break; }
+      }
+    }
+    if (!picked) {
+      stat.duplicates++;
+      const prop = props[0], pose = POSES[0], mood = MOODS[0];
+      picked = { prop, pose, mood, key: prop + '|' + pose + '|' + mood };
+    }
+    used.add(picked.key);
+    plan.set(it.id, { prop: picked.prop, pose: picked.pose, mood: picked.mood });
+    stat.assigned++;
+  }
+  stat.unique = new Set([...plan.values()].map(v => v.prop + '|' + v.pose + '|' + v.mood)).size;
+  return { plan, stat };
+}
 
 /* ---------- الشخصية (نون) ----------
    شبكة الوحدات: رأس ١١٦×١٠٤ في (٩٢..٢٠٨ ، ٣٤..١٣٨)، جسم من ١٢٤ لـ٢٠٦، الأرض ٢١٤. */
 const ARMS = {
-  present: { l: 12, r: -108 },
-  think:   { l: 4, r: 116 },
-  type:    { l: 28, r: -28 },
-  read:    { l: 52, r: -52 },
-  cheer:   { l: 146, r: -146 },
-  push:    { l: 20, r: -94 },
-  inspect: { l: 8, r: -126 },
-  build:   { l: 14, r: -100 },
-  sleep:   { l: 3, r: -3 }
+  present:   { l: 12, r: -108 },
+  think:     { l: 4, r: 116 },
+  type:      { l: 28, r: -28 },
+  read:      { l: 52, r: -52 },
+  cheer:     { l: 146, r: -146 },
+  push:      { l: 20, r: -94 },
+  inspect:   { l: 8, r: -126 },
+  build:     { l: 14, r: -100 },
+  sleep:     { l: 3, r: -3 },
+  wave:      { l: 10, r: -152 },
+  shrug:     { l: 64, r: -64 },
+  pointdown: { l: 8, r: -34 }
 };
 
 function face(mood, c) {
   const brow = {
-    happy:     'M112 60q11-7 22-3M166 57q11-5 22 3',
-    curious:   'M112 58q11-8 22-3M166 52q11-7 22 0',
-    focused:   'M112 58q11-3 22 3M166 61q11-5 22-3',
-    surprised: 'M112 54q11-9 22-3M166 52q11-7 22-3',
-    sleepy:    'M112 65q11 3 22 0M166 65q11 3 22 0'
-  }[mood] || 'M112 60q11-7 22-3M166 57q11-5 22 3';
+    happy:     'M112 61q11-6 22-3M166 58q11-3 22 3',
+    curious:   'M112 58q11-7 22-4M166 54q11-4 22 2',
+    focused:   'M112 62q11-4 22-2M166 60q11-2 22 2',
+    surprised: 'M112 54q11-9 22-5M166 49q11-4 22 0',
+    sleepy:    'M112 66q11 1 22-2M166 64q11-3 22 2'
+  }[mood] || 'M112 61q11-6 22-3M166 58q11-3 22 3';
   const mouth = {
     happy:     `<path d="M136 108q14 13 28 0" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`,
     curious:   `<ellipse cx="150" cy="112" rx="6" ry="7.5" fill="${INK}"/>`,
-    focused:   `<path d="M138 112h24" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`,
+    focused:   `<path d="M138 111q12 6 24 0" fill="none" stroke="${INK}" stroke-width="3.8" stroke-linecap="round"/>`,
     surprised: `<ellipse cx="150" cy="113" rx="8" ry="10" fill="${INK}"/>`,
     sleepy:    `<path d="M139 111q11 7 22 0" fill="none" stroke="${INK}" stroke-width="3.8" stroke-linecap="round"/>`
   }[mood] || '';
@@ -269,12 +381,16 @@ function chara(c, mood, pose, tilt) {
 }
 
 function sidekick(c, x) {
-  return `<g transform="translate(${x} 214) scale(.8)"><g class="sc-side" style="transform-box:fill-box;transform-origin:50% 100%">
-    <ellipse cx="0" cy="14" rx="20" ry="4.5" fill="${INK}" opacity=".14"/>
-    <path d="M-18 14v-16a18 18 0 0 1 36 0v16z" fill="${c[1]}" stroke="${INK}" stroke-width="3.4"/>
-    <circle cx="-7" cy="-6" r="3.6" fill="${INK}"/><circle cx="7" cy="-6" r="3.6" fill="${INK}"/>
-    <path d="M-6 3q6 5 12 0" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/>
-    <path d="M-18 -4q-7 7-5 14M18 -4q7 7 5 14" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
+  return `<g transform="translate(${x} 218) scale(.72)"><g class="sc-side" style="transform-box:fill-box;transform-origin:50% 100%">
+    <ellipse cx="0" cy="15" rx="21" ry="4.5" fill="${INK}" opacity=".14"/>
+    <rect x="-13" y="6" width="10" height="9" rx="4" fill="${INK}"/>
+    <rect x="3" y="6" width="10" height="9" rx="4" fill="${INK}"/>
+    <path d="M-17 -8a17 17 0 0 1 34 0v16a6 6 0 0 1-6 6h-22a6 6 0 0 1-6-6z" fill="${c[1]}" stroke="${INK}" stroke-width="3.4" stroke-linejoin="round"/>
+    <path d="M-17 -2q-8 6-6 14M17 -2q8 6 6 14" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/>
+    <circle cx="-7" cy="-9" r="3.6" fill="${INK}"/><circle cx="7" cy="-9" r="3.6" fill="${INK}"/>
+    <path d="M-6 0q6 5 12 0" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/>
+    <ellipse cx="-13" cy="-2" rx="3.4" ry="2" fill="#ff8fa3" opacity=".45"/>
+    <ellipse cx="13" cy="-2" rx="3.4" ry="2" fill="#ff8fa3" opacity=".45"/>
   </g></g>`;
 }
 
@@ -285,13 +401,17 @@ export function sceneFor(lesson, opts = {}) {
   const tech = opts.tech || String(lesson.id || '').split('/')[0] || 'js';
   const c = PALETTE[tech] || FALLBACK;
   const concept = opts.concept || conceptOf(lesson);
-  const spec = SCENES[concept] || SCENES.node;
   const seed = hash(String(lesson.id || '') + '|' + concept);
+  const set = PROP_SETS[concept] || PROP_SETS.node;
+  const p = opts.plan && opts.plan.prop
+    ? opts.plan
+    : { prop: set[seed % set.length], pose: POSES[seed % POSES.length], mood: MOODS[(seed >> 5) % MOODS.length] };
+  const spec = { prop: p.prop, pose: p.pose, mood: p.mood, line: LINES[concept] || LINES.node };
   const uid = 'n' + (seed % 99991).toString(36);
   const tilt = ((seed >> 3) % 5) - 2;
-  const sideX = 236 + ((seed >> 7) % 3) * 10;
+  const sideX = 250 + ((seed >> 7) % 3) * 8;
   const withSide = (seed >> 11) % 3 !== 0;
-  const propX = 356 + ((seed >> 13) % 3) * 6;
+  const propX = 348 + ((seed >> 13) % 3) * 4;
   const propY = 200;
 
   return `<figure class="scene" tabindex="0" role="button" aria-label="رسمة توضيحية متحركة: ${spec.line}">
@@ -314,12 +434,12 @@ export function sceneFor(lesson, opts = {}) {
       <path d="M382 46a10 10 0 0 1 3-17 12 12 0 0 1 23-3 9 9 0 0 1 5 17z" fill="${c[0]}" opacity=".35"/>
     </g>
     <path d="M0 214c70-7 130 5 200 0s170-8 260-1" fill="none" stroke="${c[0]}" stroke-width="2.6" opacity=".3"/>
-    <ellipse cx="72" cy="212" rx="46" ry="6" fill="${INK}" opacity=".1"/>
-    <g transform="translate(72 208)"><g class="sc-prop" style="transform-box:fill-box;transform-origin:50% 100%">${PROPS.stack(c)}</g></g>
-    <ellipse cx="${propX}" cy="204" rx="60" ry="7" fill="${INK}" opacity=".1"/>
-    <g transform="translate(24 0)">${chara(c, spec.mood, spec.pose, tilt)}</g>
+    <ellipse cx="52" cy="212" rx="40" ry="6" fill="${INK}" opacity=".1"/>
+    <g transform="translate(52 208)"><g class="sc-prop" style="transform-box:fill-box;transform-origin:50% 100%">${(PROPS[spec.prop === 'stack' ? 'plant' : 'stack'])(c)}</g></g>
+    <ellipse cx="${propX}" cy="204" rx="54" ry="7" fill="${INK}" opacity=".1"/>
+    <g transform="translate(8 0)">${chara(c, spec.mood, spec.pose, tilt)}</g>
     ${withSide ? sidekick(c, sideX) : ''}
-    <g transform="translate(${propX} ${propY})">
+    <g transform="translate(${propX} ${propY}) scale(.9)">
       <g class="sc-prop" style="transform-box:fill-box;transform-origin:50% 100%">${(PROPS[spec.prop] || PROPS.book)(c)}</g>
     </g>
   </svg>
@@ -349,16 +469,10 @@ export function heroArt() {
 </figure>`;
 }
 
-/* ---------- اختيار المشهد للدروس ---------- */
-// العينة: ٣ دروس من ٣ تقنيات. الباقي لسه على الرسم الهندسي لحد ما الاتجاه يتوافق عليه.
-export const SAMPLE = new Set([
-  'php/language-reference/types',
-  'js/functions/closures',
-  'python/data-structures/more-on-lists'
-]);
-
+/* ---------- كل الدروس ---------- */
+// الرسم بقى لكل درس. الرسم الهندسي القديم لسه متاح للرجوع بس مش مستخدم.
 export function lessonArt(lesson, opts = {}) {
-  const id = String(lesson.id || '');
-  if (SAMPLE.has(id)) return sceneFor(lesson, opts);
-  return geometricLessonArt(lesson, opts);
+  return sceneFor(lesson, opts);
 }
+
+export { geometricLessonArt };
