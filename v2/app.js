@@ -319,6 +319,10 @@ async function renderTech(id, pathMode) {
   const ordered = pathMode && order.length
     ? [...order.map(sid => byId.get(sid)).filter(Boolean), ...mod.sections.filter(s => !order.includes(s.id))]
     : mod.sections;
+  const sortedLessons = s2 => [...s2.lessons].sort((a, b) => (a.level || 1) - (b.level || 1) || a.order - b.order);
+  const flatPath = ordered.flatMap(sortedLessons);
+  const pathDone = flatPath.filter(l => store.isDone(l.id)).length;
+  const pathNext = flatPath.find(l => !store.isDone(l.id)) || null;
   const dueHere = store.dueCount(id + '/');
   const notesHere = store.noteCount(id + '/');
 
@@ -328,11 +332,11 @@ async function renderTech(id, pathMode) {
     return `<details class="sec" open>
       <summary>${pathMode ? `<span class="step">${i + 1}</span>` : ''}<span class="secart">${sectionArt(id, s.id, conceptOf(s.lessons[0] || {}))}</span><span dir="ltr">${esc(s.title.en)}</span>${s.title.ar ? `<span class="muted small">${esc(s.title.ar)}</span>` : ''}
         <span class="cnt">${dn}/${s.lessons.length}</span></summary>
-      ${lessons.map((l, li) => `<a class="lrow" href="#/l/${l.id}">
+      ${lessons.map((l, li) => `<a class="lrow${pathMode && store.isDone(l.id) ? ' pdone' : ''}${pathMode && pathNext && l.id === pathNext.id ? ' pnext' : ''}" href="#/l/${l.id}">
         <span class="n">${pathMode ? li + 1 : l.order}</span>
         <span class="t" dir="ltr">${esc(l.title.en)}</span>
         ${store.notesOf(l.id).length ? `<span class="badge note-b">${store.notesOf(l.id).length} ملاحظة</span>` : ''}
-        ${l.status === 'stub' ? '<span class="badge stub">قيد الكتابة</span>' : (store.isDone(l.id) ? '<span class="badge ok">خلصته</span>' : '')}
+        ${l.status === 'stub' ? '<span class="badge stub">قيد الكتابة</span>' : (store.isDone(l.id) ? '<span class="badge ok">خلصته</span>' : (pathMode && pathNext && l.id === pathNext.id ? '<span class="badge ac">التالي</span>' : ''))}
         ${l.level ? `<span class="badge">L${l.level}</span>` : ''}
       </a>`).join('')}
     </details>`;
@@ -358,7 +362,14 @@ async function renderTech(id, pathMode) {
         <a class="sw ${pathMode ? '' : 'act'}" href="#/t/${id}">ترتيب الدوكس</a>
         <a class="sw ${pathMode ? 'act' : ''}" href="#/t/${id}/path">مسار التعلّم</a>
       </div>
-      ${pathMode ? `<p class="muted small" style="margin:8px 0 0">المسار المقترح للمبتدئ: بيبدأ بالأقسام الأساسية (مستوى 1) وبعدها يتدرج، وجوه كل قسم الدروس مرتبة من الأسهل. ده عرض بس — ترتيب الدوكس الأصلي زي ما هو.</p>` : ''}
+      ${pathMode ? `<div class="pathprog">
+        <div class="pphd"><b>${pathDone} من ${flatPath.length} درس خلصتهم في المسار</b><span>${Math.round(pathDone / flatPath.length * 100)}%</span></div>
+        <div class="bar"><i style="width:${Math.round(pathDone / flatPath.length * 100)}%"></i></div>
+        ${pathNext
+          ? `<a class="btn primary ppnext" href="#/l/${pathNext.id}"><b>كمّل من هنا</b><span dir="ltr">${esc(pathNext.title.en)}</span></a>`
+          : `<div class="ppdone">خلصت المسار كله ✓</div>`}
+      </div>
+      <p class="muted small" style="margin:8px 0 0">المسار المقترح للمبتدئ مبني على مستوى الدروس المسجّل: الأقسام الأسهل الأول، وأقسام المراجع (FAQ والملاحق) في الآخر، وجوه كل قسم الدروس مرتبة من الأسهل. ده عرض بس — ترتيب الدوكس الأصلي زي ما هو.</p>` : ''}
     </div>
     ${ordered.map(sectionHtml).join('')}`;
   done();
