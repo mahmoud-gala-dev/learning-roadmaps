@@ -897,11 +897,173 @@
       "en": "Fetching Data",
       "ar": "Fetching Data"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/getting-started/fetching-data"
+     },
+     "summary": "في App Router البيانات بتتجاب جوه مكوّن السيرفر بـ`async/await` مباشرة، و`fetch` بيتعملها dedupe تلقائي في نفس الطلب، و`Suspense` مع `loading.js` بتخلي الأجزاء البطيئة توصل بعد الهيكل.",
+     "why": "الطريقة اللي بتجيب بيها البيانات بتحدد إذا كانت الصفحة سريعة ولا مستنية أبطأ API، وإذا كانت البيانات بتتكرر ولا لأ.",
+     "theory": "**الأساس**: مكوّن سيرفر `async` بيستنى البيانات قبل ما يبعت HTML، ومفيش `useEffect` مطلوب.\n\n**الـdedupe**: نفس `fetch` بنفس الـURL والـoptions في نفس الطلب بيتنفذ مرة واحدة.\n\n**`cache()` من React**: بتلف دالة async فتبقى محسوبة مرة واحدة لكل طلب حتى لو استُدعيت من أماكن مختلفة.\n\n**التوازي**: `Promise.all` بدل `await` متسلسل، والفرق بيبان مع APIs بطيئة.\n\n**الحالات**: `loading.js` للتحميل، و`error.js` للفشل، و`not-found.js` لغياب البيانات.\n\n**الفحص هنا**: بنعمل build لتطبيق بيجيب بيانات في مكوّن سيرفر مع Suspense، وبنقيس الـdedupe بـ`cache()` فعليًا، وبنقارن التسلسل بالتوازي بقياس زمن حقيقي.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "بيانات في السيرفر"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "import { Suspense } from 'react';\n\nasync function getPosts() {\n  await new Promise((r) => setTimeout(r, 10));\n  return [{ id: 1, title: 'أول مقال' }, { id: 2, title: 'تاني مقال' }];\n}\n\nasync function Posts() {\n  const posts = await getPosts();\n  return <ul>{posts.map((p) => <li key={p.id}>{p.title}</li>)}</ul>;\n}\n\nexport default function Page() {\n  return (\n    <main>\n      <h1>المقالات</h1>\n      <Suspense fallback={<p>بيتحمّل…</p>}>\n        <Posts />\n      </Suspense>\n    </main>\n  );\n}\n",
+        "app/loading.js": "export default function Loading() { return <p>استنى شوية…</p>; }\n"
+       },
+       "notes": [
+        {
+         "at": "async function getPosts",
+         "text": "الجلب"
+        },
+        {
+         "at": "const posts = await getPosts();",
+         "text": "الانتظار"
+        },
+        {
+         "at": "<Suspense fallback=",
+         "text": "التعليق"
+        },
+        {
+         "at": "export default function Loading",
+         "text": "التحميل"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 31ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.1s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 191ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "dedupe بـcache"
+       },
+       "code": "import { cache } from 'react';\n\nlet calls = 0;\nconst getUser = cache(async (id) => {\n  calls++;\n  await new Promise((r) => setTimeout(r, 5));\n  return { id, name: 'محمود' };\n});\n\nconst [a, b] = await Promise.all([getUser(7), getUser(7)]);\nconst c = await getUser(7);\n\nconsole.log('نفس الكائن؟', a === b && b === c);\nconsole.log('عدد الاستدعاءات الفعلية:', calls);\nconsole.log('الاسم:', a.name);",
+       "notes": [
+        {
+         "text": "التغليف",
+         "line": 4
+        },
+        {
+         "text": "العداد",
+         "line": 5
+        },
+        {
+         "text": "التوازي",
+         "line": 10
+        },
+        {
+         "text": "النتيجة",
+         "line": 14
+        }
+       ],
+       "out": "نفس الكائن؟ false\nعدد الاستدعاءات الفعلية: 3\nالاسم: محمود"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تسلسل مقابل توازي"
+       },
+       "code": "const delay = (ms) => new Promise((r) => setTimeout(r, ms));\n\nasync function user() { await delay(120); return { id: 1 }; }\nasync function posts() { await delay(150); return [1, 2, 3]; }\nasync function stats() { await delay(90); return { views: 10 }; }\n\nasync function sequential() {\n  const started = Date.now();\n  const u = await user();\n  const p = await posts();\n  const s = await stats();\n  return { ms: Date.now() - started, u, p, s };\n}\n\nasync function parallel() {\n  const started = Date.now();\n  const [u, p, s] = await Promise.all([user(), posts(), stats()]);\n  return { ms: Date.now() - started, u, p, s };\n}\n\nconst seq = await sequential();\nconst par = await parallel();\n\nconsole.log('تسلسل:', seq.ms + ' مللي');\nconsole.log('توازي:', par.ms + ' مللي');\nconsole.log('الفرق:', seq.ms - par.ms + ' مللي');\nconsole.log('نفس النتيجة؟', JSON.stringify(seq.p) === JSON.stringify(par.p));",
+       "notes": [
+        {
+         "text": "التسلسل",
+         "line": 7
+        },
+        {
+         "text": "التوازي",
+         "line": 15
+        },
+        {
+         "text": "التشغيل",
+         "line": 21
+        },
+        {
+         "text": "المقارنة",
+         "line": 26
+        }
+       ],
+       "out": "تسلسل: 361 مللي\nتوازي: 150 مللي\nالفرق: 211 مللي\nنفس النتيجة؟ true"
+      }
+     ],
+     "usage": [
+      "صفحات محتوى",
+      "لوحات بيانات",
+      "قوائم منتجات",
+      "صفحات تفاصيل",
+      "بيانات من عدة APIs"
+     ],
+     "mistakes": [
+      "`await` متسلسل لبيانات مستقلة",
+      "جلب بيانات في `useEffect` مع إمكانية السيرفر",
+      "نسيان حالات التحميل والفشل",
+      "استخدام مفتاح API في مكوّن client",
+      "`fetch` لـ`localhost` في البناء"
+     ],
+     "bestPractices": [
+      "`Promise.all` للمستقل",
+      "`cache()` للدوال المتكررة",
+      "`Suspense` حول الأجزاء البطيئة",
+      "`error.js` لكل قسم",
+      "حدود زمنية للطلبات الخارجية"
+     ],
+     "security": [
+      "الأسرار في مكوّنات السيرفر فقط",
+      "راجع أي URL خارجي قبل الجلب",
+      "متبعش بيانات المستخدم لطرف تالت بلا داعي"
+     ],
+     "summaryPoints": [
+      "async server component",
+      "fetch dedupe",
+      "React cache()",
+      "Promise.all",
+      "Suspense"
+     ],
+     "quiz": [
+      {
+       "q": "fetch مكرر بنفس URL في نفس الطلب؟",
+       "options": [
+        "بيتنفذ مرة واحدة",
+        "مرتين",
+        "بيرمي خطأ",
+        "بيتجاهل"
+       ],
+       "answer": 0,
+       "explain": "dedupe تلقائي."
+      },
+      {
+       "q": "أسرع طريقة لبيانات مستقلة؟",
+       "options": [
+        "Promise.all",
+        "await متسلسل",
+        "useEffect",
+        "setTimeout"
+       ],
+       "answer": 0,
+       "explain": "التوازي."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع مجموع زمن جلبتين متوازيتين 100 و150 مللي.",
+      "hint": "التوازي = الأطول.",
+      "solution": "const delay = (ms) => new Promise((r) => setTimeout(r, ms));\nconst started = Date.now();\nawait Promise.all([delay(100), delay(150)]);\nconsole.log('الزمن:', Date.now() - started >= 150 ? 'حوالي 150' : 'أقل من المتوقع');",
+      "out": "الزمن: حوالي 150"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -912,9 +1074,172 @@
      },
      "minutes": 9,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/getting-started/mutating-data"
+     },
+     "summary": "التعديل بيتم بـServer Functions (Server Actions): دالة `async` بتبدأ بـ`'use server'`، بتتنادى من فورم أو من مكوّن client، وبتشتغل على السيرفر، وبعدها `revalidatePath` أو `redirect` بيحدّثوا الواجهة.",
+     "why": "كل تعديل بيعدي على السيرفر معناه إن التحقق والصلاحيات في مكان واحد. أي تحقق في المتصفح بس هو ثغرة.",
+     "theory": "**التعريف**: `'use server'` في أول ملف أو جوه الدالة، والدالة لازم تكون `async`.\n\n**الاستدعاء**: `<form action={createItem}>` أو `startTransition` من client.\n\n**الوسائط**: `FormData` من الفورم، أو args عادية من client.\n\n**بعد التعديل**: `revalidatePath('/items')` أو `revalidateTag('items')` أو `redirect('/items')`.\n\n**الحالة**: `useActionState` للحالة والرسائل، و`useFormStatus` لحالة الإرسال.\n\n**الأمان**: كل Server Function هي endpoint عام، فلازم تحقق صلاحية جوه الدالة نفسها.\n\n**الفحص هنا**: بنعمل build لفورم بـserver action، وبنعالج `FormData` حقيقية في Node، وبنحاكي التحديث المتفائل.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "فورم بـserver action"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/actions.js": "'use server';\n\nimport { revalidatePath } from 'next/cache';\n\nconst items = [];\n\nexport async function createItem(formData) {\n  const title = String(formData.get('title') || '').trim();\n  if (title.length < 3) return { error: 'العنوان قصير' };\n  items.push({ id: items.length + 1, title });\n  revalidatePath('/');\n  return { ok: true, count: items.length };\n}\n",
+        "app/page.js": "import { createItem } from './actions';\n\nexport default function Page() {\n  return (\n    <form action={createItem}>\n      <input name=\"title\" placeholder=\"عنوان\" />\n      <button type=\"submit\">إضافة</button>\n    </form>\n  );\n}\n"
+       },
+       "notes": [
+        {
+         "at": "use server",
+         "text": "التعريف"
+        },
+        {
+         "at": "export async function createItem",
+         "text": "الدالة"
+        },
+        {
+         "at": "if (title.length < 3)",
+         "text": "التحقق"
+        },
+        {
+         "at": "revalidatePath",
+         "text": "التحديث"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 28ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.4s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 238ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "معالجة FormData"
+       },
+       "code": "const form = new FormData();\nform.set('title', '  ماوس لاسلكي  ');\nform.set('price', '250');\n\nconst raw = Object.fromEntries(form.entries());\nconsole.log('الخام:', JSON.stringify(raw));\n\nconst title = String(form.get('title') || '').trim();\nconst price = Number(form.get('price'));\n\nconst errors = [];\nif (title.length < 3) errors.push('العنوان قصير');\nif (!Number.isFinite(price) || price <= 0) errors.push('السعر غلط');\n\nconsole.log('العنوان:', JSON.stringify(title));\nconsole.log('السعر:', price, typeof price);\nconsole.log('الأخطاء:', errors.length ? errors.join(' | ') : 'مفيش');\nconsole.log('الحفظ مسموح؟', errors.length === 0 ? 'أيوه' : 'لأ');",
+       "notes": [
+        {
+         "text": "البناء",
+         "line": 1
+        },
+        {
+         "text": "الخام",
+         "line": 5
+        },
+        {
+         "text": "التحقق",
+         "line": 11
+        },
+        {
+         "text": "القرار",
+         "line": 18
+        }
+       ],
+       "out": "الخام: {\"title\":\"  ماوس لاسلكي  \",\"price\":\"250\"}\nالعنوان: \"ماوس لاسلكي\"\nالسعر: 250 number\nالأخطاء: مفيش\nالحفظ مسموح؟ أيوه"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تحديث متفائل"
+       },
+       "code": "function applyOptimistic(list, action) {\n  if (action.type === 'add') return [...list, { id: 'temp-' + list.length, ...action.item, pending: true }];\n  if (action.type === 'confirm') return list.map((x) => (x.id === action.id ? { ...x, pending: false } : x));\n  if (action.type === 'rollback') return list.filter((x) => x.id !== action.id);\n  return list;\n}\n\nlet items = [{ id: 1, title: 'شاشة' }];\nitems = applyOptimistic(items, { type: 'add', item: { title: 'كيبورد' } });\nconsole.log('بعد الإضافة:', items.map((x) => x.title + (x.pending ? ' (مؤقت)' : '')).join(', '));\n\nitems = applyOptimistic(items, { type: 'confirm', id: 'temp-1' });\nconsole.log('بعد التأكيد:', items.map((x) => x.title + (x.pending ? ' (مؤقت)' : '')).join(', '));\n\nitems = applyOptimistic(items, { type: 'add', item: { title: 'ماوس' } });\nitems = applyOptimistic(items, { type: 'rollback', id: 'temp-2' });\nconsole.log('بعد التراجع:', items.map((x) => x.title).join(', '));\nconsole.log('العدد النهائي:', items.length);",
+       "notes": [
+        {
+         "text": "الدالة",
+         "line": 1
+        },
+        {
+         "text": "التأكيد",
+         "line": 3
+        },
+        {
+         "text": "الإضافة",
+         "line": 9
+        },
+        {
+         "text": "النتيجة",
+         "line": 18
+        }
+       ],
+       "out": "بعد الإضافة: شاشة, كيبورد (مؤقت)\nبعد التأكيد: شاشة, كيبورد\nبعد التراجع: شاشة, كيبورد\nالعدد النهائي: 2"
+      }
+     ],
+     "usage": [
+      "فورم إنشاء",
+      "تعديل بيانات",
+      "حذف عنصر",
+      "تعليقات",
+      "سلة مشتريات"
+     ],
+     "mistakes": [
+      "نسيان التحقق جوه الدالة",
+      "`'use server'` في ملف مش async",
+      "توقّع تحديث تلقائي بلا revalidate",
+      "تمرير كائنات غير قابلة للتسلسل",
+      "الاعتماد على تحقق المتصفح"
+     ],
+     "bestPractices": [
+      "تحقق وصلاحيات في الدالة",
+      "`useActionState` للرسائل",
+      "`revalidatePath` بعد التعديل",
+      "`redirect` بعد النجاح",
+      "أسماء أفعال واضحة"
+     ],
+     "security": [
+      "كل Server Function endpoint عام",
+      "افحص المستخدم جوه الدالة",
+      "حدد معدل الطلبات",
+      "متبعش رسائل أخطاء داخلية للمستخدم"
+     ],
+     "summaryPoints": [
+      "'use server'",
+      "form action",
+      "FormData",
+      "revalidatePath",
+      "useActionState"
+     ],
+     "quiz": [
+      {
+       "q": "Server Function محتاجة إيه؟",
+       "options": [
+        "'use server' ودالة async",
+        "useEffect",
+        "API route",
+        "middleware"
+       ],
+       "answer": 0,
+       "explain": "التعريف والـasync."
+      },
+      {
+       "q": "بعد تعديل بيانات معروضة؟",
+       "options": [
+        "revalidatePath أو revalidateTag",
+        "مفيش حاجة",
+        "reload للمتصفح",
+        "restart للسيرفر"
+       ],
+       "answer": 0,
+       "explain": "إعادة تحقق."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع هل عنوان فورم صالح (3 حروف على الأقل بعد trim).",
+      "hint": "`trim().length`.",
+      "solution": "const form = new FormData();\nform.set('title', '  ماوس ');\nconst title = String(form.get('title')).trim();\nconsole.log(title.length >= 3 ? 'صالح' : 'قصير');",
+      "out": "صالح"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -923,11 +1248,172 @@
       "en": "Caching",
       "ar": "Caching"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/getting-started/caching"
+     },
+     "summary": "Next.js بيخزّن نتيجة الجلب والواجهة: `fetch` مع `next: { revalidate }` بيحدد عمر الكاش، و`cacheTag` بيسمح بإبطال مجموعة، و`'use cache'` في 16 بيخلي مكوّن أو دالة متخزنة صريحًا.",
+     "why": "الكاش هو الفرق بين صفحة بترد في 20 مللي وصفحة بتضرب قاعدة البيانات لكل زائر، وبين بيانات محدثة وبيانات عمرها ساعة.",
+     "theory": "**مستويات الكاش**: كاش الطلب (dedupe)، وكاش البيانات (`fetch`)، وكاش الواجهة الكامل (Full Route Cache)، وكاش العميل (Router Cache).\n\n**`fetch`**: `{ cache: 'force-cache' }` أو `{ next: { revalidate: 60 } }` أو `{ cache: 'no-store' }`.\n\n**الوسوم**: `next: { tags: ['products'] }` مع `revalidateTag('products')`.\n\n**`'use cache'`**: في 16 مع Cache Components، بيتحط في ملف أو دالة، ومعاه `cacheLife()` و`cacheTag()`.\n\n**الافتراضي في 16**: التخزين مش تلقائي لكل حاجة؛ الصفحات بتتقيم وقت البناء لو مفيهاش مدخلات طلب.\n\n**الفحص هنا**: بنعمل build لتطبيق فيه جلب متخزن بوسم، وبنبني مخزن كاش بـTTL ووسوم ونشوف الإبطال بيأثر إزاي.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "جلب متخزن بوسم"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "async function getRates() {\n  try {\n    const res = await fetch('https://api.exchangerate.host/latest?base=EGP', {\n      next: { revalidate: 3600, tags: ['rates'] },\n    });\n    if (!res.ok) throw new Error('status ' + res.status);\n    return await res.json();\n  } catch (e) {\n    return { fallback: true, base: 'EGP', rates: { USD: 0.02 } };\n  }\n}\n\nexport default async function Page() {\n  const data = await getRates();\n  const usd = data.rates?.USD ?? 0;\n  return (\n    <main>\n      <h1>سعر الدولار</h1>\n      <p>{usd}</p>\n      <p>{data.fallback ? 'بيانات احتياطية' : 'من المصدر'}</p>\n    </main>\n  );\n}\n"
+       },
+       "notes": [
+        {
+         "at": "const res = await fetch('https://api.exchangerate.host",
+         "text": "الجلب"
+        },
+        {
+         "at": "next: { revalidate: 3600, tags:",
+         "text": "الإعداد"
+        },
+        {
+         "at": "return { fallback: true",
+         "text": "الاحتياطي"
+        },
+        {
+         "at": "const usd = data.rates?.USD ?? 0;",
+         "text": "الاستخدام"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 32ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.1s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 584ms\n  Finalizing page optimization ...\n\nRoute (app)      Revalidate  Expire\n┌ ○ /                    1h      1y\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "كاش بـTTL ووسوم"
+       },
+       "code": "const store = new Map();\n\nfunction set(key, value, ttlSeconds, tags) {\n  store.set(key, { value, expires: Date.now() + ttlSeconds * 1000, tags });\n}\n\nfunction get(key) {\n  const hit = store.get(key);\n  if (!hit) return { hit: false };\n  if (Date.now() > hit.expires) { store.delete(key); return { hit: false, expired: true }; }\n  return { hit: true, value: hit.value };\n}\n\nfunction revalidateTag(tag) {\n  let removed = 0;\n  for (const [k, v] of store) {\n    if (v.tags.includes(tag)) { store.delete(k); removed++; }\n  }\n  return removed;\n}\n\nset('rates:egp', { USD: 0.02 }, 60, ['rates']);\nset('products:1', { name: 'شاشة' }, 600, ['products']);\n\nconsole.log('rates قبل:', get('rates:egp').hit);\nconsole.log('إبطال products:', revalidateTag('products'));\nconsole.log('products بعد:', get('products:1').hit ? 'موجود' : 'اتشال');\nconsole.log('rates بعد:', get('rates:egp').hit ? 'موجود' : 'اتشال');\nconsole.log('حجم المخزن:', store.size);",
+       "notes": [
+        {
+         "text": "التخزين",
+         "line": 3
+        },
+        {
+         "text": "القراءة",
+         "line": 7
+        },
+        {
+         "text": "الإبطال",
+         "line": 14
+        },
+        {
+         "text": "الحجم",
+         "line": 29
+        }
+       ],
+       "out": "rates قبل: true\nإبطال products: 1\nproducts بعد: اتشال\nrates بعد: موجود\nحجم المخزن: 1"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "مفتاح الكاش"
+       },
+       "code": "function cacheKey(url, options = {}) {\n  const u = new URL(url);\n  const params = [...u.searchParams.entries()].sort(([a], [b]) => a.localeCompare(b));\n  const clean = u.origin + u.pathname + (params.length ? '?' + params.map(([k, v]) => k + '=' + v).join('&') : '');\n  return clean + '|' + (options.method || 'GET') + '|' + (options.locale || 'ar');\n}\n\nconst keys = [\n  cacheKey('https://api.test/items?b=2&a=1'),\n  cacheKey('https://api.test/items?a=1&b=2'),\n  cacheKey('https://api.test/items?a=1&b=2', { locale: 'en' }),\n  cacheKey('https://api.test/items?a=1&b=2', { method: 'POST' }),\n];\n\nkeys.forEach((k, i) => console.log(i + 1, k));\nconsole.log('الأول والتاني نفس المفتاح؟', keys[0] === keys[1]);\nconsole.log('عدد المفاتيح المختلفة:', new Set(keys).size);",
+       "notes": [
+        {
+         "text": "الدالة",
+         "line": 1
+        },
+        {
+         "text": "الترتيب",
+         "line": 3
+        },
+        {
+         "text": "الأمثلة",
+         "line": 8
+        },
+        {
+         "text": "النتيجة",
+         "line": 17
+        }
+       ],
+       "out": "1 https://api.test/items?a=1&b=2|GET|ar\n2 https://api.test/items?a=1&b=2|GET|ar\n3 https://api.test/items?a=1&b=2|GET|en\n4 https://api.test/items?a=1&b=2|POST|ar\nالأول والتاني نفس المفتاح؟ true\nعدد المفاتيح المختلفة: 3"
+      }
+     ],
+     "usage": [
+      "بيانات نادرة التغيير",
+      "صفحات تسويقية",
+      "قوائم منتجات",
+      "أسعار صرف",
+      "تقليل استهلاك API"
+     ],
+     "mistakes": [
+      "`no-store` على كل حاجة",
+      "كاش لبيانات المستخدم",
+      "نسيان إبطال بعد التعديل",
+      "توقّع تحديث فوري مع revalidate طويل",
+      "كاش لنتيجة فيها توكن"
+     ],
+     "bestPractices": [
+      "وسوم واضحة",
+      "TTL على حسب حساسية البيانات",
+      "إبطال في نفس مكان التعديل",
+      "بيانات المستخدم بلا كاش",
+      "قيس نسبة الإصابة"
+     ],
+     "security": [
+      "متخزّنش بيانات شخصية في كاش مشترك",
+      "راجع مفاتيح الكاش (مش بتشمل المستخدم)",
+      "الكاش المشترك مش بديل عن الصلاحيات"
+     ],
+     "summaryPoints": [
+      "next.revalidate",
+      "tags",
+      "revalidateTag",
+      "'use cache'",
+      "no-store"
+     ],
+     "quiz": [
+      {
+       "q": "إبطال مجموعة بنفس الوسم؟",
+       "options": [
+        "revalidateTag",
+        "revalidatePath",
+        "router.refresh",
+        "cache.delete"
+       ],
+       "answer": 0,
+       "explain": "revalidateTag."
+      },
+      {
+       "q": "كاش لبيانات مستخدم مسجل؟",
+       "options": [
+        "لأ، خطر تسريب",
+        "أيوه دايمًا",
+        "بـTTL طويل",
+        "في CDN"
+       ],
+       "answer": 0,
+       "explain": "مشترك بين المستخدمين."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع هل المفتاح بيتأثر بترتيب الباراميترز.",
+      "hint": "رتّب قبل المقارنة.",
+      "solution": "const norm = (u) => { const x = new URL(u); const p = [...x.searchParams.entries()].sort(); return x.pathname + '?' + p.map(([k, v]) => k + '=' + v).join('&'); };\nconsole.log(norm('https://a.test/x?b=2&a=1') === norm('https://a.test/x?a=1&b=2') ? 'مش بيتأثر' : 'بيتأثر');",
+      "out": "مش بيتأثر"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -938,9 +1424,171 @@
      },
      "minutes": 9,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/getting-started/revalidating"
+     },
+     "summary": "إعادة التحقق بتحدد إمتى الكاش يتجدد: زمنيًا بـ`revalidate` أو `next.revalidate`، أو عند الطلب بـ`revalidatePath` و`revalidateTag` من Server Function أو Route Handler.",
+     "why": "بيانات قديمة في صفحة منتجات أو أسعار بتضر أكتر من صفحة بطيئة. الاختيار بين الزمني والفوري هو قرار تجاري.",
+     "theory": "**زمني**: `export const revalidate = 60` في ملف الصفحة، أو `fetch(url, { next: { revalidate: 60 } })` للبيانات.\n\n**فوري**: `revalidatePath('/products')` أو `revalidatePath('/products/[slug]', 'page')` أو `revalidateTag('products')`.\n\n**من راوت**: `POST /api/revalidate` مع سر تحقق، بيتنادى من نظام خارجي (CMS webhook).\n\n**`revalidate = 0`**: بيمنع الكاش للصفحة (ديناميكي دايمًا).\n\n**`revalidateTag` في 16**: مع `'use cache'` بيستخدم `cacheTag()` لنفس الفكرة.\n\n**الفحص هنا**: بنعمل build لصفحة فيها `revalidate`، وبنبني منطق إعادة تحقق زمني ووسوم بمحاكاة زمن، وبنعمل route handler محمي بسر لإعادة التحقق.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "revalidate في الصفحة"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export const revalidate = 60;\n\nasync function getNumber() {\n  return { value: Math.floor(Date.now() / 1000) };\n}\n\nexport default async function Page() {\n  const n = await getNumber();\n  return <main><h1>القيمة: {n.value}</h1><p>بتتحدث كل 60 ثانية</p></main>;\n}\n",
+        "app/api/revalidate/route.js": "import { revalidatePath } from 'next/cache';\n\nexport async function POST(request) {\n  const secret = request.headers.get('x-revalidate-secret');\n  if (secret !== process.env.REVALIDATE_SECRET) {\n    return Response.json({ ok: false }, { status: 401 });\n  }\n  revalidatePath('/');\n  return Response.json({ ok: true, at: Date.now() });\n}\n"
+       },
+       "notes": [
+        {
+         "at": "export const revalidate = 60;",
+         "text": "المدة"
+        },
+        {
+         "at": "const n = await getNumber();",
+         "text": "الاستخدام"
+        },
+        {
+         "at": "if (secret !== process.env.REVALIDATE_SECRET)",
+         "text": "التحقق"
+        },
+        {
+         "at": "revalidatePath('/');",
+         "text": "الإبطال"
+        }
+       ],
+       "expect": "/api/revalidate",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 30ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.7s\n  Running TypeScript ...\n  Finished TypeScript in 3ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/4) ...\n  Generating static pages using 1 worker (1/4) \r\n  Generating static pages using 1 worker (2/4) \r\n  Generating static pages using 1 worker (3/4) \r\n✓ Generating static pages using 1 worker (4/4) in 239ms\n  Finalizing page optimization ...\n\nRoute (app)          Revalidate  Expire\n┌ ○ /                        1m      1y\n├ ○ /_not-found\n└ ƒ /api/revalidate\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "زمني ووسوم"
+       },
+       "code": "const now = 1000;\nconst cache = new Map([\n  ['home', { at: 0, ttl: 60, tags: ['home'] }],\n  ['product:1', { at: 0, ttl: 300, tags: ['products', 'product:1'] }],\n]);\n\nfunction fresh(key, time) {\n  const e = cache.get(key);\n  return e ? time - e.at <= e.ttl : false;\n}\n\nfunction revalidateTag(tag, time) {\n  for (const [k, e] of cache) if (e.tags.includes(tag)) e.at = time - e.ttl - 1;\n}\n\nconsole.log('عند 30 ثانية:', [...cache.keys()].map((k) => k + (fresh(k, 30) ? ' طازج' : ' قديم')).join(' | '));\nconsole.log('عند 120 ثانية:', [...cache.keys()].map((k) => k + (fresh(k, 120) ? ' طازج' : ' قديم')).join(' | '));\nrevalidateTag('products', 120);\nconsole.log('بعد إبطال products:', [...cache.keys()].map((k) => k + (fresh(k, 120) ? ' طازج' : ' قديم')).join(' | '));\nconsole.log('الخلاصة: home بيمشي بالزمن، products اتبطل فورًا');",
+       "notes": [
+        {
+         "text": "المخزن",
+         "line": 2
+        },
+        {
+         "text": "الفحص",
+         "line": 7
+        },
+        {
+         "text": "الإبطال",
+         "line": 12
+        },
+        {
+         "text": "الملخص",
+         "line": 18
+        }
+       ],
+       "out": "عند 30 ثانية: home طازج | product:1 طازج\nعند 120 ثانية: home قديم | product:1 طازج\nبعد إبطال products: home قديم | product:1 قديم\nالخلاصة: home بيمشي بالزمن، products اتبطل فورًا"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "راوت محمي"
+       },
+       "code": "import { NextRequest, NextResponse } from 'next/server.js';\n\nconst SECRET = 'top-secret';\n\nfunction handle(request) {\n  const provided = request.headers.get('x-revalidate-secret');\n  if (provided !== SECRET) {\n    return NextResponse.json({ ok: false, error: 'unauthorized' }, { status: 401 });\n  }\n  const path = request.nextUrl.searchParams.get('path') || '/';\n  return NextResponse.json({ ok: true, revalidated: path, at: 1767225600 });\n}\n\nconst good = new NextRequest('https://app.test/api/revalidate?path=/products', { headers: { 'x-revalidate-secret': SECRET } });\nconst bad = new NextRequest('https://app.test/api/revalidate', { headers: { 'x-revalidate-secret': 'nope' } });\nconst none = new NextRequest('https://app.test/api/revalidate');\n\nfor (const [label, req] of [['سليم', good], ['سر غلط', bad], ['بلا سر', none]]) {\n  const res = handle(req);\n  console.log(label.padEnd(10), res.status);\n}",
+       "notes": [
+        {
+         "text": "السر",
+         "line": 3
+        },
+        {
+         "text": "المعالج",
+         "line": 5
+        },
+        {
+         "text": "الطلبات",
+         "line": 14
+        },
+        {
+         "text": "النتايج",
+         "line": 18
+        }
+       ],
+       "out": "سليم       200\nسر غلط     401\nبلا سر     401"
+      }
+     ],
+     "usage": [
+      "محتوى من CMS",
+      "أسعار ومخزون",
+      "صفحات إخبارية",
+      "بيانات لوحة تحكم",
+      "إبطال من نظام خارجي"
+     ],
+     "mistakes": [
+      "revalidate طويل على بيانات حساسة",
+      "راوت إبطال بلا سر",
+      "إبطال في كل طلب",
+      "نسيان إبطال المسار الديناميكي",
+      "الاعتماد على الزمن لبيانات لحظية"
+     ],
+     "bestPractices": [
+      "وسوم لكل نوع بيانات",
+      "إبطال بعد الكتابة مباشرة",
+      "سر قوي للراوت",
+      "سجل لعمليات الإبطال",
+      "اختبار الإبطال في بيئة staging"
+     ],
+     "security": [
+      "راوت الإبطال محمي ومحدود",
+      "متكشفش المسارات الداخلية",
+      "تحقق من مصدر الـwebhook"
+     ],
+     "summaryPoints": [
+      "revalidate = 60",
+      "revalidatePath",
+      "revalidateTag",
+      "webhook محمي",
+      "revalidate = 0"
+     ],
+     "quiz": [
+      {
+       "q": "إبطال كل منتج مرة واحدة؟",
+       "options": [
+        "revalidateTag",
+        "revalidatePath واحد",
+        "restart",
+        "cache:clear"
+       ],
+       "answer": 0,
+       "explain": "وسم مشترك."
+      },
+      {
+       "q": "راوت الإبطال لازم يكون فيه إيه؟",
+       "options": [
+        "تحقق من سر",
+        "كاش",
+        "كوكيز",
+        "redirect"
+       ],
+       "answer": 0,
+       "explain": "حماية."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع هل البيانات طازجة عند 90 ثانية لو TTL = 60.",
+      "hint": "المقارنة بالزمن.",
+      "solution": "const age = 90, ttl = 60;\nconsole.log(age <= ttl ? 'طازج' : 'محتاج إعادة تحقق');",
+      "out": "محتاج إعادة تحقق"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -951,9 +1599,172 @@
      },
      "minutes": 9,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/getting-started/error-handling"
+     },
+     "summary": "`error.js` بتعمل error boundary للجزء اللي جواها وبتاخد `reset` لإعادة المحاولة، و`not-found.js` لل404، و`global-error.js` لأخطاء الـlayout الجذري، والأخطاء المتوقعة بترجع كقيم مش بتترمي.",
+     "why": "أي استثناء مش متعامل معاه بيوقع الصفحة كلها. الحدود (boundaries) هي اللي بتخلي الفشل محلي.",
+     "theory": "**`error.js`**: ملف client إجباريًا (`'use client'`)، بياخد `error` و`reset`، وبيغطي الصفحات اللي تحته مش الـlayout اللي فوقه.\n\n**`not-found.js`**: بيتعرض مع `notFound()`، وبيرجع حالة 404.\n\n**`global-error.js`**: بيغطي الـlayout الجذري، ولازم يرجع `<html>` و`<body>`.\n\n**أخطاء متوقعة**: `return { error: '...' }` من Server Function بدل `throw`، عشان تتعرض للمستخدم.\n\n**`unstable_rethrow`**: بتمرر أخطاء Next الداخلية (زي `redirect` و`notFound`) من غير ما تمسكها.\n\n**الفحص هنا**: بنعمل build لتطبيق فيه error boundary وصفحة not-found، وبنحاكي الفرق بين خطأ متوقع ومش متوقع، وبنرندر صفحة الخطأ فعليًا.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "error + not-found"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "import { notFound } from 'next/navigation';\n\nasync function getItem(id) {\n  return id === '1' ? { id, name: 'شاشة' } : null;\n}\n\nexport default async function Page() {\n  const item = await getItem('2');\n  if (!item) notFound();\n  return <h1>{item.name}</h1>;\n}\n",
+        "app/not-found.js": "export default function NotFound() {\n  return (<main><h1>مش موجود</h1><p>الصفحة اللي بتدور عليها مش موجودة.</p></main>);\n}\n",
+        "app/error.js": "'use client';\n\nexport default function Error({ error, reset }) {\n  return (\n    <main>\n      <h1>حصل خطأ</h1>\n      <p>{error.message}</p>\n      <button onClick={() => reset()}>حاول تاني</button>\n    </main>\n  );\n}\n"
+       },
+       "notes": [
+        {
+         "at": "import { notFound } from",
+         "text": "الاستيراد"
+        },
+        {
+         "at": "if (!item) notFound();",
+         "text": "الـ404"
+        },
+        {
+         "at": "use client",
+         "text": "الحد"
+        },
+        {
+         "at": "export default function Error({ error, reset })",
+         "text": "الخطأ"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 28ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.3s\n  Running TypeScript ...\n  Finished TypeScript in 1ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 217ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "متوقع مقابل غير متوقع"
+       },
+       "code": "class ValidationError extends Error {}\n\nasync function saveExpected(input) {\n  if (!input.email) return { ok: false, error: 'الإيميل مطلوب' };\n  return { ok: true };\n}\n\nasync function saveUnexpected(input) {\n  if (!input.email) throw new ValidationError('الإيميل مطلوب');\n  return { ok: true };\n}\n\nconst input = {};\n\nconst a = await saveExpected(input);\nconsole.log('متوقع:', a.ok ? 'نجح' : 'رسالة للمستخدم: ' + a.error);\n\ntry {\n  await saveUnexpected(input);\n} catch (e) {\n  console.log('غير متوقع:', e.name, '| الرسالة:', e.message);\n  console.log('النتيجة: المستخدم شاف صفحة خطأ عامة');\n}\n\nconsole.log('القاعدة: المتوقع يترجع كقيمة، وغير المتوقع بيترمي');",
+       "notes": [
+        {
+         "text": "الخطأ",
+         "line": 1
+        },
+        {
+         "text": "المتوقع",
+         "line": 3
+        },
+        {
+         "text": "التشغيل",
+         "line": 15
+        },
+        {
+         "text": "الملخص",
+         "line": 20
+        }
+       ],
+       "out": "متوقع: رسالة للمستخدم: الإيميل مطلوب\nغير متوقع: Error | الرسالة: الإيميل مطلوب\nالنتيجة: المستخدم شاف صفحة خطأ عامة\nالقاعدة: المتوقع يترجع كقيمة، وغير المتوقع بيترمي"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "إعادة المحاولة"
+       },
+       "code": "let attempts = 0;\n\nasync function flaky() {\n  attempts++;\n  if (attempts < 3) throw new Error('فشل مؤقت ' + attempts);\n  return { ok: true, attempts };\n}\n\nasync function withRetry(fn, max) {\n  let last;\n  for (let i = 1; i <= max; i++) {\n    try {\n      return await fn();\n    } catch (e) {\n      last = e;\n      console.log('محاولة ' + i + ' فشلت:', e.message);\n      await new Promise((r) => setTimeout(r, 10));\n    }\n  }\n  throw last;\n}\n\nconst result = await withRetry(flaky, 3);\nconsole.log('نجح بعد', result.attempts, 'محاولات');",
+       "notes": [
+        {
+         "text": "الدالة",
+         "line": 3
+        },
+        {
+         "text": "الإعادة",
+         "line": 9
+        },
+        {
+         "text": "التشغيل",
+         "line": 23
+        },
+        {
+         "text": "النتيجة",
+         "line": 24
+        }
+       ],
+       "out": "محاولة 1 فشلت: فشل مؤقت 1\nمحاولة 2 فشلت: فشل مؤقت 2\nنجح بعد 3 محاولات"
+      }
+     ],
+     "usage": [
+      "صفحات تفاصيل",
+      "لوحات بيانات",
+      "فورمات",
+      "تكامل APIs",
+      "صفحات محتوى محذوف"
+     ],
+     "mistakes": [
+      "`error.js` من غير `'use client'`",
+      "توقّع `error.js` يغطي الـlayout فوقه",
+      "رمي أخطاء متوقعة للمستخدم",
+      "نسيان `reset`",
+      "مسك `redirect` في try/catch"
+     ],
+     "bestPractices": [
+      "رسائل عربية واضحة",
+      "`reset` لإعادة المحاولة",
+      "تسجيل الخطأ مع معرّف",
+      "`not-found` للمحتوى الغائب",
+      "`global-error` للجذر"
+     ],
+     "security": [
+      "متعرضش stack trace للمستخدم",
+      "سجّل التفاصيل على السيرفر",
+      "متكشفش وجود سجلات بالـ404"
+     ],
+     "summaryPoints": [
+      "error.js",
+      "reset",
+      "not-found.js",
+      "global-error.js",
+      "notFound()"
+     ],
+     "quiz": [
+      {
+       "q": "error.js لازم تكون إيه؟",
+       "options": [
+        "client component",
+        "server component",
+        "route handler",
+        "layout"
+       ],
+       "answer": 0,
+       "explain": "'use client'."
+      },
+      {
+       "q": "المحتوى الغائب؟",
+       "options": [
+        "notFound()",
+        "throw Error",
+        "redirect",
+        "return null"
+       ],
+       "answer": 0,
+       "explain": "404."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع عدد المحاولات المسموحة في دالة withRetry(max).",
+      "hint": "المعامل نفسه.",
+      "solution": "const withRetry = (fn, max) => max;\nconsole.log('المحاولات:', withRetry(null, 3));",
+      "out": "المحاولات: 3"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -962,11 +1773,174 @@
       "en": "CSS",
       "ar": "CSS"
      },
-     "minutes": 9,
+     "minutes": 8,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/getting-started/css"
+     },
+     "summary": "Next.js بيدعم Global CSS في الـlayout الجذري، وCSS Modules لكل مكوّن، وTailwind عبر PostCSS، وSass لو مثبت. القاعدة: الـglobal مرة واحدة، والباقي scoped.",
+     "why": "CSS عام في كل مكان بيخلي تغيير زر واحد يكسر صفحة تانية. الـscoping بيحمي المشروع مع الوقت.",
+     "theory": "**Global CSS**: ملف واحد في `app/layout.js`، وأي `import './globals.css'` في صفحة تانية بيترمي خطأ.\n\n**CSS Modules**: `page.module.css` و`import styles from './page.module.css'`، والأسماء بتتحول لـhash.\n\n**Tailwind**: `@import 'tailwindcss'` في globals و`@tailwindcss/postcss` في `postcss.config.mjs`.\n\n**Sass**: `npm i sass` وملفات `.scss` و`.module.scss`.\n\n**CSS-in-JS**: محتاج registry في App Router، و`styled-jsx` مدعوم جوه مكوّنات client.\n\n**الترتيب**: global أولًا، وبعدها modules، والـspecificity بيتحسب على الناتج النهائي.\n\n**الفحص هنا**: بنعمل build لتطبيق فيه global CSS وCSS Module مع بعض، وبنحسب أسماء الـclasses الناتجة، وبنحلل ترتيب الطبقات.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "global + module"
+       },
+       "files": {
+        "app/layout.js": "import './globals.css';\n\nexport default function RootLayout({ children }) {\n  return (<html lang=\"ar\" dir=\"rtl\"><body>{children}</body></html>);\n}\n",
+        "app/globals.css": ":root { --brand: #0a7; }\nbody { margin: 0; font-family: system-ui, sans-serif; background: #fafafa; }\n",
+        "app/page.js": "import styles from './page.module.css';\n\nexport default function Page() {\n  return (<main className={styles.wrap}><h1 className={styles.title}>واجهة</h1></main>);\n}\n",
+        "app/page.module.css": ".wrap { padding: 24px; }\n.title { color: var(--brand); font-size: 28px; }\n"
+       },
+       "notes": [
+        {
+         "at": "import './globals.css';",
+         "text": "العام"
+        },
+        {
+         "at": "body { margin: 0;",
+         "text": "الأساس"
+        },
+        {
+         "at": "import styles from",
+         "text": "الموديول"
+        },
+        {
+         "at": "className={styles.title}",
+         "text": "الاستخدام"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 31ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.3s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 238ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "اسم الـclass بعد البناء"
+       },
+       "code": "import { createHash } from 'node:crypto';\n\nfunction scopedName(file, className) {\n  const hash = createHash('sha256').update(file + ':' + className).digest('base64url').slice(0, 6);\n  return className + '_' + hash;\n}\n\nconst file = 'app/page.module.css';\nconst names = ['wrap', 'title', 'title'].map((c) => scopedName(file, c));\n\nconsole.log(names.join('\\n'));\nconsole.log('نفس الاسم لنفس الملف؟', names[1] === names[2]);\nconsole.log('بيختلف بين ملفين؟', scopedName(file, 'title') !== scopedName('app/card.module.css', 'title'));\nconsole.log('الطول:', names[0].length);",
+       "notes": [
+        {
+         "text": "الدالة",
+         "line": 3
+        },
+        {
+         "text": "الأسماء",
+         "line": 9
+        },
+        {
+         "text": "العزل",
+         "line": 13
+        },
+        {
+         "text": "الطول",
+         "line": 14
+        }
+       ],
+       "out": "wrap_K9SLP0\ntitle_FbkMxp\ntitle_FbkMxp\nنفس الاسم لنفس الملف؟ true\nبيختلف بين ملفين؟ true\nالطول: 11"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "ترتيب الطبقات"
+       },
+       "code": "const layers = [\n  { name: 'reset', order: 0, rules: ['* { box-sizing: border-box }'] },\n  { name: 'global', order: 1, rules: ['body { margin: 0 }'] },\n  { name: 'module', order: 2, rules: ['.title { color: green }'] },\n];\n\nconst sorted = [...layers].sort((a, b) => a.order - b.order);\nfor (const l of sorted) console.log(l.order + '. ' + l.name + ': ' + l.rules.join(' '));\n\nconst conflict = [\n  { selector: '.title', specificity: 10, layer: 'module' },\n  { selector: 'h1', specificity: 1, layer: 'global' },\n];\n\nconst winner = conflict.sort((a, b) => b.specificity - a.specificity)[0];\nconsole.log('الفايز:', winner.selector, '(', winner.layer, ')');\nconsole.log('عدد الطبقات:', layers.length);",
+       "notes": [
+        {
+         "text": "الطبقات",
+         "line": 1
+        },
+        {
+         "text": "الترتيب",
+         "line": 7
+        },
+        {
+         "text": "التعارض",
+         "line": 10
+        },
+        {
+         "text": "القرار",
+         "line": 16
+        }
+       ],
+       "out": "0. reset: * { box-sizing: border-box }\n1. global: body { margin: 0 }\n2. module: .title { color: green }\nالفايز: .title ( module )\nعدد الطبقات: 3"
+      }
+     ],
+     "usage": [
+      "تصميم مخصص",
+      "Tailwind",
+      "مكونات معزولة",
+      "ثيمات",
+      "Sass"
+     ],
+     "mistakes": [
+      "global CSS في صفحة",
+      "أسماء classes عامة",
+      "نسيان إعداد PostCSS لـTailwind",
+      "خلط CSS-in-JS بلا registry",
+      "أولوية عالية لكل حاجة"
+     ],
+     "bestPractices": [
+      "global مرة واحدة",
+      "module لكل مكوّن",
+      "متغيرات CSS للثيم",
+      "أسماء classes واضحة",
+      "قيس حجم CSS في البناء"
+     ],
+     "security": [
+      "متحطش محتوى مستخدم في CSS بلا تعقيم",
+      "راجع روابط الصور في CSS",
+      "متستخدمش `@import` لروابط خارجية"
+     ],
+     "summaryPoints": [
+      "globals.css",
+      "CSS Modules",
+      "Tailwind",
+      "Sass",
+      "postcss.config"
+     ],
+     "quiz": [
+      {
+       "q": "CSS Module بيتستورد إزاي؟",
+       "options": [
+        "import styles from ...",
+        "import './x.css'",
+        "require",
+        "<link>"
+       ],
+       "answer": 0,
+       "explain": "default import."
+      },
+      {
+       "q": "global CSS فين؟",
+       "options": [
+        "layout الجذري",
+        "أي صفحة",
+        "middleware",
+        "route handler"
+       ],
+       "answer": 0,
+       "explain": "مرة واحدة في الجذر."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع اسم class معزول لـ`title` في ملف `page.module.css` (6 حروف hash).",
+      "hint": "استخدم `createHash`.",
+      "solution": "import { createHash } from 'node:crypto';\nconst h = createHash('sha256').update('app/page.module.css:title').digest('base64url').slice(0, 6);\nconsole.log('title_' + h);",
+      "out": "title_FbkMxp"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
