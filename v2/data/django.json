@@ -1150,7 +1150,7 @@
          "line": 25
         }
        ],
-       "out": "كود: 0\nالرسالة: 131 static files copied to '/tmp/tmp4u9art4z/mysite/staticfiles'.\nالمجلد: True\nالملفات: ['admin/css/autocomplete.css', 'admin/css/base.css', 'admin/css/changelists.css', 'admin/css/dark_mode.css', 'admin/css/dashboard.css']"
+       "out": "كود: 0\nالرسالة: 131 static files copied to '/tmp/tmps6hqyoe7/mysite/staticfiles'.\nالمجلد: True\nالملفات: ['admin/css/autocomplete.css', 'admin/css/base.css', 'admin/css/changelists.css', 'admin/css/dark_mode.css', 'admin/css/dashboard.css']"
       }
      ],
      "usage": [
@@ -3428,7 +3428,7 @@
          "line": 35
         }
        ],
-       "out": "عدد الاستعلامات: 2\nSELECT 0.02 ms\nSELECT 0.03 ms\nإجمالي الزمن: 0.05 ms"
+       "out": "عدد الاستعلامات: 2\nSELECT 0.02 ms\nSELECT 0.02 ms\nإجمالي الزمن: 0.04 ms"
       },
       {
        "kind": "real",
@@ -3776,103 +3776,767 @@
      "id": "django/models-and-databases/composite-primary-key",
      "title": {
       "en": "Composite primary keys",
-      "ar": "Composite primary keys"
+      "ar": "المفاتيح الأساسية المركبة"
      },
      "source": {
       "title": "Composite primary keys",
       "url": "https://docs.djangoproject.com/en/6.1/topics/composite-primary-key/"
      },
-     "status": "stub",
-     "minutes": 9,
+     "status": "reviewed",
+     "minutes": 6,
      "order": 17,
      "level": 1,
      "version": "Django 6.1",
-     "tags": []
+     "tags": [],
+     "summary": "`models.CompositePrimaryKey` بيخلي المفتاح الأساسي مجموعة أعمدة، والـ`pk` بيبقى tuple، وده مناسب لجداول الربط والبيانات اللي مالهاش عمود id طبيعي.",
+     "why": "جداول كثيرة (سطور طلب، صلاحيات، جداول ربط) مفتاحها الحقيقي عمودين مع بعض؛ المفتاح المركب بيعبّر عن ده بدل مفتاح بديل مصطنع.",
+     "theory": "**التعريف**: `pk = models.CompositePrimaryKey('order_id', 'line_no')` بعد تعريف الأعمدة.\n\n**القيمة**: `obj.pk` بترجع tuple، و`Model.objects.get(pk=(1, 2))`.\n\n**الفلترة**: `filter(pk=(1, 2))` أو الأعمدة نفسها.\n\n**العلاقات**: `ForeignKey` لموديل بمفتاح مركب مدعوم.\n\n**ممنوع**: `AutoField` مع مفتاح مركب، أو استخدام الموديل كـ`through` ضمني.\n\n**التوافق**: من Django 5.2.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "py",
+       "title": {
+        "ar": "سطر طلب بمفتاح مركب"
+       },
+       "code": "import django\nfrom django.conf import settings\n\nsettings.configure(DEBUG=True, SECRET_KEY='demo', INSTALLED_APPS=[], DATABASES={'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': ':memory:'}})\ndjango.setup()\n\nfrom django.db import connection, models\n\nclass OrderLine(models.Model):\n    order_id = models.IntegerField()\n    line_no = models.IntegerField()\n    pk = models.CompositePrimaryKey('order_id', 'line_no')\n    qty = models.IntegerField(default=1)\n\n    class Meta:\n        app_label = 'shop'\n\nwith connection.schema_editor() as editor:\n    editor.create_model(OrderLine)\n\nOrderLine.objects.create(order_id=1, line_no=1, qty=2)\nOrderLine.objects.create(order_id=1, line_no=2, qty=5)\nOrderLine.objects.create(order_id=2, line_no=1, qty=1)\n\nrow = OrderLine.objects.get(pk=(1, 2))\nprint('النوع:', type(row.pk).__name__, row.pk, '| الكمية:', row.qty)\nprint('نفس الطلب:', OrderLine.objects.filter(order_id=1).count())\nprint('بالمفتاح:', OrderLine.objects.filter(pk=(2, 1)).count())\nprint('الحقل:', OrderLine._meta.pk.__class__.__name__)",
+       "notes": [
+        {
+         "text": "المفتاح المركب",
+         "line": 12
+        },
+        {
+         "text": "الجلب بـtuple",
+         "line": 25
+        },
+        {
+         "text": "نوع حقل المفتاح",
+         "line": 29
+        }
+       ],
+       "out": "النوع: tuple (1, 2) | الكمية: 5\nنفس الطلب: 2\nبالمفتاح: 1\nالحقل: CompositePrimaryKey"
+      },
+      {
+       "kind": "real",
+       "lang": "py",
+       "title": {
+        "ar": "تحديث وحذف بمفتاح مركب"
+       },
+       "code": "import django\nfrom django.conf import settings\n\nsettings.configure(DEBUG=True, SECRET_KEY='demo', INSTALLED_APPS=[], DATABASES={'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': ':memory:'}})\ndjango.setup()\n\nfrom django.db import connection, models\nfrom django.db.models import F\n\nclass Permission(models.Model):\n    role = models.CharField(max_length=20)\n    action = models.CharField(max_length=20)\n    pk = models.CompositePrimaryKey('role', 'action')\n    granted = models.BooleanField(default=False)\n\n    class Meta:\n        app_label = 'authz'\n\nwith connection.schema_editor() as editor:\n    editor.create_model(Permission)\n\nPermission.objects.bulk_create([\n    Permission(role='admin', action='read', granted=True),\n    Permission(role='admin', action='write', granted=True),\n    Permission(role='viewer', action='read', granted=False),\n])\n\nPermission.objects.filter(pk=('viewer', 'read')).update(granted=True)\nprint('ممنوح:', sorted(Permission.objects.filter(granted=True).values_list('role', 'action')))\n\nobj = Permission.objects.get(pk=('admin', 'write'))\nobj.granted = False\nobj.save()\nprint('بعد save:', Permission.objects.get(pk=('admin', 'write')).granted)\n\nPermission.objects.filter(pk=('admin', 'read')).delete()\nprint('باقي:', Permission.objects.count())\nprint('update جماعي:', Permission.objects.update(action=F('action')))",
+       "notes": [
+        {
+         "text": "تحديث بمفتاح مركب",
+         "line": 28
+        },
+        {
+         "text": "save على كائن موجود",
+         "line": 31
+        },
+        {
+         "text": "حذف بمفتاح مركب",
+         "line": 36
+        }
+       ],
+       "out": "ممنوح: [('admin', 'read'), ('admin', 'write'), ('viewer', 'read')]\nبعد save: False\nباقي: 2\nupdate جماعي: 2"
+      }
+     ],
+     "usage": [
+      "سطور الطلبات",
+      "جداول ربط ببيانات",
+      "صلاحيات",
+      "بيانات مستوردة بمفتاح طبيعي"
+     ],
+     "mistakes": [
+      "توقّع `pk` رقم",
+      "نسيان الأعمدة في `unique_together` (مش مطلوب مع المفتاح المركب)",
+      "إضافة `id` تلقائي مع المفتاح المركب",
+      "الاعتماد على `pk` نصي في الروابط"
+     ],
+     "bestPractices": [
+      "أسماء أعمدة واضحة",
+      "`pk=(...)` في الاستعلامات",
+      "اختبار التحديث والحذف",
+      "توثيق شكل المفتاح في الـAPI"
+     ],
+     "security": [
+      "التحقق من كل جزء في المفتاح قبل العمليات",
+      "ما تبنيش مفاتيح من مدخلات بدون تحقق"
+     ],
+     "summaryPoints": [
+      "CompositePrimaryKey",
+      "pk tuple",
+      "get(pk=(...))",
+      "متاح من 5.2"
+     ],
+     "quiz": [
+      {
+       "q": "إيه شكل `obj.pk` مع مفتاح مركب؟",
+       "options": [
+        "نص مفصول بشرطة",
+        "tuple",
+        "رقم متزايد",
+        "dict"
+       ],
+       "answer": 1,
+       "explain": "المفتاح المركب بيرجع tuple بترتيب الأعمدة."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل موديل بمفتاح مركب (country, city) وأضف صفين واطبع `pk` بتاع الأول.",
+      "hint": "pk = models.CompositePrimaryKey('country','city').",
+      "solution": "import django\nfrom django.conf import settings\n\nsettings.configure(DEBUG=True, SECRET_KEY='demo', INSTALLED_APPS=[], DATABASES={'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': ':memory:'}})\ndjango.setup()\n\nfrom django.db import connection, models\n\nclass Place(models.Model):\n    country = models.CharField(max_length=2)\n    city = models.CharField(max_length=20)\n    pk = models.CompositePrimaryKey('country', 'city')\n\n    class Meta:\n        app_label = 'demo'\n\nwith connection.schema_editor() as editor:\n    editor.create_model(Place)\n\nPlace.objects.create(country='EG', city='Tanta')\nPlace.objects.create(country='EG', city='Cairo')\nprint(Place.objects.get(pk=('EG', 'Tanta')).pk)",
+      "out": "('EG', 'Tanta')"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Python 3.12.16 | Django 6.1",
+     "ran": {
+      "runtime": "Python 3.12.16 | Django 6.1",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
+     }
     },
     {
      "id": "django/models-and-databases/legacy-databases",
      "title": {
-      "en": "How to integrate Django with a legacy database",
-      "ar": "How to integrate Django with a legacy database"
+      "en": "Integrating with a legacy database",
+      "ar": "الربط بقاعدة بيانات قديمة"
      },
      "source": {
       "title": "How to integrate Django with a legacy database",
       "url": "https://docs.djangoproject.com/en/6.1/howto/legacy-databases/"
      },
-     "status": "stub",
-     "minutes": 9,
+     "status": "reviewed",
+     "minutes": 7,
      "order": 18,
      "level": 1,
      "version": "Django 6.1",
-     "tags": []
+     "tags": [],
+     "summary": "`inspectdb` بيقرأ جداول قاعدة موجودة ويولّد موديلات، وبعدها بتضبط `db_table` و`managed = False` وتضيف المفاتيح والعلاقات بإيدك.",
+     "why": "كثير من المشاريع بتبدأ من قاعدة شغالة بالفعل؛ التوليد التلقائي بيوفر ساعات وبيقلل أخطاء الأسماء.",
+     "theory": "**`inspectdb`**: بيطبع كود موديلات من الجداول الموجودة، و`--table` لجدول واحد.\n\n**`managed = False`**: Django ما يعملش ميجريشن للجدول.\n\n**`db_table`**: اسم الجدول الحقيقي لو مختلف.\n\n**التصحيح اليدوي**: العلاقات مش بتتولّد دايمًا، والمفاتيح المركبة، وأنواع غير معروفة.\n\n**الترتيب**: راجع الأسماء، أضف `__str__`، اضبط `ordering`، واختبر الاستعلامات.\n\n**الكتابة**: لو التطبيق القديم لسه بيكتب، خد بالك من التزامن والحقول المحسوبة.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "py",
+       "title": {
+        "ar": "inspectdb على قاعدة موجودة"
+       },
+       "code": "import io\nimport pathlib\nimport sqlite3\nimport tempfile\n\ndb = pathlib.Path(tempfile.mkdtemp()) / 'legacy.sqlite3'\ncon = sqlite3.connect(db)\ncon.execute('CREATE TABLE customers (cust_id INTEGER PRIMARY KEY, full_name VARCHAR(60), created TEXT)')\ncon.execute('CREATE TABLE invoices (inv_no INTEGER PRIMARY KEY, cust_id INTEGER, total REAL)')\ncon.execute(\"INSERT INTO customers VALUES (1, 'محمود', '2020-01-01')\")\ncon.commit()\ncon.close()\n\nimport django\nfrom django.conf import settings\n\nsettings.configure(DEBUG=True, SECRET_KEY='demo', INSTALLED_APPS=[], DATABASES={'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': str(db)}})\ndjango.setup()\n\nfrom django.core.management import call_command\n\nbuffer = io.StringIO()\ncall_command('inspectdb', stdout=buffer)\ncode = buffer.getvalue()\nprint('عدد الموديلات:', code.count('class ') - code.count('class Meta'))\nprint('فيه customers؟', 'class Customers' in code)\nprint('في الكود managed = False؟', 'managed = False' in code)\nprint(code[code.index('class Customers'):code.index('class Customers') + 220])",
+       "notes": [
+        {
+         "text": "جدول قديم",
+         "line": 8
+        },
+        {
+         "text": "توليد الموديلات",
+         "line": 23
+        },
+        {
+         "text": "لازم تضيفها بنفسك",
+         "line": 27
+        }
+       ],
+       "out": "عدد الموديلات: 2\nفيه customers؟ True\nفي الكود managed = False؟ True\nclass Customers(models.Model):\n    cust_id = models.AutoField(primary_key=True, blank=True, null=True)\n    full_name = models.CharField(blank=True, null=True)\n    created = models.TextField(blank=True, null=True)\n\n    cl"
+      },
+      {
+       "kind": "real",
+       "lang": "py",
+       "title": {
+        "ar": "موديل يدوي فوق جدول قديم"
+       },
+       "code": "import pathlib\nimport sqlite3\nimport tempfile\n\ndb = pathlib.Path(tempfile.mkdtemp()) / 'crm.sqlite3'\ncon = sqlite3.connect(db)\ncon.execute('CREATE TABLE t_client (id INTEGER PRIMARY KEY, name TEXT, phone TEXT)')\ncon.execute(\"INSERT INTO t_client (name, phone) VALUES ('سارة', '0100')\")\ncon.execute(\"INSERT INTO t_client (name, phone) VALUES ('عمر', '0101')\")\ncon.commit()\ncon.close()\n\nimport django\nfrom django.conf import settings\n\nsettings.configure(DEBUG=True, SECRET_KEY='demo', INSTALLED_APPS=[], DATABASES={'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': str(db)}})\ndjango.setup()\n\nfrom django.db import models\n\nclass Client(models.Model):\n    name = models.CharField(max_length=60)\n    phone = models.CharField(max_length=20)\n\n    class Meta:\n        app_label = 'crm'\n        managed = False\n        db_table = 't_client'\n        ordering = ['name']\n\nprint('اسم الجدول:', Client._meta.db_table)\nprint('مُدار؟', Client._meta.managed)\nprint('العملاء:', [c.name for c in Client.objects.all()])\nprint('فلترة:', Client.objects.filter(phone__startswith='0101').count())\n\nclient = Client.objects.get(name='سارة')\nclient.phone = '0111'\nclient.save()\nprint('بعد التحديث:', Client.objects.get(name='سارة').phone)",
+       "notes": [
+        {
+         "text": "مش تابع للميجريشن",
+         "line": 27
+        },
+        {
+         "text": "اسم الجدول الحقيقي",
+         "line": 28
+        },
+        {
+         "text": "قراءة عادية",
+         "line": 33
+        },
+        {
+         "text": "الكتابة بترجع للجدول القديم",
+         "line": 38
+        }
+       ],
+       "out": "اسم الجدول: t_client\nمُدار؟ False\nالعملاء: ['سارة', 'عمر']\nفلترة: 1\nبعد التحديث: 0111"
+      }
+     ],
+     "usage": [
+      "مشروع قديم بيتنقل تدريجيًا",
+      "تقارير على قاعدة موجودة",
+      "تكامل مع نظام محاسبي",
+      "قراءة بيانات تاريخية"
+     ],
+     "mistakes": [
+      "تشغيل `migrate` على قاعدة قديمة بدون مراجعة",
+      "نسيان `managed = False`",
+      "توقّع أن `inspectdb` بيكتشف العلاقات دايمًا",
+      "أسماء أعمدة فيها حروف كبيرة"
+     ],
+     "bestPractices": [
+      "نسخة احتياطية قبل أي شيء",
+      "مراجعة كل موديل مولّد",
+      "`db_column` للأعمدة الغريبة",
+      "اختبارات قراءة وكتابة"
+     ],
+     "security": [
+      "حساب قاعدة بصلاحيات محدودة",
+      "عدم كتابة بيانات اختبار في قاعدة الإنتاج"
+     ],
+     "summaryPoints": [
+      "inspectdb",
+      "managed=False",
+      "db_table",
+      "مراجعة يدوية"
+     ],
+     "quiz": [
+      {
+       "q": "إيه وظيفة `managed = False`؟",
+       "options": [
+        "يمنع القراءة",
+        "يمنع Django من إنشاء/تعديل الجدول بالميجريشن",
+        "يقفل الجدول",
+        "يجعل الموديل للقراءة فقط"
+       ],
+       "answer": 1,
+       "explain": "Django بيتجاهل الجدول في الميجريشن لكن بيقدر يقرأ ويكتب."
+      }
+     ],
+     "challenge": {
+      "brief": "اقرأ جدول قديم بموديل `managed=False` واطبع عدد صفوفه.",
+      "hint": "db_table + managed=False.",
+      "solution": "import pathlib\nimport sqlite3\nimport tempfile\n\ndb = pathlib.Path(tempfile.mkdtemp()) / 'old.sqlite3'\ncon = sqlite3.connect(db)\ncon.execute('CREATE TABLE old_items (id INTEGER PRIMARY KEY, name TEXT)')\ncon.execute(\"INSERT INTO old_items (name) VALUES ('a'), ('b')\")\ncon.commit()\ncon.close()\n\nimport django\nfrom django.conf import settings\n\nsettings.configure(DEBUG=True, SECRET_KEY='demo', INSTALLED_APPS=[], DATABASES={'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': str(db)}})\ndjango.setup()\n\nfrom django.db import models\n\nclass OldItem(models.Model):\n    name = models.CharField(max_length=20)\n\n    class Meta:\n        app_label = 'demo'\n        managed = False\n        db_table = 'old_items'\n\nprint(OldItem.objects.count())",
+      "out": "2"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Python 3.12.16 | Django 6.1",
+     "ran": {
+      "runtime": "Python 3.12.16 | Django 6.1",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
+     }
     },
     {
      "id": "django/models-and-databases/initial-data",
      "title": {
-      "en": "How to provide initial data for models",
-      "ar": "How to provide initial data for models"
+      "en": "Providing initial data",
+      "ar": "بيانات البداية"
      },
      "source": {
       "title": "How to provide initial data for models",
       "url": "https://docs.djangoproject.com/en/6.1/howto/initial-data/"
      },
-     "status": "stub",
-     "minutes": 9,
+     "status": "reviewed",
+     "minutes": 7,
      "order": 19,
      "level": 1,
      "version": "Django 6.1",
-     "tags": []
+     "tags": [],
+     "summary": "بيانات البداية بتتحمّل بثلاث طرق: `default` على الحقل، `RunPython` في ميجريشن، أو fixtures — والثالثة الأنسب لبيانات ثابتة زي الدول والأدوار.",
+     "why": "بيانات زي الأدوار أو الإعدادات لازم تكون موجودة في كل بيئة، ووضعها في ميجريشن بيضمن إنها تتنفذ مرة واحدة وبتسلسل صحيح.",
+     "theory": "**`default`**: قيمة افتراضية للحقل، مش صفوف كاملة.\n\n**`RunPython`**: ميجريشن بيشغّل دالة بايثون مرة واحدة، ومعه `reverse_code` للرجوع.\n\n**`apps.get_model`**: تاخد نسخة تاريخية من الموديل جوه الميجريشن.\n\n**fixtures**: ملفات بيانات (`loaddata`) — كويسة لبيانات كبيرة ثابتة.\n\n**`get_or_create`**: تمنع التكرار لو الميجريشن اتنفذ مرتين.\n\n**ترتيب الميجريشن**: أي ميجريشن بيانات لازم يعتمد على ميجريشن المخطط.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "py",
+       "title": {
+        "ar": "RunPython لزرع بيانات"
+       },
+       "code": "import io\nimport pathlib\nimport sys\nimport tempfile\n\napp_root = pathlib.Path(tempfile.mkdtemp())\n(app_root / 'seed').mkdir()\n(app_root / 'seed' / '__init__.py').write_text('', encoding='utf-8')\n(app_root / 'seed' / 'apps.py').write_text('from django.apps import AppConfig\\n\\nclass SeedConfig(AppConfig):\\n    name = \"seed\"\\n', encoding='utf-8')\n(app_root / 'seed' / 'migrations').mkdir()\n(app_root / 'seed' / 'migrations' / '__init__.py').write_text('', encoding='utf-8')\n(app_root / 'seed' / 'models.py').write_text('''from django.db import models\n\nclass Plan(models.Model):\n    name = models.CharField(max_length=20)\n    months = models.IntegerField(default=1)\n''', encoding='utf-8')\nsys.path.insert(0, str(app_root))\n\nimport django\nfrom django.conf import settings\n\nsettings.configure(DEBUG=True, SECRET_KEY='demo', INSTALLED_APPS=['django.contrib.contenttypes', 'seed'],\n                   DATABASES={'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': ':memory:'}})\ndjango.setup()\n\nfrom django.core.management import call_command\nfrom django.db import connection\nfrom seed.models import Plan\n\ncall_command('makemigrations', 'seed', verbosity=0)\n(app_root / 'seed' / 'migrations' / '0002_seed.py').write_text('''from django.db import migrations\n\ndef seed(apps, schema_editor):\n    Plan = apps.get_model('seed', 'Plan')\n    for name, months in [('أساسي', 1), ('سنوي', 12)]:\n        Plan.objects.get_or_create(name=name, defaults={'months': months})\n\nclass Migration(migrations.Migration):\n    dependencies = [('seed', '0001_initial')]\n    operations = [migrations.RunPython(seed, migrations.RunPython.noop)]\n''', encoding='utf-8')\n\ncall_command('migrate', verbosity=0)\nprint('الخطط:', list(Plan.objects.values_list('name', 'months')))\nprint('العدد:', Plan.objects.count())",
+       "notes": [
+        {
+         "text": "دالة البيانات",
+         "line": 34
+        },
+        {
+         "text": "الموديل التاريخي",
+         "line": 35
+        },
+        {
+         "text": "تنفيذ مرة واحدة",
+         "line": 41
+        },
+        {
+         "text": "البيانات بتتزرع",
+         "line": 44
+        }
+       ],
+       "out": "الخطط: [('أساسي', 1), ('سنوي', 12)]\nالعدد: 2"
+      },
+      {
+       "kind": "real",
+       "lang": "py",
+       "title": {
+        "ar": "قيمة افتراضية دالة"
+       },
+       "code": "import django\nfrom django.conf import settings\n\nsettings.configure(DEBUG=True, SECRET_KEY='demo', INSTALLED_APPS=[], DATABASES={'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': ':memory:'}})\ndjango.setup()\n\nfrom django.db import connection, models\nfrom django.utils import timezone\n\ndef default_settings():\n    return {'theme': 'light', 'lang': 'ar'}\n\nclass Workspace(models.Model):\n    name = models.CharField(max_length=30)\n    settings_json = models.JSONField(default=default_settings)\n    created = models.DateField(default=timezone.localdate)\n    status = models.CharField(max_length=10, default='active')\n\n    class Meta:\n        app_label = 'core'\n\nwith connection.schema_editor() as editor:\n    editor.create_model(Workspace)\n\na = Workspace.objects.create(name='أول')\nb = Workspace.objects.create(name='تاني')\na.settings_json['theme'] = 'dark'\n\nprint('الافتراضي:', Workspace.objects.get(name='تاني').settings_json)\nprint('بعد التعديل:', Workspace.objects.get(name='أول').settings_json)\nprint('مستقلين؟', Workspace.objects.get(name='تاني').settings_json['theme'] == 'light')\nprint('تاريخ الإنشاء:', Workspace.objects.get(name='تاني').created == timezone.localdate())\nprint('الحالة:', Workspace.objects.get(name='تاني').status)",
+       "notes": [
+        {
+         "text": "دالة بترجع قيمة جديدة",
+         "line": 10
+        },
+        {
+         "text": "default قابل للاستدعاء",
+         "line": 15
+        },
+        {
+         "text": "تعديل كائن مش بيأثر على التاني",
+         "line": 27
+        }
+       ],
+       "out": "الافتراضي: {'theme': 'light', 'lang': 'ar'}\nبعد التعديل: {'theme': 'light', 'lang': 'ar'}\nمستقلين؟ True\nتاريخ الإنشاء: True\nالحالة: active"
+      }
+     ],
+     "usage": [
+      "أدوار وصلاحيات",
+      "دول ومدن",
+      "إعدادات افتراضية",
+      "بيانات مرجعية"
+     ],
+     "mistakes": [
+      "قيمة قابلة للتغيير كـ`default` مباشرة (list/dict)",
+      "ميجريشن بيانات بدون `reverse_code`",
+      "بيانات ضخمة جوه ميجريشن",
+      "نسيان الاعتماد على ميجريشن المخطط"
+     ],
+     "bestPractices": [
+      "`get_or_create` للزرع",
+      "دالة للـ`default` القابل للتغيير",
+      "fixtures للبيانات الكبيرة",
+      "اختبار الرجوع (`migrate` للخلف)"
+     ],
+     "security": [
+      "ما تزرعش مستخدمين بكلمات مرور افتراضية",
+      "بيانات حساسة تتزرع من إعدادات مش من الكود"
+     ],
+     "summaryPoints": [
+      "default مش صفوف",
+      "RunPython للزرع",
+      "apps.get_model",
+      "get_or_create"
+     ],
+     "quiz": [
+      {
+       "q": "إيه أفضل مكان لبيانات مرجعية لازم تتزرع مرة واحدة؟",
+       "options": [
+        "view",
+        "RunPython في ميجريشن",
+        "settings.py",
+        "template"
+       ],
+       "answer": 1,
+       "explain": "ميجريشن بيانات بيتنفذ مرة واحدة وبتسلسل مضمون."
+      }
+     ],
+     "challenge": {
+      "brief": "عرّف موديل بقيمة افتراضية `list` عن طريق دالة واطبع قيمتين مستقلتين.",
+      "hint": "default=list_arg حيث list_arg دالة ترجع [].",
+      "solution": "import django\nfrom django.conf import settings\n\nsettings.configure(DEBUG=True, SECRET_KEY='demo', INSTALLED_APPS=[], DATABASES={'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': ':memory:'}})\ndjango.setup()\n\nfrom django.db import connection, models\n\ndef empty_list():\n    return []\n\nclass Box(models.Model):\n    tags = models.JSONField(default=empty_list)\n\n    class Meta:\n        app_label = 'demo'\n\nwith connection.schema_editor() as editor:\n    editor.create_model(Box)\n\na = Box.objects.create()\nb = Box.objects.create()\na.tags.append('x')\nprint(a.tags, b.tags)",
+      "out": "['x'] []"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Python 3.12.16 | Django 6.1",
+     "ran": {
+      "runtime": "Python 3.12.16 | Django 6.1",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
+     }
     },
     {
      "id": "django/models-and-databases/custom-lookups",
      "title": {
-      "en": "How to write custom lookups",
-      "ar": "How to write custom lookups"
+      "en": "Custom lookups",
+      "ar": "عمليات بحث مخصصة"
      },
      "source": {
       "title": "How to write custom lookups",
       "url": "https://docs.djangoproject.com/en/6.1/howto/custom-lookups/"
      },
-     "status": "stub",
-     "minutes": 9,
+     "status": "reviewed",
+     "minutes": 8,
      "order": 20,
      "level": 1,
      "version": "Django 6.1",
-     "tags": []
+     "tags": [],
+     "summary": "الـlookup بيتكتب كصنف من `Lookup` أو `Transform` وبيتسجل بـ`register_lookup`، وبعدها `field__name` بيشتغل في كل الاستعلامات.",
+     "why": "لما تحتاج مقارنة خاصة (قيمة مطلقة، مقارنة غير حساسة للحالة، تشابه)، الـlookup بيحط المنطق في مكان واحد ويشتغل مع الـORM كله.",
+     "theory": "**`Lookup`**: مقارنة بين عمود وقيمة، بتعيد `(sql, params)` من `as_sql`.\n\n**`Transform`**: تحويل للعمود نفسه قبل المقارنة (زي `abs`).\n\n**التسجيل**: `@Field.register_lookup` أو `IntegerField.register_lookup`، والـ`lookup_name` هو اسمه بعد `__`.\n\n**`process_lhs`/`process_rhs`**: بيعالجوا الطرفين بأمان مع الـparams.\n\n**`bilateral`**: لما التحويل يشتغل على الطرفين.\n\n**الأمان**: القيم دايمًا عبر `params` مش دمج نصي.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "py",
+       "title": {
+        "ar": "lookup للمقارنة بغير"
+       },
+       "code": "import django\nfrom django.conf import settings\n\nsettings.configure(DEBUG=True, SECRET_KEY='demo', INSTALLED_APPS=[], DATABASES={'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': ':memory:'}})\ndjango.setup()\n\nfrom django.db import connection, models\nfrom django.db.models import Lookup\n\n@models.Field.register_lookup\nclass NotEqual(Lookup):\n    lookup_name = 'ne'\n\n    def as_sql(self, compiler, conn):\n        lhs, lhs_params = self.process_lhs(compiler, conn)\n        rhs, rhs_params = self.process_rhs(compiler, conn)\n        return '%s <> %s' % (lhs, rhs), lhs_params + rhs_params\n\nclass Ticket(models.Model):\n    title = models.CharField(max_length=40)\n    status = models.CharField(max_length=10, default='open')\n\n    class Meta:\n        app_label = 'help'\n\nwith connection.schema_editor() as editor:\n    editor.create_model(Ticket)\n\nTicket.objects.bulk_create([\n    Ticket(title='أ', status='open'),\n    Ticket(title='ب', status='closed'),\n    Ticket(title='ج', status='closed'),\n])\n\nprint('مش مفتوح:', Ticket.objects.filter(status__ne='open').count())\nprint('كل حاجة غير مغلق:', list(Ticket.objects.filter(status__ne='closed').values_list('title', flat=True)))\nprint('SQL:', str(Ticket.objects.filter(status__ne='open').query)[:80])",
+       "notes": [
+        {
+         "text": "تسجيل على كل الحقول",
+         "line": 10
+        },
+        {
+         "text": "الاسم بعد __",
+         "line": 12
+        },
+        {
+         "text": "SQL والـparams",
+         "line": 17
+        },
+        {
+         "text": "الاستخدام في الفلترة",
+         "line": 35
+        }
+       ],
+       "out": "مش مفتوح: 2\nكل حاجة غير مغلق: ['أ']\nSQL: SELECT \"help_ticket\".\"id\", \"help_ticket\".\"title\", \"help_ticket\".\"status\" FROM \"h"
+      },
+      {
+       "kind": "real",
+       "lang": "py",
+       "title": {
+        "ar": "Transform للقيمة المطلقة"
+       },
+       "code": "import django\nfrom django.conf import settings\n\nsettings.configure(DEBUG=True, SECRET_KEY='demo', INSTALLED_APPS=[], DATABASES={'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': ':memory:'}})\ndjango.setup()\n\nfrom django.db import connection, models\nfrom django.db.models import IntegerField, Transform\n\n@IntegerField.register_lookup\nclass AbsoluteValue(Transform):\n    lookup_name = 'abs'\n    function = 'ABS'\n\nclass Payment(models.Model):\n    reference = models.CharField(max_length=20)\n    amount = models.IntegerField(default=0)\n\n    class Meta:\n        app_label = 'fin'\n\nwith connection.schema_editor() as editor:\n    editor.create_model(Payment)\n\nPayment.objects.bulk_create([\n    Payment(reference='P1', amount=-500),\n    Payment(reference='P2', amount=120),\n    Payment(reference='P3', amount=-40),\n])\n\nprint('كبيرة (مطلقة):', list(Payment.objects.filter(amount__abs__gte=100).values_list('reference', flat=True)))\nprint('صغيرة:', Payment.objects.filter(amount__abs__lt=100).count())\nprint('ترتيب:', list(Payment.objects.annotate(mag=AbsoluteValue(models.F('amount'))).order_by('mag').values_list('amount', 'mag')))",
+       "notes": [
+        {
+         "text": "تسجيل على حقل رقمي",
+         "line": 10
+        },
+        {
+         "text": "دالة SQL جاهزة",
+         "line": 13
+        },
+        {
+         "text": "استخدام التحويل",
+         "line": 31
+        }
+       ],
+       "out": "كبيرة (مطلقة): ['P1', 'P2']\nصغيرة: 1\nترتيب: [(-40, 40), (120, 120), (-500, 500)]"
+      }
+     ],
+     "usage": [
+      "مقارنة بغير",
+      "قيمة مطلقة",
+      "مقارنة غير حساسة للحالة",
+      "تشابه نصي مخصص"
+     ],
+     "mistakes": [
+      "دمج القيمة في نص SQL (حقن)",
+      "نسيان `lhs_params + rhs_params`",
+      "اسم lookup متعارض مع الموجود",
+      "استخدام دالة غير مدعومة على كل القواعد"
+     ],
+     "bestPractices": [
+      "`register_lookup` مرة واحدة عند التحميل",
+      "اختبار على القاعدة المستهدفة",
+      "اسم واضح",
+      "تغطية الحالات الحدّية"
+     ],
+     "security": [
+      "الـparams هي خط الدفاع ضد الحقن",
+      "مراجعة أي `as_sql` بيدمج نص"
+     ],
+     "summaryPoints": [
+      "Lookup للمقارنة",
+      "Transform للعمود",
+      "register_lookup",
+      "params دايمًا"
+     ],
+     "quiz": [
+      {
+       "q": "إيه الفرق بين `Lookup` و`Transform`؟",
+       "options": [
+        "مفيش فرق",
+        "Transform بيحوّل العمود، Lookup بيقارن",
+        "Lookup أسرع",
+        "Transform للعلاقات"
+       ],
+       "answer": 1,
+       "explain": "`Transform` بيغيّر شكل القيمة، و`Lookup` بيعمل المقارنة."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل lookup اسمه `gte_double` بيرجع الصفوف اللي قيمتها أكبر من أو تساوي ضعف القيمة المعطاة.",
+      "hint": "lookup_name مع `%s <= %s` وparams.",
+      "solution": "import django\nfrom django.conf import settings\n\nsettings.configure(DEBUG=True, SECRET_KEY='demo', INSTALLED_APPS=[], DATABASES={'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': ':memory:'}})\ndjango.setup()\n\nfrom django.db import connection, models\nfrom django.db.models import Lookup\n\n@models.Field.register_lookup\nclass GteDouble(Lookup):\n    lookup_name = 'gte_double'\n\n    def as_sql(self, compiler, conn):\n        lhs, lp = self.process_lhs(compiler, conn)\n        rhs, rp = self.process_rhs(compiler, conn)\n        return '%s >= (%s * 2)' % (lhs, rhs), lp + rp\n\nclass Row(models.Model):\n    value = models.IntegerField(default=0)\n\n    class Meta:\n        app_label = 'demo'\n\nwith connection.schema_editor() as editor:\n    editor.create_model(Row)\n\nRow.objects.bulk_create([Row(value=5), Row(value=20), Row(value=3)])\nprint(Row.objects.filter(value__gte_double=4).count())",
+      "out": "1"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Python 3.12.16 | Django 6.1",
+     "ran": {
+      "runtime": "Python 3.12.16 | Django 6.1",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
+     }
     },
     {
      "id": "django/models-and-databases/migrations",
      "title": {
       "en": "Migrations",
-      "ar": "Migrations"
+      "ar": "الميجريشن"
      },
      "source": {
       "title": "Migrations",
       "url": "https://docs.djangoproject.com/en/6.1/topics/migrations/"
      },
-     "status": "stub",
-     "minutes": 9,
+     "status": "reviewed",
+     "minutes": 8,
      "order": 21,
      "level": 1,
      "version": "Django 6.1",
-     "tags": []
+     "tags": [],
+     "summary": "الميجريشن ملفات بايثون بتوصف تغييرات المخطط، `makemigrations` بيولّدها و`migrate` بينفذها، و`showmigrations` و`sqlmigrate` بيوضحوا الحالة والـSQL.",
+     "why": "المخطط لازم يكون متزامن بين كل بيئة؛ الميجريشن هو الطريقة الوحيدة المضمونة لعمل ده مع تاريخ قابل للمراجعة.",
+     "theory": "**`makemigrations`**: بيقارن الموديلات بآخر ميجريشن ويولّد الملف.\n\n**`migrate`**: بينفذ غير المنفذ بالترتيب، و`migrate app 0001` يرجع لميجريشن معين.\n\n**`showmigrations`**: قائمة بكل ميجريشن وعلامة التنفيذ.\n\n**`sqlmigrate app 0001`**: الـSQL بدون تنفيذ.\n\n**`--fake`**: يسجل التنفيذ بدون تشغيل (لما المخطط موجود بالفعل).\n\n**`--plan`**: يعرض الترتيب.\n\n**`squashmigrations`**: يدمج ميجريشنات كثيرة.\n\n**الجدول**: `django_migrations` بيحفظ المنفذ.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "py",
+       "title": {
+        "ar": "توليد وتنفيذ"
+       },
+       "code": "import io\nimport pathlib\nimport sys\nimport tempfile\n\napp_root = pathlib.Path(tempfile.mkdtemp())\n(app_root / 'seed').mkdir()\n(app_root / 'seed' / '__init__.py').write_text('', encoding='utf-8')\n(app_root / 'seed' / 'apps.py').write_text('from django.apps import AppConfig\\n\\nclass SeedConfig(AppConfig):\\n    name = \"seed\"\\n', encoding='utf-8')\n(app_root / 'seed' / 'migrations').mkdir()\n(app_root / 'seed' / 'migrations' / '__init__.py').write_text('', encoding='utf-8')\n(app_root / 'seed' / 'models.py').write_text('''from django.db import models\n\nclass Course(models.Model):\n    title = models.CharField(max_length=60)\n    hours = models.IntegerField(default=0)\n''', encoding='utf-8')\nsys.path.insert(0, str(app_root))\n\nimport django\nfrom django.conf import settings\n\nsettings.configure(DEBUG=True, SECRET_KEY='demo', INSTALLED_APPS=['django.contrib.contenttypes', 'seed'],\n                   DATABASES={'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': ':memory:'}})\ndjango.setup()\n\nfrom django.core.management import call_command\nfrom django.db import connection\n\ncall_command('makemigrations', 'seed', verbosity=1)\nfiles = sorted(p.name for p in (app_root / 'seed' / 'migrations').glob('*.py') if p.name != '__init__.py')\nprint('الملفات:', files)\n\ncall_command('migrate', verbosity=0)\ntables = connection.introspection.table_names()\nprint('جدول موجود؟', 'seed_course' in tables)\nprint('django_migrations موجود؟', 'django_migrations' in tables)\n\nwith connection.cursor() as cursor:\n    cursor.execute('SELECT app, name FROM django_migrations')\n    print('المسجل:', cursor.fetchall())",
+       "notes": [
+        {
+         "text": "توليد الملف",
+         "line": 30
+        },
+        {
+         "text": "تنفيذ",
+         "line": 34
+        },
+        {
+         "text": "النتيجة على القاعدة",
+         "line": 36
+        },
+        {
+         "text": "سجل التنفيذ",
+         "line": 40
+        }
+       ],
+       "out": "Migrations for 'seed':\n  /tmp/tmpg17t0spj/seed/migrations/0001_initial.py\n    + Create model Course\nالملفات: ['0001_initial.py']\nجدول موجود؟ True\ndjango_migrations موجود؟ True\nالمسجل: [('contenttypes', '0001_initial'), ('contenttypes', '0002_remove_content_type_name'), ('seed', '0001_initial')]"
+      },
+      {
+       "kind": "real",
+       "lang": "py",
+       "title": {
+        "ar": "الحالة والترتيب والرجوع"
+       },
+       "code": "import io\nimport pathlib\nimport sys\nimport tempfile\n\napp_root = pathlib.Path(tempfile.mkdtemp())\n(app_root / 'seed').mkdir()\n(app_root / 'seed' / '__init__.py').write_text('', encoding='utf-8')\n(app_root / 'seed' / 'apps.py').write_text('from django.apps import AppConfig\\n\\nclass SeedConfig(AppConfig):\\n    name = \"seed\"\\n', encoding='utf-8')\n(app_root / 'seed' / 'migrations').mkdir()\n(app_root / 'seed' / 'migrations' / '__init__.py').write_text('', encoding='utf-8')\n(app_root / 'seed' / 'models.py').write_text('''from django.db import models\n\nclass Course(models.Model):\n    title = models.CharField(max_length=60)\n    hours = models.IntegerField(default=0)\n''', encoding='utf-8')\nsys.path.insert(0, str(app_root))\n\nimport django\nfrom django.conf import settings\n\nsettings.configure(DEBUG=True, SECRET_KEY='demo', INSTALLED_APPS=['django.contrib.contenttypes', 'seed'],\n                   DATABASES={'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': ':memory:'}})\ndjango.setup()\n\nfrom django.core.management import call_command\nfrom django.db import connection\n\ncall_command('makemigrations', 'seed', verbosity=0)\n\nplan = io.StringIO()\ncall_command('migrate', '--plan', stdout=plan)\nprint('الخطة:', ' | '.join(l.strip() for l in plan.getvalue().splitlines() if l.strip())[:90])\n\nsql = io.StringIO()\ncall_command('sqlmigrate', 'seed', '0001', stdout=sql)\nprint('SQL:', ' '.join(sql.getvalue().split())[:90])\n\ncall_command('migrate', verbosity=0)\nprint('الجدول موجود:', 'seed_course' in connection.introspection.table_names())\n\nstatus = io.StringIO()\ncall_command('showmigrations', 'seed', stdout=status)\nprint('الحالة:', ' '.join(status.getvalue().split()))\n\ncall_command('migrate', 'seed', 'zero', verbosity=0)\nprint('بعد الرجوع:', 'seed_course' in connection.introspection.table_names())",
+       "notes": [
+        {
+         "text": "الترتيب قبل التنفيذ",
+         "line": 33
+        },
+        {
+         "text": "SQL بدون تنفيذ",
+         "line": 37
+        },
+        {
+         "text": "علامة التنفيذ",
+         "line": 44
+        },
+        {
+         "text": "الرجوع بيسحب الجدول",
+         "line": 47
+        }
+       ],
+       "out": "الخطة: Planned operations: | contenttypes.0001_initial | Create model ContentType | Alter unique_\nSQL: BEGIN; -- -- Create model Course -- CREATE TABLE \"seed_course\" (\"id\" integer NOT NULL PRIM\nالجدول موجود: True\nالحالة: seed [X] 0001_initial\nبعد الرجوع: False"
+      }
+     ],
+     "usage": [
+      "تغيير مخطط",
+      "نشر بين بيئات",
+      "مراجعة SQL",
+      "رجوع لنسخة سابقة"
+     ],
+     "mistakes": [
+      "تعديل ميجريشن اتنفذ بالفعل",
+      "نسيان `migrate` بعد السحب",
+      "حذف ملفات ميجريشن",
+      "`--fake` بدون التأكد أن المخطط موجود"
+     ],
+     "bestPractices": [
+      "مراجعة كل ميجريشن مولّد",
+      "اسم واضح للميجريشن",
+      "اختبار `migrate` من قاعدة فاضية",
+      "squash عند التراكم"
+     ],
+     "security": [
+      "صلاحيات الميجريشن على قاعدة الإنتاج محدودة",
+      "نسخة احتياطية قبل ميجريشن كبير"
+     ],
+     "summaryPoints": [
+      "makemigrations",
+      "migrate",
+      "showmigrations وsqlmigrate",
+      "django_migrations"
+     ],
+     "quiz": [
+      {
+       "q": "أي أمر بيعرض SQL ميجريشن بدون تنفيذه؟",
+       "options": [
+        "migrate --plan",
+        "sqlmigrate",
+        "showmigrations",
+        "makemigrations --dry-run"
+       ],
+       "answer": 1,
+       "explain": "`sqlmigrate` بيطبع الـSQL المتوقع."
+      }
+     ],
+     "challenge": {
+      "brief": "ولّد ميجريشن لتطبيق فيه موديل واحد واطبع عدد الملفات المولّدة.",
+      "hint": "makemigrations ثم glob على المجلد.",
+      "solution": "import pathlib\nimport sys\nimport tempfile\n\napp_root = pathlib.Path(tempfile.mkdtemp())\n(app_root / 'm').mkdir()\n(app_root / 'm' / '__init__.py').write_text('', encoding='utf-8')\n(app_root / 'm' / 'apps.py').write_text('from django.apps import AppConfig\\n\\nclass MConfig(AppConfig):\\n    name = \"m\"\\n', encoding='utf-8')\n(app_root / 'm' / 'migrations').mkdir()\n(app_root / 'm' / 'migrations' / '__init__.py').write_text('', encoding='utf-8')\n(app_root / 'm' / 'models.py').write_text('''from django.db import models\n\nclass T(models.Model):\n    name = models.CharField(max_length=10)\n''', encoding='utf-8')\nsys.path.insert(0, str(app_root))\n\nimport django\nfrom django.conf import settings\n\nsettings.configure(DEBUG=True, SECRET_KEY='demo', INSTALLED_APPS=['django.contrib.contenttypes', 'm'], DATABASES={'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': ':memory:'}})\ndjango.setup()\n\nfrom django.core.management import call_command\n\ncall_command('makemigrations', 'm', verbosity=0)\nprint(len([p for p in (app_root / 'm' / 'migrations').glob('0*.py')]))",
+      "out": "1"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Python 3.12.16 | Django 6.1",
+     "ran": {
+      "runtime": "Python 3.12.16 | Django 6.1",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
+     }
     },
     {
      "id": "django/models-and-databases/writing-migrations",
      "title": {
-      "en": "How to create database migrations",
-      "ar": "How to create database migrations"
+      "en": "Writing migrations by hand",
+      "ar": "كتابة الميجريشن بإيدك"
      },
      "source": {
       "title": "How to create database migrations",
       "url": "https://docs.djangoproject.com/en/6.1/howto/writing-migrations/"
      },
-     "status": "stub",
+     "status": "reviewed",
      "minutes": 9,
      "order": 22,
      "level": 1,
      "version": "Django 6.1",
-     "tags": []
+     "tags": [],
+     "summary": "الميجريشن ملف عمليات: `AddField`, `AlterField`, `RunPython`, `RunSQL`, `SeparateDatabaseAndState` — وكتابته بإيدك بتديك تحكم في نقل البيانات وتغيير المخطط بأمان.",
+     "why": "التغييرات اللي فيها نقل بيانات (تقسيم حقل، تغيير نوع، إعادة تسمية) محتاجة خطوات مرتبة مكتوبة بإيدك، وإلا البيانات بتضيع.",
+     "theory": "**العمليات**: `AddField`, `RemoveField`, `AlterField`, `RenameField`, `CreateModel`, `RunPython`, `RunSQL`.\n\n**`RunPython(fn, reverse)`**: كود بايثون، ومعاه `schema_editor`.\n\n**`RunSQL(sql, reverse_sql)`**: SQL مباشر.\n\n**`SeparateDatabaseAndState`**: تفصل تغيير المخطط عن تغيير الحالة (مفيدة مع جداول قديمة).\n\n**`elidable=True`**: عملية ممكن تتشال عند الضغط.\n\n**`atomic = False`**: لعمليات زي `CREATE INDEX CONCURRENTLY` على PostgreSQL.\n\n**نقل البيانات**: أضف الحقل الجديد، انقل البيانات بـRunPython، وبعدها اشيل القديم في ميجريشن منفصل.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "py",
+       "title": {
+        "ar": "RunPython لنقل بيانات"
+       },
+       "code": "import io\nimport pathlib\nimport sys\nimport tempfile\n\napp_root = pathlib.Path(tempfile.mkdtemp())\n(app_root / 'seed').mkdir()\n(app_root / 'seed' / '__init__.py').write_text('', encoding='utf-8')\n(app_root / 'seed' / 'apps.py').write_text('from django.apps import AppConfig\\n\\nclass SeedConfig(AppConfig):\\n    name = \"seed\"\\n', encoding='utf-8')\n(app_root / 'seed' / 'migrations').mkdir()\n(app_root / 'seed' / 'migrations' / '__init__.py').write_text('', encoding='utf-8')\n(app_root / 'seed' / 'models.py').write_text('''from django.db import models\n\nclass Person(models.Model):\n    full_name = models.CharField(max_length=60, default='')\n''', encoding='utf-8')\nsys.path.insert(0, str(app_root))\n\nimport django\nfrom django.conf import settings\n\nsettings.configure(DEBUG=True, SECRET_KEY='demo', INSTALLED_APPS=['django.contrib.contenttypes', 'seed'],\n                   DATABASES={'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': ':memory:'}})\ndjango.setup()\n\nfrom django.core.management import call_command\nfrom django.db import connection\nfrom seed.models import Person\n\ncall_command('makemigrations', 'seed', verbosity=0)\ncall_command('migrate', verbosity=0)\nPerson.objects.bulk_create([Person(full_name='محمود جلال'), Person(full_name='سارة علي')])\n\n(app_root / 'seed' / 'models.py').write_text('''from django.db import models\n\nclass Person(models.Model):\n    full_name = models.CharField(max_length=60, default='')\n    first_name = models.CharField(max_length=30, default='')\n    last_name = models.CharField(max_length=30, default='')\n''', encoding='utf-8')\n(app_root / 'seed' / 'migrations' / '0002_split.py').write_text('''from django.db import migrations, models\n\ndef split(apps, schema_editor):\n    Person = apps.get_model('seed', 'Person')\n    for person in Person.objects.all():\n        parts = person.full_name.split()\n        person.first_name = parts[0] if parts else ''\n        person.last_name = ' '.join(parts[1:])\n        person.save()\n\nclass Migration(migrations.Migration):\n    dependencies = [('seed', '0001_initial')]\n    operations = [\n        migrations.AddField('person', 'first_name', models.CharField(default='', max_length=30)),\n        migrations.AddField('person', 'last_name', models.CharField(default='', max_length=30)),\n        migrations.RunPython(split, migrations.RunPython.noop),\n    ]\n''', encoding='utf-8')\n\ncall_command('migrate', verbosity=0)\nwith connection.cursor() as cursor:\n    cursor.execute('SELECT first_name, last_name, full_name FROM seed_person ORDER BY id')\n    print('بعد النقل:', cursor.fetchall())\n    cursor.execute('PRAGMA table_info(seed_person)')\n    print('الأعمدة:', [row[1] for row in cursor.fetchall()])",
+       "notes": [
+        {
+         "text": "دالة نقل البيانات",
+         "line": 43
+        },
+        {
+         "text": "كل صف بيتحول",
+         "line": 49
+        },
+        {
+         "text": "حقل جديد قبل النقل",
+         "line": 54
+        },
+        {
+         "text": "النقل جوه نفس الميجريشن",
+         "line": 56
+        }
+       ],
+       "out": "بعد النقل: [('محمود', 'جلال', 'محمود جلال'), ('سارة', 'علي', 'سارة علي')]\nالأعمدة: ['id', 'full_name', 'first_name', 'last_name']"
+      },
+      {
+       "kind": "real",
+       "lang": "py",
+       "title": {
+        "ar": "RunSQL وفهرس"
+       },
+       "code": "import io\nimport pathlib\nimport sys\nimport tempfile\n\napp_root = pathlib.Path(tempfile.mkdtemp())\n(app_root / 'seed').mkdir()\n(app_root / 'seed' / '__init__.py').write_text('', encoding='utf-8')\n(app_root / 'seed' / 'apps.py').write_text('from django.apps import AppConfig\\n\\nclass SeedConfig(AppConfig):\\n    name = \"seed\"\\n', encoding='utf-8')\n(app_root / 'seed' / 'migrations').mkdir()\n(app_root / 'seed' / 'migrations' / '__init__.py').write_text('', encoding='utf-8')\n(app_root / 'seed' / 'models.py').write_text('''from django.db import models\n\nclass Log(models.Model):\n    level = models.CharField(max_length=10, default='info')\n    message = models.TextField(default='')\n''', encoding='utf-8')\nsys.path.insert(0, str(app_root))\n\nimport django\nfrom django.conf import settings\n\nsettings.configure(DEBUG=True, SECRET_KEY='demo', INSTALLED_APPS=['django.contrib.contenttypes', 'seed'],\n                   DATABASES={'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': ':memory:'}})\ndjango.setup()\n\nfrom django.core.management import call_command\nfrom django.db import connection\n\ncall_command('makemigrations', 'seed', verbosity=0)\n(app_root / 'seed' / 'migrations' / '0002_index.py').write_text('''from django.db import migrations\n\nclass Migration(migrations.Migration):\n    dependencies = [('seed', '0001_initial')]\n    operations = [\n        migrations.RunSQL(\n            sql='CREATE INDEX seed_log_level_idx ON seed_log (level);',\n            reverse_sql='DROP INDEX seed_log_level_idx;',\n        ),\n        migrations.RunSQL(\n            sql=\"INSERT INTO seed_log (level, message) VALUES ('warn', 'صف من ميجريشن');\",\n            reverse_sql=migrations.RunSQL.noop,\n        ),\n    ]\n''', encoding='utf-8')\n\ncall_command('migrate', verbosity=0)\nwith connection.cursor() as cursor:\n    cursor.execute(\"SELECT name FROM sqlite_master WHERE type='index' AND name='seed_log_level_idx'\")\n    print('الفهرس:', cursor.fetchone())\n    cursor.execute('SELECT level, message FROM seed_log')\n    print('الصفوف:', cursor.fetchall())\n\ncall_command('migrate', 'seed', '0001', verbosity=0)\nwith connection.cursor() as cursor:\n    cursor.execute(\"SELECT name FROM sqlite_master WHERE type='index' AND name='seed_log_level_idx'\")\n    print('بعد الرجوع:', cursor.fetchone())",
+       "notes": [
+        {
+         "text": "SQL إنشاء الفهرس",
+         "line": 37
+        },
+        {
+         "text": "رجوع آمن",
+         "line": 38
+        },
+        {
+         "text": "إدخال صف جوه الميجريشن",
+         "line": 41
+        },
+        {
+         "text": "الرجوع لميجريشن سابق",
+         "line": 54
+        }
+       ],
+       "out": "الفهرس: ('seed_log_level_idx',)\nالصفوف: [('warn', 'صف من ميجريشن')]\nبعد الرجوع: None"
+      }
+     ],
+     "usage": [
+      "نقل بيانات بين حقول",
+      "فهارس خاصة",
+      "إعادة تسمية آمنة",
+      "تعديل جداول قديمة"
+     ],
+     "mistakes": [
+      "استخدام موديل حقيقي بدل `apps.get_model`",
+      "RunSQL بدون `reverse_sql`",
+      "نقل بيانات وكتابة الحقل القديم في نفس الميجريشن",
+      "عمليات ثقيلة في ميجريشن واحد على جدول كبير"
+     ],
+     "bestPractices": [
+      "خطوات صغيرة ومتسلسلة",
+      "`RunPython.noop` للرجوع لما مش ممكن",
+      "اختبار الرجوع",
+      "تعليق يشرح سبب كل عملية"
+     ],
+     "security": [
+      "SQL في الميجريشن بيمر على نفس صلاحيات التطبيق",
+      "مراجعة أي `RunSQL` بيلمس بيانات مستخدمين"
+     ],
+     "summaryPoints": [
+      "عمليات الميجريشن",
+      "RunPython للبيانات",
+      "RunSQL مع reverse",
+      "SeparateDatabaseAndState"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي لازم تستخدمه للوصول للموديل جوه `RunPython`؟",
+       "options": [
+        "import مباشر",
+        "apps.get_model",
+        "settings",
+        "Model.objects"
+       ],
+       "answer": 1,
+       "explain": "`apps.get_model` بيرجع نسخة الموديل في وقت الميجريشن."
+      }
+     ],
+     "challenge": {
+      "brief": "اكتب ميجريشن RunSQL يضيف عمود `note` لجدول موجود.",
+      "hint": "ALTER TABLE ... ADD COLUMN مع reverse_sql.",
+      "solution": "import pathlib\nimport sys\nimport tempfile\n\napp_root = pathlib.Path(tempfile.mkdtemp())\n(app_root / 'm').mkdir()\n(app_root / 'm' / '__init__.py').write_text('', encoding='utf-8')\n(app_root / 'm' / 'apps.py').write_text('from django.apps import AppConfig\\n\\nclass MConfig(AppConfig):\\n    name = \"m\"\\n', encoding='utf-8')\n(app_root / 'm' / 'migrations').mkdir()\n(app_root / 'm' / 'migrations' / '__init__.py').write_text('', encoding='utf-8')\n(app_root / 'm' / 'models.py').write_text('''from django.db import models\n\nclass Note(models.Model):\n    body = models.TextField(default='')\n''', encoding='utf-8')\nsys.path.insert(0, str(app_root))\n\nimport django\nfrom django.conf import settings\n\nsettings.configure(DEBUG=True, SECRET_KEY='demo', INSTALLED_APPS=['django.contrib.contenttypes', 'm'], DATABASES={'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': ':memory:'}})\ndjango.setup()\n\nfrom django.core.management import call_command\nfrom django.db import connection\n\ncall_command('makemigrations', 'm', verbosity=0)\n(app_root / 'm' / 'migrations' / '0002_col.py').write_text('''from django.db import migrations\n\nclass Migration(migrations.Migration):\n    dependencies = [('m', '0001_initial')]\n    operations = [\n        migrations.RunSQL(\n            sql='ALTER TABLE m_note ADD COLUMN note varchar(50);',\n            reverse_sql='ALTER TABLE m_note DROP COLUMN note;',\n        ),\n    ]\n''', encoding='utf-8')\ncall_command('migrate', verbosity=0)\nwith connection.cursor() as cursor:\n    cursor.execute('PRAGMA table_info(m_note)')\n    print([row[1] for row in cursor.fetchall()])",
+      "out": "['id', 'body', 'note']"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Python 3.12.16 | Django 6.1",
+     "ran": {
+      "runtime": "Python 3.12.16 | Django 6.1",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
+     }
     }
    ]
   },
@@ -5329,6 +5993,6 @@
  "counts": {
   "sections": 8,
   "lessons": 116,
-  "written": 29
+  "written": 35
  }
 }
