@@ -315,12 +315,18 @@ async function renderTech(id, pathMode) {
   const written = writtenCount(mod);
   const pj = await loadPath();
   const order = (pj.paths || {})[id] || [];
+  const tailIds = pathMode ? ((pj.tail || {})[id] || []) : [];
+  const tailSet = new Set(tailIds);
+  const tailLessons = tailIds.map(tid => (LIDX.get(tid) || {}).lesson).filter(Boolean);
   const byId = new Map(mod.sections.map(s => [s.id, s]));
-  const ordered = pathMode && order.length
+  const orderedBase = pathMode && order.length
     ? [...order.map(sid => byId.get(sid)).filter(Boolean), ...mod.sections.filter(s => !order.includes(s.id))]
     : mod.sections;
+  const ordered = tailSet.size
+    ? orderedBase.map(s => ({ ...s, lessons: s.lessons.filter(l => !tailSet.has(l.id)) })).filter(s => s.lessons.length)
+    : orderedBase;
   const sortedLessons = s2 => [...s2.lessons].sort((a, b) => (a.level || 1) - (b.level || 1) || a.order - b.order);
-  const flatPath = ordered.flatMap(sortedLessons);
+  const flatPath = [...ordered.flatMap(sortedLessons), ...tailLessons];
   const pathDone = flatPath.filter(l => store.isDone(l.id)).length;
   const pathNext = flatPath.find(l => !store.isDone(l.id)) || null;
   const dueHere = store.dueCount(id + '/');
@@ -371,7 +377,17 @@ async function renderTech(id, pathMode) {
       </div>
       <p class="muted small" style="margin:8px 0 0">المسار المقترح للمبتدئ مبني على مستوى الدروس المسجّل: الأقسام الأسهل الأول، وأقسام المراجع (FAQ والملاحق) في الآخر، وجوه كل قسم الدروس مرتبة من الأسهل. ده عرض بس — ترتيب الدوكس الأصلي زي ما هو.</p>` : ''}
     </div>
-    ${ordered.map(sectionHtml).join('')}`;
+    ${ordered.map(sectionHtml).join('')}
+    ${tailLessons.length ? `<details class="sec" open>
+      <summary><span class="secart">📎</span><span dir="ltr">Reference &amp; meta</span><span class="muted small">مراجع وصفحات ميتا</span>
+        <span class="cnt">${tailLessons.filter(l => store.isDone(l.id)).length}/${tailLessons.length}</span></summary>
+      ${tailLessons.map((l, li) => `<a class="lrow${store.isDone(l.id) ? ' pdone' : ''}" href="#/l/${l.id}">
+        <span class="n">${li + 1}</span>
+        <span class="t" dir="ltr">${esc(l.title.en)}</span>
+        ${store.isDone(l.id) ? '<span class="badge ok">خلصته</span>' : ''}
+        ${l.level ? `<span class="badge">L${l.level}</span>` : ''}
+      </a>`).join('')}
+    </details>` : ''}`;
   done();
 }
 
