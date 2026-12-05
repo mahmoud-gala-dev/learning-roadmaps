@@ -10165,37 +10165,486 @@
       "en": "OpenTelemetry",
       "ar": "OpenTelemetry"
      },
-     "minutes": 9,
+     "minutes": 11,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/open-telemetry"
+     },
+     "summary": "Next مربوط بـOpenTelemetry من الأساس: تحط `instrumentation.js` وتنده `registerOTel` من `@vercel/otel`، فتبدأ traces فيها span للسيرفر لكل طلب وسبانز متداخلة تحتها. التتبع بيوصلك بأي مزود من غير ما تغير كودك.",
+     "why": "المشكلة في الإنتاج مش بتظهر في لوج واحد. الـtrace بيوريك الطلب كامل: السيرفر، الـfetch، والقاعدة، والوقت اللي كل خطوة واخداه.",
+     "theory": "**الحزم**: `@vercel/otel` مع `@opentelemetry/sdk-logs` و`@opentelemetry/api-logs` و`@opentelemetry/instrumentation`.\n\n**التسجيل**: `instrumentation.js` في الجذر، و`registerOTel({ serviceName: 'next-app' })`.\n\n**اليدوي**: `NodeSDK` مع `OTLPTraceExporter` و`resourceFromAttributes` و`SimpleSpanProcessor`، و`sdk.start()`، ولازم يتحمّل في `NEXT_RUNTIME === 'nodejs'` بس لأنه مش متوافق مع edge.\n\n**الـedge**: محتاج `@vercel/otel`.\n\n**الشكل**: الـroot span اسمه `GET /requested/pathname`، والباقي متداخل تحته.\n\n**التفصيل**: `NEXT_OTEL_VERBOSE=1` بيطلع span أكتر من الافتراضي.\n\n**السبانز المخصصة**: `@opentelemetry/api` مع الـtracer.\n\n**الاختبار**: محتاج collector وbackend متوافق، أو dev environment جاهز.\n\n**الفحص هنا**: بنبني تطبيق فيه instrumentation، وبنحلل تقسيم السيرفر والـedge، وبنقرر شكل التتبع.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "تهيئة في instrumentation"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() { return <p>تتبع</p>; }\n",
+        "instrumentation.js": "export function register() {\n  console.log('otel-ready', process.env.NEXT_RUNTIME);\n}\n"
+       },
+       "notes": [
+        {
+         "at": "export function register()",
+         "text": "التسجيل"
+        },
+        {
+         "at": "otel-ready",
+         "text": "الأثر"
+        },
+        {
+         "at": "NEXT_RUNTIME",
+         "text": "البيئة"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 37ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.6s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 181ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تقسيم السيرفر والـedge"
+       },
+       "code": "function register() {\n  const runtime = 'nodejs';\n  const steps = [];\n  if (runtime === 'nodejs') {\n    steps.push('import instrumentation.node');\n    steps.push('new NodeSDK');\n    steps.push('sdk.start()');\n  } else {\n    steps.push('registerOTel من @vercel/otel');\n  }\n  return steps;\n}\n\nconsole.log('الخطوات:', register().join(' ثم '));\n\nconst runtimes = [\n  { runtime: 'nodejs', ok: ['NodeSDK', 'SimpleSpanProcessor'], not: [] },\n  { runtime: 'edge', ok: ['@vercel/otel'], not: ['NodeSDK'] },\n];\n\nfor (const r of runtimes) console.log(r.runtime.padEnd(8), '| يستخدم:', r.ok.join(', '), '| ممنوع:', r.not.join(', ') || 'مفيش');\n\nconst root = 'GET /requested/pathname';\nconsole.log('اسم الـroot span:', root);\nconsole.log('سبانز أكتر بـNEXT_OTEL_VERBOSE=1:', true);",
+       "notes": [
+        {
+         "text": "التقسيم",
+         "line": 1
+        },
+        {
+         "text": "البيئات",
+         "line": 16
+        },
+        {
+         "text": "الجذر",
+         "line": 23
+        }
+       ],
+       "out": "الخطوات: import instrumentation.node ثم new NodeSDK ثم sdk.start()\nnodejs   | يستخدم: NodeSDK, SimpleSpanProcessor | ممنوع: مفيش\nedge     | يستخدم: @vercel/otel | ممنوع: NodeSDK\nاسم الـroot span: GET /requested/pathname\nسبانز أكتر بـNEXT_OTEL_VERBOSE=1: true"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار التتبع"
+       },
+       "code": "const options = [\n  { way: '@vercel/otel', edge: true, effort: 'منخفض' },\n  { way: 'NodeSDK يدوي', edge: false, effort: 'متوسط' },\n  { way: 'exporter مخصص', edge: true, effort: 'متوسط' },\n  { way: 'collector خارجي', edge: true, effort: 'مرتفع' },\n];\n\nfor (const o of options) console.log(o.way.padEnd(22), '| edge:', o.edge ? 'مدعوم' : 'لأ', '| الجهد:', o.effort);\n\nconst edgeReady = options.filter((o) => o.edge).length;\nconsole.log('خيارات تدعم edge:', edgeReady, 'من', options.length);\nconsole.log('الـtraces محتاجة backend يعرضها:', true);",
+       "notes": [
+        {
+         "text": "الخيارات",
+         "line": 1
+        },
+        {
+         "text": "العدد",
+         "line": 10
+        }
+       ],
+       "out": "@vercel/otel           | edge: مدعوم | الجهد: منخفض\nNodeSDK يدوي           | edge: لأ | الجهد: متوسط\nexporter مخصص          | edge: مدعوم | الجهد: متوسط\ncollector خارجي        | edge: مدعوم | الجهد: مرتفع\nخيارات تدعم edge: 3 من 4\nالـtraces محتاجة backend يعرضها: true"
+      }
+     ],
+     "usage": [
+      "تتبع طلب كامل",
+      "قياس زمن القاعدة",
+      "ربط مزود مراقبة",
+      "تشخيص بطء",
+      "متابعة span مخصصة"
+     ],
+     "mistakes": [
+      "instrumentation داخل app",
+      "NodeSDK على edge",
+      "نسيان sdk.start()",
+      "توقع traces بلا collector",
+      "ترك verbose في الإنتاج"
+     ],
+     "bestPractices": [
+      "@vercel/otel أولًا",
+      "اسم خدمة واضح",
+      "span حول العمليات المهمة",
+      "verbose للتشخيص بس",
+      "اختبر محليًا"
+     ],
+     "security": [
+      "الـtraces فيها مسارات وبيانات",
+      "متسجّلش أسرار في attributes",
+      "حد الاحتفاظ",
+      "راجع صلاحيات المزود"
+     ],
+     "summaryPoints": [
+      "@vercel/otel",
+      "registerOTel",
+      "NodeSDK",
+      "NEXT_RUNTIME",
+      "NEXT_OTEL_VERBOSE"
+     ],
+     "quiz": [
+      {
+       "q": "مين مش متوافق مع edge؟",
+       "options": [
+        "NodeSDK",
+        "@vercel/otel",
+        "OTLPTraceExporter",
+        "SimpleSpanProcessor"
+       ],
+       "answer": 0,
+       "explain": "NodeSDK."
+      },
+      {
+       "q": "إيه اللي بيطلع span أكتر؟",
+       "options": [
+        "NEXT_OTEL_VERBOSE=1",
+        "NODE_ENV",
+        "DEBUG=1",
+        "NEXT_DEBUG"
+       ],
+       "answer": 0,
+       "explain": "NEXT_OTEL_VERBOSE=1."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع اسم الـroot span لمسار /blog.",
+      "hint": "GET + المسار.",
+      "solution": "const path = '/blog';\nconsole.log('GET ' + path);",
+      "out": "GET /blog"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
      "id": "next/guides/optimizing-prefetching",
      "title": {
-      "en": "Optimizing prefetching",
-      "ar": "Optimizing prefetching"
+      "en": "Optimizing Prefetching",
+      "ar": "Optimizing Prefetching"
      },
-     "minutes": 9,
+     "minutes": 12,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/optimizing-prefetching"
+     },
+     "summary": "الـprefetch بيحمّل الحاجة قبل التنقل على مراحل: `Link` عادي بيجيب App Shell، و`prefetch={true}` بيجيب كمان اللي بيعتمد على بيانات الرابط زي `searchParams`، والتنقل نفسه بيكمل الباقي.",
+     "why": "لما الوجهة تبان فورًا، الإحساس بالسرعة بيتغير. الفرق بين shell وprefetch كامل هو الفرق بين fallback يظهر لحظة ونتيجة جاهزة.",
+     "theory": "**المراحل**: الـshell الثابت، ثم المحتوى المعتمد على بيانات الرابط، ثم باقي الصفحة عند التنقل.\n\n**`prefetch={true}`**: بيخلي الراوتر يطلب prefetch للرابط نفسه، فبيتحل `searchParams` و`params` قبل النقرة.\n\n**`'auto'`**: نفس ترك `prefetch` أو `undefined`، و`prefetch={false}` بيقفل الـprefetch للرابط.\n\n**`router.prefetch(href, { kind: 'full' })`**: نفس مرحلة الرابط لرابط مخصص، ومن غير `kind` بيطلب الـshell بس.\n\n**الجلسة**: المسار اللي بيقرا `cookies()` بياخد shell فيه بيانات الجلسة، وبيتكاش لكل جلسة على العميل.\n\n**`use cache: private`**: للنتيجة المرتبطة بجلسة واحدة، و`use cache` العادي مبيقدرش ينادي `cookies()`.\n\n**التكلفة**: كل prefetch كامل استدعاء سيرفر، فهو اختياري لكل رابط.\n\n**الكاش البارد**: أول زيارة ممكن تشوف spinner، والتنقلات بعدها فورية.\n\n**الفحص هنا**: بنحاكي المراحل لكل رابط، وبنقارن تكلفة الاختيار، وبنقرر إمتى `prefetch={true}`.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "روابط بـprefetch"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "import Link from 'next/link';\n\nexport default function Home() {\n  return (\n    <nav>\n      <Link href=\"/search?q=react\" prefetch={true}>React</Link>\n      <Link href=\"/search?q=next\" prefetch={true}>Next.js</Link>\n      <Link href=\"/about\">عن الموقع</Link>\n    </nav>\n  );\n}\n",
+        "app/search/page.js": "import { Suspense } from 'react';\n\nasync function Results({ searchParams }) {\n  const { q } = await searchParams;\n  return <p>نتائج {q}</p>;\n}\n\nexport default function Page({ searchParams }) {\n  return (\n    <Suspense fallback={<p>جاري البحث</p>}>\n      <Results searchParams={searchParams} />\n    </Suspense>\n  );\n}\n"
+       },
+       "notes": [
+        {
+         "at": "prefetch={true}",
+         "text": "الكامل"
+        },
+        {
+         "at": "<Link href=\"/about\">",
+         "text": "الافتراضي"
+        },
+        {
+         "at": "await searchParams",
+         "text": "البيانات"
+        },
+        {
+         "at": "<Suspense fallback=",
+         "text": "الحد"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 34ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.6s\n  Running TypeScript ...\n  Finished TypeScript in 3ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/4) ...\n  Generating static pages using 1 worker (1/4) \r\n  Generating static pages using 1 worker (2/4) \r\n  Generating static pages using 1 worker (3/4) \r\n✓ Generating static pages using 1 worker (4/4) in 306ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n└ ƒ /search\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "مراحل التحميل"
+       },
+       "code": "const links = [\n  { href: '/search?q=react', prefetch: true },\n  { href: '/search?q=next', prefetch: true },\n  { href: '/about', prefetch: 'auto' },\n  { href: '/heavy', prefetch: false },\n];\n\nfunction stages(link) {\n  if (link.prefetch === false) return ['مفيش prefetch'];\n  if (link.prefetch === true) return ['App Shell', 'محتوى الرابط (searchParams)', 'عند التنقل: الباقي'];\n  return ['App Shell'];\n}\n\nfor (const l of links) console.log(l.href.padEnd(20), String(l.prefetch).padEnd(6), '=>', stages(l).join(' ثم '));\n\nconst full = links.filter((l) => l.prefetch === true).length;\nconsole.log('روابط prefetch كامل:', full, '| استدعاءات سيرفر إضافية:', full);\n\nconst cold = true;\nconsole.log('كاش بارد = spinner أول مرة:', cold);\nconsole.log('router.prefetch(href, { kind: full }) زي prefetch={true}:', true);",
+       "notes": [
+        {
+         "text": "المراحل",
+         "line": 8
+        },
+        {
+         "text": "التكلفة",
+         "line": 16
+        },
+        {
+         "text": "البارد",
+         "line": 19
+        }
+       ],
+       "out": "/search?q=react      true   => App Shell ثم محتوى الرابط (searchParams) ثم عند التنقل: الباقي\n/search?q=next       true   => App Shell ثم محتوى الرابط (searchParams) ثم عند التنقل: الباقي\n/about               auto   => App Shell\n/heavy               false  => مفيش prefetch\nروابط prefetch كامل: 2 | استدعاءات سيرفر إضافية: 2\nكاش بارد = spinner أول مرة: true\nrouter.prefetch(href, { kind: full }) زي prefetch={true}: true"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "بيانات الجلسة"
+       },
+       "code": "const patterns = [\n  { need: 'نتيجة مشتركة لكل الجلسات', pattern: \"use cache\" },\n  { need: 'نتيجة مربوطة بجلسة', pattern: \"'use cache: private'\" },\n  { need: 'قيمة كوكي تدخل في الحساب', pattern: 'اقرا الكوكي بره ومررها كوسيط' },\n];\n\nfor (const p of patterns) console.log(p.need.padEnd(34), '=>', p.pattern);\n\nfunction readOutside(fn, cookieValue) {\n  return fn(cookieValue);\n}\n\nconst cacheKey = (team) => 'topics:' + team;\nconsole.log('مفتاح الكاش:', cacheKey('core'));\nconsole.log('cookies() جوه use cache ممنوعة:', true);\nconsole.log('الـshell بياخد بيانات الجلسة لما تقرا كوكي:', true);",
+       "notes": [
+        {
+         "text": "الأنماط",
+         "line": 1
+        },
+        {
+         "text": "المفتاح",
+         "line": 13
+        }
+       ],
+       "out": "نتيجة مشتركة لكل الجلسات           => use cache\nنتيجة مربوطة بجلسة                 => 'use cache: private'\nقيمة كوكي تدخل في الحساب           => اقرا الكوكي بره ومررها كوسيط\nمفتاح الكاش: topics:core\ncookies() جوه use cache ممنوعة: true\nالـshell بياخد بيانات الجلسة لما تقرا كوكي: true"
+      }
+     ],
+     "usage": [
+      "صفحة بحث",
+      "قوائم مفلترة",
+      "روابط متكررة",
+      "لوحة تحكم",
+      "تحسين التنقل"
+     ],
+     "mistakes": [
+      "prefetch={true} لكل رابط",
+      "توقع نتيجة فورية بكاش بارد",
+      "cookies جوه use cache",
+      "prefetch={false} على أهم رابط",
+      "نسيان Suspense"
+     ],
+     "bestPractices": [
+      "prefetch كامل لأهم الروابط",
+      "auto للباقي",
+      "use cache للنتائج المشتركة",
+      "private للجلسة",
+      "قس التكلفة"
+     ],
+     "security": [
+      "بيانات الجلسة متختلطش مع المشتركة",
+      "راجع مفاتيح الكاش",
+      "متكاشش ردود شخصية عام",
+      "افحص الصلاحية"
+     ],
+     "summaryPoints": [
+      "prefetch={true}",
+      "'auto'",
+      "kind: 'full'",
+      "use cache: private",
+      "كاش بارد"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيجيب بيانات الرابط قبل النقرة؟",
+       "options": [
+        "prefetch={true}",
+        "Link عادي",
+        "prefetch={false}",
+        "router.push"
+       ],
+       "answer": 0,
+       "explain": "prefetch={true}."
+      },
+      {
+       "q": "نتيجة مربوطة بجلسة؟",
+       "options": [
+        "'use cache: private'",
+        "'use cache'",
+        "no-store",
+        "revalidate"
+       ],
+       "answer": 0,
+       "explain": "use cache: private."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع عدد روابط prefetch الكامل من قائمة.",
+      "hint": "فلتر على true.",
+      "solution": "const links = [{ prefetch: true }, { prefetch: 'auto' }, { prefetch: true }];\nconsole.log(links.filter((l) => l.prefetch === true).length);",
+      "out": "2"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
      "id": "next/guides/optimizing-the-static-shell",
      "title": {
-      "en": "Optimizing the static shell",
-      "ar": "Optimizing the static shell"
+      "en": "Optimizing the Static Shell",
+      "ar": "Optimizing the Static Shell"
      },
-     "minutes": 9,
+     "minutes": 11,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/optimizing-the-static-shell"
+     },
+     "summary": "الـstatic shell هو الجزء اللي بيتبني مرة واحدة ويتخدم لكل الزوار. تحسينه معناه تحط أي قراءة وقت الطلب جوه `Suspense` وتسيب الباقي ثابت، فالـshell يفضل مشترك وسريع.",
+     "why": "كل قراءة وقت الطلب فوق الحدود بتخلي الـshell مرتبط بطلب واحد، فبتخسر الميزة اللي اتعبت فيها.",
+     "theory": "**التعريف**: الـshell الجزء اللي مش بيعتمد على بيانات الطلب، وبيتبني وقت البناء.\n\n**الشرط**: أي `cookies()` أو `headers()` أو `params` جوه `Suspense`، و`loading.js` بيحط الحد على مستوى المقطع.\n\n**`navigation()`**: بتأجل قراءة الطلب لحد ما التنقل يخلص، فبتساعد الـshell يفضل ثابت.\n\n**`ensureStatic`**: `'navigation'` بيخلي أول طلب يستنى الصفحة الكاملة بدل fallback.\n\n**القياس**: DevTools بيقول المسار Static ولا Dynamic، والـInsights بيقترح Stream أو Cache.\n\n**التوازن**: shell صغير بيظهر بسرعة، لكن محتواه لازم يكون كافي إن المستخدم يفهم فين هو.\n\n**الفحص هنا**: بنبني صفحة بحدود واضحة، وبنصنّف القراءات اللي بتكسر الثبات، وبنقرر حجم الـshell.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "shell بحدود"
+       },
+       "files": {
+        "next.config.mjs": "const nextConfig = {\n  cacheComponents: true,\n  partialPrefetching: true,\n};\nexport default nextConfig;\n",
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "import { Suspense } from 'react';\nimport { cookies } from 'next/headers';\n\nasync function UserGreeting() {\n  const name = (await cookies()).get('name')?.value || 'زائر';\n  return <p>أهلًا {name}</p>;\n}\n\nexport default function Page() {\n  return (\n    <main>\n      <h1>لوحة التحكم</h1>\n      <Suspense fallback={<p>تحميل الاسم</p>}>\n        <UserGreeting />\n      </Suspense>\n    </main>\n  );\n}\n"
+       },
+       "notes": [
+        {
+         "at": "<h1>لوحة التحكم</h1>",
+         "text": "الثابت"
+        },
+        {
+         "at": "<Suspense fallback=",
+         "text": "الحد"
+        },
+        {
+         "at": "const name = (await cookies())",
+         "text": "القراءة"
+        },
+        {
+         "at": "cacheComponents: true",
+         "text": "الإعداد"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 34ms\n- Cache Components enabled\n- Partial Prefetching enabled\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.4s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 280ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ◐ /\n└ ○ /_not-found\n\n\n○  (Static)             prerendered as static content\n◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تصنيف ما يدخل الـshell"
+       },
+       "code": "const parts = [\n  { part: 'عنوان الصفحة', request: false },\n  { part: 'شريط تنقل', request: false },\n  { part: 'اسم المستخدم من كوكي', request: true },\n  { part: 'قائمة مقالات مخزنة', request: false },\n  { part: 'عدّاد سلة من كوكي', request: true },\n];\n\nconst shell = parts.filter((p) => !p.request);\nconst streamed = parts.filter((p) => p.request);\n\nfor (const p of parts) console.log(p.part.padEnd(26), p.request ? 'بيتدفق' : 'داخل الـshell');\nconsole.log('أجزاء الـshell:', shell.length, '| أجزاء متدفقة:', streamed.length);\nconsole.log('الـshell مشترك لكل الزوار:', true);\nconsole.log('كل قراءة طلب لازم تكون جوه حد:', true);",
+       "notes": [
+        {
+         "text": "الأجزاء",
+         "line": 1
+        },
+        {
+         "text": "التقسيم",
+         "line": 9
+        },
+        {
+         "text": "الخلاصة",
+         "line": 14
+        }
+       ],
+       "out": "عنوان الصفحة               داخل الـshell\nشريط تنقل                  داخل الـshell\nاسم المستخدم من كوكي       بيتدفق\nقائمة مقالات مخزنة         داخل الـshell\nعدّاد سلة من كوكي          بيتدفق\nأجزاء الـshell: 3 | أجزاء متدفقة: 2\nالـshell مشترك لكل الزوار: true\nكل قراءة طلب لازم تكون جوه حد: true"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار: fallback ولا انتظار"
+       },
+       "code": "const cases = [\n  { case: 'اسم المستخدم في الهيدر', choice: 'Suspense بfallback صغير' },\n  { case: 'صفحة فاضية تمامًا بلا بيانات', choice: 'shell كامل' },\n  { case: 'جدول كبير بيعتمد على كوكي', choice: 'Suspense + ensureStatic عند الحاجة' },\n  { case: 'قراءة في layout', choice: 'نقلها لمكوّن جوه حد' },\n];\n\nfor (const c of cases) console.log(c.case.padEnd(36), '=>', c.choice);\n\nconst streamed = cases.filter((c) => c.choice.includes('Suspense')).length;\nconsole.log('حالات بتستخدم تدفق:', streamed);\nconsole.log('حجم الـshell الصغير أسرع في الظهور:', true);",
+       "notes": [
+        {
+         "text": "الحالات",
+         "line": 1
+        },
+        {
+         "text": "العدد",
+         "line": 10
+        }
+       ],
+       "out": "اسم المستخدم في الهيدر               => Suspense بfallback صغير\nصفحة فاضية تمامًا بلا بيانات         => shell كامل\nجدول كبير بيعتمد على كوكي            => Suspense + ensureStatic عند الحاجة\nقراءة في layout                      => نقلها لمكوّن جوه حد\nحالات بتستخدم تدفق: 2\nحجم الـshell الصغير أسرع في الظهور: true"
+      }
+     ],
+     "usage": [
+      "لوحة تحكم",
+      "صفحة فيها هيدر بكوكي",
+      "كتالوج",
+      "تحسين LCP",
+      "تقليل fallback"
+     ],
+     "mistakes": [
+      "cookies فوق الحد",
+      "shell فاضي بلا معنى",
+      "fallback بيقفز التصميم",
+      "قراءة في layout",
+      "تجاهل ensureStatic"
+     ],
+     "bestPractices": [
+      "الثابت بره والقراءة جوه",
+      "fallback بنفس الحجم",
+      "loading.js عند الحاجة",
+      "قس بـDevTools",
+      "shell مفهوم"
+     ],
+     "security": [
+      "بيانات الجلسة جوه الحد",
+      "متكاشش المحتوى الشخصي عام",
+      "راجع الصلاحيات",
+      "افحص الكوكيز"
+     ],
+     "summaryPoints": [
+      "static shell",
+      "Suspense",
+      "navigation()",
+      "ensureStatic",
+      "DevTools"
+     ],
+     "quiz": [
+      {
+       "q": "فين قراءة الكوكي؟",
+       "options": [
+        "جوه Suspense",
+        "في layout",
+        "في next.config",
+        "في metadata"
+       ],
+       "answer": 0,
+       "explain": "جوه Suspense."
+      },
+      {
+       "q": "إيه اللي بيخلي أول طلب يستنى الكاملة؟",
+       "options": [
+        "ensureStatic = 'navigation'",
+        "prefetch",
+        "revalidate",
+        "dynamic"
+       ],
+       "answer": 0,
+       "explain": "ensureStatic = 'navigation'."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع عدد أجزاء الـshell من قائمة فيها request boolean.",
+      "hint": "filter.",
+      "solution": "const parts = [{ request: false }, { request: true }];\nconsole.log(parts.filter((p) => !p.request).length);",
+      "out": "1"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
