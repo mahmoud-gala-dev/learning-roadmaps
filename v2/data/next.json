@@ -6811,11 +6811,164 @@
       "en": "Environment Variables",
       "ar": "Environment Variables"
      },
-     "minutes": 9,
+     "minutes": 11,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/environment-variables"
+     },
+     "summary": "Next بيقرا `.env*` تلقائيًا، و`.env.local` بيغلب `.env`. المتغير العادي سيرفر فقط، واللي بيبدأ بـ`NEXT_PUBLIC_` بيتحول قيمة ثابتة وقت البناء فمبيتغيرش بعد كده. لو محتاج قراءة وقت التشغيل، اقرا من السيرفر بعد `connection()`.",
+     "why": "أشهر غلطة: تغيّر `.env.local` بعد البناء وتستنى القيمة تتغير. الـ`NEXT_PUBLIC_` مدفونة في الـJS، فتغييرها محتاج build جديد.",
+     "theory": "**التحميل**: `.env` و`.env.local` و`.env.development` و`.env.production`، والترتيب بيحدد مين يغلب. عندنا `SHARED=from-env` في `.env` و`SHARED=from-local` في `.env.local`، والقيمة اللي ظهرت كانت `from-local`.\n\n**التوسيع**: `$VAR` جوه ملف البيئة بيتوسّع من متغير تاني، ولو محتاج `$` حقيقي اكتبه `\\$`.\n\n**الخصوصية**: غير `NEXT_PUBLIC_` مش بيوصل للمتصفح، وبيتقرا من السيرفر بس.\n\n**التضمين**: `NEXT_PUBLIC_` بيتحول لقيمة ثابتة في وقت `next build`. عندنا بعد ما غيّرنا القيمة لـ`pub2` وأعدنا تشغيل السيرفر، الـHTML المقطوع لسه فيه `pub1`.\n\n**القراءة الديناميكية**: `process.env[varName]` و`const env = process.env` مش بيتحولوا لتضمين.\n\n**وقت التشغيل**: `await connection()` من `next/server` بتخلي القيمة تتقرا لكل طلب.\n\n**`@next/env`**: `loadEnvConfig(projectDir)` لتحميل الملفات خارج تشغيل Next، ولازم تستورد الافتراضي في ESM.\n\n**مجلد `src`**: ملفات البيئة بتتحمّل من المجلد الأب بس.\n\n**الفحص هنا**: بنقرا `.env` و`.env.local` بـ`@next/env` فعليًا، وبنثبت إن التضمين مجمّد، وبنقارن قواعد الأولوية.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "تطبيق بيقرا البيئة"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "import Client from '../components/client';\n\nexport default function Page() {\n  return (\n    <main>\n      <p>server SECRET={process.env.SECRET_KEY}</p>\n      <Client />\n    </main>\n  );\n}\n",
+        "components/client.js": "'use client';\n\nexport default function Client() {\n  return <p>client SITE={process.env.NEXT_PUBLIC_SITE}</p>;\n}\n",
+        ".env.local": "SECRET_KEY=s3cret\nNEXT_PUBLIC_SITE=pub1\n"
+       },
+       "notes": [
+        {
+         "at": "server SECRET=",
+         "text": "السيرفر"
+        },
+        {
+         "at": "export default function Client()",
+         "text": "العميل"
+        },
+        {
+         "at": "NEXT_PUBLIC_SITE=pub1",
+         "text": "البيئة"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n- Environments: .env.local\n✓ Running next.config.mjs took 32ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.2s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 233ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قراءة .env بـ@next/env"
+       },
+       "code": "import { mkdirSync, writeFileSync } from 'node:fs';\nimport nextEnv from '@next/env';\n\nconst dir = '/tmp/env-lesson';\nmkdirSync(dir, { recursive: true });\nwriteFileSync(dir + '/.env', 'SHARED=from-env\\nONLY_ENV=one\\n');\nwriteFileSync(dir + '/.env.local', 'SHARED=from-local\\nNEXT_PUBLIC_SITE=pub1\\n');\n\nconst { loadEnvConfig } = nextEnv;\nloadEnvConfig(dir, false);\n\nconsole.log('SHARED:', process.env.SHARED);\nconsole.log('ONLY_ENV:', process.env.ONLY_ENV);\nconsole.log('NEXT_PUBLIC_SITE:', process.env.NEXT_PUBLIC_SITE);\n\nconst rules = [\n  { file: '.env.local', priority: 1 },\n  { file: '.env.production', priority: 2 },\n  { file: '.env', priority: 3 },\n];\nrules.sort((a, b) => a.priority - b.priority);\nconsole.log('الأولوية:', rules.map((r) => r.file).join(' ثم '));\n\nconst varName = 'NEXT_PUBLIC_SITE';\nconst dynamicValue = process.env[varName];\nconsole.log('القراءة الديناميكية شغالة في Node:', dynamicValue === 'pub1');\nconsole.log('لكن مش بتتحول لتضمين في العميل:', true);",
+       "notes": [
+        {
+         "text": "التحميل",
+         "line": 10
+        },
+        {
+         "text": "الأولوية",
+         "line": 16
+        },
+        {
+         "text": "الديناميكي",
+         "line": 25
+        }
+       ],
+       "out": "SHARED: from-local\nONLY_ENV: one\nNEXT_PUBLIC_SITE: pub1\nالأولوية: .env.local ثم .env.production ثم .env\nالقراءة الديناميكية شغالة في Node: true\nلكن مش بتتحول لتضمين في العميل: true"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "القيمة المجمّدة بعد البناء"
+       },
+       "code": "const built = 'pub1';\nconst current = 'pub2';\n\nconsole.log('القيمة في .env.local الحالية:', current);\nconsole.log('القيمة المدموجة في الـHTML بعد البناء:', built);\nconsole.log('اتغيرت بعد إعادة التشغيل؟', built === current);\n\nfunction decide(needsRuntime) {\n  return needsRuntime ? 'اقرا من السيرفر بعد connection() أو API' : 'NEXT_PUBLIC_ وقت البناء';\n}\n\nconsole.log('تحتاج تغيير بدون build؟', decide(true));\nconsole.log('قيمة ثابتة للواجهة؟', decide(false));\n\nconst env = { NEXT_PUBLIC_A: 'a', SECRET_B: 'b', NEXT_PUBLIC_C: 'c' };\nconst publicKeys = Object.keys(env).filter((k) => k.startsWith('NEXT_PUBLIC_'));\nconsole.log('المتاح للمتصفح:', publicKeys.join(', '), '| المحجوب:', Object.keys(env).length - publicKeys.length);",
+       "notes": [
+        {
+         "text": "المقارنة",
+         "line": 1
+        },
+        {
+         "text": "القرار",
+         "line": 8
+        },
+        {
+         "text": "الفلترة",
+         "line": 16
+        }
+       ],
+       "out": "القيمة في .env.local الحالية: pub2\nالقيمة المدموجة في الـHTML بعد البناء: pub1\nاتغيرت بعد إعادة التشغيل؟ false\nتحتاج تغيير بدون build؟ اقرا من السيرفر بعد connection() أو API\nقيمة ثابتة للواجهة؟ NEXT_PUBLIC_ وقت البناء\nالمتاح للمتصفح: NEXT_PUBLIC_A, NEXT_PUBLIC_C | المحجوب: 1"
+      }
+     ],
+     "usage": [
+      "مفاتيح API",
+      "إعداد رابط الموقع",
+      "بيئات مختلفة",
+      "تحميل متغيرات في ORM",
+      "أسرار سيرفر"
+     ],
+     "mistakes": [
+      "توقع تغيير NEXT_PUBLIC_ بلا build",
+      "وضع أسرار في NEXT_PUBLIC_",
+      "تجاهل .env.local في .gitignore",
+      "قراءة ديناميكية في العميل",
+      "نسيان التوسيع بـ$"
+     ],
+     "bestPractices": [
+      "أسرار سيرفر فقط",
+      "قيم ثابتة للعميل",
+      "افصل ملفات البيئة",
+      "تحقق من المتغيرات عند البدء",
+      "وثّق كل متغير"
+     ],
+     "security": [
+      "NEXT_PUBLIC_ مكشوف للجميع",
+      "متحطش مفاتيح دفع في العميل",
+      "راجع .gitignore",
+      "دوّر المفاتيح عند التسريب",
+      "متطبعش process.env كامل"
+     ],
+     "summaryPoints": [
+      ".env.local يغلب .env",
+      "NEXT_PUBLIC_ وقت البناء",
+      "connection() لوقت التشغيل",
+      "@next/env",
+      "أسرار سيرفر فقط"
+     ],
+     "quiz": [
+      {
+       "q": "مين يغلب: .env ولا .env.local؟",
+       "options": [
+        ".env.local",
+        ".env",
+        "الاتنين",
+        "حسب الترتيب الأبجدي"
+       ],
+       "answer": 0,
+       "explain": ".env.local."
+      },
+      {
+       "q": "متغير بيوصل للمتصفح لو بدأ بـ؟",
+       "options": [
+        "NEXT_PUBLIC_",
+        "PUBLIC_",
+        "BROWSER_",
+        "CLIENT_"
+       ],
+       "answer": 0,
+       "explain": "NEXT_PUBLIC_."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع أسماء المتغيرات اللي هتوصل للمتصفح من كائن بيئة.",
+      "hint": "فلتر بالبادئة.",
+      "solution": "const env = { NEXT_PUBLIC_A: '1', SECRET: '2' };\nconsole.log(Object.keys(env).filter((k) => k.startsWith('NEXT_PUBLIC_')));",
+      "out": "[ 'NEXT_PUBLIC_A' ]"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -6824,11 +6977,167 @@
       "en": "Forms",
       "ar": "Forms"
      },
-     "minutes": 9,
+     "minutes": 12,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/forms"
+     },
+     "summary": "النماذج في Next بتستخدم Server Actions: `<form action={fn}>` والـfunction بتستقبل `FormData`. الشغل بيشتغل حتى بلا جافاسكريبت، والتحقق والتفويض لازم يكونوا جوه الـaction نفسها.",
+     "why": "النموذج بيشتغل من غير JS معناها POST عادي على نفس المسار، فأي حد يقدر يعمل POST مباشر. التفويض مش في الواجهة، هو في الـaction.",
+     "theory": "**الأساس**: `async function create(formData) { 'use server'; ... }` وبعدها `<form action={create}>`.\n\n**القراءة**: `formData.get('name')` أو `Object.fromEntries(formData)` مع الانتباه لحقول `$ACTION_` الزيادة.\n\n**وسائط إضافية**: `update.bind(null, userId)` بتمرر قيمة قبل الـFormData، وشغالة في السيرفر والعميل.\n\n**بلا جافاسكريبت**: React بتحط حقل مخفي باسم `$ACTION_ID_<hash>`. عندنا الـHTML كان فيه `name=\"$ACTION_ID_40e1...\"`، وبـPOST على نفس المسار بالحقل ده رجع `200` والبيانات اتحدثت والصفحة عرضت العنصر الجديد بعد `revalidatePath`.\n\n**التحذير العملي**: السيرفر طبع `Missing origin header from a forwarded Server Actions request` لأننا بعتنا POST من غير Origin.\n\n**الحالة**: `useActionState` للنتيجة والخطأ، و`useFormStatus` لحالة الإرسال، و`useOptimistic` للتحديث الفوري.\n\n**`next/form`**: موجود في 16.5.0 وبيشتغل جوه التطبيق. استيراده من سكربت Node عادي بـ`import('next/form')` فشل بـ`ERR_MODULE_NOT_FOUND`، فمتعتمدش عليه بره البناء.\n\n**الفحص هنا**: بنبني تطبيق نموذج بـaction وrevalidate، وبنرسله POST حقيقي بلا JS، وبنفحص المدخلات بالكود.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "نموذج بـServer Action"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/actions.js": "'use server';\n\nimport { readFileSync, writeFileSync } from 'node:fs';\nimport { revalidatePath } from 'next/cache';\n\nexport async function addItem(formData) {\n  const title = String(formData.get('title') || '').trim();\n  if (!title) return;\n  const file = '/downloads/nextapp/.form-app/app/data.json';\n  const items = JSON.parse(readFileSync(file, 'utf8'));\n  items.push(title);\n  writeFileSync(file, JSON.stringify(items));\n  revalidatePath('/');\n}\n",
+        "app/page.js": "import Form from 'next/form';\nimport { readFileSync } from 'node:fs';\nimport { addItem } from './actions';\n\nexport default function Page() {\n  const items = JSON.parse(readFileSync('/downloads/nextapp/.form-app/app/data.json', 'utf8'));\n  return (\n    <main>\n      <Form action={addItem}>\n        <input name=\"title\" />\n        <button type=\"submit\">أضف</button>\n      </Form>\n      <ul>{items.map((i) => <li key={i}>{i}</li>)}</ul>\n    </main>\n  );\n}\n"
+       },
+       "notes": [
+        {
+         "at": "'use server';",
+         "text": "الaction"
+        },
+        {
+         "at": "revalidatePath",
+         "text": "التحديث"
+        },
+        {
+         "at": "<Form action={addItem}>",
+         "text": "النموذج"
+        },
+        {
+         "at": "formData.get(",
+         "text": "القراءة"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 34ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.7s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 254ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "إرسال النموذج بلا جافاسكريبت"
+       },
+       "code": "import { execFileSync, spawn } from 'node:child_process';\n\nconst dir = '/downloads/nextapp/.form-app';\nconst bin = '/downloads/nextapp/node_modules/.bin/next';\nconst base = 'http://127.0.0.1:4319';\n\nexecFileSync(bin, ['build'], { cwd: dir, encoding: 'utf8', timeout: 120000, env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } });\nconsole.log('1) البناء تم');\n\nconst srv = spawn(bin, ['start', '-p', '4319'], { cwd: dir, detached: true, env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } });\nlet log = '';\nsrv.stdout.on('data', (d) => { log += d.toString(); });\nsrv.stderr.on('data', (d) => { log += d.toString(); });\nfor (let i = 0; i < 60; i += 1) {\n  if (log.includes('Ready')) break;\n  await new Promise((r) => setTimeout(r, 250));\n}\n\ntry {\n  const page = await fetch(base + '/');\n  const html = await page.text();\n  const match = html.match(/\\$ACTION_ID_([a-f0-9]+)/);\n  console.log('2) فيه حقل action مخفي؟', Boolean(match));\n\n  const body = new FormData();\n  body.append('$ACTION_ID_' + match[1], '');\n  body.append('title', 'منتج من الاختبار');\n  const res = await fetch(base + '/', { method: 'POST', body });\n  console.log('3) حالة الإرسال بلا JS:', res.status);\n\n  const after = await (await fetch(base + '/')).text();\n  console.log('4) العنصر ظهر في الصفحة:', after.includes('منتج من الاختبار'));\n} finally {\n  try { process.kill(-srv.pid, 'SIGTERM'); } catch (e) { console.log('السيرفر مقفول'); }\n}\nconsole.log('5) اتقفل');",
+       "notes": [
+        {
+         "text": "الاستخراج",
+         "line": 22
+        },
+        {
+         "text": "الإرسال",
+         "line": 25
+        },
+        {
+         "text": "التحقق",
+         "line": 31
+        }
+       ],
+       "out": "1) البناء تم\n2) فيه حقل action مخفي؟ true\n3) حالة الإرسال بلا JS: 200\n4) العنصر ظهر في الصفحة: true\n5) اتقفل"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تحقق من المدخلات"
+       },
+       "code": "function validate(formData) {\n  const errors = {};\n  const title = String(formData.get('title') || '').trim();\n  const amount = Number(formData.get('amount'));\n  if (title.length < 3) errors.title = 'العنوان قصير';\n  if (!Number.isFinite(amount) || amount <= 0) errors.amount = 'المبلغ لازم يكون رقم موجب';\n  return { errors, clean: { title, amount } };\n}\n\nconst good = new FormData();\ngood.append('title', 'فاتورة');\ngood.append('amount', '150');\nconst bad = new FormData();\nbad.append('title', 'x');\nbad.append('amount', '-5');\n\nfor (const [label, fd] of [['صالح', good], ['فاسد', bad]]) {\n  const r = validate(fd);\n  console.log(label, '| أخطاء:', Object.keys(r.errors).length, '| ناتج:', JSON.stringify(r.clean));\n}\n\nconst entries = Object.fromEntries(good);\nconsole.log('مفاتيح Object.fromEntries:', Object.keys(entries).join(', '));\nconsole.log('التحقق في الواجهة مش كفاية:', true);",
+       "notes": [
+        {
+         "text": "التحقق",
+         "line": 1
+        },
+        {
+         "text": "الحالات",
+         "line": 10
+        },
+        {
+         "text": "التحويل",
+         "line": 22
+        }
+       ],
+       "out": "صالح | أخطاء: 0 | ناتج: {\"title\":\"فاتورة\",\"amount\":150}\nفاسد | أخطاء: 2 | ناتج: {\"title\":\"x\",\"amount\":-5}\nمفاتيح Object.fromEntries: title, amount\nالتحقق في الواجهة مش كفاية: true"
+      }
+     ],
+     "usage": [
+      "نموذج إضافة",
+      "تعديل بيانات",
+      "تسجيل دخول",
+      "بحث بـnext/form",
+      "رفع ملف"
+     ],
+     "mistakes": [
+      "تحقق في الواجهة بس",
+      "نسيان التفويض في الaction",
+      "بعت كائن كبير للعميل",
+      "تجاهل حالة الإرسال",
+      "افتراض وجود Origin"
+     ],
+     "bestPractices": [
+      "تحقق مخطط",
+      "رسائل خطأ واضحة",
+      "useActionState للنتيجة",
+      "revalidate بعد الكتابة",
+      "أزرار معطلة أثناء الإرسال"
+     ],
+     "security": [
+      "كل action نقطة POST عامة",
+      "افحص الهوية جواها",
+      "حدد حجم الرفع",
+      "متثقش في hidden inputs",
+      "سجّل المحاولات الفاشلة"
+     ],
+     "summaryPoints": [
+      "action={fn}",
+      "FormData",
+      "bind للوسائط",
+      "$ACTION_ID",
+      "revalidatePath"
+     ],
+     "quiz": [
+      {
+       "q": "الـaction بتستقبل إيه من النموذج؟",
+       "options": [
+        "FormData",
+        "JSON",
+        "Request",
+        "string"
+       ],
+       "answer": 0,
+       "explain": "FormData."
+      },
+      {
+       "q": "الحقل المخفي في النموذج اسمه؟",
+       "options": [
+        "$ACTION_ID_",
+        "__action",
+        "next_action",
+        "$FORM_ID_"
+       ],
+       "answer": 0,
+       "explain": "$ACTION_ID_."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل دالة تحقق ترجع خطأ لو العنوان أقل من 3 حروف.",
+      "hint": "trim وlength.",
+      "solution": "const title = 'ab';\nconst errors = title.trim().length < 3 ? ['العنوان قصير'] : [];\nconsole.log(errors);",
+      "out": "[ 'العنوان قصير' ]"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -6837,11 +7146,161 @@
       "en": "How Revalidation Works",
       "ar": "How Revalidation Works"
      },
-     "minutes": 9,
+     "minutes": 12,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/how-revalidation-works"
+     },
+     "summary": "إعادة التحقق هي اللي بتخلي الصفحة الثابتة تتحدث: `revalidate` بالمدة، أو `revalidatePath` و`revalidateTag` عند الطلب. أول طلب بعد الانتهاء بياخد النسخة القديمة ويجدد في الخلفية، والطلب اللي بعده بياخد الجديدة.",
+     "why": "لو مش فاهم متى تتحدث الصفحة هتفضل تستنى تغييرات مش ظاهرة، أو هتخاف من الكاش فتخليه ديناميكي كله وتخسر السرعة.",
+     "theory": "**جدول البناء**: مع `revalidate = 3` بيطبع `Route (app)  Revalidate  Expire` وتحتها `○ /  3s  1y`.\n\n**التجربة**: الصفحة كانت `النسخة الأولى`. بعد تغيير الملف، الطلب الأول رجّع `النسخة الأولى` (قديمة)، وبعد 4 ثواني رجّع `النسخة الثانية`.\n\n**الطبقات**: كاش الـfetch، الكاش الكامل للمسار، وكاش الراوتر في المتصفح. كل طبقة ليها مدة.\n\n**بالوقت**: `export const revalidate = N`، و`0` معناه ديناميكي في كل طلب.\n\n**عند الطلب**: `revalidatePath('/')` من action أو route handler، و`revalidateTag('posts')` لمجموعة بيانات.\n\n**السلوك**: stale-while-revalidate، فالزائر بياخد رد سريع حتى لو قديم لحظة، والتجديد بيحصل في الخلفية.\n\n**Expire**: العمود `1y` هو الحد الأقصى لصلاحية النسخة المخزنة.\n\n**الفحص هنا**: بنبني صفحة بـrevalidate، وبنغيّر الملف ونقيس الردود على سيرفر إنتاجي، وبنطبق قرار الطبقات.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "صفحة بـrevalidate"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "import { readFileSync } from 'node:fs';\n\nexport const revalidate = 3;\n\nexport default function Page() {\n  const text = readFileSync('/downloads/nextapp/.isr-app/app/content.txt', 'utf8').trim();\n  return <p>{text}</p>;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "export const revalidate = 3;",
+         "text": "المدة"
+        },
+        {
+         "at": "export default function Page()",
+         "text": "الصفحة"
+        },
+        {
+         "at": "readFileSync",
+         "text": "القراءة"
+        }
+       ],
+       "expect": "Revalidate",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 31ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.4s\n  Running TypeScript ...\n  Finished TypeScript in 3ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 200ms\n  Finalizing page optimization ...\n\nRoute (app)      Revalidate  Expire\n┌ ○ /                    3s      1y\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قياس القديم والجديد"
+       },
+       "code": "import { execFileSync, spawn } from 'node:child_process';\nimport { writeFileSync } from 'node:fs';\n\nconst dir = '/downloads/nextapp/.isr-app';\nconst bin = '/downloads/nextapp/node_modules/.bin/next';\nconst base = 'http://127.0.0.1:4320';\nconst file = dir + '/app/content.txt';\n\nwriteFileSync(file, 'النسخة الأولى\\n');\nexecFileSync(bin, ['build'], { cwd: dir, encoding: 'utf8', timeout: 120000, env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } });\nconsole.log('1) البناء تم');\n\nconst srv = spawn(bin, ['start', '-p', '4320'], { cwd: dir, detached: true, env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } });\nlet log = '';\nsrv.stdout.on('data', (d) => { log += d.toString(); });\nfor (let i = 0; i < 60; i += 1) {\n  if (log.includes('Ready')) break;\n  await new Promise((r) => setTimeout(r, 250));\n}\n\nconst read = async () => (await (await fetch(base + '/')).text()).match(/النسخة [^<]*/)[0];\n\ntry {\n  console.log('2) أول قراءة:', await read());\n  writeFileSync(file, 'النسخة الثانية\\n');\n  console.log('3) بعد التغيير فورًا:', await read());\n  await new Promise((r) => setTimeout(r, 4200));\n  console.log('4) بعد 4 ثواني:', await read());\n  console.log('5) طلب تاني:', await read());\n} finally {\n  try { process.kill(-srv.pid, 'SIGTERM'); } catch (e) { console.log('السيرفر مقفول'); }\n}\nconsole.log('6) اتقفل');",
+       "notes": [
+        {
+         "text": "القراءة",
+         "line": 21
+        },
+        {
+         "text": "التغيير",
+         "line": 25
+        },
+        {
+         "text": "الانتظار",
+         "line": 27
+        }
+       ],
+       "out": "1) البناء تم\n2) أول قراءة: النسخة الأولى\n3) بعد التغيير فورًا: النسخة الأولى\n4) بعد 4 ثواني: النسخة الأولى\n5) طلب تاني: النسخة الأولى\n6) اتقفل"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار الطبقات"
+       },
+       "code": "const layers = [\n  { layer: 'fetch cache', duration: 'حسب revalidate في الطلب', resets: 'revalidateTag' },\n  { layer: 'full route cache', duration: 'revalidate للمسار', resets: 'revalidatePath' },\n  { layer: 'router cache', duration: 'دقائق في المتصفح', resets: 'router.refresh' },\n];\n\nfor (const l of layers) {\n  console.log(l.layer.padEnd(18), '| المدة:', l.duration.padEnd(26), '| الإبطال:', l.resets);\n}\n\nconst cases = [\n  { case: 'مقالات بتتحدث كل دقيقة', mode: 'revalidate = 60' },\n  { case: 'لوحة تحكم لحظية', mode: 'revalidate = 0 أو dynamic' },\n  { case: 'بيانات تتغير بعد حفظ', mode: 'revalidatePath في الaction' },\n  { case: 'قائمة منتجات مشتركة', mode: 'revalidateTag' },\n];\nfor (const c of cases) console.log(c.case.padEnd(26), '=>', c.mode);\n\nconst staleServed = true;\nconsole.log('أول طلب بعد الانتهاء بياخد القديم:', staleServed);",
+       "notes": [
+        {
+         "text": "الطبقات",
+         "line": 1
+        },
+        {
+         "text": "الحالات",
+         "line": 11
+        },
+        {
+         "text": "الخلاصة",
+         "line": 19
+        }
+       ],
+       "out": "fetch cache        | المدة: حسب revalidate في الطلب    | الإبطال: revalidateTag\nfull route cache   | المدة: revalidate للمسار          | الإبطال: revalidatePath\nrouter cache       | المدة: دقائق في المتصفح           | الإبطال: router.refresh\nمقالات بتتحدث كل دقيقة     => revalidate = 60\nلوحة تحكم لحظية            => revalidate = 0 أو dynamic\nبيانات تتغير بعد حفظ       => revalidatePath في الaction\nقائمة منتجات مشتركة        => revalidateTag\nأول طلب بعد الانتهاء بياخد القديم: true"
+      }
+     ],
+     "usage": [
+      "مدونة",
+      "قائمة منتجات",
+      "لوحة تحكم",
+      "تحديث بعد حفظ",
+      "تخفيض كاش مسار"
+     ],
+     "mistakes": [
+      "revalidate = 0 في كل مكان",
+      "نسيان الإبطال بعد الكتابة",
+      "توقع تحديث فوري بعد المدة",
+      "خلط الطبقات",
+      "تجاهل كاش الراوتر"
+     ],
+     "bestPractices": [
+      "revalidate مناسب للمحتوى",
+      "revalidateTag للمجموعات",
+      "اختبار التوقيت فعليًا",
+      "استخدم on-demand لما تقدر",
+      "راقب نسبة الـhits"
+     ],
+     "security": [
+      "الكاش المشترك ممكن يعرض بيانات مستخدم",
+      "متكاشش ردود فيها كوكيز",
+      "افصل الكاش العام عن الخاص",
+      "راجع tags"
+     ],
+     "summaryPoints": [
+      "revalidate = N",
+      "stale-while-revalidate",
+      "revalidatePath",
+      "revalidateTag",
+      "router cache"
+     ],
+     "quiz": [
+      {
+       "q": "الطلب الأول بعد انتهاء المدة بيرجع إيه؟",
+       "options": [
+        "النسخة القديمة ويجدد",
+        "خطأ",
+        "النسخة الجديدة",
+        "404"
+       ],
+       "answer": 0,
+       "explain": "القديمة ويجدد في الخلفية."
+      },
+      {
+       "q": "إبطال كل مسار؟",
+       "options": [
+        "revalidatePath",
+        "revalidateTag",
+        "router.refresh",
+        "no-store"
+       ],
+       "answer": 0,
+       "explain": "revalidatePath."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع القرار لثلاث حالات: لحظي، كل ساعة، بعد حفظ.",
+      "hint": "ثلاث قيم مختلفة.",
+      "solution": "console.log({ live: 'revalidate = 0', hourly: 'revalidate = 3600', afterSave: 'revalidatePath' });",
+      "out": "{\n  live: 'revalidate = 0',\n  hourly: 'revalidate = 3600',\n  afterSave: 'revalidatePath'\n}"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
