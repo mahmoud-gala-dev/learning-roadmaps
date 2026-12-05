@@ -1,6 +1,6 @@
 import { store } from './lib/store.js';
 import { highlight, copyButton, arWrap } from './lib/code.js';
-import { search } from './lib/search.js';
+import { search, quickSearch, loadIndex, loadTech } from './lib/search.js';
 import { emptyArt, sectionArt, conceptOf } from './lib/art.js';
 import { lessonArt, heroArt, buildArtPlan } from './lib/scene.js';
 
@@ -839,26 +839,44 @@ function mark(text, q) {
 }
 
 async function renderSearch(q) {
-  const res = await search(q);
-  const ql = q.toLowerCase();
-  view().innerHTML = `
+  q = (q || '').trim();
+  if (!q) {
+    view().innerHTML = `<h1>بحث</h1><div class="card empty">${emptyArt('search')}<p class="muted">اكتب كلمة في خانة البحث فوق.</p></div>`;
+    return done();
+  }
+  const card = r => {
+    const inCode = r.src === 'code';
+    const sn = r.snip || snippet(r.x, q);
+    return `<a class="lrow card sr" style="margin-bottom:8px;display:block" href="#/l/${r.id}${r.anchor ? '#' + r.anchor : ''}">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <b style="flex:1">${mark(r.t, q)}</b>
+        ${inCode ? '<span class="badge code-b">داخل الكود</span>' : ''}
+        <span class="badge">${esc(r.tech)}</span>
+      </div>
+      ${r.a ? `<div class="small muted">${mark(r.a, q)}</div>` : ''}
+      <div class="small muted">${esc(r.sec)}${r.s ? ' · ' + esc(r.s).slice(0, 110) : ''}</div>
+      ${sn ? `<div class="snip" dir="ltr">${arWrap(mark(sn, q))}</div>` : ''}
+    </a>`;
+  };
+  const box = (items, note) => `
     <h1>نتائج البحث</h1>
-    <p class="muted">عن «${esc(q)}»: ${res.length} نتيجة — البحث شامل الشرح وأكواد الأمثلة.</p>
-    ${res.length ? res.map(r => {
-      const inCode = String(r.x || '').includes(ql) && !(String(r.t) + ' ' + String(r.a) + ' ' + String(r.s)).toLowerCase().includes(ql);
-      const sn = snippet(r.x, q);
-      return `<a class="lrow card sr" style="margin-bottom:8px;display:block" href="#/l/${r.id}?q=${encodeURIComponent(q)}">
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <b style="flex:1">${mark(r.t, q)}</b>
-          ${inCode ? '<span class="badge code-b">داخل الكود</span>' : ''}
-          <span class="badge">${esc(r.tech)}</span>
-        </div>
-        ${r.a ? `<div class="small muted">${mark(r.a, q)}</div>` : ''}
-        <div class="small muted">${esc(r.sec)}${r.s ? ' · ' + esc(r.s).slice(0, 120) : ''}</div>
-        ${sn ? `<div class="snip" dir="ltr">${arWrap(mark(sn, q))}</div>` : ''}
-      </a>`;
-    }).join('') : `<div class="card empty">${emptyArt('search')}<p class="muted">مفيش نتايج. جرّب كلمة تانية.</p></div>`}`;
+    <p class="muted">عن «${esc(q)}»: ${items.length} نتيجة${note ? ' · ' + esc(note) : ''}</p>
+    ${items.length ? items.map(card).join('') : `<div class="card empty">${emptyArt('search')}<p class="muted">مفيش نتايج. جرّب كلمة تانية.</p></div>`}`;
+
+  view().innerHTML = box(await quickSearch(q), '');
   done();
+  const idx = await loadIndex();
+  const techs = (idx.techs || []).map(t => t.id);
+  let checked = 0;
+  for (const id of techs) {
+    await loadTech(id);
+    checked++;
+    const all = await search(q);
+    const y = window.scrollY;
+    view().innerHTML = box(all, `اتفحص ${checked} من ${techs.length} تقنية`);
+    window.scrollTo(0, y);
+  }
+  view().innerHTML = box(await search(q), '');
 }
 
 function jumpToMatch(q) {
