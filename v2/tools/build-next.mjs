@@ -156,6 +156,10 @@ for (const s of mod.sections) for (const l of s.lessons) {
   }
 }
 for (const s of mod.sections) for (const l of s.lessons) if (l.examples && l.examples.length) fixNotes(l);
+const SOURCE_FIX = { 'next/config/experimental': 'https://nextjs.org/docs/app/api-reference/config/next-config-js' };
+for (const s of mod.sections) for (const l of s.lessons) {
+  if (SOURCE_FIX[l.id]) l.source = { ...(l.source || {}), url: SOURCE_FIX[l.id] };
+}
 
 // مستوى وتاجات لكل درس (زي باقي اللغات)
 const LEVELS = { 'getting-started': 1, guides: 2, 'api-directives': 2, 'api-components': 2, 'api-file-conventions': 3, 'api-functions': 3, 'api-config': 3, 'api-cli': 1, 'api-adapters': 3 };
