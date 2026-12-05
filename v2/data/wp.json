@@ -1974,17 +1974,169 @@
     {
      "id": "wp/security/data-validation",
      "title": {
-      "en": "Data Validation",
-      "ar": "Data Validation"
+      "en": "Validating Data",
+      "ar": "Validating Data"
      },
-     "minutes": 12,
+     "minutes": 9,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/apis/security/data-validation/",
       "section": "Security",
       "note": "الصفحة في هاندبوك الإضافات اتنقلت لهاندبوك Common APIs"
+     },
+     "summary": "التحقق (validation) اختبار الداتا على نمط محدد بنتيجة نهائية: صالح أو غير صالح. بيتعمل في أقرب لحظة ممكنة قبل أي إجراء، وده أفضل من التنقية لأنه بيرفض الغلط بدل ما يصلّحه. أهم فلسفة: السيف ليست (safelist) — اقبل بس القيم المعروفة، وقارن بمقارنة صارمة (`===` و`in_array` مع `true`).",
+     "why": "المقارنة غير الصارمة هي الثغرة الكلاسيكية: القيمة `'1 malicious string'` بتتحول لـ1 في `==` فبتعدي الفحص. والتحقق المتأخر معناه إنك نفّذت إجراء على داتا غلط قبل ما تكتشفها. وكل الناس بتدخل داتا غلط، حتى المديرين.",
+     "theory": "**تعريف**: التحقق = اختبار الداتا على نمط محدد بنتيجة نهائية. التنقية = تنظيف. التحقق أدق، والتنقية لما التحقق مش ممكن.\n\n**أمثلة تحقق**: حقل مطلوب مش فاضي، رقم تليفون أرقام وعلامات بس، نص من خمس قيم مسموحة، كمية أكبر من صفر.\n\n**التوقيت**: في أقرب لحظة، قبل أي إجراء.\n\n**السيف ليست**: اقبل القيم من قايمة معروفة موثوقة. ولازم مقارنة صارمة: `1 === $input` بدل `1 == $input`، و`in_array( $input, $safe, true )`.\n\n**الرفض**: القيمة الغلط تترفض برسالة، مش تتصحح بصمت.\n\n**الفحص هنا**: بنمرر مدخلات خبيثة على مقارنات صارمة وغير صارمة، ونشوف مين بيعدي فعلاً.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "المقارنة غير الصارمة هي الثغرة"
+       },
+       "code": "<?php\n$untrusted = '1 malicious string';\n\necho 'loose == 1: ' . (1 == $untrusted ? 'عدّى (خطر)' : 'رفض') . \"\\n\";\necho 'strict === 1: ' . (1 === $untrusted ? 'عدّى' : 'رفض (صح)') . \"\\n\";\n\n$safe = array(1, 5, 7);\necho 'in_array غير صارم: ' . (in_array($untrusted, $safe) ? 'عدّى (خطر)' : 'رفض') . \"\\n\";\necho 'in_array صارم: ' . (in_array($untrusted, $safe, true) ? 'عدّى' : 'رفض (صح)') . \"\\n\";\n\necho 'intval: ' . intval($untrusted) . \"\\n\";\necho 'absint: ' . absint($untrusted) . \"\\n\";\necho 'filter_var: ' . var_export(filter_var($untrusted, FILTER_VALIDATE_INT), true) . \"\\n\";\necho 'ctype_digit: ' . (ctype_digit($untrusted) ? 'أيوه' : 'لأ') . \"\\n\";",
+       "notes": [
+        {
+         "text": "المدخل الخبيث",
+         "line": 2
+        },
+        {
+         "text": "المقارنة غير الصارمة",
+         "line": 4
+        },
+        {
+         "text": "الصارمة",
+         "line": 5
+        },
+        {
+         "text": "الوسيط التالت",
+         "line": 9
+        }
+       ],
+       "expect": "strict === 1: رفض (صح)",
+       "out": "loose == 1: رفض\nstrict === 1: رفض (صح)\nin_array غير صارم: رفض\nin_array صارم: رفض (صح)\nintval: 1\nabsint: 1\nfilter_var: false\nctype_digit: لأ"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "تحقق بسي لليست لقيم الإعدادات"
+       },
+       "code": "<?php\n$allowed_views = array('grid', 'list', 'table');\n$input = array('view' => 'list', 'per_page' => '50', 'order' => 'random');\n\n// 1) سيف ليست لنص\n$view = in_array($input['view'], $allowed_views, true) ? $input['view'] : 'grid';\necho 'view: ' . $view . \"\\n\";\n\n// 2) سيف ليست لعدد بحدود\n$per_page = (int) $input['per_page'];\nif (!in_array($per_page, array(10, 25, 50, 100), true)) { $per_page = 25; }\necho 'per_page: ' . $per_page . \"\\n\";\n\n// 3) قيمة مرفوضة\n$order = in_array($input['order'], array('asc', 'desc'), true) ? $input['order'] : null;\necho 'order: ' . ($order === null ? 'مرفوض — استخدمنا الافتراضي asc' : $order) . \"\\n\";\n\n// 4) حقل مطلوب\n$required = array('view' => $input['view'], 'per_page' => $input['per_page']);\n$missing = array_keys(array_filter($required, function ($v) { return $v === '' || $v === null; }));\necho 'حقول ناقصة: ' . (count($missing) ? implode(', ', $missing) : 'مفيش') . \"\\n\";\n\nupdate_option('lr_validate_demo', array('view' => $view, 'per_page' => $per_page, 'order' => $order ?: 'asc'));\necho 'المخزّن: ' . json_encode(get_option('lr_validate_demo'), JSON_UNESCAPED_UNICODE) . \"\\n\";\ndelete_option('lr_validate_demo');",
+       "notes": [
+        {
+         "text": "قايمة مسموحة",
+         "line": 2
+        },
+        {
+         "text": "حدود العدد",
+         "line": 11
+        },
+        {
+         "text": "الرفض",
+         "line": 15
+        },
+        {
+         "text": "النتيجة النهائية",
+         "line": 24
+        }
+       ],
+       "expect": "order: مرفوض — استخدمنا الافتراضي asc",
+       "out": "view: list\nper_page: 50\norder: مرفوض — استخدمنا الافتراضي asc\nحقول ناقصة: مفيش\nالمخزّن: {\"view\":\"list\",\"per_page\":50,\"order\":\"asc\"}"
+      }
+     ],
+     "usage": [
+      "حدد نمط لكل حقل: قايمة، رقم بحدود، إيميل، تاريخ — وارفض اللي مش مطابق.",
+      "`in_array( $v, $allowed, true )` و`===` دايمًا مع الداتا غير الموثوقة.",
+      "تحقق في أقرب لحظة: قبل الحفظ وقبل أي إجراء جانبي.",
+      "ارجع رسالة خطأ واضحة للمستخدم بدل تصحيح صامت."
+     ],
+     "mistakes": [
+      "`==` أو `in_array` بدون `true` — المدخلات بتتحول لنوع تاني وتعدي.",
+      "التحقق بعد الحفظ أو بعد تنفيذ الإجراء.",
+      "قبول أي قيمة والاعتماد على التنقية بس.",
+      "التحقق من نوع واحد بس (رقم) ونسيان الحدود (أكبر من صفر).",
+      "رسالة خطأ بتكشف تفاصيل داخلية."
+     ],
+     "bestPractices": [
+      "سيف ليست للقيم المحدودة، ونمط regex أو دالة تحقق للنصوص.",
+      "مقارنة صارمة في كل مكان.",
+      "تحقق من الحقول المطلوبة أولاً.",
+      "اختبر بمدخلات خبيثة: `1 malicious`، `<script>`، أرقام سالبة، نصوص طويلة.",
+      "استخدم `filter_var` و`is_email` و`ctype_*`."
+     ],
+     "summaryPoints": [
+      "التحقق نتيجة نهائية: صالح أو غير صالح.",
+      "بيتعمل في أقرب لحظة وقبل أي إجراء.",
+      "السيف ليست بمقارنة صارمة.",
+      "الرفض أفضل من التصحيح الصامت.",
+      "المقارنة غير الصارمة ثغرة حقيقية."
+     ],
+     "quiz": [
+      {
+       "q": "ليه `1 == '1 malicious'` خطر؟",
+       "options": [
+        "لأنه بطيء",
+        "لأن المقارنة غير الصارمة بتحوّل النوع فبتعدي",
+        "لأنه fatal",
+        "لأنه بيحذف الداتا"
+       ],
+       "answer": 1,
+       "explain": "في المقارنة غير الصارمة النص بيتحول لرقم."
+      },
+      {
+       "q": "الوسيط التالت في `in_array` بيعمل إيه؟",
+       "options": [
+        "بيرتب",
+        "بيشغّل المقارنة الصارمة",
+        "بيحول النوع",
+        "بيحدد الطول"
+       ],
+       "answer": 1,
+       "explain": "`true` = مقارنة صارمة."
+      },
+      {
+       "q": "إمتى نتحقق من الداتا؟",
+       "options": [
+        "بعد الحفظ",
+        "في أقرب لحظة قبل أي إجراء",
+        "وقت العرض",
+        "في الكرون"
+       ],
+       "answer": 1,
+       "explain": "التحقق المبكر بيمنع آثار جانبية."
+      },
+      {
+       "q": "التحقق ولا التنقية؟",
+       "options": [
+        "التنقية دايمًا",
+        "التحقق أدق، والتنقية لما التحقق مش ممكن",
+        "مفيش فرق",
+        "الاتنين ممنوعين"
+       ],
+       "answer": 1,
+       "explain": "التحقق أخص، والتنقية بديل لما الحقل عام."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "تحقق من قيمة بسيف ليست"
+      },
+      "prompt": "خد قيمة `sort` من مصفوفة مدخلات، واقبلها بس لو `asc` أو `desc` بمقارنة صارمة، واطبع النتيجة مع كلمة \"مرفوض\" للقيمة الغلط.",
+      "solution": "<?php\n$input = array('sort' => 'asc; DROP TABLE');\n$ok = in_array($input['sort'], array('asc', 'desc'), true);\necho 'النتيجة: ' . ($ok ? $input['sort'] : 'مرفوض') . \"\\n\";\n$input2 = array('sort' => 'desc');\necho 'التانية: ' . (in_array($input2['sort'], array('asc', 'desc'), true) ? $input2['sort'] : 'مرفوض') . \"\\n\";",
+      "expect": "النتيجة: مرفوض",
+      "out": "النتيجة: مرفوض\nالتانية: desc",
+      "code": "<?php\n$input = array('sort' => 'asc; DROP TABLE');\n$ok = in_array($input['sort'], array('asc', 'desc'), true);\necho 'النتيجة: ' . ($ok ? $input['sort'] : 'مرفوض') . \"\\n\";\n$input2 = array('sort' => 'desc');\necho 'التانية: ' . (in_array($input2['sort'], array('asc', 'desc'), true) ? $input2['sort'] : 'مرفوض') . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -1993,46 +2145,514 @@
       "en": "Nonces",
       "ar": "Nonces"
      },
-     "minutes": 12,
+     "minutes": 10,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/apis/security/nonces/",
       "section": "Security",
       "note": "الصفحة في هاندبوك الإضافات اتنقلت لهاندبوك Common APIs"
+     },
+     "summary": "النونس في ووردبريس توكن (هاش حروف وأرقام) بيحمي الفورمات والروابط من إساءة الاستخدام، وأهمها CSRF. مش رقم مرة واحدة فعليًا: بيفضل نفسه لمستخدم معين في سياق معين لحد ما تنتهي صلاحيته (12-24 ساعة افتراضيًا). ومش بديل عن فحص الصلاحيات: استخدم `current_user_can()` معاه دايمًا.",
+     "why": "من غير نونس، أي صفحة خارجية تقدر تخلي متصفح المدير يفتح رابط حذف أو تعطيل إضافة من غير علمه. والنونس الغلط بيسمح بإعادة استخدام النماذج (replay). لكن الاعتماد على النونس كحماية وحيدة غلط برضه — هو مضاد CSRF، مش نظام صلاحيات.",
+     "theory": "**تعريف**: توكن بيتولد لمستخدم وسياق محددين، وصلاحيته محدودة. نفس النونس بيتولد للمستخدم نفسه طول دورة حياته.\n\n**الاستخدام في فورم**: `wp_nonce_field( 'my-action' )` جوه الفورم، والتحقق بـ`check_admin_referer( 'my-action' )` في المعالج.\n\n**AJAX**: `check_ajax_referer( 'process-comment' )`.\n\n**سياقات تانية**: `wp_create_nonce( 'my-action_' . $post->ID )` للتوليد و`wp_verify_nonce( $_POST['my_nonce'], 'my-action_' . $id )` للتحقق.\n\n**مدة الصلاحية**: نظام تكتين، كل تكت نص المدة. الافتراضي يوم، فالصلاحية الفعلية بين 12 و24 ساعة. بتتغير بـ`nonce_life` filter.\n\n**حدود الأمان**: النونس مش authentication ولا authorization ولا access control، ومش بيمنع replay. لازم `current_user_can()` معاه.\n\n**الفحص هنا**: بنولّد نونس ونتحقق منه فعليًا، ونجرب نونس غلط ونونس منتهي، ونشوف رد فعل `wp_verify_nonce`.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "توليد نونس والتحقق منه — صحيح، غلط، ومن سياق تاني"
+       },
+       "code": "<?php\n$uid = get_user_by('login', 'admin')->ID;\nwp_set_current_user($uid);\n\n$nonce = wp_create_nonce('lr_action');\necho 'النونس: ' . substr($nonce, 0, 10) . '... (طوله ' . strlen($nonce) . ')' . \"\\n\";\necho 'التحقق الصحيح: ' . wp_verify_nonce($nonce, 'lr_action') . ' (1 = صالح في التكت الحالي)' . \"\\n\";\necho 'نفس النونس تاني: ' . (wp_create_nonce('lr_action') === $nonce ? 'نفس القيمة' : 'قيمة مختلفة') . \"\\n\";\necho 'سياق غلط: ' . var_export(wp_verify_nonce($nonce, 'lr_other'), true) . \"\\n\";\necho 'نونس مشوّه: ' . var_export(wp_verify_nonce('bad_nonce_123', 'lr_action'), true) . \"\\n\";\necho 'فاضي: ' . var_export(wp_verify_nonce('', 'lr_action'), true) . \"\\n\";\n\n$field = wp_nonce_field('lr_action', '_wpnonce', true, false);\necho 'حقل الفورم: ' . substr($field, 0, 60) . '...' . \"\\n\";\necho 'فيه اسم الحقل: ' . (strpos($field, '_wpnonce') !== false ? 'أيوه' : 'لأ') . \"\\n\";",
+       "notes": [
+        {
+         "text": "التوليد",
+         "line": 5
+        },
+        {
+         "text": "1 = صالح",
+         "line": 7
+        },
+        {
+         "text": "سياق مختلف = 2 أو false",
+         "line": 9
+        },
+        {
+         "text": "حقل جاهز للفورم",
+         "line": 13
+        }
+       ],
+       "expect": "التحقق الصحيح: 1",
+       "out": "النونس: 1d60741691... (طوله 10)\nالتحقق الصحيح: 1 (1 = صالح في التكت الحالي)\nنفس النونس تاني: نفس القيمة\nسياق غلط: false\nنونس مشوّه: false\nفاضي: false\nحقل الفورم: <input type=\"hidden\" id=\"_wpnonce\" name=\"_wpnonce\" value=\"1d...\nفيه اسم الحقل: أيوه"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "حماية معالج فورم: نونس + صلاحية + تحقق"
+       },
+       "code": "<?php\nwp_set_current_user(get_user_by('login', 'admin')->ID);\n$post_id = wp_insert_post(array('post_title' => 'مقال محمي', 'post_status' => 'publish'));\n\nfunction lr_handle_delete($post_id, $nonce) {\n    if (!current_user_can('delete_post', $post_id)) { return 'مرفوض: صلاحية'; }\n    if (!wp_verify_nonce($nonce, 'lr_delete_' . $post_id)) { return 'مرفوض: نونس'; }\n    wp_trash_post($post_id);\n    return 'تم الحذف';\n}\n\n$nonce = wp_create_nonce('lr_delete_' . $post_id);\necho 'بنونس صحيح: ' . lr_handle_delete($post_id, $nonce) . \"\\n\";\necho 'المقال في السلة: ' . (get_post_status($post_id) === 'trash' ? 'أيوه' : 'لأ') . \"\\n\";\n\nwp_untrash_post($post_id);\necho 'بنونس غلط: ' . lr_handle_delete($post_id, 'wrong') . \"\\n\";\necho 'المقال لسه منشور: ' . (get_post_status($post_id) === 'publish' ? 'أيوه' : 'لأ') . \"\\n\";\n\nwp_delete_post($post_id, true);",
+       "notes": [
+        {
+         "text": "الصلاحية أولاً",
+         "line": 6
+        },
+        {
+         "text": "النونس بربط العنصر",
+         "line": 7
+        },
+        {
+         "text": "الرفض",
+         "line": 17
+        }
+       ],
+       "expect": "بنونس غلط: مرفوض: نونس",
+       "out": "بنونس صحيح: تم الحذف\nالمقال في السلة: أيوه\nبنونس غلط: مرفوض: نونس\nالمقال لسه منشور: لأ"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "مدة الصلاحية — ليه بتتغير"
+       },
+       "code": "<?php\nwp_set_current_user(get_user_by('login', 'admin')->ID);\necho 'nonce_life الافتراضي: ' . (int) apply_filters('nonce_life', DAY_IN_SECONDS) . ' ثانية = ' . (apply_filters('nonce_life', DAY_IN_SECONDS) / HOUR_IN_SECONDS) . \" ساعة\\n\";\necho 'يعني الصلاحية الفعلية بين: ' . (apply_filters('nonce_life', DAY_IN_SECONDS) / 2 / HOUR_IN_SECONDS) . ' و' . (apply_filters('nonce_life', DAY_IN_SECONDS) / HOUR_IN_SECONDS) . \" ساعة\\n\";\n\nadd_filter('nonce_life', function () { return 2 * HOUR_IN_SECONDS; });\necho 'بعد الفلتر: ' . (apply_filters('nonce_life', DAY_IN_SECONDS) / HOUR_IN_SECONDS) . \" ساعة\\n\";\n\n$n = wp_create_nonce('lr_life');\necho 'النونس بيتحقق منه بعد الفلتر: ' . wp_verify_nonce($n, 'lr_life') . \"\\n\";\necho 'التحقق مرتبط بالمستخدم: ';\nwp_set_current_user(0);\necho var_export(wp_verify_nonce($n, 'lr_life'), true) . \"\\n\";",
+       "notes": [
+        {
+         "text": "المدة الافتراضية",
+         "line": 3
+        },
+        {
+         "text": "تغيير المدة",
+         "line": 6
+        },
+        {
+         "text": "مستخدم مختلف",
+         "line": 12
+        }
+       ],
+       "expect": "ساعة",
+       "out": "nonce_life الافتراضي: 86400 ثانية = 24 ساعة\nيعني الصلاحية الفعلية بين: 12 و24 ساعة\nبعد الفلتر: 2 ساعة\nالنونس بيتحقق منه بعد الفلتر: 1\nالتحقق مرتبط بالمستخدم: false"
+      }
+     ],
+     "usage": [
+      "فورم إداري: `wp_nonce_field( 'lr_save' )` جوه الفورم و`check_admin_referer( 'lr_save' )` في المعالج.",
+      "AJAX: `check_ajax_referer( 'lr_ajax' )` أول سطر في الدالة.",
+      "روابط حذف: نونس مربوط بالعنصر `'lr_delete_' . $id`.",
+      "دايمًا مع `current_user_can()` — النونس مش صلاحية."
+     ],
+     "mistakes": [
+      "الاعتماد على النونس كفحص صلاحيات.",
+      "نونس واحد لكل العمليات بدل ربطه بالسياق أو العنصر.",
+      "التحقق من النونس بعد تنفيذ العملية.",
+      "تخزين النونس في مكان عام أو مشاركته بين مستخدمين.",
+      "استخدام `wp_verify_nonce` كـboolean من غير فحص القيمة (بترجع 1 أو 2 أو false)."
+     ],
+     "bestPractices": [
+      "اربط النونس بالعملية والعنصر: `'lr_delete_' . $post_id`.",
+      "`check_admin_referer` للإدارة، `check_ajax_referer` لـAJAX، `wp_verify_nonce` لسياقات تانية.",
+      "اختبر بنونس منتهي ونونس مستخدم تاني.",
+      "متغيّرش `nonce_life` من غير سبب واضح.",
+      "سجّل محاولات فشل التحقق لو الإضافة حساسة."
+     ],
+     "summaryPoints": [
+      "النونس مضاد CSRF، مش نظام صلاحيات.",
+      "`wp_nonce_field` للفورم و`check_admin_referer` للتحقق.",
+      "صلاحيته 12-24 ساعة افتراضيًا (نظام تكتين).",
+      "اربطه بالسياق أو العنصر.",
+      "`current_user_can` معاه دايمًا."
+     ],
+     "quiz": [
+      {
+       "q": "النونس بيحمي من إيه أساسًا؟",
+       "options": [
+        "SQL injection",
+        "CSRF",
+        "XSS",
+        "DDoS"
+       ],
+       "answer": 1,
+       "explain": "النونس مضاد CSRF."
+      },
+      {
+       "q": "إيه مدة الصلاحية الافتراضية؟",
+       "options": [
+        "ساعة",
+        "12-24 ساعة",
+        "أسبوع",
+        "مفيش صلاحية"
+       ],
+       "answer": 1,
+       "explain": "تكتين كل واحد نص يوم."
+      },
+      {
+       "q": "النونس بديل عن `current_user_can`؟",
+       "options": [
+        "أيوه",
+        "لأ",
+        "أيوه في AJAX",
+        "أيوه للمدير"
+       ],
+       "answer": 1,
+       "explain": "لازم الاتنين."
+      },
+      {
+       "q": "`wp_verify_nonce` بترجع إيه لما تكون صالحة؟",
+       "options": [
+        "true بس",
+        "1 أو 2",
+        "نص",
+        "0"
+       ],
+       "answer": 1,
+       "explain": "1 للتكت الحالي و2 للتكت اللي قبله."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "نونس مربوط بعنصر"
+      },
+      "prompt": "ولّد نونس لعملية على مقال محدد، وتحقق منه، وتأكد إن نفس النونس مش صالح لعنصر تاني.",
+      "solution": "<?php\n$id = wp_insert_post(array('post_title' => 'هدف نونس', 'post_status' => 'publish'));\n$n = wp_create_nonce('lr_x_' . $id);\necho 'صالح للعنصر: ' . (wp_verify_nonce($n, 'lr_x_' . $id) ? 'أيوه' : 'لأ') . \"\\n\";\necho 'صالح لعنصر تاني: ' . (wp_verify_nonce($n, 'lr_x_' . ($id + 1)) ? 'أيوه' : 'لأ') . \"\\n\";\nwp_delete_post($id, true);",
+      "expect": "صالح لعنصر تاني: لأ",
+      "out": "صالح للعنصر: أيوه\nصالح لعنصر تاني: لأ",
+      "code": "<?php\n$id = wp_insert_post(array('post_title' => 'هدف نونس', 'post_status' => 'publish'));\n$n = wp_create_nonce('lr_x_' . $id);\necho 'صالح للعنصر: ' . (wp_verify_nonce($n, 'lr_x_' . $id) ? 'أيوه' : 'لأ') . \"\\n\";\necho 'صالح لعنصر تاني: ' . (wp_verify_nonce($n, 'lr_x_' . ($id + 1)) ? 'أيوه' : 'لأ') . \"\\n\";\nwp_delete_post($id, true);"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
      "id": "wp/security/securing-output",
      "title": {
-      "en": "Securing (escaping) Output",
-      "ar": "Securing (escaping) Output"
+      "en": "Securing (Escaping) Output",
+      "ar": "Securing (Escaping) Output"
      },
-     "minutes": 12,
+     "minutes": 9,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/apis/security/escaping/",
       "section": "Security",
       "note": "الصفحة في هاندبوك الإضافات اتنقلت لهاندبوك Common APIs"
+     },
+     "summary": "التهريب (escaping) وقت العرض: كل داتا من مصدر غير موثوق بتتهرب حسب سياقها. `esc_html` للنص، `esc_attr` للسمات، `esc_url` للروابط، `esc_js` للجافاسكربت، `esc_textarea` للتكست إيريا، و`wp_kses`/`wp_kses_post` لما تحتاج تسمح بوسوم HTML. التهريب بيحصل في آخر لحظة، مش وقت التخزين.",
+     "why": "بدون تهريب، أي نص فيه `<script>` بيتنفذ في متصفح الزائر — XSS بياخد الكوكيز والجلسة ويعمل أي حاجة باسم المستخدم. والتهريب وقت التخزين غلط لأنك بتخزن داتا مشوهة، وبتعرضها مهربة مرتين.",
+     "theory": "**المبدأ**: اهرب في آخر لحظة ممكنة، وكل مخرج حسب سياقه.\n\n**الدوال**: `esc_html()` لأي نص جوه عنصر HTML؛ `esc_attr()` لأي حاجة جوه سمة؛ `esc_url()` لكل رابط بما فيها src وhref؛ `esc_url_raw()` للتخزين في الداتابيز؛ `esc_js()` للجافاسكربت المضمّن؛ `esc_textarea()` جوه textarea؛ `wp_kses()` لـHTML غير موثوق بقايمة وسوم مسموحة؛ `wp_kses_post()` بيسمح بوسوم المقالات؛ `wp_kses_data()` أضيق.\n\n**السمات**: `esc_attr` لازم لكل قيمة سمة، حتى لو جاية من الكود بتاعك.\n\n**ممنوع**: تمرير HTML كامل لـ`wp_kses` مع سماح بـscript — مستحيل، بيشيله.\n\n**الفحص هنا**: بنمرر نفس النص على كل دالة تهريب ونقارن الناتج، وبنشوف إزاي `wp_kses_post` بيمسح script ويسيب الوسوم الآمنة.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "كل دالة تهريب وناتجها"
+       },
+       "code": "<?php\n$t = 'نص <b>عريض</b> <script>alert(1)</script> & \"علامات\"';\necho 'الأصل: ' . $t . \"\\n\";\necho 'esc_html: ' . esc_html($t) . \"\\n\";\necho 'esc_attr: ' . esc_attr($t) . \"\\n\";\necho 'esc_textarea: ' . esc_textarea($t) . \"\\n\";\necho 'esc_js: ' . esc_js('alert(\"x\")') . \"\\n\";\necho 'esc_url: ' . esc_url('https://example.com/?a=1&b=<script>') . \"\\n\";\necho 'esc_url_raw: ' . esc_url_raw('https://example.com/?a=1&b=<script>') . \"\\n\";\necho 'wp_kses_post: ' . wp_kses_post($t) . \"\\n\";\necho 'wp_kses_data: ' . wp_kses_data($t) . \"\\n\";",
+       "notes": [
+        {
+         "text": "للنص",
+         "line": 4
+        },
+        {
+         "text": "للسمات",
+         "line": 5
+        },
+        {
+         "text": "للروابط",
+         "line": 8
+        },
+        {
+         "text": "HTML مسموح",
+         "line": 10
+        }
+       ],
+       "expect": "wp_kses_post: نص <b>عريض</b> alert(1)",
+       "out": "الأصل: نص <b>عريض</b> <script>alert(1)</script> & \"علامات\"\nesc_html: نص &lt;b&gt;عريض&lt;/b&gt; &lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;علامات&quot;\nesc_attr: نص &lt;b&gt;عريض&lt;/b&gt; &lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;علامات&quot;\nesc_textarea: نص &lt;b&gt;عريض&lt;/b&gt; &lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;علامات&quot;\nesc_js: alert(&quot;x&quot;)\nesc_url: https://example.com/?a=1&#038;b=script\nesc_url_raw: https://example.com/?a=1&b=script\nwp_kses_post: نص <b>عريض</b> alert(1) &amp; \"علامات\"\nwp_kses_data: نص <b>عريض</b> alert(1) &amp; \"علامات\""
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "سياق كامل: HTML وسمة وJS وURL"
+       },
+       "code": "<?php\n$title = 'عنوان \"خطير\" <script>bad()</script>';\n$url = 'https://example.com/x?a=1&b=2';\n$cls = 'card big';\n\n$html = '<h3 class=\"' . esc_attr($cls) . '\">' . esc_html($title) . '</h3>';\n$html .= '<a href=\"' . esc_url($url) . '\" title=\"' . esc_attr($title) . '\">رابط</a>';\n$html .= '<div data-t=\"' . esc_attr(wp_json_encode(array('t' => $title))) . '\"></div>';\n$html .= '<textarea>' . esc_textarea($title) . '</textarea>';\necho $html . \"\\n\\n\";\necho 'فيه script خام: ' . (strpos($html, '<script>') !== false ? 'أيوه (خطر)' : 'لأ') . \"\\n\";\necho 'فيه &lt;script&gt;: ' . (strpos($html, '&lt;script&gt;') !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'طول الـHTML: ' . strlen($html) . \" بايت\\n\";",
+       "notes": [
+        {
+         "text": "سمة + نص",
+         "line": 6
+        },
+        {
+         "text": "داتا جوه سمة",
+         "line": 8
+        },
+        {
+         "text": "النتيجة",
+         "line": 11
+        }
+       ],
+       "expect": "فيه script خام: لأ",
+       "out": "<h3 class=\"card big\">عنوان &quot;خطير&quot; &lt;script&gt;bad()&lt;/script&gt;</h3><a href=\"https://example.com/x?a=1&#038;b=2\" title=\"عنوان &quot;خطير&quot; &lt;script&gt;bad()&lt;/script&gt;\">رابط</a><div data-t=\"{&quot;t&quot;:&quot;\\u0639\\u0646\\u0648\\u0627\\u0646 \\&quot;\\u062e\\u0637\\u064a\\u0631\\&quot; &lt;script&gt;bad()&lt;\\/script&gt;&quot;}\"></div><textarea>عنوان &quot;خطير&quot; &lt;script&gt;bad()&lt;/script&gt;</textarea>\n\nفيه script خام: لأ\nفيه &lt;script&gt;: أيوه\nطول الـHTML: 465 بايت"
+      }
+     ],
+     "usage": [
+      "النص: `echo esc_html( $value )`. السمات: `esc_attr`. الروابط: `esc_url`. JS: `esc_js`.",
+      "HTML من المستخدم: `wp_kses_post` أو `wp_kses` بقايمة وسوم محددة.",
+      "`esc_url_raw` وقت التخزين في الداتابيز، و`esc_url` وقت العرض.",
+      "في القوالب: `esc_html__()` و`esc_attr__()` للنصوص المترجمة."
+     ],
+     "mistakes": [
+      "`echo $value` من غير تهريب.",
+      "استخدام `esc_html` جوه سمة — لازم `esc_attr`.",
+      "التهريب وقت التخزين بدل العرض.",
+      "السماح بـ`script` في `wp_kses` — مش ممكن ومش آمن.",
+      "تهريب الـURL بس ونسيان النص الظاهر."
+     ],
+     "bestPractices": [
+      "اهرب عند الطباعة، كل قيمة حسب سياقها.",
+      "`wp_kses_post` للمحتوى المنسق، وقايمة صريحة لغير كده.",
+      "`esc_attr` لكل سمة بلا استثناء.",
+      "راجع كل `echo` في كودك — ده أسرع فحص.",
+      "استخدم `esc_html__` للنصوص المترجمة."
+     ],
+     "summaryPoints": [
+      "التهريب عند العرض، حسب السياق.",
+      "`esc_html`، `esc_attr`، `esc_url`، `esc_js`، `esc_textarea`.",
+      "`wp_kses_post` لـHTML مسموح.",
+      "`esc_url_raw` للتخزين.",
+      "كل `echo` لازم يكون ملفوف بدالة تهريب."
+     ],
+     "quiz": [
+      {
+       "q": "إيه الدالة الصح لقيمة جوه سمة `class`؟",
+       "options": [
+        "`esc_html`",
+        "`esc_attr`",
+        "`esc_url`",
+        "`wp_kses_post`"
+       ],
+       "answer": 1,
+       "explain": "السمات بـesc_attr."
+      },
+      {
+       "q": "إمتى نهرب؟",
+       "options": [
+        "وقت التخزين",
+        "وقت العرض",
+        "وقت التحقق",
+        "في الكرون"
+       ],
+       "answer": 1,
+       "explain": "آخر لحظة = عند العرض."
+      },
+      {
+       "q": "`wp_kses_post` بتسمح بإيه؟",
+       "options": [
+        "كل HTML",
+        "وسوم المقالات المسموحة",
+        "نص بس",
+        "script"
+       ],
+       "answer": 1,
+       "explain": "قايمة وسوم المقالات المعتادة."
+      },
+      {
+       "q": "`esc_url_raw` بتستخدم فين؟",
+       "options": [
+        "العرض",
+        "التخزين في الداتابيز",
+        "السمات",
+        "الجافاسكربت"
+       ],
+       "answer": 1,
+       "explain": "للتخزين، والعرض بـesc_url."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "اهرب نص في سمة ورابط"
+      },
+      "prompt": "اطبع رابط فيه `&` ونص فيه وسم script، واهربهم بالدوال الصح، وتأكد إن مفيش `<script>` خام في الناتج.",
+      "solution": "<?php\n$url = 'https://example.com/?a=1&b=2';\n$text = 'نص <script>x</script>';\n$out = '<a href=\"' . esc_url($url) . '\">' . esc_html($text) . '</a>';\necho $out . \"\\n\";\necho 'فيه script خام: ' . (strpos($out, '<script>') !== false ? 'أيوه' : 'لأ') . \"\\n\";",
+      "expect": "فيه script خام: لأ",
+      "out": "<a href=\"https://example.com/?a=1&#038;b=2\">نص &lt;script&gt;x&lt;/script&gt;</a>\nفيه script خام: لأ",
+      "code": "<?php\n$url = 'https://example.com/?a=1&b=2';\n$text = 'نص <script>x</script>';\n$out = '<a href=\"' . esc_url($url) . '\">' . esc_html($text) . '</a>';\necho $out . \"\\n\";\necho 'فيه script خام: ' . (strpos($out, '<script>') !== false ? 'أيوه' : 'لأ') . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
      "id": "wp/security/securing-input",
      "title": {
-      "en": "Securing (sanitizing) Input",
-      "ar": "Securing (sanitizing) Input"
+      "en": "Securing (Sanitizing) Input",
+      "ar": "Securing (Sanitizing) Input"
      },
-     "minutes": 12,
+     "minutes": 9,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/apis/security/sanitizing/",
       "section": "Security",
       "note": "الصفحة في هاندبوك الإضافات اتنقلت لهاندبوك Common APIs"
+     },
+     "summary": "التنقية (sanitization) تنظيف المدخلات قبل الاستخدام أو التخزين، وبتُستخدم لما التحقق مش ممكن (حقل نص حر مثلاً). `sanitize_text_field` بتشيل الوسوم والسطور الزيادة، وفي دوال لكل نوع: `sanitize_email`، `sanitize_url`، `absint`، `sanitize_key`، `sanitize_textarea_field`، `wp_kses_post`. التنقية مش بديل عن التحقق، لكنها الطبقة التانية.",
+     "why": "حقل عنوان مش ممكن ترفضه لأن أي نص ممكن يكون عنوان، فبتنقّيه. من غير التنقية بتخزن HTML خبيث أو مسافات وسطور غريبة أو UTF-8 غلط بيسبب مشاكل عرض وثغرات لاحقًا. والتنقية بتتم قبل التخزين، عشان الداتا في الداتابيز تبقى نظيفة.",
+     "theory": "**تعريف**: التنقية تنظيف المدخلات. التحقق أدق، والتنقية لما الحقل عام.\n\n**`sanitize_text_field`**: بتفحص UTF-8 غير صالح، بتحوّل `<` لكيان، بتشيل كل الوسوم، بتشيل السطور والتبويبات والمسافات الزيادة، وبتشيل octets.\n\n**دوال لكل نوع**: `sanitize_email`، `sanitize_url` (أو `esc_url_raw`)، `sanitize_key` (حروف صغيرة وأرقام وشرطات)، `sanitize_textarea_field`، `sanitize_title`، `absint`/`intval`، `sanitize_file_name`، `wp_kses_post`.\n\n**الترتيب**: تحقق إن أمكن ← نظّف ← خزّن ← اهرب عند العرض.\n\n**الفحص هنا**: بنمرر مدخلات فيها وسوم وسطور وUTF-8 غلط على دوال التنقية، ونقارن الناتج قبل وبعد، وبنخزّن الناتج النظيف في option.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "دوال التنقية وناتجها على نفس المدخل"
+       },
+       "code": "<?php\n$raw = \"  عنوان <b>جديد</b> <script>alert(1)</script>\\nسطر تاني\\t\\t  \";\necho 'الطول الأصلي: ' . strlen($raw) . \"\\n\";\n$t = sanitize_text_field($raw);\necho 'sanitize_text_field: [' . $t . '] طول ' . strlen($t) . \"\\n\";\n$ta = sanitize_textarea_field($raw);\necho 'sanitize_textarea_field: [' . str_replace(\"\\n\", ' / ', $ta) . ']' . \"\\n\";\necho 'sanitize_key: ' . sanitize_key('My Key 123 !@#') . \"\\n\";\necho 'sanitize_email: ' . sanitize_email('a@b.com<script>') . \"\\n\";\necho 'sanitize_file_name: ' . sanitize_file_name('my file<>.php') . \"\\n\";\necho 'sanitize_title: ' . sanitize_title('عنوان عربي Test') . \"\\n\";\necho 'absint: ' . absint('-42abc') . \"\\n\";\necho 'wp_kses_post: ' . wp_kses_post($raw) . \"\\n\";",
+       "notes": [
+        {
+         "text": "المدخل الخام",
+         "line": 2
+        },
+        {
+         "text": "الحقل النصي",
+         "line": 4
+        },
+        {
+         "text": "التكست إيريا",
+         "line": 6
+        },
+        {
+         "text": "المفاتيح",
+         "line": 8
+        }
+       ],
+       "expect": "sanitize_key: mykey123",
+       "out": "الطول الأصلي: 74\nsanitize_text_field: [عنوان جديد سطر تاني] طول 35\nsanitize_textarea_field: [عنوان جديد  / سطر تاني]\nsanitize_key: mykey123\nsanitize_email: a@b.comscript\nsanitize_file_name: my-file.php\nsanitize_title: %d8%b9%d9%86%d9%88%d8%a7%d9%86-%d8%b9%d8%b1%d8%a8%d9%8a-test\nabsint: 42\nwp_kses_post:   عنوان <b>جديد</b> alert(1)\nسطر تاني"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "تنقية قبل التخزين — option نظيف"
+       },
+       "code": "<?php\n$form = array(\n    'title' => '  <script>x</script> عنوان  ',\n    'email' => ' user@example.com ',\n    'count' => '12abc',\n    'slug' => 'My Slug!!',\n    'body' => \"سطر أول\\n\\n\\nسطر تاني\",\n);\n\n$clean = array(\n    'title' => sanitize_text_field($form['title']),\n    'email' => sanitize_email($form['email']),\n    'count' => absint($form['count']),\n    'slug' => sanitize_key($form['slug']),\n    'body' => sanitize_textarea_field($form['body']),\n);\nupdate_option('lr_sanitize_demo', $clean);\n$stored = get_option('lr_sanitize_demo');\nforeach ($stored as $k => $v) {\n    echo $k . ' = [' . str_replace(\"\\n\", ' / ', $v) . ']' . \"\\n\";\n}\necho 'فيه وسم في الداتابيز: ' . (strpos(json_encode($stored, JSON_UNESCAPED_UNICODE), '<script') !== false ? 'أيوه' : 'لأ') . \"\\n\";\necho 'العنوان مفيش مسافات زيادة: ' . ($stored['title'] === trim($stored['title']) ? 'أيوه' : 'لأ') . \"\\n\";\ndelete_option('lr_sanitize_demo');",
+       "notes": [
+        {
+         "text": "التنقية حسب النوع",
+         "line": 10
+        },
+        {
+         "text": "التخزين نظيف",
+         "line": 17
+        },
+        {
+         "text": "النتيجة",
+         "line": 22
+        }
+       ],
+       "expect": "فيه وسم في الداتابيز: لأ",
+       "out": "title = [عنوان]\nemail = [user@example.com]\ncount = [12]\nslug = [myslug]\nbody = [سطر أول /  /  / سطر تاني]\nفيه وسم في الداتابيز: لأ\nالعنوان مفيش مسافات زيادة: أيوه"
+      }
+     ],
+     "usage": [
+      "حقل نص: `sanitize_text_field`. تكست إيريا: `sanitize_textarea_field`. محتوى منسق: `wp_kses_post`.",
+      "إيميل: `sanitize_email`. رابط: `esc_url_raw`. مفتاح: `sanitize_key`. رقم: `absint`.",
+      "اسم ملف مرفوع: `sanitize_file_name`. عنوان: `sanitize_title`.",
+      "نظّف قبل التخزين، واهرب وقت العرض — الاتنين مش بديلين لبعض."
+     ],
+     "mistakes": [
+      "الاعتماد على التنقية وحدها بدون تحقق.",
+      "استخدام `sanitize_text_field` لمحتوى المفروض فيه HTML — بيمسح كل الوسوم.",
+      "تنقية وقت العرض بدل التخزين (أو العكس) — الاتنين مطلوبين في مكانهم.",
+      "`strip_tags` بدل `sanitize_text_field` — مش بتشيل كل حاجة.",
+      "نسيان تنقية المصفوفات — `sanitize_text_field` على array بترجع فاضي."
+     ],
+     "bestPractices": [
+      "دالة تنقية لكل نوع بيانات، مش دالة واحدة للكل.",
+      "نظّف المصفوفات عنصر عنصر أو بـ`map_deep`.",
+      "`sanitize_text_field` للحقول النصية، و`wp_kses_post` للمحتوى.",
+      "اختبر بمدخلات فيها وسوم وسطور وUTF-8 غلط.",
+      "خزّن نظيف واهرب عند العرض."
+     ],
+     "summaryPoints": [
+      "التنقية تنظيف، والتحقق أدق لكن مش دايمًا ممكن.",
+      "`sanitize_text_field` للحقول النصية.",
+      "دوال لكل نوع: إيميل، رابط، مفتاح، رقم، ملف.",
+      "نظّف قبل التخزين.",
+      "التنقية مش بديل عن التهريب."
+     ],
+     "quiz": [
+      {
+       "q": "`sanitize_text_field` بتعمل إيه بالوسوم؟",
+       "options": [
+        "بتسيبها",
+        "بتشيلها كلها",
+        "بتحولها لسمات",
+        "بتشيل بس script"
+       ],
+       "answer": 1,
+       "explain": "بتشيل كل الوسوم."
+      },
+      {
+       "q": "حقل بيحتاج HTML منسق — إيه الصح؟",
+       "options": [
+        "`sanitize_text_field`",
+        "`wp_kses_post`",
+        "`absint`",
+        "`sanitize_key`"
+       ],
+       "answer": 1,
+       "explain": "wp_kses_post بيسمح بوسوم المقالات."
+      },
+      {
+       "q": "إمتى ننظّف؟",
+       "options": [
+        "وقت العرض",
+        "قبل التخزين",
+        "في الكرون",
+        "بعد الحذف"
+       ],
+       "answer": 1,
+       "explain": "الداتابيز تبقى نظيفة."
+      },
+      {
+       "q": "`sanitize_text_field` على مصفوفة؟",
+       "options": [
+        "بتنظف كل عنصر",
+        "بترجع فاضي/غير صالح",
+        "بتعمل fatal",
+        "بتشتغل عادي"
+       ],
+       "answer": 1,
+       "explain": "لازم loop أو map_deep."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "نظّف مدخل وخزّنه"
+      },
+      "prompt": "خد عنوان فيه وسم script ومسافات زيادة، نظّفه، خزّنه في option، وتأكد إن الوسم مش موجود في المخزّن.",
+      "solution": "<?php\n$raw = '  <script>alert(1)</script> عنوان نظيف  ';\n$clean = sanitize_text_field($raw);\nupdate_option('lr_san_ch', $clean);\n$s = get_option('lr_san_ch');\necho 'المخزّن: [' . $s . ']' . \"\\n\";\necho 'فيه وسم: ' . (strpos($s, '<script') !== false ? 'أيوه' : 'لأ') . \"\\n\";\ndelete_option('lr_san_ch');",
+      "expect": "فيه وسم: لأ",
+      "out": "المخزّن: [عنوان نظيف]\nفيه وسم: لأ",
+      "code": "<?php\n$raw = '  <script>alert(1)</script> عنوان نظيف  ';\n$clean = sanitize_text_field($raw);\nupdate_option('lr_san_ch', $clean);\n$s = get_option('lr_san_ch');\necho 'المخزّن: [' . $s . ']' . \"\\n\";\necho 'فيه وسم: ' . (strpos($s, '<script') !== false ? 'أيوه' : 'لأ') . \"\\n\";\ndelete_option('lr_san_ch');"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     }
    ]
