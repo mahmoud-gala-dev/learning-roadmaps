@@ -4240,9 +4240,171 @@
      },
      "minutes": 9,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/background-jobs"
+     },
+     "summary": "`after()` من `next/server` بيشغّل شغل بعد ما الرد يتبعت (تسجيل، إرسال بريد، تحليلات)، ومن غير ما يأخر المستخدم. للشغل الطويل والموثوق فيه Workflow SDK أو طابور خارجي.",
+     "why": "شغل بعد الرد بلا ضمان بيضيع لو العملية قتلت. والاعتماد عليه في شيء مالي معناه خسارة صامتة.",
+     "theory": "**`after()`**: بيتنادى جوه Route Handler أو Server Function، وبينفّذ callback بعد إرسال الرد، وبيستمر لو استخدمت `waitUntil` داخليًا.\n\n**الاستخدام المناسب**: تحليلات، تسجيل، إبطال كاش، إشعارات غير حرجة.\n\n**غير المناسب**: مدفوعات، إرسال فواتير حرجة، أي شيء لازم يخلص مهما حصل.\n\n**الحلول الموثوقة**: طابور (SQS، Redis) أو Workflow SDK بمهام لها حالة وإعادة محاولة.\n\n**إعادة المحاولة**: backoff أسّي مع سقف، و`idempotency key` لمنع التكرار.\n\n**الفحص هنا**: بنعمل build لراوت بيستخدم `after`، وبنحاكي تنفيذ بعد الرد وترتيبه، وبنحسب إعادة المحاولة و`idempotency`.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "after في راوت"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() { return <h1>طلبات</h1>; }\n",
+        "app/api/orders/route.js": "import { after } from 'next/server';\n\nconst log = [];\n\nexport async function POST(request) {\n  const order = await request.json();\n\n  after(async () => {\n    log.push('إشعار لـ' + order.id);\n    await new Promise((r) => setTimeout(r, 5));\n    log.push('تسجيل تحليلات ' + order.id);\n  });\n\n  return Response.json({ ok: true, id: order.id }, { status: 201 });\n}\n"
+       },
+       "notes": [
+        {
+         "at": "import { after } from 'next/server';",
+         "text": "الاستيراد"
+        },
+        {
+         "at": "after(async () => {",
+         "text": "التسجيل"
+        },
+        {
+         "at": "log.push('إشعار لـ'",
+         "text": "الشغل"
+        },
+        {
+         "at": "return Response.json({ ok: true",
+         "text": "الرد"
+        }
+       ],
+       "expect": "/api/orders",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 30ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.7s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/4) ...\n  Generating static pages using 1 worker (1/4) \r\n  Generating static pages using 1 worker (2/4) \r\n  Generating static pages using 1 worker (3/4) \r\n✓ Generating static pages using 1 worker (4/4) in 252ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n└ ƒ /api/orders\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تنفيذ بعد الرد"
+       },
+       "code": "const timeline = [];\nconst t = (label, ms) => timeline.push(label + ' @' + ms + 'ms');\n\nasync function handler() {\n  const started = Date.now();\n  const deferred = [];\n\n  deferred.push((async () => {\n    await new Promise((r) => setTimeout(r, 30));\n    t('إشعار', Date.now() - started);\n  })());\n\n  t('رد للمستخدم', Date.now() - started);\n\n  await Promise.all(deferred);\n  t('نهاية after', Date.now() - started);\n}\n\nawait handler();\nconsole.log(timeline.join('\\n'));\nconsole.log('الرد قبل الشغل المؤجل؟', timeline[0].startsWith('رد'));",
+       "notes": [
+        {
+         "text": "الخط الزمني",
+         "line": 1
+        },
+        {
+         "text": "المعالج",
+         "line": 4
+        },
+        {
+         "text": "الرد",
+         "line": 13
+        },
+        {
+         "text": "النتيجة",
+         "line": 21
+        }
+       ],
+       "out": "رد للمستخدم @0ms\nإشعار @31ms\nنهاية after @31ms\nالرد قبل الشغل المؤجل؟ true"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "إعادة محاولة آمنة"
+       },
+       "code": "async function withRetry(task, { attempts = 4, baseMs = 50 } = {}) {\n  let lastError;\n  for (let i = 1; i <= attempts; i++) {\n    try {\n      return { ok: true, attempt: i, value: await task(i) };\n    } catch (e) {\n      lastError = e;\n      const wait = baseMs * 2 ** (i - 1);\n      console.log('محاولة ' + i + ' فشلت، انتظار ' + wait + ' مللي');\n      await new Promise((r) => setTimeout(r, wait));\n    }\n  }\n  return { ok: false, error: lastError.message };\n}\n\nlet calls = 0;\nconst flaky = async () => {\n  calls++;\n  if (calls < 3) throw new Error('فشل مؤقت');\n  return 'تم';\n};\n\nconst result = await withRetry(flaky);\nconsole.log('النتيجة:', JSON.stringify(result));\n\nconst seen = new Set();\nconst idempotent = (key, fn) => {\n  if (seen.has(key)) return 'اتنفذ قبل كده';\n  seen.add(key);\n  return fn();\n};\nconsole.log(idempotent('order-1', () => 'أول تنفيذ'));\nconsole.log(idempotent('order-1', () => 'تاني تنفيذ'));",
+       "notes": [
+        {
+         "text": "الإعادة",
+         "line": 1
+        },
+        {
+         "text": "الـbackoff",
+         "line": 8
+        },
+        {
+         "text": "التشغيل",
+         "line": 23
+        },
+        {
+         "text": "منع التكرار",
+         "line": 27
+        }
+       ],
+       "out": "محاولة 1 فشلت، انتظار 50 مللي\nمحاولة 2 فشلت، انتظار 100 مللي\nالنتيجة: {\"ok\":true,\"attempt\":3,\"value\":\"تم\"}\nأول تنفيذ\nاتنفذ قبل كده"
+      }
+     ],
+     "usage": [
+      "تحليلات",
+      "إشعارات",
+      "تسجيل",
+      "إبطال كاش",
+      "مهام طويلة"
+     ],
+     "mistakes": [
+      "شغل حرج في `after`",
+      "بلا idempotency",
+      "إعادة محاولة بلا سقف",
+      "تجاهل فشل المهمة",
+      "شغل طويل جدًا في الراوت"
+     ],
+     "bestPractices": [
+      "`after` للغير حرج",
+      "طابور للحرج",
+      "idempotency key",
+      "backoff مع سقف",
+      "رصد المهام الفاشلة"
+     ],
+     "security": [
+      "متبعش بيانات حساسة في سجلات المهام",
+      "تحقق من المصدر",
+      "حد الموارد"
+     ],
+     "summaryPoints": [
+      "after()",
+      "waitUntil",
+      "idempotency",
+      "backoff",
+      "طابور للحرج"
+     ],
+     "quiz": [
+      {
+       "q": "`after` بيتنفذ إمتى؟",
+       "options": [
+        "بعد إرسال الرد",
+        "قبل الرد",
+        "مع البناء",
+        "في المتصفح"
+       ],
+       "answer": 0,
+       "explain": "بعد الرد."
+      },
+      {
+       "q": "مدفوعات حرجة؟",
+       "options": [
+        "طابور موثوق",
+        "after",
+        "setTimeout",
+        "console.log"
+       ],
+       "answer": 0,
+       "explain": "مش after."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع زمن الانتظار للمحاولة الثالثة بـbase 50.",
+      "hint": "2^(n-1) × base.",
+      "solution": "const base = 50, attempt = 3;\nconsole.log('الانتظار:', base * 2 ** (attempt - 1), 'مللي');",
+      "out": "الانتظار: 200 مللي"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -4251,11 +4413,173 @@
       "en": "Building",
       "ar": "Building"
      },
-     "minutes": 9,
+     "minutes": 8,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/building"
+     },
+     "summary": "`next build` بيترجم المشروع، بيفحص الأنواع، بيعمل prerender للصفحات الثابتة، وب يطبع جدول مسارات فيه رموز `○` ثابت و`ƒ` ديناميكي و`●` شبه ثابت، ومعاه أحجام الحزم.",
+     "why": "جدول البناء هو أوضح تقرير عن مشروعك: أي صفحة بقت ديناميكية بغير قصد، وأي حزمة كبرت، وأي مسار اتحوّل لـproxy.",
+     "theory": "**المراحل**: compile (Turbopack افتراضيًا)، type check، collecting page data، prerender، finalizing.\n\n**الرموز**: `○` ثابت، `ƒ` ديناميكي، `●` شبه ثابت (ISR)، `Proxy` للبروكسي.\n\n**`output`**: `.next/` فيه server وstatic وcache، و`standalone` بيطلع حزمة أصغر.\n\n**CI**: نفس أمر البناء، مع كاش للتبعيات، ومتغيرات بيئة البناء.\n\n**التحذيرات**: حجم حزمة أول تحميل، وملفات كبيرة، واستيرادات غير مستخدمة.\n\n**الفحص هنا**: بنعمل build ونقرا جدول المسارات فعليًا، وبنحلل رموز الجدول برمجيًا، وبنبني ميزانية أحجام.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "جدول مسارات"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() { return <h1>ثابت</h1>; }\n",
+        "app/dashboard/page.js": "export const dynamic = 'force-dynamic';\n\nexport default function Dashboard() {\n  return <h1>ديناميكي</h1>;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "export const dynamic = 'force-dynamic';",
+         "text": "الإعداد"
+        },
+        {
+         "at": "export default function Dashboard()",
+         "text": "الصفحة"
+        },
+        {
+         "at": "export default function Page()",
+         "text": "الثابتة"
+        },
+        {
+         "at": "<h1>ديناميكي</h1>",
+         "text": "المحتوى"
+        }
+       ],
+       "expect": "Route (app)",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 31ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.2s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 199ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n└ ƒ /dashboard\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تحليل الجدول"
+       },
+       "code": "const table = [\n  '┌ ○ /',\n  '├ ƒ /dashboard',\n  '├ ● /blog/[slug]',\n  '└ ƒ Proxy (Middleware)',\n];\n\nconst symbols = { '○': 'ثابت', 'ƒ': 'ديناميكي', '●': 'شبه ثابت' };\n\nconst rows = table.map((line) => {\n  const sym = Object.keys(symbols).find((s) => line.includes(s));\n  const path = line.replace(/[┌├└]/g, '').trim().replace(/^[○ƒ●]\\s*/, '');\n  return { path, kind: sym ? symbols[sym] : 'غير معروف' };\n});\n\nfor (const r of rows) console.log(r.kind.padEnd(10), r.path);\nconst dynamic = rows.filter((r) => r.kind === 'ديناميكي').length;\nconsole.log('ديناميكي:', dynamic, 'من', rows.length);",
+       "notes": [
+        {
+         "text": "الجدول",
+         "line": 1
+        },
+        {
+         "text": "الرموز",
+         "line": 8
+        },
+        {
+         "text": "التحليل",
+         "line": 10
+        },
+        {
+         "text": "العدد",
+         "line": 18
+        }
+       ],
+       "out": "ثابت       /\nديناميكي   /dashboard\nشبه ثابت   /blog/[slug]\nديناميكي   Proxy (Middleware)\nديناميكي: 2 من 4"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "ميزانية الحجم"
+       },
+       "code": "const chunks = [\n  { name: 'framework', kb: 92 },\n  { name: 'main', kb: 48 },\n  { name: 'page', kb: 22 },\n  { name: 'vendor-chart', kb: 180 },\n];\n\nconst budget = 200;\nconst total = chunks.reduce((a, c) => a + c.kb, 0);\n\nfor (const c of chunks) console.log(c.name.padEnd(14), c.kb + ' كيلوبايت');\nconsole.log('الإجمالي:', total, 'كيلوبايت');\nconsole.log('الميزانية:', budget);\nconsole.log('الحالة:', total <= budget ? 'داخل الميزانية' : 'تجاوز بـ' + (total - budget) + ' كيلوبايت');\n\nconst heaviest = [...chunks].sort((a, b) => b.kb - a.kb)[0];\nconsole.log('الأثقل:', heaviest.name);",
+       "notes": [
+        {
+         "text": "الحزم",
+         "line": 1
+        },
+        {
+         "text": "الميزانية",
+         "line": 8
+        },
+        {
+         "text": "الحساب",
+         "line": 9
+        },
+        {
+         "text": "القرار",
+         "line": 14
+        }
+       ],
+       "out": "framework      92 كيلوبايت\nmain           48 كيلوبايت\npage           22 كيلوبايت\nvendor-chart   180 كيلوبايت\nالإجمالي: 342 كيلوبايت\nالميزانية: 200\nالحالة: تجاوز بـ142 كيلوبايت\nالأثقل: vendor-chart"
+      }
+     ],
+     "usage": [
+      "CI",
+      "نشر",
+      "مراقبة الحجم",
+      "تشخيص بطء البناء",
+      "مراجعة قبل الإصدار"
+     ],
+     "mistakes": [
+      "تجاهل جدول المسارات",
+      "بناء بمتغيرات غلط",
+      "بلا كاش للتبعيات في CI",
+      "صفحات ديناميكية بغير قصد",
+      "حزم ثقيلة في أول تحميل"
+     ],
+     "bestPractices": [
+      "اقرا الجدول في كل إصدار",
+      "ميزانية حجم",
+      "كاش في CI",
+      "بناء بنفس نسخة Node",
+      "مراجعة التحذيرات"
+     ],
+     "security": [
+      "متبعش أسرار في حزمة العميل",
+      "راجع `NEXT_PUBLIC_` في البناء",
+      "افحص مخرجات البناء قبل الرفع"
+     ],
+     "summaryPoints": [
+      "next build",
+      "○ ƒ ●",
+      "Route (app)",
+      "standalone",
+      "ميزانية حجم"
+     ],
+     "quiz": [
+      {
+       "q": "الرمز ƒ معناه؟",
+       "options": [
+        "ديناميكي",
+        "ثابت",
+        "شبه ثابت",
+        "proxy"
+       ],
+       "answer": 0,
+       "explain": "ديناميكي."
+      },
+      {
+       "q": "الجدول بيظهر فيه إيه؟",
+       "options": [
+        "المسارات ونوعها",
+        "أسماء المطورين",
+        "أسعار",
+        "إصدارات"
+       ],
+       "answer": 0,
+       "explain": "المسارات."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع عدد المسارات الديناميكية من قائمة.",
+      "hint": "عدّ ƒ.",
+      "solution": "const lines = ['┌ ○ /', '├ ƒ /a', '└ ƒ /b'];\nconsole.log('ديناميكي:', lines.filter((l) => l.includes('ƒ')).length);",
+      "out": "ديناميكي: 2"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -4266,9 +4590,171 @@
      },
      "minutes": 9,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/caching-without-cache-components"
+     },
+     "summary": "النموذج السابق للكاش بيعتمد على خيارات `fetch` و`unstable_cache` وإعدادات القطاع (`revalidate` و`dynamic` و`fetchCache`): الطلب بيتكاش كامل، والبيانات ليها TTL ووسوم، والواجهة بتتعاد توليدها.",
+     "why": "مشاريع كتير لسه على النموذج ده، وخلط الإعدادين بيخلي صفحة تتكاش أو تتحدث في أوقات مش متوقعة.",
+     "theory": "**`fetch`**: `force-cache` و`no-store` و`next.revalidate` و`next.tags`.\n\n**`unstable_cache`**: بيلف دالة (مش fetch) بكاش بمفتاح ووسوم و`revalidate`.\n\n**إعدادات القطاع**: `export const revalidate` و`dynamic = 'force-dynamic'` و`fetchCache = 'force-no-store'`.\n\n**Full Route Cache**: صفحة ثابتة بالكامل بتتولد وقت البناء وبتتخدم كملف.\n\n**الفرق عن Cache Components**: هنا التخزين ضمني وواسع، وهناك صريح بـ`'use cache'`.\n\n**الفحص هنا**: بنعمل build لصفحة بإعدادات قطاع، وبنبني كاش بـstale-while-revalidate، وبنقرر static أو dynamic بمصفوفة شروط.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "إعدادات القطاع"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export const revalidate = 30;\nexport const fetchCache = 'default-cache';\n\nasync function getStats() {\n  return { users: 120, at: new Date(0).toISOString() };\n}\n\nexport default async function Page() {\n  const stats = await getStats();\n  return <main><h1>مستخدمون: {stats.users}</h1></main>;\n}\n",
+        "app/live/page.js": "export const dynamic = 'force-dynamic';\n\nexport default function Live() {\n  return <h1>لحظي</h1>;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "export const revalidate = 30;",
+         "text": "المدة"
+        },
+        {
+         "at": "export const fetchCache = 'default-cache';",
+         "text": "الـfetch"
+        },
+        {
+         "at": "export const dynamic = 'force-dynamic';",
+         "text": "اللحظي"
+        },
+        {
+         "at": "const stats = await getStats();",
+         "text": "الاستخدام"
+        }
+       ],
+       "expect": "Route (app)",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 30ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.2s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 224ms\n  Finalizing page optimization ...\n\nRoute (app)      Revalidate  Expire\n┌ ○ /                   30s      1y\n├ ○ /_not-found\n└ ƒ /live\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "stale-while-revalidate"
+       },
+       "code": "const cache = new Map();\nlet fetches = 0;\n\nasync function fetchFresh(key) {\n  fetches++;\n  await new Promise((r) => setTimeout(r, 20));\n  return key + ':v' + fetches;\n}\n\nasync function swr(key, ttl, now) {\n  const entry = cache.get(key);\n  if (!entry) {\n    const value = await fetchFresh(key);\n    cache.set(key, { value, at: now, ttl, stale: false });\n    return { value, state: 'جلب أول' };\n  }\n  const age = now - entry.at;\n  if (age <= ttl) return { value: entry.value, state: 'طازج' };\n  if (!entry.stale) {\n    entry.stale = true;\n    fetchFresh(key).then((v) => cache.set(key, { value: v, at: now, ttl, stale: false }));\n    return { value: entry.value, state: 'قديم مع تحديث في الخلفية' };\n  }\n  return { value: entry.value, state: 'قديم' };\n}\n\nconsole.log(await swr('stats', 50, 0));\nconsole.log(await swr('stats', 50, 10));\nconsole.log(await swr('stats', 50, 80));\nawait new Promise((r) => setTimeout(r, 30));\nconsole.log(await swr('stats', 50, 100));\nconsole.log('عدد الجلب:', fetches);",
+       "notes": [
+        {
+         "text": "المخزن",
+         "line": 1
+        },
+        {
+         "text": "الدالة",
+         "line": 10
+        },
+        {
+         "text": "الطازج",
+         "line": 18
+        },
+        {
+         "text": "العدد",
+         "line": 32
+        }
+       ],
+       "out": "{ value: 'stats:v1', state: 'جلب أول' }\n{ value: 'stats:v1', state: 'طازج' }\n{ value: 'stats:v1', state: 'قديم مع تحديث في الخلفية' }\n{ value: 'stats:v2', state: 'طازج' }\nعدد الجلب: 2"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار static أو dynamic"
+       },
+       "code": "const pages = [\n  { path: '/', cookies: false, searchParams: false, random: false },\n  { path: '/account', cookies: true, searchParams: false, random: false },\n  { path: '/search', cookies: false, searchParams: true, random: false },\n  { path: '/now', cookies: false, searchParams: false, random: true },\n];\n\nfunction decide(p) {\n  if (p.cookies) return 'dynamic (كوكي)';\n  if (p.searchParams) return 'dynamic (بارام)';\n  if (p.random) return 'dynamic (قيمة متغيرة)';\n  return 'static';\n}\n\nfor (const p of pages) console.log(p.path.padEnd(10), decide(p));\nconst dynamicCount = pages.filter((p) => decide(p).startsWith('dynamic')).length;\nconsole.log('ديناميكي:', dynamicCount, 'من', pages.length);",
+       "notes": [
+        {
+         "text": "الصفحات",
+         "line": 1
+        },
+        {
+         "text": "القرار",
+         "line": 8
+        },
+        {
+         "text": "العرض",
+         "line": 15
+        },
+        {
+         "text": "العدد",
+         "line": 16
+        }
+       ],
+       "out": "/          static\n/account   dynamic (كوكي)\n/search    dynamic (بارام)\n/now       dynamic (قيمة متغيرة)\nديناميكي: 3 من 4"
+      }
+     ],
+     "usage": [
+      "مشاريع قديمة",
+      "صفحات تسويقية",
+      "بيانات TTL",
+      "تخفيف حمل API",
+      "ترحيل تدريجي"
+     ],
+     "mistakes": [
+      "خلط النموذجين",
+      "كاش لصفحة فيها كوكي",
+      "نسيان وسم عند الكتابة",
+      "`no-store` على كل fetch",
+      "توقّع تحديث فوري"
+     ],
+     "bestPractices": [
+      "إعداد صريح لكل صفحة",
+      "وسوم واضحة",
+      "اختبار التحديث",
+      "توثيق النموذج المستخدم",
+      "ترحيل تدريجي لـCache Components"
+     ],
+     "security": [
+      "الكاش المشترك للعام فقط",
+      "راجع `fetchCache`",
+      "متخزّنش ردود فيها توكن"
+     ],
+     "summaryPoints": [
+      "fetch options",
+      "unstable_cache",
+      "segment config",
+      "Full Route Cache",
+      "stale-while-revalidate"
+     ],
+     "quiz": [
+      {
+       "q": "`unstable_cache` بيلف إيه؟",
+       "options": [
+        "دالة",
+        "صورة",
+        "راوت",
+        "كوكي"
+       ],
+       "answer": 0,
+       "explain": "دالة async."
+      },
+      {
+       "q": "صفحة بتقرا كوكي؟",
+       "options": [
+        "dynamic",
+        "static",
+        "ISR",
+        "proxy"
+       ],
+       "answer": 0,
+       "explain": "ديناميكية."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع القرار لصفحة بتقرا searchParams.",
+      "hint": "ديناميكي.",
+      "solution": "const page = { searchParams: true };\nconsole.log(page.searchParams ? 'dynamic' : 'static');",
+      "out": "dynamic"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -4277,11 +4763,173 @@
       "en": "CDN Caching",
       "ar": "CDN Caching"
      },
-     "minutes": 9,
+     "minutes": 8,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/cdn-caching"
+     },
+     "summary": "كاش الـCDN بيتحكم فيه هيدر `Cache-Control`: `s-maxage` لمدة الكاش على الحافة، و`stale-while-revalidate` للتحديث في الخلفية، و`Vary` لتحديد ما يفرّق النسخ، والمفتاح الافتراضي هو المسار.",
+     "why": "هيدر غلط معناه إما مستخدم بيشوف بيانات قديمة، أو نسخة مستخدم واحد بتتقدم لمستخدم تاني.",
+     "theory": "**الهيدرز**: `public` و`private` و`s-maxage` (حافة) و`max-age` (متصفح) و`stale-while-revalidate`.\n\n**`Vary`**: على `Accept-Encoding` أو `Accept-Language`، وممنوع على كوكي جلسة لصفحة مشتركة.\n\n**المفتاح**: المسار + الباراميترز المهمة، وترتيب الباراميترز لازم يتطبع.\n\n**الصفحات الشخصية**: `private, no-store` أو منع الكاش تمامًا.\n\n**الاتجاه في 16**: مفاتيح كاش على أساس المسار (pathname-based) بدل تنويعات الكوكي.\n\n**الفحص هنا**: بنعمل build لصفحة ثابتة وصفحة شخصية ونتأكد من المسارات، وبنحسب قرار الكاش لكل مسار، وبنختبر أثر `Vary` والمفتاح.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "صفحة ثابتة وأخرى شخصية"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() { return <h1>عام</h1>; }\n",
+        "app/account/page.js": "import { cookies } from 'next/headers';\n\nexport const dynamic = 'force-dynamic';\n\nexport default async function Account() {\n  const store = await cookies();\n  return <h1>حساب {store.get('session')?.value || 'زائر'}</h1>;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "export const dynamic = 'force-dynamic';",
+         "text": "الشخصية"
+        },
+        {
+         "at": "const store = await cookies();",
+         "text": "الكوكي"
+        },
+        {
+         "at": "export default function Page()",
+         "text": "العامة"
+        },
+        {
+         "at": "<h1>حساب",
+         "text": "المحتوى"
+        }
+       ],
+       "expect": "Route (app)",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 30ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.3s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 204ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n└ ƒ /account\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار الكاش"
+       },
+       "code": "const routes = [\n  { path: '/', personal: false, ttl: 3600 },\n  { path: '/products/1', personal: false, ttl: 300 },\n  { path: '/account', personal: true, ttl: 0 },\n  { path: '/api/orders', personal: true, ttl: 0 },\n];\n\nfunction headers(r) {\n  if (r.personal) return 'private, no-store';\n  return 'public, s-maxage=' + r.ttl + ', stale-while-revalidate=' + Math.round(r.ttl * 2);\n}\n\nfor (const r of routes) console.log(r.path.padEnd(14), headers(r));\nconst cached = routes.filter((r) => !r.personal).length;\nconsole.log('مسارات قابلة للكاش:', cached, 'من', routes.length);",
+       "notes": [
+        {
+         "text": "المسارات",
+         "line": 1
+        },
+        {
+         "text": "الهيدر",
+         "line": 8
+        },
+        {
+         "text": "العرض",
+         "line": 13
+        },
+        {
+         "text": "العدد",
+         "line": 15
+        }
+       ],
+       "out": "/              public, s-maxage=3600, stale-while-revalidate=7200\n/products/1    public, s-maxage=300, stale-while-revalidate=600\n/account       private, no-store\n/api/orders    private, no-store\nمسارات قابلة للكاش: 2 من 4"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "أثر Vary والمفتاح"
+       },
+       "code": "function key(url, vary) {\n  const u = new URL(url);\n  const params = [...u.searchParams.entries()].sort();\n  const base = u.pathname + (params.length ? '?' + params.map(([k, v]) => k + '=' + v).join('&') : '');\n  const extra = vary.map((h) => h + '=' + (u.searchParams.get(h) || 'none')).join('&');\n  return base + '|' + extra;\n}\n\nconst url = 'https://shop.test/products?b=2&a=1&lang=ar';\n\nconsole.log('بلا Vary:', key(url, []));\nconsole.log('مع لغة:', key(url, ['lang']));\nconsole.log('ترتيب مختلف:', key('https://shop.test/products?a=1&b=2&lang=ar', ['lang']));\nconsole.log('نفس المفتاح مع الترتيب؟', key(url, ['lang']) === key('https://shop.test/products?a=1&b=2&lang=ar', ['lang']));\nconsole.log('Vary على كوكي خطر:', 'لأنه بيولّد نسخة لكل مستخدم');",
+       "notes": [
+        {
+         "text": "الدالة",
+         "line": 1
+        },
+        {
+         "text": "المدخل",
+         "line": 9
+        },
+        {
+         "text": "التنويع",
+         "line": 12
+        },
+        {
+         "text": "التحذير",
+         "line": 15
+        }
+       ],
+       "out": "بلا Vary: /products?a=1&b=2&lang=ar|\nمع لغة: /products?a=1&b=2&lang=ar|lang=ar\nترتيب مختلف: /products?a=1&b=2&lang=ar|lang=ar\nنفس المفتاح مع الترتيب؟ true\nVary على كوكي خطر: لأنه بيولّد نسخة لكل مستخدم"
+      }
+     ],
+     "usage": [
+      "مواقع محتوى",
+      "صور وأصول",
+      "متاجر",
+      "APIs عامة",
+      "تقليل الحمل"
+     ],
+     "mistakes": [
+      "كاش لصفحة فيها كوكي",
+      "`Vary: Cookie` لصفحة عامة",
+      "نسيان `s-maxage`",
+      "باراميترز غير مرتبة في المفتاح",
+      "كاش طويل لمحتوى متغير"
+     ],
+     "bestPractices": [
+      "`public` للعام فقط",
+      "`stale-while-revalidate`",
+      "مفاتيح مرتبة",
+      "`private` للشخصي",
+      "اختبار بعد النشر"
+     ],
+     "security": [
+      "ممنوع كاش مشترك لبيانات مستخدم",
+      "راجع `Vary`",
+      "امنع كاش ردود فيها توكن"
+     ],
+     "summaryPoints": [
+      "Cache-Control",
+      "s-maxage",
+      "stale-while-revalidate",
+      "Vary",
+      "مفتاح المسار"
+     ],
+     "quiz": [
+      {
+       "q": "`s-maxage` بتخص مين؟",
+       "options": [
+        "الـCDN",
+        "المتصفح",
+        "السيرفر",
+        "قاعدة البيانات"
+       ],
+       "answer": 0,
+       "explain": "الحافة."
+      },
+      {
+       "q": "صفحة شخصية؟",
+       "options": [
+        "private, no-store",
+        "public",
+        "s-maxage",
+        "immutable"
+       ],
+       "answer": 0,
+       "explain": "منع الكاش."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع هيدر كاش لصفحة عامة TTL 600.",
+      "hint": "public + s-maxage.",
+      "solution": "const ttl = 600;\nconsole.log('public, s-maxage=' + ttl + ', stale-while-revalidate=' + ttl * 2);",
+      "out": "public, s-maxage=600, stale-while-revalidate=1200"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -4290,11 +4938,172 @@
       "en": "CI Build Caching",
       "ar": "CI Build Caching"
      },
-     "minutes": 9,
+     "minutes": 8,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/ci-build-caching"
+     },
+     "summary": "بناء Next.js في CI بيستفيد من كاش `.next/cache` بين التشغيلات: نفس المفاتيح بترجع أجزاء جاهزة، فالبناء بينزل من دقايق لثواني، وTurbopack ليه كاش دائم إضافي.",
+     "why": "بناء بطيء في CI معناه انتظار في كل push وتكلفة دقايق محسوبة. الكاش أرخص تحسين متاح.",
+     "theory": "**مصادر الكاش**: `.next/cache` (نتائج البناء)، و`~/.npm` أو `node_modules` (تبعيات)، وذاكرة Turbopack.\n\n**المفتاح**: ملف القفل + إصدار Node، و`restore-keys` للرجوع لأقرب نسخة.\n\n**GitHub Actions**: `actions/cache` مع `path: .next/cache` و`key: ${{ runner.os }}-next-${{ hashFiles('**/package-lock.json') }}`.\n\n**الحدود**: الكاش بيتراكم، ومحتاج سياسة إخلاء، والبناء النظيف لازم يتاح للتشخيص.\n\n**القياس**: قارن زمن البناء بكاش وبدونه، وارصد نسبة الإصابة.\n\n**الفحص هنا**: بنعمل build مرتين ونقارن، وبنحسب مفاتيح الكاش وإصابتها، وبنبني ميزانية زمن للـCI.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "بناء نظيف"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() { return <h1>CI</h1>; }\n"
+       },
+       "notes": [
+        {
+         "at": "export default function Page()",
+         "text": "الصفحة"
+        },
+        {
+         "at": "<h1>CI</h1>",
+         "text": "المحتوى"
+        },
+        {
+         "at": "export default function RootLayout",
+         "text": "الجذر"
+        },
+        {
+         "at": "<body>{children}</body>",
+         "text": "الهيكل"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 28ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.2s\n  Running TypeScript ...\n  Finished TypeScript in 3ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 219ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "مفتاح الكاش"
+       },
+       "code": "import { createHash } from 'node:crypto';\n\nconst lock = '{\"next\":\"16.5.0\",\"react\":\"19.0.0\"}';\nconst lockHash = createHash('sha256').update(lock).digest('hex').slice(0, 12);\n\nconst key = 'linux-next-' + lockHash;\nconst restoreKeys = ['linux-next-'];\n\nconsole.log('المفتاح:', key);\nconsole.log('مفاتيح الرجوع:', restoreKeys.join(', '));\nconsole.log('طول الهاش:', lockHash.length);\n\nconst runs = [\n  { id: 1, key: 'linux-next-aaaa', hit: false, seconds: 95 },\n  { id: 2, key: 'linux-next-bbbb', hit: false, seconds: 92 },\n  { id: 3, key: 'linux-next-bbbb', hit: true, seconds: 38 },\n  { id: 4, key: 'linux-next-bbbb', hit: true, seconds: 35 },\n];\n\nfor (const r of runs) console.log('تشغيل ' + r.id + ': ' + (r.hit ? 'إصابة' : 'لا') + ' | ' + r.seconds + ' ثانية');\nconst saved = runs.filter((r) => r.hit).reduce((a, r) => a + (92 - r.seconds), 0);\nconsole.log('الوقت الموفّر:', saved, 'ثانية');",
+       "notes": [
+        {
+         "text": "القفل",
+         "line": 3
+        },
+        {
+         "text": "المفتاح",
+         "line": 6
+        },
+        {
+         "text": "التشغيلات",
+         "line": 13
+        },
+        {
+         "text": "التوفير",
+         "line": 22
+        }
+       ],
+       "out": "المفتاح: linux-next-62e0e3bf7545\nمفاتيح الرجوع: linux-next-\nطول الهاش: 12\nتشغيل 1: لا | 95 ثانية\nتشغيل 2: لا | 92 ثانية\nتشغيل 3: إصابة | 38 ثانية\nتشغيل 4: إصابة | 35 ثانية\nالوقت الموفّر: 111 ثانية"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "ميزانية CI"
+       },
+       "code": "const stages = [\n  { name: 'install', cold: 45, warm: 12 },\n  { name: 'build', cold: 95, warm: 38 },\n  { name: 'test', cold: 30, warm: 28 },\n];\n\nconst cold = stages.reduce((a, s) => a + s.cold, 0);\nconst warm = stages.reduce((a, s) => a + s.warm, 0);\n\nfor (const s of stages) console.log(s.name.padEnd(10), 'بارد ' + s.cold + ' | دافي ' + s.warm);\nconsole.log('الإجمالي بارد:', cold, 'ثانية');\nconsole.log('الإجمالي دافي:', warm, 'ثانية');\nconsole.log('التوفير:', Math.round((1 - warm / cold) * 100) + '%');\nconsole.log('عدد المراحل:', stages.length);",
+       "notes": [
+        {
+         "text": "المراحل",
+         "line": 1
+        },
+        {
+         "text": "البارد",
+         "line": 7
+        },
+        {
+         "text": "العرض",
+         "line": 10
+        },
+        {
+         "text": "النسبة",
+         "line": 13
+        }
+       ],
+       "out": "install    بارد 45 | دافي 12\nbuild      بارد 95 | دافي 38\ntest       بارد 30 | دافي 28\nالإجمالي بارد: 170 ثانية\nالإجمالي دافي: 78 ثانية\nالتوفير: 54%\nعدد المراحل: 3"
+      }
+     ],
+     "usage": [
+      "GitHub Actions",
+      "GitLab CI",
+      "بناء متكرر",
+      "مشاريع كبيرة",
+      "تقليل تكلفة"
+     ],
+     "mistakes": [
+      "مفتاح بلا ملف القفل",
+      "كاش لـ`node_modules` فقط",
+      "بلا restore-keys",
+      "كاش بيكبر بلا حد",
+      "الاعتماد على الكاش دايًما"
+     ],
+     "bestPractices": [
+      "كاش `.next/cache`",
+      "مفتاح من ملف القفل",
+      "بناء نظيف دوري",
+      "قياس الزمن",
+      "حد لحجم الكاش"
+     ],
+     "security": [
+      "متحفظش أسرار في الكاش",
+      "راجع صلاحيات الكاش على PRs من forks",
+      "امنع تسريب مخرجات البناء"
+     ],
+     "summaryPoints": [
+      ".next/cache",
+      "hashFiles",
+      "restore-keys",
+      "Turbopack cache",
+      "قياس الزمن"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيتكاش؟",
+       "options": [
+        ".next/cache",
+        "المتصفح",
+        "الكوكيز",
+        "ملفات .env"
+       ],
+       "answer": 0,
+       "explain": "نتائج البناء."
+      },
+      {
+       "q": "المفتاح مبني على إيه؟",
+       "options": [
+        "ملف القفل",
+        "التاريخ",
+        "اسم الفرع",
+        "المطور"
+       ],
+       "answer": 0,
+       "explain": "القفل."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع نسبة التوفير لو بارد 170 ودافي 78.",
+      "hint": "1 - دافي/بارد.",
+      "solution": "console.log('التوفير:', Math.round((1 - 78 / 170) * 100) + '%');",
+      "out": "التوفير: 54%"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -4303,11 +5112,173 @@
       "en": "Client-side data fetching",
       "ar": "Client-side data fetching"
      },
-     "minutes": 9,
+     "minutes": 8,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/client-side-data-fetching"
+     },
+     "summary": "في مكوّنات client البيانات بتتجاب بـSWR أو TanStack Query، وأفضل بداية إن السيرفر يبعت `initialData` فالصفحة تظهر كاملة، والعميل يعمل revalidate بعد كده.",
+     "why": "جلب من المتصفح بس معناه شاشة فاضية ثم قفزة. تمرير بيانات أولية بيمنع القفزة ويحافظ على التحديث.",
+     "theory": "**المتى**: بيانات لحظية بعد التفاعل، أو تحديث دوري، أو بيانات مكوّن client مش متاح في السيرفر.\n\n**SWR**: `useSWR(key, fetcher, { fallbackData })` مع `mutate` للتحديث.\n\n**TanStack Query**: `useQuery` مع `initialData` و`staleTime` و`invalidateQueries`.\n\n**التمرير من السيرفر**: مكوّن سيرفر بيجيب البيانات ويمررها كـprops لمكوّن client.\n\n**التنسيق**: مفتاح واحد للبيانات نفسها في السيرفر والعميل، ومنع جلب مكرر.\n\n**الفحص هنا**: بنعمل build لمكوّن client بياخد `initialData`، وبنبني مخزن SWR مصغّر بمنطق `staleTime`، وبنحسب أثر التحديث الدوري.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "initialData من السيرفر"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "import Prices from './prices';\n\nasync function getPrices() {\n  return [{ id: 1, name: 'شاشة', price: 5000 }];\n}\n\nexport default async function Page() {\n  const prices = await getPrices();\n  return <main><h1>أسعار</h1><Prices initial={prices} /></main>;\n}\n",
+        "app/prices.js": "'use client';\n\nimport { useEffect, useState } from 'react';\n\nexport default function Prices({ initial }) {\n  const [prices, setPrices] = useState(initial);\n\n  useEffect(() => {\n    const timer = setInterval(async () => {\n      const res = await fetch('/api/prices');\n      if (res.ok) setPrices(await res.json());\n    }, 5000);\n    return () => clearInterval(timer);\n  }, []);\n\n  return <ul>{prices.map((p) => <li key={p.id}>{p.name}: {p.price}</li>)}</ul>;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "const prices = await getPrices();",
+         "text": "السيرفر"
+        },
+        {
+         "at": "<Prices initial={prices} />",
+         "text": "التمرير"
+        },
+        {
+         "at": "use client",
+         "text": "العميل"
+        },
+        {
+         "at": "const [prices, setPrices] = useState(initial);",
+         "text": "الحالة"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 31ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.3s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 245ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "منطق staleTime"
+       },
+       "code": "const cache = new Map();\nlet fetches = 0;\n\nasync function fetcher(key) {\n  fetches++;\n  return { key, version: fetches };\n}\n\nasync function useSWRLike(key, staleTime, now) {\n  const entry = cache.get(key);\n  if (entry && now - entry.at < staleTime) {\n    return { data: entry.data, source: 'كاش', revalidate: false };\n  }\n  const data = await fetcher(key);\n  cache.set(key, { data, at: now });\n  return { data, source: 'شبكة', revalidate: true };\n}\n\nconst staleTime = 5000;\nfor (const now of [0, 1000, 6000, 7000]) {\n  const r = await useSWRLike('prices', staleTime, now);\n  console.log('عند ' + now + ':', r.source, '| نسخة ' + r.data.version, '| revalidate: ' + r.revalidate);\n}\nconsole.log('عدد الجلب:', fetches);",
+       "notes": [
+        {
+         "text": "المخزن",
+         "line": 1
+        },
+        {
+         "text": "الدالة",
+         "line": 9
+        },
+        {
+         "text": "المدة",
+         "line": 19
+        },
+        {
+         "text": "العدد",
+         "line": 24
+        }
+       ],
+       "out": "عند 0: شبكة | نسخة 1 | revalidate: true\nعند 1000: كاش | نسخة 1 | revalidate: false\nعند 6000: شبكة | نسخة 2 | revalidate: true\nعند 7000: كاش | نسخة 2 | revalidate: false\nعدد الجلب: 2"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تحديث دوري"
+       },
+       "code": "const intervals = [\n  { name: 'أسعار', everyMs: 5000, priority: 'عالي' },\n  { name: 'إشعارات', everyMs: 15000, priority: 'متوسط' },\n  { name: 'ملف شخصي', everyMs: 300000, priority: 'منخفض' },\n];\n\nconst sessionMs = 60000;\nfor (const i of intervals) {\n  const calls = Math.floor(sessionMs / i.everyMs);\n  console.log(i.name.padEnd(12), 'كل ' + i.everyMs / 1000 + ' ثانية | طلبات في الدقيقة: ' + calls + ' | ' + i.priority);\n}\n\nconst total = intervals.reduce((a, i) => a + Math.floor(sessionMs / i.everyMs), 0);\nconsole.log('إجمالي الطلبات في الدقيقة:', total);\nconsole.log('الأكتر حملًا:', [...intervals].sort((a, b) => b.everyMs - a.everyMs ? -1 : 1)[0].name);",
+       "notes": [
+        {
+         "text": "الفواصل",
+         "line": 1
+        },
+        {
+         "text": "المدة",
+         "line": 7
+        },
+        {
+         "text": "الحساب",
+         "line": 8
+        },
+        {
+         "text": "الإجمالي",
+         "line": 14
+        }
+       ],
+       "out": "أسعار        كل 5 ثانية | طلبات في الدقيقة: 12 | عالي\nإشعارات      كل 15 ثانية | طلبات في الدقيقة: 4 | متوسط\nملف شخصي     كل 300 ثانية | طلبات في الدقيقة: 0 | منخفض\nإجمالي الطلبات في الدقيقة: 16\nالأكتر حملًا: ملف شخصي"
+      }
+     ],
+     "usage": [
+      "أسعار لحظية",
+      "إشعارات",
+      "لوحات مباشرة",
+      "بحث فوري",
+      "بيانات بعد تفاعل"
+     ],
+     "mistakes": [
+      "جلب فقط في المتصفح لصفحة أولى",
+      "بلا `initialData`",
+      "فاصل تحديث قصير جدًا",
+      "نسيان إلغاء المؤقت",
+      "مفتاح مختلف بين السيرفر والعميل"
+     ],
+     "bestPractices": [
+      "`initialData` من السيرفر",
+      "`staleTime` مناسب",
+      "إلغاء المؤقتات",
+      "مفتاح واحد",
+      "معالجة الفشل"
+     ],
+     "security": [
+      "متبعش توكن في كود العميل",
+      "افحص الصلاحيات على السيرفر",
+      "راجع نقاط الـAPI المستخدمة"
+     ],
+     "summaryPoints": [
+      "SWR",
+      "TanStack Query",
+      "initialData",
+      "staleTime",
+      "تحديث دوري"
+     ],
+     "quiz": [
+      {
+       "q": "أفضل بداية للصفحة؟",
+       "options": [
+        "بيانات أولية من السيرفر",
+        "شاشة فاضية",
+        "setTimeout",
+        "localStorage"
+       ],
+       "answer": 0,
+       "explain": "initialData."
+      },
+      {
+       "q": "staleTime بتحدد إيه؟",
+       "options": [
+        "مدة اعتبار البيانات طازجة",
+        "حجم البيانات",
+        "عدد الطلبات",
+        "التشفير"
+       ],
+       "answer": 0,
+       "explain": "الطزاجة."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع عدد الطلبات في الدقيقة لتحديث كل 5 ثوانٍ.",
+      "hint": "60000/5000.",
+      "solution": "console.log('الطلبات:', Math.floor(60000 / 5000));",
+      "out": "الطلبات: 12"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
