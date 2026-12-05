@@ -333,7 +333,7 @@ async function renderTech(id, pathMode) {
         <span class="t" dir="ltr">${esc(l.title.en)}</span>
         ${store.notesOf(l.id).length ? `<span class="badge note-b">${store.notesOf(l.id).length} ملاحظة</span>` : ''}
         ${l.status === 'stub' ? '<span class="badge stub">قيد الكتابة</span>' : (store.isDone(l.id) ? '<span class="badge ok">خلصته</span>' : '')}
-        <span class="badge">L${l.level}</span>
+        ${l.level ? `<span class="badge">L${l.level}</span>` : ''}
       </a>`).join('')}
     </details>`;
   };
@@ -387,7 +387,7 @@ async function renderLesson(fullId) {
     </details>`).join('');
 
   const meta = `<div class="lmeta">
-      <span class="badge">مستوى ${l.level}</span>
+      ${l.level ? `<span class="badge">مستوى ${l.level}</span>` : ''}
       <span class="badge">${esc(l.version)}</span>
       <span class="badge ${l.status === 'stub' ? 'stub' : l.status === 'draft' ? 'draft' : 'ok'}">${statusAr(l.status)}</span>
       ${l.minutes ? `<span class="badge">${l.minutes} دقايق</span>` : ''}
