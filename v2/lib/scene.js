@@ -92,8 +92,9 @@ const PROPS = {
   <path d="M-46 -64v56c0 9 21 15 46 15s46-6 46-15v-56" fill="${c[0]}" stroke="${INK}" stroke-width="3"/>
   <path d="M-46 -36c0 9 21 15 46 15s46-6 46-15" fill="none" stroke="${INK}" stroke-width="3" opacity=".8"/>`,
   gear: c => `
-  <path d="M0 -62l11 5 9-7 9 11 12 1 2 12 10 8-6 11 4 12-11 6-4 12-12-1-9 9-10-7-12 3-5-12-11-5 4-12-7-10 10-8z" fill="${c[0]}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
-  <circle cx="0" cy="-15" r="16" fill="${c[1]}" stroke="${INK}" stroke-width="3"/>`,
+  ${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<rect x="-9" y="-72" width="18" height="30" rx="6" fill="${c[0]}" stroke="${INK}" stroke-width="3" transform="rotate(${a} 0 -32)"/>`).join('')}
+  <circle cx="0" cy="-32" r="30" fill="${c[0]}" stroke="${INK}" stroke-width="3"/>
+  <circle cx="0" cy="-32" r="11" fill="#fbfcff" stroke="${INK}" stroke-width="3"/>`,
   bug: c => `
   <ellipse cx="0" cy="-22" rx="32" ry="27" fill="${c[0]}" stroke="${INK}" stroke-width="3"/>
   <path d="M0 -49v50" stroke="${INK}" stroke-width="3" opacity=".7"/>
@@ -328,18 +329,18 @@ export function buildArtPlan(items) {
 /* ---------- الشخصية (نون) ----------
    شبكة الوحدات: رأس ١١٦×١٠٤ في (٩٢..٢٠٨ ، ٣٤..١٣٨)، جسم من ١٢٤ لـ٢٠٦، الأرض ٢١٤. */
 const ARMS = {
-  present:   { l: 12, r: -108 },
-  think:     { l: 4, r: 116 },
-  type:      { l: 28, r: -28 },
-  read:      { l: 52, r: -52 },
+  present:   { l: 8, r: -18 },
+  think:     { l: 4, r: 40 },
+  type:      { l: 20, r: -20 },
+  read:      { l: 30, r: -30 },
   cheer:     { l: 146, r: -146 },
-  push:      { l: 20, r: -94 },
-  inspect:   { l: 8, r: -126 },
-  build:     { l: 14, r: -100 },
+  push:      { l: 12, r: -34 },
+  inspect:   { l: 6, r: -46 },
+  build:     { l: 10, r: -30 },
   sleep:     { l: 3, r: -3 },
-  wave:      { l: 10, r: -152 },
-  shrug:     { l: 64, r: -64 },
-  pointdown: { l: 8, r: -34 }
+  wave:      { l: 10, r: -150 },
+  shrug:     { l: 30, r: -30 },
+  pointdown: { l: 6, r: -14 }
 };
 
 function face(mood, c) {
@@ -452,7 +453,8 @@ function defs(c, uid) {
 
 function backdrop(kind, c, uid) {
   const base = `<rect width="${W}" height="${H}" fill="var(--card2)"/>
-    <rect width="${W}" height="${H}" fill="url(#${uid}s)"/>`;
+    <rect width="${W}" height="${H}" fill="url(#${uid}s)"/>
+    <path d="M0 216H${W}" stroke="${c[0]}" stroke-width="3" opacity=".16"/>`;
   const glow = `<ellipse cx="230" cy="150" rx="220" ry="118" fill="url(#${uid}g)"/>`;
   if (kind === 'dots') {
     return base + `<rect width="${W}" height="${H}" fill="url(#${uid}d)" opacity=".55"/>` + glow;
@@ -473,8 +475,7 @@ function backdrop(kind, c, uid) {
   }
   if (kind === 'horizon') {
     return base + glow + `
-    <circle cx="372" cy="76" r="44" fill="${c[1]}" opacity=".26"/>
-    <circle cx="372" cy="76" r="44" fill="none" stroke="${c[0]}" stroke-width="3" opacity=".32"/>
+    <ellipse cx="360" cy="150" rx="96" ry="46" fill="${c[1]}" opacity=".22"/>
     <rect y="196" width="${W}" height="34" fill="${c[0]}" opacity=".08"/>
     <path d="M0 196H${W}" stroke="${c[0]}" stroke-width="3" opacity=".4"/>`;
   }
@@ -483,19 +484,41 @@ function backdrop(kind, c, uid) {
 
 /* ---------- التركيبات الخمسة ---------- */
 // كل تركيب بيحدد مكان الشخصية وحجمها، ومكان العنصر الأساسي، والعنصر التاني، والمساعد الصغير.
-const LAYOUTS = {
-  split:  { char: 'translate(0 0)',            main: [352, 200, 0.95], second: null,               side: [258, 218], wide: false },
-  mirror: { char: 'translate(148 0)',          main: [112, 202, 0.95], second: null,               side: [394, 218], wide: false },
-  center: { char: 'translate(74 0)',           main: [376, 200, 0.82], second: [82, 202, 0.74],    side: [302, 218], wide: false },
-  desk:   { char: 'translate(-30 0)',          main: [250, 186, 0.66], second: [404, 202, 0.70],    side: [346, 218], wide: false },
-  wide:   { char: 'translate(-40 22) scale(.86)', main: [368, 200, 0.72], second: null,             side: [166, 214], wide: true }
+// قاعدة كل عنصر (أوطى نقطة فيه في إحداثياته المحلية) عشان يقف على الأرض بالظبط.
+const PROP_BASE = {
+  cards: 10, machine: 0, crates: 2, laptop: 18, book: 16, stack: 0, db: 15, gear: 0,
+  bug: 5, shield: 50, key: 8, magnifier: 26, cloud: 30, branch: 39, route: 30,
+  terminal: 26, spark: 42, bubble: 47, tree: 32, doc: 36, plant: 0, coffee: -4,
+  folder: 12, chart: 0, clock: 6, rocket: 16, phone: 0, bell: 0, puzzle: 12, box: 0
 };
+const GROUND = 214, DESK_TOP = 186;
+
+const LAYOUTS = {
+  split:  { char: 'translate(0 0)',              main: [352, 0.95], second: null,            side: [258, 218], wide: false },
+  mirror: { char: 'translate(148 0)',            main: [112, 0.95], second: null,            side: [394, 218], wide: false },
+  center: { char: 'translate(74 0)',             main: [376, 0.82], second: [82, 0.74],      side: [302, 218], wide: false },
+  desk:   { char: 'translate(-30 -16)',          main: [250, 0.62, 1], second: [392, 0.62],   side: [346, 218], wide: false },
+  wide:   { char: 'translate(-40 22) scale(.86)', main: [368, 0.72], second: null,           side: [166, 214], wide: true }
+};
+
+function propY(prop, scale, onDesk) {
+  const b = PROP_BASE[prop] || 0;
+  return (onDesk ? DESK_TOP : GROUND) - b * scale;
+}
 
 function desk(c) {
   return `<g>
-    <rect x="26" y="200" width="300" height="22" rx="3" fill="${c[1]}" opacity=".5"/>
-    <rect x="20" y="186" width="312" height="14" rx="6" fill="${c[1]}" stroke="${INK}" stroke-width="3"/>
-    <path d="M20 193h312" stroke="${INK}" stroke-width="3" opacity=".22"/>
+    <rect x="20" y="186" width="320" height="15" rx="5" fill="${c[1]}" stroke="${INK}" stroke-width="3"/>
+    <path d="M20 193h320" stroke="${INK}" stroke-width="3" opacity=".2"/>
+    <rect x="40" y="201" width="12" height="25" rx="4" fill="${c[1]}" stroke="${INK}" stroke-width="3"/>
+    <rect x="308" y="201" width="12" height="25" rx="4" fill="${c[1]}" stroke="${INK}" stroke-width="3"/>
+  </g>`;
+}
+
+function chair(c) {
+  return `<g>
+    <rect x="54" y="138" width="128" height="62" rx="14" fill="${c[0]}" opacity=".2" stroke="${INK}" stroke-width="3"/>
+    <path d="M54 192h128" stroke="${INK}" stroke-width="3" opacity=".35"/>
   </g>`;
 }
 
@@ -555,6 +578,8 @@ export function sceneFor(lesson, opts = {}) {
   const bg = BACKDROPS[hash(tech + '|bg') % BACKDROPS.length];
   const wideKind = ['track', 'shelf', 'skyline'][(seed >> 9) % 3];
   const grad = `url(#${uid}p)`;
+  const mainY = propY(plan.prop, L.main[1], L.main[2]);
+  const secondY = L.second ? propY(plan.prop2, L.second[1], false) : 0;
   const mainSvg = (PROPS[plan.prop] || PROPS.book)([grad, c[1]]);
   const secondSvg = plan.prop2 ? (PROPS[plan.prop2] || PROPS.book)(c) : '';
 
@@ -563,16 +588,17 @@ export function sceneFor(lesson, opts = {}) {
     ${defs(c, uid)}
     ${backdrop(bg, c, uid)}
     ${L.wide ? wideScene(wideKind, c) : ''}
+    ${plan.template === 'desk' ? chair(c) : ''}
     <g transform="${L.char}">${chara(c, spec.mood, spec.pose, tilt)}</g>
     ${L.side && plan.side ? sidekick(c, L.side[0], L.side[1]) : ''}
     ${plan.template === 'desk' ? desk(c) : ''}
-    <ellipse cx="${L.main[0]}" cy="${L.main[1] - 48}" rx="88" ry="68" fill="url(#${uid}g)" opacity=".85"/>
-    ${shadow(L.main[0], L.main[1] + 3, L.main[2])}
-    <g transform="translate(${L.main[0]} ${L.main[1]}) scale(${L.main[2]})">
+    <ellipse cx="${L.main[0]}" cy="${mainY - 48}" rx="88" ry="68" fill="url(#${uid}g)" opacity=".85"/>
+    ${shadow(L.main[0], mainY + 2, L.main[1])}
+    <g transform="translate(${L.main[0]} ${mainY}) scale(${L.main[1]})">
       <g class="sc-prop" style="transform-box:fill-box;transform-origin:50% 100%">${mainSvg}</g>
     </g>
-    ${L.second ? `${shadow(L.second[0], L.second[1] + 3, L.second[2])}
-    <g transform="translate(${L.second[0]} ${L.second[1]}) scale(${L.second[2]})">
+    ${L.second ? `${shadow(L.second[0], secondY + 2, L.second[1])}
+    <g transform="translate(${L.second[0]} ${secondY}) scale(${L.second[1]})">
       <g class="sc-prop" style="transform-box:fill-box;transform-origin:50% 100%">${secondSvg}</g>
     </g>` : ''}
   </svg>
