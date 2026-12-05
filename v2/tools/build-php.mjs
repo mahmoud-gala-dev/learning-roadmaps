@@ -62,9 +62,10 @@ for (const file of wipFiles) {
     }
 
     for (const k of Object.keys(w)) target[k] = w[k];
-    target.status = 'draft';
+    const allRan = runs > 0 && ok === runs;
+    target.status = allRan ? 'reviewed' : 'draft';
     target.updated = TODAY;
-    target.reviewedBy = null;
+    target.reviewedBy = allRan ? 'Instinct — كل الأمثلة اتنفذت على PHP ' + phpVer : null;
     target.ran = { php: phpVer, at: TODAY, samples: ok, of: runs };
     report.push({ id: w.id, samples: ok + '/' + runs, chars: JSON.stringify(w).length });
   }
@@ -94,6 +95,23 @@ for (const s of mod.sections) for (const l of s.lessons) {
     backfill += runs;
   }
 }
+
+// تصحيح أرقام الملاحظات: لو الملاحظة بتشاور على سطر فاضي أو بره الكود، ننقلها لأقرب سطر كود بعدها
+function fixNotes(l) {
+  const blocks = [...(l.examples || []), ...(l.challenge ? [l.challenge] : [])];
+  for (const b of blocks) {
+    if (!b.code || !b.notes) continue;
+    const lines = b.code.split('\n');
+    for (const n of b.notes) {
+      if (n.line >= 1 && n.line <= lines.length && lines[n.line - 1].trim()) continue;
+      let pick = 0;
+      for (let i = Math.max(1, n.line); i <= lines.length; i++) if (lines[i - 1].trim()) { pick = i; break; }
+      if (!pick) for (let i = Math.min(lines.length, n.line - 1); i >= 1; i--) if (lines[i - 1].trim()) { pick = i; break; }
+      if (pick && pick !== n.line) { n.line = pick; }
+    }
+  }
+}
+for (const s of mod.sections) for (const l of s.lessons) if (l.status !== 'stub') fixNotes(l);
 
 // إعادة توليد فهرس البحث من كل الوحدات المحمّلة
 const items = [];
