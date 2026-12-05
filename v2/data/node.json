@@ -7478,23 +7478,142 @@
      "version": "Node.js 26.14.0",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`node:inspector` بيخليك تتصل بمنقّح V8 من نفس العملية (`Session`) وتبعت أوامر Chrome DevTools Protocol زي `Runtime.evaluate`.",
+     "why": "بتقدر تاخد لقطات أداء وذاكرة وتقيّم تعبيرات من جوه التطبيق بدون أدوات خارجية.",
+     "theory": "**الجلسة**: `new inspector.Session()` ثم `connect()` ثم `post(method, params, callback)` ثم `disconnect()`.\n\n**الأوامر**: أسماؤها من بروتوكول DevTools مثل `Runtime.evaluate` و`Profiler.enable`.\n\n**الأحداث**: الجلسة `EventEmitter` وبتنبعت منها أحداث البروتوكول بأسمائها.\n\n**الفرق عن الدرس السابق**: هنا التحكم من الكود، مش من خلال فتح منفذ `--inspect`.\n\n**التحقق هنا**: بنقيّم تعبيرات ونقرا النتائج الحقيقية.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "تقييم تعبير"
+       },
+       "code": "import inspector from 'node:inspector';\n\nconst session = new inspector.Session();\nsession.connect();\nsession.post('Runtime.evaluate', { expression: '6 * 7' }, (err, res) => {\n  console.log('خطأ؟', err);\n  console.log('النتيجة:', res.result.value);\n  session.disconnect();\n});",
+       "notes": [
+        {
+         "text": "أمر البروتوكول",
+         "line": 5
+        },
+        {
+         "text": "الفصل",
+         "line": 8
+        }
+       ],
+       "out": "خطأ؟ null\nالنتيجة: 42"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "تعبير فيه خطأ"
+       },
+       "code": "import inspector from 'node:inspector';\n\nconst session = new inspector.Session();\nsession.connect();\nsession.post('Runtime.evaluate', { expression: 'throw new Error(\"boom\")' }, (err, res) => {\n  console.log('فيه استثناء؟', res.exceptionDetails !== undefined);\n  console.log('النص:', res.exceptionDetails.exception.description.split('\\n')[0]);\n  session.disconnect();\n});",
+       "notes": [
+        {
+         "text": "التفاصيل",
+         "line": 6
+        },
+        {
+         "text": "الوصف",
+         "line": 7
+        }
+       ],
+       "out": "فيه استثناء؟ true\nالنص: Error: boom"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "Promise وأحداث البروتوكول"
+       },
+       "code": "import inspector from 'node:inspector';\nimport { promisify } from 'node:util';\n\nconst session = new inspector.Session();\nsession.connect();\nconst post = promisify(session.post).bind(session);\n\nconst events = [];\nsession.on('Runtime.executionContextCreated', () => events.push('context'));\n\nconst a = await post('Runtime.evaluate', { expression: '[1, 2, 3].map((x) => x * 2)', returnByValue: true });\nconsole.log(a.result.value);\nconst b = await post('Runtime.evaluate', { expression: 'typeof process' });\nconsole.log('process موجود في السياق؟', b.result.value);\nsession.disconnect();",
+       "notes": [
+        {
+         "text": "نسخة Promise",
+         "line": 6
+        },
+        {
+         "text": "القيمة مباشرة",
+         "line": 11
+        }
+       ],
+       "out": "[ 2, 4, 6 ]\nprocess موجود في السياق؟ object"
+      }
+     ],
+     "usage": [
+      "تحليل أداء من الكود",
+      "لقطات ذاكرة",
+      "تنقيح مضمن",
+      "أدوات مراقبة",
+      "تقييم تعبيرات"
+     ],
+     "mistakes": [
+      "نسيان `disconnect`",
+      "الخلط مع فتح منفذ",
+      "تشغيل الـ profiler دايمًا",
+      "افتراض أن النتيجة قيمة مباشرة بدون `returnByValue`",
+      "تجاهل `exceptionDetails`"
+     ],
+     "bestPractices": [
+      "`disconnect` بعد الانتهاء",
+      "شغّل الـ profiler لفترة قصيرة",
+      "استخدم `returnByValue`",
+      "افحص `exceptionDetails`",
+      "اقرا بروتوكول DevTools للإصدار"
+     ],
+     "security": [
+      "`Runtime.evaluate` ينفّذ كود: ما تعرضوش لمدخل المستخدم",
+      "الجلسة بتشوف كل شيء في العملية",
+      "لا تكشف الجلسة عبر الشبكة"
+     ],
+     "summaryPoints": [
+      "`inspector.Session`",
+      "`connect`/`post`/`disconnect`",
+      "بروتوكول DevTools",
+      "`exceptionDetails`",
+      "ينفّذ كود"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيرجع قيمة تعبير؟",
+       "options": [
+        "`Runtime.evaluate`",
+        "`Session.read`",
+        "`inspector.eval`",
+        "`Debugger.run`"
+       ],
+       "answer": 0,
+       "explain": "أمر من البروتوكول."
+      },
+      {
+       "q": "ليه خطر تمرير مدخل مستخدم؟",
+       "options": [
+        "بينفّذ كود",
+        "بطيء",
+        "مش متاح",
+        "مفيش"
+       ],
+       "answer": 0,
+       "explain": "تنفيذ كود عشوائي."
+      }
+     ],
+     "challenge": {
+      "brief": "قيّم `2 ** 10` بجلسة inspector واطبع الناتج.",
+      "hint": "`Runtime.evaluate`.",
+      "solution": "import inspector from 'node:inspector';\nconst s = new inspector.Session();\ns.connect();\ns.post('Runtime.evaluate', { expression: '2 ** 10' }, (e, r) => { console.log(r.result.value); s.disconnect(); });",
+      "out": "1024"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "node/inspector-internationalization/intl",
@@ -7510,23 +7629,142 @@
      "version": "Node.js 26.14.0",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "Node بيجي بـ ICU كاملة (في البناء الرسمي) فبيدعم `Intl` للأرقام والتواريخ والجمع والترتيب بلغات كتير منها العربية.",
+     "why": "عرض الأرقام والتواريخ لمستخدم عربي بتنسيقه الصحيح مش بـ`toString`.",
+     "theory": "**الأدوات**: `Intl.NumberFormat` و`Intl.DateTimeFormat` و`Intl.PluralRules` و`Intl.Collator` و`Intl.RelativeTimeFormat` و`Intl.ListFormat`.\n\n**اللغة**: `'ar-EG'` بتعرض أرقام هندية (١٢٣) بحسب الإعداد، ومعاها `numberingSystem: 'latn'` لو عايز أرقام لاتينية.\n\n**الجمع في العربي**: فيه فئات `zero` و`one` و`two` و`few` و`many` و`other`.\n\n**ICU**: `process.versions.icu` بيبيّن إنها متاحة.\n\n**نصيحة**: حدد `timeZone` صراحة في الاختبارات.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "أرقام ومبالغ"
+       },
+       "code": "console.log(new Intl.NumberFormat('ar-EG').format(1234567.891));\nconsole.log(new Intl.NumberFormat('ar-EG', { numberingSystem: 'latn' }).format(1234.5));\nconsole.log(new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EGP' }).format(5));\nconsole.log('ICU:', process.versions.icu !== undefined);",
+       "notes": [
+        {
+         "text": "عربي",
+         "line": 1
+        },
+        {
+         "text": "أرقام لاتينية",
+         "line": 2
+        }
+       ],
+       "out": "١٬٢٣٤٬٥٦٧٫٨٩١\n1,234.5\nEGP 5.00\nICU: true"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "جمع عربي"
+       },
+       "code": "const pr = new Intl.PluralRules('ar');\nfor (const n of [0, 1, 2, 3, 11, 100]) console.log(n, pr.select(n));\n\nconst words = { zero: 'صفر كتب', one: 'كتاب', two: 'كتابان', few: 'كتب', many: 'كتابًا', other: 'كتاب' };\nconsole.log(3, words[pr.select(3)]);\nconsole.log(11, words[pr.select(11)]);",
+       "notes": [
+        {
+         "text": "قواعد الجمع",
+         "line": 1
+        },
+        {
+         "text": "many",
+         "line": 6
+        }
+       ],
+       "out": "0 zero\n1 one\n2 two\n3 few\n11 many\n100 other\n3 كتب\n11 كتابًا"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "تواريخ وترتيب"
+       },
+       "code": "const d = new Date(0);\nconsole.log(new Intl.DateTimeFormat('ar-EG', { timeZone: 'UTC', dateStyle: 'long' }).format(d));\nconsole.log(new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', dateStyle: 'medium' }).format(d));\n\nconsole.log(['ب', 'أ', 'ت'].sort(new Intl.Collator('ar').compare));\nconsole.log(new Intl.ListFormat('ar', { type: 'conjunction' }).format(['أ', 'ب', 'ج']));\nconsole.log(new Intl.RelativeTimeFormat('ar', { numeric: 'auto' }).format(-1, 'day'));",
+       "notes": [
+        {
+         "text": "تاريخ عربي",
+         "line": 2
+        },
+        {
+         "text": "ترتيب",
+         "line": 5
+        }
+       ],
+       "out": "١ يناير ١٩٧٠\n1 Jan 1970\n[ 'أ', 'ب', 'ت' ]\nأ وب وج\nأمس"
+      }
+     ],
+     "usage": [
+      "عرض أسعار",
+      "تواريخ محلية",
+      "جمع صحيح",
+      "ترتيب أسماء",
+      "واجهات متعددة اللغات"
+     ],
+     "mistakes": [
+      "`toFixed` للعرض المحلي",
+      "نسيان `timeZone`",
+      "جمع بـ`if n > 1`",
+      "مقارنة نصوص بـ`<`",
+      "افتراض ICU في بناء مصغّر"
+     ],
+     "bestPractices": [
+      "`Intl` بدل تنسيق يدوي",
+      "حدد اللغة والمنطقة",
+      "حدد `timeZone` في الاختبارات",
+      "أعد استخدام كائنات `Intl`",
+      "`PluralRules` للجمع"
+     ],
+     "security": [
+      "لا تعتمد على التنسيق المحلي في التحليل",
+      "تحقق من لغة المدخل",
+      "انتبه لخداع الاتجاه في النصوص"
+     ],
+     "summaryPoints": [
+      "`Intl.NumberFormat`",
+      "`Intl.DateTimeFormat`",
+      "`Intl.PluralRules`",
+      "`Intl.Collator`",
+      "ICU"
+     ],
+     "quiz": [
+      {
+       "q": "كام فئة جمع في العربية حسب `PluralRules`؟",
+       "options": [
+        "اتنين",
+        "ست",
+        "ثلاث",
+        "واحدة"
+       ],
+       "answer": 1,
+       "explain": "zero وone وtwo وfew وmany وother."
+      },
+      {
+       "q": "إزاي تفرض أرقام لاتينية في `ar-EG`؟",
+       "options": [
+        "`numberingSystem: 'latn'`",
+        "`latin: true`",
+        "مستحيل",
+        "`toString`"
+       ],
+       "answer": 0,
+       "explain": "خيار نظام الترقيم."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع فئة الجمع العربية للرقم 5.",
+      "hint": "`new Intl.PluralRules('ar').select(5)`.",
+      "solution": "console.log(new Intl.PluralRules('ar').select(5));",
+      "out": "few"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     }
    ]
   },
@@ -7543,8 +7781,8 @@
      "id": "node/iterable-streams-api/iterable-streams",
      "order": 1,
      "title": {
-      "en": "Iterable Streams API",
-      "ar": "Iterable Streams API"
+      "en": "Iterable Streams",
+      "ar": "Iterable Streams"
      },
      "source": {
       "url": "https://nodejs.org/api/stream_iter.html",
@@ -7552,24 +7790,143 @@
      },
      "version": "Node.js 26.14.0",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 8,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`node:stream/iter` (تجريبية) واجهة تدفقات مبنية على الـ iterables بدل الكلاسات: المصادر `from` والمحولات دوال بسيطة والاستهلاك بـ`text` و`array` و`pipeTo`.",
+     "why": "بتسهّل كتابة المحولات وبتتجنب الكلاسات القديمة، وبتتبع مسودة WinterTC.",
+     "theory": "**ملاحظة صريحة**: الوحدة مش موجودة في Node 22 اللي بنشغّل عليه، والدوكس (v26.14.0، `nodejs.org/api/stream_iter.html`) بتقول إنها Stability 1 تجريبية وبتتفعّل بالعلم `--experimental-stream-iter`. فأمثلة الواجهة الجديدة هنا مش متجرّبة محليًا.\n\n**الأفكار من الدوكس**: الدفق بيتحرك على دفعات (batches)، فيه `from` و`fromSync` للمصادر، `pull` و`pipeTo` للأنابيب، `push` و`duplex`، والمستهلكين `text` و`bytes` و`array`، و`broadcast` و`share` لعدة مستهلكين، وتحويلات الضغط في `node:zlib/iter`.\n\n**اللي بنقدر نجرّبه محليًا**: نفس الفكرة بـ async generators والتدفقات الكلاسيكية: مصدر ثم محوّل دالة ثم مستهلك.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "هل الوحدة متاحة؟"
+       },
+       "code": "import { builtinModules } from 'node:module';\n\nconsole.log('الإصدار:', process.version);\nconsole.log('stream/iter متاحة؟', builtinModules.includes('node:stream/iter'));\nconsole.log('بديل محلي: async generators', typeof (async function* () {}));",
+       "notes": [
+        {
+         "text": "الفحص",
+         "line": 4
+        },
+        {
+         "text": "البديل",
+         "line": 5
+        }
+       ],
+       "out": "الإصدار: v22.23.5\nstream/iter متاحة؟ false\nبديل محلي: async generators function"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "مصدر ومحوّل ومستهلك بـ generators"
+       },
+       "code": "async function* source() {\n  yield 'a';\n  yield 'b';\n  yield 'c';\n}\nasync function* upper(input) {\n  for await (const chunk of input) yield chunk.toUpperCase();\n}\nasync function collect(input) {\n  const out = [];\n  for await (const chunk of input) out.push(chunk);\n  return out;\n}\n\nconsole.log(await collect(upper(source())));",
+       "notes": [
+        {
+         "text": "محوّل دالة بسيطة",
+         "line": 6
+        },
+        {
+         "text": "الأنبوب",
+         "line": 15
+        }
+       ],
+       "out": "[ 'A', 'B', 'C' ]"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "نفس الفكرة مع pipeline الكلاسيكية"
+       },
+       "code": "import { Readable, Writable } from 'node:stream';\nimport { pipeline } from 'node:stream/promises';\n\nconst seen = [];\nawait pipeline(\n  Readable.from(['x', 'y', 'z']),\n  async function* (input) {\n    for await (const chunk of input) yield chunk + '!';\n  },\n  new Writable({\n    objectMode: true,\n    write(chunk, enc, cb) { seen.push(String(chunk)); cb(); }\n  })\n);\nconsole.log(seen);",
+       "notes": [
+        {
+         "text": "المصدر",
+         "line": 6
+        },
+        {
+         "text": "محوّل دالة",
+         "line": 7
+        }
+       ],
+       "out": "[ 'x!', 'y!', 'z!' ]"
+      }
+     ],
+     "usage": [
+      "أنابيب معالجة",
+      "تحويلات خفيفة",
+      "ضغط وفك",
+      "عدة مستهلكين",
+      "كود بدون كلاسات"
+     ],
+     "mistakes": [
+      "استخدامها بدون العلم",
+      "استخدامها في الإنتاج وهي تجريبية",
+      "الخلط مع Web Streams",
+      "افتراض وجودها في Node 22",
+      "نسيان backpressure"
+     ],
+     "bestPractices": [
+      "افحص الدعم قبل الاستخدام",
+      "اعزل الاستخدام التجريبي",
+      "اقرا صفحة الدوكس للإصدار",
+      "ابدأ بـ generators",
+      "اختبر على Node 26"
+     ],
+     "security": [
+      "تدفق من مصدر خارجي: حدد الحجم",
+      "حد لعدد المستهلكين",
+      "ما تستهلكش بدون مهلة"
+     ],
+     "summaryPoints": [
+      "`node:stream/iter` تجريبية",
+      "العلم `--experimental-stream-iter`",
+      "دفعات",
+      "محولات دوال",
+      "ما اتجربتش محليًا"
+     ],
+     "quiz": [
+      {
+       "q": "إيه العلم اللي بيفعّل الوحدة في الدوكس؟",
+       "options": [
+        "`--experimental-stream-iter`",
+        "`--stream-iter`",
+        "`--iter`",
+        "مفيش"
+       ],
+       "answer": 0,
+       "explain": "من صفحة الدوكس."
+      },
+      {
+       "q": "إيه حالتها؟",
+       "options": [
+        "Stability 1 تجريبية",
+        "مستقرة",
+        "متوقفة",
+        "غير موثقة"
+       ],
+       "answer": 0,
+       "explain": "تجريبية."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل محوّل async generator بيضاعف أرقام وجرّبه.",
+      "hint": "`yield x * 2`.",
+      "solution": "async function* nums() { yield 1; yield 2; }\nasync function* dbl(i) { for await (const x of i) yield x * 2; }\nconst out = [];\nfor await (const v of dbl(nums())) out.push(v);\nconsole.log(out);",
+      "out": "[ 2, 4 ]"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     }
    ]
   },
@@ -7596,30 +7953,149 @@
      "version": "Node.js 26.14.0",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "في CommonJS بتستورد بـ`require` وبتصدّر بـ`module.exports`، والوحدة بتتحمّل مرة وبتتخزّن في `require.cache`.",
+     "why": "كود Node القديم وأغلب الحزم على npm لسه بتستخدم CommonJS.",
+     "theory": "**التصدير**: `module.exports = ...`، و`exports` مجرد مرجع مختصر لنفس الكائن، فلو أعدت إسناده بيتقطع الارتباط.\n\n**التخزين**: أول `require` بينفّذ الملف، والتالي بيرجع نفس الكائن من `require.cache`.\n\n**الدوال العامة داخل الملف**: `__filename` و`__dirname` و`module` و`require`.\n\n**ملف رئيسي**: `require.main === module`.\n\n**التحقق هنا**: بنكتب ملفات `.cjs` في مجلد مؤقت ونحمّلها.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "تصدير واستيراد"
+       },
+       "code": "import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nconst dir = mkdtempSync(join(tmpdir(), 'mod-'));\nwriteFileSync(join(dir, 'math.cjs'), 'exports.add = (a, b) => a + b;\\nmodule.exports.PI = 3.14;');\n\nimport { createRequire } from 'node:module';\nconst require = createRequire(join(dir, 'main.cjs'));\nconst m = require('./math.cjs');\nconsole.log(m.add(2, 3), m.PI);\nrmSync(dir, { recursive: true });",
+       "notes": [
+        {
+         "text": "ملف CommonJS",
+         "line": 5
+        },
+        {
+         "text": "الاستيراد",
+         "line": 9
+        }
+       ],
+       "out": "5 3.14"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "التخزين المؤقت"
+       },
+       "code": "import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nconst dir = mkdtempSync(join(tmpdir(), 'mod-'));\nwriteFileSync(join(dir, 'counter.cjs'), 'globalThis.__loads = (globalThis.__loads ?? 0) + 1;\\nmodule.exports = { n: 0 };');\n\nimport { createRequire } from 'node:module';\nconst require = createRequire(join(dir, 'main.cjs'));\nconst a = require('./counter.cjs');\na.n += 1;\nconst b = require('./counter.cjs');\nconsole.log('نفس الكائن؟', a === b, 'n =', b.n);\nconsole.log('اتنفذ كام مرة؟', globalThis.__loads);\ndelete require.cache[require.resolve('./counter.cjs')];\nconst c = require('./counter.cjs');\nconsole.log('بعد مسح الكاش:', c === a, globalThis.__loads);\nrmSync(dir, { recursive: true });",
+       "notes": [
+        {
+         "text": "من الكاش",
+         "line": 11
+        },
+        {
+         "text": "مسح الكاش",
+         "line": 14
+        }
+       ],
+       "out": "نفس الكائن؟ true n = 1\nاتنفذ كام مرة؟ 1\nبعد مسح الكاش: false 2"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "exports مقابل module.exports"
+       },
+       "code": "import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nconst dir = mkdtempSync(join(tmpdir(), 'mod-'));\nwriteFileSync(join(dir, 'wrong.cjs'), 'exports = { lost: true };');\nwriteFileSync(join(dir, 'right.cjs'), 'module.exports = { kept: true };');\n\nimport { createRequire } from 'node:module';\nconst require = createRequire(join(dir, 'main.cjs'));\nconsole.log('إسناد exports:', require('./wrong.cjs'));\nconsole.log('إسناد module.exports:', require('./right.cjs'));\nrmSync(dir, { recursive: true });",
+       "notes": [
+        {
+         "text": "القطع",
+         "line": 5
+        },
+        {
+         "text": "الصح",
+         "line": 11
+        }
+       ],
+       "out": "إسناد exports: {}\nإسناد module.exports: { kept: true }"
+      }
+     ],
+     "usage": [
+      "حزم npm قديمة",
+      "سكريبتات",
+      "إعدادات",
+      "أدوات CLI",
+      "وحدات بسيطة"
+     ],
+     "mistakes": [
+      "إعادة إسناد `exports`",
+      "اعتماد على ترتيب تحميل",
+      "دورات استيراد",
+      "حالة عامة في الوحدة",
+      "الخلط مع ESM"
+     ],
+     "bestPractices": [
+      "`module.exports` للتصدير الواحد",
+      "تجنب الحالة المشتركة",
+      "تجنب الدورات",
+      "ثبّت امتداد `.cjs` عند الخلط",
+      "اختبر الكاش"
+     ],
+     "security": [
+      "`require` بمسار من مستخدم خطر",
+      "الوحدات بتتنفذ عند التحميل",
+      "راجع الحزم قبل تثبيتها"
+     ],
+     "summaryPoints": [
+      "`require`",
+      "`module.exports`",
+      "`require.cache`",
+      "`exports` مرجع",
+      "`require.main`"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيحصل لو عملت `exports = {...}`؟",
+       "options": [
+        "بيتصدّر",
+        "بيقطع الارتباط ومش بيتصدّر",
+        "خطأ",
+        "بيتحفظ"
+       ],
+       "answer": 1,
+       "explain": "لازم `module.exports`."
+      },
+      {
+       "q": "كام مرة بيتنفذ الملف عند `require` مرتين؟",
+       "options": [
+        "مرتين",
+        "مرة",
+        "حسب",
+        "صفر"
+       ],
+       "answer": 1,
+       "explain": "التالي من الكاش."
+      }
+     ],
+     "challenge": {
+      "brief": "اكتب ملف cjs يصدّر دالة واستدعيها.",
+      "hint": "`module.exports = fn`.",
+      "solution": "import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nimport { createRequire } from 'node:module';\nconst d = mkdtempSync(join(tmpdir(), 'c-'));\nwriteFileSync(join(d, 'f.cjs'), 'module.exports = (x) => x * 2;');\nconst require = createRequire(join(d, 'm.cjs'));\nconsole.log(require('./f.cjs')(21));\nrmSync(d, { recursive: true });",
+      "out": "42"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "node/modules/cjs-resolution",
      "order": 2,
      "title": {
-      "en": "CommonJS resolution",
-      "ar": "CommonJS resolution"
+      "en": "Module resolution",
+      "ar": "Module resolution"
      },
      "source": {
       "url": "https://nodejs.org/api/modules.html",
@@ -7628,23 +8104,142 @@
      "version": "Node.js 26.14.0",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`require('x')` بيدوّر على الوحدة بترتيب: وحدة مدمجة، مسار نسبي، ثم `node_modules` بالصعود في المجلدات، وبيفهم `package.json`.",
+     "why": "فهم الترتيب بيحل مشاكل 'Cannot find module' وبيوضح مين بيتحمّل.",
+     "theory": "**المدمجة أولًا**: `fs` و`node:fs` بيرجعوا الوحدة المدمجة.\n\n**المسارات النسبية**: بتجرب الملف بالضبط ثم `.js` و`.json` و`.node` ثم مجلد فيه `index`.\n\n**الأسماء المجرّدة**: بتدوّر في `node_modules` من مجلد الملف لفوق.\n\n**الأدوات**: `require.resolve(name)` بيرجع المسار الكامل بدون تحميل، و`require.resolve.paths(name)` بيرجع قائمة البحث.\n\n**الفشل**: `MODULE_NOT_FOUND`.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "resolve للمدمجة والناقصة"
+       },
+       "code": "import { createRequire } from 'node:module';\nconst require = createRequire(import.meta.url);\n\nconsole.log(require.resolve('node:fs'));\nconsole.log(require.resolve('fs'));\ntry {\n  require.resolve('no-such-package');\n} catch (error) {\n  console.log(error.code);\n}",
+       "notes": [
+        {
+         "text": "مدمجة",
+         "line": 4
+        },
+        {
+         "text": "ناقصة",
+         "line": 7
+        }
+       ],
+       "out": "node:fs\nfs\nMODULE_NOT_FOUND"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "node_modules ومجلد index"
+       },
+       "code": "import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nconst dir = mkdtempSync(join(tmpdir(), 'mod-'));\nmkdirSync(join(dir, 'node_modules/pkg'), { recursive: true });\nwriteFileSync(join(dir, 'node_modules/pkg/package.json'), JSON.stringify({ name: 'pkg', main: 'lib.js' }));\nwriteFileSync(join(dir, 'node_modules/pkg/lib.js'), 'module.exports = \"من main\";');\nmkdirSync(join(dir, 'folder'));\nwriteFileSync(join(dir, 'folder/index.js'), 'module.exports = \"من index\";');\n\nimport { createRequire } from 'node:module';\nconst require = createRequire(join(dir, 'app.cjs'));\nconsole.log(require('pkg'));\nconsole.log(require('./folder'));\nconsole.log(require.resolve('pkg').endsWith('lib.js'));\nrmSync(dir, { recursive: true });",
+       "notes": [
+        {
+         "text": "الحقل main",
+         "line": 6
+        },
+        {
+         "text": "index",
+         "line": 14
+        }
+       ],
+       "out": "من main\nمن index\ntrue"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "قائمة البحث"
+       },
+       "code": "import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nconst dir = mkdtempSync(join(tmpdir(), 'mod-'));\nmkdirSync(join(dir, 'a/b'), { recursive: true });\n\nimport { createRequire } from 'node:module';\nconst require = createRequire(join(dir, 'a/b/app.cjs'));\nconst paths = require.resolve.paths('x');\nconsole.log('أول مسار ينتهي بـ a/b/node_modules؟', paths[0].endsWith(join('a', 'b', 'node_modules')));\nconsole.log('تاني مسار ينتهي بـ a/node_modules؟', paths[1].endsWith(join('a', 'node_modules')));\nconsole.log('بيصعد لفوق؟', paths.length > 2);\nrmSync(dir, { recursive: true });",
+       "notes": [
+        {
+         "text": "قائمة البحث",
+         "line": 9
+        },
+        {
+         "text": "الصعود",
+         "line": 12
+        }
+       ],
+       "out": "أول مسار ينتهي بـ a/b/node_modules؟ true\nتاني مسار ينتهي بـ a/node_modules؟ true\nبيصعد لفوق؟ true"
+      }
+     ],
+     "usage": [
+      "تشخيص Cannot find module",
+      "فهم node_modules",
+      "مكتبات داخلية",
+      "monorepos",
+      "تحميل مشروط"
+     ],
+     "mistakes": [
+      "الاعتماد على امتداد ضمني",
+      "افتراض مسار نسبي للعمل الحالي",
+      "حزمة ناقصة في النشر",
+      "تعارض نسخ",
+      "تجاهل `main`"
+     ],
+     "bestPractices": [
+      "`require.resolve` للتشخيص",
+      "امتدادات صريحة",
+      "تبعيات معلنة في `package.json`",
+      "تجنب المسارات العميقة",
+      "lockfile"
+     ],
+     "security": [
+      "حزمة بنفس الاسم أعلى في الشجرة ممكن تتحمّل بدل المطلوبة",
+      "ثبّت التبعيات",
+      "تحقق من المصدر"
+     ],
+     "summaryPoints": [
+      "مدمجة أولًا",
+      "نسبي ثم مجرد",
+      "صعود `node_modules`",
+      "`require.resolve`",
+      "`MODULE_NOT_FOUND`"
+     ],
+     "quiz": [
+      {
+       "q": "أول شيء بيدوّر عليه `require(\"fs\")`؟",
+       "options": [
+        "node_modules",
+        "الوحدة المدمجة",
+        "مسار نسبي",
+        "مفيش"
+       ],
+       "answer": 1,
+       "explain": "المدمجة."
+      },
+      {
+       "q": "إيه اللي بيرجع المسار بدون تحميل؟",
+       "options": [
+        "`require.resolve`",
+        "`require.cache`",
+        "`require.main`",
+        "`resolve.load`"
+       ],
+       "answer": 0,
+       "explain": "resolve."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع إن `require.resolve('fs')` بيرجع `fs`.",
+      "hint": "`createRequire(import.meta.url)`.",
+      "solution": "import { createRequire } from 'node:module';\nconst require = createRequire(import.meta.url);\nconsole.log(require.resolve('fs'));",
+      "out": "fs"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "node/modules/esm-basics",
@@ -7659,31 +8254,150 @@
      },
      "version": "Node.js 26.14.0",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 8,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "ESM بـ`import` و`export` معيار اللغة، بيشتغل بملفات `.mjs` أو `type: module`، وفيه top-level await وروابط حيّة (live bindings).",
+     "why": "هو معيار JavaScript والطريقة الموصى بها للوحدات الجديدة.",
+     "theory": "**التصدير**: `export const` و`export default` وقوائم الأسماء.\n\n**الروابط الحية**: المستورد بيشوف تحديثات المتغير المصدّر.\n\n**التحميل الديناميكي**: `import()` بيرجع Promise وبيشتغل في CJS كمان.\n\n**top-level await**: `await` مباشرة في الملف.\n\n**الاستيراد من CJS**: القيمة الافتراضية هي `module.exports`.\n\n**امتدادات صريحة**: في ESM لازم الامتداد في المسارات النسبية.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "تصدير واستيراد ديناميكي"
+       },
+       "code": "import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nconst dir = mkdtempSync(join(tmpdir(), 'mod-'));\nimport { pathToFileURL } from 'node:url';\nwriteFileSync(join(dir, 'm.mjs'), 'export const a = 1;\\nexport default function hi() { return \"hi\"; }');\n\nconst mod = await import(pathToFileURL(join(dir, 'm.mjs')).href);\nconsole.log(Object.keys(mod).sort());\nconsole.log(mod.a, mod.default());\nrmSync(dir, { recursive: true });",
+       "notes": [
+        {
+         "text": "ملف ESM",
+         "line": 6
+        },
+        {
+         "text": "استيراد ديناميكي",
+         "line": 8
+        }
+       ],
+       "out": "[ 'a', 'default' ]\n1 hi"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "الروابط الحية"
+       },
+       "code": "import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nconst dir = mkdtempSync(join(tmpdir(), 'mod-'));\nimport { pathToFileURL } from 'node:url';\nwriteFileSync(join(dir, 'c.mjs'), 'export let count = 0;\\nexport function inc() { count += 1; }');\n\nconst { count, inc } = await import(pathToFileURL(join(dir, 'c.mjs')).href);\nconsole.log('قبل:', count);\ninc();\nconst again = await import(pathToFileURL(join(dir, 'c.mjs')).href);\nconsole.log('الربط الحي بعد inc:', again.count);\ntry {\n  again.count = 5;\n} catch (error) {\n  console.log('مينفعش تعدّل من بره:', error.name);\n}\nrmSync(dir, { recursive: true });",
+       "notes": [
+        {
+         "text": "متغير مصدّر",
+         "line": 6
+        },
+        {
+         "text": "للقراءة فقط",
+         "line": 14
+        }
+       ],
+       "out": "قبل: 0\nالربط الحي بعد inc: 1\nمينفعش تعدّل من بره: TypeError"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "الاستيراد من CommonJS"
+       },
+       "code": "import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nconst dir = mkdtempSync(join(tmpdir(), 'mod-'));\nimport { pathToFileURL } from 'node:url';\nwriteFileSync(join(dir, 'old.cjs'), 'module.exports = { x: 1, f() { return 2; } };');\n\nconst mod = await import(pathToFileURL(join(dir, 'old.cjs')).href);\nconsole.log('default هو module.exports:', mod.default);\nconsole.log('المفاتيح:', Object.keys(mod).sort());\nconst missing = await import(pathToFileURL(join(dir, 'nope.mjs')).href).catch((e) => e.code);\nconsole.log('ملف ناقص:', missing);\nrmSync(dir, { recursive: true });",
+       "notes": [
+        {
+         "text": "ملف CJS",
+         "line": 6
+        },
+        {
+         "text": "ملف غير موجود",
+         "line": 11
+        }
+       ],
+       "out": "default هو module.exports: { x: 1, f: [Function: f] }\nالمفاتيح: [ 'default' ]\nملف ناقص: ERR_MODULE_NOT_FOUND"
+      }
+     ],
+     "usage": [
+      "وحدات جديدة",
+      "top-level await",
+      "تحميل كسول",
+      "tree shaking",
+      "كود متوافق مع المتصفح"
+     ],
+     "mistakes": [
+      "نسيان الامتداد",
+      "استخدام `require` في ESM",
+      "اعتماد على `__dirname`",
+      "افتراض النسخ بدل الربط الحي",
+      "تعديل الاستيراد"
+     ],
+     "bestPractices": [
+      "امتدادات صريحة",
+      "`import()` للتحميل الكسول",
+      "`type: module`",
+      "تجنب الدورات",
+      "named exports"
+     ],
+     "security": [
+      "`import()` بمسار من المستخدم يشغّل كود",
+      "حدد المسارات المسموحة",
+      "راجع التبعيات"
+     ],
+     "summaryPoints": [
+      "`import`/`export`",
+      "روابط حية",
+      "`import()`",
+      "top-level await",
+      "الامتداد مطلوب"
+     ],
+     "quiz": [
+      {
+       "q": "إيه الربط الحي؟",
+       "options": [
+        "المستورد يشوف تحديث المتغير",
+        "نسخة",
+        "ثابت",
+        "مفيش"
+       ],
+       "answer": 0,
+       "explain": "مش نسخة."
+      },
+      {
+       "q": "هل تقدر تعدّل متغير مستورد؟",
+       "options": [
+        "أيوه",
+        "لأ، للقراءة فقط",
+        "أحيانًا",
+        "حسب النوع"
+       ],
+       "answer": 1,
+       "explain": "بيرمي خطأ."
+      }
+     ],
+     "challenge": {
+      "brief": "استورد ملف ESM مؤقت واطبع قيمة export.",
+      "hint": "`pathToFileURL`.",
+      "solution": "import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nimport { pathToFileURL } from 'node:url';\nconst d = mkdtempSync(join(tmpdir(), 'e-'));\nwriteFileSync(join(d, 'a.mjs'), 'export const v = 42;');\nconsole.log((await import(pathToFileURL(join(d, 'a.mjs')).href)).v);\nrmSync(d, { recursive: true });",
+      "out": "42"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "node/modules/esm-import-meta",
      "order": 4,
      "title": {
-      "en": "import.meta and loaders",
-      "ar": "import.meta and loaders"
+      "en": "import.meta",
+      "ar": "import.meta"
      },
      "source": {
       "url": "https://nodejs.org/api/esm.html",
@@ -7691,31 +8405,150 @@
      },
      "version": "Node.js 26.14.0",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`import.meta` بيدّيك معلومات عن الوحدة الحالية في ESM: `url` و`filename` و`dirname` و`resolve()`.",
+     "why": "بديل `__filename` و`__dirname` و`require.resolve` في ESM.",
+     "theory": "**url**: عنوان `file://` للملف.\n\n**filename وdirname**: مسارات نظام الملفات (متاحين في الإصدارات الحديثة، ومنهم 22 المستخدم هنا).\n\n**resolve(specifier)**: بيرجع عنوان الوحدة بدون تحميلها.\n\n**بدائل قديمة**: `fileURLToPath(import.meta.url)`.\n\n**ملاحظة**: في ملف CommonJS `import.meta` غير موجود.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "القيم الأساسية"
+       },
+       "code": "import { basename } from 'node:path';\n\nconsole.log('url يبدأ بـ file؟', import.meta.url.startsWith('file://'));\nconsole.log('اسم الملف:', basename(import.meta.filename));\nconsole.log('dirname نص؟', typeof import.meta.dirname);",
+       "notes": [
+        {
+         "text": "العنوان",
+         "line": 3
+        },
+        {
+         "text": "اسم الملف",
+         "line": 4
+        }
+       ],
+       "out": "url يبدأ بـ file؟ true\nاسم الملف: node_modules_esm_import_meta_simple_0.mjs\ndirname نص؟ string"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "مسار نسبي للملف الحالي"
+       },
+       "code": "import { join } from 'node:path';\nimport { fileURLToPath } from 'node:url';\n\nconst a = join(import.meta.dirname, 'data.json');\nconst b = fileURLToPath(new URL('./data.json', import.meta.url));\nconsole.log('الطريقتين نفس المسار؟', a === b);\nconsole.log('ينتهي بـ data.json؟', a.endsWith('data.json'));",
+       "notes": [
+        {
+         "text": "الطريقة القديمة",
+         "line": 5
+        },
+        {
+         "text": "الطريقة الجديدة",
+         "line": 4
+        }
+       ],
+       "out": "الطريقتين نفس المسار؟ true\nينتهي بـ data.json؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "import.meta.resolve"
+       },
+       "code": "console.log(import.meta.resolve('node:fs'));\nconsole.log(import.meta.resolve('./other.mjs').startsWith('file://'));\nconsole.log(import.meta.resolve('./other.mjs').endsWith('/other.mjs'));\ntry {\n  import.meta.resolve('no-such-package-xyz');\n} catch (error) {\n  console.log(error.code);\n}",
+       "notes": [
+        {
+         "text": "مدمجة",
+         "line": 1
+        },
+        {
+         "text": "حزمة ناقصة",
+         "line": 5
+        }
+       ],
+       "out": "node:fs\ntrue\ntrue\nERR_MODULE_NOT_FOUND"
+      }
+     ],
+     "usage": [
+      "مسار ملفات بجوار الكود",
+      "تحميل موارد",
+      "إعدادات",
+      "اختبارات",
+      "أدوات"
+     ],
+     "mistakes": [
+      "استخدام `__dirname` في ESM",
+      "افتراض مجلد العمل",
+      "استخدام `import.meta` في CJS",
+      "نسيان تحويل URL لمسار",
+      "افتراض وجود الخاصية في إصدار قديم"
+     ],
+     "bestPractices": [
+      "`import.meta.dirname` للمسارات",
+      "`new URL(..., import.meta.url)` للموارد",
+      "فحص الإصدار",
+      "لا تعتمد على cwd",
+      "`resolve` للتشخيص"
+     ],
+     "security": [
+      "لا تبني مسار من مدخل مستخدم بدون تحقق",
+      "تحقق إن المسار داخل مجلدك",
+      "`file://` ما تعرضوش للخارج"
+     ],
+     "summaryPoints": [
+      "`import.meta.url`",
+      "`filename` و`dirname`",
+      "`resolve`",
+      "بديل `__dirname`",
+      "ESM فقط"
+     ],
+     "quiz": [
+      {
+       "q": "إيه بديل `__dirname` في ESM الحديث؟",
+       "options": [
+        "`import.meta.dirname`",
+        "`process.dir`",
+        "`module.dir`",
+        "مفيش"
+       ],
+       "answer": 0,
+       "explain": "متاح في الإصدارات الحديثة."
+      },
+      {
+       "q": "إيه اللي بيرجع عنوان الوحدة بدون تحميل؟",
+       "options": [
+        "`import.meta.resolve`",
+        "`import.meta.load`",
+        "`require`",
+        "`fetch`"
+       ],
+       "answer": 0,
+       "explain": "resolve."
+      }
+     ],
+     "challenge": {
+      "brief": "ابنِ مسار `config.json` بجوار الملف الحالي.",
+      "hint": "`join(import.meta.dirname, ...)`.",
+      "solution": "import { join } from 'node:path';\nconsole.log(join(import.meta.dirname, 'config.json').endsWith('config.json'));",
+      "out": "true"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "node/modules/module-api",
      "order": 5,
      "title": {
-      "en": "node:module API",
-      "ar": "node:module API"
+      "en": "Module API",
+      "ar": "Module API"
      },
      "source": {
       "url": "https://nodejs.org/api/module.html",
@@ -7723,24 +8556,143 @@
      },
      "version": "Node.js 26.14.0",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`node:module` بيدّيك أدوات: `builtinModules` و`isBuiltin` و`createRequire` وغيرها للتعامل مع نظام الوحدات من الكود.",
+     "why": "لما تحتاج `require` جوه ESM أو تفحص هل الاسم وحدة مدمجة.",
+     "theory": "**builtinModules**: قائمة أسماء الوحدات المدمجة.\n\n**isBuiltin(name)**: بيقول هل الاسم مدمج (بـ`node:` أو بدونها).\n\n**createRequire(url)**: بيصنع دالة `require` لمسار معين، مفيدة في ESM.\n\n**process.getBuiltinModule(id)**: بتجيب وحدة مدمجة بدون `import` (إصدارات حديثة).\n\n**ملاحظة**: دوال الـ hooks (`register`) والـ compile cache وغيرها موثقة في الدوكس ولها استقرار مختلف.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "isBuiltin"
+       },
+       "code": "import { isBuiltin, builtinModules } from 'node:module';\n\nconsole.log(isBuiltin('fs'), isBuiltin('node:fs'), isBuiltin('express'));\nconsole.log('القائمة فيها path؟', builtinModules.includes('path'));\nconsole.log('node:test بتحتاج البادئة؟', isBuiltin('test'), isBuiltin('node:test'));",
+       "notes": [
+        {
+         "text": "الفحص",
+         "line": 3
+        },
+        {
+         "text": "بادئة إجبارية",
+         "line": 5
+        }
+       ],
+       "out": "true true false\nالقائمة فيها path؟ true\nnode:test بتحتاج البادئة؟ false true"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "createRequire لحزمة CJS"
+       },
+       "code": "import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nconst dir = mkdtempSync(join(tmpdir(), 'mod-'));\nimport { createRequire } from 'node:module';\nwriteFileSync(join(dir, 'legacy.cjs'), 'module.exports = { legacy: true };');\n\nconst require = createRequire(import.meta.url);\nconsole.log('require متاحة؟', typeof require);\nconst req2 = createRequire(join(dir, 'x.cjs'));\nconsole.log(req2('./legacy.cjs'));\nrmSync(dir, { recursive: true });",
+       "notes": [
+        {
+         "text": "من مسار الملف الحالي",
+         "line": 8
+        },
+        {
+         "text": "من مسار تاني",
+         "line": 10
+        }
+       ],
+       "out": "require متاحة؟ function\n{ legacy: true }"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "getBuiltinModule"
+       },
+       "code": "const fs = process.getBuiltinModule('node:fs');\nconsole.log('fs مفتوحة؟', typeof fs.readFileSync);\nconsole.log('وحدة مش مدمجة:', process.getBuiltinModule('express'));\nconsole.log('نفس الوحدة؟', fs === (await import('node:fs')).default);",
+       "notes": [
+        {
+         "text": "بدون import",
+         "line": 1
+        },
+        {
+         "text": "undefined",
+         "line": 3
+        }
+       ],
+       "out": "fs مفتوحة؟ function\nوحدة مش مدمجة: undefined\nنفس الوحدة؟ true"
+      }
+     ],
+     "usage": [
+      "require في ESM",
+      "فحص أسماء مدمجة",
+      "أدوات تحميل",
+      "اختبارات",
+      "توافق"
+     ],
+     "mistakes": [
+      "افتراض أن كل مدمج بيشتغل بدون `node:`",
+      "createRequire بمسار غلط",
+      "استخدام API تجريبي في الإنتاج",
+      "تعديل `builtinModules`",
+      "الخلط بين المدمج وnpm"
+     ],
+     "bestPractices": [
+      "البادئة `node:` دايمًا",
+      "`createRequire(import.meta.url)`",
+      "`isBuiltin` للفحص",
+      "راجع استقرار كل API",
+      "عزل الكود التجريبي"
+     ],
+     "security": [
+      "اسم حزمة npm بنفس اسم مدمج ممكن يضلل",
+      "تحقق من الاسم قبل `require` ديناميكي",
+      "ما تحمّلش أسماء من مستخدم"
+     ],
+     "summaryPoints": [
+      "`builtinModules`",
+      "`isBuiltin`",
+      "`createRequire`",
+      "`getBuiltinModule`",
+      "البادئة `node:`"
+     ],
+     "quiz": [
+      {
+       "q": "إيه الأداة لاستخدام `require` في ESM؟",
+       "options": [
+        "`createRequire`",
+        "`import.require`",
+        "`module.require`",
+        "مفيش"
+       ],
+       "answer": 0,
+       "explain": "من `node:module`."
+      },
+      {
+       "q": "ليه `node:` أفضل؟",
+       "options": [
+        "توضح إنها مدمجة وبعض الوحدات بتتطلبها",
+        "أسرع دايمًا",
+        "اختيارية",
+        "مفيش"
+       ],
+       "answer": 0,
+       "explain": "بتمنع اللبس."
+      }
+     ],
+     "challenge": {
+      "brief": "افحص هل `path` وحدة مدمجة.",
+      "hint": "`isBuiltin`.",
+      "solution": "import { isBuiltin } from 'node:module';\nconsole.log(isBuiltin('path'));",
+      "out": "true"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "node/modules/packages",
@@ -7755,24 +8707,143 @@
      },
      "version": "Node.js 26.14.0",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 8,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`package.json` بيحدد نوع الوحدات (`type`) ونقاط الدخول (`exports`) والاستيرادات الداخلية (`imports`) والشروط (`import`/`require`).",
+     "why": "حقل `exports` بيتحكم في اللي المستخدمين يقدروا يستوردوه من حزمتك.",
+     "theory": "**type**: `module` يخلي `.js` ESM، والافتراضي CommonJS.\n\n**exports**: خريطة بنقاط الدخول، وأي مسار غير مذكور بيترفض بـ`ERR_PACKAGE_PATH_NOT_EXPORTED`.\n\n**الشروط**: `import` و`require` و`node` و`default` بالترتيب، والأول المطابق هو اللي يتختار.\n\n**imports**: مفاتيح بتبدأ بـ`#` لمسارات داخلية خاصة بالحزمة.\n\n**التحقق هنا**: بنبني حزمة مؤقتة في `node_modules` ونستوردها بالطريقتين.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "شروط import وrequire"
+       },
+       "code": "import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nconst dir = mkdtempSync(join(tmpdir(), 'mod-'));\nimport { createRequire } from 'node:module';\nimport { pathToFileURL } from 'node:url';\n\nmkdirSync(join(dir, 'node_modules/dual'), { recursive: true });\nwriteFileSync(join(dir, 'node_modules/dual/package.json'), JSON.stringify({\n  name: 'dual',\n  exports: { '.': { import: './esm.mjs', require: './cjs.cjs' } }\n}));\nwriteFileSync(join(dir, 'node_modules/dual/esm.mjs'), 'export default \"ESM\";');\nwriteFileSync(join(dir, 'node_modules/dual/cjs.cjs'), 'module.exports = \"CJS\";');\nwriteFileSync(join(dir, 'app.mjs'), 'import v from \"dual\"; export default v;');\n\nconst require = createRequire(join(dir, 'app.cjs'));\nconsole.log('require:', require('dual'));\nconsole.log('import:', (await import(pathToFileURL(join(dir, 'app.mjs')).href)).default);\nrmSync(dir, { recursive: true });",
+       "notes": [
+        {
+         "text": "الشروط",
+         "line": 11
+        },
+        {
+         "text": "الشرط import",
+         "line": 19
+        }
+       ],
+       "out": "require: CJS\nimport: ESM"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "منع الوصول لمسار غير مصدّر"
+       },
+       "code": "import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nconst dir = mkdtempSync(join(tmpdir(), 'mod-'));\nimport { createRequire } from 'node:module';\n\nmkdirSync(join(dir, 'node_modules/guarded'), { recursive: true });\nwriteFileSync(join(dir, 'node_modules/guarded/package.json'), JSON.stringify({\n  name: 'guarded',\n  exports: { '.': './index.js', './public': './public.js' }\n}));\nwriteFileSync(join(dir, 'node_modules/guarded/index.js'), 'module.exports = \"main\";');\nwriteFileSync(join(dir, 'node_modules/guarded/public.js'), 'module.exports = \"public\";');\nwriteFileSync(join(dir, 'node_modules/guarded/private.js'), 'module.exports = \"private\";');\n\nconst require = createRequire(join(dir, 'app.cjs'));\nconsole.log(require('guarded'), require('guarded/public'));\ntry {\n  require('guarded/private.js');\n} catch (error) {\n  console.log(error.code);\n}\nrmSync(dir, { recursive: true });",
+       "notes": [
+        {
+         "text": "خريطة الدخول",
+         "line": 10
+        },
+        {
+         "text": "مرفوض",
+         "line": 19
+        }
+       ],
+       "out": "main public\nERR_PACKAGE_PATH_NOT_EXPORTED"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "imports الداخلية وtype"
+       },
+       "code": "import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nconst dir = mkdtempSync(join(tmpdir(), 'mod-'));\nimport { createRequire } from 'node:module';\nimport { pathToFileURL } from 'node:url';\n\nwriteFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'app', type: 'module', imports: { '#util': './util.js' } }));\nwriteFileSync(join(dir, 'util.js'), 'export const hello = () => \"hello from util\";');\nwriteFileSync(join(dir, 'main.js'), 'import { hello } from \"#util\"; export default hello();');\n\nconsole.log((await import(pathToFileURL(join(dir, 'main.js')).href)).default);\nconsole.log('package.json type:', JSON.parse((await import('node:fs')).readFileSync(join(dir, 'package.json'), 'utf8')).type);\nrmSync(dir, { recursive: true });",
+       "notes": [
+        {
+         "text": "الاستيراد الداخلي",
+         "line": 8
+        },
+        {
+         "text": "استخدامه",
+         "line": 10
+        }
+       ],
+       "out": "hello from util\npackage.json type: module"
+      }
+     ],
+     "usage": [
+      "نشر حزم",
+      "حزم ثنائية CJS/ESM",
+      "إخفاء الداخليات",
+      "مسارات داخلية",
+      "monorepos"
+     ],
+     "mistakes": [
+      "نسيان `exports` وفتح كل الملفات",
+      "ترتيب الشروط غلط",
+      "خلط `main` و`exports`",
+      "نسيان `type`",
+      "كسر المستخدمين عند تغيير exports"
+     ],
+     "bestPractices": [
+      "عرّف `exports` صراحة",
+      "الشرط `default` في الآخر",
+      "`imports` للمسارات الداخلية",
+      "اختبر الاستيراد بالطريقتين",
+      "غيّر `exports` بإصدار رئيسي"
+     ],
+     "security": [
+      "`exports` بتقلل سطح الاستيراد",
+      "راجع `exports` في حزم الغير",
+      "لا تعرّض ملفات داخلية"
+     ],
+     "summaryPoints": [
+      "`type`",
+      "`exports`",
+      "الشروط",
+      "`imports` بـ`#`",
+      "`ERR_PACKAGE_PATH_NOT_EXPORTED`"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيحصل لمسار مش في `exports`؟",
+       "options": [
+        "بيترفض",
+        "بيشتغل",
+        "تحذير",
+        "null"
+       ],
+       "answer": 0,
+       "explain": "ERR_PACKAGE_PATH_NOT_EXPORTED."
+      },
+      {
+       "q": "إيه اللي بتبدأ بيه مفاتيح `imports`؟",
+       "options": [
+        "#",
+        "@",
+        "$",
+        "/"
+       ],
+       "answer": 0,
+       "explain": "علامة #."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل حزمة مؤقتة بـ`exports` بسيط واستوردها بـ require.",
+      "hint": "`node_modules/<name>`.",
+      "solution": "import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nimport { createRequire } from 'node:module';\nconst d = mkdtempSync(join(tmpdir(), 'p-'));\nmkdirSync(join(d, 'node_modules/p'), { recursive: true });\nwriteFileSync(join(d, 'node_modules/p/package.json'), JSON.stringify({ name: 'p', exports: './i.js' }));\nwriteFileSync(join(d, 'node_modules/p/i.js'), 'module.exports = 7;');\nconsole.log(createRequire(join(d, 'a.cjs'))('p'));\nrmSync(d, { recursive: true });",
+      "out": "7"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "node/modules/typescript",
@@ -7788,23 +8859,142 @@
      "version": "Node.js 26.14.0",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "Node بيقدر يشغّل ملفات `.ts` بإزالة الأنواع فقط (type stripping) بدون فحص أنواع ولا ترجمة، وبيرفض الصياغات اللي محتاجة تحويل زي `enum`.",
+     "why": "تشغيل TypeScript بسيط بدون خطوة بناء، مع فهم حدوده.",
+     "theory": "**الفكرة**: Node بيمسح الأنواع ويسيب الباقي كما هو، بدون `tsc`. فمفيش فحص أنواع: الأخطاء النوعية لازم تتفحص بـ`tsc --noEmit`.\n\n**الممنوع في وضع الإزالة**: الصياغات اللي بتولّد كود زي `enum` و`namespace` بكود وقت تشغيل، بيرمي `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX`.\n\n**الأدوات**: `module.stripTypeScriptTypes(code)` بترجع الكود بدون أنواع (تجريبية).\n\n**ملاحظة إصدار**: التجربة هنا على Node 22.23.5، والدوكس لإصدار 26 (راجع صفحة `typescript` في `nodejs.org/api`). السلوك المذكور هنا اتجرّب فعلًا محليًا.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "تشغيل ملف ts"
+       },
+       "code": "import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nconst dir = mkdtempSync(join(tmpdir(), 'mod-'));\nimport { execFileSync } from 'node:child_process';\n\nwriteFileSync(join(dir, 'a.ts'), 'const n: number = 21;\\nfunction dbl(x: number): number { return x * 2; }\\nconsole.log(dbl(n));');\nconst out = execFileSync(process.execPath, [join(dir, 'a.ts')], { stdio: ['ignore', 'pipe', 'ignore'] }).toString();\nconsole.log(out.trim());\nrmSync(dir, { recursive: true });",
+       "notes": [
+        {
+         "text": "ملف TypeScript",
+         "line": 7
+        },
+        {
+         "text": "التشغيل المباشر",
+         "line": 8
+        }
+       ],
+       "out": "42"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "مفيش فحص أنواع"
+       },
+       "code": "import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nconst dir = mkdtempSync(join(tmpdir(), 'mod-'));\nimport { execFileSync } from 'node:child_process';\n\nwriteFileSync(join(dir, 'b.ts'), 'const n: number = \"نص مش رقم\";\\nconsole.log(typeof n);');\nconst out = execFileSync(process.execPath, [join(dir, 'b.ts')], { stdio: ['ignore', 'pipe', 'ignore'] }).toString();\nconsole.log('اشتغل رغم الخطأ النوعي:', out.trim());\nrmSync(dir, { recursive: true });",
+       "notes": [
+        {
+         "text": "خطأ نوعي",
+         "line": 7
+        },
+        {
+         "text": "النتيجة",
+         "line": 9
+        }
+       ],
+       "out": "اشتغل رغم الخطأ النوعي: string"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "enum مرفوض وstripTypeScriptTypes"
+       },
+       "code": "import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nconst dir = mkdtempSync(join(tmpdir(), 'mod-'));\nimport { execFileSync } from 'node:child_process';\nimport { stripTypeScriptTypes } from 'node:module';\n\nwriteFileSync(join(dir, 'e.ts'), 'enum Color { Red }\\nconsole.log(Color.Red);');\ntry {\n  execFileSync(process.execPath, [join(dir, 'e.ts')], { stdio: 'pipe' });\n} catch (error) {\n  console.log('enum:', /ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX/.test(String(error.stderr)));\n}\nconst js = stripTypeScriptTypes('const a: number = 1;');\nconsole.log('بدون أنواع:', js.includes(': number') === false);\nrmSync(dir, { recursive: true });",
+       "notes": [
+        {
+         "text": "enum",
+         "line": 8
+        },
+        {
+         "text": "إزالة الأنواع",
+         "line": 14
+        }
+       ],
+       "out": "enum: true\nبدون أنواع: true"
+      }
+     ],
+     "usage": [
+      "سكريبتات TypeScript سريعة",
+      "أدوات",
+      "نماذج أولية",
+      "اختبارات",
+      "تقليل خطوات البناء"
+     ],
+     "mistakes": [
+      "الاعتماد على Node لفحص الأنواع",
+      "استخدام `enum`",
+      "نسيان `tsc --noEmit`",
+      "افتراض دعم كل ميزات TS",
+      "امتداد ناقص في الاستيراد"
+     ],
+     "bestPractices": [
+      "`tsc --noEmit` في CI",
+      "تجنب `enum` (استخدم `as const`)",
+      "امتدادات `.ts` صريحة",
+      "`type` imports",
+      "اختبر على نسخة Node المستهدفة"
+     ],
+     "security": [
+      "الأنواع لا تحمي وقت التشغيل: تحقق من المدخلات",
+      "لا تشغّل ملفات `.ts` من مصدر مجهول",
+      "راجع التبعيات"
+     ],
+     "summaryPoints": [
+      "إزالة أنواع فقط",
+      "لا فحص أنواع",
+      "`enum` مرفوض",
+      "`stripTypeScriptTypes`",
+      "`tsc --noEmit`"
+     ],
+     "quiz": [
+      {
+       "q": "هل Node بيفحص الأنواع؟",
+       "options": [
+        "أيوه",
+        "لأ",
+        "جزئيًا",
+        "حسب الملف"
+       ],
+       "answer": 1,
+       "explain": "بيمسحها فقط."
+      },
+      {
+       "q": "إيه اللي بيرمي `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX`؟",
+       "options": [
+        "`enum`",
+        "`interface`",
+        "`type`",
+        ": number"
+       ],
+       "answer": 0,
+       "explain": "enum بيولّد كود."
+      }
+     ],
+     "challenge": {
+      "brief": "شغّل ملف ts صغير بـ`execFileSync` واطبع ناتجه.",
+      "hint": "اكتب الملف في مجلد مؤقت.",
+      "solution": "import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nimport { execFileSync } from 'node:child_process';\nconst d = mkdtempSync(join(tmpdir(), 't-'));\nwriteFileSync(join(d, 'a.ts'), 'const x: number = 5; console.log(x * 2);');\nconsole.log(execFileSync(process.execPath, [join(d, 'a.ts')], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim());\nrmSync(d, { recursive: true });",
+      "out": "10"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     }
    ]
   },
@@ -9429,6 +10619,6 @@
  "counts": {
   "sections": 39,
   "lessons": 102,
-  "written": 48
+  "written": 58
  }
 }
