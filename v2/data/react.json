@@ -24350,24 +24350,143 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 8,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "Server Component بيترندر قبل الباندل في بيئة منفصلة، وقت البناء أو مع كل طلب، والناتج HTML وبيانات مش كود JavaScript للعميل.",
+     "why": "لو الصفحة بتقرا ملفات أو داتابيز، الرندر على السيرفر بيشيل المكتبات التقيلة من الباندل وبيخلي المحتوى ظاهر من أول تحميل.",
+     "theory": "**المكان**: بيئة منفصلة عن المتصفح، وقت البناء أو مع الطلب.\n\n**الميزة**: `async` في الرندر و`await` مباشر للبيانات.\n\n**اللي بيوصل للعميل**: HTML + بيانات متسلسلة، مش كود المكوّن.\n\n**الحدود**: اللي بيتمرر لمكوّن عميل لازم يكون قابل للتسلسل (نص، رقم، مصفوفة، كائن عادي).\n\n**التحقق هنا**: بنشوف SSR حقيقي بـ`renderToStaticMarkup`، وبنشوف إن المكوّن غير المتزامن مش بيترندر بالـSSR العادي.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "بناء مرة وطلب كل مرة"
+       },
+       "code": "let buildRuns = 0;\nlet requestRuns = 0;\n\nconst renderAtBuild = (page) => { buildRuns += 1; return 'صفحة ' + page; };\nconst renderAtRequest = (page) => { requestRuns += 1; return 'صفحة ' + page; };\n\nconst built = renderAtBuild('docs');\nconsole.log('وقت البناء:', built);\nconsole.log('طلبات للصفحة:', renderAtRequest('docs'), renderAtRequest('docs'), renderAtRequest('docs'));\nconsole.log('تشغيلات البناء:', buildRuns);\nconsole.log('تشغيلات الطلب:', requestRuns);\nconsole.log('البناء مرة واحدة؟', buildRuns === 1);",
+       "notes": [
+        {
+         "text": "وقت البناء",
+         "line": 4
+        },
+        {
+         "text": "الفرق",
+         "line": 11
+        }
+       ],
+       "out": "وقت البناء: صفحة docs\nطلبات للصفحة: صفحة docs صفحة docs صفحة docs\nتشغيلات البناء: 1\nتشغيلات الطلب: 3\nالبناء مرة واحدة؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "SSR حقيقي"
+       },
+       "code": "import { renderToStaticMarkup } from 'react-dom/server';\n\nfunction Page({ title, items }) {\n  return (\n    <main>\n      <h1>{title}</h1>\n      <ul>{items.map((i) => <li key={i}>{i}</li>)}</ul>\n    </main>\n  );\n}\n\nconst html = renderToStaticMarkup(<Page title=\"دروس React\" items={['أساسيات', 'خطافات']} />);\nconsole.log('الطول:', html.length);\nconsole.log('فيه h1؟', html.includes('<h1>'));\nconsole.log('عدد li:', (html.match(/<li>/g) || []).length);\nconsole.log('أول 60 حرف:', html.slice(0, 60));",
+       "notes": [
+        {
+         "text": "الرندر",
+         "line": 12
+        },
+        {
+         "text": "النتيجة",
+         "line": 15
+        }
+       ],
+       "out": "الطول: 72\nفيه h1؟ true\nعدد li: 2\nأول 60 حرف: <main><h1>دروس React</h1><ul><li>أساسيات</li><li>خطافات</li>"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "المكوّن غير المتزامن"
+       },
+       "code": "import { renderToStaticMarkup } from 'react-dom/server';\n\nasync function AsyncPage({ name }) {\n  const value = await Promise.resolve(name);\n  return <p>{value}</p>;\n}\n\ntry {\n  renderToStaticMarkup(<AsyncPage name=\"محمود\" />);\n  console.log('اترندر');\n} catch (error) {\n  console.log('الخطأ:', error.message.slice(0, 60));\n  console.log('محتاج RSC renderer؟', error.message.toLowerCase().includes('suspend'));\n}",
+       "notes": [
+        {
+         "text": "غير متزامن",
+         "line": 3
+        },
+        {
+         "text": "النتيجة",
+         "line": 13
+        }
+       ],
+       "out": "الخطأ: A component suspended while responding to synchronous input.\nمحتاج RSC renderer؟ true"
+      }
+     ],
+     "usage": [
+      "اقرا البيانات في السيرفر",
+      "`async` في المكوّن",
+      "مرّر props متسلسلة",
+      "`'use client'` للتفاعل",
+      "جافاسكريبت أقل للعميل"
+     ],
+     "mistakes": [
+      "استخدام `useState` في مكوّن سيرفر",
+      "تمرير دالة كـprop",
+      "قراءة `window` في السيرفر",
+      "توقع `async` في SSR عادي",
+      "خلط الأسرار في props"
+     ],
+     "bestPractices": [
+      "بيانات في السيرفر",
+      "حدود واضحة للعميل",
+      "props صغيرة",
+      "تحقق من المدخلات",
+      "اختبر البناء"
+     ],
+     "security": [
+      "المكوّن السيرفر بيشوف أسرار، فمتطبعها في props",
+      "البيانات اللي بتوصل للعميل بتتقري",
+      "راجع كل prop بيتعرض"
+     ],
+     "summaryPoints": [
+      "رندر قبل الباندل",
+      "بناء أو طلب",
+      "`async` مسموح",
+      "props متسلسلة",
+      "SSR العادي مش بيـawait"
+     ],
+     "quiz": [
+      {
+       "q": "فين بيترندر Server Component؟",
+       "options": [
+        "في المتصفح",
+        "بيئة منفصلة قبل الباندل",
+        "في CSS",
+        "في الـservice worker"
+       ],
+       "answer": 1,
+       "explain": "سيرفر أو وقت البناء."
+      },
+      {
+       "q": "إيه اللي لازم يكون في props لمكوّن عميل؟",
+       "options": [
+        "قابل للتسلسل",
+        "دوال",
+        "كلاس",
+        "Symbol"
+       ],
+       "answer": 0,
+       "explain": "نص ورقم ومصفوفة وكائن عادي."
+      }
+     ],
+     "challenge": {
+      "brief": "ارندر مكوّن بسيط لـHTML واطبع عدد العناصر.",
+      "hint": "`renderToStaticMarkup`.",
+      "solution": "import React from 'react';\nimport { renderToStaticMarkup } from 'react-dom/server';\nfunction C() { return <div><p>a</p><p>b</p></div>; }\nconst html = renderToStaticMarkup(<C />);\nconsole.log((html.match(/<p>/g) || []).length);",
+      "out": "2"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-server-components/server-functions",
@@ -24382,24 +24501,144 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 8,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "Server Function دالة بتشتغل على السيرفر وبتتنادى من العميل عبر الشبكة، فوسائطها وناتجها لازم يكونوا قابلين للتسلسل، والتحقق من الصلاحية جواها إجباري.",
+     "why": "الدالة دي نقطة نهاية عامة زي أي API؛ أي حد يقدر يناديها بنفس الشكل، فمينفعش تعتمد على إن الواجهة بس اللي بتناديها.",
+     "theory": "**التعريف**: دالة بـ`'use server'` في ملف أو جوه دالة سيرفر.\n\n**الاستخدام**: تعديل بيانات، فورم، `useActionState`.\n\n**الوسائط**: نصوص وأرقام وكائنات عادية و`FormData`، مش دوال.\n\n**الأمان**: تحقق من الصلاحية جوه الدالة، ومتعتمدش على واجهة العميل.\n\n**التحقق هنا**: بنشوف التسلسل بيفقد إيه، وبنشوف دالة بترفض نداء مش مصرّح.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "حدود التسلسل"
+       },
+       "code": "const payload = {\n  id: 7,\n  title: 'درس',\n  tags: ['react', 'rsc'],\n  onSave: () => 'x',\n  missing: undefined,\n  when: new Date('2026-01-01T00:00:00Z')\n};\n\nconst wire = JSON.parse(JSON.stringify(payload));\nconsole.log('الحقول:', Object.keys(wire));\nconsole.log('الدالة اختفت؟', !('onSave' in wire));\nconsole.log('undefined اختفى؟', !('missing' in wire));\nconsole.log('التاريخ بقى نص؟', typeof wire.when === 'string');",
+       "notes": [
+        {
+         "text": "دالة",
+         "line": 5
+        },
+        {
+         "text": "النتيجة",
+         "line": 11
+        }
+       ],
+       "out": "الحقول: [ 'id', 'title', 'tags', 'when' ]\nالدالة اختفت؟ true\nundefined اختفى؟ true\nالتاريخ بقى نص؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "نداء من العميل"
+       },
+       "code": "const db = { notes: [{ id: 1, owner: 'u1', text: 'ملاحظة' }] };\n\nconst deleteNote = async ({ noteId, userId }) => {\n  if (!userId) return { ok: false, error: 'مش مسجل دخول' };\n  const note = db.notes.find((n) => n.id === noteId);\n  if (!note) return { ok: false, error: 'مش موجودة' };\n  if (note.owner !== userId) return { ok: false, error: 'مش صاحبها' };\n  db.notes = db.notes.filter((n) => n.id !== noteId);\n  return { ok: true };\n};\n\nconsole.log('بدون مستخدم:', await deleteNote({ noteId: 1 }));\nconsole.log('مستخدم تاني:', await deleteNote({ noteId: 1, userId: 'u2' }));\nconsole.log('الصاحب:', await deleteNote({ noteId: 1, userId: 'u1' }));\nconsole.log('المتبقي:', db.notes.length);",
+       "notes": [
+        {
+         "text": "التحقق",
+         "line": 4
+        },
+        {
+         "text": "النداء",
+         "line": 14
+        }
+       ],
+       "out": "بدون مستخدم: { ok: false, error: 'مش مسجل دخول' }\nمستخدم تاني: { ok: false, error: 'مش صاحبها' }\nالصاحب: { ok: true }\nالمتبقي: 0"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "مع useActionState"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { startTransition, useActionState } from 'react';\n\nconst saveName = async (prevState, formData) => {\n  const name = String(formData.get('name') || '').trim();\n  if (name.length < 3) return { ok: false, message: 'الاسم قصير' };\n  return { ok: true, message: 'اتحفظ: ' + name };\n};\n\nfunction Form() {\n  const [state, action] = useActionState(saveName, { ok: false, message: 'ابدأ' });\n  const submit = (value) => {\n    const fd = new FormData();\n    fd.append('name', value);\n    startTransition(() => { action(fd); });\n  };\n  return (\n    <div>\n      <button type=\"button\" className=\"short\" onClick={() => submit('ab')}>قصير</button>\n      <button type=\"button\" className=\"long\" onClick={() => submit('محمود')}>طويل</button>\n      <p className=\"out\">{state.message}</p>\n    </div>\n  );\n}\n\nconst click = async (selector) => {\n  await act(async () => { document.querySelector(selector).dispatchEvent(new window.MouseEvent('click', { bubbles: true })); });\n};\n\nawait render(<Form />);\nawait click('.short');\nconst short = document.querySelector('.out').textContent;\nawait click('.long');\nconst long = document.querySelector('.out').textContent;\nconsole.log('بعد القصير:', short);\nconsole.log('بعد الطويل:', long);\nconsole.log('اتحفظ؟', long.startsWith('اتحفظ'));",
+       "notes": [
+        {
+         "text": "التحقق",
+         "line": 20
+        },
+        {
+         "text": "النتيجة",
+         "line": 50
+        }
+       ],
+       "out": "بعد القصير: الاسم قصير\nبعد الطويل: اتحفظ: محمود\nاتحفظ؟ true"
+      }
+     ],
+     "usage": [
+      "تعديل بيانات في دالة",
+      "تحقق من الصلاحية جواها",
+      "ارجع كائن بسيط",
+      "`FormData` للفورم",
+      "`useActionState` للحالة"
+     ],
+     "mistakes": [
+      "الثقة في وسائط العميل",
+      "تمرير دالة كوسيط",
+      "إرجاع كائن فيه دوال",
+      "تسجيل أسرار في الرسائل",
+      "نسيان التحقق"
+     ],
+     "bestPractices": [
+      "تحقق في السيرفر",
+      "رسائل أخطاء عامة",
+      "تسلسل بسيط",
+      "حدود واضحة",
+      "اختبار النداء المباشر"
+     ],
+     "security": [
+      "الدالة نقطة نهاية عامة",
+      "أي حد يقدر يناديها بنفس الشكل",
+      "افحص الجلسة والصلاحية جوه الدالة",
+      "متعرضش تفاصيل داخلية"
+     ],
+     "summaryPoints": [
+      "دالة سيرفر عبر الشبكة",
+      "وسائط متسلسلة",
+      "تحقق إجباري",
+      "`useActionState` للفورم",
+      "زي أي API"
+     ],
+     "quiz": [
+      {
+       "q": "مين يقدر ينادي Server Function؟",
+       "options": [
+        "الواجهة بس",
+        "أي حد يعرف الشكل",
+        "السيرفر بس",
+        "المتصفح بس"
+       ],
+       "answer": 1,
+       "explain": "نقطة نهاية عامة."
+      },
+      {
+       "q": "إيه اللي مينفعش يتمرر؟",
+       "options": [
+        "نص",
+        "دالة",
+        "رقم",
+        "مصفوفة"
+       ],
+       "answer": 1,
+       "explain": "الدوال مش قابلة للتسلسل."
+      }
+     ],
+     "challenge": {
+      "brief": "اكتب دالة سيرفر ترفض النداء بدون مستخدم وترجع رسالة.",
+      "hint": "تحقق من `userId` الأول.",
+      "solution": "const handler = async ({ userId }) => (userId ? { ok: true } : { ok: false, error: 'مش مسجل' });\nconsole.log((await handler({})).error, (await handler({ userId: 'u1' })).ok);",
+      "out": "مش مسجل true"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     }
    ]
   },
@@ -24426,23 +24665,142 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`'use client'` بيعلّم بداية حدود العميل: الملف ده ومحتواه بيتحزموا للمتصفح، فتقدر تستخدم فيه الحالة والأحداث وواجهات المتصفح.",
+     "why": "من غير التوجيه ده، المكوّن بيتحسب مكوّن سيرفر ومش هتقدر تستخدم `useState` ولا `onClick`.",
+     "theory": "**المكان**: أول سطر في الملف قبل أي `import`.\n\n**الحدود**: التوجيه بيمتد لكل الملفات اللي بيستوردها.\n\n**مسموح جواه**: `useState`، `useEffect`، أحداث، `window`.\n\n**اللي بيتمرر ليه**: props قابلة للتسلسل بس.\n\n**التحقق هنا**: بنفحص موضع التوجيه، وبنشوف مكوّن عميل حقيقي بيتفاعل، وبنشوف props مش قابلة للتسلسل بتفشل.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "موضع التوجيه"
+       },
+       "code": "const isClientModule = (source) => source.trimStart().startsWith(\"'use client'\");\n\nconst good = \"'use client';\\nimport { useState } from 'react';\";\nconst bad = \"import { useState } from 'react';\\n'use client';\";\n\nconsole.log('صح؟', isClientModule(good));\nconsole.log('بعد import؟', isClientModule(bad));\nconsole.log('أول سطر في الصح:', good.split(String.fromCharCode(10))[0]);",
+       "notes": [
+        {
+         "text": "الفحص",
+         "line": 1
+        },
+        {
+         "text": "النتيجة",
+         "line": 7
+        }
+       ],
+       "out": "صح؟ true\nبعد import؟ false\nأول سطر في الصح: 'use client';"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "مكوّن عميل حقيقي"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { useState } from 'react';\n\nfunction Counter({ label }) {\n  const [n, setN] = useState(0);\n  return (\n    <div>\n      <button type=\"button\" onClick={() => setN(n + 1)}>{label}</button>\n      <p className=\"out\">{n}</p>\n    </div>\n  );\n}\n\nawait render(<Counter label=\"زوّد\" />);\nconst before = document.querySelector('.out').textContent;\nawait act(async () => { document.querySelector('button').dispatchEvent(new window.MouseEvent('click', { bubbles: true })); });\nconst after = document.querySelector('.out').textContent;\nconsole.log('قبل:', before, 'بعد:', after);\nconsole.log('التفاعل شغال؟', after === '1');",
+       "notes": [
+        {
+         "text": "حالة",
+         "line": 19
+        },
+        {
+         "text": "النتيجة",
+         "line": 33
+        }
+       ],
+       "out": "قبل: 0 بعد: 1\nالتفاعل شغال؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "props متسلسلة"
+       },
+       "code": "const serializable = (value) => {\n  if (typeof value === 'function') return false;\n  if (typeof value === 'symbol') return false;\n  if (value === undefined) return false;\n  if (typeof value === 'object' && value !== null) {\n    return Object.values(value).every(serializable);\n  }\n  return true;\n};\n\nconst okProps = { label: 'عدّاد', start: 0, tags: ['a', 'b'] };\nconst badProps = { label: 'عدّاد', onClick: () => {} };\n\nconsole.log('صح؟', serializable(okProps));\nconsole.log('فيه دالة؟', serializable(badProps));\nconsole.log('أول حقل مش متسلسل:', Object.keys(badProps).filter((k) => !serializable(badProps[k])));",
+       "notes": [
+        {
+         "text": "الفحص",
+         "line": 1
+        },
+        {
+         "text": "النتيجة",
+         "line": 16
+        }
+       ],
+       "out": "صح؟ true\nفيه دالة؟ false\nأول حقل مش متسلسل: [ 'onClick' ]"
+      }
+     ],
+     "usage": [
+      "التوجيه أول سطر",
+      "الحالة والأحداث هنا",
+      "props متسلسلة",
+      "اقل عدد مكوّنات عميل",
+      "مكتبات المتصفح هنا"
+     ],
+     "mistakes": [
+      "التوجيه بعد `import`",
+      "تمرير دالة كـprop",
+      "تحويل كل حاجة لمكوّن عميل",
+      "قراءة `window` في مكوّن سيرفر",
+      "نسيان التوجيه مع `useState`"
+     ],
+     "bestPractices": [
+      "حدود صغيرة",
+      "مكوّنات ورقية في السيرفر",
+      "props بسيطة",
+      "توجيه واضح",
+      "اختبر البناء"
+     ],
+     "security": [
+      "كود العميل بيتحزم للجميع",
+      "متحطش أسرار في مكوّن عميل",
+      "افحص الـbundle"
+     ],
+     "summaryPoints": [
+      "`'use client'` أول سطر",
+      "حدود للعميل",
+      "حالة وأحداث",
+      "props متسلسلة",
+      "اقل كود للعميل"
+     ],
+     "quiz": [
+      {
+       "q": "فين مكان `'use client'`؟",
+       "options": [
+        "آخر الملف",
+        "أول سطر قبل `import`",
+        "جوه المكوّن",
+        "في `package.json`"
+       ],
+       "answer": 1,
+       "explain": "أول سطر في الملف."
+      },
+      {
+       "q": "إيه اللي مينفعش يبقى prop لمكوّن عميل؟",
+       "options": [
+        "نص",
+        "دالة",
+        "رقم",
+        "كائن عادي"
+       ],
+       "answer": 1,
+       "explain": "الدوال مش متسلسلة."
+      }
+     ],
+     "challenge": {
+      "brief": "اكتب دالة تفحص موضع `'use client'` وتطبع النتيجة.",
+      "hint": "`trimStart().startsWith`.",
+      "solution": "const isClient = (s) => s.trimStart().startsWith(\"'use client'\");\nconsole.log(isClient(\"'use client';\\nimport x from 'y';\"), isClient(\"import x from 'y';\"));",
+      "out": "true false"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-server-components-directives/use-server",
@@ -24458,23 +24816,143 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`'use server'` بيعلّم دالة إنها بتشتغل على السيرفر وبتتنادى من العميل، ووسائطها وناتجها لازم يكونوا قابلين للتسلسل مع تحقق أمني جواها.",
+     "why": "التوجيه ده بيفتح باب من المتصفح للسيرفر، وأي وسيط جاي منه غير موثوق، والتحقق مسؤوليتك.",
+     "theory": "**المكان**: أول الملف لكل الدوال، أو أول سطر جوه دالة سيرفر.\n\n**الاستخدام**: فورم، تعديل بيانات، `useActionState`.\n\n**القيم**: نصوص وأرقام و`FormData` وكائنات بسيطة.\n\n**الأمان**: زي أي endpoint، افحص الجلسة والصلاحية، ومتعرضش تفاصيل داخلية.\n\n**التحقق هنا**: بنشوف دالة بترفض نداء مش مصرّح، وبنشوف فورم حقيقي بـ`useActionState`.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "وسائط غير موثوقة"
+       },
+       "code": "const updateRole = async ({ userId, role }) => {\n  const allowed = ['admin', 'editor', 'viewer'];\n  if (!allowed.includes(role)) return { ok: false, error: 'دور غير معروف' };\n  if (typeof userId !== 'number') return { ok: false, error: 'معرّف غلط' };\n  return { ok: true, userId, role };\n};\n\nconsole.log(await updateRole({ userId: 1, role: 'admin' }));\nconsole.log(await updateRole({ userId: '1', role: 'admin' }));\nconsole.log(await updateRole({ userId: 1, role: 'root' }));",
+       "notes": [
+        {
+         "text": "قائمة مسموحة",
+         "line": 3
+        },
+        {
+         "text": "نوع غلط",
+         "line": 9
+        }
+       ],
+       "out": "{ ok: true, userId: 1, role: 'admin' }\n{ ok: false, error: 'معرّف غلط' }\n{ ok: false, error: 'دور غير معروف' }"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "صلاحية مرفوضة"
+       },
+       "code": "const session = { userId: 'u1', role: 'viewer' };\n\nconst publish = async ({ docId, session: s }) => {\n  if (!s || !s.userId) return { ok: false, error: 'مش مسجل دخول' };\n  if (s.role !== 'editor' && s.role !== 'admin') return { ok: false, error: 'مش مصرّح' };\n  return { ok: true, docId };\n};\n\nconsole.log('بدون جلسة:', await publish({ docId: 5 }));\nconsole.log('viewer:', await publish({ docId: 5, session }));\nconsole.log('editor:', await publish({ docId: 5, session: { userId: 'u2', role: 'editor' } }));",
+       "notes": [
+        {
+         "text": "الفحص",
+         "line": 5
+        },
+        {
+         "text": "الرفض",
+         "line": 10
+        }
+       ],
+       "out": "بدون جلسة: { ok: false, error: 'مش مسجل دخول' }\nviewer: { ok: false, error: 'مش مصرّح' }\neditor: { ok: true, docId: 5 }"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "فورم بحالة"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { startTransition, useActionState } from 'react';\n\nconst subscribe = async (prevState, formData) => {\n  const email = String(formData.get('email') || '');\n  if (!email.includes('@')) return { ok: false, message: 'بريد غير صحيح' };\n  return { ok: true, message: 'تم الاشتراك' };\n};\n\nfunction Form() {\n  const [state, action] = useActionState(subscribe, { ok: false, message: '' });\n  const send = (value) => {\n    const fd = new FormData();\n    fd.append('email', value);\n    startTransition(() => { action(fd); });\n  };\n  return (\n    <div>\n      <button type=\"button\" className=\"bad\" onClick={() => send('x')}>غلط</button>\n      <button type=\"button\" className=\"good\" onClick={() => send('a@b.com')}>صح</button>\n      <p className=\"out\">{state.message}</p>\n    </div>\n  );\n}\n\nconst click = async (selector) => {\n  await act(async () => { document.querySelector(selector).dispatchEvent(new window.MouseEvent('click', { bubbles: true })); });\n};\n\nawait render(<Form />);\nawait click('.bad');\nconst bad = document.querySelector('.out').textContent;\nawait click('.good');\nconst good = document.querySelector('.out').textContent;\nconsole.log('بعد الغلط:', bad);\nconsole.log('بعد الصح:', good);\nconsole.log('اتقبل؟', good === 'تم الاشتراك');",
+       "notes": [
+        {
+         "text": "التحقق",
+         "line": 20
+        },
+        {
+         "text": "النتيجة",
+         "line": 50
+        }
+       ],
+       "out": "بعد الغلط: بريد غير صحيح\nبعد الصح: تم الاشتراك\nاتقبل؟ true"
+      }
+     ],
+     "usage": [
+      "التوجيه أول الملف",
+      "تحقق من الجلسة",
+      "قيم متسلسلة",
+      "`FormData` للفورم",
+      "رسائل عامة"
+     ],
+     "mistakes": [
+      "الثقة في وسائط العميل",
+      "إرجاع كائنات معقدة",
+      "تسجيل تفاصيل داخلية",
+      "نسيان التحقق",
+      "توجيه في مكان غلط"
+     ],
+     "bestPractices": [
+      "دالة صغيرة",
+      "تحقق في السيرفر",
+      "حدود صلاحيات",
+      "اختبار النداء المباشر",
+      "تسجيل بدون أسرار"
+     ],
+     "security": [
+      "الدالة مكشوفة على الشبكة",
+      "تحقق من الملكية مش بس الدور",
+      "متعرضش رسائل النظام",
+      "سجّل المحاولات المرفوضة"
+     ],
+     "summaryPoints": [
+      "دالة سيرفر من العميل",
+      "وسائط متسلسلة",
+      "تحقق إجباري",
+      "`useActionState`",
+      "زي أي endpoint"
+     ],
+     "quiz": [
+      {
+       "q": "مين مسؤول التحقق؟",
+       "options": [
+        "الواجهة",
+        "الدالة على السيرفر",
+        "المتصفح",
+        "CSS"
+       ],
+       "answer": 1,
+       "explain": "الواجهة مش موثوقة."
+      },
+      {
+       "q": "إيه شكل الوسائط الصح؟",
+       "options": [
+        "دوال",
+        "قيم متسلسلة و`FormData`",
+        "كلاسات",
+        "Promises"
+       ],
+       "answer": 1,
+       "explain": "لازم تعدي على الشبكة."
+      }
+     ],
+     "challenge": {
+      "brief": "اكتب دالة سيرفر تتحقق من الدور وترجع رسالة رفض.",
+      "hint": "قارن الدور بقائمة مسموحة.",
+      "solution": "const action = async ({ role }) => (['editor', 'admin'].includes(role) ? { ok: true } : { ok: false, error: 'مش مصرّح' });\nconsole.log((await action({ role: 'viewer' })).error, (await action({ role: 'admin' })).ok);",
+      "out": "مش مصرّح true"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     }
    ]
   },
@@ -24749,6 +25227,6 @@
  "counts": {
   "sections": 27,
   "lessons": 158,
-  "written": 146
+  "written": 150
  }
 }
