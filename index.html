@@ -665,4 +665,139 @@ window.__go=(id,p)=>{POS[id]=p;go(id,'lesson')};
 {const h=location.hash.slice(1).split('/');if(h[0]&&DATA.find(r=>r.id===h[0]))go(h[0],h[1]);else{home();renderNav()}}
 
 </script><!--/UI2-->
+<style id="rmStudyCss">
+/* طبقة الدراسة في النسخة القديمة: مفيش تغيير على الشكل الافتراضي، كل حاجة بتتفعل لما المستخدم يستخدمها */
+html[data-rm-text] .rm-prose,html[data-rm-text] article p,html[data-rm-text] article li{font-size:var(--rm-text,16px)!important}
+html[data-rm-code] pre,html[data-rm-code] code{font-size:var(--rm-code,13px)!important}
+html[data-rm-lh] article p,html[data-rm-lh] article li,html[data-rm-lh] .rm-prose{line-height:var(--rm-lh,1.9)!important}
+#rmBar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 10px;border:1px solid var(--bd);border-radius:12px;background:var(--card);font-size:12px}
+#rmBar .rml{color:var(--mu)}
+#rmBar button{min-width:32px;height:28px;border-radius:8px;border:1px solid var(--bd);background:var(--bg2);color:var(--tx);font:inherit;cursor:pointer}
+#rmBar button:hover{border-color:var(--ac)}
+#rmNoteFab{position:fixed;z-index:70;border:0;border-radius:10px;padding:8px 12px;background:var(--ac);color:#08122b;font:inherit;font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+#rmNotes{position:fixed;inset:0;z-index:80;background:rgba(5,10,25,.6);display:none;padding:18px}
+#rmNotes.open{display:block}
+#rmNotes .sheet{max-width:640px;margin:0 auto;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;max-height:86vh;overflow:auto}
+#rmNotes h3{margin:0 0 10px}
+#rmNotes input{width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg2);color:var(--tx);font:inherit;margin-bottom:10px}
+#rmNotes .n{border:1px solid var(--bd);border-radius:12px;padding:9px 11px;margin-bottom:8px;background:var(--bg2)}
+#rmNotes .n blockquote{margin:0 0 6px;padding:6px 9px;border-inline-start:3px solid var(--ac);background:var(--card);border-radius:8px;font-size:12.5px;color:var(--mu)}
+#rmNotes .n p{margin:0 0 4px;line-height:1.8}
+#rmNotes .n .m{font-size:11.5px;color:var(--mu)}
+#rmNotes .n a{color:var(--ac);font-size:12px}
+@media(max-width:700px){#rmBar{order:9;flex-basis:100%}}
+</style>
+<script id="rmStudyLayer">
+(function () {
+  var K_R = 'rm_v2_reader', K_N = 'rm_v2_notes';
+  var DEF = { code: 13, text: 16, lh: 1.9 }, LIM = { code: [11, 20], text: [14, 22], lh: [1.6, 2.3] };
+  function rd(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function wr(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function pref() { var p = rd(K_R, {}); for (var k in DEF) if (typeof p[k] !== 'number') p[k] = DEF[k]; return p; }
+  function apply() {
+    var p = pref(), r = document.documentElement;
+    r.style.setProperty('--rm-code', p.code + 'px');
+    r.style.setProperty('--rm-text', p.text + 'px');
+    r.style.setProperty('--rm-lh', String(p.lh));
+    if (rd(K_R, null)) { r.setAttribute('data-rm-code', '1'); r.setAttribute('data-rm-text', '1'); r.setAttribute('data-rm-lh', '1'); }
+  }
+  function bump(k, d) {
+    var p = pref(); p[k] = Math.min(LIM[k][1], Math.max(LIM[k][0], +(p[k] + d).toFixed(2))); wr(K_R, p); apply();
+  }
+  function bar() {
+    if (document.getElementById('rmBar')) return;
+    var host = document.querySelector('.top') || document.body;
+    var el = document.createElement('div');
+    el.id = 'rmBar';
+    el.innerHTML = '<span class="rml">الكود</span><button data-k="code" data-d="-1" aria-label="تصغير الكود">A−</button><button data-k="code" data-d="1" aria-label="تكبير الكود">A+</button>' +
+      '<span class="rml">الشرح</span><button data-k="text" data-d="-1" aria-label="تصغير الشرح">A−</button><button data-k="text" data-d="1" aria-label="تكبير الشرح">A+</button>' +
+      '<span class="rml">تباعد</span><button data-k="lh" data-d="-0.1" aria-label="تقليل التباعد">−</button><button data-k="lh" data-d="0.1" aria-label="زيادة التباعد">+</button>' +
+      '<button id="rmNotesBtn" aria-label="ملاحظاتي">✎ ملاحظاتي</button>';
+    host.appendChild(el);
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-k]');
+      if (b) { bump(b.dataset.k, parseFloat(b.dataset.d)); return; }
+      if (e.target.id === 'rmNotesBtn') openNotes();
+    });
+  }
+  function v2Link() {
+    if (document.getElementById('rmV2')) return;
+    var host = document.querySelector('.top') || document.body;
+    var a = document.createElement('a');
+    a.id = 'rmV2'; a.href = 'v2/'; a.textContent = 'النسخة الجديدة ↗';
+    a.style.cssText = 'padding:7px 12px;border:1px solid var(--bd);border-radius:10px;font-size:13px;font-weight:700;color:var(--tx);background:var(--card);text-decoration:none;white-space:nowrap';
+    host.appendChild(a);
+  }
+  var selText = '';
+  function fab() {
+    var f = document.getElementById('rmNoteFab');
+    if (!f) {
+      f = document.createElement('button');
+      f.id = 'rmNoteFab'; f.textContent = '✎ أضف ملاحظة'; f.hidden = true;
+      f.onclick = function () { f.hidden = true; addNote(selText); };
+      document.body.appendChild(f);
+    }
+    return f;
+  }
+  function watchSelection() {
+    document.addEventListener('mouseup', function () {
+      setTimeout(function () {
+        var s = window.getSelection(), f = fab();
+        if (!s || s.isCollapsed) { f.hidden = true; return; }
+        var t = String(s).trim();
+        if (t.length < 6) { f.hidden = true; return; }
+        selText = t.slice(0, 400);
+        var r = s.getRangeAt(0).getBoundingClientRect();
+        f.hidden = false;
+        f.style.top = Math.max(8, r.top - 44) + 'px';
+        f.style.left = Math.min(window.innerWidth - 150, Math.max(8, r.left)) + 'px';
+      }, 10);
+    });
+  }
+  function addNote(anchor) {
+    var txt = window.prompt('اكتب ملاحظتك على المقطع ده:', '');
+    if (!txt || !txt.trim()) return;
+    var all = rd(K_N, {});
+    var route = location.hash || '#home';
+    (all[route] = all[route] || []).unshift({ text: txt.trim(), anchor: anchor || '', at: new Date().toISOString() });
+    wr(K_N, all);
+    openNotes();
+  }
+  function openNotes() {
+    var box = document.getElementById('rmNotes');
+    if (!box) {
+      box = document.createElement('div'); box.id = 'rmNotes';
+      box.innerHTML = '<div class="sheet"><h3>ملاحظاتي</h3><input id="rmNotesQ" type="search" placeholder="ابحث في الملاحظات…" aria-label="بحث في الملاحظات"><div id="rmNotesList"></div><div style="text-align:end;margin-top:10px"><button id="rmNotesClose" style="padding:8px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--bg2);color:var(--tx);font:inherit;cursor:pointer">إغلاق</button></div></div>';
+      document.body.appendChild(box);
+      box.addEventListener('click', function (e) { if (e.target === box || e.target.id === 'rmNotesClose') box.classList.remove('open'); });
+      box.querySelector('#rmNotesQ').addEventListener('input', function () { list(this.value); });
+    }
+    box.classList.add('open');
+    list('');
+  }
+  function list(q) {
+    var all = rd(K_N, {}), out = [], k;
+    for (k in all) for (var i = 0; i < all[k].length; i++) out.push({ route: k, n: all[k][i] });
+    out.sort(function (a, b) { return a.n.at < b.n.at ? 1 : -1; });
+    if (q) out = out.filter(function (r) { return (r.n.text + ' ' + r.n.anchor).toLowerCase().indexOf(q.toLowerCase()) >= 0; });
+    var host = document.getElementById('rmNotesList');
+    if (!host) return;
+    if (!out.length) { host.innerHTML = '<p style="color:var(--mu)">مفيش ملاحظات لسه. حدد أي جملة في الدرس واختار «أضف ملاحظة».</p>'; return; }
+    host.innerHTML = out.map(function (r) {
+      var id = r.route.replace(/^#/, '');
+      return '<div class="n">' + (r.n.anchor ? '<blockquote>' + esc(r.n.anchor) + '</blockquote>' : '') +
+        '<p>' + esc(r.n.text) + '</p><div class="m">' + id + ' · ' + r.n.at.slice(0, 10) + '</div>' +
+        '<a href="#' + id + '" data-jump="1">افتح الدرس</a></div>';
+    }).join('');
+    host.querySelectorAll('[data-jump]').forEach(function (a) {
+      a.addEventListener('click', function () { document.getElementById('rmNotes').classList.remove('open'); });
+    });
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function boot() { apply(); bar(); v2Link(); watchSelection(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  window.addEventListener('hashchange', function () { apply(); bar(); });
+})();
+</script>
+
 </body></html>
