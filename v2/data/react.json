@@ -12854,23 +12854,154 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`startTransition(fn)` بيعلّم التحديثات اللي جوه `fn` إنها منخفضة الأولوية، فالكتابة والضغط يفضلوا مستجيبين.",
+     "why": "التحديث التقيل (تصفية قائمة كبيرة) ممكن يجمّد الإدخال؛ الانتقال بيخلي React يأجله.",
+     "theory": "**الاستيراد**: `import { startTransition } from 'react'`.\n\n**الاستخدام**: `startTransition(() => setState(...))` من غير خطاف.\n\n**الفرق عن `useTransition`**: دي دالة عادية من غير `isPending`.\n\n**القاعدة**: التحديث جوه الانتقال مش فوري، لكنه بيحصل.\n\n**الاستخدام**: تصفية، تبديل تبويب، تحديثات مش عاجلة.\n\n**التحقق هنا**: المثال بيحدّث حالة جوه انتقال وبيطبع القيمة بعد التفريغ.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "أولوية منخفضة"
+       },
+       "code": "const queue = { urgent: [], transition: [] };\n\nconst setUrgent = (v) => queue.urgent.push(v);\nconst startTransition = (fn) => { fn(); };\n\nstartTransition(() => setUrgent('تصفية'));\nsetUrgent('كتابة');\n\nconsole.log('العاجل:', queue.urgent.join(', '));\nconsole.log('عدد العناصر:', queue.urgent.length);",
+       "notes": [
+        {
+         "text": "الانتقال",
+         "line": 4
+        },
+        {
+         "text": "منخفض",
+         "line": 6
+        },
+        {
+         "text": "النتيجة",
+         "line": 9
+        }
+       ],
+       "out": "العاجل: تصفية, كتابة\nعدد العناصر: 2"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "تحديث جوه انتقال"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { startTransition, useState } from 'react';\n\nfunction App() {\n  const [v, setV] = useState('أ');\n  return (\n    <div>\n      <button type=\"button\" onClick={() => startTransition(() => setV('ب'))}>بدّل</button>\n      <p className=\"out\">{v}</p>\n    </div>\n  );\n}\n\nawait render(<App />);\nconsole.log('قبل:', document.querySelector('.out').textContent);\nawait act(async () => { document.querySelector('button').click(); });\nconsole.log('بعد:', document.querySelector('.out').textContent);",
+       "notes": [
+        {
+         "text": "الانتقال",
+         "line": 22
+        },
+        {
+         "text": "الحالة",
+         "line": 19
+        },
+        {
+         "text": "النتيجة",
+         "line": 31
+        }
+       ],
+       "out": "قبل: أ\nبعد: ب"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "إدخال عاجل وتصفية مؤجلة"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { startTransition, useState } from 'react';\n\nconst all = Array.from({ length: 50 }, (_, i) => 'بند ' + (i + 1));\n\nfunction App() {\n  const [text, setText] = useState('');\n  const [filter, setFilter] = useState('');\n  const shown = all.filter((x) => x.includes(filter));\n  return (\n    <div>\n      <button type=\"button\" onClick={() => {\n        setText('م');\n        startTransition(() => setFilter('بند 1'));\n      }}>اكتب وصفّي</button>\n      <p className=\"text\">{text || '—'}</p>\n      <p className=\"count\">{shown.length}</p>\n    </div>\n  );\n}\n\nawait render(<App />);\nawait act(async () => { document.querySelector('button').click(); });\nconsole.log('النص:', document.querySelector('.text').textContent);\nconsole.log('عدد النتائج:', document.querySelector('.count').textContent);",
+       "notes": [
+        {
+         "text": "عاجل",
+         "line": 27
+        },
+        {
+         "text": "مؤجل",
+         "line": 28
+        },
+        {
+         "text": "النتيجة",
+         "line": 39
+        }
+       ],
+       "out": "النص: م\nعدد النتائج: 11"
+      }
+     ],
+     "usage": [
+      "`startTransition(fn)`",
+      "للتحديثات التقيلة",
+      "من غير خطاف",
+      "مع الإدخال",
+      "للتصفية"
+     ],
+     "mistakes": [
+      "توقّع `isPending` منه",
+      "استخدامه للتحديث العاجل",
+      "حط كل حاجة جواه",
+      "نسيان إن التحديث مش فوري",
+      "استخدامه في السيرفر"
+     ],
+     "bestPractices": [
+      "الانتقال للتقيل بس",
+      "سيب الإدخال عاجل",
+      "استخدم `useTransition` لو محتاج مؤشر",
+      "قِس الاستجابة",
+      "اختبر النتيجة النهائية"
+     ],
+     "security": [
+      "الأولوية مش تحكم في الوصول",
+      "التحقق في الخادم",
+      "متأجلش فحص صلاحيات"
+     ],
+     "summaryPoints": [
+      "startTransition",
+      "أولوية",
+      "منخفضة",
+      "بدون خطاف",
+      "استجابة"
+     ],
+     "quiz": [
+      {
+       "q": "إيه الفرق عن `useTransition`؟",
+       "options": [
+        "مفيش فرق",
+        "`startTransition` من غير `isPending`",
+        "دي للسيرفر",
+        "دي أسرع"
+       ],
+       "answer": 1,
+       "explain": "الدالة العادية مش بترجّع مؤشر."
+      },
+      {
+       "q": "إمتى تستخدمها؟",
+       "options": [
+        "لكل تحديث",
+        "للتحديثات غير العاجلة",
+        "في `useEffect`",
+        "في السيرفر"
+       ],
+       "answer": 1,
+       "explain": "للتحديثات اللي تستنى."
+      }
+     ],
+     "challenge": {
+      "brief": "غيّر نص جوه `startTransition` واطبع القيمة بعد التفريغ.",
+      "hint": "`startTransition` + `act`.",
+      "solution": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { startTransition, useState } from 'react';\n\nfunction App() {\n  const [v, setV] = useState('أ');\n  return <div><button type=\"button\" onClick={() => startTransition(() => setV('ب'))}>بدّل</button><p className=\"out\">{v}</p></div>;\n}\n\nawait render(<App />);\nawait act(async () => { document.querySelector('button').click(); });\nconsole.log(document.querySelector('.out').textContent);",
+      "out": "ب"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-apis/use",
@@ -12885,24 +13016,155 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 8,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`use(resource)` بيقرأ Promise أو Context، وبيسمح بالنداء الشرطي، فتقدر تستخدمه جوه `if` بخلاف الخطافات.",
+     "why": "قراءة السياق أو البيانات بقت ممكنة في أي مكان في المكوّن، من غير قواعد الخطافات.",
+     "theory": "**الاستخدام**: `use(Promise)` بيعلّق المكوّن لحد ما تحل، و`use(Context)` بيقرأ السياق.\n\n**الشرط**: مسموح جوه `if` و`for`، لأنه مش خطاف.\n\n**الـPromise**: لازم يكون مستقر (متعملوش جوه الرسم).\n\n**الغلاف**: `Suspense` للانتظار و`ErrorBoundary` للخطأ.\n\n**البديل**: `useContext` للسياق، و`use` أعم.\n\n**التحقق هنا**: المثال بيقرأ السياق جوه شرط، وبيقرأ Promise معلّق وبيطبع المحتوى بعد الحل.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "قراءة شرطية"
+       },
+       "code": "const ctx = { theme: 'غامق' };\n\nconst pick = (flag) => {\n  if (flag) {\n    return ctx.theme;\n  }\n  return 'افتراضي';\n};\n\nconsole.log('مع الشرط:', pick(true));\nconsole.log('بدون الشرط:', pick(false));",
+       "notes": [
+        {
+         "text": "الدالة",
+         "line": 3
+        },
+        {
+         "text": "الشرط",
+         "line": 4
+        },
+        {
+         "text": "النتيجة",
+         "line": 10
+        }
+       ],
+       "out": "مع الشرط: غامق\nبدون الشرط: افتراضي"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "سياق جوه شرط"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { createContext, use } from 'react';\n\nconst Theme = createContext('فاتح');\n\nfunction Label({ show }) {\n  if (show) {\n    const theme = use(Theme);\n    return <p className=\"out\">{theme}</p>;\n  }\n  return <p className=\"out\">مخفي</p>;\n}\n\nawait render(<Theme value=\"غامق\"><Label show={true} /></Theme>);\nconsole.log('القيمة:', document.querySelector('.out').textContent);",
+       "notes": [
+        {
+         "text": "شرط",
+         "line": 21
+        },
+        {
+         "text": "`use` جوه شرط",
+         "line": 22
+        },
+        {
+         "text": "النتيجة",
+         "line": 29
+        }
+       ],
+       "out": "القيمة: غامق"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "قراءة Promise"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { Suspense, use } from 'react';\n\nconst data = Promise.resolve({ title: 'تقرير' });\n\nfunction Report() {\n  const d = use(data);\n  return <p className=\"out\">{d.title}</p>;\n}\n\nawait render(<Suspense fallback={<p>انتظار</p>}><Report /></Suspense>);\nawait act(async () => { await new Promise((r) => setTimeout(r, 10)); });\nconsole.log('العنوان:', document.querySelector('.out')?.textContent);",
+       "notes": [
+        {
+         "text": "المصدر",
+         "line": 18
+        },
+        {
+         "text": "القراءة",
+         "line": 21
+        },
+        {
+         "text": "النتيجة",
+         "line": 27
+        }
+       ],
+       "out": "العنوان: تقرير"
+      }
+     ],
+     "usage": [
+      "`use(Promise)`",
+      "`use(Context)`",
+      "جوه شرط",
+      "مع `Suspense`",
+      "لموارد مستقرة"
+     ],
+     "mistakes": [
+      "إنشاء Promise في الرسم",
+      "استخدامه برّه مكوّن",
+      "نسيان `Suspense`",
+      "الخلط بينه وبين الخطافات",
+      "قراءة سياق مش مزوّد"
+     ],
+     "bestPractices": [
+      "مورد مستقر",
+      "غلّفه بـ`Suspense`",
+      "استخدمه للسياق",
+      "اختبر التعليق",
+      "وثّق المصدر"
+     ],
+     "security": [
+      "بيانات الـPromise من مصدر موثوق",
+      "التحقق في الخادم",
+      "متقرأش أسرار من سياق عام"
+     ],
+     "summaryPoints": [
+      "use",
+      "Promise",
+      "Context",
+      "شرطي",
+      "Suspense"
+     ],
+     "quiz": [
+      {
+       "q": "ينفع `use` جوه `if`؟",
+       "options": [
+        "لأ",
+        "أيوه لأنه مش خطاف",
+        "بس في السيرفر",
+        "بس مع `useState`"
+       ],
+       "answer": 1,
+       "explain": "مسموح لأنه مش خطاف."
+      },
+      {
+       "q": "إيه اللي بيحصل لو الـPromise معلّق؟",
+       "options": [
+        "المكوّن بيعلّق ويظهر `fallback`",
+        "بيظهر خطأ",
+        "بيرجّع `null`",
+        "بيتمسح"
+       ],
+       "answer": 0,
+       "explain": "التعليق بيتعامل معاه `Suspense`."
+      }
+     ],
+     "challenge": {
+      "brief": "اقرأ سياق جوه `if` بـ`use` واطبع القيمة.",
+      "hint": "`createContext` + `use`.",
+      "solution": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { createContext, use } from 'react';\n\nconst C = createContext('افتراضي');\nfunction Show({ on }) {\n  if (on) return <p className=\"out\">{use(C)}</p>;\n  return <p className=\"out\">—</p>;\n}\n\nawait render(<C value=\"من المزوّد\"><Show on={true} /></C>);\nconsole.log(document.querySelector('.out').textContent);",
+      "out": "من المزوّد"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-apis/experimental-taintobjectreference",
@@ -12917,24 +13179,155 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`experimental_taintObjectReference` بيمنع تمرير كائن كامل لـClient Component بعد ما توسمه، كحماية من تسريب بيانات السيرفر.",
+     "why": "الكائن الكامل ممكن يحتوي حقول حساسة؛ الوسم بيمنع وصوله للعميل بالغلط.",
+     "theory": "**الحالة**: API تجريبي في قناة `experimental` من React، ومش موجود في النسخة المستقرة 19.3.\n\n**الوظيفة**: بتوسم كائن، فأي محاولة تمريره لعميل بترمي خطأ.\n\n**البديل المباشر**: اختر الحقول المسموحة وابعت كائن جديد.\n\n**الاستخدام**: في RSC على السيرفر.\n\n**التحقق هنا**: المثال بيطبع إن الدالة مش موجودة في النسخة المستقرة، وبيوضح الفكرة بحراسة يدوية بتسمح بالحقول المختارة بس.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "الفكرة: حقول مسموحة"
+       },
+       "code": "const user = { id: 1, name: 'محمود', passwordHash: 'x' };\nconst allowed = ['id', 'name'];\n\nconst safe = Object.fromEntries(allowed.map((k) => [k, user[k]]));\n\nconsole.log('المسموح:', Object.keys(safe).join(', '));\nconsole.log('فيه كلمة السر؟', 'passwordHash' in safe);",
+       "notes": [
+        {
+         "text": "المسموح",
+         "line": 2
+        },
+        {
+         "text": "الاختيار",
+         "line": 4
+        },
+        {
+         "text": "النتيجة",
+         "line": 7
+        }
+       ],
+       "out": "المسموح: id, name\nفيه كلمة السر؟ false"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "الفحص في النسخة المستقرة"
+       },
+       "code": "import * as React from 'react';\n\nconsole.log('نسخة React:', React.version);\nconsole.log('الدالة متاحة؟', typeof React.experimental_taintObjectReference);\nconsole.log('يعني إيه؟', typeof React.experimental_taintObjectReference === 'function'\n  ? 'متاحة في القناة التجريبية'\n  : 'محتاجة قناة experimental');",
+       "notes": [
+        {
+         "text": "النسخة",
+         "line": 3
+        },
+        {
+         "text": "الفحص",
+         "line": 4
+        },
+        {
+         "text": "النتيجة",
+         "line": 7
+        }
+       ],
+       "out": "نسخة React: 19.3.1\nالدالة متاحة؟ undefined\nيعني إيه؟ محتاجة قناة experimental"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "حراسة يدوية"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nconst tainted = new WeakSet();\n\nfunction taint(obj) {\n  tainted.add(obj);\n  return obj;\n}\n\nfunction assertNotTainted(value) {\n  if (typeof value === 'object' && value !== null && tainted.has(value)) {\n    throw new Error('كائن موسوم: ممنوع يتبعت للعميل');\n  }\n  return value;\n}\n\nconst record = taint({ id: 1, secret: 'س' });\nconsole.log('موسوم؟', tainted.has(record));\ntry {\n  assertNotTainted(record);\n} catch (e) {\n  console.log('الحراسة:', e.message);\n}\nconsole.log('كائن آمن:', assertNotTainted({ id: 2 }).id);",
+       "notes": [
+        {
+         "text": "المخزن",
+         "line": 16
+        },
+        {
+         "text": "الوسم",
+         "line": 19
+        },
+        {
+         "text": "المنع",
+         "line": 25
+        }
+       ],
+       "out": "موسوم؟ true\nالحراسة: كائن موسوم: ممنوع يتبعت للعميل\nكائن آمن: 2"
+      }
+     ],
+     "usage": [
+      "في القناة التجريبية",
+      "في RSC",
+      "لكائنات حساسة",
+      "مع اختيار الحقول",
+      "للحماية من التسريب"
+     ],
+     "mistakes": [
+      "توقّع وجودها في المستقرة",
+      "الاعتماد عليها بدل التحقق",
+      "وسم كائن مستخدم عام",
+      "نسيان إنها تجريبية",
+      "استخدامها في العميل"
+     ],
+     "bestPractices": [
+      "ابعت الحقول المختارة",
+      "افحص وجود الدالة",
+      "استخدم اختبار للحراسة",
+      "وثّق القناة",
+      "راجع التغييرات"
+     ],
+     "security": [
+      "الوسم مش بديل عن الصلاحيات",
+      "متبعتش كائنات كاملة للعميل",
+      "راجع كل حقل بيخرج"
+     ],
+     "summaryPoints": [
+      "taintObjectReference",
+      "تجريبي",
+      "منع التسريب",
+      "RSC",
+      "حقول مسموحة"
+     ],
+     "quiz": [
+      {
+       "q": "الدالة موجودة في React 19.3 المستقرة؟",
+       "options": [
+        "أيوه",
+        "لأ، في القناة التجريبية بس",
+        "أيوه في العميل",
+        "بس في `react-dom`"
+       ],
+       "answer": 1,
+       "explain": "API تجريبي."
+      },
+      {
+       "q": "إيه البديل العملي؟",
+       "options": [
+        "ابعت الكائن كامل",
+        "ابعت الحقول المختارة",
+        "شيل التحقق",
+        "استخدم `memo`"
+       ],
+       "answer": 1,
+       "explain": "اختيار الحقول أوضح وأأمن."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل مجموعة وسم وارفض تمرير كائن موسوم، واطبع رسالة الرفض.",
+      "hint": "`WeakSet` + `try`.",
+      "solution": "const tainted = new WeakSet();\nconst obj = { id: 1 };\ntainted.add(obj);\ntry {\n  if (tainted.has(obj)) throw new Error('مرفوض');\n} catch (e) {\n  console.log(e.message);\n}",
+      "out": "مرفوض"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-apis/experimental-taintuniquevalue",
@@ -12949,24 +13342,155 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`experimental_taintUniqueValue` بيمنع خروج قيمة فريدة زي مفتاح أو رمز من السيرفر للعميل، ولو ظهرت في props بيرمي خطأ.",
+     "why": "القيم الفريدة بتتسرّب بسهولة في نص أو خاصية؛ الوسم بيوقفها عند حد المكوّن.",
+     "theory": "**الحالة**: تجريبي في قناة `experimental`، مش في 19.3 المستقرة.\n\n**الوظيفة**: بتربط قيمة (زي مفتاح API) بتحذير، فلو اتبعتت للعميل بترمي.\n\n**الاستخدام**: في RSC على السيرفر.\n\n**البديل**: متحطش القيمة في props أصلًا، واقرأها في السيرفر.\n\n**التحقق هنا**: المثال بيطبع إن الدالة مش متاحة في النسخة المستقرة، وبيوضح حراسة يدوية على قيمة فريدة.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "منع قيمة فريدة"
+       },
+       "code": "const forbidden = new Set(['sk_live_123']);\n\nconst check = (value) => {\n  if (forbidden.has(value)) throw new Error('قيمة ممنوعة');\n  return value;\n};\n\ntry {\n  check('sk_live_123');\n} catch (e) {\n  console.log('رفض:', e.message);\n}\nconsole.log('قيمة عادية:', check('اسم'));",
+       "notes": [
+        {
+         "text": "القيمة",
+         "line": 1
+        },
+        {
+         "text": "الرفض",
+         "line": 4
+        },
+        {
+         "text": "المسموح",
+         "line": 13
+        }
+       ],
+       "out": "رفض: قيمة ممنوعة\nقيمة عادية: اسم"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "الفحص في النسخة المستقرة"
+       },
+       "code": "import * as React from 'react';\n\nconsole.log('نسخة React:', React.version);\nconsole.log('الدالة متاحة؟', typeof React.experimental_taintUniqueValue);\nconsole.log('الخلاصة:', typeof React.experimental_taintUniqueValue === 'function'\n  ? 'متاحة'\n  : 'غير متاحة في المستقرة — استخدم منع القيمة يدويًا');",
+       "notes": [
+        {
+         "text": "النسخة",
+         "line": 3
+        },
+        {
+         "text": "الفحص",
+         "line": 4
+        },
+        {
+         "text": "الخلاصة",
+         "line": 7
+        }
+       ],
+       "out": "نسخة React: 19.3.1\nالدالة متاحة؟ undefined\nالخلاصة: غير متاحة في المستقرة — استخدم منع القيمة يدويًا"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "مفتاح ميفضلش في props"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nconst SECRET = 'sk_live_123';\n\nfunction Card({ title }) {\n  return <p className=\"out\">{title}</p>;\n}\n\nconst propsForClient = { title: 'تقرير' };\nconst hasSecret = Object.values(propsForClient).some((v) => String(v).includes(SECRET));\n\nawait render(<Card {...propsForClient} />);\nconsole.log('المحتوى:', document.querySelector('.out').textContent);\nconsole.log('فيه المفتاح؟', hasSecret);\nconsole.log('المفتاح اتبعت؟', JSON.stringify(propsForClient).includes(SECRET));",
+       "notes": [
+        {
+         "text": "الحقول",
+         "line": 22
+        },
+        {
+         "text": "الفحص",
+         "line": 23
+        },
+        {
+         "text": "النتيجة",
+         "line": 28
+        }
+       ],
+       "out": "المحتوى: تقرير\nفيه المفتاح؟ false\nالمفتاح اتبعت؟ false"
+      }
+     ],
+     "usage": [
+      "في القناة التجريبية",
+      "للمفاتيح والرموز",
+      "في RSC",
+      "مع قراءة السيرفر",
+      "للحماية من التسريب"
+     ],
+     "mistakes": [
+      "توقّع وجودها في المستقرة",
+      "حط المفتاح في props",
+      "الاعتماد عليها وحدها",
+      "طبع القيمة في السجل",
+      "استخدامها في العميل"
+     ],
+     "bestPractices": [
+      "اقرأ المفتاح في السيرفر",
+      "متبعتهوش للعميل",
+      "افحص وجود الدالة",
+      "دوّر المفاتيح عند الشك",
+      "راجع الـprops"
+     ],
+     "security": [
+      "المفتاح ميتحطش في كود العميل",
+      "الوسم مش بديل عن إدارة أسرار",
+      "دوّر أي مفتاح اتسرّب"
+     ],
+     "summaryPoints": [
+      "taintUniqueValue",
+      "تجريبي",
+      "مفاتيح",
+      "RSC",
+      "منع التسريب"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيمنعه الوسم؟",
+       "options": [
+        "كل نص",
+        "قيمة فريدة معينة",
+        "كل كائن",
+        "كل طلب"
+       ],
+       "answer": 1,
+       "explain": "قيمة محددة زي مفتاح."
+      },
+      {
+       "q": "إيه الأضمن؟",
+       "options": [
+        "الاعتماد على الوسم",
+        "متبعتش القيمة أصلًا",
+        "تشفيرها في props",
+        "طبعها"
+       ],
+       "answer": 1,
+       "explain": "أفضل حماية إنها متوصلش للعميل."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل مجموعة قيم ممنوعة وارفض واحدة منها واطبع الرسالة.",
+      "hint": "`Set` + `try`.",
+      "solution": "const bad = new Set(['k1']);\ntry {\n  if (bad.has('k1')) throw new Error('ممنوع');\n} catch (e) {\n  console.log(e.message);\n}",
+      "out": "ممنوع"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     }
    ]
   },
@@ -15635,6 +16159,6 @@
  "counts": {
   "sections": 27,
   "lessons": 158,
-  "written": 75
+  "written": 79
  }
 }
