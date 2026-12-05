@@ -10,7 +10,6 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const ic = raw => {
   const t = String(raw == null ? '' : raw).trim();
   const simple = t.length > 0 && t.length <= 32 && !/[\s{}]/.test(t);
-  // النص بيوصل مهروب بالفعل من esc قبل الاستدعاء
   return simple
     ? '<code dir="ltr">' + t + '</code>'
     : '<code class="blk" dir="ltr">' + t + '</code>';
@@ -24,10 +23,37 @@ let INDEX = null;
 const MODS = new Map();
 const LIDX = new Map();
 let curLesson = null;
+let PATH = null;
+let pendingQuery = '';
+
+/* ---------- إعدادات القراءة ---------- */
+const PREF_DEF = { code: 13, text: 16.5, lh: 1.95 };
+const PREF_LIM = { code: [11, 20], text: [14, 22], lh: [1.6, 2.3] };
+function applyPrefs() {
+  const p = { ...PREF_DEF, ...store.prefs() };
+  const r = document.documentElement.style;
+  r.setProperty('--code-fs', p.code + 'px');
+  r.setProperty('--text-fs', p.text + 'px');
+  r.setProperty('--lh', String(p.lh));
+}
+function bumpPref(k, d) {
+  const p = { ...PREF_DEF, ...store.prefs() };
+  const [lo, hi] = PREF_LIM[k];
+  p[k] = Math.min(hi, Math.max(lo, +(p[k] + d).toFixed(2)));
+  store.setPrefs(p);
+  applyPrefs();
+  toast(k === 'code' ? 'حجم الكود: ' + p.code + 'px' : k === 'text' ? 'حجم الشرح: ' + p.text + 'px' : 'تباعد الأسطر: ' + p.lh);
+}
+function resetPrefs() {
+  store.setPrefs({ ...PREF_DEF });
+  applyPrefs();
+  toast('رجعنا للإعدادات الافتراضية');
+}
 
 /* ---------- boot ---------- */
 async function boot() {
   applyTheme();
+  applyPrefs();
   try {
     INDEX = await (await fetch('data/index.json', { cache: 'no-cache' })).json();
   } catch (e) {
@@ -39,6 +65,23 @@ async function boot() {
   window.addEventListener('hashchange', route);
   await Promise.all((INDEX.roadmaps || []).filter(r => r.ready).map(r => loadModule(r.id).catch(() => null)));
   route();
+  registerSW();
+}
+
+/* ---------- service worker ---------- */
+function registerSW() {
+  if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    reg.addEventListener('updatefound', () => {
+      const nw = reg.installing;
+      if (!nw) return;
+      nw.addEventListener('statechange', () => {
+        if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+          toastAction('نسخة جديدة جاهزة', 'حدّث', () => location.reload());
+        }
+      });
+    });
+  }).catch(() => {});
 }
 
 function bind() {
@@ -74,6 +117,7 @@ function bind() {
   view().addEventListener('click', e => {
     if (e.target.closest('.nav-link')) $('#side').classList.remove('open');
   });
+  wireSelection();
 }
 
 function applyTheme() {
@@ -102,6 +146,13 @@ async function loadModule(id) {
   return mod;
 }
 
+async function loadPath() {
+  if (PATH) return PATH;
+  try { PATH = await (await fetch('data/path.json', { cache: 'no-cache' })).json(); }
+  catch (e) { PATH = { paths: {} }; }
+  return PATH;
+}
+
 const writtenCount = mod => mod.sections.reduce((a, s) => a + s.lessons.filter(l => l.status !== 'stub').length, 0);
 const totalLessons = mod => mod.sections.reduce((a, s) => a + s.lessons.length, 0);
 const pct = (done, total) => total ? Math.round((done / total) * 100) : 0;
@@ -122,18 +173,30 @@ function renderNav() {
   }).join('');
   const ready = (INDEX.roadmaps || []).filter(r => r.ready).length;
   $('#sideCount').textContent = ready + ' من ' + INDEX.roadmaps.length + ' جاهزة';
+  const due = store.dueCount();
+  const badge = $('#dueBadge');
+  if (badge) {
+    badge.textContent = due ? String(due) : '';
+    badge.hidden = !due;
+  }
 }
 
 /* ---------- router ---------- */
 function route() {
   const h = location.hash.replace(/^#\/?/, '');
-  const parts = h.split('/');
+  const [pathPart, qs] = h.split('?');
+  const parts = pathPart.split('/');
   curLesson = null;
+  pendingQuery = qs ? (new URLSearchParams(qs).get('q') || '') : '';
   if (!h) return renderHome();
-  if (parts[0] === 't') return renderTech(parts[1]);
-  if (parts[0] === 'l') return renderLesson(h.slice(2));
+  if (parts[0] === 't') return renderTech(parts[1], parts[2] === 'path');
+  if (parts[0] === 'l') return renderLesson(pathPart.slice(2));
   if (parts[0] === 'search') return renderSearch(decodeURIComponent(parts.slice(1).join('/')));
   if (parts[0] === 'me') return renderMe();
+  if (parts[0] === 'notes') return renderNotes(parts[1] || '');
+  if (parts[0] === 'bm') return renderBm();
+  if (parts[0] === 'review') return renderReview(parts[1] || '');
+  if (parts[0] === 'weak') return renderWeak(parts[1] || '');
   renderHome();
 }
 
@@ -156,16 +219,24 @@ function renderHome() {
     doneAll += store.doneCount(r.id + '/');
   }
   const p = pct(doneAll, totalReady);
+  const due = store.dueCount();
+  const notes = store.noteCount('');
+  const bm = Object.keys(store.bm()).length;
   view().innerHTML = `
     <section class="hero">
       ${ring(p, 96)}
       <div>
         <h1>كل التوثيق الرسمي، بشرح عربي أصلي</h1>
-        <p class="muted">الهيكل من فهرس الدوكس الرسمي نفسه، والشرح مكتوب عندنا من الصفر. التقدم بيتحفظ في المتصفح.</p>
+        <p class="muted">الهيكل من فهرس الدوكس الرسمي نفسه، والشرح مكتوب عندنا من الصفر. التقدم والملاحظات بيتحفظوا في المتصفح.</p>
         <div>
           <span class="stat"><b>${doneAll}</b> درس خلصته</span>
           <span class="stat"><b>${totalAll}</b> درس مخطط</span>
           <span class="stat"><b>${ready.length}</b> تقنية جاهزة</span>
+        </div>
+        <div class="quick">
+          <a class="qcard" href="#/review"><b>${due}</b><span>درس مستحق للمراجعة</span></a>
+          <a class="qcard" href="#/notes"><b>${notes}</b><span>ملاحظة مكتوبة</span></a>
+          <a class="qcard" href="#/bm"><b>${bm}</b><span>درس في المفضلة</span></a>
         </div>
       </div>
     </section>
@@ -199,7 +270,7 @@ function ring(p, size = 96) {
 }
 
 /* ---------- tech ---------- */
-async function renderTech(id) {
+async function renderTech(id, pathMode) {
   const meta = (INDEX.roadmaps || []).find(r => r.id === id);
   if (!meta) return renderHome();
   const mod = await loadModule(id);
@@ -213,6 +284,31 @@ async function renderTech(id) {
   const total = totalLessons(mod);
   const d = store.doneCount(id + '/');
   const written = writtenCount(mod);
+  const pj = await loadPath();
+  const order = (pj.paths || {})[id] || [];
+  const byId = new Map(mod.sections.map(s => [s.id, s]));
+  const ordered = pathMode && order.length
+    ? [...order.map(sid => byId.get(sid)).filter(Boolean), ...mod.sections.filter(s => !order.includes(s.id))]
+    : mod.sections;
+  const dueHere = store.dueCount(id + '/');
+  const notesHere = store.noteCount(id + '/');
+
+  const sectionHtml = (s, i) => {
+    const dn = s.lessons.filter(l => store.isDone(l.id)).length;
+    const lessons = pathMode ? [...s.lessons].sort((a, b) => (a.level || 1) - (b.level || 1) || a.order - b.order) : s.lessons;
+    return `<details class="sec" open>
+      <summary>${pathMode ? `<span class="step">${i + 1}</span>` : ''}<span dir="ltr">${esc(s.title.en)}</span>${s.title.ar ? `<span class="muted small">${esc(s.title.ar)}</span>` : ''}
+        <span class="cnt">${dn}/${s.lessons.length}</span></summary>
+      ${lessons.map((l, li) => `<a class="lrow" href="#/l/${l.id}">
+        <span class="n">${pathMode ? li + 1 : l.order}</span>
+        <span class="t" dir="ltr">${esc(l.title.en)}</span>
+        ${store.notesOf(l.id).length ? `<span class="badge note-b">${store.notesOf(l.id).length} ملاحظة</span>` : ''}
+        ${l.status === 'stub' ? '<span class="badge stub">قيد الكتابة</span>' : (store.isDone(l.id) ? '<span class="badge ok">خلصته</span>' : '')}
+        <span class="badge">L${l.level}</span>
+      </a>`).join('')}
+    </details>`;
+  };
+
   view().innerHTML = `
     <div class="card" style="margin-bottom:16px">
       <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
@@ -221,23 +317,21 @@ async function renderTech(id) {
           <h1 style="margin:0">${esc(mod.name.en)} <span class="badge">${esc(mod.version)}</span></h1>
           <p class="muted" style="margin:4px 0">${esc(mod.tagline ? mod.tagline.ar : '')}</p>
           <div class="small muted">${mod.sections.length} قسم · ${total} درس · ${written} مكتوب · ${d} خلصت</div>
+          <div class="small" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+            <a class="badge" href="#/review/${id}">${dueHere} مستحق للمراجعة</a>
+            <a class="badge" href="#/notes/${id}">${notesHere} ملاحظة</a>
+            <a class="badge" href="#/weak/${id}">نقاط الضعف</a>
+          </div>
         </div>
         <a class="btn" href="${esc(mod.source.index)}" target="_blank" rel="noopener">التوثيق الرسمي</a>
       </div>
+      <div class="switch" role="group" aria-label="طريقة العرض">
+        <a class="sw ${pathMode ? '' : 'act'}" href="#/t/${id}">ترتيب الدوكس</a>
+        <a class="sw ${pathMode ? 'act' : ''}" href="#/t/${id}/path">مسار التعلّم</a>
+      </div>
+      ${pathMode ? `<p class="muted small" style="margin:8px 0 0">المسار المقترح للمبتدئ: بيبدأ بالأقسام الأساسية (مستوى 1) وبعدها يتدرج، وجوه كل قسم الدروس مرتبة من الأسهل. ده عرض بس — ترتيب الدوكس الأصلي زي ما هو.</p>` : ''}
     </div>
-    ${mod.sections.map((s, i) => {
-      const dn = s.lessons.filter(l => store.isDone(l.id)).length;
-      return `<details class="sec" open>
-        <summary><span dir="ltr">${esc(s.title.en)}</span>${s.title.ar ? `<span class="muted small">${esc(s.title.ar)}</span>` : ''}
-          <span class="cnt">${dn}/${s.lessons.length}</span></summary>
-        ${s.lessons.map(l => `<a class="lrow" href="#/l/${l.id}">
-          <span class="n">${l.order}</span>
-          <span class="t" dir="ltr">${esc(l.title.en)}</span>
-          ${l.status === 'stub' ? '<span class="badge stub">قيد الكتابة</span>' : (store.isDone(l.id) ? '<span class="badge ok">خلصته</span>' : '')}
-          <span class="badge">L${l.level}</span>
-        </a>`).join('')}
-      </details>`;
-    }).join('')}`;
+    ${ordered.map(sectionHtml).join('')}`;
   done();
 }
 
@@ -255,6 +349,8 @@ async function renderLesson(fullId) {
   store.setPos(modId, l.id);
   const isDone = store.isDone(l.id);
   const isBm = store.isBm(l.id);
+  const score = store.scoreOf(l.id);
+  const rv = store.reviewOf(l.id);
 
   const toc = mod.sections.map(s => `<details ${s.id === item.section.id ? 'open' : ''}>
       <summary><span dir="ltr">${esc(s.title.en)}</span></summary>
@@ -268,6 +364,18 @@ async function renderLesson(fullId) {
       ${l.minutes ? `<span class="badge">${l.minutes} دقايق</span>` : ''}
       ${l.ran ? `<span class="badge ok">الأمثلة متشغّلة على ${esc(l.ran.runtime || ('PHP ' + l.ran.php))}</span>` : ''}
       <a class="badge" href="${esc(l.source.url)}" target="_blank" rel="noopener">المصدر الرسمي ↗</a>
+    </div>
+    <div class="prefs" role="group" aria-label="إعدادات القراءة">
+      <span class="pl">الكود</span>
+      <button class="pf" data-pf="code" data-d="-1" aria-label="تصغير الكود">A−</button>
+      <button class="pf" data-pf="code" data-d="1" aria-label="تكبير الكود">A+</button>
+      <span class="pl">الشرح</span>
+      <button class="pf" data-pf="text" data-d="-1" aria-label="تصغير الشرح">A−</button>
+      <button class="pf" data-pf="text" data-d="1" aria-label="تكبير الشرح">A+</button>
+      <span class="pl">تباعد</span>
+      <button class="pf" data-pf="lh" data-d="-0.1" aria-label="تقليل التباعد">−</button>
+      <button class="pf" data-pf="lh" data-d="0.1" aria-label="زيادة التباعد">+</button>
+      <button class="pf reset" id="prefReset" aria-label="إرجاع الافتراضي">↺</button>
     </div>`;
 
   let body;
@@ -286,9 +394,12 @@ async function renderLesson(fullId) {
         <div class="small muted" style="direction:ltr;text-align:right">${esc(l.title.en)}</div>
         ${meta}
         <div class="lbody">${body}</div>
+        ${notesPanel(l.id)}
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin:26px 0 10px">
           <button class="btn ${isDone ? 'done' : 'primary'}" id="markDone">${isDone ? '✓ خلصته' : 'علّم كمنجز'}</button>
           <button class="btn ${isBm ? 'done' : ''}" id="markBm">${isBm ? '★ في المفضلة' : '☆ حفظ'}</button>
+          <button class="btn" id="addNoteBtn">✎ ملاحظة</button>
+          ${rv ? `<span class="badge">المراجعة الجاية: ${fmtDate(rv.due)}</span>` : ''}
         </div>
         <nav style="display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--bd);padding-top:14px">
           ${item.prev ? `<a class="btn" href="#/l/${item.prev.lesson.id}">→ <span dir="ltr">${esc(item.prev.lesson.title.en)}</span></a>` : '<span></span>'}
@@ -297,13 +408,16 @@ async function renderLesson(fullId) {
       </article>
     </div>`;
 
+  document.querySelectorAll('[data-pf]').forEach(b => b.addEventListener('click', () => bumpPref(b.dataset.pf, +b.dataset.d)));
+  $('#prefReset').addEventListener('click', resetPrefs);
+
   $('#markDone').addEventListener('click', e => {
     const on = !store.isDone(l.id);
     store.setDone(l.id, on);
     e.currentTarget.classList.toggle('primary', !on);
     e.currentTarget.classList.toggle('done', on);
     e.currentTarget.textContent = on ? '✓ خلصته' : 'علّم كمنجز';
-    toast(on ? 'تم تسجيل الدرس' : 'اتشال من المنجز');
+    toast(on ? 'تم تسجيل الدرس — هيرجع للمراجعة بعد 3 أيام' : 'اتشال من المنجز');
     renderNav();
   });
   $('#markBm').addEventListener('click', e => {
@@ -312,8 +426,16 @@ async function renderLesson(fullId) {
     e.currentTarget.textContent = on ? '★ في المفضلة' : '☆ حفظ';
     toast(on ? 'اتحفظ في المفضلة' : 'اتشال من المفضلة');
   });
+  $('#addNoteBtn').addEventListener('click', () => openNoteModal(l.id, ''));
+  wireNotesPanel(l.id);
   wireQuiz(l);
+  if (score.answered) showScore(l);
+  if (pendingQuery) jumpToMatch(pendingQuery);
   done();
+}
+
+function fmtDate(ts) {
+  try { return new Date(ts).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }); } catch (e) { return ''; }
 }
 
 function statusAr(s) {
@@ -356,7 +478,7 @@ function lessonBody(l) {
   if (l.security && l.security.length) h += `<div class="note secnote"><b>أمان:</b>${list(l.security)}</div>`;
   if (l.summaryPoints && l.summaryPoints.length) h += `<h4>ملخص الدرس</h4>${list(l.summaryPoints)}`;
   if (l.quiz && l.quiz.length) {
-    h += `<h4>اختبر نفسك</h4>` + l.quiz.map((q, i) => `<div class="quiz" data-quiz="${i}">
+    h += `<h4>اختبر نفسك</h4><div class="score" data-score hidden></div>` + l.quiz.map((q, i) => `<div class="quiz" data-quiz="${i}">
       <p><b>${esc(q.q)}</b></p>
       ${q.options.map((o, oi) => `<button class="qopt" data-o="${oi}">${esc(o)}</button>`).join('')}
       <div class="qexp" hidden></div></div>`).join('');
@@ -375,10 +497,14 @@ function lessonBody(l) {
   return h;
 }
 
+/* ---------- الكويز ---------- */
 function wireQuiz(l) {
+  const saved = store.quizOf(l.id);
   document.querySelectorAll('.quiz').forEach(box => {
-    const q = l.quiz[+box.dataset.quiz];
+    const qi = +box.dataset.quiz;
+    const q = l.quiz[qi];
     const exp = box.querySelector('.qexp');
+    const prev = saved[qi];
     box.querySelectorAll('.qopt').forEach(btn => {
       btn.addEventListener('click', () => {
         if (box.dataset.answered) return;
@@ -389,11 +515,21 @@ function wireQuiz(l) {
           if (+b.dataset.o === q.answer) b.classList.add('ok');
         });
         if (!ok) btn.classList.add('no');
-        store.setQuiz(l.id, ok);
+        store.setQuizQ(l.id, qi, ok);
         exp.hidden = false;
         exp.innerHTML = (ok ? 'صح. ' : 'لأ. ') + esc(q.explain || '');
+        showScore(l);
       });
     });
+    if (prev !== undefined) {
+      box.dataset.answered = '1';
+      box.querySelectorAll('.qopt').forEach(b => {
+        b.disabled = true;
+        if (+b.dataset.o === q.answer) b.classList.add('ok');
+      });
+      exp.hidden = false;
+      exp.innerHTML = (prev === 1 ? 'صح. ' : 'لأ. ') + esc(q.explain || '');
+    }
   });
   document.querySelectorAll('[data-copy]').forEach(span => {
     const pre = span.closest('.codebox').querySelector('code');
@@ -401,18 +537,265 @@ function wireQuiz(l) {
   });
 }
 
+function showScore(l) {
+  const el = document.querySelector('[data-score]');
+  if (!el) return;
+  const s = store.scoreOf(l.id);
+  el.hidden = false;
+  el.innerHTML = `نتيجتك: <b>${s.right}/${l.quiz.length}</b> (${s.answered} سؤال اتجاوب) · <a href="#/weak/${l.id.split('/')[0]}">شوف نقاط الضعف</a>`;
+}
+
+/* ---------- الملاحظات ---------- */
+function notesPanel(lessonId) {
+  const notes = store.notesOf(lessonId);
+  return `<section class="notes" id="notesPanel">
+    <h4>ملاحظاتك على الدرس (${notes.length})</h4>
+    ${notes.length ? notes.map((n, i) => `<div class="note-item">
+      ${n.anchor ? `<blockquote>${esc(n.anchor)}</blockquote>` : ''}
+      <p>${esc(n.text)}</p>
+      <div class="small muted">${fmtDate(n.at)}</div>
+      <button class="linkbtn" data-del="${i}">حذف</button>
+    </div>`).join('') : '<p class="muted small">لسه مفيش ملاحظات. حدد أي جملة في الشرح واختار «أضف ملاحظة»، أو اضغط زرار الملاحظة فوق.</p>'}
+  </section>`;
+}
+
+function wireNotesPanel(lessonId) {
+  document.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
+    store.delNote(lessonId, +b.dataset.del);
+    const p = document.getElementById('notesPanel');
+    if (p) p.outerHTML = notesPanel(lessonId);
+    wireNotesPanel(lessonId);
+    toast('اتشالت الملاحظة');
+  }));
+}
+
+let selText = '';
+function wireSelection() {
+  const fab = document.getElementById('noteFab');
+  const hide = () => { fab.hidden = true; };
+  document.addEventListener('mouseup', () => {
+    setTimeout(() => {
+      if (!curLesson) return hide();
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed) return hide();
+      const t = sel.toString().trim();
+      if (t.length < 6) return hide();
+      const node = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
+      if (!node || !node.closest('.lbody')) return hide();
+      selText = t.slice(0, 400);
+      const r = sel.getRangeAt(0).getBoundingClientRect();
+      fab.hidden = false;
+      fab.style.top = Math.max(8, r.top - 44) + 'px';
+      fab.style.left = Math.min(window.innerWidth - 150, Math.max(8, r.left)) + 'px';
+    }, 10);
+  });
+  document.addEventListener('selectionchange', () => {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed) hide();
+  });
+  fab.addEventListener('click', () => {
+    if (!curLesson) return;
+    hide();
+    openNoteModal(curLesson.lesson.id, selText);
+  });
+}
+
+function openNoteModal(lessonId, anchor) {
+  const m = document.getElementById('noteModal');
+  const an = document.getElementById('noteAnchor');
+  an.textContent = anchor || '';
+  an.hidden = !anchor;
+  const ta = document.getElementById('noteText');
+  ta.value = '';
+  m.hidden = false;
+  ta.focus();
+  const close = () => { m.hidden = true; };
+  const save = () => {
+    const txt = ta.value.trim();
+    if (!txt) return toast('اكتب الملاحظة الأول');
+    store.addNote(lessonId, txt, anchor);
+    close();
+    const p = document.getElementById('notesPanel');
+    if (p) { p.outerHTML = notesPanel(lessonId); wireNotesPanel(lessonId); }
+    toast('اتحفظت الملاحظة');
+  };
+  document.getElementById('noteSave').onclick = save;
+  document.getElementById('noteCancel').onclick = close;
+  m.onclick = e => { if (e.target === m) close(); };
+}
+
+/* ---------- صفحات: الملاحظات، المفضلة، المراجعة، الضعف ---------- */
+function techName(id) {
+  const r = (INDEX.roadmaps || []).find(x => x.id === id);
+  return r ? r.name.en : id;
+}
+
+function renderNotes(techId) {
+  const all = store.notes();
+  const ids = Object.keys(all).filter(k => !techId || k.startsWith(techId + '/'));
+  const rows = [];
+  for (const id of ids) for (const n of all[id]) rows.push({ id, n });
+  rows.sort((a, b) => (a.n.at < b.n.at ? 1 : -1));
+  view().innerHTML = `
+    <h1>الملاحظات</h1>
+    <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <a class="btn ${techId ? '' : 'primary'}" href="#/notes">الكل (${rows.length})</a>
+      ${(INDEX.roadmaps || []).filter(r => r.ready).map(r => `<a class="btn ${techId === r.id ? 'primary' : ''}" href="#/notes/${r.id}">${esc(r.name.en)} (${store.noteCount(r.id + '/')})</a>`).join('')}
+    </div>
+    <input class="noteSearch" id="noteSearch" type="search" placeholder="ابحث في الملاحظات…" aria-label="بحث في الملاحظات">
+    <div id="noteList">${notesRows(rows)}</div>`;
+  const inp = $('#noteSearch');
+  inp.addEventListener('input', () => {
+    const q = inp.value.trim().toLowerCase();
+    $('#noteList').innerHTML = notesRows(q ? rows.filter(r => (r.n.text + ' ' + r.n.anchor).toLowerCase().includes(q)) : rows);
+  });
+  done();
+}
+
+function notesRows(rows) {
+  if (!rows.length) return '<div class="card"><p class="muted">مفيش ملاحظات لسه.</p></div>';
+  return rows.map(r => `<div class="card note-item" style="margin-bottom:10px">
+    <div class="small muted"><a href="#/l/${r.id}">${esc(LIDX.get(r.id) ? (LIDX.get(r.id).lesson.title.ar || LIDX.get(r.id).lesson.title.en) : r.id)}</a> · ${esc(techName(r.id.split('/')[0]))}</div>
+    ${r.n.anchor ? `<blockquote>${esc(r.n.anchor)}</blockquote>` : ''}
+    <p>${esc(r.n.text)}</p>
+    <div class="small muted">${fmtDate(r.n.at)}</div>
+  </div>`).join('');
+}
+
+function renderBm() {
+  const ids = Object.keys(store.bm());
+  view().innerHTML = `
+    <h1>المفضلة (${ids.length})</h1>
+    ${ids.length ? ids.map(id => {
+      const it = LIDX.get(id);
+      const t = it ? (it.lesson.title.ar || it.lesson.title.en) : id;
+      const en = it ? it.lesson.title.en : '';
+      return `<a class="lrow card" style="margin-bottom:8px;display:flex;gap:10px;align-items:center" href="#/l/${id}">
+        <span style="flex:1"><b>${esc(t)}</b><div class="small muted" dir="ltr">${esc(en)}</div>
+        <div class="small muted">${esc(techName(id.split('/')[0]))}</div></span>
+        ${store.isDone(id) ? '<span class="badge ok">خلصته</span>' : ''}
+      </a>`;
+    }).join('') : '<div class="card"><p class="muted">مفيش دروس محفوظة. اضغط ☆ حفظ في أي درس.</p></div>'}`;
+  done();
+}
+
+function renderReview(techId) {
+  const due = store.due(techId || '');
+  const rvAll = store.review();
+  const upcoming = Object.keys(rvAll)
+    .filter(k => (!techId || k.startsWith(techId + '/')) && rvAll[k].due > Date.now())
+    .sort((a, b) => rvAll[a].due - rvAll[b].due).slice(0, 12);
+  view().innerHTML = `
+    <h1>المراجعة</h1>
+    <p class="muted small">كل درس بتعلّمه كمنجز بيرجع لك بعد 3 أيام، وبعدها 7 أيام، وبعدها 30 يوم، وبعد كده يخرج من القائمة.</p>
+    <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+      <a class="btn ${techId ? '' : 'primary'}" href="#/review">الكل (${store.dueCount()})</a>
+      ${(INDEX.roadmaps || []).filter(r => r.ready).map(r => `<a class="btn ${techId === r.id ? 'primary' : ''}" href="#/review/${r.id}">${esc(r.name.en)} (${store.dueCount(r.id + '/')})</a>`).join('')}
+    </div>
+    <h3>مستحق الآن (${due.length})</h3>
+    ${due.length ? due.map(id => {
+      const it = LIDX.get(id);
+      const rv = store.reviewOf(id);
+      return `<div class="card rv" style="margin-bottom:8px">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <a href="#/l/${id}" style="flex:1"><b>${esc(it ? (it.lesson.title.ar || it.lesson.title.en) : id)}</b>
+            <div class="small muted" dir="ltr">${esc(it ? it.lesson.title.en : '')}</div>
+            <div class="small muted">${esc(techName(id.split('/')[0]))} · مرحلة ${rv ? rv.stage + 1 : 1} من 3</div></a>
+          <button class="btn primary" data-rv="${id}">راجعته</button>
+        </div>
+      </div>`;
+    }).join('') : '<div class="card"><p class="muted">مفيش دروس مستحقة دلوقتي.</p></div>'}
+    ${upcoming.length ? `<h3>جاي قريب</h3>${upcoming.map(id => `<div class="kv"><a href="#/l/${id}">${esc(LIDX.get(id) ? (LIDX.get(id).lesson.title.ar || LIDX.get(id).lesson.title.en) : id)}</a><span>${fmtDate(rvAll[id].due)}</span></div>`).join('')}` : ''}`;
+  document.querySelectorAll('[data-rv]').forEach(b => b.addEventListener('click', () => {
+    const id = b.dataset.rv;
+    const next = store.advanceReview(id);
+    toast(next ? 'تمام — هيرجع بعد ' + (next.stage === 1 ? '7' : '30') + ' يوم' : 'خلصت مراجعة الدرس ده');
+    renderReview(techId);
+  }));
+  done();
+}
+
+function renderWeak(techId) {
+  const ready = (INDEX.roadmaps || []).filter(r => r.ready);
+  const id = techId || 'js';
+  const mod = MODS.get(id);
+  if (!mod) return renderHome();
+  const bySection = new Map();
+  for (const s of mod.sections) bySection.set(s.id, { sec: s, wrong: [], right: 0, answered: 0 });
+  for (const s of mod.sections) for (const l of s.lessons) {
+    const sc = store.scoreOf(l.id);
+    if (!sc.answered) continue;
+    const row = bySection.get(s.id);
+    row.answered += sc.answered;
+    row.right += sc.right;
+    if (sc.right < sc.answered) row.wrong.push({ l, wrong: sc.answered - sc.right, of: sc.answered });
+  }
+  const rows = [...bySection.values()].filter(r => r.answered).sort((a, b) => (b.answered - b.right) - (a.answered - a.right));
+  view().innerHTML = `
+    <h1>نقاط الضعف</h1>
+    <p class="muted small">مبني على إجابات الكويز المحفوظة في المتصفح. الأقسام اللي فيها أخطاء أكتر بتظهر الأول.</p>
+    <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+      ${ready.map(r => `<a class="btn ${id === r.id ? 'primary' : ''}" href="#/weak/${r.id}">${esc(r.name.en)}</a>`).join('')}
+    </div>
+    ${rows.length ? rows.map(r => `<div class="card" style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <b dir="ltr">${esc(r.sec.title.en)}</b>
+        <span class="badge ${r.answered - r.right > 0 ? 'draft' : 'ok'}">${r.right}/${r.answered} صح</span>
+      </div>
+      ${r.wrong.length ? `<ul>${r.wrong.map(w => `<li><a href="#/l/${w.l.id}">${esc(w.l.title.ar || w.l.title.en)}</a> <span class="muted small">(${w.wrong} خطأ من ${w.of})</span></li>`).join('')}</ul>` : '<p class="muted small">مفيش أخطاء هنا.</p>'}
+    </div>`).join('') : '<div class="card"><p class="muted">لسه مجاوبتش أي كويز في التقنية دي.</p></div>'}`;
+  done();
+}
+
 /* ---------- search ---------- */
+function snippet(x, q) {
+  const s = String(x || '');
+  const i = s.indexOf(String(q).toLowerCase());
+  if (i < 0) return '';
+  const a = Math.max(0, i - 40), b = Math.min(s.length, i + q.length + 60);
+  return (a > 0 ? '…' : '') + s.slice(a, b) + (b < s.length ? '…' : '');
+}
+
+function mark(text, q) {
+  const t = esc(text);
+  const needle = esc(String(q));
+  if (!needle) return t;
+  try {
+    const re = new RegExp('(' + needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+    return t.replace(re, '<mark>$1</mark>');
+  } catch (e) { return t; }
+}
+
 async function renderSearch(q) {
   const res = await search(q);
+  const ql = q.toLowerCase();
   view().innerHTML = `
     <h1>نتائج البحث</h1>
-    <p class="muted">عن «${esc(q)}»: ${res.length} نتيجة</p>
-    ${res.length ? res.map(r => `<a class="lrow card" style="margin-bottom:8px;display:flex;gap:10px;align-items:center" href="#/l/${r.id}">
-      <span style="flex:1"><b>${esc(r.t)}</b> ${r.a ? `<span class="muted small">${esc(r.a)}</span>` : ''}
-        <div class="small muted">${esc(r.sec)}${r.s ? ' · ' + esc(r.s) : ''}</div></span>
-      ${r.status === 'stub' ? '<span class="badge stub">قيد الكتابة</span>' : '<span class="badge ok">مكتوب</span>'}
-    </a>`).join('') : '<div class="card">مفيش نتايج. جرّب كلمة تانية.</div>'}`;
+    <p class="muted">عن «${esc(q)}»: ${res.length} نتيجة — البحث شامل الشرح وأكواد الأمثلة.</p>
+    ${res.length ? res.map(r => {
+      const inCode = String(r.x || '').includes(ql) && !(String(r.t) + ' ' + String(r.a) + ' ' + String(r.s)).toLowerCase().includes(ql);
+      const sn = snippet(r.x, q);
+      return `<a class="lrow card sr" style="margin-bottom:8px;display:block" href="#/l/${r.id}?q=${encodeURIComponent(q)}">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <b style="flex:1">${mark(r.t, q)}</b>
+          ${inCode ? '<span class="badge code-b">داخل الكود</span>' : ''}
+          <span class="badge">${esc(r.tech)}</span>
+        </div>
+        ${r.a ? `<div class="small muted">${mark(r.a, q)}</div>` : ''}
+        <div class="small muted">${esc(r.sec)}${r.s ? ' · ' + esc(r.s).slice(0, 120) : ''}</div>
+        ${sn ? `<div class="snip" dir="ltr">${mark(sn, q)}</div>` : ''}
+      </a>`;
+    }).join('') : '<div class="card">مفيش نتايج. جرّب كلمة تانية.</div>'}`;
   done();
+}
+
+function jumpToMatch(q) {
+  const ql = q.toLowerCase();
+  const codes = [...document.querySelectorAll('.codebox')];
+  const hit = codes.find(c => c.textContent.toLowerCase().includes(ql));
+  if (!hit) return;
+  hit.classList.add('hit');
+  setTimeout(() => hit.scrollIntoView({ block: 'center', behavior: 'smooth' }), 120);
 }
 
 /* ---------- me ---------- */
@@ -424,12 +807,12 @@ async function renderMe() {
     if (!mod) continue;
     const total = totalLessons(mod);
     const d = store.doneCount(r.id + '/');
-    rows.push(`<div class="kv"><span>${esc(mod.name.en)}</span><span>${d}/${total} · ${pct(d, total)}%</span></div>`);
+    rows.push(`<div class="kv"><span><a href="#/t/${r.id}">${esc(mod.name.en)}</a></span><span>${d}/${total} · ${pct(d, total)}% · <a href="#/review/${r.id}">${store.dueCount(r.id + '/')} مراجعة</a> · <a href="#/notes/${r.id}">${store.noteCount(r.id + '/')} ملاحظة</a></span></div>`);
   }
-  const bm = Object.keys(store.bm());
   const quiz = store.quiz();
-  const answered = Object.keys(quiz).length;
-  const correct = Object.values(quiz).filter(v => v === 1).length;
+  let answered = 0, correct = 0;
+  for (const id of Object.keys(quiz)) { const s = store.scoreOf(id); answered += s.answered; correct += s.right; }
+  const bm = Object.keys(store.bm());
   view().innerHTML = `
     <h1>تقدمي</h1>
     <div class="card" style="margin-bottom:14px">${rows.join('') || '<p class="muted">لسه مفيش تقدم.</p>'}</div>
@@ -437,10 +820,12 @@ async function renderMe() {
       <h3 style="margin-top:0">الكويز</h3>
       <div class="kv"><span>أسئلة اتجاوبت</span><span>${answered}</span></div>
       <div class="kv"><span>إجابات صحيحة</span><span>${correct}</span></div>
+      <div class="kv"><span>نسبة الصح</span><span>${answered ? Math.round((correct / answered) * 100) : 0}%</span></div>
+      <p class="small muted">شوف <a href="#/weak/js">نقاط الضعف</a> لكل تقنية.</p>
     </div>
     <div class="card" style="margin-bottom:14px">
       <h3 style="margin-top:0">المفضلة (${bm.length})</h3>
-      ${bm.length ? bm.map(id => `<div class="kv"><a href="#/l/${id}">${esc(id)}</a></div>`).join('') : '<p class="muted">مفيش دروس محفوظة.</p>'}
+      ${bm.length ? bm.slice(0, 8).map(id => `<div class="kv"><a href="#/l/${id}">${esc(LIDX.get(id) ? (LIDX.get(id).lesson.title.ar || LIDX.get(id).lesson.title.en) : id)}</a></div>`).join('') + (bm.length > 8 ? `<p class="small muted"><a href="#/bm">كل المفضلة</a></p>` : '') : '<p class="muted">مفيش دروس محفوظة.</p>'}
     </div>
     <div class="card">
       <h3 style="margin-top:0">نقل التقدم من النسخة القديمة</h3>
@@ -479,10 +864,16 @@ async function migrate() {
 let toastT;
 function toast(msg) {
   const t = $('#toast');
-  t.textContent = msg;
+  t.innerHTML = esc(msg);
   t.classList.add('show');
   clearTimeout(toastT);
-  toastT = setTimeout(() => t.classList.remove('show'), 1800);
+  toastT = setTimeout(() => t.classList.remove('show'), 2200);
+}
+function toastAction(msg, label, fn) {
+  const t = $('#toast');
+  t.innerHTML = esc(msg) + ' <button class="linkbtn" id="toastAct">' + esc(label) + '</button>';
+  t.classList.add('show');
+  $('#toastAct').onclick = () => { t.classList.remove('show'); fn(); };
 }
 
 boot();

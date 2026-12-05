@@ -5,7 +5,10 @@ const K = {
   quiz: 'hub_v2_quiz',
   pos: 'hub_v2_pos',
   theme: 'hub_v2_theme',
-  migrated: 'hub_v2_migrated'
+  migrated: 'hub_v2_migrated',
+  prefs: 'hub_v2_prefs',
+  notes: 'hub_v2_notes',
+  review: 'hub_v2_review'
 };
 
 const read = (key, def) => {
@@ -20,6 +23,8 @@ const write = (key, val) => {
   try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
 };
 
+const DAY = 86400000;
+
 export const store = {
   progress: () => read(K.progress, {}),
   isDone: id => !!read(K.progress, {})[id],
@@ -28,6 +33,7 @@ export const store = {
     if (on) p[id] = { done: true, at: new Date().toISOString() };
     else delete p[id];
     write(K.progress, p);
+    if (on) store.scheduleReview(id); else store.dropReview(id);
     return on;
   },
   doneCount(prefix) {
@@ -43,11 +49,84 @@ export const store = {
     return !!b[id];
   },
   quiz: () => read(K.quiz, {}),
-  setQuiz(id, ok) {
-    const q = read(K.quiz, {});
-    q[id] = ok ? 1 : 0;
-    write(K.quiz, q);
+  quizOf(id) {
+    const all = read(K.quiz, {});
+    const v = all[id];
+    if (v === undefined) return {};
+    if (typeof v === 'number') return { 0: v };
+    return v && typeof v === 'object' ? v : {};
   },
+  setQuizQ(id, qi, ok) {
+    const all = read(K.quiz, {});
+    const cur = store.quizOf(id);
+    cur[qi] = ok ? 1 : 0;
+    all[id] = cur;
+    write(K.quiz, all);
+    return cur;
+  },
+  scoreOf(id) {
+    const q = store.quizOf(id);
+    const keys = Object.keys(q);
+    return { answered: keys.length, right: keys.filter(k => q[k] === 1).length };
+  },
+  notes: () => read(K.notes, {}),
+  notesOf: id => read(K.notes, {})[id] || [],
+  addNote(id, text, anchor) {
+    const all = read(K.notes, {});
+    const list = all[id] || [];
+    list.unshift({ text: String(text || '').trim(), anchor: String(anchor || '').trim(), at: new Date().toISOString() });
+    all[id] = list;
+    write(K.notes, all);
+    return list;
+  },
+  delNote(id, idx) {
+    const all = read(K.notes, {});
+    const list = all[id] || [];
+    list.splice(idx, 1);
+    if (list.length) all[id] = list; else delete all[id];
+    write(K.notes, all);
+  },
+  noteCount(prefix) {
+    const all = read(K.notes, {});
+    return Object.keys(all).filter(k => k.startsWith(prefix)).reduce((a, k) => a + all[k].length, 0);
+  },
+  review: () => read(K.review, {}),
+  reviewOf(id) {
+    const r = read(K.review, {})[id];
+    return r || null;
+  },
+  scheduleReview(id) {
+    const r = read(K.review, {});
+    if (r[id]) return r[id];
+    const due = Date.now() + 3 * DAY;
+    r[id] = { stage: 0, due, setAt: Date.now() };
+    write(K.review, r);
+    return r[id];
+  },
+  dropReview(id) {
+    const r = read(K.review, {});
+    if (r[id]) { delete r[id]; write(K.review, r); }
+  },
+  advanceReview(id) {
+    const r = read(K.review, {});
+    const cur = r[id] || { stage: 0, due: Date.now() };
+    const next = cur.stage + 1;
+    if (next >= 3) { delete r[id]; write(K.review, r); return null; }
+    const gap = next === 1 ? 7 : 30;
+    r[id] = { stage: next, due: Date.now() + gap * DAY, setAt: cur.setAt || Date.now() };
+    write(K.review, r);
+    return r[id];
+  },
+  due(prefix) {
+    const r = read(K.review, {});
+    const now = Date.now();
+    return Object.keys(r)
+      .filter(k => (!prefix || k.startsWith(prefix)) && r[k].due <= now)
+      .sort((a, b) => r[a].due - r[b].due);
+  },
+  dueCount(prefix) { return store.due(prefix).length; },
+  prefs: () => read(K.prefs, {}),
+  setPrefs(p) { write(K.prefs, p); },
   pos: () => read(K.pos, {}),
   setPos(moduleId, lessonId) {
     const p = read(K.pos, {});
