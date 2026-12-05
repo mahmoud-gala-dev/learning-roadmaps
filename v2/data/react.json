@@ -12201,24 +12201,155 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`captureOwnerStack()` بترجّع نص فيه سلسلة المكوّنات اللي وصلت للنقطة دي، عشان تعرف مين رندر المكوّن الحالي.",
+     "why": "التحذير من غير مسار بيضيّع وقت؛ السلسلة بتوريك المكوّن الأب بالاسم والملف.",
+     "theory": "**الاستيراد**: `import { captureOwnerStack } from 'react'`.\n\n**الناتج**: `string` في نسخة التطوير، و`null` في الإنتاج.\n\n**الاستخدام**: في تحذير أو سجل داخل مكوّن.\n\n**الفرق عن `Error().stack`**: دي سلسلة مالكين في شجرة React مش ستاك JS.\n\n**التكلفة**: بسيطة، وبتستخدم في التشخيص.\n\n**التحقق هنا**: المثال بيستدعيها جوه مكوّن ابن وبيطبع إن الناتج نص فيه اسم المكوّن الأب.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "سلسلة أسماء"
+       },
+       "code": "const owners = ['App', 'Layout', 'Panel'];\n\nconst describe = (list) => list.join(' → ');\nconsole.log('المسار:', describe(owners));\nconsole.log('الطول:', owners.length);\nconsole.log('أعمق مكوّن:', owners[owners.length - 1]);",
+       "notes": [
+        {
+         "text": "المالكين",
+         "line": 1
+        },
+        {
+         "text": "التنسيق",
+         "line": 3
+        },
+        {
+         "text": "النتيجة",
+         "line": 6
+        }
+       ],
+       "out": "المسار: App → Layout → Panel\nالطول: 3\nأعمق مكوّن: Panel"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "قراءة السلسلة"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { captureOwnerStack } from 'react';\n\nlet captured = null;\n\nfunction Leaf() {\n  captured = captureOwnerStack();\n  return <p className=\"out\">تم</p>;\n}\n\nfunction Panel() {\n  return <Leaf />;\n}\n\nfunction App() {\n  return <Panel />;\n}\n\nawait render(<App />);\nconsole.log('النوع:', typeof captured);\nconsole.log('فيها Panel؟', typeof captured === 'string' && captured.includes('Panel'));",
+       "notes": [
+        {
+         "text": "الالتقاط",
+         "line": 21
+        },
+        {
+         "text": "الأب",
+         "line": 25
+        },
+        {
+         "text": "النتيجة",
+         "line": 35
+        }
+       ],
+       "out": "النوع: string\nفيها Panel؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "تحذير مع المسار"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { captureOwnerStack, useState } from 'react';\n\nconst warnings = [];\n\nfunction Field({ value }) {\n  if (value === '') {\n    const stack = captureOwnerStack();\n    warnings.push('قيمة فاضية من: ' + (stack ? 'مسار معروف' : 'مسار غير متاح'));\n  }\n  return <p className=\"out\">{value || '—'}</p>;\n}\n\nfunction Form() {\n  const [v] = useState('');\n  return <Field value={v} />;\n}\n\nawait render(<Form />);\nconsole.log(warnings.join(' | '));\nconsole.log('عدد التحذيرات:', warnings.length);",
+       "notes": [
+        {
+         "text": "الالتقاط",
+         "line": 22
+        },
+        {
+         "text": "التحذير",
+         "line": 23
+        },
+        {
+         "text": "العدد",
+         "line": 35
+        }
+       ],
+       "out": "قيمة فاضية من: مسار معروف\nعدد التحذيرات: 1"
+      }
+     ],
+     "usage": [
+      "`captureOwnerStack()`",
+      "في التطوير",
+      "مع تحذيرات",
+      "لتشخيص مصدر",
+      "مش للإنتاج"
+     ],
+     "mistakes": [
+      "الاعتماد عليها في الإنتاج",
+      "طبعها للمستخدم",
+      "نسيان إنها ممكن `null`",
+      "استخدامها في كل رسم",
+      "الخلط بينها وبين `Error.stack`"
+     ],
+     "bestPractices": [
+      "افحص `null`",
+      "استخدمها في التطوير",
+      "أضفها للتحذير",
+      "متعرضهاش للمستخدم",
+      "اختبر وجودها"
+     ],
+     "security": [
+      "السلسلة بتكشف أسماء ملفات داخلية",
+      "متسجّلهاش في الإنتاج",
+      "متبعتهاش لمستخدم"
+     ],
+     "summaryPoints": [
+      "captureOwnerStack",
+      "سلسلة المالكين",
+      "التطوير",
+      "null في الإنتاج",
+      "تشخيص"
+     ],
+     "quiz": [
+      {
+       "q": "إيه نوع الناتج في الإنتاج؟",
+       "options": [
+        "نص كامل",
+        "`null`",
+        "مصفوفة",
+        "كائن"
+       ],
+       "answer": 1,
+       "explain": "في الإنتاج مش متاح."
+      },
+      {
+       "q": "هي بتوريك إيه؟",
+       "options": [
+        "ستاك JS",
+        "مكوّنات React اللي رندرت الحالي",
+        "شبكة",
+        "ملفات CSS"
+       ],
+       "answer": 1,
+       "explain": "سلسلة المالكين في شجرة React."
+      }
+     ],
+     "challenge": {
+      "brief": "نادي `captureOwnerStack()` جوه مكوّن ابن واطبع إن الناتج نص.",
+      "hint": "متغير خارجي + `typeof`.",
+      "solution": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { captureOwnerStack } from 'react';\n\nlet s = null;\nfunction Leaf() { s = captureOwnerStack(); return <p>تم</p>; }\nfunction Parent() { return <Leaf />; }\n\nawait render(<Parent />);\nconsole.log(typeof s);",
+      "out": "string"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-apis/createcontext",
@@ -12233,24 +12364,155 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 8,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`createContext(defaultValue)` بيعمل سياق بتقرأ منه أي مكوّن جواه بـ`use` أو `useContext`، من غير تمرير props في كل مستوى.",
+     "why": "تمرير الثيم أو المستخدم في كل طبقة بيوسّخ الشجرة؛ السياق بيوصّله لأي مكوّن محتاجه.",
+     "theory": "**الإنشاء**: `const Theme = createContext('light')`.\n\n**التزويد**: `<Theme value=\"dark\">` — في React 19 المزوّد هو المكوّن نفسه.\n\n**القراءة**: `useContext(Theme)` أو `use(Theme)`.\n\n**الافتراضي**: بيتستخدم لو مفيش مزوّد فوق.\n\n**التحديث**: لما قيمة المزوّد تتغير، كل قارئ بيتحدّث.\n\n**التحقق هنا**: المثال بيقرأ القيمة من المزوّد وبيطبع القيمة الافتراضية لمكوّن برّاه.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "افتراضي ضد مزوّد"
+       },
+       "code": "const defaults = { theme: 'light' };\nconst provided = { theme: 'dark' };\n\nconst read = (ctx) => ctx?.theme ?? defaults.theme;\n\nconsole.log('بدون مزوّد:', read(null));\nconsole.log('بمزوّد:', read(provided));\nconsole.log('الافتراضي ثابت:', defaults.theme);",
+       "notes": [
+        {
+         "text": "المزوّد",
+         "line": 2
+        },
+        {
+         "text": "القراءة",
+         "line": 4
+        },
+        {
+         "text": "النتيجة",
+         "line": 7
+        }
+       ],
+       "out": "بدون مزوّد: light\nبمزوّد: dark\nالافتراضي ثابت: light"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "سياق ثيم"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { createContext, use } from 'react';\n\nconst Theme = createContext('فاتح');\n\nfunction Label() {\n  const theme = use(Theme);\n  return <p className=\"out\">{theme}</p>;\n}\n\nawait render(<Theme value=\"غامق\"><Label /></Theme>);\nconsole.log('القيمة:', document.querySelector('.out').textContent);",
+       "notes": [
+        {
+         "text": "الإنشاء",
+         "line": 18
+        },
+        {
+         "text": "القراءة",
+         "line": 21
+        },
+        {
+         "text": "التزويد",
+         "line": 25
+        }
+       ],
+       "out": "القيمة: غامق"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "الافتراضي بدون مزوّد"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { createContext, useContext } from 'react';\n\nconst Lang = createContext('العربية');\n\nfunction Outside() {\n  const lang = useContext(Lang);\n  return <p className=\"out\">{lang}</p>;\n}\n\nawait render(<Outside />);\nconsole.log('بدون مزوّد:', document.querySelector('.out').textContent);\nconsole.log('الافتراضي من الإنشاء؟', document.querySelector('.out').textContent === 'العربية');",
+       "notes": [
+        {
+         "text": "الافتراضي",
+         "line": 18
+        },
+        {
+         "text": "القراءة",
+         "line": 21
+        },
+        {
+         "text": "النتيجة",
+         "line": 27
+        }
+       ],
+       "out": "بدون مزوّد: العربية\nالافتراضي من الإنشاء؟ true"
+      }
+     ],
+     "usage": [
+      "`createContext(default)`",
+      "`<Ctx value>`",
+      "`useContext` أو `use`",
+      "للثيم واللغة",
+      "للمستخدم الحالي"
+     ],
+     "mistakes": [
+      "استخدامه لكل prop",
+      "نسيان قيمة افتراضية",
+      "قراءة السياق برّه الشجرة",
+      "تمرير كائن جديد كل رسم",
+      "الاعتماد عليه بدل props واضحة"
+     ],
+     "bestPractices": [
+      "افتراضي معقول",
+      "قيمة مستقرة",
+      "مزوّد واحد واضح",
+      "سمّي السياق",
+      "وثّق الاستخدام"
+     ],
+     "security": [
+      "متخزّنش أسرار في السياق",
+      "السياق مش صلاحيات",
+      "التحقق في الخادم"
+     ],
+     "summaryPoints": [
+      "createContext",
+      "المزوّد",
+      "useContext",
+      "الافتراضي",
+      "بدون تمرير props"
+     ],
+     "quiz": [
+      {
+       "q": "إمتى بتُستخدم القيمة الافتراضية؟",
+       "options": [
+        "دايمًا",
+        "لما مفيش مزوّد فوق",
+        "لما القيمة `null`",
+        "في الإنتاج بس"
+       ],
+       "answer": 1,
+       "explain": "الافتراضي لما مفيش مزوّد."
+      },
+      {
+       "q": "إزاي بتقرأ السياق في React 19؟",
+       "options": [
+        "`useContext` أو `use`",
+        "`useState`",
+        "`useRef`",
+        "`useMemo`"
+       ],
+       "answer": 0,
+       "explain": "الاتنين شغالين."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل سياق لاسم المستخدم، زوّده بمزوّد، واطبع القيمة جوه مكوّن.",
+      "hint": "`createContext` + `<Ctx value>` + `use`.",
+      "solution": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { createContext, use } from 'react';\n\nconst User = createContext('زائر');\nfunction Show() { return <p className=\"out\">{use(User)}</p>; }\n\nawait render(<User value=\"محمود\"><Show /></User>);\nconsole.log(document.querySelector('.out').textContent);",
+      "out": "محمود"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-apis/lazy",
@@ -12266,23 +12528,154 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`lazy(() => import(...))` بيأجل تحميل مكوّن لحد أول رسم له، وبيتغلّف بـ`Suspense` عشان يبان بديل أثناء التحميل.",
+     "why": "تقسيم الحزمة بيقلّل الحجم الأولي، والمكوّن التقيل بيتحمّل لما يحتاجه المستخدم فعلًا.",
+     "theory": "**الشكل**: `const X = lazy(() => import('./X'))`.\n\n**الشرط**: الوحدة لازم يكون فيها `default`.\n\n**الانتظار**: `Suspense` بيعرض `fallback` لحد ما الوحدة توصل.\n\n**الفشل**: `ErrorBoundary` بيمسك خطأ التحميل.\n\n**الفايدة**: الحزمة الأولية أصغر.\n\n**التحقق هنا**: المثال بيحمّل مكوّن مؤجل، وبيطبع إن البديل ظهر وبعدين المحتوى.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "تحميل عند الطلب"
+       },
+       "code": "const loaders = {\n  heavy: () => Promise.resolve({ default: 'مكوّن تقيل' }),\n};\n\nlet loaded = null;\n\nconst load = async (name) => {\n  if (!loaders[name]) throw new Error('مش موجود');\n  loaded = await loaders[name]();\n  return loaded.default;\n};\n\nconsole.log('قبل التحميل:', loaded);\nconsole.log('بعد التحميل:', await load('heavy'));",
+       "notes": [
+        {
+         "text": "المحمّل",
+         "line": 1
+        },
+        {
+         "text": "التحميل",
+         "line": 9
+        },
+        {
+         "text": "النتيجة",
+         "line": 14
+        }
+       ],
+       "out": "قبل التحميل: null\nبعد التحميل: مكوّن تقيل"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "lazy مع Suspense"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { Suspense, lazy } from 'react';\n\nconst Card = lazy(() => new Promise((resolve) => {\n  setTimeout(() => resolve({ default: () => <p className=\"out\">الكارت اتحمّل</p> }), 15);\n}));\n\nawait render(<Suspense fallback={<p className=\"fb\">تحميل…</p>}><Card /></Suspense>);\nconsole.log('البديل في الأول:', document.querySelector('.fb') !== null);\nawait act(async () => { await new Promise((r) => setTimeout(r, 50)); });\nconsole.log('المحتوى:', document.querySelector('.out')?.textContent);",
+       "notes": [
+        {
+         "text": "lazy",
+         "line": 18
+        },
+        {
+         "text": "الغلاف",
+         "line": 22
+        },
+        {
+         "text": "النتيجة",
+         "line": 25
+        }
+       ],
+       "out": "البديل في الأول: true\nالمحتوى: الكارت اتحمّل"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "مكوّن مش محمّل"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { Suspense, lazy, useState } from 'react';\n\nconst Panel = lazy(() => new Promise((resolve) => {\n  setTimeout(() => resolve({ default: () => <p className=\"out\">لوحة</p> }), 10);\n}));\n\nfunction App() {\n  const [open, setOpen] = useState(false);\n  return (\n    <div>\n      <button type=\"button\" onClick={() => setOpen(true)}>افتح</button>\n      {open && <Suspense fallback={<p className=\"fb\">…</p>}><Panel /></Suspense>}\n    </div>\n  );\n}\n\nawait render(<App />);\nconsole.log('قبل الضغط:', document.querySelector('.out') !== null);\nawait act(async () => { document.querySelector('button').click(); });\nawait act(async () => { await new Promise((r) => setTimeout(r, 40)); });\nconsole.log('بعد الضغط:', document.querySelector('.out')?.textContent);",
+       "notes": [
+        {
+         "text": "الحالة",
+         "line": 23
+        },
+        {
+         "text": "التحميل عند الطلب",
+         "line": 27
+        },
+        {
+         "text": "النتيجة",
+         "line": 36
+        }
+       ],
+       "out": "قبل الضغط: false\nبعد الضغط: لوحة"
+      }
+     ],
+     "usage": [
+      "`lazy(() => import(...))`",
+      "مع `Suspense`",
+      "للطرق التقيلة",
+      "مع `ErrorBoundary`",
+      "لمكوّن `default`"
+     ],
+     "mistakes": [
+      "نسيان `Suspense`",
+      "تصدير مسمّى بس",
+      "تأجيل كل حاجة",
+      "توقّع تحميل فوري",
+      "نسيان حالة الفشل"
+     ],
+     "bestPractices": [
+      "أجّل التقيل",
+      "حدّد `fallback` بحجم المحتوى",
+      "اربطه بـ`ErrorBoundary`",
+      "قس الحجم",
+      "اختبر الشبكة البطيئة"
+     ],
+     "security": [
+      "الوحدات المؤجلة من نفس الأصل",
+      "تحقق من `integrity` لو خارجي",
+      "متحمّلش كود من مصدر غير موثوق"
+     ],
+     "summaryPoints": [
+      "lazy",
+      "import()",
+      "Suspense",
+      "تقسيم الحزمة",
+      "default"
+     ],
+     "quiz": [
+      {
+       "q": "إيه المطلوب في الوحدة المحمّلة؟",
+       "options": [
+        "تصدير مسمّى",
+        "تصدير `default`",
+        "`export *`",
+        "ملف CSS"
+       ],
+       "answer": 1,
+       "explain": "`lazy` بيتوقع `default`."
+      },
+      {
+       "q": "إيه اللي بيعرض البديل؟",
+       "options": [
+        "`ErrorBoundary`",
+        "`Suspense`",
+        "`memo`",
+        "`useMemo`"
+       ],
+       "answer": 1,
+       "explain": "`Suspense` مسؤول عن الانتظار."
+      }
+     ],
+     "challenge": {
+      "brief": "حمّل مكوّن بـ`lazy` واعرضه جوه `Suspense` واطبع نصه بعد التحميل.",
+      "hint": "`lazy` + انتظار.",
+      "solution": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { Suspense, lazy } from 'react';\n\nconst X = lazy(() => new Promise((res) => setTimeout(() => res({ default: () => <p className=\"out\">جاهز</p> }), 10)));\n\nawait render(<Suspense fallback={<p>…</p>}><X /></Suspense>);\nawait act(async () => { await new Promise((r) => setTimeout(r, 40)); });\nconsole.log(document.querySelector('.out').textContent);",
+      "out": "جاهز"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-apis/memo",
@@ -12298,23 +12691,154 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`memo(Component)` بيمنع إعادة رسم المكوّن لو الـprops ما اتغيرتش بالقيمة السطحية، فالأب يقدر يرسم من غير تكلفة الابن.",
+     "why": "الأبناء التقيلين بيرسموا مع كل تغيير في الأب، و`memo` بيقطع السلسلة دي.",
+     "theory": "**الشكل**: `const X = memo(function X(props) {...})`.\n\n**المقارنة**: سطحية (`Object.is` لكل prop).\n\n**الاستخدام**: مكوّن تقيل بـprops ثابتة.\n\n**الحذر**: كائن أو دالة جديدة كل رسم بتلغي الفايدة، وهنا `useMemo`/`useCallback`.\n\n**الحد**: مش بديل عن تحسين الهيكل.\n\n**التحقق هنا**: المثال بيغيّر حالة الأب وبيطبع إن الابن ما اترسمش تاني.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "مقارنة سطحية"
+       },
+       "code": "const shallowEqual = (a, b) => {\n  const ka = Object.keys(a);\n  const kb = Object.keys(b);\n  if (ka.length !== kb.length) return false;\n  return ka.every((k) => Object.is(a[k], b[k]));\n};\n\nconsole.log('نفس القيم:', shallowEqual({ n: 1 }, { n: 1 }));\nconsole.log('كائن جديد:', shallowEqual({ n: 1 }, { n: { v: 1 } }));\nconsole.log('قيمة مختلفة:', shallowEqual({ n: 1 }, { n: 2 }));",
+       "notes": [
+        {
+         "text": "المفاتيح",
+         "line": 2
+        },
+        {
+         "text": "المقارنة",
+         "line": 5
+        },
+        {
+         "text": "الحالة الحرجة",
+         "line": 9
+        }
+       ],
+       "out": "نفس القيم: true\nكائن جديد: false\nقيمة مختلفة: false"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "منع إعادة الرسم"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { memo, useState } from 'react';\n\nlet childRenders = 0;\n\nconst Child = memo(function Child({ label }) {\n  childRenders += 1;\n  return <p className=\"child\">{label}</p>;\n});\n\nfunction Parent() {\n  const [count, setCount] = useState(0);\n  return (\n    <div>\n      <button type=\"button\" onClick={() => setCount(count + 1)}>زيادة</button>\n      <Child label=\"ثابت\" />\n      <p className=\"out\">{count}</p>\n    </div>\n  );\n}\n\nawait render(<Parent />);\nawait act(async () => { document.querySelector('button').click(); });\nawait act(async () => { document.querySelector('button').click(); });\nconsole.log('رسم الابن:', childRenders);\nconsole.log('الأب:', document.querySelector('.out').textContent);",
+       "notes": [
+        {
+         "text": "memo",
+         "line": 20
+        },
+        {
+         "text": "prop ثابت",
+         "line": 30
+        },
+        {
+         "text": "النتيجة",
+         "line": 39
+        }
+       ],
+       "out": "رسم الابن: 1\nالأب: 2"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "prop متغير يلغي الفايدة"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { memo, useState } from 'react';\n\nlet renders = 0;\n\nconst Child = memo(function Child({ data }) {\n  renders += 1;\n  return <p className=\"child\">{data.n}</p>;\n});\n\nfunction Parent() {\n  const [count, setCount] = useState(0);\n  const data = { n: 5 };\n  return (\n    <div>\n      <button type=\"button\" onClick={() => setCount(count + 1)}>زيادة</button>\n      <Child data={data} />\n      <p className=\"out\">{count}</p>\n    </div>\n  );\n}\n\nawait render(<Parent />);\nawait act(async () => { document.querySelector('button').click(); });\nconsole.log('رسم الابن بكائن جديد:', renders);",
+       "notes": [
+        {
+         "text": "كائن جديد",
+         "line": 27
+        },
+        {
+         "text": "التمرير",
+         "line": 31
+        },
+        {
+         "text": "النتيجة",
+         "line": 39
+        }
+       ],
+       "out": "رسم الابن بكائن جديد: 2"
+      }
+     ],
+     "usage": [
+      "`memo(Component)`",
+      "للمكوّن التقيل",
+      "مع props ثابتة",
+      "مع `useMemo`",
+      "مع `useCallback`"
+     ],
+     "mistakes": [
+      "تغليف كل مكوّن",
+      "تمرير دالة جديدة",
+      "تمرير كائن جديد",
+      "توقّع مقارنة عميقة",
+      "استخدامه بدل تحسين الهيكل"
+     ],
+     "bestPractices": [
+      "قِس الأول",
+      "ثبّت الـprops",
+      "اقرأ عدد الرسومات",
+      "شيله لو مش مفيد",
+      "وثّق السبب"
+     ],
+     "security": [
+      "memo مش تحسين أمان",
+      "متخزّنش بيانات حساسة في props",
+      "متعتمدش عليه للتحقق"
+     ],
+     "summaryPoints": [
+      "memo",
+      "مقارنة سطحية",
+      "props ثابتة",
+      "عدد الرسومات",
+      "useCallback"
+     ],
+     "quiz": [
+      {
+       "q": "إزاي `memo` بيقارن الـprops؟",
+       "options": [
+        "مقارنة عميقة",
+        "سطحية بـ`Object.is`",
+        "بالتسلسل",
+        "مفيش مقارنة"
+       ],
+       "answer": 1,
+       "explain": "المقارنة سطحية."
+      },
+      {
+       "q": "إيه اللي بيلغي فايدة `memo`؟",
+       "options": [
+        "نص ثابت",
+        "دالة جديدة كل رسم",
+        "رقم ثابت",
+        "مكوّن بسيط"
+       ],
+       "answer": 1,
+       "explain": "مرجع جديد كل رسم بيكسر المقارنة."
+      }
+     ],
+     "challenge": {
+      "brief": "غلّف مكوّن بـ`memo`، غيّر حالة الأب، واطبع عدد رسومات الابن.",
+      "hint": "عدّاد جوه الابن.",
+      "solution": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { memo, useState } from 'react';\n\nlet n = 0;\nconst C = memo(function C({ v }) { n += 1; return <p>{v}</p>; });\n\nfunction P() {\n  const [c, setC] = useState(0);\n  return <div><button type=\"button\" onClick={() => setC(c + 1)}>+</button><C v=\"ثابت\" /></div>;\n}\n\nawait render(<P />);\nawait act(async () => { document.querySelector('button').click(); });\nconsole.log(n);",
+      "out": "1"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-apis/starttransition",
@@ -15111,6 +15635,6 @@
  "counts": {
   "sections": 27,
   "lessons": 158,
-  "written": 71
+  "written": 75
  }
 }
