@@ -16023,98 +16023,1335 @@
     {
      "id": "laravel/pulse/pulse",
      "title": {
-      "en": "pulse",
-      "ar": "pulse"
+      "en": "Laravel Pulse",
+      "ar": "Laravel Pulse"
      },
-     "minutes": 7,
+     "minutes": 8,
      "heads": [],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "Pulse لوحة مراقبة خفيفة جوه التطبيق: بتسجّل الطلبات البطيئة، الاستعلامات البطيئة، الاستثناءات، حالة الطوابير، والمستخدمين النشطين، وبتعرضها في `/pulse` مع بطاقات قابلة للتخصيص.",
+     "why": "المشكلة في الإنتاج بتظهر كرقم مش كشكوى. Pulse بيخليك تشوف الزمن والاستعلام البطيء قبل ما المستخدمين يشتكوا.",
+     "theory": "**الفكرة**: Pulse بيخزن قياسات مجمّعة في جدول `pulse_values` و`pulse_entries` و`pulse_aggregates`، مش كل طلب كسجل منفصل.\n\n**التثبيت**: `composer require laravel/pulse`، و`php artisan vendor:publish --tag=pulse-config`، و`migrate`.\n\n**الrecorders**: `SlowRequests` و`SlowQueries` و`Exceptions` و`Queues` و`CacheInteractions` و`UserRequests`، وبتتضبط في `config/pulse.php`.\n\n**الوصول**: gate باسم `viewPulse` في `AppServiceProvider`، و`Pulse::routeMiddleware()`.\n\n**الأداء**: `sample_rate` بيقلل التكلفة، و`pulse:check` لعمال الطوابير، و`pulse:work` للمعالجة.\n\n**الفحص هنا**: Pulse مش مثبت، فبنشوف الحالة، وبنحسب p95 من عينة أزمنة، وبنطبق منطق البطاقة والعتبة.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "حالة التركيب"
+       },
+       "code": "echo 'Pulse مثبت؟ ' . (class_exists('Laravel\\\\Pulse\\\\Pulse') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'ملف config/pulse.php؟ ' . (file_exists(config_path('pulse.php')) ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'جدول pulse_entries؟ ' . (Illuminate\\Support\\Facades\\Schema::hasTable('pulse_entries') ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'مسار /pulse؟ ' . (collect(app('router')->getRoutes())->contains(fn ($r) => str_contains($r->uri(), 'pulse')) ? 'مسجّل' : 'مش مسجّل') . PHP_EOL;\necho 'عينة القياس: ' . (config('pulse.ingest.sample_rate') ?? 'الافتراضي') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الحزمة",
+         "line": 1
+        },
+        {
+         "text": "الجدول",
+         "line": 3
+        },
+        {
+         "text": "المسار",
+         "line": 4
+        },
+        {
+         "text": "العينة",
+         "line": 5
+        }
+       ],
+       "out": "Pulse مثبت؟ لأ\nملف config/pulse.php؟ مش موجود\nجدول pulse_entries؟ مش موجود\nمسار /pulse؟ مش مسجّل\nعينة القياس: الافتراضي"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "حساب p95"
+       },
+       "code": "$durations = [12, 40, 55, 60, 75, 90, 110, 130, 200, 400, 850, 1200];\n\nsort($durations);\n$count = count($durations);\n$p95Index = (int) ceil($count * 0.95) - 1;\n$p95 = $durations[$p95Index];\n\n$slow = array_values(array_filter($durations, fn ($d) => $d > 500));\n\necho 'عدد الطلبات: ' . $count . PHP_EOL;\necho 'المتوسط: ' . round(array_sum($durations) / $count) . ' مللي' . PHP_EOL;\necho 'الوسيط: ' . $durations[(int) floor(($count - 1) / 2)] . ' مللي' . PHP_EOL;\necho 'p95: ' . $p95 . ' مللي' . PHP_EOL;\necho 'طلبات فوق 500 مللي: ' . count($slow) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "العينة",
+         "line": 1
+        },
+        {
+         "text": "الترتيب",
+         "line": 5
+        },
+        {
+         "text": "البطيء",
+         "line": 8
+        },
+        {
+         "text": "النتيجة",
+         "line": 13
+        }
+       ],
+       "out": "عدد الطلبات: 12\nالمتوسط: 269 مللي\nالوسيط: 90 مللي\np95: 1200 مللي\nطلبات فوق 500 مللي: 2"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "بطاقة بعتبة"
+       },
+       "code": "$before = ['p95' => 210, 'errors' => 1, 'queue' => 40];\n$after = ['p95' => 640, 'errors' => 6, 'queue' => 380];\n\n$thresholds = ['p95' => 500, 'errors' => 5, 'queue' => 200];\n\nforeach ($thresholds as $key => $limit) {\n    $value = $after[$key];\n    $delta = $value - $before[$key];\n    $status = $value > $limit ? 'تحذير' : 'طبيعي';\n    echo $key . ': ' . $before[$key] . ' => ' . $value . ' (فرق ' . ($delta > 0 ? '+' : '') . $delta . ') | ' . $status . PHP_EOL;\n}\n\n$alerts = array_filter($thresholds, fn ($limit, $key) => $after[$key] > $limit, ARRAY_FILTER_USE_BOTH);\necho 'بطاقات محتاجة تدخل: ' . count($alerts) . PHP_EOL;\necho 'أسوأ مؤشر: ' . array_search(max($after), $after) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "قبل",
+         "line": 1
+        },
+        {
+         "text": "العتبات",
+         "line": 4
+        },
+        {
+         "text": "المقارنة",
+         "line": 6
+        },
+        {
+         "text": "الملخص",
+         "line": 14
+        }
+       ],
+       "out": "p95: 210 => 640 (فرق +430) | تحذير\nerrors: 1 => 6 (فرق +5) | تحذير\nqueue: 40 => 380 (فرق +340) | تحذير\nبطاقات محتاجة تدخل: 3\nأسوأ مؤشر: p95"
+      }
+     ],
+     "usage": [
+      "مراقبة إنتاج",
+      "تتبع بطء",
+      "استعلامات ثقيلة",
+      "طوابير متكدسة",
+      "استثناءات"
+     ],
+     "mistakes": [
+      "تشغيله بلا gate في الإنتاج",
+      "sample_rate عالي جدًا",
+      "نسيان pulse:check مع الطوابير",
+      "حذف بيانات القياس فجأة",
+      "مقارنة أرقام بلا نافذة زمنية"
+     ],
+     "bestPractices": [
+      "gate صارم",
+      "نافذة زمنية ثابتة للمقارنة",
+      "sample_rate على الحمل العالي",
+      "تنبيه على p95 مش المتوسط",
+      "تنظيف دوري للبيانات"
+     ],
+     "security": [
+      "متبعش بيانات الأداء للعامة",
+      "متسجّلش بيانات حساسة في الـrecorders",
+      "راجع صلاحيات اللوحة"
+     ],
+     "summaryPoints": [
+      "pulse_entries",
+      "recorders",
+      "viewPulse",
+      "sample_rate",
+      "pulse:check"
+     ],
+     "quiz": [
+      {
+       "q": "Pulse بيعرض إيه؟",
+       "options": [
+        "أداء التطبيق",
+        "ملفات الموقع",
+        "نسخ احتياطي",
+        "أسعار"
+       ],
+       "answer": 0,
+       "explain": "قياسات أداء."
+      },
+      {
+       "q": "حماية اللوحة؟",
+       "options": [
+        "gate viewPulse",
+        "basic auth بس",
+        "لا شيء",
+        "كلمة في .env"
+       ],
+       "answer": 0,
+       "explain": "gate في AppServiceProvider."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع عدد الأزمنة فوق 300 مللي.",
+      "hint": "`array_filter`.",
+      "solution": "$times = [120, 340, 80, 500];\necho 'فوق 300: ' . count(array_filter($times, fn ($t) => $t > 300)) . PHP_EOL;",
+      "out": "فوق 300: 2"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/reverb/reverb",
      "title": {
-      "en": "reverb",
-      "ar": "reverb"
+      "en": "Laravel Reverb",
+      "ar": "Laravel Reverb"
      },
-     "minutes": 7,
+     "minutes": 9,
      "heads": [],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "Reverb سيرفر WebSocket رسمي متوافق مع بروتوكول Pusher: بيستقبل الأحداث من Laravel Broadcasting ويوزّعها على القنوات، وبيشتغل بـ`reverb:start` مع إعدادات في `config/reverb.php`.",
+     "why": "البث اللحظي بيتطلب قناة خاصة محمية؛ قناة عامة بلا تحقق معناها أي حد يسمع بيانات غيره.",
+     "theory": "**الفكرة**: Reverb بيشتغل كسيرفر منفصل، وLaravel بيبعت له الأحداث عبر broadcasting.\n\n**التثبيت**: `composer require laravel/reverb`، و`php artisan reverb:install`، و`php artisan reverb:start`.\n\n**الإعداد**: `REVERB_APP_ID` و`REVERB_APP_KEY` و`REVERB_APP_SECRET` و`REVERB_HOST` و`REVERB_PORT`، و`BROADCAST_CONNECTION=reverb`.\n\n**القنوات**: عامة، و`private-` محمية بـ`Broadcast::channel()`، و`presence-` بترجع بيانات العضو.\n\n**التوسع**: `REVERB_SCALING_ENABLED=true` مع Redis لمزامنة أكتر من سيرفر.\n\n**الفحص هنا**: Reverb مش مثبت، فبنشوف الحالة، وبنطبق تحقق القنوات، وبنحسب حجم الحمولة وعدد المشتركين.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "حالة التركيب"
+       },
+       "code": "echo 'Reverb مثبت؟ ' . (class_exists('Laravel\\\\Reverb\\\\Reverb') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'ملف config/reverb.php؟ ' . (file_exists(config_path('reverb.php')) ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'ملف config/broadcasting.php؟ ' . (file_exists(config_path('broadcasting.php')) ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'اتصال البث: ' . config('broadcasting.default') . PHP_EOL;\necho 'مفتاح التطبيق؟ ' . (env('REVERB_APP_KEY') ? 'مضبوط' : 'مش مضبوط') . PHP_EOL;\necho 'مزامنة Redis: ' . (env('REVERB_SCALING_ENABLED') ? 'مفعّلة' : 'مقفولة') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الحزمة",
+         "line": 1
+        },
+        {
+         "text": "الاتصال",
+         "line": 4
+        },
+        {
+         "text": "المفتاح",
+         "line": 5
+        },
+        {
+         "text": "المزامنة",
+         "line": 6
+        }
+       ],
+       "out": "Reverb مثبت؟ لأ\nملف config/reverb.php؟ مش موجود\nملف config/broadcasting.php؟ مش موجود\nاتصال البث: log\nمفتاح التطبيق؟ مش مضبوط\nمزامنة Redis: مقفولة"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "تحقق القنوات"
+       },
+       "code": "function authorizeChannel(string $channel, int $userId, bool $isAdmin): bool\n{\n    if (str_starts_with($channel, 'presence-')) {\n        return $userId > 0;\n    }\n\n    if (str_starts_with($channel, 'private-user-')) {\n        return (int) substr($channel, strlen('private-user-')) === $userId;\n    }\n\n    if (str_starts_with($channel, 'private-orders-')) {\n        return $isAdmin;\n    }\n\n    return true;\n}\n\n$cases = [\n    ['private-user-7', 7, false],\n    ['private-user-7', 8, false],\n    ['private-orders-42', 8, false],\n    ['private-orders-42', 8, true],\n    ['presence-chat.1', 5, false],\n    ['public-news', 0, false],\n];\n\nforeach ($cases as [$channel, $user, $admin]) {\n    echo $channel . ' | مستخدم ' . $user . ' | ' . (authorizeChannel($channel, $user, $admin) ? 'مسموح' : 'مرفوض') . PHP_EOL;\n}",
+       "notes": [
+        {
+         "text": "الدالة",
+         "line": 1
+        },
+        {
+         "text": "القناة الخاصة",
+         "line": 7
+        },
+        {
+         "text": "الحالات",
+         "line": 18
+        },
+        {
+         "text": "العرض",
+         "line": 27
+        }
+       ],
+       "out": "private-user-7 | مستخدم 7 | مسموح\nprivate-user-7 | مستخدم 8 | مرفوض\nprivate-orders-42 | مستخدم 8 | مرفوض\nprivate-orders-42 | مستخدم 8 | مسموح\npresence-chat.1 | مستخدم 5 | مسموح\npublic-news | مستخدم 0 | مسموح"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "حجم الحمولة"
+       },
+       "code": "$subscribers = 250;\n$event = ['type' => 'order.updated', 'id' => 1042, 'status' => 'shipped', 'at' => '2026-02-01T10:00:00Z'];\n\n$json = json_encode($event);\n$bytes = strlen($json);\n$total = $bytes * $subscribers;\n\necho 'حمولة الحدث: ' . $bytes . ' بايت' . PHP_EOL;\necho 'المشتركين: ' . $subscribers . PHP_EOL;\necho 'إجمالي الإرسال: ' . round($total / 1024, 1) . ' كيلوبايت' . PHP_EOL;\necho 'متوسط لكل مشترك: ' . round($bytes / 1024, 2) . ' كيلوبايت' . PHP_EOL;\necho 'القرار: ' . ($bytes > 2048 ? 'اختصر الحمولة وابعت id بس' : 'الحمولة مناسبة') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "المشتركين",
+         "line": 1
+        },
+        {
+         "text": "الحمولة",
+         "line": 4
+        },
+        {
+         "text": "الإجمالي",
+         "line": 10
+        },
+        {
+         "text": "القرار",
+         "line": 12
+        }
+       ],
+       "out": "حمولة الحدث: 81 بايت\nالمشتركين: 250\nإجمالي الإرسال: 19.8 كيلوبايت\nمتوسط لكل مشترك: 0.08 كيلوبايت\nالقرار: الحمولة مناسبة"
+      }
+     ],
+     "usage": [
+      "إشعارات لحظية",
+      "دردشة",
+      "لوحات مباشرة",
+      "تتبع طلبات",
+      "بديل Pusher محلي"
+     ],
+     "mistakes": [
+      "قناة خاصة بلا `Broadcast::channel`",
+      "نسيان تشغيل `reverb:start`",
+      "مفاتيح مكشوفة في الواجهة",
+      "بث بيانات كاملة بدل id",
+      "نسيان `queue` للأحداث الثقيلة"
+     ],
+     "bestPractices": [
+      "`ShouldBroadcast` مع queue",
+      "قنوات private/presence",
+      "حمولة صغيرة",
+      "TLS خلف proxy",
+      "scaling مع Redis"
+     ],
+     "security": [
+      "تحقق القنوات دايمًا",
+      "متشاركش الـapp secret",
+      "حدّد من يشترك في presence",
+      "راجع صلاحيات القناة عند كل حدث"
+     ],
+     "summaryPoints": [
+      "reverb:start",
+      "BROADCAST_CONNECTION",
+      "private-",
+      "presence-",
+      "REVERB_APP_SECRET"
+     ],
+     "quiz": [
+      {
+       "q": "Reverb متوافق مع بروتوكول إيه؟",
+       "options": [
+        "Pusher",
+        "MQTT",
+        "gRPC",
+        "SOAP"
+       ],
+       "answer": 0,
+       "explain": "بروتوكول Pusher."
+      },
+      {
+       "q": "القناة الخاصة بتتحقق فين؟",
+       "options": [
+        "Broadcast::channel",
+        "الواجهة",
+        "nginx",
+        "Redis"
+       ],
+       "answer": 0,
+       "explain": "في callback السيرفر."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع هل القناة خاصة.",
+      "hint": "`str_starts_with`.",
+      "solution": "$channel = 'private-user-7';\necho str_starts_with($channel, 'private-') ? 'خاصة' . PHP_EOL : 'عامة' . PHP_EOL;",
+      "out": "خاصة"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/sail/sail",
      "title": {
-      "en": "sail",
-      "ar": "sail"
+      "en": "Laravel Sail",
+      "ar": "Laravel Sail"
      },
-     "minutes": 7,
+     "minutes": 8,
      "heads": [],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "Sail غلاف Docker لتطوير Laravel: `vendor/bin/sail up` بيشغّل حاويات PHP وMySQL وRedis، وكل أمر بيتنفّذ جوه الحاوية (`sail artisan` و`sail composer` و`sail npm`)، والإعداد في `compose.yaml`.",
+     "why": "بيئة موحدة بلا تثبيت PHP وقواعد بيانات على جهاز كل عضو. عكسها: كل شغل الشبكة والملفات بيمر عبر Docker، فلازم تعرف المنافذ والمسارات.",
+     "theory": "**المتطلبات**: Docker (أو Docker Desktop) شغال.\n\n**الاستخدام**: `sail up -d` و`sail down` و`sail artisan migrate` و`sail composer require ...` و`sail npm run dev` و`sail shell`.\n\n**الإعداد**: `compose.yaml` فيه `services` (laravel.test، mysql، redis، mailpit، selenium...)، والمنافذ من `.env` (`APP_PORT`، `FORWARD_DB_PORT`).\n\n**الملفات**: `docker/` فيها `php.ini` و`supervisord.conf`، وتعديل الصورة في `Dockerfile`.\n\n**على ويندوز**: WSL2 مطلوب. وعلى macOS فيه Herd وValet بدائل.\n\n**الفحص هنا**: الحزمة موجودة في المشروع لكن Docker نفسه مش متاح في البيئة دي، فبنشوف الحالتين، وبنحلل `compose.yaml`، وبنحسب خريطة المنافذ.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "حالة الأدوات"
+       },
+       "code": "$bin = base_path('vendor/bin/sail');\necho 'ملف sail موجود؟ ' . (file_exists($bin) ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'Docker متاح؟ ' . (trim((string) shell_exec('command -v docker 2>/dev/null')) !== '' ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'compose.yaml؟ ' . (file_exists(base_path('compose.yaml')) ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'docker-compose.yml؟ ' . (file_exists(base_path('docker-compose.yml')) ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'مجلد docker؟ ' . (is_dir(base_path('docker')) ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'منفذ التطبيق: ' . (env('APP_PORT') ?: '80') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الحزمة",
+         "line": 1
+        },
+        {
+         "text": "Docker",
+         "line": 3
+        },
+        {
+         "text": "الإعداد",
+         "line": 4
+        },
+        {
+         "text": "المنفذ",
+         "line": 7
+        }
+       ],
+       "out": "ملف sail موجود؟ أيوه\nDocker متاح؟ لأ\ncompose.yaml؟ مش موجود\ndocker-compose.yml؟ مش موجود\nمجلد docker؟ مش موجود\nمنفذ التطبيق: 80"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "تحليل compose"
+       },
+       "code": "$file = base_path('compose.yaml');\nif (! file_exists($file)) {\n    $file = base_path('docker-compose.yml');\n}\n\n$services = [];\nif (file_exists($file)) {\n    $lines = file($file, FILE_IGNORE_NEW_LINES);\n    $inServices = false;\n    foreach ($lines as $line) {\n        if (trim($line) === 'services:') { $inServices = true; continue; }\n        if ($inServices && preg_match('/^  ([a-zA-Z0-9_.-]+):$/', $line, $m)) {\n            $services[] = $m[1];\n        }\n        if ($inServices && $line !== '' && ! str_starts_with($line, ' ')) { $inServices = false; }\n    }\n}\n\necho 'الملف: ' . ($file && file_exists($file) ? basename($file) : 'مش موجود') . PHP_EOL;\necho 'عدد الخدمات: ' . count($services) . PHP_EOL;\necho 'الخدمات: ' . (count($services) ? implode(', ', $services) : 'مفيش') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الملف",
+         "line": 1
+        },
+        {
+         "text": "القراءة",
+         "line": 8
+        },
+        {
+         "text": "التحليل",
+         "line": 12
+        },
+        {
+         "text": "النتيجة",
+         "line": 20
+        }
+       ],
+       "out": "الملف: مش موجود\nعدد الخدمات: 0\nالخدمات: مفيش"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "خريطة المنافذ"
+       },
+       "code": "$ports = [\n    'app' => ['env' => 'APP_PORT', 'default' => 80],\n    'vite' => ['env' => 'VITE_PORT', 'default' => 5173],\n    'mysql' => ['env' => 'FORWARD_DB_PORT', 'default' => 3306],\n    'redis' => ['env' => 'FORWARD_REDIS_PORT', 'default' => 6379],\n];\n\n$used = [];\nforeach ($ports as $name => $cfg) {\n    $port = (int) (env($cfg['env']) ?: $cfg['default']);\n    $conflict = isset($used[$port]);\n    $used[$port] = $name;\n    echo $name . ' => ' . $port . ($conflict ? ' | تعارض مع ' . $used[$port] : '') . PHP_EOL;\n}\n\necho 'الرابط: http://localhost:' . (int) (env('APP_PORT') ?: 80) . PHP_EOL;\necho 'عدد المنافذ: ' . count($ports) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "المنافذ",
+         "line": 1
+        },
+        {
+         "text": "التعارض",
+         "line": 8
+        },
+        {
+         "text": "العرض",
+         "line": 9
+        },
+        {
+         "text": "العدد",
+         "line": 17
+        }
+       ],
+       "out": "app => 80\nvite => 5173\nmysql => 3306\nredis => 6379\nالرابط: http://localhost:80\nعدد المنافذ: 4"
+      }
+     ],
+     "usage": [
+      "فريق بأجهزة مختلفة",
+      "قواعد بيانات جاهزة",
+      "تشغيل على ويندوز بـWSL",
+      "اختبار بريد محلي",
+      "بيئة قريبة من الإنتاج"
+     ],
+     "mistakes": [
+      "نسيان `-d` فالمخزن بيقفل",
+      "منافذ متعارضة",
+      "نسيان Docker شغال",
+      "تعديل `compose.yaml` بلا `sail build`",
+      "تشغيله في الإنتاج"
+     ],
+     "bestPractices": [
+      "`sail up -d`",
+      "`sail artisan` لكل أمر",
+      "`.env` للمنافذ",
+      "`sail down -v` لتنظيف البيانات عند الحاجة",
+      "CI بنفس الصورة"
+     ],
+     "security": [
+      "متشغّلش Sail على سيرفر عام",
+      "كلمات مرور قوية في `.env`",
+      "متكشفش منافذ قاعدة البيانات للشبكة"
+     ],
+     "summaryPoints": [
+      "vendor/bin/sail",
+      "compose.yaml",
+      "sail up -d",
+      "APP_PORT",
+      "Docker"
+     ],
+     "quiz": [
+      {
+       "q": "Sail محتاج إيه؟",
+       "options": [
+        "Docker",
+        "Vagrant",
+        "Node",
+        "Redis"
+       ],
+       "answer": 0,
+       "explain": "Docker."
+      },
+      {
+       "q": "أمر artisan جوه الحاوية؟",
+       "options": [
+        "sail artisan",
+        "php sail",
+        "sail run php",
+        "docker php"
+       ],
+       "answer": 0,
+       "explain": "sail artisan."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع رابط التطوير بمنفذ 8080.",
+      "hint": "`http://localhost:` مع المنفذ.",
+      "solution": "$port = 8080;\necho 'http://localhost:' . $port . PHP_EOL;",
+      "out": "http://localhost:8080"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/sanctum/sanctum",
      "title": {
-      "en": "sanctum",
-      "ar": "sanctum"
+      "en": "Laravel Sanctum",
+      "ar": "Laravel Sanctum"
      },
-     "minutes": 7,
+     "minutes": 9,
      "heads": [],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "Sanctum بيحمي API بطريقتين: رموز وصول (API tokens) لكل جهاز أو تطبيق، وجلسة SPA بنفس الكوكيز مع CSRF. أبسط من Passport ومش OAuth2 كامل.",
+     "why": "الرمز لازم يتخزن مشفّر، ويتلغى عند الخروج، ويتحدد بـabilities. أي خلل هنا معناه وصول دائم لمن غادر الفريق أو الجهاز.",
+     "theory": "**التثبيت**: `composer require laravel/sanctum`، و`php artisan install:api`، و`migrate`.\n\n**الرموز**: `$user->createToken('device', ['orders:read'], expiresAt: now()->addDays(30))`، والرمز النصي بيظهر مرة واحدة بس.\n\n**التخزين**: Sanctum بيخزن `hash('sha256', $token)` في `personal_access_tokens`، والمقارنة بتحصل بالهاش.\n\n**الabilities**: `tokenCan('orders:read')`، و`*` معناها كل شيء، وmiddleware `abilities:` و`ability:`.\n\n**SPA**: `EnsureFrontendRequestsAreStateful` مع `SANCTUM_STATEFUL_DOMAINS` و`/sanctum/csrf-cookie`.\n\n**الفحص هنا**: Sanctum مش مثبت وguard الـAPI مش معرّف، فبنشوف الحالة، وبنطبق منطق abilities، وبنحاكي تخزين الرمز بالهاش والبحث بيه.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "حالة التركيب"
+       },
+       "code": "echo 'Sanctum مثبت؟ ' . (class_exists('Laravel\\Sanctum\\Sanctum') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'ملف config/sanctum.php؟ ' . (file_exists(config_path('sanctum.php')) ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'جدول personal_access_tokens؟ ' . (Illuminate\\Support\\Facades\\Schema::hasTable('personal_access_tokens') ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'guards: ' . implode(', ', array_keys(config('auth.guards'))) . PHP_EOL;\necho 'مسارات sanctum: ' . (file_exists(base_path('routes/api.php')) ? 'api.php موجود' : 'api.php مش موجود') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الحزمة",
+         "line": 1
+        },
+        {
+         "text": "الجدول",
+         "line": 3
+        },
+        {
+         "text": "الحُرّاس",
+         "line": 4
+        },
+        {
+         "text": "المسارات",
+         "line": 5
+        }
+       ],
+       "out": "Sanctum مثبت؟ لأ\nملف config/sanctum.php؟ مش موجود\nجدول personal_access_tokens؟ مش موجود\nguards: web\nمسارات sanctum: api.php مش موجود"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "منطق abilities"
+       },
+       "code": "function tokenCan(array $abilities, string $needed): bool\n{\n    if (in_array('*', $abilities, true)) {\n        return true;\n    }\n\n    if (in_array($needed, $abilities, true)) {\n        return true;\n    }\n\n    [$resource] = explode(':', $needed, 2) + [0 => $needed];\n\n    return in_array($resource . ':*', $abilities, true);\n}\n\n$token = ['name' => 'mobile', 'abilities' => ['orders:read', 'profile']];\n\nforeach (['orders:read', 'orders:write', 'profile', 'admin'] as $needed) {\n    echo $needed . ' => ' . (tokenCan($token['abilities'], $needed) ? 'مسموح' : 'مرفوض') . PHP_EOL;\n}\n\necho 'رمز بكل الصلاحيات: ' . (tokenCan(['*'], 'anything') ? 'مسموح' : 'مرفوض') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الدالة",
+         "line": 1
+        },
+        {
+         "text": "الكل",
+         "line": 3
+        },
+        {
+         "text": "النوع",
+         "line": 11
+        },
+        {
+         "text": "الرمز",
+         "line": 16
+        }
+       ],
+       "out": "orders:read => مسموح\norders:write => مرفوض\nprofile => مسموح\nadmin => مرفوض\nرمز بكل الصلاحيات: مسموح"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "تخزين الرمز"
+       },
+       "code": "$plain = bin2hex(random_bytes(20));\n$hash = hash('sha256', $plain);\n\n$table = [\n    ['id' => 1, 'name' => 'mobile', 'token' => $hash, 'expires_at' => '2026-12-01'],\n];\n\nfunction findToken(array $table, string $plain): ?array\n{\n    $hash = hash('sha256', $plain);\n    foreach ($table as $row) {\n        if (hash_equals($row['token'], $hash)) {\n            return $row;\n        }\n    }\n    return null;\n}\n\n$found = findToken($table, $plain);\n$wrong = findToken($table, $plain . 'x');\n\necho 'طول الرمز النصي: ' . strlen($plain) . PHP_EOL;\necho 'طول الهاش: ' . strlen($hash) . PHP_EOL;\necho 'الرمز مخزّن كنص؟ ' . (in_array($plain, array_column($table, 'token'), true) ? 'أيوه، خطر' : 'لأ، هاش') . PHP_EOL;\necho 'البحث الصحيح: ' . ($found ? 'لقاه' : 'مش لاقيه') . PHP_EOL;\necho 'البحث الخاطئ: ' . ($wrong ? 'لقاه' : 'مش لاقيه') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "التوليد",
+         "line": 1
+        },
+        {
+         "text": "الهاش",
+         "line": 5
+        },
+        {
+         "text": "البحث",
+         "line": 8
+        },
+        {
+         "text": "الفحص",
+         "line": 24
+        }
+       ],
+       "out": "طول الرمز النصي: 40\nطول الهاش: 64\nالرمز مخزّن كنص؟ لأ، هاش\nالبحث الصحيح: لقاه\nالبحث الخاطئ: مش لاقيه"
+      }
+     ],
+     "usage": [
+      "تطبيقات موبايل",
+      "SPA بنفس النطاق",
+      "توكنات أجهزة",
+      "API بسيط",
+      "بديل Passport"
+     ],
+     "mistakes": [
+      "تخزين الرمز النصي",
+      "`*` في كل الرموز",
+      "نسيان انتهاء الصلاحية",
+      "عدم حذف الرمز عند الخروج",
+      "خلط SPA cookies مع Bearer"
+     ],
+     "bestPractices": [
+      "abilities ضيقة",
+      "expiresAt",
+      "حذف الرموز القديمة",
+      "CSRF للـSPA",
+      "اسم جهاز لكل رمز"
+     ],
+     "security": [
+      "HTTPS",
+      "متبعش الرمز في URL",
+      "راجع `SANCTUM_STATEFUL_DOMAINS`",
+      "ألغِ الرموز عند تغيير كلمة السر"
+     ],
+     "summaryPoints": [
+      "personal_access_tokens",
+      "createToken",
+      "tokenCan",
+      "abilities",
+      "SPA + CSRF"
+     ],
+     "quiz": [
+      {
+       "q": "Sanctum بيخزن الرمز إزاي؟",
+       "options": [
+        "هاش",
+        "نص صريح",
+        "مشفر بمفتاح التطبيق",
+        "في الكوكيز"
+       ],
+       "answer": 0,
+       "explain": "هاش sha256."
+      },
+      {
+       "q": "`*` في abilities معناها؟",
+       "options": [
+        "كل الصلاحيات",
+        "لا شيء",
+        "قراءة بس",
+        "رمز منتهي"
+       ],
+       "answer": 0,
+       "explain": "كل الصلاحيات."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع طول هاش الرمز sha256.",
+      "hint": "`hash('sha256', ...)`.",
+      "solution": "echo 'الطول: ' . strlen(hash('sha256', 'secret')) . PHP_EOL;",
+      "out": "الطول: 64"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/scout/scout",
      "title": {
-      "en": "scout",
-      "ar": "scout"
+      "en": "Laravel Scout",
+      "ar": "Laravel Scout"
      },
-     "minutes": 7,
+     "minutes": 8,
      "heads": [],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "Scout طبقة بحث نصي فوق الموديلات: `Searchable` بيضيف فهرسة تلقائية عند الحفظ، و`::search()` بيبحث، والـdriver بيحدد المحرك (database أو Algolia أو Meilisearch أو Typesense).",
+     "why": "البحث بـ`LIKE %term%` بيبطأ مع البيانات وبيجيب نتايج مش مرتبة. Scout بيفصل البحث عن قاعدة البيانات ويخليك تتحكم في الترتيب.",
+     "theory": "**التثبيت**: `composer require laravel/scout`، و`config/scout.php`، و`SCOUT_DRIVER`.\n\n**الموديل**: `use Searchable;` وبـ`toSearchableArray()` تحدد الحقول المفهرسة.\n\n**الأوامر**: `scout:import` و`scout:flush` و`scout:queue-import`.\n\n**البحث**: `Model::search('term')->where('status', 'published')->paginate(15)`، و`->raw()` للنتائج الخام.\n\n**الـdriver**: `database` بيستخدم `where like` مع `whereFullText` لو متاح، و`collection` للتطوير، و`meilisearch` و`algolia` للإنتاج.\n\n**الفحص هنا**: Scout مش مثبت، فبنشوف الحالة، وبنبني فهرس معكوس بسيط ونحسب ترتيب بالتكرار، وبنقارن خيارات المحرك.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "حالة التركيب"
+       },
+       "code": "echo 'Scout مثبت؟ ' . (class_exists('Laravel\\Scout\\Scout') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'ملف config/scout.php؟ ' . (file_exists(config_path('scout.php')) ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'الdriver: ' . (env('SCOUT_DRIVER') ?: 'مش مضبوط') . PHP_EOL;\necho 'queue للفهرسة: ' . (env('SCOUT_QUEUE') ?: 'مش مضبوط') . PHP_EOL;\n$model = file_get_contents(app_path('Models/User.php'));\necho 'Searchable في User؟ ' . (str_contains($model, 'Searchable') ? 'أيوه' : 'لأ') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الحزمة",
+         "line": 1
+        },
+        {
+         "text": "الdriver",
+         "line": 3
+        },
+        {
+         "text": "الطابور",
+         "line": 4
+        },
+        {
+         "text": "الموديل",
+         "line": 6
+        }
+       ],
+       "out": "Scout مثبت؟ لأ\nملف config/scout.php؟ مش موجود\nالdriver: مش مضبوط\nqueue للفهرسة: مش مضبوط\nSearchable في User؟ لأ"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "فهرس معكوس"
+       },
+       "code": "$docs = [\n    1 => 'laravel queue worker',\n    2 => 'laravel queue failed jobs',\n    3 => 'laravel scheduler queue',\n    4 => 'php array functions',\n];\n\n$index = [];\nforeach ($docs as $id => $text) {\n    foreach (array_unique(explode(' ', $text)) as $word) {\n        $index[$word][] = $id;\n    }\n}\n\nfunction searchIndex(array $index, array $docs, string $term): array\n{\n    $hits = $index[$term] ?? [];\n    $scores = [];\n    foreach ($hits as $id) {\n        $scores[$id] = substr_count($docs[$id], $term);\n    }\n    arsort($scores);\n    return $scores;\n}\n\nforeach (['queue', 'laravel', 'missing'] as $term) {\n    $res = searchIndex($index, $docs, $term);\n    echo $term . ' => ' . (count($res) ? json_encode($res) : 'مفيش نتايج') . PHP_EOL;\n}\n\necho 'عدد الكلمات المفهرسة: ' . count($index) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الوثائق",
+         "line": 1
+        },
+        {
+         "text": "البناء",
+         "line": 8
+        },
+        {
+         "text": "البحث",
+         "line": 15
+        },
+        {
+         "text": "الحجم",
+         "line": 31
+        }
+       ],
+       "out": "queue => {\"1\":1,\"2\":1,\"3\":1}\nlaravel => {\"1\":1,\"2\":1,\"3\":1}\nmissing => مفيش نتايج\nعدد الكلمات المفهرسة: 9"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "اختيار المحرك"
+       },
+       "code": "$drivers = [\n    'database' => ['setup' => 1, 'speed' => 3, 'features' => 2],\n    'collection' => ['setup' => 0, 'speed' => 1, 'features' => 1],\n    'meilisearch' => ['setup' => 4, 'speed' => 5, 'features' => 4],\n    'algolia' => ['setup' => 3, 'speed' => 5, 'features' => 5],\n];\n\n$rows = 200000;\n\nforeach ($drivers as $name => $score) {\n    $fit = $score['speed'] + $score['features'] - ($score['setup'] / 2);\n    echo $name . ' | إعداد ' . $score['setup'] . ' | سرعة ' . $score['speed'] . ' | ميزات ' . $score['features'] . ' | ملاءمة ' . $fit . PHP_EOL;\n}\n\n$choice = $rows > 100000 ? 'meilisearch' : 'database';\necho 'الاختيار لـ' . $rows . ' صف: ' . $choice . PHP_EOL;\necho 'السبب: ' . ($rows > 100000 ? 'البحث النصي في قاعدة البيانات مش هيكفي' : 'الحجم صغير') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الخيارات",
+         "line": 1
+        },
+        {
+         "text": "الحجم",
+         "line": 8
+        },
+        {
+         "text": "المقارنة",
+         "line": 10
+        },
+        {
+         "text": "القرار",
+         "line": 16
+        }
+       ],
+       "out": "database | إعداد 1 | سرعة 3 | ميزات 2 | ملاءمة 4.5\ncollection | إعداد 0 | سرعة 1 | ميزات 1 | ملاءمة 2\nmeilisearch | إعداد 4 | سرعة 5 | ميزات 4 | ملاءمة 7\nalgolia | إعداد 3 | سرعة 5 | ميزات 5 | ملاءمة 8.5\nالاختيار لـ200000 صف: meilisearch\nالسبب: البحث النصي في قاعدة البيانات مش هيكفي"
+      }
+     ],
+     "usage": [
+      "بحث في منتجات",
+      "محرك بحث خارجي",
+      "فهرسة تلقائية",
+      "نتايج مرتبة",
+      "بحث عربي"
+     ],
+     "mistakes": [
+      "نسيان `scout:import` بعد الإضافة",
+      "فهرسة كل الحقول",
+      "`Searchable` مع بيانات ضخمة بلا طابور",
+      "توقّع تشابه Algolia من driver database",
+      "نسيان تحديث الفهرس عند الحذف"
+     ],
+     "bestPractices": [
+      "`toSearchableArray` بحقول قليلة",
+      "`SCOUT_QUEUE=true`",
+      "فهرس في CI",
+      "قياس زمن البحث",
+      "مرادفات للعربية"
+     ],
+     "security": [
+      "متبعش بيانات حساسة للمحرك الخارجي",
+      "مفاتيح المحرك في secrets",
+      "راجع صلاحيات نتايج البحث"
+     ],
+     "summaryPoints": [
+      "Searchable",
+      "::search",
+      "SCOUT_DRIVER",
+      "scout:import",
+      "toSearchableArray"
+     ],
+     "quiz": [
+      {
+       "q": "Scout بيضيف إيه للموديل؟",
+       "options": [
+        "فهرسة وبحث",
+        "صلاحيات",
+        "طوابير",
+        "بريد"
+       ],
+       "answer": 0,
+       "explain": "فهرسة وبحث."
+      },
+      {
+       "q": "بعد إضافة بيانات قديمة؟",
+       "options": [
+        "scout:import",
+        "migrate",
+        "cache:clear",
+        "queue:restart"
+       ],
+       "answer": 0,
+       "explain": "لازم استيراد للفهرس."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع عدد نتايج كلمة في فهرس بسيط.",
+      "hint": "`$index[$term]`.",
+      "solution": "$index = ['queue' => [1, 2, 3], 'php' => [4]];\necho 'نتايج queue: ' . count($index['queue'] ?? []) . PHP_EOL;",
+      "out": "نتايج queue: 3"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/socialite/socialite",
      "title": {
-      "en": "socialite",
-      "ar": "socialite"
+      "en": "Laravel Socialite",
+      "ar": "Laravel Socialite"
      },
-     "minutes": 7,
+     "minutes": 8,
      "heads": [],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "Socialite تسجيل دخول عبر مزودين خارجيين (Google، Facebook، GitHub، Apple...): `redirect()` بتبني رابط التفويض، و`user()` بعد الرجوع بترجع بيانات الحساب، ومعاها `state` ضد CSRF.",
+     "why": "خطأ في التحقق من `state` أو في `redirect_uri` معناه إمكانية تزوير callback وربط حساب غريب بحساب مستخدم عندك.",
+     "theory": "**التثبيت**: `composer require laravel/socialite`، وإعداد في `config/services.php` (`client_id` و`client_secret` و`redirect`).\n\n**الاستخدام**: `Socialite::driver('github')->redirect()`، وبعد الرجوع `Socialite::driver('github')->user()`.\n\n**البيانات**: `getId()` و`getName()` و`getEmail()` و`getAvatar()`.\n\n**الـscopes**: `->scopes(['read:user'])`، و`->with(['prompt' => 'consent'])`.\n\n**بلا حالة (stateless)**: `->stateless()` للتطبيقات اللي مش بتستخدم الجلسة، وبتحتاج تأمين بديل.\n\n**الفحص هنا**: الحزمة مش مثبتة، فبنشوف الحالة، وبنبني رابط تفويض بـstate ونفحصه، وبنراجع الـscopes.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "حالة التركيب"
+       },
+       "code": "echo 'Socialite مثبت؟ ' . (class_exists('Laravel\\Socialite\\SocialiteServiceProvider') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'ملف config/services.php؟ ' . (file_exists(config_path('services.php')) ? 'موجود' : 'مش موجود') . PHP_EOL;\n$services = config('services');\necho 'مزودين مضبوطين: ' . implode(', ', array_filter(array_keys(is_array($services) ? $services : []), fn ($k) => ! empty($services[$k]['client_id']))) . PHP_EOL;\necho 'google client_id؟ ' . (config('services.google.client_id') ? 'مضبوط' : 'مش مضبوط') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الحزمة",
+         "line": 1
+        },
+        {
+         "text": "المزودين",
+         "line": 4
+        },
+        {
+         "text": "Google",
+         "line": 5
+        }
+       ],
+       "out": "Socialite مثبت؟ لأ\nملف config/services.php؟ موجود\nمزودين مضبوطين: \ngoogle client_id؟ مش مضبوط"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "رابط التفويض"
+       },
+       "code": "$clientId = 'demo-client-id';\n$redirect = 'https://app.test/auth/google/callback';\n$state = bin2hex(random_bytes(16));\n\n$params = http_build_query([\n    'client_id' => $clientId,\n    'redirect_uri' => $redirect,\n    'response_type' => 'code',\n    'scope' => 'openid email profile',\n    'state' => $state,\n    'access_type' => 'offline',\n]);\n\n$url = 'https://accounts.google.com/o/oauth2/v2/auth?' . $params;\n\nparse_str(parse_url($url, PHP_URL_QUERY), $parsed);\n\necho 'طول الرابط: ' . strlen($url) . ' حرف' . PHP_EOL;\necho 'المزود: ' . parse_url($url, PHP_URL_HOST) . PHP_EOL;\necho 'الـscopes: ' . $parsed['scope'] . PHP_EOL;\necho 'الـstate: ' . strlen($parsed['state']) . ' حرف' . PHP_EOL;\necho 'redirect_uri مطابق؟ ' . ($parsed['redirect_uri'] === $redirect ? 'أيوه' : 'لأ') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الإعداد",
+         "line": 1
+        },
+        {
+         "text": "الباراميترز",
+         "line": 5
+        },
+        {
+         "text": "التحليل",
+         "line": 16
+        },
+        {
+         "text": "التحقق",
+         "line": 22
+        }
+       ],
+       "out": "طول الرابط: 237 حرف\nالمزود: accounts.google.com\nالـscopes: openid email profile\nالـstate: 32 حرف\nredirect_uri مطابق؟ أيوه"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "فحص الـstate"
+       },
+       "code": "function verifyState(?string $sent, ?string $stored): bool\n{\n    if ($sent === null || $stored === null || $sent === '') {\n        return false;\n    }\n\n    return hash_equals($stored, $sent);\n}\n\n$stored = bin2hex(random_bytes(16));\n\n$cases = [\n    'مطابق' => $stored,\n    'مختلف' => bin2hex(random_bytes(16)),\n    'ناقص' => null,\n    'فاضي' => '',\n];\n\nforeach ($cases as $label => $sent) {\n    echo $label . ' => ' . (verifyState($sent, $stored) ? 'مقبول' : 'مرفوض') . PHP_EOL;\n}\n\necho 'الخلاصة: ' . (verifyState(null, $stored) ? 'خطر' : 'الـstate إجباري') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الدالة",
+         "line": 1
+        },
+        {
+         "text": "المقارنة",
+         "line": 7
+        },
+        {
+         "text": "الحالات",
+         "line": 12
+        },
+        {
+         "text": "النتيجة",
+         "line": 23
+        }
+       ],
+       "out": "مطابق => مقبول\nمختلف => مرفوض\nناقص => مرفوض\nفاضي => مرفوض\nالخلاصة: الـstate إجباري"
+      }
+     ],
+     "usage": [
+      "تسجيل دخول اجتماعي",
+      "ربط حسابات",
+      "استيراد صورة",
+      "تسجيل بلا كلمة سر",
+      "مزود واحد أو أكثر"
+     ],
+     "mistakes": [
+      "نسيان التحقق من state",
+      "`stateless()` بلا تأمين",
+      "توقّع الإيميل دايمًا",
+      "ربط الحساب بالبريد فقط",
+      "redirect_uri مختلف بين الإعداد والمزود"
+     ],
+     "bestPractices": [
+      "state في الجلسة",
+      "ربط بـprovider_id + provider",
+      "تعامل مع إيميل غير مؤكد",
+      "scopes أقل",
+      "تسجيل محاولات فاشلة"
+     ],
+     "security": [
+      "تحقق من state",
+      "تحقق من redirect_uri",
+      "متثقش في الإيميل كإثبات ملكية",
+      "احفظ التوكنات مشفرة"
+     ],
+     "summaryPoints": [
+      "redirect()",
+      "user()",
+      "state",
+      "config/services.php",
+      "stateless"
+     ],
+     "quiz": [
+      {
+       "q": "state بيمنع إيه؟",
+       "options": [
+        "تزوير callback",
+        "بطء الشبكة",
+        "تسريب كلمة السر",
+        "أخطاء SQL"
+       ],
+       "answer": 0,
+       "explain": "حماية CSRF في OAuth."
+      },
+      {
+       "q": "إيميل من المزود يعني إيه؟",
+       "options": [
+        "مش إثبات ملكية دائمًا",
+        "إثبات ملكية",
+        "كلمة سر",
+        "لا شيء"
+       ],
+       "answer": 0,
+       "explain": "بعض المزودين بيرجع إيميل غير مؤكد."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع هل state مطابق.",
+      "hint": "`hash_equals`.",
+      "solution": "$stored = 'abc';\n$sent = 'abc';\necho hash_equals($stored, $sent) ? 'مطابق' . PHP_EOL : 'مختلف' . PHP_EOL;",
+      "out": "مطابق"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/telescope/telescope",
      "title": {
-      "en": "telescope",
-      "ar": "telescope"
+      "en": "Laravel Telescope",
+      "ar": "Laravel Telescope"
      },
-     "minutes": 7,
+     "minutes": 8,
      "heads": [],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "Telescope أداة تشخيص للتطوير: بتسجل الطلبات والاستعلامات والوظائف والبريد والاستثناءات والكاش والأحداث في `/telescope`، مع تفاصيل كل سجل والزمن.",
+     "why": "المشكلة اللي مش بتتكرر في الطرفية محتاجة سجل. Telescope بيوريك اللي حصل فعلًا بدل التخمين.",
+     "theory": "**التثبيت**: `composer require laravel/telescope --dev`، و`php artisan telescope:install`، و`migrate`.\n\n**التشغيل**: `TELESCOPE_ENABLED=true` في البيئة المحلية فقط.\n\n**الwatchers**: `RequestWatcher` و`QueryWatcher` و`ExceptionWatcher` و`MailWatcher` و`JobWatcher` و`CacheWatcher` و`EventWatcher`، وبتتضبط في `config/telescope.php`.\n\n**التخزين**: جدول `telescope_entries` و`telescope_entries_tags` و`telescope_monitoring`، وبيتخزن في قاعدة البيانات أو في Redis.\n\n**التنظيف**: `telescope:prune --hours=48`، و`TELESCOPE_RECORDING` للإيقاف المؤقت.\n\n**الفحص هنا**: Telescope مش مثبت، فبنشوف الحالة، وبنحاكي تخزين سجلات وتنظيفها بالعمر، وبنفلتر حسب النوع.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "حالة التركيب"
+       },
+       "code": "echo 'Telescope مثبت؟ ' . (class_exists('Laravel\\Telescope\\Telescope') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'ملف config/telescope.php؟ ' . (file_exists(config_path('telescope.php')) ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'جدول telescope_entries؟ ' . (Illuminate\\Support\\Facades\\Schema::hasTable('telescope_entries') ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'البيئة: ' . app()->environment() . PHP_EOL;\necho 'مفعّل؟ ' . (env('TELESCOPE_ENABLED') ? 'أيوه' : 'لأ') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الحزمة",
+         "line": 1
+        },
+        {
+         "text": "الجدول",
+         "line": 3
+        },
+        {
+         "text": "البيئة",
+         "line": 4
+        },
+        {
+         "text": "التشغيل",
+         "line": 5
+        }
+       ],
+       "out": "Telescope مثبت؟ لأ\nملف config/telescope.php؟ مش موجود\nجدول telescope_entries؟ مش موجود\nالبيئة: local\nمفعّل؟ لأ"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "تنظيف السجلات"
+       },
+       "code": "$now = strtotime('2026-02-01 12:00:00');\n\n$entries = [\n    ['id' => 1, 'type' => 'request', 'age' => 2],\n    ['id' => 2, 'type' => 'query', 'age' => 30],\n    ['id' => 3, 'type' => 'exception', 'age' => 60],\n    ['id' => 4, 'type' => 'mail', 'age' => 100],\n];\n\n$hours = 48;\n\nforeach ($entries as $e) {\n    $created = $now - ($e['age'] * 3600);\n    echo $e['type'] . ' #' . $e['id'] . ' | عمره ' . $e['age'] . ' ساعة | ' . date('Y-m-d H:i', $created) . ' | ' . ($e['age'] > $hours ? 'يتحذف' : 'يفضل') . PHP_EOL;\n}\n\n$kept = array_filter($entries, fn ($e) => $e['age'] <= $hours);\necho 'بعد التنظيف: ' . count($kept) . ' من ' . count($entries) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الوقت",
+         "line": 1
+        },
+        {
+         "text": "السجلات",
+         "line": 3
+        },
+        {
+         "text": "الحساب",
+         "line": 12
+        },
+        {
+         "text": "التنظيف",
+         "line": 17
+        }
+       ],
+       "out": "request #1 | عمره 2 ساعة | 2026-02-01 10:00 | يفضل\nquery #2 | عمره 30 ساعة | 2026-01-31 06:00 | يفضل\nexception #3 | عمره 60 ساعة | 2026-01-30 00:00 | يتحذف\nmail #4 | عمره 100 ساعة | 2026-01-28 08:00 | يتحذف\nبعد التنظيف: 2 من 4"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "فلترة حسب النوع"
+       },
+       "code": "$entries = [\n    ['type' => 'request', 'ms' => 120],\n    ['type' => 'query', 'ms' => 45],\n    ['type' => 'query', 'ms' => 900],\n    ['type' => 'exception', 'ms' => 3],\n    ['type' => 'job', 'ms' => 2100],\n];\n\n$byType = [];\nforeach ($entries as $e) {\n    $byType[$e['type']][] = $e['ms'];\n}\n\nforeach ($byType as $type => $values) {\n    echo $type . ': ' . count($values) . ' سجل | أقصى ' . max($values) . ' مللي' . PHP_EOL;\n}\n\n$slow = array_values(array_filter($entries, fn ($e) => $e['ms'] > 500));\necho 'سجلات بطيئة: ' . count($slow) . PHP_EOL;\necho 'أنواع مسجلة: ' . count($byType) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "التجميع",
+         "line": 9
+        },
+        {
+         "text": "العرض",
+         "line": 14
+        },
+        {
+         "text": "البطيء",
+         "line": 18
+        },
+        {
+         "text": "العدد",
+         "line": 20
+        }
+       ],
+       "out": "request: 1 سجل | أقصى 120 مللي\nquery: 2 سجل | أقصى 900 مللي\nexception: 1 سجل | أقصى 3 مللي\njob: 1 سجل | أقصى 2100 مللي\nسجلات بطيئة: 2\nأنواع مسجلة: 4"
+      }
+     ],
+     "usage": [
+      "تطوير محلي",
+      "تشخيص بطء",
+      "تتبع بريد",
+      "فحص وظائف",
+      "مراجعة استعلامات"
+     ],
+     "mistakes": [
+      "تشغيله في الإنتاج",
+      "نسيان prune فتضخم الجدول",
+      "تسجيل بيانات حساسة",
+      "`--dev` مع متغيرات إنتاج",
+      "نسيان أنه بيضيف استعلامات"
+     ],
+     "bestPractices": [
+      "dev فقط",
+      "prune دوري",
+      "watchers محددة",
+      "TELESCOPE_ENABLED=false في الإنتاج"
+     ],
+     "security": [
+      "متبعش الوصول للوحة على النت",
+      "راجع البيانات المسجلة",
+      "امنع تسجيل الأسرار"
+     ],
+     "summaryPoints": [
+      "telescope_entries",
+      "watchers",
+      "TELESCOPE_ENABLED",
+      "telescope:prune",
+      "dev فقط"
+     ],
+     "quiz": [
+      {
+       "q": "Telescope ينفع في الإنتاج؟",
+       "options": [
+        "لأ، للتطوير",
+        "أيوه دايمًا",
+        "بعد prune",
+        "مع Redis بس"
+       ],
+       "answer": 0,
+       "explain": "تسجيل ثقيل ومكشوف."
+      },
+      {
+       "q": "تنظيف السجلات؟",
+       "options": [
+        "telescope:prune",
+        "cache:clear",
+        "queue:flush",
+        "optimize:clear"
+       ],
+       "answer": 0,
+       "explain": "prune بالعمر."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع عدد السجلات الأقدم من 24 ساعة.",
+      "hint": "`array_filter`.",
+      "solution": "$ages = [1, 5, 30, 48];\necho 'أقدم من 24: ' . count(array_filter($ages, fn ($a) => $a > 24)) . PHP_EOL;",
+      "out": "أقدم من 24: 2"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/valet/valet",
      "title": {
-      "en": "valet",
-      "ar": "valet"
+      "en": "Laravel Valet",
+      "ar": "Laravel Valet"
      },
      "minutes": 7,
      "heads": [],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "Valet بيجهّز بيئة تطوير على macOS: nginx وdnsmasq وPHP، وأي مجلد تعمله `valet park` بيبقى متاح على `folder.test` بلا إعداد سيرفر.",
+     "why": "سريع جدًا محليًا، بس أسماء النطاقات والـHTTPS والشهادات لازم تكون مفهومة قبل ما تعتمد عليه في شغل فريق.",
+     "theory": "**المتطلبات**: macOS (أو Linux عبر بدائل)، وHomebrew.\n\n**الأوامر**: `valet install` و`valet park` و`valet link` و`valet secure` و`valet unsecure` و`valet sites` و`valet which` و`valet use php@8.4`.\n\n**الفرق**: `park` بيربط مجلد كامل وكل مجلد جواه بيبقى موقع، و`link` بيربط مجلد واحد باسم محدد.\n\n**الـHTTPS**: `valet secure` بيولّد شهادة محلية موثوقة، ومحتاج trust للشهادة.\n\n**البدائل**: Herd على macOS/Windows، وSail بـDocker، و`php artisan serve` للأمر السريع.\n\n**الفحص هنا**: البيئة دي Linux وValet مش مثبت، فبنشوف الحالة، وبنحاكي منطق park وlink، وبنقارن البدائل.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "حالة البيئة"
+       },
+       "code": "echo 'نظام التشغيل: ' . PHP_OS_FAMILY . PHP_EOL;\necho 'valet متاح؟ ' . (trim((string) shell_exec('command -v valet 2>/dev/null')) !== '' ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'مجلد الإعداد: ' . (is_dir(getenv('HOME') . '/.config/valet') ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'إصدار PHP: ' . PHP_VERSION . PHP_EOL;\necho 'مناسب لـValet؟ ' . (PHP_OS_FAMILY === 'Darwin' ? 'أيوه' : 'لأ، استخدم Sail أو Herd') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "النظام",
+         "line": 1
+        },
+        {
+         "text": "الأداة",
+         "line": 2
+        },
+        {
+         "text": "PHP",
+         "line": 4
+        },
+        {
+         "text": "القرار",
+         "line": 5
+        }
+       ],
+       "out": "نظام التشغيل: Linux\nvalet متاح؟ لأ\nمجلد الإعداد: مش موجود\nإصدار PHP: 8.4.13\nمناسب لـValet؟ لأ، استخدم Sail أو Herd"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "park وlink"
+       },
+       "code": "$parked = '/Users/dev/code';\n$projects = ['blog', 'api', 'shop'];\n$linked = [];\n\nforeach ($projects as $project) {\n    $linked[$project . '.test'] = $parked . '/' . $project . '/public';\n}\n\n$single = 'crm';\n$linked[$single . '.test'] = '/Users/dev/other/crm/public';\n\nforeach ($linked as $domain => $path) {\n    echo $domain . ' => ' . $path . PHP_EOL;\n}\n\necho 'عدد المواقع: ' . count($linked) . PHP_EOL;\necho 'جذر park: ' . $parked . PHP_EOL;",
+       "notes": [
+        {
+         "text": "المجلد",
+         "line": 1
+        },
+        {
+         "text": "الربط",
+         "line": 5
+        },
+        {
+         "text": "link",
+         "line": 9
+        },
+        {
+         "text": "العدد",
+         "line": 16
+        }
+       ],
+       "out": "blog.test => /Users/dev/code/blog/public\napi.test => /Users/dev/code/api/public\nshop.test => /Users/dev/code/shop/public\ncrm.test => /Users/dev/other/crm/public\nعدد المواقع: 4\nجذر park: /Users/dev/code"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "مقارنة البدائل"
+       },
+       "code": "$options = [\n    'valet' => ['os' => 'macOS', 'isolation' => 2, 'setup' => 2],\n    'herd' => ['os' => 'macOS/Windows', 'isolation' => 3, 'setup' => 1],\n    'sail' => ['os' => 'كل الأنظمة', 'isolation' => 5, 'setup' => 4],\n    'artisan serve' => ['os' => 'كل الأنظمة', 'isolation' => 0, 'setup' => 0],\n];\n\nforeach ($options as $name => $o) {\n    echo $name . ' | ' . $o['os'] . ' | عزل ' . $o['isolation'] . ' | إعداد ' . $o['setup'] . PHP_EOL;\n}\n\n$scores = array_map(fn ($o) => $o['isolation'] + $o['setup'], $options);\n$best = array_keys($scores, max($scores))[0];\necho 'الأقرب للإنتاج: ' . $best . PHP_EOL;\necho 'الأسرع للبدء: artisan serve' . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الخيارات",
+         "line": 1
+        },
+        {
+         "text": "العرض",
+         "line": 8
+        },
+        {
+         "text": "المقارنة",
+         "line": 13
+        },
+        {
+         "text": "الملاحظة",
+         "line": 15
+        }
+       ],
+       "out": "valet | macOS | عزل 2 | إعداد 2\nherd | macOS/Windows | عزل 3 | إعداد 1\nsail | كل الأنظمة | عزل 5 | إعداد 4\nartisan serve | كل الأنظمة | عزل 0 | إعداد 0\nالأقرب للإنتاج: sail\nالأسرع للبدء: artisan serve"
+      }
+     ],
+     "usage": [
+      "تطوير على macOS",
+      "نطاقات .test",
+      "HTTPS محلي",
+      "تبديل إصدارات PHP",
+      "مواقع متعددة"
+     ],
+     "mistakes": [
+      "توقّعه على Linux",
+      "نسيان trust للشهادة",
+      "تعارض مع Apache أو MAMP",
+      "park مجلد فيه ملفات كثيرة",
+      "استخدامه في الإنتاج"
+     ],
+     "bestPractices": [
+      "Herd أو Sail للفريق المختلط",
+      "`valet secure` للتطبيقات اللي بتحتاج HTTPS",
+      "`valet use` لإصدار PHP المطلوب",
+      "`.test` مش `.dev`"
+     ],
+     "security": [
+      "شهادة محلية موثوقة بس",
+      "متشغّلش سيرفر على الشبكة العامة",
+      "راجع إعداد nginx المولد"
+     ],
+     "summaryPoints": [
+      "valet park",
+      "valet link",
+      "valet secure",
+      "macOS",
+      "بدائل: Sail وHerd"
+     ],
+     "quiz": [
+      {
+       "q": "Valet أساسًا على إيه؟",
+       "options": [
+        "macOS",
+        "Linux",
+        "Windows",
+        "Android"
+       ],
+       "answer": 0,
+       "explain": "macOS."
+      },
+      {
+       "q": "الفرق بين park وlink؟",
+       "options": [
+        "park لمجلد كامل، link لمجلد واحد",
+        "مفيش فرق",
+        "park للإنتاج",
+        "link للـHTTPS"
+       ],
+       "answer": 0,
+       "explain": "park بياخد المجلد وكل ما جواه."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع اسم النطاق لمشروع اسمه blog.",
+      "hint": "الاسم + `.test`.",
+      "solution": "$project = 'blog';\necho 'الرابط: ' . $project . '.test' . PHP_EOL;",
+      "out": "الرابط: blog.test"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     }
    ],
    "order": 11
