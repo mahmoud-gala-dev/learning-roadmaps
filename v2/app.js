@@ -1,7 +1,8 @@
 import { store } from './lib/store.js';
-import { highlight, copyButton } from './lib/code.js';
+import { highlight, copyButton, arWrap } from './lib/code.js';
 import { search } from './lib/search.js';
-import { lessonArt, heroArt, emptyArt, sectionArt, conceptOf } from './lib/art.js';
+import { emptyArt, sectionArt, conceptOf } from './lib/art.js';
+import { lessonArt, heroArt } from './lib/scene.js';
 
 const $ = s => document.querySelector(s);
 const view = () => $('#view');
@@ -11,9 +12,10 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const ic = raw => {
   const t = String(raw == null ? '' : raw).trim();
   const simple = t.length > 0 && t.length <= 32 && !/[\s{}]/.test(t);
+  const body = arWrap(t); // النص واصل مُهرَّب من fmt/list، فمفيش تهرير تاني هنا
   return simple
-    ? '<code dir="ltr">' + t + '</code>'
-    : '<code class="blk" dir="ltr">' + t + '</code>';
+    ? '<code dir="ltr">' + body + '</code>'
+    : '<code class="blk" dir="ltr">' + body + '</code>';
 };
 const ICO = {
   moon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.5 6.5 0 0 0 9.8 9.8Z"/></svg>',
@@ -117,6 +119,12 @@ function bind() {
   });
   view().addEventListener('click', e => {
     if (e.target.closest('.nav-link')) $('#side').classList.remove('open');
+    const sc = e.target.closest('.scene');
+    if (sc) reactScene(sc);
+  });
+  view().addEventListener('keydown', e => {
+    const sc = e.target.closest && e.target.closest('.scene');
+    if (sc && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); reactScene(sc); }
   });
   wireSelection();
 }
@@ -461,7 +469,7 @@ function codeBox(ex) {
   return `<div class="codebox">
     <header><b>${esc(ex.title ? (ex.title.ar || ex.title.en) : 'كود')}</b><span class="sp"></span><span class="badge">${esc(ex.lang)}</span><span data-copy="${id}"></span></header>
     <pre><code id="${id}">${highlight(ex.code, ex.lang)}</code></pre>
-    ${ex.out ? `<div class="runout"><span class="lbl">الناتج الفعلي</span><pre>${esc(ex.out)}</pre></div>` : ''}
+    ${ex.out ? `<div class="runout"><span class="lbl">الناتج الفعلي</span><pre>${arWrap(esc(ex.out))}</pre></div>` : ''}
     ${ex.notes && ex.notes.length ? `<div class="note">${ex.notes.map(n => `<div class="codeline"><b>${esc(n.line)}</b><span>${esc(n.text)}</span></div>`).join('')}</div>` : ''}
   </div>`;
 }
@@ -491,7 +499,7 @@ function lessonBody(l) {
       <details class="sec"><summary>${esc(l.challenge.brief)}<span class="cnt">افتح</span></summary>
         <div style="padding:0 16px 16px">
           ${l.challenge.hint ? `<div class="note">تلميح: ${esc(l.challenge.hint)}</div>` : ''}
-          ${l.challenge.solution ? `<div class="codebox"><header><b>حل مقترح</b></header><pre><code>${highlight(l.challenge.solution, (l.examples && l.examples[0] && l.examples[0].lang) || 'php')}</code></pre>${l.challenge.out ? `<div class="runout"><span class="lbl">الناتج الفعلي</span><pre>${esc(l.challenge.out)}</pre></div>` : ''}</div>` : ''}
+          ${l.challenge.solution ? `<div class="codebox"><header><b>حل مقترح</b></header><pre><code>${highlight(l.challenge.solution, (l.examples && l.examples[0] && l.examples[0].lang) || 'php')}</code></pre>${l.challenge.out ? `<div class="runout"><span class="lbl">الناتج الفعلي</span><pre>${arWrap(esc(l.challenge.out))}</pre></div>` : ''}</div>` : ''}
         </div></details>`;
   }
   if (l.related && l.related.length) {
@@ -786,7 +794,7 @@ async function renderSearch(q) {
         </div>
         ${r.a ? `<div class="small muted">${mark(r.a, q)}</div>` : ''}
         <div class="small muted">${esc(r.sec)}${r.s ? ' · ' + esc(r.s).slice(0, 120) : ''}</div>
-        ${sn ? `<div class="snip" dir="auto">${mark(sn, q)}</div>` : ''}
+        ${sn ? `<div class="snip" dir="ltr">${arWrap(mark(sn, q))}</div>` : ''}
       </a>`;
     }).join('') : `<div class="card empty">${emptyArt('search')}<p class="muted">مفيش نتايج. جرّب كلمة تانية.</p></div>`}`;
   done();
@@ -861,6 +869,13 @@ async function migrate() {
   store.setMigrated();
   toast('تم نقل ' + n + ' درس');
   renderMe();
+}
+
+/* ---------- تفاعل الرسمة ---------- */
+function reactScene(sc) {
+  sc.classList.add('is-on');
+  clearTimeout(sc._t);
+  sc._t = setTimeout(() => sc.classList.remove('is-on'), 2800);
 }
 
 /* ---------- misc ---------- */

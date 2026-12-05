@@ -11,6 +11,10 @@ const KW = {
 
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
+// عزل كل مقطع عربي جوه الكود في bdi بـRTL، عشان الحروف متتقلبش ولا تتحرك من مكانها.
+const AR_RUN = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF](?:[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\s\u060C\u061B\u061F\u0640.,:;!?\-()«»]*[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF])?/g;
+export const arWrap = html => html.replace(AR_RUN, m => '<bdi dir="rtl">' + m + '</bdi>');
+
 export function highlight(code, lang) {
   const l = (lang || 'js').toLowerCase();
   if (l === 'html') return esc(code);
@@ -22,11 +26,8 @@ export function highlight(code, lang) {
   while ((m = re.exec(code))) {
     out += esc(code.slice(last, m.index));
     const tok = m[0];
-    if (m[1]) out += '<span class="c"><bdi>' + esc(tok) + '</bdi></span>';
-    else if (m[2]) {
-      const plain = !/[$A-Za-z0-9_{}]/.test(tok.slice(1, -1));
-      out += plain ? '<span class="s"><bdi>' + esc(tok) + '</bdi></span>' : '<span class="s">' + esc(tok) + '</span>';
-    }
+    if (m[1]) out += '<span class="c">' + arWrap(esc(tok)) + '</span>';
+    else if (m[2]) out += '<span class="s">' + arWrap(esc(tok)) + '</span>';
     else if (/^\d/.test(tok)) out += '<span class="n">' + esc(tok) + '</span>';
     else if (words.has(tok)) out += '<span class="k">' + esc(tok) + '</span>';
     else out += esc(tok);

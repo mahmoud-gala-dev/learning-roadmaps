@@ -3,10 +3,10 @@
    - ملفات data/*.json: الشبكة الأول وبعدها الكاش.
    - الأصول الثابتة: الكاش الأول مع تحديث في الخلفية (stale-while-revalidate).
    غيّر رقم النسخة لما تغيّر ملفات الواجهة نفسها. */
-const V = 'hub-v2-1';
+const V = 'hub-v2-2';
 const SHELL = [
   './', './index.html', './ui.css', './app.js',
-  './lib/store.js', './lib/code.js', './lib/search.js',
+  './lib/store.js', './lib/code.js', './lib/search.js', './lib/art.js', './lib/scene.js',
   './icon.svg', './icon-maskable.svg', './manifest.webmanifest',
   './data/index.json', './data/path.json'
 ];
