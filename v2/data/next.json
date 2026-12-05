@@ -7306,14 +7306,165 @@
     {
      "id": "next/guides/incremental-static-regeneration",
      "title": {
-      "en": "ISR",
-      "ar": "ISR"
+      "en": "Incremental Static Regeneration",
+      "ar": "Incremental Static Regeneration"
      },
-     "minutes": 9,
+     "minutes": 11,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/incremental-static-regeneration"
+     },
+     "summary": "ISR بيخلي الصفحة الثابتة تتجدد: مدة `revalidate` لكل مسار، أو تجديد عند الطلب بـ`revalidatePath` من route handler أو action. الصفحة بتفضل ثابتة وسريعة، والتحديث بيحصل في الخلفية.",
+     "why": "بدل ما تعمل build لكل تغيير أو تخلي كل صفحة ديناميكية، ISR بيديك ثابت بيتحدث. الفرق إن التحديث مش لحظي، وده اللي بيلخبط الناس.",
+     "theory": "**المدة**: `export const revalidate = 60` على المسار. عندنا مع `revalidate = 3` طبع البناء عمود `Revalidate` بالقيمة `3s` وعمود `Expire` بالقيمة `1y`. المسارات المولّدة بـ`generateStaticParams` بتظهر بـ`●` ومعاها `SSG` في مفتاح البناء.\n\n**عند الطلب**: route handler بينادي `revalidatePath('/posts/one')` بعد ما المحتوى يتغير، فالنسخة الجديدة تتجدد قبل المدة.\n\n**`generateStaticParams`**: بيحدد الصفحات اللي تتبني وقت البناء، والباقي بيتولد عند أول طلب.\n\n**السلوك**: stale-while-revalidate. عندنا مع `revalidate = 3` الطلب الأول بعد التغيير رجّع النسخة القديمة، وبعد 4 ثواني رجّع الجديدة.\n\n**الفرق عن cacheComponents**: هنا التجديد مرتبط بمسار كامل، وهناك التقسيم بيحصل جوه الصفحة نفسها (App Shell + محتوى).\n\n**الفحص هنا**: بنبني مسارات بـ`generateStaticParams` ومدة، وبنقرا جدول البناء، وبنقرر متى التجديد بالوقت ومتى بالطلب.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "مسارات بـISR"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/posts/[slug]/page.js": "export const revalidate = 60;\n\nexport function generateStaticParams() {\n  return [{ slug: 'one' }, { slug: 'two' }];\n}\n\nexport default async function Page({ params }) {\n  const { slug } = await params;\n  return <p>مقال {slug}</p>;\n}\n",
+        "app/api/revalidate/route.js": "import { revalidatePath } from 'next/cache';\n\nexport async function GET(request) {\n  const slug = new URL(request.url).searchParams.get('slug') || 'one';\n  revalidatePath('/posts/' + slug);\n  return Response.json({ revalidated: true, path: '/posts/' + slug });\n}\n"
+       },
+       "notes": [
+        {
+         "at": "export const revalidate = 60;",
+         "text": "المدة"
+        },
+        {
+         "at": "export function generateStaticParams()",
+         "text": "المسارات"
+        },
+        {
+         "at": "revalidatePath(",
+         "text": "التجديد"
+        },
+        {
+         "at": "const { slug } = await params;",
+         "text": "الوسيط"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 35ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.9s\n  Running TypeScript ...\n  Finished TypeScript in 3ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/5) ...\n  Generating static pages using 1 worker (1/5) \r\n  Generating static pages using 1 worker (2/5) \r\n  Generating static pages using 1 worker (3/5) \r\n✓ Generating static pages using 1 worker (5/5) in 280ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /_not-found\n├ ƒ /api/revalidate\n└   /posts/[slug]\n  ├ ● /posts/one\n  └ ● /posts/two\n\n\n○  (Static)   prerendered as static content\n●  (SSG)      prerendered as static HTML (uses generateStaticParams)\nƒ  (Dynamic)  server-rendered on demand"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قراءة جدول البناء"
+       },
+       "code": "import { execFileSync } from 'node:child_process';\n\nlet out = '';\ntry {\n  out = execFileSync('/downloads/nextapp/node_modules/.bin/next', ['build'], {\n    cwd: '/downloads/nextapp/.isr-app',\n    encoding: 'utf8',\n    timeout: 120000,\n    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },\n  });\n} catch (e) {\n  out = (e.stdout || '') + (e.stderr || '');\n}\n\nconst lines = out.split('\\n');\nconst header = lines.find((l) => l.includes('Revalidate')) || '';\nconsole.log('عمود التجديد موجود؟', header.includes('Revalidate'));\nconsole.log('العنوان:', header.trim());\n\nconst row = lines.find((l) => l.includes('○ /')) || '';\nconsole.log('صف المسار:', row.trim());\nconsole.log('المدة في الصف:', (row.match(/\\d+s/) || ['مش ظاهرة'])[0]);\n\nconst expire = row.match(/(\\d+[smhdwy])\\s*$/);\nconsole.log('مدة الانتهاء:', expire ? expire[1] : 'مش ظاهرة');",
+       "notes": [
+        {
+         "text": "العنوان",
+         "line": 16
+        },
+        {
+         "text": "الصف",
+         "line": 20
+        },
+        {
+         "text": "الانتهاء",
+         "line": 24
+        }
+       ],
+       "out": "عمود التجديد موجود؟ true\nالعنوان: Route (app)      Revalidate  Expire\nصف المسار: ┌ ○ /                    3s      1y\nالمدة في الصف: 3s\nمدة الانتهاء: 1y"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار: وقت ولا طلب"
+       },
+       "code": "const cases = [\n  { case: 'أخبار بتتحدث كل دقيقة', mode: 'revalidate = 60' },\n  { case: 'صفحة منتج بتتغير عند النشر', mode: 'revalidatePath عند الحفظ' },\n  { case: 'صفحة تعريفية نادرًا', mode: 'revalidate = 86400' },\n  { case: 'محتوى شخصي بكوكيز', mode: 'ديناميكي مش ISR' },\n  { case: 'قائمة كبيرة مشتركة', mode: 'revalidateTag' },\n];\n\nfor (const c of cases) console.log(c.case.padEnd(30), '=>', c.mode);\n\nconst timed = cases.filter((c) => c.mode.startsWith('revalidate =')).length;\nconst onDemand = cases.filter((c) => c.mode.includes('revalidatePath') || c.mode.includes('revalidateTag')).length;\nconsole.log('بالوقت:', timed, '| بالطلب:', onDemand, '| مش مناسب:', cases.length - timed - onDemand);",
+       "notes": [
+        {
+         "text": "الحالات",
+         "line": 1
+        },
+        {
+         "text": "العد",
+         "line": 11
+        }
+       ],
+       "out": "أخبار بتتحدث كل دقيقة          => revalidate = 60\nصفحة منتج بتتغير عند النشر     => revalidatePath عند الحفظ\nصفحة تعريفية نادرًا            => revalidate = 86400\nمحتوى شخصي بكوكيز              => ديناميكي مش ISR\nقائمة كبيرة مشتركة             => revalidateTag\nبالوقت: 2 | بالطلب: 2 | مش مناسب: 1"
+      }
+     ],
+     "usage": [
+      "مدونة",
+      "كتالوج",
+      "صفحات هبوط",
+      "محتوى من CMS",
+      "تقليل زمن الاستجابة"
+     ],
+     "mistakes": [
+      "توقع تحديث فوري بعد المدة",
+      "نسيان revalidatePath بعد النشر",
+      "ISR على محتوى شخصي",
+      "مدة صغيرة على محتوى ثابت",
+      "خلط revalidate مع no-store"
+     ],
+     "bestPractices": [
+      "مدة على حسب المحتوى",
+      "تجديد عند الطلب لما ينفع",
+      "generateStaticParams للأهم",
+      "اختبار السلوك فعليًا",
+      "راقب زمن البناء"
+     ],
+     "security": [
+      "الكاش المشترك ميعرضش بيانات مستخدم",
+      "متكاشش ردود فيها كوكيز",
+      "راجع صلاحية مسار التجديد",
+      "حدد من يقدر ينشر"
+     ],
+     "summaryPoints": [
+      "revalidate = N",
+      "revalidatePath",
+      "generateStaticParams",
+      "stale-while-revalidate",
+      "Expire"
+     ],
+     "quiz": [
+      {
+       "q": "ISR بيرجع إيه لأول طلب بعد المدة؟",
+       "options": [
+        "النسخة القديمة",
+        "خطأ 500",
+        "النسخة الجديدة دايمًا",
+        "تحويل"
+       ],
+       "answer": 0,
+       "explain": "القديمة مع تجديد."
+      },
+      {
+       "q": "تجديد مسار معين فورًا؟",
+       "options": [
+        "revalidatePath",
+        "revalidateTag",
+        "router.refresh",
+        "revalidate = 0"
+       ],
+       "answer": 0,
+       "explain": "revalidatePath."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع المسارات اللي هتتبني من قائمة slugs.",
+      "hint": "map على الشكل المطلوب.",
+      "solution": "const slugs = ['one', 'two'];\nconsole.log(slugs.map((slug) => ({ slug })));",
+      "out": "[ { slug: 'one' }, { slug: 'two' } ]"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -7322,24 +7473,331 @@
       "en": "ISR with Cache Components",
       "ar": "ISR with Cache Components"
      },
-     "minutes": 9,
+     "minutes": 12,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/incremental-static-regeneration-cache-components"
+     },
+     "summary": "مع `cacheComponents` الصفحة بتتقسم لـApp Shell ثابت ومحتوى بيتدفق جواه. مسار مش موجود في `generateStaticParams` بياخد الـShell فورًا ويترقى في الخلفية، والزيارة الجديدة بتاخد النسخة الكاملة من الكاش.",
+     "why": "دي طريقة Next 16 لتجربة ISR القديمة بس على مستوى المكوّن: الزيارة الأولى لأي رابط سريعة، مش بس الروابط اللي في البناء.",
+     "theory": "**الإعداد**: `cacheComponents: true` و`partialPrefetching: true` في `next.config`. عندنا البناء طبع `Cache Components enabled`، ونبّه إن `partialPrefetching` هي الافتراضي في الإصدار الكبير القادم.\n\n**البناء**: بيطلع `○ /` و`◐ /posts/[slug]` و`○ /posts/one` و`○ /posts/two`. الرمز `◐` معناه `Partial Prerender` حسب مفتاح البناء.\n\n**App Shell**: الجزء الثابت اللي مش معتمد على `params`. بيتخدم فورًا لأي رابط مش متبني.\n\n**الشرط**: `await params` لازم يكون جوه `Suspense`. لو استنيته فوق الحد، الـShell بيرتبط برابط واحد.\n\n**`use cache`**: على مستوى الموديول بتخلي نتائج الدوال تدخل في الـShell.\n\n**`ensureStatic`**: `'navigation'` بيخلي أول طلب يستنى الصفحة الكاملة بدل ما ياخد fallback.\n\n**الترقية**: بعد أول زيارة بيحصل render في الخلفية بالـparams المعروفة، والزيارة اللي بعدها بتاخد النتيجة المرقّاة.\n\n**الفحص هنا**: بنبني تطبيق بـcacheComponents وبنقرا الجدول، وبنحلل موضع `await params`، وبنقرر إمتى نستخدم `ensureStatic`.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "Cache Components مع Suspense"
+       },
+       "files": {
+        "next.config.mjs": "const nextConfig = {\n  cacheComponents: true,\n  partialPrefetching: true,\n};\nexport default nextConfig;\n",
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() { return <p>الرئيسية</p>; }\n",
+        "app/posts/[slug]/page.js": "import { Suspense } from 'react';\n\nexport function generateStaticParams() {\n  return [{ slug: 'one' }, { slug: 'two' }];\n}\n\nasync function Body({ params }) {\n  const { slug } = await params;\n  return <p>مقال {slug}</p>;\n}\n\nexport default function Page({ params }) {\n  return (\n    <Suspense fallback={<p>جاري التحميل</p>}>\n      <Body params={params} />\n    </Suspense>\n  );\n}\n"
+       },
+       "notes": [
+        {
+         "at": "cacheComponents: true",
+         "text": "الإعداد"
+        },
+        {
+         "at": "partialPrefetching: true",
+         "text": "التجزئة"
+        },
+        {
+         "at": "<Suspense fallback=",
+         "text": "الحد"
+        },
+        {
+         "at": "const { slug } = await params;",
+         "text": "الوسيط"
+        },
+        {
+         "at": "export function generateStaticParams()",
+         "text": "المسارات"
+        }
+       ],
+       "expect": "◐",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 33ms\n- Cache Components enabled\n- Partial Prefetching enabled\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.3s\n  Running TypeScript ...\n  Finished TypeScript in 3ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/6) ...\n  Generating static pages using 1 worker (1/6) \r\n  Generating static pages using 1 worker (2/6) \r\n  Generating static pages using 1 worker (4/6) \r\n✓ Generating static pages using 1 worker (6/6) in 338ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n└   /posts/[slug]\n  ├ ◐ /posts/[slug]\n  ├ ○ /posts/one\n  └ ○ /posts/two\n\n\n○  (Static)             prerendered as static content\n◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قراءة رموز البناء"
+       },
+       "code": "import { execFileSync } from 'node:child_process';\n\nlet out = '';\ntry {\n  out = execFileSync('/downloads/nextapp/node_modules/.bin/next', ['build'], {\n    cwd: '/downloads/nextapp/.cc-app',\n    encoding: 'utf8',\n    timeout: 120000,\n    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },\n  });\n} catch (e) {\n  out = (e.stdout || '') + (e.stderr || '');\n}\n\nconsole.log('Cache Components مفعّلة؟', out.includes('Cache Components enabled'));\n\nconst rows = out.split('\\n').filter((l) => /[○◐ƒ] \\//.test(l));\nfor (const r of rows) console.log(r.trim());\n\nconst partial = rows.filter((r) => r.includes('◐')).length;\nconst full = rows.filter((r) => r.includes('○') && r.includes('/posts/')).length;\nconsole.log('مسارات جزئية:', partial, '| مسارات كاملة:', full);\n\nconst legend = out.split('\\n').find((l) => l.includes('Partial Prerender'));\nconsole.log('المفتاح:', legend ? legend.trim().slice(0, 60) : 'مش موجود');",
+       "notes": [
+        {
+         "text": "الصفوف",
+         "line": 17
+        },
+        {
+         "text": "العد",
+         "line": 20
+        },
+        {
+         "text": "المفتاح",
+         "line": 24
+        }
+       ],
+       "out": "Cache Components مفعّلة؟ true\n┌ ○ /\n├ ○ /_not-found\n├ ◐ /posts/[slug]\n├ ○ /posts/one\n└ ○ /posts/two\nمسارات جزئية: 1 | مسارات كاملة: 2\nالمفتاح: ◐  (Partial Prerender)  prerendered as static HTML with dyna"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "موضع await params"
+       },
+       "code": "const layouts = [\n  { name: 'await فوق الحد', awaitsAbove: true, shell: 'مرتبط برابط واحد' },\n  { name: 'await جوه Suspense', awaitsAbove: false, shell: 'مشترك لكل الروابط' },\n];\n\nfor (const l of layouts) {\n  console.log(l.name.padEnd(20), '| الـShell:', l.shell);\n}\n\nconst ok = layouts.filter((l) => !l.awaitsAbove).length;\nconsole.log('أنماط مقبولة:', ok, 'من', layouts.length);\n\nconst settings = [\n  { need: 'أول زيارة سريعة لأي رابط', use: 'App Shell + Suspense' },\n  { need: 'مش عايز fallback خالص', use: \"ensureStatic = 'navigation'\" },\n  { need: 'بيانات مشتركة في الـShell', use: \"'use cache' على الموديول\" },\n];\nfor (const s of settings) console.log(s.need.padEnd(30), '=>', s.use);",
+       "notes": [
+        {
+         "text": "الأنماط",
+         "line": 1
+        },
+        {
+         "text": "العدد",
+         "line": 10
+        },
+        {
+         "text": "الإعدادات",
+         "line": 13
+        }
+       ],
+       "out": "await فوق الحد       | الـShell: مرتبط برابط واحد\nawait جوه Suspense   | الـShell: مشترك لكل الروابط\nأنماط مقبولة: 1 من 2\nأول زيارة سريعة لأي رابط       => App Shell + Suspense\nمش عايز fallback خالص          => ensureStatic = 'navigation'\nبيانات مشتركة في الـShell      => 'use cache' على الموديول"
+      }
+     ],
+     "usage": [
+      "كتالوج كبير",
+      "صفحات منتج بالآلاف",
+      "مدونة مع تصنيفات",
+      "روابط مش متبنية",
+      "تحسين أول زيارة"
+     ],
+     "mistakes": [
+      "await params فوق Suspense",
+      "نسيان partialPrefetching",
+      "توقع Shell لكل الحالات",
+      "خلط ISR القديم بالإعداد الجديد",
+      "prefetch عادي للروابط الجزئية"
+     ],
+     "bestPractices": [
+      "الـShell مشترك",
+      "Suspense حول أي قراءة params",
+      "use cache للمشترك",
+      "prefetch={true} للروابط",
+      "اختبر أول زيارة"
+     ],
+     "security": [
+      "الـShell ميعرضش بيانات مستخدم",
+      "افحص الكوكيز جوه الحد",
+      "راجع ما يدخل الكاش",
+      "متكاشش صلاحيات"
+     ],
+     "summaryPoints": [
+      "cacheComponents",
+      "partialPrefetching",
+      "◐ Partial Prerender",
+      "await داخل Suspense",
+      "ensureStatic"
+     ],
+     "quiz": [
+      {
+       "q": "رمز Partial Prerender في البناء؟",
+       "options": [
+        "◐",
+        "○",
+        "ƒ",
+        "●"
+       ],
+       "answer": 0,
+       "explain": "◐."
+      },
+      {
+       "q": "await params لازم يكون فين؟",
+       "options": [
+        "جوه Suspense",
+        "في الإعداد",
+        "في layout",
+        "بره المكوّن"
+       ],
+       "answer": 0,
+       "explain": "جوه Suspense."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع حكم: هل await params فوق الحد يمنع Shell مشترك؟",
+      "hint": "قارن بالحالة.",
+      "solution": "const awaitsAbove = true;\nconsole.log(awaitsAbove ? 'يمنع: الـShell بيرتبط برابط واحد' : 'آمن');",
+      "out": "يمنع: الـShell بيرتبط برابط واحد"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
      "id": "next/guides/instant-navigation",
      "title": {
-      "en": "Instant navigation",
-      "ar": "Instant navigation"
+      "en": "Instant Navigation",
+      "ar": "Instant Navigation"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/instant-navigation"
+     },
+     "summary": "التنقل الفوري معناه إن الصفحة الجديدة تظهر فورًا بالـShell وتكمل تحميل، بدل ما تقف مستنية. المفتاح إن أي قراءة `params` أو بيانات تكون جوه `Suspense`، والتحقق في DevTools بيقولك إيه اللي بيعطّل.",
+     "why": "كل `await` فوق حدود التحميل بيحوّل التنقل لانتظار. نقلها جوه الحد بيخلي الانتقال يحس إنه فوري، والفرق ملحوظ على الشبكات البطيئة.",
+     "theory": "**الفكرة**: الـShell بيظهر في أول لحظة، والمحتوى بيتدفق بعديه.\n\n**الشرط الأساسي**: `await params` و`cookies()` و`headers()` جوه `Suspense`، أو استخدم `loading.tsx` كحد على مستوى المقطع.\n\n**التحقق**: DevTools بيعرض Insights مع fix cards: إما Stream (حط في Suspense) أو Cache (خزّن النتيجة).\n\n**الإيقاف**: `instant = false` بيوقف التحقق للمسار، وده حل أخير لما الزر بيغطي عنصر في تطبيقك، والأنضف تحريك الزر.\n\n**`navigation()`**: بتأجل قراءة الطلب لحد ما التنقل يخلص، وبتساعد في الحفاظ على الـShell ثابت.\n\n**الربط بـISR**: مسارات `◐` بتاخد Shell فوري، والروابط ليها `prefetch={true}`.\n\n**الفحص هنا**: بنبني تطبيق فيه حدود تحميل، وبنحلل مواضع القراءة، وبنقرر بين Stream وCache.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "حدود تحميل"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/posts/[slug]/page.js": "import { Suspense } from 'react';\n\nasync function Body({ params }) {\n  const { slug } = await params;\n  return <p>مقال {slug}</p>;\n}\n\nexport default function Page({ params }) {\n  return (\n    <Suspense fallback={<p>جاري التحميل</p>}>\n      <Body params={params} />\n    </Suspense>\n  );\n}\n",
+        "app/posts/[slug]/loading.js": "export default function Loading() {\n  return <p>تحميل المقطع</p>;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "<Suspense fallback=",
+         "text": "الحد"
+        },
+        {
+         "at": "const { slug } = await params;",
+         "text": "القراءة"
+        },
+        {
+         "at": "export default function Loading()",
+         "text": "المقطع"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 33ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.3s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/2) ...\n✓ Generating static pages using 1 worker (2/2) in 187ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /_not-found\n└ ƒ /posts/[slug]\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تحليل مواضع الانتظار"
+       },
+       "code": "const reads = [\n  { read: 'await params في layout', insideBoundary: false },\n  { read: 'await params في مكوّن جوه Suspense', insideBoundary: true },\n  { read: 'await cookies في page', insideBoundary: false },\n  { read: 'await fetch بيانات في Body جوه Suspense', insideBoundary: true },\n  { read: 'await navigation ثم cookies', insideBoundary: true },\n];\n\nfor (const r of reads) {\n  console.log(r.read.padEnd(44), r.insideBoundary ? 'فوري' : 'بيعطّل التنقل');\n}\n\nconst blocking = reads.filter((r) => !r.insideBoundary);\nconsole.log('قراءات معطّلة:', blocking.length, 'من', reads.length);\n\nconst fixes = blocking.map((r) => ({ read: r.read, fix: 'نقلها جوه Suspense أو loading.js' }));\nfor (const f of fixes) console.log('إصلاح:', f.read, '=>', f.fix);",
+       "notes": [
+        {
+         "text": "القراءات",
+         "line": 1
+        },
+        {
+         "text": "المعطّل",
+         "line": 13
+        },
+        {
+         "text": "الإصلاح",
+         "line": 16
+        }
+       ],
+       "out": "await params في layout                       بيعطّل التنقل\nawait params في مكوّن جوه Suspense           فوري\nawait cookies في page                        بيعطّل التنقل\nawait fetch بيانات في Body جوه Suspense      فوري\nawait navigation ثم cookies                  فوري\nقراءات معطّلة: 2 من 5\nإصلاح: await params في layout => نقلها جوه Suspense أو loading.js\nإصلاح: await cookies في page => نقلها جوه Suspense أو loading.js"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "Stream ولا Cache"
+       },
+       "code": "const cases = [\n  { case: 'بيانات طازجة لكل طلب', choice: 'Stream داخل Suspense' },\n  { case: 'نفس النتيجة تتكرر', choice: 'Cache بـuse cache' },\n  { case: 'صفحة ثقيلة أول زيارة', choice: 'App Shell + Stream' },\n  { case: 'زر مغطي في الاختبار الآلي', choice: 'تحريك الزر أو طيّه' },\n  { case: 'تحقق مزعج لمسار معين', choice: 'instant = false كحل أخير' },\n];\n\nfor (const c of cases) console.log(c.case.padEnd(34), '=>', c.choice);\n\nconst lastResort = cases.filter((c) => c.choice.includes('آخر')).length;\nconsole.log('حالات حل أخير:', lastResort);\nconsole.log('الترتيب المفضل: حرّك الزر ثم اضبط الحدود ثم عطّل التحقق');",
+       "notes": [
+        {
+         "text": "الحالات",
+         "line": 1
+        },
+        {
+         "text": "العد",
+         "line": 11
+        }
+       ],
+       "out": "بيانات طازجة لكل طلب               => Stream داخل Suspense\nنفس النتيجة تتكرر                  => Cache بـuse cache\nصفحة ثقيلة أول زيارة               => App Shell + Stream\nزر مغطي في الاختبار الآلي          => تحريك الزر أو طيّه\nتحقق مزعج لمسار معين               => instant = false كحل أخير\nحالات حل أخير: 0\nالترتيب المفضل: حرّك الزر ثم اضبط الحدود ثم عطّل التحقق"
+      }
+     ],
+     "usage": [
+      "تنقل بطيء",
+      "صفحات تفاصيل",
+      "شبكة ضعيفة",
+      "تحسين الإحساس بالسرعة",
+      "اختبار آلي معطل"
+     ],
+     "mistakes": [
+      "await فوق الحد",
+      "تعطيل التحقق أول حل",
+      "Suspense بلا fallback مفيد",
+      "نسيان loading.js",
+      "قراءة كوكيز في layout"
+     ],
+     "bestPractices": [
+      "حدود صغيرة",
+      "fallback بيشبه المحتوى",
+      "Stream أولًا",
+      "Cache للمتكرر",
+      "قِس قبل وبعد"
+     ],
+     "security": [
+      "الـfallback ميعرضش بيانات",
+      "الحدود متغيّرش التفويض",
+      "متكاشش ردود شخصية",
+      "راجع ما يتدفق"
+     ],
+     "summaryPoints": [
+      "Shell فوري",
+      "Suspense حول القراءة",
+      "loading.js",
+      "Insights وfix cards",
+      "instant = false حل أخير"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيعطّل التنقل الفوري؟",
+       "options": [
+        "await فوق الحد",
+        "Suspense",
+        "loading.js",
+        "use cache"
+       ],
+       "answer": 0,
+       "explain": "الانتظار فوق الحد."
+      },
+      {
+       "q": "الحل الأنضف لمشكلة زر مغطي؟",
+       "options": [
+        "تحريك الزر",
+        "instant = false",
+        "حذف Suspense",
+        "إيقاف الكاش"
+       ],
+       "answer": 0,
+       "explain": "تحريك الزر."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع عدد القراءات اللي جوه حدود من قائمة.",
+      "hint": "filter على boolean.",
+      "solution": "const reads = [{ inside: true }, { inside: false }];\nconsole.log(reads.filter((r) => r.inside).length);",
+      "out": "1"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
