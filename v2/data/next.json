@@ -14810,11 +14810,162 @@
       "en": "Directives",
       "ar": "Directives"
      },
-     "minutes": 9,
+     "minutes": 8,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/api-reference/directives"
+     },
+     "summary": "التوجيهات سلاسل نصية في أول الملف أو أول الدالة، والمترجم بيقرأها كأوامر: `use client` بتعمل حد عميل، `use server` بتعمل Server Function، و`use cache` بتكاش الناتج.",
+     "why": "التوجيه مش تعليق ولا سطر عادي، مكانه بيحدد معناه: أول الملف بيغطي كل التصديرات، وأول الدالة بيغطيها هي بس. الغلط في المكان بيغيّر سلوك الكود كله.",
+     "theory": "**التعريف**: سلسلة نصية زي `'use client'` أو `'use server'` أو `'use cache'`، والمترجم بيحوّلها لتعليمات على الكود اللي تحتها.\n\n**التلاتة**: `use client` من React لبداية جراف العميل، `use server` من React لتعريف Server Functions، `use cache` من Next لكاش الناتج.\n\n**المكان**: `use client` لازم أول الملف قبل أي import وملوش شكل داخلي، أما `use server` و`use cache` ينفعوا أول الملف أو أول الدالة.\n\n**السيرفر**: `use server` و`use cache` بيتكتبوا في موديولات سيرفر مش في موديول فيه `use client`.\n\n**الشرط**: كل تصدير تحت `use server` أو `use cache` على مستوى الملف لازم يكون async.\n\n**النطاق**: `use cache` في أول صفحة بيكاش الصفحة والمكونات اللي جواها، وجوه دالة بيبيانات بيكاش نتيجة الدالة بس.\n\n**التطبيق**: Next بيطبّق التوجيهات وقت الترجمة في التطوير والإنتاج، والأخطاء بتشاور على ملفك وسطرك.\n\n**الاستثناء**: Proxy مش بيطبّق تحويلات التوجيهات، فـ`use server` جواه مالوش أثر.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "توجيه على مستوى الملف وتوجيه جوه دالة"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "lib/data.js": "'use cache';\n\nexport async function getTitle() {\n  return 'لوحة';\n}\n",
+        "app/page.js": "import { getTitle } from '../lib/data';\n\nasync function Badge() {\n  'use cache';\n  return <span>مكاش</span>;\n}\n\nexport default async function Page() {\n  const title = await getTitle();\n  return (\n    <main>\n      <h1>{title}</h1>\n      <Badge />\n    </main>\n  );\n}\n",
+        "next.config.mjs": "const nextConfig = { cacheComponents: true };\nexport default nextConfig;\n"
+       },
+       "notes": [
+        {
+         "at": "'use cache';",
+         "text": "مستوى الملف"
+        },
+        {
+         "at": "export async function getTitle",
+         "text": "تصدير async"
+        },
+        {
+         "at": "  'use cache';",
+         "text": "مستوى الدالة"
+        },
+        {
+         "at": "async function Badge",
+         "text": "مكون"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 37ms\n- Cache Components enabled\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.8s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 336ms\n  Finalizing page optimization ...\n\nRoute (app)      Revalidate  Expire\n┌ ○ /                   15m      1y\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "مين بيغطي إيه"
+       },
+       "code": "const placements = [\n  { directive: 'use client', where: 'أول الملف فقط', covers: 'كل الموديول', inline: false },\n  { directive: 'use server', where: 'ملف أو دالة', covers: 'التصديرات أو الدالة', inline: true },\n  { directive: 'use cache', where: 'ملف أو دالة', covers: 'التصديرات أو الدالة', inline: true },\n];\n\nfor (const p of placements) {\n  console.log(p.directive.padEnd(12), '| المكان:', p.where.padEnd(14), '| داخلي:', p.inline ? 'ينفع' : 'ممنوع');\n}\n\nconst rules = [\n  { rule: 'كل تصدير تحت use server لازم async', ok: true },\n  { rule: 'use cache ممنوع جوه موديول use client', ok: true },\n  { rule: 'use client ينفع جوه دالة', ok: false },\n];\n\nfor (const r of rules) console.log((r.ok ? 'صح ' : 'غلط') + ' -', r.rule);",
+       "notes": [
+        {
+         "text": "المكان",
+         "line": 1
+        },
+        {
+         "text": "القواعد",
+         "line": 11
+        }
+       ],
+       "out": "use client   | المكان: أول الملف فقط  | داخلي: ممنوع\nuse server   | المكان: ملف أو دالة    | داخلي: ينفع\nuse cache    | المكان: ملف أو دالة    | داخلي: ينفع\nصح  - كل تصدير تحت use server لازم async\nصح  - use cache ممنوع جوه موديول use client\nغلط - use client ينفع جوه دالة"
+      }
+     ],
+     "usage": [
+      "حد السيرفر والعميل",
+      "Server Actions",
+      "كاش الناتج",
+      "موديولات مشتركة",
+      "تقسيم الحزم"
+     ],
+     "mistakes": [
+      "use client جوه دالة",
+      "use server في ملف فيه use client",
+      "دالة غير async تحت التوجيه",
+      "توجيه مش في أول سطر",
+      "توقع أثر use server في Proxy"
+     ],
+     "bestPractices": [
+      "التوجيه أول سطر دايمًا",
+      "أقل عدد موديولات عميل",
+      "ملف منفصل للـactions",
+      "async لكل تصدير",
+      "قراءة الخطأ كامل"
+     ],
+     "security": [
+      "use server بيكشف نقطة نداء للعميل",
+      "افحص الصلاحية جوه كل Server Function",
+      "متعرّضش دوال داخلية",
+      "راجع ما بيتسلسل عبر الحد"
+     ],
+     "summaryPoints": [
+      "تلات توجيهات",
+      "use client ملف فقط",
+      "use server وuse cache ملف أو دالة",
+      "كل تصدير async",
+      "Proxy بدون تحويلات"
+     ],
+     "quiz": [
+      {
+       "q": "use client مكانه؟",
+       "options": [
+        "أول الملف قبل الـimports",
+        "جوه المكوّن",
+        "آخر الملف",
+        "في next.config"
+       ],
+       "answer": 0,
+       "explain": "بيغطي الموديول كله."
+      },
+      {
+       "q": "use cache على مستوى الملف؟",
+       "options": [
+        "كل التصديرات بتتكاش",
+        "التصدير الأول بس",
+        "مفيش أثر",
+        "الصفحة بس"
+       ],
+       "answer": 0,
+       "explain": "كل تصدير async بيتكاش."
+      },
+      {
+       "q": "Proxy مع use server؟",
+       "options": [
+        "مفيش تحويل توجيهات",
+        "بيشتغل عادي",
+        "بيحوّله لـroute",
+        "بيفشل البناء"
+       ],
+       "answer": 0,
+       "explain": "الدوك بيقول كده."
+      },
+      {
+       "q": "شرط التصديرات تحت use server؟",
+       "options": [
+        "async",
+        "default",
+        "client",
+        "const"
+       ],
+       "answer": 0,
+       "explain": "كلها لازم async."
+      }
+     ],
+     "challenge": {
+      "brief": "صنّف توجيهين حسب مكانهم.",
+      "hint": "ملف أو دالة.",
+      "solution": "const items = [\n  { code: \"'use client'\", place: 'file', ok: true },\n  { code: \"'use client'\", place: 'function', ok: false },\n  { code: \"'use cache'\", place: 'function', ok: true },\n];\nfor (const i of items) console.log(i.code.padEnd(14), i.place.padEnd(9), i.ok ? 'مسموح' : 'ممنوع');\nconsole.log('المسموح:', items.filter((i) => i.ok).length, 'من', items.length);",
+      "out": "'use client'   file      مسموح\n'use client'   function  ممنوع\n'use cache'    function  مسموح\nالمسموح: 2 من 3"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -14823,11 +14974,202 @@
       "en": "use cache",
       "ar": "use cache"
      },
-     "minutes": 8,
+     "minutes": 15,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/api-reference/directives/use-cache"
+     },
+     "summary": "`use cache` بيخلي نتيجة دالة أو مكوّن تتكاش بمفتاح من مدخلاتها، وبيشتغل مع Cache Components، وبيتحكم في عمره `cacheLife` وبيتبطّل بـ`cacheTag`.",
+     "why": "الكاش هو الفرق بين صفحة ثابتة سريعة وصفحة بتضرب قاعدة البيانات كل طلب. لو فهمت المفتاح والعمر، تقدر تتحكم في السلوك بدل ما تخمّنه.",
+     "theory": "**التشغيل**: محتاج `cacheComponents: true` في `next.config`.\n\n**المستويات**: دالة، مكوّن، أو ملف كامل، وكلها لازم async.\n\n**المفتاح**: بيتكوّن من build ID (أو deploymentId) وهاش لموقع الدالة وتوقيعها والقيم المتسلسلة، وأي متغير من النطاق الخارجي بيتحسب كأنه مدخل.\n\n**العمر**: `cacheLife` بيحدد stale وrevalidate وexpire، والبروفايل الافتراضي 5 دقايق للعميل و15 دقيقة للسيرفر.\n\n**التبطيل**: `cacheTag` مع `revalidateTag` أو `updateTag` للتبطيل عند التغيير.\n\n**الممنوع**: `cookies()` و`headers()` و`searchParams` ممنوعة جوه النطاق المكاش، والحل تمريرها كمدخلات من بره.\n\n**Draft Mode**: لما يتفعل كل الكاش بيعيد التنفيذ وبيتخزنش، وتقدر تقرا `isEnabled` بس.\n\n**البيئات**: serverless الذاكرة مش مشتركة بين الطلبات، وself-hosted الذاكرة بتفضل مع `cacheMaxMemorySize`.\n\n**الحد**: المفاتيح بتشمل build ID فمفيش انتقال بين نشرتين، ولو محتاج ده استخدم `unstable_cache` أو كاش fetch.\n\n**وقت الطلب**: مع Cache Components، `new Date()` جوه الصفحة بيفشل البناء برسالة إن القيمة غير مستقرة ولازم تتكاش أو تتأجل. الحل `connection()` جوه `Suspense` فالجزء ده يتولد وقت الطلب، والمسار يتحول لـPartial Prerender.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "كاش دالة بعمر ووسم"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "next.config.mjs": "const nextConfig = { cacheComponents: true };\nexport default nextConfig;\n",
+        "lib/products.js": "import { cacheLife, cacheTag } from 'next/cache';\n\nexport async function getProducts() {\n  'use cache';\n  cacheLife('hours');\n  cacheTag('products');\n  return [{ id: '1', name: 'منتج' }];\n}\n",
+        "app/page.js": "import { getProducts } from '../lib/products';\n\nexport default async function Page() {\n  const products = await getProducts();\n  return <ul>{products.map((p) => <li key={p.id}>{p.name}</li>)}</ul>;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "  'use cache';",
+         "text": "التوجيه"
+        },
+        {
+         "at": "cacheLife('hours');",
+         "text": "العمر"
+        },
+        {
+         "at": "cacheTag('products');",
+         "text": "الوسم"
+        },
+        {
+         "at": "const products = await getProducts();",
+         "text": "الاستخدام"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 37ms\n- Cache Components enabled\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 4.0s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 330ms\n  Finalizing page optimization ...\n\nRoute (app)      Revalidate  Expire\n┌ ○ /                    1h      1d\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "مكوّن مكاش ومكوّن حي"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "next.config.mjs": "const nextConfig = { cacheComponents: true };\nexport default nextConfig;\n",
+        "app/page.js": "import { Suspense } from 'react';\nimport { connection } from 'next/server';\n\nasync function Header() {\n  'use cache';\n  return <h1>ثابت</h1>;\n}\n\nasync function Now() {\n  await connection();\n  const now = new Date().toISOString();\n  return <p>الوقت: {now}</p>;\n}\n\nexport default function Page() {\n  return (\n    <main>\n      <Header />\n      <Suspense fallback={<p>انتظار</p>}>\n        <Now />\n      </Suspense>\n    </main>\n  );\n}\n"
+       },
+       "notes": [
+        {
+         "at": "  'use cache';",
+         "text": "الكاش"
+        },
+        {
+         "at": "return <h1>ثابت</h1>;",
+         "text": "المحتوى"
+        },
+        {
+         "at": "await connection();",
+         "text": "تأجيل"
+        },
+        {
+         "at": "const now = new Date().toISOString();",
+         "text": "الحي"
+        },
+        {
+         "at": "<Suspense fallback=",
+         "text": "الحد"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 38ms\n- Cache Components enabled\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.9s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 349ms\n  Finalizing page optimization ...\n\nRoute (app)      Revalidate  Expire\n┌ ◐ /                   15m      1y\n└ ○ /_not-found\n\n\n○  (Static)             prerendered as static content\n◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تركيب المفتاح"
+       },
+       "code": "import { createHash } from 'node:crypto';\n\nfunction cacheKey({ buildId, fnSource, args }) {\n  const fnId = createHash('sha256').update(fnSource).digest('hex').slice(0, 12);\n  const argId = createHash('sha256').update(JSON.stringify(args)).digest('hex').slice(0, 12);\n  return buildId + ':' + fnId + ':' + argId;\n}\n\nconst fn = 'getProducts(category)';\nconst a = cacheKey({ buildId: 'b1', fnSource: fn, args: { category: 'books' } });\nconst b = cacheKey({ buildId: 'b1', fnSource: fn, args: { category: 'books' } });\nconst c = cacheKey({ buildId: 'b1', fnSource: fn, args: { category: 'games' } });\nconst d = cacheKey({ buildId: 'b2', fnSource: fn, args: { category: 'books' } });\n\nconsole.log('نفس المدخلات:', a === b ? 'نفس المفتاح' : 'مختلف');\nconsole.log('مدخل مختلف:', a === c ? 'نفس المفتاح' : 'مفتاح جديد');\nconsole.log('بناء جديد:', a === d ? 'نفس المفتاح' : 'مفتاح جديد');\nconsole.log('مفتاح مثال:', a);",
+       "notes": [
+        {
+         "text": "الدالة",
+         "line": 3
+        },
+        {
+         "text": "هاش الدالة",
+         "line": 4
+        },
+        {
+         "text": "بناء جديد",
+         "line": 13
+        }
+       ],
+       "out": "نفس المدخلات: نفس المفتاح\nمدخل مختلف: مفتاح جديد\nبناء جديد: مفتاح جديد\nمفتاح مثال: b1:9f15ada56220:962ada3b3c30"
+      }
+     ],
+     "usage": [
+      "كتالوج منتجات",
+      "مقالات",
+      "إعدادات",
+      "استعلام قاعدة بيانات",
+      "حساب تقيل"
+     ],
+     "mistakes": [
+      "نسيان cacheComponents",
+      "قراءة cookies جوه الكاش",
+      "دالة غير async",
+      "كاش صفحة كاملة بدل الدالة",
+      "توقع بقاء الكاش بعد النشر"
+     ],
+     "bestPractices": [
+      "cacheLife صريح دايمًا",
+      "كاش الدالة مش الصفحة",
+      "cacheTag لكل مجموعة",
+      "تمرير القيم كمدخلات",
+      "قياس نسبة الإصابة"
+     ],
+     "security": [
+      "متكاشش بيانات مستخدم في كاش مشترك",
+      "افحص الصلاحية قبل الكاش",
+      "البيانات الحساسة تمر كمدخلات مش كقراءة داخلية",
+      "راجع الوسوم عند التبطيل"
+     ],
+     "summaryPoints": [
+      "cacheComponents مطلوب",
+      "async دايمًا",
+      "المفتاح من المدخلات",
+      "cacheLife للعمر",
+      "cacheTag للتبطيل"
+     ],
+     "quiz": [
+      {
+       "q": "إيه المطلوب في next.config؟",
+       "options": [
+        "cacheComponents: true",
+        "reactStrictMode",
+        "output: export",
+        "webpack"
+       ],
+       "answer": 0,
+       "explain": "الميزة دي من Cache Components."
+      },
+      {
+       "q": "إيه اللي بيدخل في المفتاح؟",
+       "options": [
+        "build ID وهاش الدالة والمدخلات",
+        "اسم الملف بس",
+        "وقت الطلب",
+        "عنوان IP"
+       ],
+       "answer": 0,
+       "explain": "التلاتة مع بعض."
+      },
+      {
+       "q": "cookies جوه use cache؟",
+       "options": [
+        "ممنوعة",
+        "مسموحة",
+        "مسموحة في التطوير",
+        "مسموحة مع tag"
+       ],
+       "answer": 0,
+       "explain": "الحل تمريرها كمدخل."
+      },
+      {
+       "q": "البروفايل الافتراضي؟",
+       "options": [
+        "15 دقيقة سيرفر و5 عميل",
+        "ساعة",
+        "يوم",
+        "بلا انتهاء"
+       ],
+       "answer": 0,
+       "explain": "default."
+      }
+     ],
+     "challenge": {
+      "brief": "احسب مفتاحين وقارن.",
+      "hint": "اجمع النص ثم hash.",
+      "solution": "import { createHash } from 'node:crypto';\nconst key = (b, f, a) => b + ':' + createHash('sha256').update(f + JSON.stringify(a)).digest('hex').slice(0, 8);\nconst k1 = key('b1', 'getUser', { id: 7 });\nconst k2 = key('b1', 'getUser', { id: 8 });\nconsole.log(k1);\nconsole.log(k2);\nconsole.log('متساويين؟', k1 === k2 ? 'نعم' : 'لا');",
+      "out": "b1:24d32d9a\nb1:17d91ba9\nمتساويين؟ لا"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -14836,11 +15178,162 @@
       "en": "use cache: private",
       "ar": "use cache: private"
      },
-     "minutes": 8,
+     "minutes": 11,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/api-reference/directives/use-cache-private"
+     },
+     "summary": "`use cache: private` نسخة الكاش اللي بتسمح تقرا `cookies()` و`headers()` و`searchParams` جوه النطاق، والنتيجة بتتحفظ للعميل مش على السيرفر.",
+     "why": "لما تحتاج تخصص الناتج لكل مستخدم، الكاش المشترك ممنوع. النسخة الخاصة بتديك تكرار آمن للطلب الواحد بدون تسريب بيانات بين المستخدمين.",
+     "theory": "**التشغيل**: محتاج `cacheComponents: true` زي الأصلية.\n\n**المسموح**: `cookies()` و`headers()` و`searchParams` جوه النطاق، وده الفرق الجوهري.\n\n**الممنوع**: `connection()` ممنوع هنا وهناك لأنه بيوصف اتصال مش قابل للكاش.\n\n**التخزين**: مفيش كاش على السيرفر بين الطلبات، والناتج بيساهم في Client Cache.\n\n**stale**: بتساهم بوقت `stale` بتاعها في stale المسار، و`cacheLife({ stale: Infinity })` بيمنعها تخفّض وقت المسار.\n\n**الاستخدام**: للحاجات الشخصية زي عملة المستخدم أو تفضيلاته، ومش بديل عن تمرير القيم للأصلية.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "توصيات حسب كوكي المستخدم"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "next.config.mjs": "const nextConfig = { cacheComponents: true };\nexport default nextConfig;\n",
+        "lib/recommendations.js": "import { cookies } from 'next/headers';\nimport { cacheLife } from 'next/cache';\n\nexport async function Recommendations() {\n  'use cache: private';\n  cacheLife({ stale: 300 });\n  const store = await cookies();\n  const currency = store.get('currency')?.value ?? 'EGP';\n  return <p>العملة: {currency}</p>;\n}\n",
+        "app/page.js": "import { Suspense } from 'react';\nimport { Recommendations } from '../lib/recommendations';\n\nexport default function Page() {\n  return (\n    <main>\n      <h1>منتج</h1>\n      <Suspense fallback={<p>تحميل</p>}>\n        <Recommendations />\n      </Suspense>\n    </main>\n  );\n}\n"
+       },
+       "notes": [
+        {
+         "at": "'use cache: private';",
+         "text": "التوجيه"
+        },
+        {
+         "at": "cacheLife({ stale: 300 });",
+         "text": "stale"
+        },
+        {
+         "at": "const store = await cookies();",
+         "text": "الكوكيز"
+        },
+        {
+         "at": "<Suspense fallback=",
+         "text": "الحد"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 39ms\n- Cache Components enabled\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 4.2s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 322ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ◐ /\n└ ○ /_not-found\n\n\n○  (Static)             prerendered as static content\n◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "مين مسموح له"
+       },
+       "code": "const apis = [\n  { name: 'cookies()', shared: false, priv: true },\n  { name: 'headers()', shared: false, priv: true },\n  { name: 'searchParams', shared: false, priv: true },\n  { name: 'connection()', shared: false, priv: false },\n];\n\nfor (const a of apis) {\n  console.log(a.name.padEnd(14), '| use cache:', a.shared ? 'مسموح' : 'ممنوع', '| private:', a.priv ? 'مسموح' : 'ممنوع');\n}\nconst diff = apis.filter((a) => a.priv && !a.shared).length;\nconsole.log('عدد الفروق:', diff, '| connection ممنوع في الاتنين.');",
+       "notes": [
+        {
+         "text": "الواجهات",
+         "line": 1
+        },
+        {
+         "text": "الفروق",
+         "line": 11
+        }
+       ],
+       "out": "cookies()      | use cache: ممنوع | private: مسموح\nheaders()      | use cache: ممنوع | private: مسموح\nsearchParams   | use cache: ممنوع | private: مسموح\nconnection()   | use cache: ممنوع | private: ممنوع\nعدد الفروق: 3 | connection ممنوع في الاتنين."
+      }
+     ],
+     "usage": [
+      "عملة المستخدم",
+      "تفضيلات شخصية",
+      "شارة إشعارات",
+      "توصيات",
+      "بيانات جلسة"
+     ],
+     "mistakes": [
+      "استخدامها لكاش مشترك",
+      "نسيان cacheLife",
+      "توقع حفظ على السيرفر",
+      "استخدام connection جواها",
+      "تخزين بيانات حساسة زايدة"
+     ],
+     "bestPractices": [
+      "للبيانات الشخصية بس",
+      "stale واضح",
+      "استخدم الأصلية لو ينفع",
+      "اختبر مع تغيير الكوكيز",
+      "متستخدمهاش في بيانات عامة"
+     ],
+     "security": [
+      "متحطش بيانات مستخدم في كاش مشترك",
+      "راجع الكوكيز قبل الاستخدام",
+      "افحص الجلسة كل طلب",
+      "متعرضش محتوى مستخدم تاني"
+     ],
+     "summaryPoints": [
+      "قراءة cookies مسموحة",
+      "مفيش كاش سيرفر بين الطلبات",
+      "connection ممنوع",
+      "cacheLife مطلوب عمليًا",
+      "للبيانات الشخصية"
+     ],
+     "quiz": [
+      {
+       "q": "الفرق الأساسي؟",
+       "options": [
+        "قراءة cookies مسموحة",
+        "أسرع بكتير",
+        "بدون cacheComponents",
+        "بتحفظ للأبد"
+       ],
+       "answer": 0,
+       "explain": "ده الفرق."
+      },
+      {
+       "q": "connection() فيها؟",
+       "options": [
+        "ممنوع",
+        "مسموح",
+        "مسموح مرة",
+        "بيتجاهل"
+       ],
+       "answer": 0,
+       "explain": "ممنوع في الاتنين."
+      },
+      {
+       "q": "النتيجة بتتحفظ فين؟",
+       "options": [
+        "مش على السيرفر بين الطلبات",
+        "في Redis",
+        "في قاعدة البيانات",
+        "في الملفات"
+       ],
+       "answer": 0,
+       "explain": "كاش عميل."
+      },
+      {
+       "q": "stale: Infinity بيعمل إيه؟",
+       "options": [
+        "مايخفّضش stale المسار",
+        "بيلغي الكاش",
+        "بيخليها مشتركة",
+        "بيمنع الكوكيز"
+       ],
+       "answer": 0,
+       "explain": "بيمنع التخفيض."
+      }
+     ],
+     "challenge": {
+      "brief": "قرر أنهي توجيه يصلح لحالتين.",
+      "hint": "بيانات عامة ولا شخصية.",
+      "solution": "const cases = [\n  { name: 'قائمة منتجات عامة', personal: false },\n  { name: 'عملة المستخدم', personal: true },\n];\nfor (const c of cases) console.log(c.name.padEnd(22), c.personal ? 'use cache: private' : 'use cache');\nconsole.log('القاعدة: الشخصي خاص، والعام مشترك.');",
+      "out": "قائمة منتجات عامة      use cache\nعملة المستخدم          use cache: private\nالقاعدة: الشخصي خاص، والعام مشترك."
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -14849,11 +15342,162 @@
       "en": "use cache: remote",
       "ar": "use cache: remote"
      },
-     "minutes": 8,
+     "minutes": 12,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/api-reference/directives/use-cache-remote"
+     },
+     "summary": "`use cache: remote` بيستخدم مخزن كاش بعيد مشترك بين كل النسخ، فبيقلل الضرب على الخدمة الأصلية في serverless، بشرط إن المفاتيح متكررة فعلًا.",
+     "why": "في serverless كل نسخة عندها ذاكرة مؤقتة لوحدها، فالكاش المحلي بيضيع. المخزن البعيد بيجمع الإصابة، بس بيضيف تكلفة وزمن بحث، فمش دايمًا يستحق.",
+     "theory": "**التشغيل**: `cacheComponents: true` و`cacheHandlers` في الإعداد، أو مزوّد الاستضافة بيظبطه.\n\n**الفرق**: التخزين في cache handler بعيد بدل الذاكرة المحلية، والنطاق مشترك بين كل المستخدمين.\n\n**إمتى تفيد**: واجهات محدودة المعدل، وقواعد بيانات بطيئة، وعمليات غالية، وخدمات متقلبة، ومحتوى متأخر لوقت الطلب جوه `Suspense`.\n\n**إمتى متستحقش**: لو عندك كاش KV أصلاً، أو العملية أسرع من 50ms، أو المفاتيح فريدة لكل طلب، أو البيانات بتتغير كل ثواني.\n\n**التكلفة**: تخزين وشبكة ورسوم منصة، وزمن بحث في كل إصابة.\n\n**النشر**: المفاتيح فيها build ID فمفيش انتقال بين نشرتين، وده مقصود لحماية شكل البيانات.\n\n**القيم وقت الطلب**: زي الأصلية، بتقرا cookies من بره وتتمرر كمدخلات.\n\n**الاحتواء**: قواعد الاحتواء بين الأكاشات ليها شروط، فمتخلطش البروفايلات عشوائي.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "كاش بعيد لبيانات مشتركة"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "next.config.mjs": "const nextConfig = { cacheComponents: true };\nexport default nextConfig;\n",
+        "lib/stats.js": "import { cacheLife } from 'next/cache';\n\nexport async function getStats(currency) {\n  'use cache: remote';\n  cacheLife('minutes');\n  return { visits: 1200, currency };\n}\n",
+        "app/page.js": "import { Suspense } from 'react';\nimport { cookies } from 'next/headers';\nimport { getStats } from '../lib/stats';\n\nasync function Stats() {\n  const store = await cookies();\n  const currency = store.get('currency')?.value ?? 'EGP';\n  const stats = await getStats(currency);\n  return <p>{stats.visits} زيارة بعملة {stats.currency}</p>;\n}\n\nexport default function Page() {\n  return (\n    <Suspense fallback={<p>تحميل</p>}>\n      <Stats />\n    </Suspense>\n  );\n}\n"
+       },
+       "notes": [
+        {
+         "at": "'use cache: remote';",
+         "text": "التوجيه"
+        },
+        {
+         "at": "cacheLife('minutes');",
+         "text": "العمر"
+        },
+        {
+         "at": "export async function getStats(currency)",
+         "text": "المدخل"
+        },
+        {
+         "at": "const stats = await getStats(currency);",
+         "text": "النداء"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 35ms\n- Cache Components enabled\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 4.2s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 335ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ◐ /\n└ ○ /_not-found\n\n\n○  (Static)             prerendered as static content\n◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "مقارنة التلات توجيهات"
+       },
+       "code": "const rows = [\n  { f: 'كاش سيرفر', a: 'ممكن محلي', b: 'بعيد', c: 'مفيش' },\n  { f: 'النطاق', a: 'مشترك', b: 'مشترك', c: 'لكل عميل' },\n  { f: 'cookies مباشرة', a: 'لا', b: 'لا', c: 'نعم' },\n  { f: 'تكلفة إضافية', a: 'لا', b: 'تخزين وشبكة', c: 'لا' },\n  { f: 'بيفضل بعد النشر', a: 'لا', b: 'لا', c: 'لا ينطبق' },\n];\n\nconsole.log('البند'.padEnd(18), 'use cache'.padEnd(14), 'remote'.padEnd(14), 'private');\nfor (const r of rows) console.log(r.f.padEnd(18), r.a.padEnd(14), r.b.padEnd(14), r.c);\n\nconst cases = [\n  { name: 'API بحد 100 طلب/دقيقة', remote: true },\n  { name: 'استعلام 30ms محلي', remote: false },\n  { name: 'مفاتيح فريدة لكل طلب', remote: false },\n];\nfor (const c of cases) console.log(c.name.padEnd(28), c.remote ? 'يستحق remote' : 'الأصلية تكفي');",
+       "notes": [
+        {
+         "text": "الجدول",
+         "line": 1
+        },
+        {
+         "text": "القرارات",
+         "line": 12
+        }
+       ],
+       "out": "البند              use cache      remote         private\nكاش سيرفر          ممكن محلي      بعيد           مفيش\nالنطاق             مشترك          مشترك          لكل عميل\ncookies مباشرة     لا             لا             نعم\nتكلفة إضافية       لا             تخزين وشبكة    لا\nبيفضل بعد النشر    لا             لا             لا ينطبق\nAPI بحد 100 طلب/دقيقة        يستحق remote\nاستعلام 30ms محلي            الأصلية تكفي\nمفاتيح فريدة لكل طلب         الأصلية تكفي"
+      }
+     ],
+     "usage": [
+      "API بمعدل محدود",
+      "قاعدة بيانات بطيئة",
+      "حساب غالي",
+      "خدمة متقلبة",
+      "لوحة إحصاءات"
+     ],
+     "mistakes": [
+      "استخدامه لكل حاجة",
+      "مفاتيح فريدة فالإصابة صفر",
+      "توقع بقاء بعد النشر",
+      "نسيان تكلفة الشبكة",
+      "خلط البروفايلات"
+     ],
+     "bestPractices": [
+      "قيس الإصابة الأول",
+      "cacheLife مناسب",
+      "مفاتيح قليلة التغير",
+      "مراقبة التكلفة",
+      "استخدمه جوه Suspense"
+     ],
+     "security": [
+      "متكاشش بيانات شخصية في مخزن مشترك",
+      "افصل المفاتيح حسب المستأجر",
+      "راجع صلاحيات المخزن",
+      "امنع تسريب مفاتيح داخلية"
+     ],
+     "summaryPoints": [
+      "مخزن بعيد مشترك",
+      "يفيد في serverless",
+      "مش لكل حاجة",
+      "مفيش بقاء بعد النشر",
+      "cacheHandlers للإعداد"
+     ],
+     "quiz": [
+      {
+       "q": "إمتى يستحق remote؟",
+       "options": [
+        "API بمعدل محدود",
+        "استعلام سريع",
+        "مفاتيح فريدة",
+        "بيانات كل ثانية"
+       ],
+       "answer": 0,
+       "explain": "التكلفة بتتعوض."
+      },
+      {
+       "q": "النطاق؟",
+       "options": [
+        "مشترك بين المستخدمين",
+        "لكل عميل",
+        "لكل طلب",
+        "لكل مسار"
+       ],
+       "answer": 0,
+       "explain": "مشترك."
+      },
+      {
+       "q": "بيفضل بعد النشر؟",
+       "options": [
+        "لا",
+        "نعم",
+        "سنة واحدة",
+        "لو deploymentId"
+       ],
+       "answer": 0,
+       "explain": "المفتاح فيه build ID."
+      },
+      {
+       "q": "cookies جواه؟",
+       "options": [
+        "ممنوعة وتتمرر كمدخل",
+        "مسموحة",
+        "مسموحة في التطوير",
+        "بتتجاهل"
+       ],
+       "answer": 0,
+       "explain": "زي الأصلية."
+      }
+     ],
+     "challenge": {
+      "brief": "قرر لتلات حالات: remote ولا لأ.",
+      "hint": "شوف التكرار وسرعة المصدر.",
+      "solution": "const cases = [\n  { name: 'API بحد معدل', uniqueKeys: false, slow: true },\n  { name: 'استعلام 20ms', uniqueKeys: false, slow: false },\n  { name: 'بحث بمفاتيح فريدة', uniqueKeys: true, slow: true },\n];\nfor (const c of cases) {\n  const use = c.slow && !c.uniqueKeys;\n  console.log(c.name.padEnd(24), use ? 'remote' : 'use cache أو بلا كاش');\n}\nconsole.log('الشرط: مصدر بطيء ومفاتيح متكررة.');",
+      "out": "API بحد معدل             remote\nاستعلام 20ms             use cache أو بلا كاش\nبحث بمفاتيح فريدة        use cache أو بلا كاش\nالشرط: مصدر بطيء ومفاتيح متكررة."
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -14862,11 +15506,161 @@
       "en": "use client",
       "ar": "use client"
      },
-     "minutes": 8,
+     "minutes": 11,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/api-reference/directives/use-client"
+     },
+     "summary": "`'use client'` في أول الملف بيعمل حد جراف العميل: الموديول واللي تحته بيتبعت للمتصفح، والprops اللي بتعدّي الحد لازم تكون قابلة للتسلسل.",
+     "why": "كل ملف فيه التوجيه ده بيضيف JS للمتصفح. زيادته بتحسّن التفاعل وتقلل سرعة التحميل، فالمكان والعدد بيفرقوا.",
+     "theory": "**التعريف**: توجيه من React في أول الملف قبل أي import، وبيغطي الموديول كله، ومينفعش جوه دالة.\n\n**الحد**: التصديرات من الملف ده بتبقى نقط دخول للعميل، واللي يستوردها من Server Component بيدخل جراف العميل.\n\n**الـprops**: لازم تكون قابلة للتسلسل، والدوال العادية زي معالجات الأحداث مش بتعدّي، لكن Server Functions بتعدّي كمرجع.\n\n**التكرار**: مش كل ملف عميل محتاج التوجيه، بس الملفات اللي بتتستورد مباشرة من مكوّن سيرفر.\n\n**التركيب**: تقدر تحط Client Component جوه Server Component والعكس بالـchildren، فالحد بيبقى عند الموديول مش عند الشجرة.\n\n**الوظايف**: state وeffects وواجهات المتصفح كلها هنا، والجلب والبيانات الحساسة في السيرفر.\n\n**التحقق**: لو استوردت موديول سيرفر بس (`server-only`) جوه موديول عميل، البناء بيفشل، وده فحص مفيد.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "عداد عميل جوه صفحة سيرفر"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "import Counter from '../components/counter';\n\nexport default function Page() {\n  return (\n    <main>\n      <h1>العداد</h1>\n      <Counter start={0} label=\"نقرات\" />\n    </main>\n  );\n}\n",
+        "components/counter.js": "'use client';\n\nimport { useState } from 'react';\n\nexport default function Counter({ start, label }) {\n  const [n, setN] = useState(start);\n  return (\n    <div>\n      <p>{label}: {n}</p>\n      <button onClick={() => setN(n + 1)}>زود</button>\n    </div>\n  );\n}\n"
+       },
+       "notes": [
+        {
+         "at": "'use client';",
+         "text": "التوجيه"
+        },
+        {
+         "at": "useState(start)",
+         "text": "الحالة"
+        },
+        {
+         "at": "onClick={() => setN(n + 1)}",
+         "text": "الحدث"
+        },
+        {
+         "at": "<Counter start={0}",
+         "text": "الprops"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 34ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.3s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 223ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "إيه اللي بيعدي الحد"
+       },
+       "code": "const props = [\n  { name: 'نص', value: 'مرحبا', serializable: true },\n  { name: 'رقم', value: 42, serializable: true },\n  { name: 'مصفوفة', value: [1, 2], serializable: true },\n  { name: 'كائن', value: { a: 1 }, serializable: true },\n  { name: 'دالة', value: () => 1, serializable: false },\n  { name: 'كلاس', value: new Date(), serializable: false },\n];\n\nfor (const p of props) {\n  let ok = p.serializable;\n  try {\n    JSON.stringify(p.value);\n  } catch (e) {\n    ok = false;\n  }\n  console.log(p.name.padEnd(10), '| يعدي:', ok ? 'نعم' : 'لا');\n}\nconsole.log('الدوال بتعدي كمرجع بس لو Server Functions.');",
+       "notes": [
+        {
+         "text": "الأنواع",
+         "line": 1
+        },
+        {
+         "text": "الفحص",
+         "line": 13
+        }
+       ],
+       "out": "نص         | يعدي: نعم\nرقم        | يعدي: نعم\nمصفوفة     | يعدي: نعم\nكائن       | يعدي: نعم\nدالة       | يعدي: لا\nكلاس       | يعدي: لا\nالدوال بتعدي كمرجع بس لو Server Functions."
+      }
+     ],
+     "usage": [
+      "عدّاد وأزرار",
+      "نماذج تفاعلية",
+      "قوائم منسدلة",
+      "رسوم بيانية",
+      "مشغل صوت"
+     ],
+     "mistakes": [
+      "التوجيه جوه المكوّن",
+      "تمرير دالة كـprop",
+      "تحويل صفحة كاملة لعميل",
+      "استيراد موديول سيرفر",
+      "توقع قراءة الملفات في العميل"
+     ],
+     "bestPractices": [
+      "التوجيه في أقل ملف ممكن",
+      "سيب الأبناء سيرفر بالـchildren",
+      "props بسيطة",
+      "Server Functions للأفعال",
+      "افحص حجم الحزمة"
+     ],
+     "security": [
+      "متعرّضش أسرار في موديول عميل",
+      "كل كود العميل مقروء",
+      "افحص الصلاحية على السيرفر",
+      "متثقش في قيم العميل"
+     ],
+     "summaryPoints": [
+      "أول الملف فقط",
+      "يعمل حد جراف العميل",
+      "props قابلة للتسلسل",
+      "الدوال ممنوعة كprops",
+      "server-only بيمنع التسريب"
+     ],
+     "quiz": [
+      {
+       "q": "مكان use client؟",
+       "options": [
+        "أول الملف قبل الـimports",
+        "جوه المكوّن",
+        "في أي سطر",
+        "في next.config"
+       ],
+       "answer": 0,
+       "explain": "ملف كامل."
+      },
+      {
+       "q": "دالة كـprop؟",
+       "options": [
+        "مش قابلة للتسلسل",
+        "مسموحة",
+        "مسموحة لو صغيرة",
+        "بتتحول لمرجع"
+       ],
+       "answer": 0,
+       "explain": "ممنوعة إلا Server Functions."
+      },
+      {
+       "q": "موديول server-only في العميل؟",
+       "options": [
+        "البناء بيفشل",
+        "بيشتغل",
+        "بيتحذف",
+        "بيتحول"
+       ],
+       "answer": 0,
+       "explain": "فحص مفيد."
+      },
+      {
+       "q": "كل ملف عميل محتاج التوجيه؟",
+       "options": [
+        "لا، بس نقط الدخول",
+        "أيوه",
+        "لا يوجد توجيه",
+        "في الصفحات بس"
+       ],
+       "answer": 0,
+       "explain": "الحد عند الموديول."
+      }
+     ],
+     "challenge": {
+      "brief": "افحص قائمة props واطبع اللي يعدي.",
+      "hint": "جرّب JSON.stringify.",
+      "solution": "const items = { title: 'لوحة', count: 3, onClick: () => 1, meta: { a: 1 } };\nfor (const [k, v] of Object.entries(items)) {\n  let ok = true;\n  try { JSON.stringify(v); } catch { ok = false; }\n  if (typeof v === 'function') ok = false;\n  console.log(k.padEnd(10), ok ? 'يعدي' : 'مرفوض');\n}",
+      "out": "title      يعدي\ncount      يعدي\nonClick    مرفوض\nmeta       يعدي"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -14875,11 +15669,170 @@
       "en": "use server",
       "ar": "use server"
      },
-     "minutes": 8,
+     "minutes": 12,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/api-reference/directives/use-server"
+     },
+     "summary": "`'use server'` بيحوّل الدوال لـServer Functions: العميل بيناديها عبر الشبكة، والكود بيفضل على السيرفر، والنتيجة والمُدخلات بتتسلسل.",
+     "why": "ده اللي بيخلي الفورم يشتغل بدون API route مكتوب بالإيد، بس بنفس المخاطر: أي دالة متعرّضة للعميل لازم تتحقق من الصلاحية بنفسها.",
+     "theory": "**التعريف**: توجيه من React، في أول الملف لكل التصديرات أو أول الدالة لواحدة.\n\n**الشرط**: الدوال لازم async، والملف اللي فيه توجيه في أوله مينفعش يصدّر غير دوال async (الأنواع بس هي المسموحة زيادة).\n\n**الاستخدام من العميل**: بتستورد الدالة في مكوّن عميل وتناديها عادي، والعميل بياخد مرجع بينفّذ على السيرفر.\n\n**التسلسل**: المُدخلات والنتيجة بتتسلسل عبر الشبكة، فأي حاجة مش قابلة للتسلسل ممنوعة.\n\n**الفورم**: تقدر تعرّف دالة inline في مكوّن سيرفر وتحطها في `action` للفورم.\n\n**الأمان**: كل دالة معرّضة للعميل نقطة نداء عامة، فالتحقق من الجلسة والصلاحية جواها إجباري.\n\n**الاستثناء**: Proxy مش بيطبّق تحويلات التوجيهات، فالدالة بتشتغل عادية لو الـproxy استوردها.\n\n**التبطيل**: بعد التعديل بنستخدم `revalidatePath` أو `updateTag` لتحديث الكاش.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "فورم بدالة سيرفر ودالة في ملف"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/actions.js": "'use server';\n\nexport async function saveName(formData) {\n  const name = String(formData.get('name') ?? '');\n  if (!name) throw new Error('الاسم مطلوب');\n  console.log('اتحفظ:', name);\n  return { ok: true, name };\n}\n",
+        "app/page.js": "import { saveName } from './actions';\n\nexport default function Page() {\n  async function inlineAction(formData) {\n    'use server';\n    console.log('دالة داخلية:', formData.get('note'));\n  }\n\n  return (\n    <main>\n      <form action={saveName}>\n        <input name=\"name\" />\n        <button type=\"submit\">حفظ</button>\n      </form>\n      <form action={inlineAction}>\n        <input name=\"note\" />\n        <button type=\"submit\">ملاحظة</button>\n      </form>\n    </main>\n  );\n}\n"
+       },
+       "notes": [
+        {
+         "at": "'use server';",
+         "text": "مستوى الملف"
+        },
+        {
+         "at": "export async function saveName",
+         "text": "الدالة"
+        },
+        {
+         "at": "    'use server';",
+         "text": "مستوى الدالة"
+        },
+        {
+         "at": "action={saveName}",
+         "text": "الفورم"
+        },
+        {
+         "at": "formData.get('name')",
+         "text": "القراءة"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 44ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.7s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 241ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "التحقق قبل التنفيذ"
+       },
+       "code": "async function saveName(formData, session) {\n  if (!session?.user) return { ok: false, error: 'غير مصرح' };\n  const name = String(formData.get('name') ?? '').trim();\n  if (!name) return { ok: false, error: 'الاسم مطلوب' };\n  return { ok: true, name };\n}\n\nconst cases = [\n  { session: null, name: 'أحمد' },\n  { session: { user: 'u1' }, name: '  ' },\n  { session: { user: 'u1' }, name: 'أحمد' },\n];\n\nconst fd = (name) => new Map([['name', name]]);\nfor (const c of cases) {\n  const r = await saveName(fd(c.name), c.session);\n  console.log(JSON.stringify(c.session), '|', JSON.stringify(c.name), '=>', JSON.stringify(r));\n}\nconsole.log('الترتيب الصح: صلاحية ثم تحقق ثم تنفيذ.');",
+       "notes": [
+        {
+         "text": "الدالة",
+         "line": 1
+        },
+        {
+         "text": "الصلاحية",
+         "line": 2
+        },
+        {
+         "text": "الحالات",
+         "line": 8
+        }
+       ],
+       "out": "null | \"أحمد\" => {\"ok\":false,\"error\":\"غير مصرح\"}\n{\"user\":\"u1\"} | \"  \" => {\"ok\":false,\"error\":\"الاسم مطلوب\"}\n{\"user\":\"u1\"} | \"أحمد\" => {\"ok\":true,\"name\":\"أحمد\"}\nالترتيب الصح: صلاحية ثم تحقق ثم تنفيذ."
+      }
+     ],
+     "usage": [
+      "فورم تسجيل",
+      "تعديل بيانات",
+      "زر حذف",
+      "إرسال تعليق",
+      "رفع حالة"
+     ],
+     "mistakes": [
+      "دالة غير async",
+      "تصدير قيمة غير دالة",
+      "نسيان فحص الجلسة",
+      "تمرير كائنات مش قابلة للتسلسل",
+      "توقع أثر التوجيه في Proxy"
+     ],
+     "bestPractices": [
+      "ملف منفصل للـactions",
+      "تحقق على السيرفر دايمًا",
+      "قيم إرجاع صغيرة",
+      "revalidate بعد التعديل",
+      "أخطاء واضحة للمستخدم"
+     ],
+     "security": [
+      "كل action نقطة عامة",
+      "افحص الجلسة والصلاحية",
+      "تحقق من كل مُدخل",
+      "حدّد المعدل",
+      "متكشفش تفاصيل داخلية في الأخطاء"
+     ],
+     "summaryPoints": [
+      "ملف أو دالة",
+      "async إجباري",
+      "العميل بياخد مرجع",
+      "تسلسل عبر الشبكة",
+      "تحقق داخلي إجباري"
+     ],
+     "quiz": [
+      {
+       "q": "دالة تحت use server؟",
+       "options": [
+        "لازم async",
+        "ينفع sync",
+        "لازم generator",
+        "مش مهم"
+       ],
+       "answer": 0,
+       "explain": "شرط."
+      },
+      {
+       "q": "العميل بياخد إيه؟",
+       "options": [
+        "مرجع ينفّذ على السيرفر",
+        "كود الدالة",
+        "نتيجة مخزنة",
+        "نسخة محلية"
+       ],
+       "answer": 0,
+       "explain": "مش الكود."
+      },
+      {
+       "q": "ملف use server بيصدّر إيه؟",
+       "options": [
+        "دوال async بس",
+        "أي قيمة",
+        "ثوابت",
+        "أنواع بس"
+       ],
+       "answer": 0,
+       "explain": "غير كده خطأ."
+      },
+      {
+       "q": "قبل التنفيذ لازم؟",
+       "options": [
+        "فحص الجلسة والصلاحية",
+        "قراءة الكوكيز بس",
+        "لا شيء",
+        "فحص في العميل"
+       ],
+       "answer": 0,
+       "explain": "نقطة عامة."
+      }
+     ],
+     "challenge": {
+      "brief": "اكتب تحقق بسيط لدالة حفظ.",
+      "hint": "صلاحية ثم قيمة.",
+      "solution": "function validate(input, session) {\n  if (!session) return { ok: false, error: 'غير مصرح' };\n  const title = String(input.title ?? '').trim();\n  if (title.length < 3) return { ok: false, error: 'العنوان قصير' };\n  return { ok: true, title };\n}\nconsole.log(validate({ title: 'abc' }, null));\nconsole.log(validate({ title: 'ab' }, { user: 'u' }));\nconsole.log(validate({ title: 'abc' }, { user: 'u' }));",
+      "out": "{ ok: false, error: 'غير مصرح' }\n{ ok: false, error: 'العنوان قصير' }\n{ ok: true, title: 'abc' }"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     }
    ]
