@@ -9021,23 +9021,143 @@
      "version": "Node.js 26.14.0",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`net.createServer` بينشئ خادم TCP: كل اتصال جديد بيجي كـ`socket` (تدفق ثنائي الاتجاه) في حدث `connection`.",
+     "why": "TCP هو الأساس تحت HTTP وقواعد البيانات وكل بروتوكولات الشبكة المخصصة.",
+     "theory": "**الإنشاء**: `net.createServer((socket) => { ... })`.\n\n**الاستماع**: `server.listen(0, host)` بيختار منفذ فاضي، و`server.address()` بيرجع `{ address, family, port }`.\n\n**الـ socket**: بتقرا منه بـ`data` وتكتب فيه بـ`write` و`end`.\n\n**الإغلاق**: `server.close()` بيمنع اتصالات جديدة وبينتظر القديمة تخلص.\n\n**التحقق هنا**: خادم echo محلي وعميل بيكلمه.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "خادم echo"
+       },
+       "code": "import net from 'node:net';\n\nconst server = net.createServer((socket) => {\n  socket.on('data', (d) => socket.end('echo: ' + d));\n});\n\nserver.listen(0, '127.0.0.1', () => {\n  const { port, address } = server.address();\n  console.log('العنوان:', address, 'منفذ رقم؟', Number.isInteger(port));\n  const c = net.connect(port, address);\n  c.setEncoding('utf8');\n  c.on('data', (d) => console.log(d));\n  c.on('close', () => server.close());\n  c.write('hi');\n});",
+       "notes": [
+        {
+         "text": "معالج الاتصال",
+         "line": 3
+        },
+        {
+         "text": "العميل",
+         "line": 10
+        }
+       ],
+       "out": "العنوان: 127.0.0.1 منفذ رقم؟ true\necho: hi"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "عدّ الاتصالات"
+       },
+       "code": "import net from 'node:net';\n\nlet seen = 0;\nconst server = net.createServer((socket) => {\n  seen += 1;\n  socket.end();\n});\n\nserver.listen(0, '127.0.0.1', async () => {\n  const { port } = server.address();\n  const connect = () => new Promise((resolve) => {\n    const c = net.connect(port, '127.0.0.1');\n    c.on('close', resolve);\n    c.resume();\n  });\n  await connect();\n  await connect();\n  setTimeout(() => {\n    server.getConnections((err, n) => {\n      console.log('الخادم شاف:', seen, '| المتصل حاليًا:', n);\n      server.close();\n    });\n  }, 30);\n});",
+       "notes": [
+        {
+         "text": "عدّاد",
+         "line": 5
+        },
+        {
+         "text": "المتصلين الآن",
+         "line": 19
+        }
+       ],
+       "out": "الخادم شاف: 2 | المتصل حاليًا: 0"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "منفذ مشغول"
+       },
+       "code": "import net from 'node:net';\n\nconst a = net.createServer();\na.listen(0, '127.0.0.1', () => {\n  const { port } = a.address();\n  const b = net.createServer();\n  b.on('error', (error) => {\n    console.log('الكود:', error.code);\n    a.close();\n  });\n  b.listen(port, '127.0.0.1');\n});",
+       "notes": [
+        {
+         "text": "خطأ",
+         "line": 7
+        },
+        {
+         "text": "نفس المنفذ",
+         "line": 11
+        }
+       ],
+       "out": "الكود: EADDRINUSE"
+      }
+     ],
+     "usage": [
+      "بروتوكولات مخصصة",
+      "خدمات داخلية",
+      "proxy بسيط",
+      "قواعد بيانات",
+      "أدوات شبكة"
+     ],
+     "mistakes": [
+      "نسيان معالجة `error` على الـ socket",
+      "افتراض إن `data` رسالة كاملة",
+      "ترك الاتصالات مفتوحة",
+      "الاستماع على `0.0.0.0` بدون داعي",
+      "منفذ ثابت"
+     ],
+     "bestPractices": [
+      "`listen(0)` في الاختبارات",
+      "ربط بـ`127.0.0.1` للتجارب",
+      "عالج `error`",
+      "حدد إطار للرسائل (طول أو فاصل)",
+      "مهلات للـ sockets"
+     ],
+     "security": [
+      "لا تفتح منفذ على كل الواجهات بلا حماية",
+      "حد لعدد الاتصالات",
+      "تحقق من المدخلات",
+      "TLS للبيانات الحساسة"
+     ],
+     "summaryPoints": [
+      "`net.createServer`",
+      "`connection`",
+      "`listen(0)`",
+      "`address()`",
+      "`EADDRINUSE`"
+     ],
+     "quiz": [
+      {
+       "q": "إيه كود المنفذ المشغول؟",
+       "options": [
+        "EADDRINUSE",
+        "ENOENT",
+        "EPERM",
+        "EBUSY"
+       ],
+       "answer": 0,
+       "explain": "EADDRINUSE."
+      },
+      {
+       "q": "هل `data` بتوصل رسالة كاملة دايمًا؟",
+       "options": [
+        "أيوه",
+        "لأ، ممكن أجزاء",
+        "دايمًا جزء",
+        "حسب النظام"
+       ],
+       "answer": 1,
+       "explain": "TCP تدفق بدون حدود رسائل."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل خادم يرد بـ`pong` على أي اتصال وجرّبه بعميل.",
+      "hint": "`socket.end('pong')`.",
+      "solution": "import net from 'node:net';\nconst s = net.createServer((sock) => sock.end('pong'));\ns.listen(0, '127.0.0.1', () => {\n  const c = net.connect(s.address().port, '127.0.0.1');\n  c.setEncoding('utf8');\n  c.on('data', (d) => console.log(d));\n  c.on('close', () => s.close());\n});",
+      "out": "pong"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "node/net-os-path/net-socket",
@@ -9053,30 +9173,150 @@
      "version": "Node.js 26.14.0",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`net.Socket` تدفق ثنائي الاتجاه بيمثل اتصال TCP، وفيه أحداث `connect` و`data` و`end` و`close` و`error` و`timeout`.",
+     "why": "هو اللي بتتعامل معاه فعلًا في العميل وفي كل اتصال على الخادم.",
+     "theory": "**الاتصال**: `net.connect(port, host)` أو `new net.Socket().connect(...)`.\n\n**القراءة**: `setEncoding` و`on('data')`.\n\n**الكتابة**: `write` و`end`، والقيمة المرجعة من `write` بتخبرك بالضغط (backpressure).\n\n**الإنهاء**: `end` بيقفل جهتك، و`destroy` بيقطع فورًا.\n\n**معلومات**: `remoteAddress` و`remotePort` و`bytesRead` و`bytesWritten`.\n\n**التحقق من العناوين**: `net.isIP` و`isIPv4` و`isIPv6`.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "معلومات الاتصال"
+       },
+       "code": "import net from 'node:net';\n\nconst server = net.createServer((s) => s.end('bye'));\nserver.listen(0, '127.0.0.1', () => {\n  const c = net.connect(server.address().port, '127.0.0.1', () => {\n    console.log('متصل بـ', c.remoteAddress, 'عائلة:', c.remoteFamily);\n  });\n  c.setEncoding('utf8');\n  c.on('data', (d) => console.log('وصل:', d));\n  c.on('close', () => {\n    console.log('بايتات اتقرت:', c.bytesRead);\n    server.close();\n  });\n});",
+       "notes": [
+        {
+         "text": "الاتصال",
+         "line": 5
+        },
+        {
+         "text": "عدّاد",
+         "line": 11
+        }
+       ],
+       "out": "متصل بـ 127.0.0.1 عائلة: IPv4\nوصل: bye\nبايتات اتقرت: 3"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "اتصال مرفوض ومهلة"
+       },
+       "code": "import net from 'node:net';\n\nconst free = net.createServer();\nfree.listen(0, '127.0.0.1', () => {\n  const { port } = free.address();\n  free.close(() => {\n    const c = net.connect(port, '127.0.0.1');\n    c.on('error', (error) => console.log('مرفوض:', error.code));\n  });\n});\n\nconst quiet = net.createServer(() => {});\nquiet.listen(0, '127.0.0.1', () => {\n  const c = net.connect(quiet.address().port, '127.0.0.1');\n  c.setTimeout(30, () => {\n    console.log('مهلة الخمول');\n    c.destroy();\n    quiet.close();\n  });\n});",
+       "notes": [
+        {
+         "text": "ECONNREFUSED",
+         "line": 8
+        },
+        {
+         "text": "مهلة خمول",
+         "line": 15
+        }
+       ],
+       "out": "مرفوض: ECONNREFUSED\nمهلة الخمول"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "isIP وتجميع الرسائل"
+       },
+       "code": "import net from 'node:net';\n\nconsole.log(net.isIP('127.0.0.1'), net.isIP('::1'), net.isIP('nope'));\nconsole.log(net.isIPv4('10.0.0.1'), net.isIPv6('10.0.0.1'));\n\nconst server = net.createServer((s) => {\n  s.write('سطر1\\nسط');\n  setTimeout(() => s.end('ر2\\n'), 10);\n});\nserver.listen(0, '127.0.0.1', () => {\n  const c = net.connect(server.address().port, '127.0.0.1');\n  c.setEncoding('utf8');\n  let buf = '';\n  c.on('data', (d) => { buf += d; });\n  c.on('close', () => {\n    console.log(buf.split('\\n').filter(Boolean));\n    server.close();\n  });\n});",
+       "notes": [
+        {
+         "text": "فحص العناوين",
+         "line": 3
+        },
+        {
+         "text": "رسالة مقسومة",
+         "line": 7
+        }
+       ],
+       "out": "4 6 0\ntrue false\n[ 'سطر1', 'سطر2' ]"
+      }
+     ],
+     "usage": [
+      "عملاء TCP",
+      "فحص منافذ",
+      "بروتوكولات نصية",
+      "اتصال بخدمات",
+      "اختبارات"
+     ],
+     "mistakes": [
+      "افتراض رسالة كاملة في `data`",
+      "نسيان `error`",
+      "عدم قفل الاتصال",
+      "كتابة بعد `end`",
+      "تجاهل backpressure"
+     ],
+     "bestPractices": [
+      "جمّع البيانات لحد الفاصل",
+      "`setTimeout` للخمول",
+      "`destroy` عند الخطأ",
+      "راقب `write` المرجعة",
+      "أغلق دايمًا"
+     ],
+     "security": [
+      "لا تثق في بيانات الاتصال",
+      "حد لحجم الرسالة",
+      "TLS للحساس",
+      "انتبه لـ SSRF عند الاتصال بعناوين من المستخدم"
+     ],
+     "summaryPoints": [
+      "`net.connect`",
+      "أحداث الاتصال",
+      "`ECONNREFUSED`",
+      "`setTimeout`",
+      "`net.isIP`"
+     ],
+     "quiz": [
+      {
+       "q": "إيه كود الاتصال المرفوض؟",
+       "options": [
+        "ECONNREFUSED",
+        "EADDRINUSE",
+        "ENOENT",
+        "EPIPE"
+       ],
+       "answer": 0,
+       "explain": "الخادم مش بيسمع."
+      },
+      {
+       "q": "إيه الفرق بين `end` و`destroy`؟",
+       "options": [
+        "end بيقفل بلطف",
+        "نفس الشيء",
+        "destroy بلطف",
+        "مفيش"
+       ],
+       "answer": 0,
+       "explain": "destroy بيقطع فورًا."
+      }
+     ],
+     "challenge": {
+      "brief": "اتصل بخادم محلي واطبع `remoteAddress`.",
+      "hint": "جوه callback الاتصال.",
+      "solution": "import net from 'node:net';\nconst s = net.createServer((x) => x.end());\ns.listen(0, '127.0.0.1', () => {\n  const c = net.connect(s.address().port, '127.0.0.1', () => { console.log(c.remoteAddress); });\n  c.on('close', () => s.close());\n  c.resume();\n});",
+      "out": "127.0.0.1"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "node/net-os-path/os",
      "order": 3,
      "title": {
-      "en": "OS",
-      "ar": "OS"
+      "en": "os",
+      "ar": "os"
      },
      "source": {
       "url": "https://nodejs.org/api/os.html",
@@ -9084,31 +9324,150 @@
      },
      "version": "Node.js 26.14.0",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`node:os` بيدّيك معلومات عن نظام التشغيل: المنصة والمعمارية والمعالجات والذاكرة والمجلدات والـ EOL.",
+     "why": "كود بيشتغل على أكتر من نظام لازم يعرف الفروق.",
+     "theory": "**المعلومات**: `platform()` و`arch()` و`type()` و`release()` و`hostname()`.\n\n**الموارد**: `cpus()` و`availableParallelism()` و`totalmem()` و`freemem()` و`loadavg()`.\n\n**المسارات**: `homedir()` و`tmpdir()`.\n\n**ثوابت**: `os.EOL` و`os.constants.signals`.\n\n**ملاحظة**: القيم نفسها بتختلف من جهاز لجهاز، فالأمثلة بتفحص النوع والمنطق مش الرقم.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "جولة سريعة"
+       },
+       "code": "import os from 'node:os';\n\nconsole.log('platform نص؟', typeof os.platform());\nconsole.log('معالجات > 0؟', os.cpus().length > 0, os.availableParallelism() > 0);\nconsole.log('الذاكرة المتاحة <= الكلية؟', os.freemem() <= os.totalmem());\nconsole.log('EOL:', JSON.stringify(os.EOL));",
+       "notes": [
+        {
+         "text": "المنصة",
+         "line": 3
+        },
+        {
+         "text": "نهاية السطر",
+         "line": 6
+        }
+       ],
+       "out": "platform نص؟ string\nمعالجات > 0؟ true true\nالذاكرة المتاحة <= الكلية؟ true\nEOL: \"\\n\""
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "مجلدات وثوابت"
+       },
+       "code": "import os from 'node:os';\nimport { isAbsolute } from 'node:path';\n\nconsole.log('home مطلق؟', isAbsolute(os.homedir()));\nconsole.log('tmp مطلق؟', isAbsolute(os.tmpdir()));\nconsole.log('SIGINT =', os.constants.signals.SIGINT);\nconsole.log('ENOENT =', os.constants.errno.ENOENT);\nconsole.log('endianness:', ['LE', 'BE'].includes(os.endianness()));",
+       "notes": [
+        {
+         "text": "مجلد مؤقت",
+         "line": 5
+        },
+        {
+         "text": "ثابت إشارة",
+         "line": 6
+        }
+       ],
+       "out": "home مطلق؟ true\ntmp مطلق؟ true\nSIGINT = 2\nENOENT = 2\nendianness: true"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "سلوك حسب المنصة"
+       },
+       "code": "import os from 'node:os';\n\nconst platform = os.platform();\nconst sep = platform === 'win32' ? '\\\\' : '/';\nconsole.log('المنصة معروفة؟', ['linux', 'darwin', 'win32'].includes(platform) || typeof platform === 'string');\nconsole.log('الفاصل:', sep === '/' ? 'مائل أمامي' : 'مائل خلفي');\n\nconst info = os.userInfo();\nconsole.log('userInfo فيه username؟', typeof info.username === 'string');\nconsole.log('loadavg مصفوفة 3؟', os.loadavg().length === 3);",
+       "notes": [
+        {
+         "text": "اختلاف المنصة",
+         "line": 4
+        },
+        {
+         "text": "معلومات المستخدم",
+         "line": 8
+        }
+       ],
+       "out": "المنصة معروفة؟ true\nالفاصل: مائل أمامي\nuserInfo فيه username؟ true\nloadavg مصفوفة 3؟ true"
+      }
+     ],
+     "usage": [
+      "مسارات مؤقتة",
+      "عدد العمال",
+      "تقارير تشخيص",
+      "سلوك حسب المنصة",
+      "مراقبة موارد"
+     ],
+     "mistakes": [
+      "افتراض Linux",
+      "قيم ثابتة للمعالجات",
+      "`cpus().length` بدل `availableParallelism`",
+      "تجاهل `tmpdir`",
+      "تسجيل معلومات حساسة"
+     ],
+     "bestPractices": [
+      "`availableParallelism` لعدد العمال",
+      "`os.EOL` للنهايات",
+      "`tmpdir` للمؤقت",
+      "اختبر على منصات",
+      "لا تفترض مسارات"
+     ],
+     "security": [
+      "`userInfo` و`hostname` معلومات حساسة في السجلات",
+      "لا ترسلها لخارج",
+      "استخدم مجلدات مؤقتة آمنة"
+     ],
+     "summaryPoints": [
+      "`platform` و`arch`",
+      "`cpus` و`availableParallelism`",
+      "`totalmem`/`freemem`",
+      "`tmpdir`/`homedir`",
+      "`os.EOL`"
+     ],
+     "quiz": [
+      {
+       "q": "أفضل دالة لتحديد عدد العمال؟",
+       "options": [
+        "`availableParallelism`",
+        "`totalmem`",
+        "`hostname`",
+        "`uptime`"
+       ],
+       "answer": 0,
+       "explain": "بتحترم حدود الحاوية."
+      },
+      {
+       "q": "إيه اللي يرجع مجلد المؤقت؟",
+       "options": [
+        "`os.tmpdir()`",
+        "`os.temp`",
+        "`os.home`",
+        "`os.cache`"
+       ],
+       "answer": 0,
+       "explain": "tmpdir."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع إن الذاكرة الحرة أقل من أو تساوي الكلية.",
+      "hint": "`freemem() <= totalmem()`.",
+      "solution": "import os from 'node:os';\nconsole.log(os.freemem() <= os.totalmem());",
+      "out": "true"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "node/net-os-path/path-join-resolve",
      "order": 4,
      "title": {
-      "en": "join and resolve",
-      "ar": "join and resolve"
+      "en": "path join and resolve",
+      "ar": "path join and resolve"
      },
      "source": {
       "url": "https://nodejs.org/api/path.html",
@@ -9116,31 +9475,150 @@
      },
      "version": "Node.js 26.14.0",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`path.join` بيدمج أجزاء مسار وبيطبّعه، و`path.resolve` بيبني مسار مطلق من اليمين لليسار، و`normalize` و`relative` بيساعدوا في تنظيف المسارات.",
+     "why": "المسارات المبنية بالنص بتكسر على اختلاف المنصات وبتفتح ثغرات.",
+     "theory": "**join**: يدمج بفاصل المنصة ويحل `..` و`.`، والنتيجة نسبية لو الأجزاء نسبية.\n\n**resolve**: يبدأ من آخر جزء مطلق، ولو مفيش بيستخدم `process.cwd()`.\n\n**normalize**: ينظّف المسار.\n\n**relative(from, to)**: المسار النسبي بين مسارين.\n\n**posix وwin32**: `path.posix` و`path.win32` بتشتغل بقواعد منصة معينة بغض النظر عن المنصة الحالية، فتقدر تجرب كل واحدة.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "join وnormalize"
+       },
+       "code": "import path from 'node:path';\n\nconsole.log(path.posix.join('a', 'b', '../c', 'd.txt'));\nconsole.log(path.posix.normalize('/a//b/./c/..'));\nconsole.log(path.win32.join('a', 'b', '..', 'c'));",
+       "notes": [
+        {
+         "text": "join",
+         "line": 3
+        },
+        {
+         "text": "قواعد ويندوز",
+         "line": 5
+        }
+       ],
+       "out": "a/c/d.txt\n/a/b\na\\c"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "resolve من اليمين"
+       },
+       "code": "import path from 'node:path';\n\nconsole.log(path.posix.resolve('/a/b', 'c', 'd'));\nconsole.log(path.posix.resolve('/a/b', '/x', 'y'));\nconsole.log(path.posix.relative('/data/app/src', '/data/app/lib/x.js'));\nconsole.log('resolve بدون مطلق يبدأ من cwd؟', path.resolve('z') === path.join(process.cwd(), 'z'));",
+       "notes": [
+        {
+         "text": "مسار مطلق يلغي اللي قبله",
+         "line": 4
+        },
+        {
+         "text": "نسبي",
+         "line": 5
+        }
+       ],
+       "out": "/a/b/c/d\n/x/y\n../lib/x.js\nresolve بدون مطلق يبدأ من cwd؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "حماية من الخروج من المجلد"
+       },
+       "code": "import path from 'node:path';\n\nconst root = path.resolve('/srv/files');\nfunction safe(userPath) {\n  const full = path.resolve(root, userPath);\n  return full === root || full.startsWith(root + path.sep) ? full : null;\n}\n\nconsole.log(safe('a/b.txt'));\nconsole.log(safe('../etc/passwd'));\nconsole.log(safe('/etc/passwd'));",
+       "notes": [
+        {
+         "text": "حل المسار",
+         "line": 5
+        },
+        {
+         "text": "محاولة هروب",
+         "line": 10
+        }
+       ],
+       "out": "/srv/files/a/b.txt\nnull\nnull"
+      }
+     ],
+     "usage": [
+      "بناء مسارات",
+      "تنظيف مدخلات",
+      "مسارات نسبية",
+      "أدوات بناء",
+      "خوادم ملفات"
+     ],
+     "mistakes": [
+      "دمج نصوص بـ`+`",
+      "افتراض `/`",
+      "ثقة في مسار المستخدم",
+      "الخلط بين `join` و`resolve`",
+      "نسيان `cwd`"
+     ],
+     "bestPractices": [
+      "`path.join` دايمًا",
+      "`resolve` ثم تحقق من البداية",
+      "`path.sep`",
+      "اختبر بـ`posix` و`win32`",
+      "تجنب مسارات مطلقة ثابتة"
+     ],
+     "security": [
+      "Path traversal: `../` في مدخل المستخدم",
+      "تحقق إن الناتج داخل المجلد المسموح",
+      "لا تثق في `normalize` وحده"
+     ],
+     "summaryPoints": [
+      "`join`",
+      "`resolve`",
+      "`normalize`",
+      "`relative`",
+      "تحقق من الجذر"
+     ],
+     "quiz": [
+      {
+       "q": "إيه نتيجة `resolve(\"/a\", \"/b\")`؟",
+       "options": [
+        "/a/b",
+        "/b",
+        "/a",
+        "خطأ"
+       ],
+       "answer": 1,
+       "explain": "المطلق الأخير بيلغي اللي قبله."
+      },
+      {
+       "q": "إزاي تمنع الخروج من مجلد؟",
+       "options": [
+        "resolve ثم فحص البداية",
+        "join فقط",
+        "normalize فقط",
+        "لا حاجة"
+       ],
+       "answer": 0,
+       "explain": "تتحقق من البادئة."
+      }
+     ],
+     "challenge": {
+      "brief": "اكتب دالة بترجع `null` لو المسار بيخرج من `/srv`.",
+      "hint": "`startsWith(root + path.sep)`.",
+      "solution": "import path from 'node:path';\nconst root = '/srv';\nconst safe = (p) => { const f = path.resolve(root, p); return f.startsWith(root + path.sep) ? f : null; };\nconsole.log(safe('a'), safe('../x'));",
+      "out": "/srv/a null"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "node/net-os-path/path-parse-format",
      "order": 5,
      "title": {
-      "en": "parse, format and platform",
-      "ar": "parse, format and platform"
+      "en": "path parse and format",
+      "ar": "path parse and format"
      },
      "source": {
       "url": "https://nodejs.org/api/path.html",
@@ -9148,24 +9626,143 @@
      },
      "version": "Node.js 26.14.0",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`path.parse` بيفكك مسار لـ`root` و`dir` و`base` و`name` و`ext`، و`path.format` بيعمل العكس، ومعاهم `basename` و`dirname` و`extname`.",
+     "why": "تغيير امتداد أو اسم ملف من غير regex هش.",
+     "theory": "**parse**: `{ root, dir, base, ext, name }`.\n\n**format**: بيبني مسار من كائن، و`base` ليه أولوية على `name` و`ext`.\n\n**basename(p, ext)**: الاسم مع إزالة امتداد اختياري.\n\n**extname**: الامتداد من آخر نقطة، والملف المخفي `.bashrc` ملوش امتداد.\n\n**isAbsolute**: فحص المطلق.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "parse"
+       },
+       "code": "import path from 'node:path';\n\nconsole.log(path.posix.parse('/home/user/report.final.pdf'));\nconsole.log(path.posix.extname('archive.tar.gz'));\nconsole.log(path.posix.extname('.bashrc') === '');",
+       "notes": [
+        {
+         "text": "التفكيك",
+         "line": 3
+        },
+        {
+         "text": "آخر امتداد فقط",
+         "line": 4
+        }
+       ],
+       "out": "{\n  root: '/',\n  dir: '/home/user',\n  base: 'report.final.pdf',\n  ext: '.pdf',\n  name: 'report.final'\n}\n.gz\ntrue"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "تغيير الامتداد"
+       },
+       "code": "import path from 'node:path';\n\nfunction changeExt(file, ext) {\n  const p = path.posix.parse(file);\n  return path.posix.format({ dir: p.dir, name: p.name, ext });\n}\n\nconsole.log(changeExt('/img/photo.png', '.webp'));\nconsole.log(path.posix.format({ dir: '/a', base: 'b.txt', name: 'ignored', ext: '.x' }));",
+       "notes": [
+        {
+         "text": "إعادة البناء",
+         "line": 5
+        },
+        {
+         "text": "الأولوية لـ base",
+         "line": 9
+        }
+       ],
+       "out": "/img/photo.webp\n/a/b.txt"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "basename وdirname"
+       },
+       "code": "import path from 'node:path';\n\nconsole.log(path.posix.basename('/a/b/c.txt'));\nconsole.log(path.posix.basename('/a/b/c.txt', '.txt'));\nconsole.log(path.posix.dirname('/a/b/c.txt'));\nconsole.log(path.win32.basename('C:\\\\dir\\\\file.txt'));\nconsole.log('الأفضل posix لمسار ويندوز؟', path.posix.basename('C:\\\\dir\\\\file.txt'));",
+       "notes": [
+        {
+         "text": "بدون امتداد",
+         "line": 4
+        },
+        {
+         "text": "مسار ويندوز",
+         "line": 6
+        }
+       ],
+       "out": "c.txt\nc\n/a/b\nfile.txt\nالأفضل posix لمسار ويندوز؟ C:\\dir\\file.txt"
+      }
+     ],
+     "usage": [
+      "تغيير امتداد",
+      "استخراج اسم",
+      "تنظيم ملفات",
+      "تقارير",
+      "أدوات بناء"
+     ],
+     "mistakes": [
+      "regex للامتداد",
+      "افتراض امتداد واحد",
+      "الخلط بين `base` و`name`",
+      "تجاهل الملفات المخفية",
+      "استخدام posix لمسارات ويندوز"
+     ],
+     "bestPractices": [
+      "`parse`/`format`",
+      "`basename(p, ext)`",
+      "`extname` للتحقق",
+      "اختبر الحالات الحدية",
+      "استخدم نفس الوحدة الخاصة بالمنصة"
+     ],
+     "security": [
+      "لا تثق في الامتداد لتحديد نوع الملف",
+      "تحقق من المحتوى",
+      "نظّف أسماء الملفات المرفوعة"
+     ],
+     "summaryPoints": [
+      "`parse`",
+      "`format`",
+      "`basename`",
+      "`extname`",
+      "`base` أولوية"
+     ],
+     "quiz": [
+      {
+       "q": "إيه `extname(\"archive.tar.gz\")`؟",
+       "options": [
+        ".gz",
+        ".tar.gz",
+        ".tar",
+        "فاضي"
+       ],
+       "answer": 0,
+       "explain": "آخر نقطة."
+      },
+      {
+       "q": "لو `base` و`name` موجودين في `format`؟",
+       "options": [
+        "base أولوية",
+        "name أولوية",
+        "خطأ",
+        "يدمجهم"
+       ],
+       "answer": 0,
+       "explain": "base."
+      }
+     ],
+     "challenge": {
+      "brief": "حوّل `/a/b.txt` إلى `/a/b.md`.",
+      "hint": "`parse` ثم `format`.",
+      "solution": "import path from 'node:path';\nconst p = path.posix.parse('/a/b.txt');\nconsole.log(path.posix.format({ dir: p.dir, name: p.name, ext: '.md' }));",
+      "out": "/a/b.md"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     }
    ]
   },
@@ -9182,8 +9779,8 @@
      "id": "node/performance-permissions-process/perf-hooks",
      "order": 1,
      "title": {
-      "en": "Performance hooks",
-      "ar": "Performance hooks"
+      "en": "perf_hooks",
+      "ar": "perf_hooks"
      },
      "source": {
       "url": "https://nodejs.org/api/perf_hooks.html",
@@ -9191,24 +9788,143 @@
      },
      "version": "Node.js 26.14.0",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 8,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`node:perf_hooks` بيدّيك قياس أداء دقيق: `performance.now` و`mark` و`measure` و`PerformanceObserver` و`monitorEventLoopDelay` و`timerify`.",
+     "why": "القياس الدقيق بيدلّك على اللي يستحق التحسين.",
+     "theory": "**now**: وقت بدقة أعلى من `Date.now` ومش بيرجع للخلف.\n\n**mark وmeasure**: علامات وقياسات مسماة بتتسجل في المخزن وتتقرا بـ`getEntriesByName`.\n\n**PerformanceObserver**: بيستقبل المدخلات أول بأول.\n\n**monitorEventLoopDelay**: هيستوغرام لتأخر حلقة الأحداث.\n\n**ملاحظة**: القيم الفعلية بتتغير كل تشغيلة، فالأمثلة بتفحص الشكل والترتيب.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "now وmeasure"
+       },
+       "code": "import { performance } from 'node:perf_hooks';\n\nperformance.mark('start');\nlet s = 0;\nfor (let i = 0; i < 1e5; i++) s += i;\nperformance.mark('end');\nconst m = performance.measure('loop', 'start', 'end');\n\nconsole.log('الاسم:', m.name, '| النوع:', m.entryType);\nconsole.log('المدة موجبة؟', m.duration >= 0);\nconsole.log('في المخزن؟', performance.getEntriesByName('loop').length);",
+       "notes": [
+        {
+         "text": "علامة",
+         "line": 3
+        },
+        {
+         "text": "قياس",
+         "line": 7
+        }
+       ],
+       "out": "الاسم: loop | النوع: measure\nالمدة موجبة؟ true\nفي المخزن؟ 1"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "PerformanceObserver"
+       },
+       "code": "import { performance, PerformanceObserver } from 'node:perf_hooks';\n\nconst obs = new PerformanceObserver((list, observer) => {\n  for (const e of list.getEntries()) console.log('وصل:', e.name, e.entryType);\n  observer.disconnect();\n});\nobs.observe({ entryTypes: ['measure'] });\n\nperformance.mark('a');\nperformance.mark('b');\nperformance.measure('a-to-b', 'a', 'b');",
+       "notes": [
+        {
+         "text": "الاشتراك",
+         "line": 7
+        },
+        {
+         "text": "الحدث",
+         "line": 11
+        }
+       ],
+       "out": "وصل: a-to-b measure"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "تأخر حلقة الأحداث وtimerify"
+       },
+       "code": "import { monitorEventLoopDelay, performance, PerformanceObserver } from 'node:perf_hooks';\n\nconst h = monitorEventLoopDelay({ resolution: 5 });\nh.enable();\n\nfunction work() {\n  const end = performance.now() + 30;\n  while (performance.now() < end);\n}\n\nconst obs = new PerformanceObserver((list, o) => {\n  console.log('timerify:', list.getEntries()[0].name);\n  o.disconnect();\n});\nobs.observe({ entryTypes: ['function'] });\nconst timed = performance.timerify(work);\ntimed();\n\nsetTimeout(() => {\n  h.disable();\n  console.log('عيّنات اتجمعت؟', h.count > 0);\n  console.log('أعلى تأخير >= 0؟', h.max >= 0);\n}, 60);",
+       "notes": [
+        {
+         "text": "الهيستوغرام",
+         "line": 3
+        },
+        {
+         "text": "تغليف دالة",
+         "line": 16
+        }
+       ],
+       "out": "timerify: work\nعيّنات اتجمعت؟ true\nأعلى تأخير >= 0؟ true"
+      }
+     ],
+     "usage": [
+      "قياس دوال",
+      "اكتشاف حجب حلقة الأحداث",
+      "تتبع مراحل",
+      "مقاييس الإنتاج",
+      "مقارنة تحسينات"
+     ],
+     "mistakes": [
+      "`Date.now` للقياس",
+      "مخزن مدخلات يكبر",
+      "نسيان `disconnect`",
+      "قياس مرة واحدة",
+      "تفسير القيم بدون سياق"
+     ],
+     "bestPractices": [
+      "`performance.now`",
+      "نظّف المدخلات (`clearMarks`)",
+      "اقفل المراقبين",
+      "كرر القياس",
+      "راقب تأخر الحلقة في الإنتاج"
+     ],
+     "security": [
+      "مقاييس الأداء ممكن تكشف معلومات توقيت",
+      "لا تعرض مقاييس داخلية للعامة",
+      "حد حجم المخزن"
+     ],
+     "summaryPoints": [
+      "`performance.now`",
+      "`mark`/`measure`",
+      "`PerformanceObserver`",
+      "`monitorEventLoopDelay`",
+      "`timerify`"
+     ],
+     "quiz": [
+      {
+       "q": "أدق من `Date.now` للقياس؟",
+       "options": [
+        "`performance.now`",
+        "`new Date`",
+        "`process.uptime`",
+        "مفيش"
+       ],
+       "answer": 0,
+       "explain": "دقة أعلى."
+      },
+      {
+       "q": "إيه اللي بيراقب حجب حلقة الأحداث؟",
+       "options": [
+        "`monitorEventLoopDelay`",
+        "`mark`",
+        "`timerify`",
+        "`measure`"
+       ],
+       "answer": 0,
+       "explain": "هيستوغرام التأخر."
+      }
+     ],
+     "challenge": {
+      "brief": "قس حلقة بـ mark وmeasure واطبع إن المدة غير سالبة.",
+      "hint": "`duration >= 0`.",
+      "solution": "import { performance } from 'node:perf_hooks';\nperformance.mark('s');\nfor (let i = 0; i < 1e4; i++);\nperformance.mark('e');\nconsole.log(performance.measure('m', 's', 'e').duration >= 0);",
+      "out": "true"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "node/performance-permissions-process/permissions",
@@ -9223,31 +9939,150 @@
      },
      "version": "Node.js 26.14.0",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 8,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "نموذج الصلاحيات (`--permission`) بيقيّد وصول العملية للملفات والعمليات الفرعية وغيرها، وبتمنح بـ`--allow-fs-read` و`--allow-fs-write` و`--allow-child-process`.",
+     "why": "تقليل الضرر لو كود غير موثوق اتنفذ.",
+     "theory": "**التفعيل**: `node --permission app.js`، وبعدها كل شيء ممنوع إلا اللي تسمح به.\n\n**الأعلام**: `--allow-fs-read=<path>` و`--allow-fs-write=<path>` و`--allow-child-process` وغيرها حسب الإصدار.\n\n**الفحص**: `process.permission.has('fs.read', path)` (موجودة تحت العلم فقط).\n\n**الخطأ**: `ERR_ACCESS_DENIED`.\n\n**تحذير الدوكس**: النموذج حاجز عن الأخطاء مش عزل أمني كامل.\n\n**التحقق هنا**: على Node 22.23.5 بنشغّل عمليات فرعية بـ`--permission` فعلًا. اسم العلم والسلوك في v26 راجعهم في صفحة `permissions` بالدوكس.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "بدون العلم"
+       },
+       "code": "console.log('process.permission:', typeof process.permission);\nimport { readFileSync } from 'node:fs';\nconsole.log('القراءة شغالة؟', readFileSync(process.execPath).length > 0);",
+       "notes": [
+        {
+         "text": "غير موجودة بدون علم",
+         "line": 1
+        },
+        {
+         "text": "كل شيء مسموح",
+         "line": 3
+        }
+       ],
+       "out": "process.permission: undefined\nالقراءة شغالة؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "تشغيل بـ --permission"
+       },
+       "code": "import { spawnSync } from 'node:child_process';\n\nconst code = \"const fs = require('node:fs'); try { fs.readFileSync('/etc/hostname'); console.log('قرا'); } catch (e) { console.log(e.code); }\";\nconst r = spawnSync(process.execPath, ['--permission', '-e', code], { encoding: 'utf8' });\nconsole.log(r.stdout.trim());",
+       "notes": [
+        {
+         "text": "علم الصلاحيات",
+         "line": 4
+        },
+        {
+         "text": "النتيجة",
+         "line": 5
+        }
+       ],
+       "out": "ERR_ACCESS_DENIED"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "السماح بمجلد محدد"
+       },
+       "code": "import { spawnSync } from 'node:child_process';\nimport { mkdtempSync, writeFileSync, rmSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\n\nconst dir = mkdtempSync(join(tmpdir(), 'perm-'));\nwriteFileSync(join(dir, 'ok.txt'), 'allowed');\n\nconst code = \"const fs = require('node:fs'); const dir = process.argv[1]; console.log(process.permission.has('fs.read', dir)); console.log(process.permission.has('fs.write', dir)); console.log(fs.readFileSync(dir + '/ok.txt', 'utf8')); try { fs.writeFileSync(dir + '/x.txt', '1'); } catch (e) { console.log(e.code); }\";\nconst r = spawnSync(process.execPath, ['--permission', '--allow-fs-read=' + dir, '-e', code, dir], { encoding: 'utf8' });\nconsole.log(r.stdout.trim());\nrmSync(dir, { recursive: true });",
+       "notes": [
+        {
+         "text": "سماح بالقراءة فقط",
+         "line": 10
+        },
+        {
+         "text": "الكتابة ممنوعة",
+         "line": 9
+        }
+       ],
+       "out": "true\nfalse\nallowed\nERR_ACCESS_DENIED"
+      }
+     ],
+     "usage": [
+      "تشغيل سكريبتات غير موثوقة",
+      "تقليل الصلاحيات",
+      "حماية من أخطاء",
+      "CI",
+      "أدوات بناء"
+     ],
+     "mistakes": [
+      "الاعتماد عليه كعزل أمني كامل",
+      "نسيان السماح بالمسارات اللازمة",
+      "منح `*`",
+      "افتراض نفس الأعلام في كل إصدار",
+      "تجاهل `ERR_ACCESS_DENIED`"
+     ],
+     "bestPractices": [
+      "امنح أقل صلاحية",
+      "مسارات محددة",
+      "اختبر بالعلم",
+      "راجع الدوكس للإصدار",
+      "مع حاويات كطبقة إضافية"
+     ],
+     "security": [
+      "الدوكس بتحذّر إنه مش حد أمني كامل",
+      "ما تمنحش `--allow-child-process` بدون داعي",
+      "استخدم عزل نظام التشغيل للكود العدائي"
+     ],
+     "summaryPoints": [
+      "`--permission`",
+      "`--allow-fs-read`/`--allow-fs-write`",
+      "`process.permission.has`",
+      "`ERR_ACCESS_DENIED`",
+      "مش عزل كامل"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيفعّل النموذج؟",
+       "options": [
+        "`--permission`",
+        "`--secure`",
+        "`--sandbox`",
+        "`--limit`"
+       ],
+       "answer": 0,
+       "explain": "العلم ده في الإصدار المجرّب."
+      },
+      {
+       "q": "إيه الكود لو وصول ممنوع؟",
+       "options": [
+        "ERR_ACCESS_DENIED",
+        "ENOENT",
+        "EPERM",
+        "لا شيء"
+       ],
+       "answer": 0,
+       "explain": "من الدوكس والتجربة."
+      }
+     ],
+     "challenge": {
+      "brief": "شغّل عملية بـ`--permission` وحاول تقرا ملف وطبع الكود.",
+      "hint": "`spawnSync` مع `-e`.",
+      "solution": "import { spawnSync } from 'node:child_process';\nconst code = \"try { require('node:fs').readFileSync('/etc/hostname'); console.log('قرا'); } catch (e) { console.log(e.code); }\";\nconsole.log(spawnSync(process.execPath, ['--permission', '-e', code], { encoding: 'utf8' }).stdout.trim());",
+      "out": "ERR_ACCESS_DENIED"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "node/performance-permissions-process/process-events",
      "order": 3,
      "title": {
-      "en": "Process events",
-      "ar": "Process events"
+      "en": "process events",
+      "ar": "process events"
      },
      "source": {
       "url": "https://nodejs.org/api/process.html",
@@ -9256,30 +10091,149 @@
      "version": "Node.js 26.14.0",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "كائن `process` بيبعت أحداث دورة الحياة: `beforeExit` و`exit` و`warning` و`uncaughtException` و`unhandledRejection`.",
+     "why": "التنظيف عند الإغلاق ومعالجة الأخطاء العامة بتعتمد عليها.",
+     "theory": "**beforeExit**: لما حلقة الأحداث تفضى، وممكن تضيف شغل جديد فيها.\n\n**exit**: آخر حدث، والكود فيه متزامن فقط.\n\n**exitCode**: `process.exitCode = n` بيحدد كود الخروج بدون إنهاء فوري، و`process.exit(n)` بينهي فورًا.\n\n**warning**: تحذيرات Node.\n\n**التحقق هنا**: بنشغّل عمليات فرعية عشان نشوف ترتيب الأحداث وكود الخروج.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "ترتيب الأحداث"
+       },
+       "code": "import { spawnSync } from 'node:child_process';\n\nconst code = \"process.on('beforeExit', () => console.log('beforeExit')); process.on('exit', (c) => console.log('exit', c)); console.log('main');\";\nconsole.log(spawnSync(process.execPath, ['-e', code], { encoding: 'utf8' }).stdout.trim().split('\\n'));",
+       "notes": [
+        {
+         "text": "قبل الخروج",
+         "line": 3
+        },
+        {
+         "text": "الخروج",
+         "line": 3
+        }
+       ],
+       "out": "[ 'main', 'beforeExit', 'exit 0' ]"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "exitCode مقابل exit"
+       },
+       "code": "import { spawnSync } from 'node:child_process';\n\nconst run = (code) => spawnSync(process.execPath, ['-e', code], { encoding: 'utf8' });\nconst a = run(\"process.exitCode = 3; setTimeout(() => console.log('اشتغل'), 10);\");\nconst b = run(\"setTimeout(() => console.log('اشتغل'), 10); process.exit(4);\");\nconsole.log('exitCode:', a.status, JSON.stringify(a.stdout.trim()));\nconsole.log('exit():', b.status, JSON.stringify(b.stdout.trim()));",
+       "notes": [
+        {
+         "text": "ينتظر الشغل",
+         "line": 4
+        },
+        {
+         "text": "ينهي فورًا",
+         "line": 5
+        }
+       ],
+       "out": "exitCode: 3 \"اشتغل\"\nexit(): 4 \"\""
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "uncaughtException وwarning"
+       },
+       "code": "import { spawnSync } from 'node:child_process';\n\nconst code = \"process.on('warning', (w) => console.log('warning:', w.name)); process.on('uncaughtException', (e, origin) => { console.log('uncaught:', e.message, origin); }); process.emitWarning('تنبيه'); setTimeout(() => { throw new Error('boom'); }, 5);\";\nconst r = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8' });\nconsole.log(r.stdout.trim().split('\\n'));\nconsole.log('كود الخروج:', r.status);",
+       "notes": [
+        {
+         "text": "تحذير",
+         "line": 3
+        },
+        {
+         "text": "خطأ غير ممسوك",
+         "line": 3
+        }
+       ],
+       "out": "[ 'warning: Warning', 'uncaught: boom uncaughtException' ]\nكود الخروج: 0"
+      }
+     ],
+     "usage": [
+      "تنظيف عند الإغلاق",
+      "تسجيل الأخطاء العامة",
+      "تحديد كود الخروج",
+      "فحص التحذيرات",
+      "إغلاق منظم"
+     ],
+     "mistakes": [
+      "شغل غير متزامن في `exit`",
+      "الاستمرار بعد `uncaughtException`",
+      "`process.exit` يقطع الكتابات",
+      "حلقة لا نهائية في `beforeExit`",
+      "تجاهل `exitCode`"
+     ],
+     "bestPractices": [
+      "`exitCode` بدل `exit`",
+      "سجّل ثم أغلق عند الفادح",
+      "تنظيف متزامن في `exit`",
+      "معالج `unhandledRejection`",
+      "اختبر كود الخروج"
+     ],
+     "security": [
+      "السجلات عند الأخطاء ما تحتويش أسرار",
+      "أعد التشغيل بعد خطأ غير متوقع",
+      "ما تخفيش الأخطاء"
+     ],
+     "summaryPoints": [
+      "`beforeExit` ثم `exit`",
+      "`exitCode`",
+      "`process.exit` فوري",
+      "`uncaughtException`",
+      "`warning`"
+     ],
+     "quiz": [
+      {
+       "q": "أي حدث بيسمح بشغل غير متزامن جديد؟",
+       "options": [
+        "beforeExit",
+        "exit",
+        "كلاهما",
+        "لا شيء"
+       ],
+       "answer": 0,
+       "explain": "exit متزامن فقط."
+      },
+      {
+       "q": "إيه الفرق بين `exitCode` و`exit()`؟",
+       "options": [
+        "exitCode ينتظر الشغل",
+        "نفس الشيء",
+        "exit ينتظر",
+        "مفيش"
+       ],
+       "answer": 0,
+       "explain": "exit() فوري."
+      }
+     ],
+     "challenge": {
+      "brief": "شغّل عملية بكود خروج 2 واطبع الكود.",
+      "hint": "`status` من `spawnSync`.",
+      "solution": "import { spawnSync } from 'node:child_process';\nconsole.log(spawnSync(process.execPath, ['-e', 'process.exitCode = 2']).status);",
+      "out": "2"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "node/performance-permissions-process/process-argv-env",
      "order": 4,
      "title": {
-      "en": "argv and env",
-      "ar": "argv and env"
+      "en": "process info",
+      "ar": "process info"
      },
      "source": {
       "url": "https://nodejs.org/api/process.html",
@@ -9288,30 +10242,149 @@
      "version": "Node.js 26.14.0",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`process` بيدّيك معلومات عن العملية: `argv` و`env` و`cwd` و`pid` و`platform` و`memoryUsage` و`hrtime` و`uptime`.",
+     "why": "كل سكريبت CLI وكل أداة مراقبة بتعتمد على المعلومات دي.",
+     "theory": "**المجلد**: `process.cwd()` و`process.chdir(dir)`.\n\n**الذاكرة**: `process.memoryUsage()` فيها `rss` و`heapTotal` و`heapUsed`، و`memoryUsage.rss()` أسرع.\n\n**الوقت**: `process.hrtime.bigint()` بنانوثانية، و`process.uptime()` بالثواني.\n\n**المعرّف**: `pid` و`ppid`.\n\n**المنصة**: `platform` و`arch` و`version` و`versions`.\n\n**تحذير**: القيم بتختلف من جهاز لجهاز فبنفحص النوع والمنطق.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "معلومات أساسية"
+       },
+       "code": "console.log('pid رقم؟', Number.isInteger(process.pid), Number.isInteger(process.ppid));\nconsole.log('cwd مطلق؟', process.cwd().startsWith('/') || /^[A-Z]:/.test(process.cwd()));\nconsole.log('version:', /^v\\d+\\.\\d+\\.\\d+/.test(process.version));\nconsole.log('uptime موجب؟', process.uptime() > 0);",
+       "notes": [
+        {
+         "text": "المعرفات",
+         "line": 1
+        },
+        {
+         "text": "مدة التشغيل",
+         "line": 4
+        }
+       ],
+       "out": "pid رقم؟ true true\ncwd مطلق؟ true\nversion: true\nuptime موجب؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "الذاكرة والوقت"
+       },
+       "code": "const m = process.memoryUsage();\nconsole.log('المفاتيح:', Object.keys(m).sort().join(','));\nconsole.log('heapUsed <= heapTotal؟', m.heapUsed <= m.heapTotal);\nconsole.log('rss() رقم؟', typeof process.memoryUsage.rss());\n\nconst t0 = process.hrtime.bigint();\nlet s = 0;\nfor (let i = 0; i < 1e5; i++) s += i;\nconst dt = process.hrtime.bigint() - t0;\nconsole.log('hrtime bigint؟', typeof dt, dt >= 0n);",
+       "notes": [
+        {
+         "text": "الذاكرة",
+         "line": 1
+        },
+        {
+         "text": "وقت دقيق",
+         "line": 6
+        }
+       ],
+       "out": "المفاتيح: arrayBuffers,external,heapTotal,heapUsed,rss\nheapUsed <= heapTotal؟ true\nrss() رقم؟ number\nhrtime bigint؟ bigint true"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "chdir وتأثيره"
+       },
+       "code": "import os from 'node:os';\nimport { realpathSync } from 'node:fs';\nimport { resolve } from 'node:path';\n\nconst before = process.cwd();\nconst tmp = realpathSync(os.tmpdir());\nprocess.chdir(tmp);\nconsole.log('اتغير؟', process.cwd() === tmp);\nconsole.log('resolve بيستخدم الجديد؟', resolve('x') === resolve(tmp, 'x'));\nprocess.chdir(before);\nconsole.log('رجع؟', process.cwd() === before);",
+       "notes": [
+        {
+         "text": "تغيير المجلد",
+         "line": 7
+        },
+        {
+         "text": "أثره",
+         "line": 9
+        }
+       ],
+       "out": "اتغير؟ true\nresolve بيستخدم الجديد؟ true\nرجع؟ true"
+      }
+     ],
+     "usage": [
+      "أدوات CLI",
+      "مراقبة الذاكرة",
+      "قياس دقيق",
+      "سلوك حسب المنصة",
+      "تسجيل معلومات العملية"
+     ],
+     "mistakes": [
+      "الاعتماد على `chdir` في خادم",
+      "افتراض قيمة الذاكرة",
+      "`Date.now` للقياس الدقيق",
+      "تسجيل `env` كله",
+      "افتراض المنصة"
+     ],
+     "bestPractices": [
+      "مسارات مطلقة بدل `chdir`",
+      "`hrtime.bigint` للقياس",
+      "راقب `rss`",
+      "تجنب `process.env` الكامل في السجلات",
+      "فحص `platform` عند الحاجة"
+     ],
+     "security": [
+      "`process.env` فيه أسرار: لا تسجّله",
+      "`argv` بيظهر في قائمة العمليات",
+      "لا تمرر أسرار في المعطيات"
+     ],
+     "summaryPoints": [
+      "`cwd`/`chdir`",
+      "`memoryUsage`",
+      "`hrtime.bigint`",
+      "`pid`",
+      "`platform`"
+     ],
+     "quiz": [
+      {
+       "q": "أدق قياس وقت في `process`؟",
+       "options": [
+        "`hrtime.bigint`",
+        "`uptime`",
+        "`Date.now`",
+        "`pid`"
+       ],
+       "answer": 0,
+       "explain": "نانوثانية."
+      },
+      {
+       "q": "ليه `chdir` خطر في خادم؟",
+       "options": [
+        "بيأثر على العملية كلها",
+        "بطيء",
+        "مش متاح",
+        "مفيش"
+       ],
+       "answer": 0,
+       "explain": "مجلد العمل واحد للعملية."
+      }
+     ],
+     "challenge": {
+      "brief": "قس زمن حلقة بـ`hrtime.bigint` وطبع نوع الناتج.",
+      "hint": "الفرق BigInt.",
+      "solution": "const t = process.hrtime.bigint();\nfor (let i = 0; i < 1e4; i++);\nconsole.log(typeof (process.hrtime.bigint() - t));",
+      "out": "bigint"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "node/performance-permissions-process/process-signals",
      "order": 5,
      "title": {
-      "en": "Signals and exit",
-      "ar": "Signals and exit"
+      "en": "process signals",
+      "ar": "process signals"
      },
      "source": {
       "url": "https://nodejs.org/api/process.html",
@@ -9320,23 +10393,142 @@
      "version": "Node.js 26.14.0",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "الإشارات (`SIGINT` و`SIGTERM` و`SIGUSR2`...) بتتعالج بـ`process.on(signal)`، و`process.kill(pid, signal)` بيبعتها.",
+     "why": "الإغلاق المنظم لما الحاوية أو الـ orchestrator تبعت `SIGTERM`.",
+     "theory": "**الاستقبال**: `process.on('SIGTERM', handler)` بيستبدل السلوك الافتراضي (الإنهاء).\n\n**الإرسال**: `process.kill(process.pid, 'SIGUSR2')`، والاسم `kill` مجازي، وبتقدر تبعت `0` لفحص وجود عملية.\n\n**اللي ما ينفعش يتعالج**: `SIGKILL` و`SIGSTOP`.\n\n**ويندوز**: دعم الإشارات محدود، فالأمثلة هنا لـ Linux/macOS.\n\n**التحقق هنا**: بنبعت إشارات لعمليتنا ولعمليات فرعية.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "إشارة لنفسي"
+       },
+       "code": "process.on('SIGUSR2', (signal) => {\n  console.log('استقبلت:', signal);\n});\n\nprocess.kill(process.pid, 'SIGUSR2');\nsetTimeout(() => process.removeAllListeners('SIGUSR2'), 20);",
+       "notes": [
+        {
+         "text": "المعالج",
+         "line": 1
+        },
+        {
+         "text": "الإرسال",
+         "line": 5
+        }
+       ],
+       "out": "استقبلت: SIGUSR2"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "إغلاق منظم لعملية فرعية"
+       },
+       "code": "import { spawn } from 'node:child_process';\n\nconst code = \"process.on('SIGTERM', () => { console.log('تنظيف ثم خروج'); process.exit(0); }); console.log('جاهز'); setInterval(() => {}, 1000);\";\nconst child = spawn(process.execPath, ['-e', code]);\nlet out = '';\nchild.stdout.on('data', (d) => {\n  out += d;\n  if (out.includes('جاهز') && !child.killed) child.kill('SIGTERM');\n});\nchild.on('close', (c, sig) => {\n  console.log(out.trim().split('\\n'));\n  console.log('كود:', c, 'إشارة:', sig);\n});",
+       "notes": [
+        {
+         "text": "إرسال SIGTERM",
+         "line": 8
+        },
+        {
+         "text": "معالج في الابن",
+         "line": 3
+        }
+       ],
+       "out": "[ 'جاهز', 'تنظيف ثم خروج' ]\nكود: 0 إشارة: null"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "بدون معالج وفحص وجود"
+       },
+       "code": "import { spawn } from 'node:child_process';\n\nconst child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)']);\nconsole.log('العملية موجودة؟', process.kill(child.pid, 0));\nchild.on('close', (code, sig) => {\n  console.log('كود:', code, 'إشارة:', sig);\n  try { process.kill(child.pid, 0); } catch (error) { console.log('بعد الإنهاء:', error.code); }\n});\nchild.kill('SIGTERM');",
+       "notes": [
+        {
+         "text": "فحص بدون إرسال",
+         "line": 4
+        },
+        {
+         "text": "إنهاء افتراضي",
+         "line": 9
+        }
+       ],
+       "out": "العملية موجودة؟ true\nكود: null إشارة: SIGTERM\nبعد الإنهاء: ESRCH"
+      }
+     ],
+     "usage": [
+      "إغلاق منظم",
+      "إعادة تحميل إعدادات",
+      "إدارة عمليات",
+      "تنظيف موارد",
+      "حاويات"
+     ],
+     "mistakes": [
+      "نسيان معالج SIGTERM",
+      "معالج بدون خروج",
+      "محاولة معالجة SIGKILL",
+      "إغلاق بدون انتظار الطلبات",
+      "افتراض دعم ويندوز"
+     ],
+     "bestPractices": [
+      "`SIGTERM` لإغلاق الخادم بنظام",
+      "مهلة للتنظيف ثم خروج",
+      "`SIGINT` للتطوير",
+      "اقفل الاتصالات",
+      "اختبر الإغلاق"
+     ],
+     "security": [
+      "من يقدر يبعت إشارات لعمليتك؟ قيّد الصلاحيات",
+      "`SIGUSR` لإعادة التحميل: تأكد من مصدر الإعدادات",
+      "لا تنفّذ أوامر من الإشارات"
+     ],
+     "summaryPoints": [
+      "`process.on(signal)`",
+      "`process.kill`",
+      "`SIGTERM`",
+      "`SIGKILL` لا يُعالج",
+      "الإشارة `0` للفحص"
+     ],
+     "quiz": [
+      {
+       "q": "هل تقدر تعالج `SIGKILL`؟",
+       "options": [
+        "أيوه",
+        "لأ",
+        "أحيانًا",
+        "حسب النظام"
+       ],
+       "answer": 1,
+       "explain": "مش بيتعالج."
+      },
+      {
+       "q": "إيه اللي بيعمله `process.kill(pid, 0)`؟",
+       "options": [
+        "يفحص وجود العملية",
+        "ينهيها",
+        "يوقفها",
+        "يعيد تشغيلها"
+       ],
+       "answer": 0,
+       "explain": "فحص فقط."
+      }
+     ],
+     "challenge": {
+      "brief": "عالج `SIGUSR2` وابعتها لنفسك.",
+      "hint": "`process.kill(process.pid, 'SIGUSR2')`.",
+      "solution": "process.on('SIGUSR2', () => console.log('وصلت'));\nprocess.kill(process.pid, 'SIGUSR2');\nsetTimeout(() => process.removeAllListeners('SIGUSR2'), 20);",
+      "out": "وصلت"
+     },
+     "ran": {
+      "runtime": "Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     }
    ]
   },
@@ -10619,6 +11811,6 @@
  "counts": {
   "sections": 39,
   "lessons": 102,
-  "written": 58
+  "written": 68
  }
 }
