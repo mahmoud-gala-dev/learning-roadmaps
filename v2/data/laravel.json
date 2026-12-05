@@ -3560,9 +3560,164 @@
       "Rendering Blade Fragments",
       "Extending Blade"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "Blade قوالب بتتجمّع لـPHP: `{{ }}` بتطبع وتهرب، و`{!! !!}` بتطبع خام، و`@if` و`@foreach` و`@forelse` للتحكم، و`<x-...>` للمكونات، و`@extends` و`@section` و`@push` للـlayouts والـstacks، و`@csrf` و`@method` للفورمات.",
+     "why": "Blade هي طبقة العرض في Laravel، وأخطاء الهروب (`{!! !!}`) والـcomponents الخاطئة بتبقى ثغرات أو كود مكرر. وفهم الـstacks والـfragments بيمنع إعادة تحميل الصفحة كاملة.",
+     "theory": "**الطبع**: `{{ $x }}` بتهرب HTML، و`{!! $x !!}` خام، و`{{ $x ?? 'افتراضي' }}`، و`@{{ }}` لعرض الأقواس نفسها.\n\n**التحكم**: `@if` و`@unless` و`@isset` و`@empty`، و`@foreach` مع `$loop` (iteration, first, last, count)، و`@forelse` للقوائم الفاضية.\n\n**المكونات**: `<x-alert type=\"نجاح\">نص</x-alert>` لمكوّن مجهول في `resources/views/components`، أو مكوّن كلاس بيرث من `Component` في `app/View/Components` والاسم بالشرطة بيتحول لاسم الكلاس، والـ`$slot` مكان المحتوى. المسار التقليدي هو اللي بيشتغل معانا هنا؛ تسجيل alias وقت التشغيل بـ`Blade::component()` طلع كود مترجم فيه `endif` زيادة في 12.75.0.\n\n**الـLayouts**: `@extends('layout')` و`@section('content')` و`@yield('content')` و`@push('scripts')` مع `@stack('scripts')`.\n\n**الفورمات**: `@csrf` و`@method('PUT')` و`@error('field')`.\n\n**الإضافات**: `@include` للأجزاء، و`Blade::render()` لقالب نصي، و`@fragment` مع `fragment()` لترجيع جزء من الصفحة (مفيد مع htmx).\n\n**الفحص هنا**: بنرندر قوالب حقيقية ونقرا الـHTML الناتج، وبنجرب مكوّن مجهول ومكوّن كلاس، وبنقرا جزء من صفحة بـ`fragment()`.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "الطبع والتحكم"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Blade;\n\n$template = <<<'BLADE'\n@php $items = ['أ', 'ب', 'ج']; @endphp\n<ul>\n@foreach ($items as $item)\n  <li>{{ $loop->iteration }}: {{ $item }}@if ($loop->last) (آخر) @endif</li>\n@endforeach\n</ul>\n@forelse ([] as $empty)\n  <p>مش هيظهر</p>\n@empty\n  <p>القائمة فاضية</p>\n@endforelse\n<p>{{ '<b>مهرب</b>' }} | {!! '<b>خام</b>' !!}</p>\nBLADE;\n\necho Blade::render($template) . PHP_EOL;\necho 'اسم المستخدم: ' . Blade::render('{{ $name }}', ['name' => 'محمود']) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "حلقة مع كائن `$loop`",
+         "line": 6
+        },
+        {
+         "text": "شرط على آخر عنصر",
+         "line": 7
+        },
+        {
+         "text": "بديل القائمة الفاضية",
+         "line": 10
+        },
+        {
+         "text": "الفرق بين الهروب والطبع الخام",
+         "line": 15
+        }
+       ],
+       "out": "<ul>\n  <li>1: أ</li>\n  <li>2: ب</li>\n  <li>3: ج (آخر) </li>\n</ul>\n  <p>القائمة فاضية</p>\n<p>&lt;b&gt;مهرب&lt;/b&gt; | <b>خام</b></p>\nاسم المستخدم: محمود"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "مكوّن مجهول ومكوّن كلاس"
+       },
+       "code": "$componentDir = resource_path('views/components');\n@mkdir($componentDir, 0777, true);\nfile_put_contents($componentDir . '/alert.blade.php', '<div class=\"alert alert-{{ $type }}\">{{ $slot }}</div>');\nfile_put_contents($componentDir . '/badge.blade.php', '<span class=\"badge\">{{ $text }}</span>');\n\n$classFile = app_path('View/Components/DemoBadge.php');\n@mkdir(dirname($classFile), 0777, true);\nfile_put_contents($classFile, <<<'PHPFILE'\n<?php\n\nnamespace App\\View\\Components;\n\nuse Illuminate\\View\\Component;\n\nclass DemoBadge extends Component\n{\n    public function __construct(public string $text = 'شارة') {}\n\n    public function render(): string\n    {\n        return 'components.badge';\n    }\n}\nPHPFILE);\n\n$page = resource_path('views/demo-components.blade.php');\nfile_put_contents($page, '<div><x-alert type=\"نجاح\">اتحفظ</x-alert><x-demo-badge text=\"جديد\" /></div>');\n\ntry {\n    echo view('demo-components')->render() . PHP_EOL;\n    echo 'الكلاس بيتحمل؟ ' . (class_exists('App\\View\\Components\\DemoBadge') ? 'أيوه' : 'لأ') . PHP_EOL;\n} finally {\n    @unlink($page);\n    @unlink($componentDir . '/alert.blade.php');\n    @unlink($componentDir . '/badge.blade.php');\n    @rmdir($componentDir);\n    @unlink($classFile);\n    @rmdir(dirname($classFile));\n}",
+       "notes": [
+        {
+         "text": "مكوّن مجهول كملف",
+         "line": 3
+        },
+        {
+         "text": "كلاس مكوّن في المسار التقليدي",
+         "line": 8
+        },
+        {
+         "text": "بيرجع اسم view",
+         "line": 19
+        },
+        {
+         "text": "الاسم بالشرطة = اسم الكلاس",
+         "line": 27
+        }
+       ],
+       "out": "<div><div class=\"alert alert-نجاح\">اتحفظ</div><span class=\"badge\">جديد</span></div>\nالكلاس بيتحمل؟ أيوه"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "layout وstacks وfragment"
+       },
+       "code": "$dir = resource_path('views/demo-layout');\n@mkdir($dir, 0777, true);\n\nfile_put_contents($dir . '/layout.blade.php', '<html><head><title>@yield(\\'title\\')</title></head><body>@yield(\\'content\\')<div id=\"scripts\">@stack(\\'scripts\\')</div></body></html>');\nfile_put_contents($dir . '/page.blade.php', \"@extends('demo-layout.layout')\\n@section('title', 'صفحة')\\n@section('content')\\n<h1>{{ \\$heading }}</h1>\\n@fragment('part')\\n<p>الجزء المطلوب</p>\\n@endfragment\\n@endsection\\n@push('scripts')<script>console.log('x')</script>@endpush\");\n\ntry {\n    $html = view('demo-layout.page', ['heading' => 'عنوان الصفحة'])->render();\n    echo 'فيه العنوان؟ ' . (str_contains($html, 'عنوان الصفحة') ? 'أيوه' : 'لأ') . PHP_EOL;\n    echo 'الـstack اتحقن؟ ' . (str_contains($html, 'console.log') ? 'أيوه' : 'لأ') . PHP_EOL;\n    echo 'طول الصفحة: ' . strlen($html) . PHP_EOL;\n    echo 'الجزء لوحده: ' . trim(view('demo-layout.page', ['heading' => 'عنوان الصفحة'])->fragment('part')) . PHP_EOL;\n} finally {\n    @unlink($dir . '/layout.blade.php');\n    @unlink($dir . '/page.blade.php');\n    @rmdir($dir);\n}",
+       "notes": [
+        {
+         "text": "مكان المحتوى في الlayout",
+         "line": 4
+        },
+        {
+         "text": "الوراثة",
+         "line": 5
+        },
+        {
+         "text": "دفع للـstack",
+         "line": 5
+        },
+        {
+         "text": "جزء بس من الصفحة",
+         "line": 12
+        }
+       ],
+       "out": "فيه العنوان؟ أيوه\nالـstack اتحقن؟ أيوه\nطول الصفحة: 185\nالجزء لوحده: <p>الجزء المطلوب</p>"
+      }
+     ],
+     "usage": [
+      "صفحات الموقع",
+      "إيميلات HTML",
+      "مكونات واجهة",
+      "layouts مشتركة",
+      "أجزاء AJAX"
+     ],
+     "mistakes": [
+      "`{!! !!}` مع مدخل مستخدم",
+      "نسيان `@csrf` في الفورم",
+      "`@extends` بعد محتوى",
+      "اسم مكوّن بشرطة غلط",
+      "`@push` بدون `@stack`"
+     ],
+     "bestPractices": [
+      "`{{ }}` افتراضيًا",
+      "مكونات للأجزاء المتكررة",
+      "layout واحد للقسم",
+      "`@include` للأجزاء البسيطة",
+      "`@props` لتوثيق خصائص المكوّن"
+     ],
+     "security": [
+      "الهروب التلقائي مش بيغطي `{!! !!}`",
+      "`@csrf` إجباري في الفورمات",
+      "`@json()` بتهرب بيانات JS"
+     ],
+     "summaryPoints": [
+      "`{{ }}` و`{!! !!}`",
+      "`@if` و`@foreach` و`@forelse`",
+      "`<x-...>` للمكونات",
+      "`@extends` و`@section` و`@stack`",
+      "`Blade::render` و`fragment()`"
+     ],
+     "quiz": [
+      {
+       "q": "إيه الفرق بين `{{ }}` و`{!! !!}`؟",
+       "options": [
+        "التاني بلا هروب",
+        "مفيش فرق",
+        "التاني للتعليقات",
+        "التاني للـPHP بس"
+       ],
+       "answer": 0,
+       "explain": "الخام خطر مع مدخل المستخدم."
+      },
+      {
+       "q": "إزاي تحط سكربت في آخر الصفحة من view فرعي؟",
+       "options": [
+        "`@push` مع `@stack`",
+        "`@section` بس",
+        "`@include`",
+        "`@yield`"
+       ],
+       "answer": 0,
+       "explain": "الـstack بيجمع."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل مكوّن مجهول `card` بياخد `title` وبيعرض `$slot`، ورندره.",
+      "hint": "ملف في `resources/views/components`.",
+      "solution": "use Illuminate\\Support\\Facades\\Blade;\n\n$dir = resource_path('views/components');\n@mkdir($dir, 0777, true);\nfile_put_contents($dir . '/card.blade.php', '<div><h3>{{ $title }}</h3>{{ $slot }}</div>');\necho Blade::render('<x-card title=\"عنوان\">محتوى</x-card>') . PHP_EOL;\n@unlink($dir . '/card.blade.php');\n@rmdir($dir);",
+      "out": "<div><h3>عنوان</h3>محتوى</div>"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/vite/asset-bundling-vite",
@@ -3570,7 +3725,7 @@
       "en": "Asset Bundling (Vite)",
       "ar": "Asset Bundling (Vite)"
      },
-     "minutes": 14,
+     "minutes": 11,
      "heads": [
       "Introduction",
       "Installation &amp; Setup",
@@ -3586,9 +3741,160 @@
       "Script and Style Tag Attributes",
       "Advanced Customization"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "`@vite` بيحوّل مسارات المدخلات لروابط جاهزة: في التطوير من سيرفر Vite عبر ملف `public/hot`، وفي الإنتاج من `public/build/manifest.json`. و`Vite::asset()` بترجع رابط ملف واحد، و`useBuildDirectory()` بتغيّر مكان البناء، و`useScriptTagAttributes()` بتضيف خصائص للوسم.",
+     "why": "أشهر عطل بعد النشر: صفحة بلا تنسيق لأن `manifest.json` مش موجود أو `hot` قديم متساب. وفهم الاتنين بيخليك تعرف سبب المشكلة في ثانية.",
+     "theory": "**المدخلات**: `vite.config.js` بيعرّف `input` عبر `laravel()` plugin، والافتراضي `resources/css/app.css` و`resources/js/app.js`.\n\n**التطوير**: `npm run dev` بيكتب `public/hot`، و`@vite` بيقراه ويولّد روابط لسيرفر Vite مع HMR.\n\n**الإنتاج**: `npm run build` بيعمل `public/build` و`manifest.json`، و`@vite` بيقرا المانيفست ويولّد روابط بأسماء فيها hash.\n\n**`Vite::asset()`**: رابط ملف واحد من المانيفست، و`Vite::content()` لمحتوى ملف.\n\n**الإعدادات**: `useBuildDirectory()` لتغيير `build`، و`useScriptTagAttributes()` و`useStyleTagAttributes()` لخصائص `defer` أو `nonce`، و`prefetch()` للتحميل المسبق.\n\n**الاختبارات**: `withoutVite()` بتعطّل الدايركتيف في الاختبار عشان ما تحتاجش build.\n\n**الفحص هنا**: بنكتب مانيفست مؤقت ونشوف الروابط، وبعدها بنجرّب وضع التطوير بملف `hot`، وبعدها خصائص الوسم.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "المانيفست وروابط الإنتاج"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Vite;\n\n$manifest = [\n    'resources/css/app.css' => ['file' => 'assets/app-1.css', 'src' => 'resources/css/app.css', 'isEntry' => true],\n    'resources/js/app.js' => ['file' => 'assets/app-1.js', 'src' => 'resources/js/app.js', 'isEntry' => true],\n];\n$created = ! file_exists(public_path('build/manifest.json'));\n@mkdir(public_path('build/assets'), 0777, true);\nfile_put_contents(public_path('build/manifest.json'), json_encode($manifest));\n\ntry {\n    echo 'رابط ملف: ' . Vite::asset('resources/js/app.js') . PHP_EOL;\n    echo 'وضع التطوير؟ ' . (Vite::isRunningHot() ? 'أيوه' : 'لأ') . PHP_EOL;\n    echo 'وسم كامل: ' . Vite::__invoke(['resources/js/app.js']) . PHP_EOL;\n} finally {\n    if ($created) {\n        @unlink(public_path('build/manifest.json'));\n        @rmdir(public_path('build/assets'));\n        @rmdir(public_path('build'));\n    }\n}",
+       "notes": [
+        {
+         "text": "مانيفست مؤقت",
+         "line": 3
+        },
+        {
+         "text": "رابط من المانيفست",
+         "line": 12
+        },
+        {
+         "text": "فحص وضع التطوير",
+         "line": 13
+        },
+        {
+         "text": "نفس عمل @vite",
+         "line": 14
+        }
+       ],
+       "out": "رابط ملف: http://localhost/build/assets/app-1.js\nوضع التطوير؟ لأ\nوسم كامل: <link rel=\"modulepreload\" as=\"script\" href=\"http://localhost/build/assets/app-1.js\" /><script type=\"module\" src=\"http://localhost/build/assets/app-1.js\"></script>"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "وضع التطوير بملف hot"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Vite;\n\n$hot = public_path('hot');\nfile_put_contents($hot, 'http://localhost:5173');\n\ntry {\n    echo 'hot شغال؟ ' . (Vite::isRunningHot() ? 'أيوه' : 'لأ') . PHP_EOL;\n    echo 'رابط التطوير: ' . Vite::asset('resources/js/app.js') . PHP_EOL;\n    echo 'الوسوم:' . PHP_EOL . Vite::__invoke(['resources/js/app.js']) . PHP_EOL;\n} finally {\n    @unlink($hot);\n}\n\necho 'بعد مسح hot: ' . (Vite::isRunningHot() ? 'لسه شغال' : 'اتقفل') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "ملف التطوير",
+         "line": 4
+        },
+        {
+         "text": "الرابط بيروح لسيرفر Vite",
+         "line": 8
+        },
+        {
+         "text": "الوسوم في وضع التطوير",
+         "line": 9
+        },
+        {
+         "text": "مسح الملف بيوقف الوضع",
+         "line": 11
+        }
+       ],
+       "out": "hot شغال؟ أيوه\nرابط التطوير: http://localhost:5173/resources/js/app.js\nالوسوم:\n<script type=\"module\" src=\"http://localhost:5173/@vite/client\"></script><script type=\"module\" src=\"http://localhost:5173/resources/js/app.js\"></script>\nبعد مسح hot: اتقفل"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "مجلد بناء وخصائص الوسوم"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Vite;\n\n$manifest = [\n    'resources/js/app.js' => ['file' => 'assets/app-2.js', 'src' => 'resources/js/app.js', 'isEntry' => true],\n];\n$created = ! file_exists(public_path('build-demo/manifest.json'));\n@mkdir(public_path('build-demo/assets'), 0777, true);\nfile_put_contents(public_path('build-demo/manifest.json'), json_encode($manifest));\n\ntry {\n    Vite::useBuildDirectory('build-demo');\n    Vite::useScriptTagAttributes(['data-demo' => 'x', 'defer' => true]);\n\n    echo 'رابط بمجلد مخصص: ' . Vite::asset('resources/js/app.js') . PHP_EOL;\n    $tag = Vite::__invoke(['resources/js/app.js']);\n    echo 'فيه data-demo؟ ' . (str_contains($tag, 'data-demo') ? 'أيوه' : 'لأ') . PHP_EOL;\n    echo 'فيه defer؟ ' . (str_contains($tag, 'defer') ? 'أيوه' : 'لأ') . PHP_EOL;\n    echo $tag . PHP_EOL;\n} finally {\n    if ($created) {\n        @unlink(public_path('build-demo/manifest.json'));\n        @rmdir(public_path('build-demo/assets'));\n        @rmdir(public_path('build-demo'));\n    }\n}",
+       "notes": [
+        {
+         "text": "مجلد بناء مخصص",
+         "line": 11
+        },
+        {
+         "text": "خصائص على الوسم",
+         "line": 12
+        },
+        {
+         "text": "الخاصية ظهرت",
+         "line": 16
+        }
+       ],
+       "out": "رابط بمجلد مخصص: http://localhost/build-demo/assets/app-2.js\nفيه data-demo؟ أيوه\nفيه defer؟ أيوه\n<link rel=\"modulepreload\" as=\"script\" href=\"http://localhost/build-demo/assets/app-2.js\" /><script type=\"module\" src=\"http://localhost/build-demo/assets/app-2.js\" data-demo=\"x\" defer></script>"
+      }
+     ],
+     "usage": [
+      "صفحات Blade",
+      "SPA بـInertia",
+      "CSS وTailwind",
+      "خصائص أمان للوسوم",
+      "تحميل مسبق"
+     ],
+     "mistakes": [
+      "نسيان `npm run build` قبل النشر",
+      "ترك `hot` على السيرفر",
+      "مسار مدخل غلط",
+      "`@vite` في view مش موجود",
+      "نسيان `@viteReactRefresh` مع React"
+     ],
+     "bestPractices": [
+      "build في خط النشر",
+      "`.gitignore` لـ`hot` و`build`",
+      "مداخل واضحة في `vite.config.js`",
+      "`withoutVite()` في الاختبار",
+      "خصائص `defer` للسكربتات"
+     ],
+     "security": [
+      "`nonce` للـCSP عبر خصائص الوسم",
+      "متخدمش أصول من CDN غير موثوق",
+      "راجع `manifest.json` بعد النشر"
+     ],
+     "summaryPoints": [
+      "`@vite` في Blade",
+      "`hot` للتطوير",
+      "`manifest.json` للإنتاج",
+      "`Vite::asset()`",
+      "`useBuildDirectory` وخصائص الوسوم"
+     ],
+     "quiz": [
+      {
+       "q": "إزاي Vite بيعرف إنه في وضع تطوير؟",
+       "options": [
+        "وجود `public/hot`",
+        "ملف `.env`",
+        "رقم إصدار PHP",
+        "`APP_DEBUG`"
+       ],
+       "answer": 0,
+       "explain": "الملف بيكتبه `npm run dev`."
+      },
+      {
+       "q": "`@vite` في الإنتاج بيقرا إيه؟",
+       "options": [
+        "`manifest.json`",
+        "`hot`",
+        "`package.json`",
+        "`composer.json`"
+       ],
+       "answer": 0,
+       "explain": "عشان أسماء الملفات فيها hash."
+      }
+     ],
+     "challenge": {
+      "brief": "اكتب مانيفست مؤقت فيه ملف JS واطبع رابطه، وبعدها امسح المانيفست.",
+      "hint": "`Vite::asset()` بعد كتابة `public/build/manifest.json`.",
+      "solution": "use Illuminate\\Support\\Facades\\Vite;\n\n@mkdir(public_path('build/assets'), 0777, true);\nfile_put_contents(public_path('build/manifest.json'), json_encode([\n    'resources/js/app.js' => ['file' => 'assets/x.js', 'src' => 'resources/js/app.js', 'isEntry' => true],\n]));\necho Vite::asset('resources/js/app.js') . PHP_EOL;\n@unlink(public_path('build/manifest.json'));\n@rmdir(public_path('build/assets'));\n@rmdir(public_path('build'));",
+      "out": "http://localhost/build/assets/x.js"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/urls/url-generation",
@@ -3605,9 +3911,164 @@
       "Fluent URI Objects",
       "Default Values"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "`url()` بتبني رابط للمسار، و`route()` بالاسم، و`action()` بالكونترولر، و`asset()` لملف في `public`، و`Uri` كائن بتحوّل بيه الروابط بسلاسة، و`URL::defaults()` بيملأ بارامترات ثابتة زي اللغة، و`forceScheme` و`forceRootUrl` بتضبط الروابط خلف بروكسي.",
+     "why": "الروابط المولّدة بتتغير مع البادئات والنطاقات، وكتابة المسارات يدويًا بتكسر التطبيق عند أي تغيير. وقيم افتراضية للروابط بتمنع نسيان اللغة في كل نداء.",
+     "theory": "**الأساس**: `url('/posts')` و`url()->current()` و`url()->full()` و`url()->previous()`، و`secure_url()` لرابط HTTPS.\n\n**بالإسم**: `route('posts.show', ['post' => 1])`، و`route('posts.show', 1)` للبارامتر الأول، و`route(..., absolute: false)` لمسار نسبي.\n\n**بالكونترولر**: `action([PostController::class, 'show'], ['post' => 1])`.\n\n**الأصول**: `asset('img/logo.png')` و`Vite::asset()` للملفات المبنية.\n\n**`Uri`**: `Uri::of('https://example.com/a')->withQuery(['x' => 1])->withFragment('top')` كائن بيتحول لنص.\n\n**الافتراضيات**: `URL::defaults(['locale' => 'ar'])` بيملأ `{locale}` في كل الروابط، و`URL::forceScheme('https')` و`forceRootUrl()` خلف البروكسي.\n\n**الفحص هنا**: بنسجل راوتس ونطبع الروابط المولّدة بكل الطرق، وبنقرا كائن `Uri` بعد التحويلات.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "url وroute وasset"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Route;\n\nclass DemoUrlController\n{\n    public function show(string $post): string\n    {\n        return 'مقال ' . $post;\n    }\n}\n\nRoute::get('/posts/{post}', fn (string $post) => 'مقال')->name('posts.show');\nRoute::get('/about', fn () => 'عننا')->name('about');\napp('router')->getRoutes()->refreshNameLookups();\n\necho 'url مباشر: ' . url('/posts/5') . PHP_EOL;\necho 'بالإسم: ' . route('posts.show', ['post' => 5]) . PHP_EOL;\necho 'بالإسم بلا اسم بارامتر: ' . route('posts.show', 5) . PHP_EOL;\necho 'نسبي: ' . route('about', absolute: false) . PHP_EOL;\necho 'أصل: ' . asset('img/logo.png') . PHP_EOL;\necho 'آمن: ' . secure_url('/checkout') . PHP_EOL;\nRoute::get('/urls/{post}', [DemoUrlController::class, 'show'])->name('urls.show');\necho 'بالكونترولر: ' . action([DemoUrlController::class, 'show'], ['post' => 9]) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "بارامتر بالاسم",
+         "line": 16
+        },
+        {
+         "text": "مسار نسبي",
+         "line": 18
+        },
+        {
+         "text": "ملف من public",
+         "line": 19
+        },
+        {
+         "text": "رابط من الكونترولر",
+         "line": 22
+        }
+       ],
+       "out": "url مباشر: http://localhost/posts/5\nبالإسم: http://localhost/posts/5\nبالإسم بلا اسم بارامتر: http://localhost/posts/5\nنسبي: /about\nأصل: http://localhost/img/logo.png\nآمن: https://localhost/checkout\nبالكونترولر: http://localhost/urls/9"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "كائن Uri"
+       },
+       "code": "use Illuminate\\Support\\Uri;\n\n$uri = Uri::of('https://example.com/shop/items')->withQuery(['page' => 2, 'sort' => 'new'])->withFragment('list');\necho 'الناتج: ' . $uri . PHP_EOL;\necho 'المسار: ' . $uri->path() . PHP_EOL;\necho 'الاستعلام: ' . $uri->query() . PHP_EOL;\necho 'الهوست: ' . $uri->host() . PHP_EOL;\n\n$merged = Uri::of('https://example.com/a')->withQuery(['x' => 1])->withQuery(['y' => 2]);\necho 'دمج: ' . $merged . PHP_EOL;\n\n$replaced = Uri::of('https://example.com/a')->withQuery(['x' => 1])->withQuery(['y' => 2], false);\necho 'استبدال: ' . $replaced . PHP_EOL;\n\necho 'من نص فيه مسافات: ' . Uri::of('https://example.com/a b') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "بناء وتحويلات",
+         "line": 3
+        },
+        {
+         "text": "الاستعلام كنص",
+         "line": 6
+        },
+        {
+         "text": "دمج افتراضي",
+         "line": 9
+        },
+        {
+         "text": "استبدال",
+         "line": 12
+        }
+       ],
+       "out": "الناتج: https://example.com/shop/items?page=2&sort=new#list\nالمسار: shop/items\nالاستعلام: page=2&sort=new\nالهوست: example.com\nدمج: https://example.com/a?x=1&y=2\nاستبدال: https://example.com/a?y=2\nمن نص فيه مسافات: https://example.com/a%20b"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "قيم افتراضية وبروكسي"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Route;\nuse Illuminate\\Support\\Facades\\URL;\n\nRoute::get('/{locale}/posts/{post}', fn (string $locale, string $post) => 'مقال')->name('localized.post');\napp('router')->getRoutes()->refreshNameLookups();\n\nURL::defaults(['locale' => 'ar']);\necho 'بالافتراضي: ' . route('localized.post', ['post' => 3]) . PHP_EOL;\n\nURL::defaults(['locale' => 'en']);\necho 'بعد التغيير: ' . route('localized.post', ['post' => 3]) . PHP_EOL;\n\necho 'قبل forceRootUrl: ' . url('/dashboard') . PHP_EOL;\nURL::forceRootUrl('https://cdn.example.com');\necho 'بعد forceRootUrl: ' . url('/dashboard') . PHP_EOL;\n\nURL::forceScheme('https');\necho 'بعد forceScheme: ' . url('/dashboard') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "قيمة افتراضية للبارامتر",
+         "line": 7
+        },
+        {
+         "text": "تغيير الافتراضي",
+         "line": 10
+        },
+        {
+         "text": "جذر مختلف خلف بروكسي",
+         "line": 14
+        },
+        {
+         "text": "إجبار HTTPS",
+         "line": 17
+        }
+       ],
+       "out": "بالافتراضي: http://localhost/ar/posts/3\nبعد التغيير: http://localhost/en/posts/3\nقبل forceRootUrl: http://localhost/dashboard\nبعد forceRootUrl: http://cdn.example.com/dashboard\nبعد forceScheme: https://cdn.example.com/dashboard"
+      }
+     ],
+     "usage": [
+      "روابط التنقل",
+      "تحويلات",
+      "روابط في الإيميلات",
+      "روابط API",
+      "روابط خلف CDN"
+     ],
+     "mistakes": [
+      "كتابة المسار يدويًا في الview",
+      "نسيان بارامتر في `route()`",
+      "`url()` مع مسار كامل فيولّد غلط",
+      "نسيان `forceScheme` خلف بروكسي",
+      "استخدام `asset()` لملفات Vite"
+     ],
+     "bestPractices": [
+      "`route()` دايمًا",
+      "`URL::defaults` للغة",
+      "`forceScheme` في الإنتاج",
+      "`absolute: false` للـSPA",
+      "اختبار الروابط المولّدة"
+     ],
+     "security": [
+      "متعملش `url($input)` على مدخل مستخدم",
+      "`forceScheme('https')` بيمنع خلط المحتوى",
+      "روابط التحويل الخارجي تتفحص بقائمة مسموحة"
+     ],
+     "summaryPoints": [
+      "`url()` و`route()`",
+      "`action()` للكونترولر",
+      "`asset()` للأصول",
+      "`Uri` ككائن",
+      "`URL::defaults` و`forceScheme`"
+     ],
+     "quiz": [
+      {
+       "q": "إزاي تجيب رابط راوت بالاسم؟",
+       "options": [
+        "`route('name')`",
+        "`url('name')`",
+        "`action('name')`",
+        "`path('name')`"
+       ],
+       "answer": 0,
+       "explain": "مع البارامترات كمصفوفة."
+      },
+      {
+       "q": "`URL::defaults` بتعمل إيه؟",
+       "options": [
+        "بتملأ بارامترات ناقصة",
+        "بتغيّر النطاق",
+        "بتخزن الروابط",
+        "بتشغل HTTPS"
+       ],
+       "answer": 0,
+       "explain": "زي اللغة في كل الروابط."
+      }
+     ],
+     "challenge": {
+      "brief": "سجل راوت باسم `home` واطبع رابطه، وبعدها غيّر النطاق بـ`forceRootUrl` واطبعه تاني.",
+      "hint": "`refreshNameLookups` مطلوبة بعد التسجيل.",
+      "solution": "use Illuminate\\Support\\Facades\\Route;\nuse Illuminate\\Support\\Facades\\URL;\n\nRoute::get('/home', fn () => 'الرئيسية')->name('home');\napp('router')->getRoutes()->refreshNameLookups();\necho route('home') . PHP_EOL;\nURL::forceRootUrl('https://cdn.example.com');\necho route('home') . PHP_EOL;",
+      "out": "http://localhost/home\nhttp://cdn.example.com/home"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/session/http-session",
