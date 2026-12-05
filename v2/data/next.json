@@ -26024,11 +26024,157 @@
       "en": "io",
       "ar": "io"
      },
-     "minutes": 8,
+     "minutes": 9,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/api-reference/functions/io"
+     },
+     "summary": "`io` بتقول Next إن قراءة متزامنة جاية زي `new Date()` أو `Math.random()`، فبتأجلها للطلب بدل ما تدخل في الـstatic shell.",
+     "why": "مع Cache Components القيم المتزامنة لازم تختار: تتحفظ مرة للكل، ولا تتولد لكل طلب. الدالة دي بتحدد الاختيار التاني بوضوح.",
+     "theory": "**الاستيراد**: `import { io } from 'next/cache'`.\n\n**الاستخدام**: `await io()` قبل قراءة `new Date()` أو `Math.random()` أو `crypto.randomUUID()` أو مشغل قاعدة بيانات متزامن.\n\n**وقت البناء**: بتوقف التنفيذ في الـprerender، فالـfallback بيتحط في الـstatic shell.\n\n**وقت الطلب**: بترجع فورًا، وكذلك في المتصفح وفي المشاريع اللي مفيهاش Cache Components.\n\n**داخل use cache**: بتتحول لعدم تأثير، والقيمة بتتحفظ في الـshell.\n\n**الفرق عن connection**: connection بتحدد بداية الطلب، وio بتعلن إن قراءة IO متزامنة جاية.\n\n**التحقق**: بنينا صفحة بـawait io جوه Suspense ونجح البناء.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "قيمة لكل طلب"
+       },
+       "files": {
+        "next.config.mjs": "const nextConfig = { cacheComponents: true };\nexport default nextConfig;\n",
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\" dir=\"rtl\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "import { Suspense } from 'react';\nimport { io } from 'next/cache';\n\nasync function CurrentTime() {\n  await io();\n  return <p>{new Date().toISOString()}</p>;\n}\n\nexport default function Page() {\n  return (\n    <main>\n      <h1>الوقت</h1>\n      <Suspense fallback={<p>بيتحدث</p>}>\n        <CurrentTime />\n      </Suspense>\n    </main>\n  );\n}\n"
+       },
+       "notes": [
+        {
+         "at": "import { io } from 'next/cache';",
+         "text": "الاستيراد"
+        },
+        {
+         "at": "await io();",
+         "text": "الإعلان"
+        },
+        {
+         "at": "<Suspense fallback=",
+         "text": "الحدود"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 33ms\n- Cache Components enabled\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.4s\n  Running TypeScript ...\n  Finished TypeScript in 1ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 271ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ◐ /\n└ ○ /_not-found\n\n\n○  (Static)             prerendered as static content\n◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "متى تتحسب القيمة"
+       },
+       "code": "function value({ scope, hasIo }) {\n  if (scope === 'use cache') return 'تتحفظ مرة للكل';\n  if (hasIo) return 'تتولد لكل طلب';\n  return 'تفشل في البناء';\n}\n\nfor (const s of [{ scope: 'page', hasIo: true }, { scope: 'use cache', hasIo: false }, { scope: 'page', hasIo: false }]) {\n  console.log(JSON.stringify(s).padEnd(34), '=>', value(s));\n}",
+       "notes": [
+        {
+         "text": "القرار",
+         "line": 1
+        },
+        {
+         "text": "الحالات",
+         "line": 7
+        }
+       ],
+       "out": "{\"scope\":\"page\",\"hasIo\":true}      => تتولد لكل طلب\n{\"scope\":\"use cache\",\"hasIo\":false} => تتحفظ مرة للكل\n{\"scope\":\"page\",\"hasIo\":false}     => تفشل في البناء"
+      }
+     ],
+     "usage": [
+      "وقت حالي",
+      "قيمة عشوائية",
+      "معرّف فريد",
+      "قاعدة بيانات متزامنة",
+      "Partial Prerender"
+     ],
+     "mistakes": [
+      "نسيان await",
+      "استخدامها بدون Cache Components وتوقع فرق",
+      "وضعها داخل use cache وتوقع التأجيل",
+      "نسيان Suspense",
+      "الخلط بينها وبين connection"
+     ],
+     "bestPractices": [
+      "حطها قبل القراءة مباشرة",
+      "حوط بـSuspense",
+      "connection لبداية الطلب",
+      "use cache للتحفظ",
+      "راجع سطر المسار"
+     ],
+     "security": [
+      "القيم العشوائية مش أسرار",
+      "استخدم crypto للتوكنات",
+      "راجع مصدر البيانات",
+      "متكاشش قيمة مستخدم"
+     ],
+     "summaryPoints": [
+      "من next/cache",
+      "await io()",
+      "بتأجل للطلب",
+      "بلا تأثير داخل use cache",
+      "بتوقف الـprerender"
+     ],
+     "quiz": [
+      {
+       "q": "io مكانها؟",
+       "options": [
+        "next/cache",
+        "next/server",
+        "next/navigation",
+        "react"
+       ],
+       "answer": 0,
+       "explain": "next/cache."
+      },
+      {
+       "q": "داخل use cache؟",
+       "options": [
+        "بلا تأثير",
+        "بتأجل",
+        "خطأ",
+        "بتوقف البناء"
+       ],
+       "answer": 0,
+       "explain": "بلا تأثير."
+      },
+      {
+       "q": "وقت الطلب؟",
+       "options": [
+        "بترجع فورًا",
+        "بتوقف",
+        "خطأ",
+        "بتعيد الجلب"
+       ],
+       "answer": 0,
+       "explain": "فورًا."
+      },
+      {
+       "q": "الفرق عن connection؟",
+       "options": [
+        "io لإعلان قراءة متزامنة",
+        "مفيش فرق",
+        "connection أسرع",
+        "io للعميل"
+       ],
+       "answer": 0,
+       "explain": "إعلان قراءة."
+      }
+     ],
+     "challenge": {
+      "brief": "حدد مكان القيمة العشوائية.",
+      "hint": "لكل طلب.",
+      "solution": "const cases = [\n  { value: 'new Date()', where: 'await io() جوه Suspense' },\n  { value: 'اسم المنتج', where: 'use cache' },\n];\nfor (const c of cases) console.log(c.value.padEnd(16), '=>', c.where);",
+      "out": "new Date()       => await io() جوه Suspense\nاسم المنتج       => use cache"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -26037,11 +26183,158 @@
       "en": "navigation",
       "ar": "navigation"
      },
-     "minutes": 8,
+     "minutes": 9,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/api-reference/functions/navigation"
+     },
+     "summary": "`navigation` بتأجل الشغل اللي تحت السطر لحد ما المستخدم يتنقل فعليًا، فالشغل التقيل مايدخلش في الـApp Shell ولا في الـprefetch.",
+     "why": "محتوى غالي في توليده مش لازم يتحمّل مع كل لينك. التأجيل بيخلي الـshell خفيف والتنقل بيجيب الباقي.",
+     "theory": "**الاستيراد**: `import { navigation } from 'next/cache'`.\n\n**الشرط**: محتاجة `cacheComponents`، وبدونها بترمي خطأ، ومصممة للعمل مع Partial Prefetching.\n\n**المراحل**: لينك عادي بيجيب الـApp Shell، ولينك بـprefetch=true بيجيب محتوى إضافي، والتنقل بيرسم الباقي.\n\n**التأثير**: كل اللي تحت `await navigation()` بيتنفذ وقت التنقل، والـfallback بيظهر في المخرجات الجاهزة.\n\n**الفرق عن connection**: connection بتحدد بداية الطلب، وnavigation بتأجل لمرحلة التنقل.\n\n**التحقق**: بنينا تطبيق بـcacheComponents وصفحة بتأجل محتوى بـnavigation جوه Suspense ونجح البناء.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "تأجيل محتوى تقيل"
+       },
+       "files": {
+        "next.config.mjs": "const nextConfig = { cacheComponents: true };\nexport default nextConfig;\n",
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\" dir=\"rtl\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() {\n  return <h1>الرئيسية</h1>;\n}\n",
+        "app/post/page.js": "import { Suspense } from 'react';\nimport { navigation } from 'next/cache';\n\nasync function Body() {\n  await navigation();\n  const rows = Array.from({ length: 3 }, (_, i) => 'سطر ' + (i + 1));\n  return <ul>{rows.map((r) => <li key={r}>{r}</li>)}</ul>;\n}\n\nexport default function Page() {\n  return (\n    <main>\n      <h1>مقال</h1>\n      <Suspense fallback={<p>بيتحمل مع التنقل</p>}>\n        <Body />\n      </Suspense>\n    </main>\n  );\n}\n"
+       },
+       "notes": [
+        {
+         "at": "import { navigation } from 'next/cache';",
+         "text": "الاستيراد"
+        },
+        {
+         "at": "await navigation();",
+         "text": "التأجيل"
+        },
+        {
+         "at": "app/post/page.js",
+         "text": "الصفحة"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 33ms\n- Cache Components enabled\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.5s\n  Running TypeScript ...\n  Finished TypeScript in 3ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/4) ...\n  Generating static pages using 1 worker (1/4) \r\n  Generating static pages using 1 worker (2/4) \r\n  Generating static pages using 1 worker (3/4) \r\n✓ Generating static pages using 1 worker (4/4) in 288ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n└ ○ /post\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "مراحل التنقل"
+       },
+       "code": "const stages = [\n  { stage: 'App Shell', content: 'الجزء الثابت' },\n  { stage: 'prefetch=true', content: 'محتوى إضافي للينك' },\n  { stage: 'التنقل', content: 'كل اللي تحت navigation' },\n];\n\nfor (const s of stages) console.log(s.stage.padEnd(16), '=>', s.content);",
+       "notes": [
+        {
+         "text": "المراحل",
+         "line": 1
+        },
+        {
+         "text": "الطباعة",
+         "line": 7
+        }
+       ],
+       "out": "App Shell        => الجزء الثابت\nprefetch=true    => محتوى إضافي للينك\nالتنقل           => كل اللي تحت navigation"
+      }
+     ],
+     "usage": [
+      "محتوى تقيل",
+      "تعليقات",
+      "قوائم كبيرة",
+      "App Shell خفيف",
+      "Partial Prefetching"
+     ],
+     "mistakes": [
+      "استخدامها بلا cacheComponents",
+      "نسيان Suspense",
+      "توقع تحميلها في الـshell",
+      "وضعها في مكون عميل",
+      "الخلط بينها وبين prefetch"
+     ],
+     "bestPractices": [
+      "حطها فوق الشغل التقيل",
+      "حوط بـSuspense",
+      "استخدم prefetch لتحميل مسبق",
+      "قيس التنقل",
+      "راجع المراحل"
+     ],
+     "security": [
+      "راجع البيانات المؤجلة",
+      "متأجلش فحص صلاحية",
+      "اختبر مع مستخدم مسجّل",
+      "راجع الكاش"
+     ],
+     "summaryPoints": [
+      "من next/cache",
+      "محتاجة cacheComponents",
+      "بتأجل للتنقل",
+      "الـfallback في المخرجات الجاهزة",
+      "prefetch لتحميل أوسع"
+     ],
+     "quiz": [
+      {
+       "q": "navigation مكانها؟",
+       "options": [
+        "next/cache",
+        "next/navigation",
+        "next/server",
+        "react"
+       ],
+       "answer": 0,
+       "explain": "next/cache."
+      },
+      {
+       "q": "الشرط؟",
+       "options": [
+        "cacheComponents",
+        "edge",
+        "ppr فقط",
+        "مفيش"
+       ],
+       "answer": 0,
+       "explain": "cacheComponents."
+      },
+      {
+       "q": "اللي تحتها بيتنفذ؟",
+       "options": [
+        "وقت التنقل",
+        "وقت البناء",
+        "في المتصفح",
+        "في middleware"
+       ],
+       "answer": 0,
+       "explain": "التنقل."
+      },
+      {
+       "q": "الفرق عن prefetch؟",
+       "options": [
+        "prefetch لمرحلة الجلب المسبق",
+        "مفيش فرق",
+        "navigation أسرع",
+        "prefetch للعميل"
+       ],
+       "answer": 0,
+       "explain": "مرحلة مختلفة."
+      }
+     ],
+     "challenge": {
+      "brief": "اختار مكان كل جزء.",
+      "hint": "ثابت ولا مؤجل.",
+      "solution": "const parts = [\n  { part: 'عنوان المقال', stage: 'App Shell' },\n  { part: 'التعليقات', stage: 'التنقل' },\n];\nfor (const p of parts) console.log(p.part.padEnd(16), '=>', p.stage);",
+      "out": "عنوان المقال     => App Shell\nالتعليقات        => التنقل"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -26050,11 +26343,157 @@
       "en": "NextRequest",
       "ar": "NextRequest"
      },
-     "minutes": 8,
+     "minutes": 9,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/api-reference/functions/next-request"
+     },
+     "summary": "`NextRequest` بتمد واجهة Request القياسية بـ`nextUrl` و`cookies`، فبتقرأ المسار والمعاملات والكوكيز في route handler وproxy.",
+     "why": "المسار والمعاملات في NextRequest جاهزة للقراءة بدون تحليل يدوي، وده بيقلل الأخطاء في route handlers.",
+     "theory": "**الاستيراد**: من `next/server`، والنوع متاح كـNextRequest.\n\n**nextUrl**: كائن URL موسع فيه pathname وsearchParams وbasePath وlocale وhref.\n\n**cookies**: `get` و`getAll` و`has` و`set` و`delete` و`clear` على كوكيز الطلب.\n\n**الأساس**: NextRequest بيورث Request، فـ`json()` و`text()` و`headers` شغالين.\n\n**الاستخدام**: route handlers وproxy، وفي proxy بيتيح تعديل الطلب.\n\n**التحقق**: بنينا route handler بيقرأ nextUrl.searchParams وكوكي ويرجّع JSON ونجح البناء.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "قراءة الطلب"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\" dir=\"rtl\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() {\n  return <h1>الرئيسية</h1>;\n}\n",
+        "app/api/search/route.js": "import { NextResponse } from 'next/server';\n\nexport async function GET(request) {\n  const q = request.nextUrl.searchParams.get('q') ?? '';\n  const page = Number(request.nextUrl.searchParams.get('page') ?? 1);\n  const session = request.cookies.get('session')?.value ?? null;\n\n  return NextResponse.json({ q, page, logged: Boolean(session), path: request.nextUrl.pathname });\n}\n"
+       },
+       "notes": [
+        {
+         "at": "export async function GET(request)",
+         "text": "المعامل"
+        },
+        {
+         "at": "request.nextUrl.searchParams",
+         "text": "المعاملات"
+        },
+        {
+         "at": "request.cookies.get(",
+         "text": "الكوكي"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 35ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.6s\n  Running TypeScript ...\n  Finished TypeScript in 3ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/4) ...\n  Generating static pages using 1 worker (1/4) \r\n  Generating static pages using 1 worker (2/4) \r\n  Generating static pages using 1 worker (3/4) \r\n✓ Generating static pages using 1 worker (4/4) in 233ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n└ ƒ /api/search\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تحليل رابط"
+       },
+       "code": "const url = new URL('https://acme.com/search?q=book&page=2');\n\nconsole.log('pathname'.padEnd(10), url.pathname);\nconsole.log('q'.padEnd(10), url.searchParams.get('q'));\nconsole.log('page'.padEnd(10), Number(url.searchParams.get('page')));\nconsole.log('has sort'.padEnd(10), url.searchParams.has('sort'));",
+       "notes": [
+        {
+         "text": "الرابط",
+         "line": 1
+        },
+        {
+         "text": "المعامل",
+         "line": 4
+        }
+       ],
+       "out": "pathname   /search\nq          book\npage       2\nhas sort   false"
+      }
+     ],
+     "usage": [
+      "route handlers",
+      "proxy",
+      "بحث",
+      "كوكيز الطلب",
+      "توجيه"
+     ],
+     "mistakes": [
+      "نسيان الاستيراد من next/server",
+      "توقع searchParams كائن عادي",
+      "نسيان إنها للطلب بس",
+      "قراءة الكوكي بدون تحقق",
+      "الخلط بينها وبين Response"
+     ],
+     "bestPractices": [
+      "اقرأ من nextUrl",
+      "تحقق من المعاملات",
+      "ارجع NextResponse",
+      "سجّل بلا بيانات حساسة",
+      "اختبر بالمعاملات"
+     ],
+     "security": [
+      "المعاملات غير موثوقة",
+      "تحقق من النوع والطول",
+      "راجع الكوكي",
+      "امنع Open Redirect"
+     ],
+     "summaryPoints": [
+      "من next/server",
+      "nextUrl موسع",
+      "cookies للقراءة والتعديل",
+      "بتورث Request",
+      "لـroute وproxy"
+     ],
+     "quiz": [
+      {
+       "q": "nextUrl فيها؟",
+       "options": [
+        "pathname وsearchParams",
+        "الكوكيز",
+        "الهيدرز بس",
+        "الجسم"
+       ],
+       "answer": 0,
+       "explain": "المسار والمعاملات."
+      },
+      {
+       "q": "NextRequest بتورث؟",
+       "options": [
+        "Request",
+        "Response",
+        "URL",
+        "Headers"
+       ],
+       "answer": 0,
+       "explain": "Request."
+      },
+      {
+       "q": "تستخدم في؟",
+       "options": [
+        "route وproxy",
+        "مكون عميل",
+        "layout",
+        "error.js"
+       ],
+       "answer": 0,
+       "explain": "route وproxy."
+      },
+      {
+       "q": "قراءة كوكي؟",
+       "options": [
+        "request.cookies.get",
+        "request.headers",
+        "nextUrl",
+        "params"
+       ],
+       "answer": 0,
+       "explain": "cookies.get."
+      }
+     ],
+     "challenge": {
+      "brief": "اقرأ معاملين من رابط.",
+      "hint": "searchParams.",
+      "solution": "const u = new URL('https://acme.com/list?sort=price&dir=asc');\nconsole.log(u.searchParams.get('sort'), u.searchParams.get('dir'));",
+      "out": "price asc"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -26063,11 +26502,158 @@
       "en": "NextResponse",
       "ar": "NextResponse"
      },
-     "minutes": 8,
+     "minutes": 9,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/api-reference/functions/next-response"
+     },
+     "summary": "`NextResponse` بتمد Response بـ`json()` و`redirect()` و`rewrite()` و`next()` و`cookies`، وهي أداة الرد الأساسية في route handlers.",
+     "why": "الرد الصح بالكود والهيدر والكوكي هو الفرق بين عميل شغال وعميل تايه. الواجهة دي بتجمع كل ده في استدعاء واحد.",
+     "theory": "**الاستيراد**: من `next/server`.\n\n**json()**: بترجّع JSON بكود وحالة وهيدرز.\n\n**redirect()**: بترجّع تحويل 307 افتراضيًا، وتقدر تحدد 308.\n\n**rewrite()**: بترجّع محتوى مسار تاني بدون تغيير الرابط في المتصفح.\n\n**next()**: بتكمل لبقية المعالجة في proxy.\n\n**cookies**: `set` و`get` و`getAll` و`has` و`delete` على الرد.\n\n**التحقق**: بنينا route handlers بيرجّعوا json وredirect وكوكي ونجح البناء.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "ردود مختلفة"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\" dir=\"rtl\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() {\n  return <h1>الرئيسية</h1>;\n}\n",
+        "app/api/login/route.js": "import { NextResponse } from 'next/server';\n\nexport async function POST() {\n  const res = NextResponse.json({ ok: true });\n  res.cookies.set('session', 'abc123', { httpOnly: true, path: '/', maxAge: 3600 });\n  return res;\n}\n",
+        "app/api/go/route.js": "import { NextResponse } from 'next/server';\n\nexport async function GET() {\n  return NextResponse.redirect(new URL('/', 'https://acme.com'), 307);\n}\n"
+       },
+       "notes": [
+        {
+         "at": "NextResponse.json({ ok: true })",
+         "text": "JSON"
+        },
+        {
+         "at": "res.cookies.set('session'",
+         "text": "الكوكي"
+        },
+        {
+         "at": "NextResponse.redirect(",
+         "text": "التحويل"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 30ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.6s\n  Running TypeScript ...\n  Finished TypeScript in 3ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/5) ...\n  Generating static pages using 1 worker (1/5) \r\n  Generating static pages using 1 worker (2/5) \r\n  Generating static pages using 1 worker (3/5) \r\n✓ Generating static pages using 1 worker (5/5) in 220ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n├ ƒ /api/go\n└ ƒ /api/login\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "أكواد الرد"
+       },
+       "code": "const responses = [\n  { case: 'نجاح', status: 200 },\n  { case: 'تم الإنشاء', status: 201 },\n  { case: 'تحويل', status: 307 },\n  { case: 'غير مسموح', status: 403 },\n  { case: 'مش موجود', status: 404 },\n];\n\nfor (const r of responses) console.log(String(r.status).padEnd(5), r.case);",
+       "notes": [
+        {
+         "text": "الأكواد",
+         "line": 1
+        },
+        {
+         "text": "الطباعة",
+         "line": 9
+        }
+       ],
+       "out": "200   نجاح\n201   تم الإنشاء\n307   تحويل\n403   غير مسموح\n404   مش موجود"
+      }
+     ],
+     "usage": [
+      "JSON API",
+      "تحويل",
+      "rewrite",
+      "كوكي الرد",
+      "proxy"
+     ],
+     "mistakes": [
+      "توقع redirect 302",
+      "نسيان httpOnly",
+      "الخلط بين rewrite وredirect",
+      "نسيان next في proxy",
+      "إرجاع كائن عادي"
+     ],
+     "bestPractices": [
+      "json للـAPI",
+      "httpOnly للجلسة",
+      "308 للدائم",
+      "rewrite لإخفاء المسار",
+      "اختبر الأكواد"
+     ],
+     "security": [
+      "تحقق من هدف التحويل",
+      "httpOnly وsecure",
+      "sameSite",
+      "متعرّضش تفاصيل الخطأ"
+     ],
+     "summaryPoints": [
+      "من next/server",
+      "json وredirect وrewrite",
+      "redirect 307 افتراضيًا",
+      "cookies على الرد",
+      "next في proxy"
+     ],
+     "quiz": [
+      {
+       "q": "redirect الافتراضي؟",
+       "options": [
+        "307",
+        "302",
+        "301",
+        "308"
+       ],
+       "answer": 0,
+       "explain": "307."
+      },
+      {
+       "q": "rewrite بتعمل؟",
+       "options": [
+        "محتوى مسار تاني بنفس الرابط",
+        "تغيير الرابط",
+        "خطأ",
+        "كاش"
+       ],
+       "answer": 0,
+       "explain": "إعادة كتابة."
+      },
+      {
+       "q": "next في؟",
+       "options": [
+        "proxy",
+        "route",
+        "layout",
+        "error"
+       ],
+       "answer": 0,
+       "explain": "proxy."
+      },
+      {
+       "q": "كوكي الرد بيتظبط بـ؟",
+       "options": [
+        "res.cookies.set",
+        "request.cookies",
+        "headers",
+        "nextUrl"
+       ],
+       "answer": 0,
+       "explain": "cookies.set."
+      }
+     ],
+     "challenge": {
+      "brief": "ارجع JSON بكود 201.",
+      "hint": "json مع status.",
+      "solution": "function created(data) {\n  return { status: 201, body: JSON.stringify(data) };\n}\nconsole.log(created({ id: 7 }));",
+      "out": "{ status: 201, body: '{\"id\":7}' }"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -26076,11 +26662,157 @@
       "en": "root-params",
       "ar": "root-params"
      },
-     "minutes": 8,
+     "minutes": 9,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/api-reference/functions/next-root-params"
+     },
+     "summary": "`next/root-params` بتديك getter لكل مقطع جذري زي `[lang]`، فتقرأه من أي مكون سيرفر بدون تمرير props.",
+     "why": "اللغة أو الدولة محتاجة في مكونات كتير تحت الشجرة. القراءة المباشرة بتوفر تمرير props في كل مستوى.",
+     "theory": "**الاستيراد**: أسماء الدوال بتتولد من أسماء المجلدات، فمجلد `app/[lang]` بيديك `import { lang } from 'next/root-params'`.\n\n**الشكل**: كل دالة async وبترجّع القيمة الحالية، فبتستخدم `await lang()`.\n\n**المكان**: مكونات السيرفر بس، ومش متاحة في Client Components ولا Server Actions ولا Route Handlers.\n\n**الأسماء**: لازم تكون معرّفات JavaScript صحيحة، والمجلدات بشرطة زي `[post-slug]` مش مدعومة.\n\n**الأنواع**: بتتولد وقت dev أو build أو typegen.\n\n**التحقق**: بنينا تطبيق فيه `app/[lang]/layout.js` بيقرأ lang من next/root-params ونجح البناء.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "لغة جذرية"
+       },
+       "files": {
+        "app/[lang]/layout.js": "import { lang } from 'next/root-params';\n\nexport default async function RootLayout({ children }) {\n  const locale = await lang();\n  return (<html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}><body>{children}</body></html>);\n}\n",
+        "app/[lang]/page.js": "export default async function Page({ params }) {\n  const { lang } = await params;\n  return <h1>اللغة: {lang}</h1>;\n}\n",
+        "app/[lang]/generate/page.js": "import { lang } from 'next/root-params';\n\nexport default async function Page() {\n  const locale = await lang();\n  return <p>من أي مكان: {locale}</p>;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "import { lang } from 'next/root-params';",
+         "text": "الاستيراد"
+        },
+        {
+         "at": "const locale = await lang();",
+         "text": "القراءة"
+        },
+        {
+         "at": "app/[lang]/generate/page.js",
+         "text": "مقطع أعمق"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 33ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.3s\n  Running TypeScript ...\n  Finished TypeScript in 3ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/2) ...\n✓ Generating static pages using 1 worker (2/2) in 174ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /_not-found\n├ ƒ /[lang]\n└ ƒ /[lang]/generate\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "من أين تُقرأ القيمة"
+       },
+       "code": "function rootParam(folder) {\n  const m = folder.match(/\\[([a-z0-9]+)\\]/);\n  return m ? m[1] : null;\n}\n\nfor (const f of ['app/[lang]', 'app/[lang]/blog', 'app/(marketing)', 'app/[post-slug]']) {\n  const name = rootParam(f);\n  console.log(f.padEnd(20), name ? 'الدالة: ' + name + '()' : 'مفيش مقطع جذري');\n}",
+       "notes": [
+        {
+         "text": "الاستخراج",
+         "line": 1
+        },
+        {
+         "text": "الأمثلة",
+         "line": 6
+        }
+       ],
+       "out": "app/[lang]           الدالة: lang()\napp/[lang]/blog      الدالة: lang()\napp/(marketing)      مفيش مقطع جذري\napp/[post-slug]      مفيش مقطع جذري"
+      }
+     ],
+     "usage": [
+      "اللغة",
+      "الدولة",
+      "متجر متعدد",
+      "ثيم",
+      "تمرير أقل"
+     ],
+     "mistakes": [
+      "استخدامها في مكون عميل",
+      "اسم مجلد بشرطة",
+      "نسيان await",
+      "استخدامها في route handler",
+      "توقع تغيير القيمة مع التنقل"
+     ],
+     "bestPractices": [
+      "أسماء بسيطة",
+      "قراءة مباشرة في الحاجة",
+      "سيب params لما تحتاجه محليًا",
+      "راجع الأنواع",
+      "اختبر اللغتين"
+     ],
+     "security": [
+      "القيمة من الرابط",
+      "تحقق من القيم المسموحة",
+      "متعتمدش عليها للصلاحيات",
+      "راجع التوجيه"
+     ],
+     "summaryPoints": [
+      "من next/root-params",
+      "أسماء من المجلدات",
+      "مكونات سيرفر بس",
+      "بدون تمرير props",
+      "أنواع مولدة"
+     ],
+     "quiz": [
+      {
+       "q": "app/[lang] بيديك؟",
+       "options": [
+        "lang()",
+        "locale()",
+        "langParams",
+        "params.lang"
+       ],
+       "answer": 0,
+       "explain": "lang."
+      },
+      {
+       "q": "تستخدم في؟",
+       "options": [
+        "مكون سيرفر",
+        "مكون عميل",
+        "route handler",
+        "server action"
+       ],
+       "answer": 0,
+       "explain": "سيرفر."
+      },
+      {
+       "q": "الاستدعاء؟",
+       "options": [
+        "await",
+        "متزامن",
+        "في المتصفح",
+        "في البناء"
+       ],
+       "answer": 0,
+       "explain": "await."
+      },
+      {
+       "q": "[post-slug] مدعوم؟",
+       "options": [
+        "لأ",
+        "أيوه",
+        "في الإنتاج بس",
+        "بعد typegen"
+       ],
+       "answer": 0,
+       "explain": "لأ."
+      }
+     ],
+     "challenge": {
+      "brief": "استخرج اسم المقطع الجذري من مسار مجلد.",
+      "hint": "تعبير نمطي.",
+      "solution": "const folder = 'app/[country]/shop';\nconst name = folder.match(/\\[([a-z0-9]+)\\]/)?.[1];\nconsole.log('الدالة:', name + '()');",
+      "out": "الدالة: country()"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -26091,9 +26823,155 @@
      },
      "minutes": 8,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/api-reference/functions/not-found"
+     },
+     "summary": "`notFound()` بترمي حالة 404 وبتعرض `not-found.js`، وبتستخدم لما العنصر المطلوب مش موجود فعلًا.",
+     "why": "الرد بصفحة 404 صح بيحفظ ترتيب الموقع في البحث وبيدي المستخدم مخرج واضح بدل صفحة فاضية.",
+     "theory": "**الاستيراد**: من `next/navigation`، والنداء `notFound()`.\n\n**الأثر**: بترمي خطأ خاص، Next بيمسكه ويعرض أقرب `not-found.js` بكود 404.\n\n**الملف**: `app/not-found.js` للجذر، وتقدر تحط ملفات أعمق لكل مقطع.\n\n**التدفق**: لو الرد بدأ يتدفق، لازم تستدعيها بعد `await connection()` عشان الحالة تتظبط.\n\n**Route Handler**: فيه بترجّع رد 404 بنفسك بدل النداء.\n\n**التحقق**: بنينا تطبيق فيه not-found.js وصفحة ديناميكية بتستدعي notFound ونجح البناء.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "عنصر غير موجود"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\" dir=\"rtl\"><body>{children}</body></html>);\n}\n",
+        "app/not-found.js": "export default function NotFound() {\n  return (<main><h1>مش موجود</h1><p>الرابط ده مش موجود.</p></main>);\n}\n",
+        "app/posts/[slug]/page.js": "import { notFound } from 'next/navigation';\n\nconst known = ['alpha', 'beta'];\n\nexport default async function Page({ params }) {\n  const { slug } = await params;\n  if (!known.includes(slug)) notFound();\n  return <h1>{slug}</h1>;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "app/not-found.js",
+         "text": "الملف"
+        },
+        {
+         "at": "import { notFound } from 'next/navigation';",
+         "text": "الاستيراد"
+        },
+        {
+         "at": "if (!known.includes(slug)) notFound();",
+         "text": "النداء"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 30ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.3s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/2) ...\n✓ Generating static pages using 1 worker (2/2) in 183ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /_not-found\n└ ƒ /posts/[slug]\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "حالة العنصر"
+       },
+       "code": "const known = new Set(['alpha', 'beta']);\n\nfunction status(slug) {\n  if (!slug) return 400;\n  return known.has(slug) ? 200 : 404;\n}\n\nfor (const s of ['alpha', 'gamma', '']) console.log(JSON.stringify(s).padEnd(9), '=>', status(s));",
+       "notes": [
+        {
+         "text": "المعروف",
+         "line": 1
+        },
+        {
+         "text": "الحالة",
+         "line": 3
+        }
+       ],
+       "out": "\"alpha\"   => 200\n\"gamma\"   => 404\n\"\"        => 400"
+      }
+     ],
+     "usage": [
+      "عنصر محذوف",
+      "رابط قديم",
+      "معرّف غلط",
+      "صفحة 404",
+      "تحقق من البيانات"
+     ],
+     "mistakes": [
+      "نسيان ملف not-found",
+      "استخدامها للصلاحيات",
+      "الاعتماد عليها قبل connection مع التدفق",
+      "إرجاع 200 مع رسالة خطأ",
+      "نسيان الحالات الفارغة"
+     ],
+     "bestPractices": [
+      "not-found.js واضح",
+      "رابط رجوع",
+      "سجّل الروابط الميتة",
+      "اختبر مسار غلط",
+      "استخدم forbidden للصلاحيات"
+     ],
+     "security": [
+      "404 مش بديل عن 403",
+      "متعرّضش تفاصيل",
+      "سجّل المحاولات",
+      "راجع الصلاحيات قبل القراءة"
+     ],
+     "summaryPoints": [
+      "من next/navigation",
+      "404 مع not-found.js",
+      "أقرب ملف للمقطع",
+      "بعد connection مع التدفق",
+      "Route Handler بيرجّع 404 بنفسه"
+     ],
+     "quiz": [
+      {
+       "q": "notFound بترمي؟",
+       "options": [
+        "404",
+        "403",
+        "500",
+        "401"
+       ],
+       "answer": 0,
+       "explain": "404."
+      },
+      {
+       "q": "الملف؟",
+       "options": [
+        "not-found.js",
+        "error.js",
+        "404.js",
+        "forbidden.js"
+       ],
+       "answer": 0,
+       "explain": "not-found.js."
+      },
+      {
+       "q": "للصلاحيات؟",
+       "options": [
+        "لأ، forbidden",
+        "أيوه",
+        "أحيانًا",
+        "في route بس"
+       ],
+       "answer": 0,
+       "explain": "forbidden."
+      },
+      {
+       "q": "بعد التدفق؟",
+       "options": [
+        "بعد await connection",
+        "مش مسموحة",
+        "عادي",
+        "في middleware"
+       ],
+       "answer": 0,
+       "explain": "بعد connection."
+      }
+     ],
+     "challenge": {
+      "brief": "ارجع 404 لمعرّف مش موجود.",
+      "hint": "فحص المجموعة.",
+      "solution": "const items = new Set([1, 2]);\nfunction lookup(id) {\n  return items.has(id) ? { status: 200, id } : { status: 404 };\n}\nconsole.log(lookup(1), lookup(9));",
+      "out": "{ status: 200, id: 1 } { status: 404 }"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
