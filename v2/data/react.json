@@ -21860,23 +21860,146 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "القاعدة بتمنع `try/catch` حوالين JSX، لأن أخطاء الرندر مش بتمر من الـcatch؛ اللي بيمسكها هو Error Boundary.",
+     "why": "`try/catch` حوالين مكوّن ابن بيوهمك إنك مسكت الخطأ، وفي الحقيقة التطبيق كله بيقع.",
+     "theory": "**السبب**: الرندر بيحصل جوه React بعد ما دالتك ترجّع الـJSX، فالـ`try` مش شايفه.\n\n**اللي بيمسك**: مكوّن بيعمل `getDerivedStateFromError` أو `componentDidCatch`.\n\n**الخطاف `use`**: بيرمي استثناء؟ لأ، بيوقف المكوّن (suspend)، فالـ`catch` مش هيتنفذ.\n\n**الحل**: `<ErrorBoundary>` حوالين الشجرة + `Suspense` للتحميل.\n\n**التحقق هنا**: بنشغّل القاعدة، وبعدها بنجرب في React إن الـ`try/catch` فعلًا مبيمسكش.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "إمتى الـcatch بيمسك"
+       },
+       "code": "const boom = () => { throw new Error('انفجار'); };\nconst later = () => boom;\n\nlet caughtSync = false;\ntry { boom(); } catch (e) { caughtSync = true; }\n\nlet caughtLater = false;\ntry { later(); } catch (e) { caughtLater = true; }\n\nconst deferred = () => { setTimeout(() => { try { boom(); } catch (e) { console.log('اتمسك جوه المؤقت'); } }, 0); };\ndeferred();\n\nconsole.log('نداء مباشر اتمسك؟', caughtSync);\nconsole.log('رجّعنا دالة من غير نداء اتمسك؟', caughtLater);",
+       "notes": [
+        {
+         "text": "نداء مباشر",
+         "line": 5
+        },
+        {
+         "text": "النتيجة",
+         "line": 14
+        }
+       ],
+       "out": "نداء مباشر اتمسك؟ true\nرجّعنا دالة من غير نداء اتمسك؟ false\nاتمسك جوه المؤقت"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "رسالة القاعدة"
+       },
+       "code": "import { ESLint } from 'eslint';\nimport reactHooks from 'eslint-plugin-react-hooks';\n\nconst lint = async (rule, code) => {\n  const eslint = new ESLint({\n    overrideConfigFile: true,\n    overrideConfig: [{\n      files: ['**/*.jsx'],\n      languageOptions: {\n        ecmaVersion: 2024,\n        sourceType: 'module',\n        parserOptions: { ecmaFeatures: { jsx: true } }\n      },\n      plugins: { 'react-hooks': reactHooks },\n      rules: { ['react-hooks/' + rule]: 'error' }\n    }]\n  });\n  const [result] = await eslint.lintText(code, { filePath: 'App.jsx' });\n  return result.messages.map((m) => m.ruleId + ' | ' + m.message.split('\\n')[0]);\n};\n\nconst bad = [\n  \"function Parent() {\",\n  \"  try {\",\n  \"    return <Child />;\",\n  \"  } catch (error) {\",\n  \"    return <p>حصل خطأ</p>;\",\n  \"  }\",\n  \"}\"\n].join('\\n');\n\nconst messages = await lint('error-boundaries', bad);\nconsole.log('عدد الملاحظات:', messages.length);\nconsole.log(messages[0].slice(0, 100));",
+       "notes": [
+        {
+         "text": "JSX جوه try",
+         "line": 25
+        },
+        {
+         "text": "الرسالة",
+         "line": 34
+        }
+       ],
+       "out": "عدد الملاحظات: 1\nreact-hooks/error-boundaries | Error: Avoid constructing JSX within try/catch"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "مين بيمسك فعلًا"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { Component } from 'react';\n\nlet parentCaught = false;\nlet boundaryCaught = false;\n\nfunction Boom() {\n  throw new Error('انفجار في الرندر');\n}\n\nfunction ParentWithTry() {\n  try {\n    return <Boom />;\n  } catch (error) {\n    parentCaught = true;\n    return <p className=\"fallback\">اتمسك في الأب</p>;\n  }\n}\n\nclass Boundary extends Component {\n  constructor(props) { super(props); this.state = { failed: false }; }\n  static getDerivedStateFromError() { return { failed: true }; }\n  componentDidCatch() { boundaryCaught = true; }\n  render() { return this.state.failed ? <p className=\"boundary\">بديل من الحدود</p> : this.props.children; }\n}\n\nconst quiet = () => {\n  const saved = console.error;\n  console.error = () => {};\n  return () => { console.error = saved; };\n};\n\nconst restore = quiet();\ntry {\n  await render(<ParentWithTry />);\n} catch (error) {\n  console.log('الخطأ طلع بره الرندر:', error.message);\n}\nconsole.log('الأب مسك؟', parentCaught);\n\nconst root = createRoot(document.createElement('div'));\nawait act(async () => { root.render(<Boundary><Boom /></Boundary>); });\nrestore();\nconsole.log('الحدود مسكت؟', boundaryCaught);",
+       "notes": [
+        {
+         "text": "محاولة الأب",
+         "line": 29
+        },
+        {
+         "text": "النتيجة",
+         "line": 53
+        },
+        {
+         "text": "الحدود",
+         "line": 58
+        }
+       ],
+       "out": "الخطأ طلع بره الرندر: انفجار في الرندر\nالأب مسك؟ false\nالحدود مسكت؟ true"
+      }
+     ],
+     "usage": [
+      "حدود حول الشاشات",
+      "بديل واضح للمستخدم",
+      "`Suspense` للتحميل",
+      "سجّل الخطأ في `componentDidCatch`",
+      "حدود على مستوى التطبيق كمان"
+     ],
+     "mistakes": [
+      "`try/catch` حوالين JSX",
+      "`try` حوالين `use`",
+      "حدود في كل مكوّن",
+      "بديل من غير زر إعادة محاولة",
+      "تجاهل الخطأ بعد مسكه"
+     ],
+     "bestPractices": [
+      "حدود على مستوى الشاشة",
+      "رسالة عربية واضحة",
+      "إعادة محاولة",
+      "تسجيل للأخطاء",
+      "اختبار بالخطأ الحقيقي"
+     ],
+     "security": [
+      "متطبعش تفاصيل الخطأ للمستخدم",
+      "سجّل الخطأ في مكان آمن",
+      "الحدود مش بديل عن التحقق من الصلاحيات"
+     ],
+     "summaryPoints": [
+      "`try/catch` مبيمسكش الرندر",
+      "الحدود بتمسك",
+      "`use` بيوقف مش بيرمي",
+      "بديل + إعادة محاولة",
+      "سجّل الخطأ"
+     ],
+     "quiz": [
+      {
+       "q": "مين بيمسك خطأ حصل في رندر مكوّن ابن؟",
+       "options": [
+        "`try/catch`",
+        "Error Boundary",
+        "`window.onerror` بس",
+        "`Promise.catch`"
+       ],
+       "answer": 1,
+       "explain": "الحدود هي اللي React بتستخدمها."
+      },
+      {
+       "q": "`try/catch` حوالين `use(promise)` بيمسك إيه؟",
+       "options": [
+        "الخطأ",
+        "مفيش، `use` بيوقف المكوّن",
+        "الـpromise",
+        "الـfallback"
+       ],
+       "answer": 1,
+       "explain": "`use` بيعمل suspend، فمفيش استثناء يمسكه."
+      }
+     ],
+     "challenge": {
+      "brief": "اكتب مكوّن حدود يمسك خطأ ويطبع إنه مسك.",
+      "hint": "`getDerivedStateFromError`.",
+      "solution": "import { JSDOM } from 'jsdom';\nimport React, { Component, act } from 'react';\nimport { createRoot } from 'react-dom/client';\nconst dom = new JSDOM('<!doctype html><html><body></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\nlet caught = false;\nfunction Boom() { throw new Error('x'); }\nclass B extends Component {\n  constructor(p) { super(p); this.state = { f: false }; }\n  static getDerivedStateFromError() { caught = true; return { f: true }; }\n  render() { return this.state.f ? <p>بديل</p> : this.props.children; }\n}\nconst host = document.createElement('div');\nconst root = createRoot(host);\nconst saved = console.error;\nconsole.error = () => {};\nawait act(async () => { root.render(<B><Boom /></B>); });\nconsole.error = saved;\nconsole.log(caught);",
+      "out": "true"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/eslint-plugin-react-hooks-lints/gating",
@@ -21891,24 +22014,143 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "قاعدة `gating` بتتحقق من إعداد التفعيل التدريجي للمترجم: `gating` لازم يكون كائن فيه `importSpecifierName` و`source` مع بعض.",
+     "why": "الإعداد الناقص بيخلي المترجم يشتغل على كل حاجة أو ميعملش حاجة، وأنت فاكر إنك بتفعّل تدريجيًا.",
+     "theory": "**الفكرة**: تفعيل المترجم لمكوّنات محددة عبر دالة من موديول إعدادات.\n\n**الشكل الصح**: `gating: { importSpecifierName: 'isCompilerEnabled', source: 'featureFlags' }`.\n\n**الغلط**: `gating` كنص، أو كائن ناقص `source`.\n\n**بدون `gating`**: المترجم بيشتغل على كل المكوّنات.\n\n**التحقق هنا**: بنفحص شكل الإعداد بنفس القواعد وبنطبع الأخطاء.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "شكل الإعداد"
+       },
+       "code": "const checkGating = (gating) => {\n  if (gating === undefined) return ['مفيش gating: المترجم بيشتغل على الكل'];\n  if (typeof gating !== 'object' || gating === null) return ['gating لازم يكون كائن'];\n  const problems = [];\n  if (typeof gating.importSpecifierName !== 'string') problems.push('importSpecifierName ناقص');\n  if (typeof gating.source !== 'string') problems.push('source ناقص');\n  return problems;\n};\n\nconsole.log(checkGating(undefined));\nconsole.log(checkGating('isCompilerEnabled'));\nconsole.log(checkGating({ importSpecifierName: 'isCompilerEnabled' }));\nconsole.log(checkGating({ importSpecifierName: 'isCompilerEnabled', source: 'featureFlags' }));",
+       "notes": [
+        {
+         "text": "الفحص",
+         "line": 1
+        },
+        {
+         "text": "نص غلط",
+         "line": 11
+        }
+       ],
+       "out": "[ 'مفيش gating: المترجم بيشتغل على الكل' ]\n[ 'gating لازم يكون كائن' ]\n[ 'source ناقص' ]\n[]"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "إعداد ناقص"
+       },
+       "code": "const checkGating = (gating) => {\n  if (gating === undefined) return ['no gating: compile everything'];\n  if (typeof gating !== 'object' || gating === null) return ['gating must be an object'];\n  const problems = [];\n  if (typeof gating.importSpecifierName !== 'string') problems.push('missing importSpecifierName');\n  if (typeof gating.source !== 'string') problems.push('missing source');\n  return problems;\n};\n\nconst config = { gating: { importSpecifierName: 'isCompilerEnabled' } };\nconst problems = checkGating(config.gating);\nconsole.log('عدد المشاكل:', problems.length);\nproblems.forEach((p) => console.log('-', p));",
+       "notes": [
+        {
+         "text": "الإعداد",
+         "line": 10
+        },
+        {
+         "text": "الأخطاء",
+         "line": 13
+        }
+       ],
+       "out": "عدد المشاكل: 1\n- missing source"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "إعداد كامل"
+       },
+       "code": "const checkGating = (gating) => {\n  if (gating === undefined) return ['no gating: compile everything'];\n  if (typeof gating !== 'object' || gating === null) return ['gating must be an object'];\n  const problems = [];\n  if (typeof gating.importSpecifierName !== 'string') problems.push('missing importSpecifierName');\n  if (typeof gating.source !== 'string') problems.push('missing source');\n  return problems;\n};\n\nconst full = { importSpecifierName: 'isCompilerEnabled', source: 'featureFlags' };\nconsole.log('كامل؟', checkGating(full).length === 0);\nconsole.log('بدون gating:', checkGating(undefined)[0]);\nconsole.log('الحقول:', Object.keys(full).join(' + '));",
+       "notes": [
+        {
+         "text": "كامل",
+         "line": 10
+        },
+        {
+         "text": "النتيجة",
+         "line": 11
+        }
+       ],
+       "out": "كامل؟ true\nبدون gating: no gating: compile everything\nالحقول: importSpecifierName + source"
+      }
+     ],
+     "usage": [
+      "ابدأ بمكوّن واحد",
+      "دالة من موديول إعدادات",
+      "راقب الأداء قبل التوسيع",
+      "شيل `gating` لما تستقر",
+      "راجع الإعداد في الـCI"
+     ],
+     "mistakes": [
+      "`gating` كنص",
+      "نسيان `source`",
+      "اسم دالة غلط",
+      "تفعيل كل حاجة من أول يوم",
+      "إعداد مكرر في مكانين"
+     ],
+     "bestPractices": [
+      "كائن كامل دايمًا",
+      "اسم دالة واضح",
+      "موديول واحد للرايات",
+      "خطة توسيع مكتوبة",
+      "قياس قبل وبعد"
+     ],
+     "security": [
+      "الراية ممكن تفعّل كود مش متحقق منه",
+      "قيّد الوصول للرايات",
+      "راجع الحالة قبل النشر"
+     ],
+     "summaryPoints": [
+      "`gating` كائن",
+      "`importSpecifierName` + `source`",
+      "بدونه بيشتغل على الكل",
+      "تفعيل تدريجي",
+      "القاعدة بتمسك الشكل الغلط"
+     ],
+     "quiz": [
+      {
+       "q": "إيه الحقلين المطلوبين في `gating`؟",
+       "options": [
+        "`name` و`value`",
+        "`importSpecifierName` و`source`",
+        "`file` و`line`",
+        "`mode` و`level`"
+       ],
+       "answer": 1,
+       "explain": "اسم الدالة والموديول اللي بتتقرا منه."
+      },
+      {
+       "q": "لو مفيش `gating`؟",
+       "options": [
+        "مفيش تحسين",
+        "المترجم بيشتغل على كل المكوّنات",
+        "خطأ في البناء",
+        "بيتجاهل الملفات"
+       ],
+       "answer": 1,
+       "explain": "غيابه معناه تفعيل كامل."
+      }
+     ],
+     "challenge": {
+      "brief": "اكتب فحص لـ`gating` يطبع عدد المشاكل لإعداد ناقص.",
+      "hint": "اتأكد إن الحقلين نصوص.",
+      "solution": "const check = (g) => { if (g === undefined) return ['none']; if (typeof g !== 'object' || g === null) return ['not object']; const p = []; if (typeof g.importSpecifierName !== 'string') p.push('a'); if (typeof g.source !== 'string') p.push('b'); return p; };\nconsole.log(check({ importSpecifierName: 'x' }).length);",
+      "out": "1"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/eslint-plugin-react-hooks-lints/globals",
@@ -21924,23 +22166,142 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "قاعدة `globals` بتمنع تعديل متغير خارجي أو خاصية على `window` أثناء الرندر، لأن الرندر لازم يفضل نقي.",
+     "why": "التعديل الخارجي بيخلي نتيجة الرندر تعتمد على عدد المرات اللي حصل فيها، وفي StrictMode بيتنفذ مرتين فتختلف القيمة.",
+     "theory": "**اللي بتسمكه**: إسناد لمتغير معرّف بره المكوّن، أو تعديل `window`، أو push على مصفوفة خارجية.\n\n**السبب**: الرندر ممكن يتنفذ أكتر من مرة أو يتلغي، فالتعديل بيتكرر.\n\n**الحل**: حالة `useState`، أو `useContext` للقيم المشتركة، أو `useEffect` للمزامنة.\n\n**ملاحظة من التشغيل**: القاعدة بتمسك الإسناد المباشر `x = x + 1`، ومش بتمسك كل تعديل على خاصية من `window`.\n\n**التحقق هنا**: بنشوف الرسالة الحقيقية، وبعدها بنشوف التأثير في React مع StrictMode.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "متغير خارجي"
+       },
+       "code": "let renders = 0;\n\nconst countRenders = () => { renders = renders + 1; return renders; };\nconst pureCount = (n) => n + 1;\n\nconsole.log('أول رندر:', countRenders());\nconsole.log('تاني رندر:', countRenders());\nconsole.log('المتغير الخارجي:', renders);\nconsole.log('الدالة النقية:', pureCount(1), pureCount(1));",
+       "notes": [
+        {
+         "text": "تعديل خارجي",
+         "line": 3
+        },
+        {
+         "text": "النتيجة",
+         "line": 8
+        }
+       ],
+       "out": "أول رندر: 1\nتاني رندر: 2\nالمتغير الخارجي: 2\nالدالة النقية: 2 2"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "رسالة القاعدة"
+       },
+       "code": "import { ESLint } from 'eslint';\nimport reactHooks from 'eslint-plugin-react-hooks';\n\nconst lint = async (rule, code) => {\n  const eslint = new ESLint({\n    overrideConfigFile: true,\n    overrideConfig: [{\n      files: ['**/*.jsx'],\n      languageOptions: {\n        ecmaVersion: 2024,\n        sourceType: 'module',\n        parserOptions: { ecmaFeatures: { jsx: true } }\n      },\n      plugins: { 'react-hooks': reactHooks },\n      rules: { ['react-hooks/' + rule]: 'error' }\n    }]\n  });\n  const [result] = await eslint.lintText(code, { filePath: 'App.jsx' });\n  return result.messages.map((m) => m.ruleId + ' | ' + m.message.split('\\n')[0]);\n};\n\nconst bad = [\n  \"let renderCount = 0;\",\n  \"export function C() {\",\n  \"  renderCount = renderCount + 1;\",\n  \"  return <p>{renderCount}</p>;\",\n  \"}\"\n].join('\\n');\n\nconst messages = await lint('globals', bad);\nconsole.log('عدد الملاحظات:', messages.length);\nconsole.log(messages[0].slice(0, 110));",
+       "notes": [
+        {
+         "text": "الإسناد",
+         "line": 25
+        },
+        {
+         "text": "الرسالة",
+         "line": 32
+        }
+       ],
+       "out": "عدد الملاحظات: 1\nreact-hooks/globals | Error: Cannot reassign variables declared outside of the component/hook"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "StrictMode بيعد مرتين"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { StrictMode } from 'react';\n\nlet renders = 0;\n\nfunction Impure() {\n  renders = renders + 1;\n  return <p className=\"out\">{renders}</p>;\n}\n\nawait render(<StrictMode><Impure /></StrictMode>);\nconsole.log('عدد الرندرات المسجلة:', renders);\nconsole.log('النص في الصفحة:', document.querySelector('.out').textContent);\nconsole.log('أكتر من واحد؟', renders > 1);",
+       "notes": [
+        {
+         "text": "التعديل",
+         "line": 21
+        },
+        {
+         "text": "النتيجة",
+         "line": 26
+        }
+       ],
+       "out": "عدد الرندرات المسجلة: 2\nالنص في الصفحة: 2\nأكتر من واحد؟ true"
+      }
+     ],
+     "usage": [
+      "الحالة في `useState`",
+      "المشترك في `useContext`",
+      "المزامنة في `useEffect`",
+      "السجلات في معالج حدث",
+      "العدادات في `useRef` مش متغير خارجي"
+     ],
+     "mistakes": [
+      "عداد رندرات في متغير خارجي",
+      "push على مصفوفة خارجية",
+      "كتابة على `window` في الرندر",
+      "كاش بيتكتب في الرندر",
+      "الاعتماد على ترتيب الرندرات"
+     ],
+     "bestPractices": [
+      "الرندر بلا آثار",
+      "`useEffect` للمزامنة",
+      "`useRef` للعدادات",
+      "اختبر مع StrictMode",
+      "راجع الكاش"
+     ],
+     "security": [
+      "تعديل `window` ممكن يسرّب بيانات بين المستخدمين",
+      "كاش خارجي ممكن يخلط بيانات",
+      "افحص مع StrictMode"
+     ],
+     "summaryPoints": [
+      "مفيش تعديل خارجي في الرندر",
+      "StrictMode بيعد مرتين",
+      "`useState` للعداد",
+      "`useEffect` للمزامنة",
+      "القاعدة بتمسك الإسناد"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي القاعدة بتمنعه؟",
+       "options": [
+        "قراءة متغير خارجي",
+        "تعديل متغير خارجي في الرندر",
+        "استخدام `useState`",
+        "تعريف دالة"
+       ],
+       "answer": 1,
+       "explain": "التعديل هو الأثر الجانبي."
+      },
+      {
+       "q": "ليه StrictMode مهم هنا؟",
+       "options": [
+        "بيبطأ",
+        "بينفذ الرندر مرتين فيبان الأثر",
+        "بيمنع الأخطاء",
+        "بيغيّر الألوان"
+       ],
+       "answer": 1,
+       "explain": "بيكشف الآثار الجانبية المكررة."
+      }
+     ],
+     "challenge": {
+      "brief": "شغّل القاعدة على مكوّن بيعدّل متغير خارجي واطبع عدد الملاحظات.",
+      "hint": "الإسناد المباشر هو اللي بيتمسك.",
+      "solution": "const { ESLint } = await import('eslint');\nconst { default: reactHooks } = await import('eslint-plugin-react-hooks');\nconst eslint = new ESLint({ overrideConfigFile: true, overrideConfig: [{ files: ['**/*.jsx'], languageOptions: { ecmaVersion: 2024, sourceType: 'module', parserOptions: { ecmaFeatures: { jsx: true } } }, plugins: { 'react-hooks': reactHooks }, rules: { 'react-hooks/globals': 'error' } }] });\nconst code = [\"let c = 0;\", \"export function C() {\", \"  c = c + 1;\", \"  return <p>{c}</p>;\", \"}\"].join('\\n');\nconst [r] = await eslint.lintText(code, { filePath: 'App.jsx' });\nconsole.log(r.messages.length);",
+      "out": "1"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/eslint-plugin-react-hooks-lints/immutability",
@@ -21956,23 +22317,146 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "قاعدة `immutability` بتمنع تعديل الـprops أو وسائط الخطافات، وبتطلب نسخة جديدة بدل التعديل في المكان.",
+     "why": "React بيقارن المراجع، فالتعديل في نفس الكائن مش بيبان كتغيير والواجهة بتفضل قديمة.",
+     "theory": "**اللي بتسمكه**: إسناد على خاصية في prop أو في قيمة راجعة من خطاف.\n\n**السبب**: المقارنة بالمرجع (reference) مش بالمحتوى.\n\n**الحل**: `{ ...obj, name: 'x' }` أو `[...items, item]` أو `toSorted` بدل `sort`.\n\n**ملاحظة من التشغيل**: التعديل على prop ظاهر في رسالة القاعدة، و`items.push` على مصفوفة جوه الـstate مش دايمًا بيتمسك.\n\n**التحقق هنا**: بنشوف الرسالة، وبعدها بنشوف الواجهة بتفضل قديمة لما نعدّل نفس الكائن.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "مرجع مش محتوى"
+       },
+       "code": "const original = { name: 'محمود', role: 'dev' };\nconst mutated = original;\nmutated.name = 'سارة';\n\nconst copied = { ...original, name: 'علي' };\n\nconsole.log('الأصل:', original.name);\nconsole.log('نفس المرجع؟', mutated === original);\nconsole.log('النسخة:', copied.name);\nconsole.log('مرجع مختلف؟', copied !== original);",
+       "notes": [
+        {
+         "text": "تعديل في المكان",
+         "line": 3
+        },
+        {
+         "text": "المقارنة",
+         "line": 8
+        }
+       ],
+       "out": "الأصل: سارة\nنفس المرجع؟ true\nالنسخة: علي\nمرجع مختلف؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "رسالة القاعدة"
+       },
+       "code": "import { ESLint } from 'eslint';\nimport reactHooks from 'eslint-plugin-react-hooks';\n\nconst lint = async (rule, code) => {\n  const eslint = new ESLint({\n    overrideConfigFile: true,\n    overrideConfig: [{\n      files: ['**/*.jsx'],\n      languageOptions: {\n        ecmaVersion: 2024,\n        sourceType: 'module',\n        parserOptions: { ecmaFeatures: { jsx: true } }\n      },\n      plugins: { 'react-hooks': reactHooks },\n      rules: { ['react-hooks/' + rule]: 'error' }\n    }]\n  });\n  const [result] = await eslint.lintText(code, { filePath: 'App.jsx' });\n  return result.messages.map((m) => m.ruleId + ' | ' + m.message.split('\\n')[0]);\n};\n\nconst bad = [\n  \"export function Bad({ user }) {\",\n  \"  user.name = 'x';\",\n  \"  return <p>{user.name}</p>;\",\n  \"}\"\n].join('\\n');\n\nconst messages = await lint('immutability', bad);\nconsole.log('عدد الملاحظات:', messages.length);\nconsole.log(messages[0].slice(0, 100));",
+       "notes": [
+        {
+         "text": "التعديل",
+         "line": 24
+        },
+        {
+         "text": "الرسالة",
+         "line": 31
+        }
+       ],
+       "out": "عدد الملاحظات: 1\nreact-hooks/immutability | Error: This value cannot be modified"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "الواجهة بتفضل قديمة"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { useState } from 'react';\n\nfunction Profile() {\n  const [user, setUser] = useState({ name: 'محمود' });\n  const [renders, setRenders] = useState(0);\n\n  const mutate = () => {\n    user.name = 'سارة';\n    setUser(user);\n  };\n\n  const copy = () => {\n    setUser({ ...user, name: 'علي' });\n    setRenders(renders + 1);\n  };\n\n  return (\n    <div>\n      <button type=\"button\" className=\"mutate\" onClick={mutate}>عدّل</button>\n      <button type=\"button\" className=\"copy\" onClick={copy}>انسخ</button>\n      <p className=\"out\">{user.name}</p>\n    </div>\n  );\n}\n\nconst click = async (selector) => {\n  await act(async () => { document.querySelector(selector).dispatchEvent(new window.MouseEvent('click', { bubbles: true })); });\n};\n\nawait render(<Profile />);\nawait click('.mutate');\nconst afterMutate = document.querySelector('.out').textContent;\nawait click('.copy');\nconst afterCopy = document.querySelector('.out').textContent;\nconsole.log('بعد التعديل في المكان:', afterMutate);\nconsole.log('بعد النسخة:', afterCopy);\nconsole.log('التعديل ظهر؟', afterMutate === 'سارة');\nconsole.log('النسخة ظهرت؟', afterCopy === 'علي');",
+       "notes": [
+        {
+         "text": "تعديل في المكان",
+         "line": 23
+        },
+        {
+         "text": "نسخة جديدة",
+         "line": 28
+        },
+        {
+         "text": "النتيجة",
+         "line": 52
+        }
+       ],
+       "out": "بعد التعديل في المكان: محمود\nبعد النسخة: علي\nالتعديل ظهر؟ false\nالنسخة ظهرت؟ true"
+      }
+     ],
+     "usage": [
+      "انسخ بدل التعديل",
+      "`toSorted` بدل `sort`",
+      "`map` بدل `for` مع push",
+      "حدّث الحالة بدالة",
+      "اختبر الواجهة بعد التعديل"
+     ],
+     "mistakes": [
+      "`props.user.name = ...`",
+      "`items.push` على prop",
+      "`sort` على مصفوفة الحالة",
+      "تعديل كائن جوه `useMemo`",
+      "الاعتماد على التعديل في المكان"
+     ],
+     "bestPractices": [
+      "كائنات غير قابلة للتغيير",
+      "نسخ ضحل عند التحديث",
+      "`Object.freeze` في التطوير",
+      "دوال تحديث صغيرة",
+      "اختبارات للواجهة"
+     ],
+     "security": [
+      "تعديل prop ممكن يغيّر بيانات مشتركة",
+      "الحالة المشتركة بتتلوث",
+      "راجع الكائنات اللي بتتمرر للغير"
+     ],
+     "summaryPoints": [
+      "مفيش تعديل على props",
+      "المقارنة بالمرجع",
+      "نسخة جديدة = تحديث",
+      "`toSorted` بدل `sort`",
+      "الواجهة بتفضل قديمة مع التعديل"
+     ],
+     "quiz": [
+      {
+       "q": "ليه تعديل نفس الكائن مش بيحدّث الواجهة؟",
+       "options": [
+        "React بطيء",
+        "المرجع ما اتغيرش",
+        "CSS مش محمّل",
+        "الحالة مش موجودة"
+       ],
+       "answer": 1,
+       "explain": "React بيقارن المراجع."
+      },
+      {
+       "q": "إيه البديل عن `items.push(x)`؟",
+       "options": [
+        "`items.concat` مع إسناد",
+        "`[...items, x]`",
+        "`items[x] = x`",
+        "`delete`"
+       ],
+       "answer": 1,
+       "explain": "مصفوفة جديدة بمرجع جديد."
+      }
+     ],
+     "challenge": {
+      "brief": "اكتب تحديث حالة بنسخة جديدة واطبع إن الواجهة اتغيرت.",
+      "hint": "`{ ...user, name }`.",
+      "solution": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { useState } from 'react';\nconst dom = new JSDOM('<!doctype html><html><body></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\nfunction C() {\n  const [u, setU] = useState({ name: 'a' });\n  return <div><button type=\"button\" onClick={() => setU({ ...u, name: 'b' })}>z</button><p className=\"o\">{u.name}</p></div>;\n}\nconst host = document.createElement('div');\nconst root = createRoot(host);\nawait act(async () => { root.render(<C />); });\nawait act(async () => { host.querySelector('button').dispatchEvent(new window.MouseEvent('click', { bubbles: true })); });\nconsole.log(host.querySelector('.o').textContent);",
+      "out": "b"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/eslint-plugin-react-hooks-lints/incompatible-library",
@@ -23185,6 +23669,6 @@
  "counts": {
   "sections": 27,
   "lessons": 158,
-  "written": 133
+  "written": 137
  }
 }
