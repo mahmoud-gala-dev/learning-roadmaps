@@ -9112,13 +9112,154 @@
       "en": "REST API",
       "ar": "REST API"
      },
-     "minutes": 12,
+     "minutes": 8,
      "level": 3,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/rest-api/",
       "section": "REST API"
+     },
+     "summary": "الـREST API هي طريقة ووردبريس الرسمية إنك تدخل وتطلع داتا عبر HTTP بصيغة JSON. كل مورد (post، user، taxonomy) ليه route، وكل method على الراوت ده اسمه endpoint. الـmethods: GET للقراءة، POST للإنشاء، PUT للتحديث، DELETE للحذف، OPTIONS لبيانات عن المورد. البادئة الافتراضية `/wp-json/`، والكود بيستخدم `register_rest_route` و`WP_REST_Request` و`WP_REST_Response`.",
+     "why": "قبل الـREST API كنت بتعمل AJAX عبر `admin-ajax.php` بأسماء actions وباراميترات مرسلة، من غير عقد واضح ولا صلاحيات موحدة ولا schema. الـREST API بتديك routes منظمة بنطاق (namespace) ونسخة، وصلاحيات معلنة، وتحقق من المدخلات، وردود JSON قابلة للاستهلاك من أي لغة أو تطبيق موبايل. وهي كمان الأساس اللي بلوك إديتور نفسه شغال عليه.",
+     "theory": "**الموارد والـmethods**: الـREST بيتعامل مع \"مورد\" (resource) — أي كيان زي المقال أو المستخدم. الجدول التقليدي:\n\n| Method | الاستخدام |\n| --- | --- |\n| GET | قراءة |\n| POST | إنشاء |\n| PUT | تحديث كامل |\n| PATCH | تحديث جزئي |\n| DELETE | حذف |\n| OPTIONS | بيانات عن المورد (methods + schema) |\n\n**الأساسيات**: `WP_REST_Server` هو الكلاس اللي بيستقبل الريكوستات ويوزّعها. ثوابته: `READABLE` = GET، `CREATABLE` = POST، `EDITABLE` = POST, PUT, PATCH، `DELETABLE` = DELETE.\n\n**المسار**: `https://example.com/wp-json/<namespace>/<route>`. مثال من الكور: `/wp-json/wp/v2/posts`.\n\n**في السكربت**: `rest_do_request( $request )` بتنفّذ ريكوست داخلي من غير HTTP، وبترجع `WP_REST_Response`. دي الطريقة اللي بنختبر بيها من غير سيرفر.\n\n**الفرق عن الـHTTP API**: الـHTTP API بتاعتك تطلب من مواقع تانية. الـREST API بتاعتك تعرّض داتا ووردبريس للعالم. الاتنين بيتقابلوا لما تطلب `wp-json` من موقع تاني بـ`wp_remote_get`.\n\n**الفحص هنا**: بنقرأ فهرس الـREST (`/`) وبنشوف الـnamespaces والراوتس، وبنطبع ثوابت الـmethods. الفهرس في ووردبريس 7.1.5 راجع `WP_REST_Response` من `get_index()`، فبتقرأ الداتا بـ`get_data()`.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "فهرس الـREST والـnamespaces"
+       },
+       "code": "<?php\n$index = rest_do_request(new WP_REST_Request('GET', '/'));\n$data = $index->get_data();\necho 'الحالة: ' . $index->get_status() . \"\\n\";\necho 'اسم الموقع: ' . $data['name'] . \"\\n\";\necho 'عدد الراوتس: ' . count($data['routes']) . \"\\n\";\necho 'عدد الـnamespaces: ' . count($data['namespaces']) . \"\\n\";\necho 'أول 4 namespaces: ' . implode(', ', array_slice($data['namespaces'], 0, 4)) . \"\\n\";\necho 'فيه wp/v2/posts؟ ' . (isset($data['routes']['/wp/v2/posts']) ? 'أيوه' : 'لأ') . \"\\n\";\necho 'methods في wp/v2/posts: ' . implode(', ', $data['routes']['/wp/v2/posts']['methods']) . \"\\n\";",
+       "notes": [
+        {
+         "text": "ريكوست داخلي للفهرس",
+         "line": 2
+        },
+        {
+         "text": "الداتا",
+         "line": 3
+        },
+        {
+         "text": "الـnamespaces",
+         "line": 7
+        }
+       ],
+       "expect": "فيه wp/v2/posts؟ أيوه",
+       "out": "الحالة: 200\nاسم الموقع: LR Test\nعدد الراوتس: 133\nعدد الـnamespaces: 5\nأول 4 namespaces: oembed/1.0, wp/v2, wp-site-health/v1, wp-block-editor/v1\nفيه wp/v2/posts؟ أيوه\nmethods في wp/v2/posts: GET, POST"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "ثوابت الـmethods"
+       },
+       "code": "<?php\necho 'READABLE: ' . WP_REST_Server::READABLE . \"\\n\";\necho 'CREATABLE: ' . WP_REST_Server::CREATABLE . \"\\n\";\necho 'EDITABLE: ' . WP_REST_Server::EDITABLE . \"\\n\";\necho 'DELETABLE: ' . WP_REST_Server::DELETABLE . \"\\n\";\necho 'ALLMETHODS: ' . WP_REST_Server::ALLMETHODS . \"\\n\";",
+       "notes": [
+        {
+         "text": "EDITABLE",
+         "line": 4
+        },
+        {
+         "text": "كل الـmethods",
+         "line": 6
+        }
+       ],
+       "expect": "EDITABLE: POST, PUT, PATCH",
+       "out": "READABLE: GET\nCREATABLE: POST\nEDITABLE: POST, PUT, PATCH\nDELETABLE: DELETE\nALLMETHODS: GET, POST, PUT, PATCH, DELETE"
+      }
+     ],
+     "usage": [
+      "`register_rest_route` جوه `rest_api_init`.",
+      "`rest_do_request` للاختبار الداخلي بدون HTTP.",
+      "اقرأ الداتا بـ`get_data()` والحالة بـ`get_status()`.",
+      "الفهرس `/` بيديك كل الراوتس والـnamespaces.",
+      "`OPTIONS` على راوت بيرجّع الـmethods والـschema."
+     ],
+     "mistakes": [
+      "استخدام `/wp-json/` كاسم نطاق للبلجن (ممنوع).",
+      "تسجيل راوت في `init` بدل `rest_api_init`.",
+      "افتراض إن `get_index()` بترجع array في كل النسخ.",
+      "نسيان `permission_callback` فيبقى الراوت مفتوح أو مرفوض.",
+      "الخلط بين الـREST API والـHTTP API."
+     ],
+     "bestPractices": [
+      "نطاق بنسخة: `myplugin/v1`.",
+      "`permission_callback` دايمًا صريح.",
+      "استخدم ثوابت `WP_REST_Server` مش strings.",
+      "اختبر بـ`rest_do_request` قبل ما تجرب بـcurl.",
+      "سجّل الراوتس في ملف منفصل بيتحمّل من البلجن."
+     ],
+     "summaryPoints": [
+      "REST = routes + endpoints + JSON.",
+      "GET/POST/PUT/DELETE/OPTIONS.",
+      "`/wp-json/` هي البادئة.",
+      "`rest_do_request` للاختبار الداخلي.",
+      "الفهرس بيوصّف الـAPI كلها."
+     ],
+     "quiz": [
+      {
+       "q": "ثابت GET في `WP_REST_Server`؟",
+       "options": [
+        "`CREATABLE`",
+        "`READABLE`",
+        "`EDITABLE`",
+        "`DELETABLE`"
+       ],
+       "answer": 1,
+       "explain": "READABLE = GET."
+      },
+      {
+       "q": "الـOPTIONS بتفيد في إيه؟",
+       "options": [
+        "حذف المورد",
+        "بيانات عن الـmethods والـschema",
+        "إنشاء مورد",
+        "تسجيل الدخول"
+       ],
+       "answer": 1,
+       "explain": "بيانات وصفية."
+      },
+      {
+       "q": "`rest_do_request` بترجع إيه؟",
+       "options": [
+        "array",
+        "`WP_REST_Response`",
+        "string",
+        "`WP_Error` بس"
+       ],
+       "answer": 1,
+       "explain": "كائن رد."
+      },
+      {
+       "q": "بادئة الـREST الافتراضية؟",
+       "options": [
+        "`/api/`",
+        "`/wp-json/`",
+        "`/rest/`",
+        "`/json/`"
+       ],
+       "answer": 1,
+       "explain": "wp-json."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "اقرأ الفهرس"
+      },
+      "prompt": "اطبع عدد الراوتس المسجلة في الموقع الحالي من فهرس الـREST.",
+      "solution": "<?php\n$r = rest_do_request(new WP_REST_Request('GET', '/'));\necho 'routes: ' . count($r->get_data()['routes']) . \"\\n\";",
+      "expect": "routes: ",
+      "out": "routes: 133",
+      "code": "<?php\n$r = rest_do_request(new WP_REST_Request('GET', '/'));\necho 'routes: ' . count($r->get_data()['routes']) . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -9127,28 +9268,322 @@
       "en": "REST API Overview",
       "ar": "REST API Overview"
      },
-     "minutes": 12,
+     "minutes": 11,
      "level": 3,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/rest-api/rest-api-overview/",
       "section": "REST API"
+     },
+     "summary": "النظرة العامة بتشرح ليه تستخدم الـREST API وإيه المفاهيم الخمسة اللي بتتكرر: Routes & Endpoints، Requests، Responses، Schema، Controller Classes. الرد دايمًا JSON، والريكوست الداخلي بيتنفّذ بـ`rest_do_request`، والرد بيتمرر بـ`rest_ensure_response`. أول مثال في الدوكس هو راوت بيرجّع جملة ثابتة.",
+     "why": "لو فهمت الخمسة مفاهيم دول، أي endpoint هتشوفه في أي بلجن هيبقى مقروء. وكمان الـREST API بديل أنضف من `admin-ajax.php`: عقد واضح، صلاحيات، وتحقق. وبتفتح الباب إنك تبني واجهة (Single Page App) أو تطبيق موبايل فوق ووردبريس من غير PHP.",
+     "theory": "**ليه REST**: بناء واجهات منفصلة (SPA أو تطبيق موبايل)، بديل منظم لـ`admin-ajax`، وأي لغة تقدر تستهلك JSON.\n\n**Routes & Endpoints**: الراوت هو URI، والـendpoint هو ربط method معين بالراوت. `GET /wp-json/` بترجّع الفهرس.\n\n**Requests**: `WP_REST_Request` بيحمل method وroute وparams وheaders. الكائن بيتعمل تلقائيًا مع كل HTTP request، وتقدر تعمله بنفسك للاختبار أو للنداء الداخلي.\n\n**Responses**: `WP_REST_Response` بيحمل الداتا والحالة والهيدرز، وبيستخدم كمان للأخطاء.\n\n**Schema**: وصف JSON Schema للداتا، وبيستخدم في التحقق وتوثيق الـAPI.\n\n**Controller Classes**: كلاس واحد بيلم كل حاجة: تسجيل الراوتس، الريكوستات، الردود، والـschema.\n\n**مثال الدوكس**: `register_rest_route( 'hello-world/v1', '/phrase', ... )` مع `WP_REST_Server::READABLE` و`rest_ensure_response` — شغّلناه هنا فعليًا بـ`rest_do_request` وطلع 200 والجملة زي ما هي.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "راوت الترحيب من الدوكس"
+       },
+       "code": "<?php\nfunction lr_get_endpoint_phrase() {\n    return rest_ensure_response('Hello World, this is the WordPress REST API');\n}\n\nfunction lr_register_example_routes() {\n    register_rest_route('hello-world/v1', '/phrase', array(\n        'methods'  => WP_REST_Server::READABLE,\n        'callback' => 'lr_get_endpoint_phrase',\n    ));\n}\nadd_action('rest_api_init', 'lr_register_example_routes');\n\n$response = rest_do_request(new WP_REST_Request('GET', '/hello-world/v1/phrase'));\necho 'الحالة: ' . $response->get_status() . \"\\n\";\necho 'الكلاس: ' . get_class($response) . \"\\n\";\necho 'الداتا: ' . $response->get_data() . \"\\n\";\necho 'JSON: ' . wp_json_encode($response->get_data()) . \"\\n\";",
+       "notes": [
+        {
+         "text": "تسجيل الراوت",
+         "line": 7
+        },
+        {
+         "text": "النداء الداخلي",
+         "line": 14
+        },
+        {
+         "text": "JSON",
+         "line": 18
+        }
+       ],
+       "expect": "الداتا: Hello World, this is the WordPress REST API",
+       "out": "الحالة: 200\nالكلاس: WP_REST_Response\nالداتا: Hello World, this is the WordPress REST API\nJSON: \"Hello World, this is the WordPress REST API\""
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "المفاهيم الخمسة في الكود"
+       },
+       "code": "<?php\n// 1) Routes & Endpoints\nadd_action('rest_api_init', function () {\n    register_rest_route('lr/v1', '/concepts', array(\n        'methods'  => WP_REST_Server::READABLE,\n        'callback' => function () {\n            // 4) Schema: وصف الحقول\n            $schema = array(\n                'type'       => 'object',\n                'properties' => array('route' => array('type' => 'string')),\n            );\n            // 3) Response\n            $response = new WP_REST_Response(array('route' => '/lr/v1/concepts'), 200);\n            $response->header('X-Concept', 'five');\n            return $response;\n        },\n        'permission_callback' => '__return_true',\n    ));\n});\n\n// 2) Request\n$request = new WP_REST_Request('GET', '/lr/v1/concepts');\necho 'method: ' . $request->get_method() . ' | route: ' . $request->get_route() . \"\\n\";\n\n$response = rest_do_request($request);\necho 'status: ' . $response->get_status() . \"\\n\";\necho 'header X-Concept: ' . $response->get_headers()['X-Concept'] . \"\\n\";\necho 'data: ' . wp_json_encode($response->get_data()) . \"\\n\";\necho 'is WP_REST_Response: ' . (($response instanceof WP_REST_Response) ? 'أيوه' : 'لأ') . \"\\n\";",
+       "notes": [
+        {
+         "text": "الراوت",
+         "line": 4
+        },
+        {
+         "text": "الرد",
+         "line": 13
+        },
+        {
+         "text": "الريكوست",
+         "line": 22
+        }
+       ],
+       "expect": "header X-Concept: five",
+       "out": "method: GET | route: /lr/v1/concepts\nstatus: 200\nheader X-Concept: five\ndata: {\"route\":\"\\/lr\\/v1\\/concepts\"}\nis WP_REST_Response: أيوه"
+      }
+     ],
+     "usage": [
+      "ابدأ بـ`register_rest_route` جوه `rest_api_init`.",
+      "`WP_REST_Request` للريكوست و`WP_REST_Response` للرد.",
+      "`rest_ensure_response` بتحوّل أي داتا لرد.",
+      "الـschema بيفيد في التحقق والتوثيق.",
+      "الـcontroller بيلم كل ده في كلاس واحد."
+     ],
+     "mistakes": [
+      "إرجاع array خام من غير `rest_ensure_response` في الكولباكات المعقدة.",
+      "نسيان `permission_callback`.",
+      "خلط الـschema بالتحقق اليدوي بلا داعي.",
+      "استخدام `admin-ajax` لعمليات جديدة.",
+      "افتراض إن كل راوت لازم يرجّع object — string عادي بيشتغل."
+     ],
+     "bestPractices": [
+      "خلي الراوت بيوصّف نفسه بـschema.",
+      "الردود دايمًا فيها status واضح.",
+      "اختبر الكولباكات بنداء داخلي.",
+      "نظّم الراوتس في controller class.",
+      "استخدم `wp_json_encode` مش `json_encode`."
+     ],
+     "summaryPoints": [
+      "الـREST بتستخدم JSON.",
+      "خمسة مفاهيم: routes، requests، responses، schema، controllers.",
+      "`rest_ensure_response` للتمرير.",
+      "الفهرس بيوصّف كل حاجة.",
+      "الـSPA والموبايل أشهر حالات الاستخدام."
+     ],
+     "quiz": [
+      {
+       "q": "صيغة الداتا في الـREST API؟",
+       "options": [
+        "XML",
+        "JSON",
+        "CSV",
+        "YAML"
+       ],
+       "answer": 1,
+       "explain": "JSON."
+      },
+      {
+       "q": "مين بيمثل الريكوست؟",
+       "options": [
+        "`WP_REST_Response`",
+        "`WP_REST_Request`",
+        "`WP_Http`",
+        "`WP_Query`"
+       ],
+       "answer": 1,
+       "explain": "كلاس الريكوست."
+      },
+      {
+       "q": "الـschema بيفيد في؟",
+       "options": [
+        "التصميم",
+        "التحقق والتوثيق",
+        "الكاش",
+        "الترجمة"
+       ],
+       "answer": 1,
+       "explain": "التحقق والتوثيق."
+      },
+      {
+       "q": "بديل `admin-ajax` الأنضف؟",
+       "options": [
+        "cron",
+        "REST API",
+        "shortcode",
+        "widget"
+       ],
+       "answer": 1,
+       "explain": "REST."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "راوت بيرجّع object"
+      },
+      "prompt": "سجّل راوت lr/v1/info بيرجّع object فيه الحقل version بالقيمة 1، واطبع الـJSON بتاعه.",
+      "solution": "<?php\nadd_action('rest_api_init', function () {\n    register_rest_route('lr/v1', '/info', array(\n        'methods' => WP_REST_Server::READABLE,\n        'callback' => function () { return rest_ensure_response(array('version' => 1)); },\n        'permission_callback' => '__return_true',\n    ));\n});\n$r = rest_do_request(new WP_REST_Request('GET', '/lr/v1/info'));\necho wp_json_encode($r->get_data()) . \"\\n\";",
+      "expect": "{\"version\":1}",
+      "out": "{\"version\":1}",
+      "code": "<?php\nadd_action('rest_api_init', function () {\n    register_rest_route('lr/v1', '/info', array(\n        'methods' => WP_REST_Server::READABLE,\n        'callback' => function () { return rest_ensure_response(array('version' => 1)); },\n        'permission_callback' => '__return_true',\n    ));\n});\n$r = rest_do_request(new WP_REST_Request('GET', '/lr/v1/info'));\necho wp_json_encode($r->get_data()) . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
      "id": "wp/rest-api/routes-endpoints",
      "title": {
-      "en": "Routes &amp; Endpoints",
-      "ar": "Routes &amp; Endpoints"
+      "en": "Routes & Endpoints",
+      "ar": "Routes & Endpoints"
      },
-     "minutes": 12,
+     "minutes": 16,
      "level": 3,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/rest-api/routes-endpoints/",
       "section": "REST API"
+     },
+     "summary": "الراوت = URI جوه نطاق (namespace) زي `myplugin/v1`، والـendpoint = method + كولباك على الراوت. المسار بيقبل متغيرات زي `(?P<id>\\d+)`، والـargs بتتحقق وتتنضف قبل الكولباك. الصلاحيات في `permission_callback`، والـargs بتعرّف `required` و`type` و`validate_callback` و`sanitize_callback`.",
+     "why": "من غير namespace هتتصادم مع بلجنات تانية. ومن غير args validation هتستقبل داتا مكسورة أو خبيثة وتعالجها في الكولباك. والدوكس بيحذر صريح: ممنوع تحط حاجة في نطاق `/wp` إلا لو هدفك دمجها في الكور.",
+     "theory": "**الـnamespace**: `<vendor>/v<version>` زي `hello-world/v1`. الكور بيستخدم `wp/v2`. النسخة بتخليك تكسر التوافق بأمان: `v1` تفضل شغالة و`v2` جديدة.\n\n**المسار**: ثابت زي `/phrase` أو فيه متغير `/book/(?P<id>\\d+)`. المتغير بيوصل في الكولباك كـ`$request['id']`.\n\n**الـmethods**: تقدر تسجل أكتر من endpoint على نفس الراوت بمصفوفة متداخلة، كل واحد بـ`methods` و`callback` و`permission_callback` خاصة.\n\n**الـpermissions**: `permission_callback` بترجّع `true` أو `false` أو `WP_Error`. غيابها بيطلع تحذير `_doing_it_wrong` وبيسيب الراوت مكشوف.\n\n**الـargs**: مصفوفة لكل باراميتر:\n\n- `required` — إلزامي.\n- `type` — نوع JSON Schema (`string`, `integer`, `boolean`, `array`, `object`).\n- `validate_callback` — بترجّع `true` أو `WP_Error`.\n- `sanitize_callback` — بتنضف القيمة قبل الكولباك.\n- `default` — قيمة افتراضية لو مش موجود.\n\n**التحقق بيحصل قبل الكولباك**: لو فشل، `rest_do_request` بترجّع رد بكود 400 وجسمه `code` و`message` و`data`، مش `WP_Error` — لأن التحويل بيحصل جوه `rest_do_request`.\n\n**ملاحظة وقت التنفيذ**: المتغيرات الجاية من المسار بتوصل string دايمًا (`42` مش `int`)، حتى لو الـregex أرقام. لو محتاج رقم، حوّله بنفسك أو استخدم `type` + sanitize.\n\n**ملاحظة تانية**: أي `register_rest_route` بعد ما الـserver اتعمل (أول `rest_do_request` أو `rest_get_server`) مش هيتسجل، لأن `rest_api_init` بيطلق مرة واحدة. في بلجن ده مش مشكلة لأن التسجيل بيحصل وقت التحميل، لكن في سكربت اختبار سجّل كل الراوتس قبل أول نداء.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "namespace ومسار بمتغير وأكتر من method"
+       },
+       "code": "<?php\nadd_action('rest_api_init', function () {\n    register_rest_route('lr/v1', '/book/(?P<id>\\d+)', array(\n        array(\n            'methods'             => WP_REST_Server::READABLE,\n            'callback'            => function ($request) {\n                return array('id' => $request['id'], 'type' => gettype($request['id']));\n            },\n            'permission_callback' => '__return_true',\n        ),\n        array(\n            'methods'             => WP_REST_Server::CREATABLE,\n            'callback'            => function ($request) {\n                return new WP_REST_Response(array('created' => $request['id']), 201);\n            },\n            'permission_callback' => '__return_true',\n        ),\n    ));\n});\n\n$get = rest_do_request(new WP_REST_Request('GET', '/lr/v1/book/42'));\necho 'GET: ' . $get->get_status() . ' ' . wp_json_encode($get->get_data()) . \"\\n\";\n\n$post = rest_do_request(new WP_REST_Request('POST', '/lr/v1/book/7'));\necho 'POST: ' . $post->get_status() . ' ' . wp_json_encode($post->get_data()) . \"\\n\";\n\n$wrong = rest_do_request(new WP_REST_Request('GET', '/lr/v1/book/abc'));\necho 'مسار مش مطابق: ' . $wrong->get_status() . ' ' . $wrong->get_data()['code'] . \"\\n\";\n\n$options = rest_do_request(new WP_REST_Request('OPTIONS', '/lr/v1/book/1'));\necho 'methods: ' . implode(', ', $options->get_data()['methods']) . \"\\n\";",
+       "notes": [
+        {
+         "text": "المتغير",
+         "line": 3
+        },
+        {
+         "text": "method تاني",
+         "line": 12
+        },
+        {
+         "text": "مسار مش مطابق",
+         "line": 27
+        }
+       ],
+       "expect": "\"type\":\"string\"",
+       "out": "GET: 200 {\"id\":\"42\",\"type\":\"string\"}\nPOST: 201 {\"created\":\"7\"}\nمسار مش مطابق: 404 rest_no_route\nmethods: GET, POST"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "args: required و validate و sanitize"
+       },
+       "code": "<?php\nadd_action('rest_api_init', function () {\n    register_rest_route('lr/v1', '/sum', array(\n        'methods'             => WP_REST_Server::READABLE,\n        'callback'            => function ($request) {\n            return array('total' => $request['a'] + $request['b']);\n        },\n        'permission_callback' => '__return_true',\n        'args'                => array(\n            'a' => array(\n                'required'          => true,\n                'type'              => 'integer',\n                'validate_callback' => function ($value) {\n                    if (!is_numeric($value)) {\n                        return new WP_Error('lr_not_number', 'a لازم يكون رقم', array('status' => 400));\n                    }\n                    return true;\n                },\n                'sanitize_callback' => 'absint',\n            ),\n            'b' => array(\n                'type'    => 'integer',\n                'default' => 2,\n            ),\n        ),\n    ));\n});\n\n$ok = new WP_REST_Request('GET', '/lr/v1/sum');\n$ok->set_query_params(array('a' => '-7', 'b' => '5'));\n$r = rest_do_request($ok);\necho 'صحيح: ' . $r->get_status() . ' ' . wp_json_encode($r->get_data()) . \"\\n\";\n\n$defaulted = new WP_REST_Request('GET', '/lr/v1/sum');\n$defaulted->set_query_params(array('a' => '10'));\necho 'بالافتراضي: ' . wp_json_encode(rest_do_request($defaulted)->get_data()) . \"\\n\";\n\n$bad = new WP_REST_Request('GET', '/lr/v1/sum');\n$bad->set_query_params(array('a' => 'abc'));\n$err = rest_do_request($bad);\necho 'غلط: ' . $err->get_status() . ' | ' . $err->get_data()['code'] . \"\\n\";\n\n$missing = rest_do_request(new WP_REST_Request('GET', '/lr/v1/sum'));\necho 'ناقص: ' . $missing->get_status() . ' | ' . $missing->get_data()['code'] . \"\\n\";",
+       "notes": [
+        {
+         "text": "إلزامي",
+         "line": 11
+        },
+        {
+         "text": "تنضيف",
+         "line": 19
+        },
+        {
+         "text": "قيمة غلط",
+         "line": 39
+        },
+        {
+         "text": "ناقص",
+         "line": 43
+        }
+       ],
+       "expect": "غلط: 400",
+       "out": "صحيح: 200 {\"total\":12}\nبالافتراضي: {\"total\":12}\nغلط: 400 | rest_invalid_param\nناقص: 400 | rest_missing_callback_param"
+      }
+     ],
+     "usage": [
+      "نطاق `vendor/v1` لكل بلجن.",
+      "`(?P<name>regex)` للمتغيرات في المسار.",
+      "مصفوفة متداخلة لأكتر من method.",
+      "`permission_callback` مع كل endpoint.",
+      "`args` للتحقق والتنضيف والافتراضيات."
+     ],
+     "mistakes": [
+      "التسجيل في نطاق `/wp`.",
+      "مسار بدون namespace.",
+      "الاعتماد على نوع المتغير من المسار (بيوصل string).",
+      "نسيان `permission_callback`.",
+      "توقّع `WP_Error` من `rest_do_request` عند فشل التحقق."
+     ],
+     "bestPractices": [
+      "نسخة في النطاق من الأول.",
+      "regex ضيق للمتغيرات.",
+      "`validate_callback` ترجّع `WP_Error` برسالة مفيدة.",
+      "`sanitize_callback` دايماً.",
+      "اختبر 200 و400 و404 في نفس الدرس."
+     ],
+     "summaryPoints": [
+      "namespace = vendor/version.",
+      "المتغيرات بـ`(?P<id>\\d+)` وتوصل string.",
+      "method + كولباك = endpoint.",
+      "args بتتحقق قبل الكولباك.",
+      "فشل التحقق = 400 مش استثناء."
+     ],
+     "quiz": [
+      {
+       "q": "مين الأول في المسار؟",
+       "options": [
+        "النسخة",
+        "الـnamespace",
+        "الكولباك",
+        "الـmethod"
+       ],
+       "answer": 1,
+       "explain": "الـnamespace."
+      },
+      {
+       "q": "متغير المسار بيوصل بنوع إيه؟",
+       "options": [
+        "int",
+        "string",
+        "bool",
+        "array"
+       ],
+       "answer": 1,
+       "explain": "string."
+      },
+      {
+       "q": "فشل `validate_callback` بترجع؟",
+       "options": [
+        "200",
+        "400",
+        "500",
+        "302"
+       ],
+       "answer": 1,
+       "explain": "400."
+      },
+      {
+       "q": "نطاق الكور؟",
+       "options": [
+        "`wp/v1`",
+        "`wp/v2`",
+        "`core/v1`",
+        "`wordpress/v1`"
+       ],
+       "answer": 1,
+       "explain": "wp/v2."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "راوت بمتغير وسلامة"
+      },
+      "prompt": "سجّل راوت lr/v1/square/(?P<n>\\d+) بيرجّع مربع الرقم، واطبع الناتج للرقم 9.",
+      "solution": "<?php\nadd_action('rest_api_init', function () {\n    register_rest_route('lr/v1', '/square/(?P<n>\\d+)', array(\n        'methods' => WP_REST_Server::READABLE,\n        'callback' => function ($r) { return array('square' => (int) $r['n'] * (int) $r['n']); },\n        'permission_callback' => '__return_true',\n    ));\n});\n$r = rest_do_request(new WP_REST_Request('GET', '/lr/v1/square/9'));\necho wp_json_encode($r->get_data()) . \"\\n\";",
+      "expect": "{\"square\":81}",
+      "out": "{\"square\":81}",
+      "code": "<?php\nadd_action('rest_api_init', function () {\n    register_rest_route('lr/v1', '/square/(?P<n>\\d+)', array(\n        'methods' => WP_REST_Server::READABLE,\n        'callback' => function ($r) { return array('square' => (int) $r['n'] * (int) $r['n']); },\n        'permission_callback' => '__return_true',\n    ));\n});\n$r = rest_do_request(new WP_REST_Request('GET', '/lr/v1/square/9'));\necho wp_json_encode($r->get_data()) . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -9157,13 +9592,158 @@
       "en": "Requests",
       "ar": "Requests"
      },
-     "minutes": 12,
+     "minutes": 15,
      "level": 3,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/rest-api/requests/",
       "section": "REST API"
+     },
+     "summary": "`WP_REST_Request` بيحمل method وroute وheaders وparams وأتريبيوتس. الباراميترات أربع عائلات: URL params (من المسار)، query params، body params، وJSON params. `get_param` بيدوّر فيهم بترتيب، و`get_attributes` بيرجّع إعدادات الـendpoint (زي الـargs). والريكوستات الداخلية بتتعمل بـ`rest_do_request` من غير HTTP خالص.",
+     "why": "لما تعرف ترتيب الباراميترات، تعرف ليه قيمة معينة كسبت. ولما تعرف الأتريبيوتس، تقدر تكتب `validate_callback` عام يقدر يقرأ تعريف الباراميتر من `$request->get_attributes()['args']` بدل ما تكرر الكود لكل حقل. والريكوست الداخلي بيخليك تختبر وتنادي الـAPI من جوه PHP بأداء أحسن من HTTP.",
+     "theory": "**الخصائص**: `get_method()`، `get_route()`، `get_headers()`/`get_header()`، `get_params()`، `get_attributes()`/`set_attributes()`، `get_body()`، `get_file_params()`.\n\n**عائلات الباراميترات**:\n\n- `set_url_params()` — من المسار.\n- `set_query_params()` — من الـquery string.\n- `set_body_params()` — من جسم الفورم.\n- `set_json_params()` / `get_json_params()` — من جسم JSON.\n- `set_file_params()` — من الملفات المرفوعة.\n\n**الترتيب في `get_param`**: الدوكس بيقول إن الأتريبيوتس بتتقرأ من `get_attributes`، والترتيب الفعلي اللي شفناه في 7.1.5: body params بتكسب على query، وquery بتكسب على URL params. لو محتاج قيمة محددة، اقرأها من عائلتها صريح: `get_query_params()['k']`.\n\n**الأتريبيوتس**: بعد ما الـserver يطابق الراوت، بيحط في الريكوست `attributes` فيها `args` و`callback` و`permission_callback` و`accept_json`. ده اللي بيخلي الـvalidation callbacks العامة تشتغل.\n\n**الريكوست الداخلي**: `rest_do_request( $request )` بتنفّذ الراوت جوه نفس العملية. مفيدة في الكرون، وفي اختبار الـendpoints، وفي الكود اللي بيحتاج نتيجة الراوت من غير شبكة.\n\n**جسم JSON**: لو الهيدر `content-type: application/json`، ووردبريس بتفك الجسم وتخليه في `get_json_params()`.\n\n**ملاحظة**: `get_param( 'key', 'default' )` مابتدعمش باراميتر تاني — بترجّع `null` لو مش موجود. الافتراضي بيتحدد في `args` بـ`'default'`.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "باراميترات وأتريبيوتس وهيدرز"
+       },
+       "code": "<?php\n$request = new WP_REST_Request('POST', '/lr/v1/demo');\n$request->set_query_params(array('k' => 'query', 'only_q' => 'q1'));\n$request->set_body_params(array('k' => 'body'));\n$request->set_url_params(array('k' => 'url'));\n$request->set_header('X-Trace', 'abc123');\n$request->set_attributes(array('route' => '/lr/v1/demo', 'args' => array()));\n\necho 'method: ' . $request->get_method() . \"\\n\";\necho 'route: ' . $request->get_route() . \"\\n\";\necho 'k من get_param: ' . $request->get_param('k') . \"\\n\";\necho 'k من الـquery: ' . $request->get_query_params()['k'] . \"\\n\";\necho 'k من الـbody: ' . $request->get_body_params()['k'] . \"\\n\";\necho 'k من الـURL: ' . $request->get_url_params()['k'] . \"\\n\";\necho 'only_q: ' . $request->get_param('only_q') . \"\\n\";\necho 'header: ' . $request->get_header('x-trace') . \"\\n\";\necho 'مفاتيح الأتريبيوتس: ' . implode(', ', array_keys($request->get_attributes())) . \"\\n\";\necho 'has_param(missing): ' . var_export($request->has_param('missing'), true) . \"\\n\";\necho 'get_param(missing): ' . var_export($request->get_param('missing'), true) . \"\\n\";",
+       "notes": [
+        {
+         "text": "body params",
+         "line": 4
+        },
+        {
+         "text": "هيدر",
+         "line": 6
+        },
+        {
+         "text": "قراءة الهيدر (حروف صغيرة)",
+         "line": 16
+        }
+       ],
+       "expect": "k من get_param: body",
+       "out": "method: POST\nroute: /lr/v1/demo\nk من get_param: body\nk من الـquery: query\nk من الـbody: body\nk من الـURL: url\nonly_q: q1\nheader: abc123\nمفاتيح الأتريبيوتس: route, args\nhas_param(missing): false\nget_param(missing): NULL"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "ريكوست داخلي بجسم JSON"
+       },
+       "code": "<?php\nadd_action('rest_api_init', function () {\n    register_rest_route('lr/v1', '/echo', array(\n        'methods'             => WP_REST_Server::CREATABLE,\n        'callback'            => function ($request) {\n            $json = $request->get_json_params();\n            return new WP_REST_Response(array(\n                'استلمت'  => $json,\n                'عدد'     => count((array) $json),\n                'content' => $request->get_header('content-type'),\n            ), 200);\n        },\n        'permission_callback' => '__return_true',\n    ));\n});\n\n$request = new WP_REST_Request('POST', '/lr/v1/echo');\n$request->set_header('content-type', 'application/json');\n$request->set_body('{\"a\":1,\"b\":\"two\"}');\n\n$response = rest_do_request($request);\necho 'status: ' . $response->get_status() . \"\\n\";\necho 'data: ' . wp_json_encode($response->get_data(), JSON_UNESCAPED_UNICODE) . \"\\n\";\n\n// نفس الراوت بجسم فورم\n$form = new WP_REST_Request('POST', '/lr/v1/echo');\n$form->set_body_params(array('a' => '1'));\necho 'فورم: ' . wp_json_encode(rest_do_request($form)->get_data(), JSON_UNESCAPED_UNICODE) . \"\\n\";",
+       "notes": [
+        {
+         "text": "جسم JSON",
+         "line": 19
+        },
+        {
+         "text": "تفكيك JSON",
+         "line": 6
+        },
+        {
+         "text": "جسم فورم",
+         "line": 27
+        }
+       ],
+       "expect": "status: 200",
+       "out": "status: 200\ndata: {\"استلمت\":{\"a\":1,\"b\":\"two\"},\"عدد\":2,\"content\":\"application\\/json\"}\nفورم: {\"استلمت\":null,\"عدد\":0,\"content\":null}"
+      }
+     ],
+     "usage": [
+      "`new WP_REST_Request( $method, $route )`.",
+      "`set_*_params` لكل عائلة صريحة.",
+      "`get_attributes()` لتعريفات الـendpoint.",
+      "`rest_do_request` للنداء الداخلي.",
+      "هيدر `content-type: application/json` للـJSON."
+     ],
+     "mistakes": [
+      "افتراض إن `get_param` هيرجّع الـURL param دايمًا.",
+      "تمرير default كباراميتر تاني لـ`get_param`.",
+      "قراءة `$_POST` جوه كولباك REST بدل الريكوست.",
+      "نسيان الهيدر مع جسم JSON.",
+      "استخدام HTTP داخلي بدل `rest_do_request`."
+     ],
+     "bestPractices": [
+      "اقرأ من العائلة الصحيحة صريح.",
+      "استخدم `has_param` قبل القراءة لو القيمة اختيارية.",
+      "`get_json_params` للـJSON و`get_body_params` للفورم.",
+      "اختبر الراوتس داخليًا.",
+      "الأتريبيوتس أساس الـvalidation العام."
+     ],
+     "summaryPoints": [
+      "الريكوست كائن واحد فيه كل حاجة.",
+      "4 عائلات باراميترات.",
+      "body > query > URL في `get_param`.",
+      "الأتريبيوتس فيها args والكولباكات.",
+      "`rest_do_request` من غير شبكة."
+     ],
+     "quiz": [
+      {
+       "q": "باراميترات المسار؟",
+       "options": [
+        "`set_query_params`",
+        "`set_url_params`",
+        "`set_body_params`",
+        "`set_file_params`"
+       ],
+       "answer": 1,
+       "explain": "url params."
+      },
+      {
+       "q": "جسم JSON بيتقرأ بـ؟",
+       "options": [
+        "`get_body_params`",
+        "`get_json_params`",
+        "`get_params`",
+        "`get_file_params`"
+       ],
+       "answer": 1,
+       "explain": "json params."
+      },
+      {
+       "q": "`get_attributes` بيرجّع؟",
+       "options": [
+        "الهيدرز",
+        "إعدادات الـendpoint",
+        "الكوكيز",
+        "الملفات"
+       ],
+       "answer": 1,
+       "explain": "attributes."
+      },
+      {
+       "q": "نداء داخلي بدون HTTP؟",
+       "options": [
+        "`wp_remote_get`",
+        "`rest_do_request`",
+        "`curl_exec`",
+        "`wp_remote_request`"
+       ],
+       "answer": 1,
+       "explain": "rest_do_request."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "اقرأ query param"
+      },
+      "prompt": "اعمل ريكوست GET لـ lr/v1/x فيه query param اسمه name بقيمة Cairo واطبع قيمته من الريكوست.",
+      "solution": "<?php\n$r = new WP_REST_Request('GET', '/lr/v1/x');\n$r->set_query_params(array('name' => 'Cairo'));\necho 'name: ' . $r->get_param('name') . \"\\n\";",
+      "expect": "name: Cairo",
+      "out": "name: Cairo",
+      "code": "<?php\n$r = new WP_REST_Request('GET', '/lr/v1/x');\n$r->set_query_params(array('name' => 'Cairo'));\necho 'name: ' . $r->get_param('name') . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -9172,13 +9752,162 @@
       "en": "Responses",
       "ar": "Responses"
      },
-     "minutes": 12,
+     "minutes": 13,
      "level": 3,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/rest-api/responses-2/",
       "section": "REST API"
+     },
+     "summary": "الرد في الـREST API هو `WP_REST_Response`: داتا + status + headers. بتضيف هيدر بـ`header()`، وعلاقات بـ`add_link()` أو `link_header()` اللي بتحوّل العلاقة لهيدر `Link`. والأخطاء بترجع `WP_Error` بكود ورسالة و`status`، والـserver بيحوّلها لرد HTTP بالكود المناسب. `rest_ensure_response` بتحوّل أي داتا لرد، لكنها بتسيب `WP_Error` زي ما هو.",
+     "why": "الـstatus الصح بيفرق بين نجاح وإنشاء (201) وخطأ مدخلات (400) وممنوع (401/403) ومش موجود (404). والـ`Link` header هو اللي بيخلي الردود القابلة للصفحات مفهومة للعميل. والأهم: لو رجّعت `WP_Error` من غير `status`، الـHTTP هيرجع 500 بدل 400 — وده بيخبّط أي عميل.",
+     "theory": "**التكوين**: `new WP_REST_Response( $data, $status, $headers )`. الافتراضي 200.\n\n**الداتا**: `get_data()` / `set_data()`. لو رجّعت array أو object، الـserver بيحوّله JSON. لو رجّعت string، بيطلع string.\n\n**الهيدرز**: `header( $key, $value )` و`get_headers()`.\n\n**العلاقات**:\n\n- `add_link( $rel, $href, $attributes )` — بتسجل علاقة في `get_links()`، والـserver بيحولها لهيدر `Link` وقت الإرسال.\n- `link_header( $rel, $href, $other )` — بتضيف على هيدر `Link` مباشرة.\n\nالاتنين شغالين؛ الفرق إن `get_links()` بترجع اللي اتضاف بـ`add_link` بس، بينما `link_header` بتظهر في `get_headers()['Link']` على طول.\n\n**الأخطاء**: `new WP_Error( $code, $message, array( 'status' => 400 ) )`. كود الـHTTP بيتحدد من `status` في `error_data`. من غير `status`، الافتراضي 500.\n\n**التحويل**: `rest_ensure_response( $thing )`:\n\n- لو `WP_REST_Response` → ترجّعه زي ما هو.\n- لو `WP_Error` → ترجّعه زي ما هو (مش بتحوله).\n- غير كده → بتلفه في `WP_REST_Response`.\n\nالتحويل من `WP_Error` لرد HTTP بيحصل في `rest_do_request` / `serve_request`، مش في `rest_ensure_response`.\n\n**الفحص هنا**: بنشوف 201 بهيدر وعلاقة، ونشوف خطأ بـ418 (كود مخصص) بيطلع من `rest_do_request` كرد بالكود ده، ونشوف `rest_ensure_response` على `WP_Error` بترجّع `WP_Error`.\n\n**قيم الأكواد الشائعة**: 200 نجاح، 201 إنشاء، 204 نجاح بدون جسم، 400 مدخلات غلط، 401 مش مسجل، 403 مسجل بدون صلاحية، 404 مش موجود، 405 method مش مسموح، 500 خطأ سيرفر.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "داتا وstatus وهيدرز وعلاقات"
+       },
+       "code": "<?php\n$response = new WP_REST_Response(array('id' => 5, 'title' => 'كتاب'), 201);\n$response->header('X-Custom', 'yes');\n$response->add_link('next', 'https://example.com/books?page=2');\n$response->link_header('prev', 'https://example.com/books?page=1');\n\necho 'status: ' . $response->get_status() . \"\\n\";\necho 'data: ' . wp_json_encode($response->get_data(), JSON_UNESCAPED_UNICODE) . \"\\n\";\necho 'هيدرز: ' . wp_json_encode($response->get_headers()) . \"\\n\";\necho 'روابط add_link: ' . implode(', ', array_keys($response->get_links())) . \"\\n\";\n\n$response->set_status(204);\necho 'بعد التغيير: ' . $response->get_status() . \"\\n\";\n\n$wrapped = rest_ensure_response('نص عادي');\necho 'rest_ensure_response على نص: ' . get_class($wrapped) . ' | ' . $wrapped->get_data() . \"\\n\";",
+       "notes": [
+        {
+         "text": "هيدر",
+         "line": 3
+        },
+        {
+         "text": "علاقة",
+         "line": 4
+        },
+        {
+         "text": "هيدر Link",
+         "line": 5
+        },
+        {
+         "text": "تلف أي داتا",
+         "line": 15
+        }
+       ],
+       "expect": "روابط add_link: next",
+       "out": "status: 201\ndata: {\"id\":5,\"title\":\"كتاب\"}\nهيدرز: {\"X-Custom\":\"yes\",\"Link\":\"<https:\\/\\/example.com\\/books?page=1>; rel=\\\"prev\\\"\"}\nروابط add_link: next\nبعد التغيير: 204\nrest_ensure_response على نص: WP_REST_Response | نص عادي"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "الأخطاء وأكواد الحالة"
+       },
+       "code": "<?php\nadd_action('rest_api_init', function () {\n    register_rest_route('lr/v1', '/teapot', array(\n        'methods'             => WP_REST_Server::READABLE,\n        'callback'            => function () {\n            return new WP_Error('lr_teapot', 'أنا إبريق شاي', array('status' => 418));\n        },\n        'permission_callback' => '__return_true',\n    ));\n    register_rest_route('lr/v1', '/no-status', array(\n        'methods'             => WP_REST_Server::READABLE,\n        'callback'            => function () {\n            return new WP_Error('lr_generic', 'خطأ بدون status');\n        },\n        'permission_callback' => '__return_true',\n    ));\n});\n\n$teapot = rest_do_request(new WP_REST_Request('GET', '/lr/v1/teapot'));\necho '418: ' . $teapot->get_status() . ' | ' . $teapot->get_data()['code'] . \"\\n\";\necho 'رسالة: ' . $teapot->get_data()['message'] . \"\\n\";\necho 'data.status: ' . $teapot->get_data()['data']['status'] . \"\\n\";\n\n$generic = rest_do_request(new WP_REST_Request('GET', '/lr/v1/no-status'));\necho 'بدون status: ' . $generic->get_status() . \"\\n\";\n\n$error = new WP_Error('lr_x', 'خطأ');\n$ensured = rest_ensure_response($error);\necho 'rest_ensure_response على WP_Error: ' . get_class($ensured) . \"\\n\";\necho 'is_wp_error: ' . var_export(is_wp_error($ensured), true) . \"\\n\";",
+       "notes": [
+        {
+         "text": "خطأ بكود",
+         "line": 6
+        },
+        {
+         "text": "بدون status",
+         "line": 13
+        },
+        {
+         "text": "مش بتحول",
+         "line": 28
+        }
+       ],
+       "expect": "بدون status: 500",
+       "out": "418: 418 | lr_teapot\nرسالة: أنا إبريق شاي\ndata.status: 418\nبدون status: 500\nrest_ensure_response على WP_Error: WP_Error\nis_wp_error: true"
+      }
+     ],
+     "usage": [
+      "حدد الـstatus بنفسك (201، 400، 404...).",
+      "`header()` للهيدرز المخصصة.",
+      "`add_link`/`link_header` للعلاقات.",
+      "`WP_Error` مع `status` في `error_data`.",
+      "`rest_ensure_response` للتمرير السريع."
+     ],
+     "mistakes": [
+      "إرجاع `WP_Error` بدون `status` (بيطلع 500).",
+      "استخدام `echo` جوه كولباك REST.",
+      "توقع `get_status()` على `WP_Error`.",
+      "نسيان إن `rest_ensure_response` مابتحولش الأخطاء.",
+      "استخدام 200 لكل حاجة."
+     ],
+     "bestPractices": [
+      "كود خطأ ثابت ومقروء لكل حالة.",
+      "رسالة للمستخدم + تفاصيل للمطور.",
+      "`status` دايمًا مع `WP_Error`.",
+      "201 للإنشاء و204 للحذف.",
+      "علاقات `next`/`prev` للصفحات."
+     ],
+     "summaryPoints": [
+      "الرد = داتا + status + headers.",
+      "`add_link` و`link_header` للعلاقات.",
+      "`WP_Error` مع `status` = كود HTTP.",
+      "بدون `status` = 500.",
+      "`rest_ensure_response` مابتحولش الأخطاء."
+     ],
+     "quiz": [
+      {
+       "q": "كود الإنشاء الناجح؟",
+       "options": [
+        "200",
+        "201",
+        "204",
+        "302"
+       ],
+       "answer": 1,
+       "explain": "201."
+      },
+      {
+       "q": "`WP_Error` بدون status بيطلع؟",
+       "options": [
+        "200",
+        "400",
+        "500",
+        "404"
+       ],
+       "answer": 2,
+       "explain": "500."
+      },
+      {
+       "q": "إضافة هيدر `Link`؟",
+       "options": [
+        "`add_header`",
+        "`link_header`",
+        "`set_link`",
+        "`header_link`"
+       ],
+       "answer": 1,
+       "explain": "link_header."
+      },
+      {
+       "q": "`rest_ensure_response` على `WP_Error`؟",
+       "options": [
+        "بتحولها لرد",
+        "بترجعها زي ما هي",
+        "بتعمل استثناء",
+        "بتحولها لـnull"
+       ],
+       "answer": 1,
+       "explain": "زي ما هي."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "رد بخطأ 404"
+      },
+      "prompt": "اعمل راوت lr/v1/absent بيرجّع WP_Error بكود lr_absent وstatus 404، واطبع كود الحالة من النداء الداخلي.",
+      "solution": "<?php\nadd_action('rest_api_init', function () {\n    register_rest_route('lr/v1', '/absent', array(\n        'methods' => WP_REST_Server::READABLE,\n        'callback' => function () { return new WP_Error('lr_absent', 'مش موجود', array('status' => 404)); },\n        'permission_callback' => '__return_true',\n    ));\n});\n$r = rest_do_request(new WP_REST_Request('GET', '/lr/v1/absent'));\necho 'status: ' . $r->get_status() . \"\\n\";",
+      "expect": "status: 404",
+      "out": "status: 404",
+      "code": "<?php\nadd_action('rest_api_init', function () {\n    register_rest_route('lr/v1', '/absent', array(\n        'methods' => WP_REST_Server::READABLE,\n        'callback' => function () { return new WP_Error('lr_absent', 'مش موجود', array('status' => 404)); },\n        'permission_callback' => '__return_true',\n    ));\n});\n$r = rest_do_request(new WP_REST_Request('GET', '/lr/v1/absent'));\necho 'status: ' . $r->get_status() . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -9187,13 +9916,158 @@
       "en": "Schema",
       "ar": "Schema"
      },
-     "minutes": 12,
+     "minutes": 14,
      "level": 3,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/rest-api/schema/",
       "section": "REST API"
+     },
+     "summary": "الـschema وصف JSON Schema للداتا: النوع، الحقول، الإلزامي، والقيم المسموحة. بتستخدمه في `args` للتحقق والتنضيف، وفي وصف المورد اللي بيظهر في رد `OPTIONS`. والدوال الجاهزة `rest_validate_value_from_schema` و`rest_sanitize_value_from_schema` بتغنيك عن كتابة تحقق يدوي لكل حقل.",
+     "why": "التحقق بـschema بيخلي الـendpoint يرفض المدخلات الغلط قبل ما توصل لكودك، وبيوثّق نفسه للعميل (تطبيق موبايل يقدر يعرف الشكل الصح من `OPTIONS`). وكمان بيقلل التكرار: تعريف واحد يشتغل على كل الحقول اللي من نفس النوع.",
+     "theory": "**JSON Schema**: `type` (`string`, `integer`, `number`, `boolean`, `array`, `object`, `null`)، `properties`، `items`، `enum`، `required`، `default`، `format`.\n\n**في `args`**: كل باراميتر بياخد `type` و`required` و`default` و`validate_callback` و`sanitize_callback` و`description`.\n\n**الدوال الجاهزة**:\n\n- `rest_validate_value_from_schema( $value, $schema, $param )` → `true` أو `WP_Error` بكود `rest_invalid_type` أو `rest_invalid_param`.\n- `rest_sanitize_value_from_schema( $value, $schema, $param )` → القيمة محوّلة للنوع المطلوب (`'12abc'` → `12`).\n- `rest_get_endpoint_args_for_schema( $schema )` → بيحوّل schema مورد لـargs جاهزة للراوت.\n\n**تحقق صارم أم مرن**: `rest_validate_value_from_schema( '12', array( 'type' => 'integer' ) )` بترجّع `true` لأنها بتحاول التحويل. لو عايز صرامة كاملة، اكتب `validate_callback` بنفسك.\n\n**وصف المورد**: حط `'schema' => callback` في مصفوفة الراوت، وبعدها `OPTIONS` على الراوت بيرجّع `namespace` و`methods` و`endpoints` و`schema`.\n\n**الفحص هنا**: بنشوف الدوال على قيم صح وغلط، وراوت بـschema كامل، ورد `OPTIONS` بالـschema.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "الدوال الجاهزة للتحقق والتنضيف"
+       },
+       "code": "<?php\n$int = array('type' => 'integer');\n\necho 'تحقق \"12\": ' . var_export(rest_validate_value_from_schema('12', $int), true) . \"\\n\";\n\n$bad = rest_validate_value_from_schema('x', $int);\necho 'تحقق \"x\": ' . (is_wp_error($bad) ? $bad->get_error_code() : 'صح') . \"\\n\";\necho 'رسالة الخطأ: ' . trim($bad->get_error_message()) . \"\\n\";\n\necho 'تنضيف \"12abc\": ' . var_export(rest_sanitize_value_from_schema('12abc', $int), true) . \"\\n\";\n\n$enum = rest_validate_value_from_schema('z', array('enum' => array('a', 'b')));\necho 'enum غلط: ' . (is_wp_error($enum) ? $enum->get_error_code() : 'صح') . \"\\n\";\n\n$arr = array('type' => 'array', 'items' => array('type' => 'integer'));\necho 'array صح: ' . var_export(rest_validate_value_from_schema(array(1, 2), $arr), true) . \"\\n\";\necho 'array غلط: ' . (is_wp_error(rest_validate_value_from_schema(array(1, 'x'), $arr)) ? 'WP_Error' : 'صح') . \"\\n\";",
+       "notes": [
+        {
+         "text": "تحقق مرن",
+         "line": 4
+        },
+        {
+         "text": "تنضيف",
+         "line": 10
+        },
+        {
+         "text": "enum",
+         "line": 12
+        }
+       ],
+       "expect": "تنضيف \"12abc\": 12",
+       "out": "تحقق \"12\": true\nتحقق \"x\": rest_invalid_type\nرسالة الخطأ: is not of type integer.\nتنضيف \"12abc\": 12\nenum غلط: rest_not_in_enum\narray صح: true\narray غلط: WP_Error"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "راوت بـschema كامل ورد OPTIONS"
+       },
+       "code": "<?php\nadd_action('rest_api_init', function () {\n    register_rest_route('lr/v1', '/color', array(\n        array(\n            'methods'             => WP_REST_Server::READABLE,\n            'callback'            => function ($request) {\n                return array('color' => $request['color'], 'page' => $request['page']);\n            },\n            'permission_callback' => '__return_true',\n            'args'                => array(\n                'color' => array(\n                    'description' => 'لون من مجموعة محددة',\n                    'type'        => 'string',\n                    'required'    => true,\n                    'enum'        => array('red', 'green', 'blue'),\n                ),\n                'page' => array(\n                    'type'    => 'integer',\n                    'default' => 1,\n                ),\n            ),\n        ),\n        'schema' => function () {\n            return array(\n                '$schema'    => 'http://json-schema.org/draft-04/schema#',\n                'title'      => 'lr_color',\n                'type'       => 'object',\n                'properties' => array(\n                    'color' => array('type' => 'string', 'enum' => array('red', 'green', 'blue')),\n                    'page'  => array('type' => 'integer'),\n                ),\n            );\n        },\n    ));\n});\n\n$ok = new WP_REST_Request('GET', '/lr/v1/color');\n$ok->set_query_params(array('color' => 'green'));\necho 'صح: ' . wp_json_encode(rest_do_request($ok)->get_data()) . \"\\n\";\n\n$wrong = new WP_REST_Request('GET', '/lr/v1/color');\n$wrong->set_query_params(array('color' => 'purple'));\n$r = rest_do_request($wrong);\necho 'لون مش مسموح: ' . $r->get_status() . \"\\n\";\n\n$options = rest_do_request(new WP_REST_Request('OPTIONS', '/lr/v1/color'));\n$data = $options->get_data();\necho 'OPTIONS keys: ' . implode(', ', array_keys($data)) . \"\\n\";\necho 'schema title: ' . $data['schema']['title'] . \"\\n\";\necho 'حقول الـschema: ' . implode(', ', array_keys($data['schema']['properties'])) . \"\\n\";",
+       "notes": [
+        {
+         "text": "قيم مسموحة",
+         "line": 15
+        },
+        {
+         "text": "وصف المورد",
+         "line": 23
+        },
+        {
+         "text": "OPTIONS",
+         "line": 46
+        }
+       ],
+       "expect": "schema title: lr_color",
+       "out": "صح: {\"color\":\"green\",\"page\":1}\nلون مش مسموح: 400\nOPTIONS keys: namespace, methods, endpoints, schema, _links\nschema title: lr_color\nحقول الـschema: color, page"
+      }
+     ],
+     "usage": [
+      "`type` و`required` و`default` في `args`.",
+      "`enum` للقيم المحدودة.",
+      "الدوال الجاهزة بدل التحقق اليدوي.",
+      "`'schema' => callback` لوصف المورد.",
+      "`OPTIONS` لتوثيق الراوت للعميل."
+     ],
+     "mistakes": [
+      "كتابة تحقق يدوي لكل حقل بدل schema.",
+      "افتراض إن التحقق بالـschema صارم 100%.",
+      "نسيان `required` فيقع الخطأ في الكولباك.",
+      "تعريف schema مكرر بشكل مختلف في `args` و`schema`.",
+      "إغفال `description` فيقلل التوثيق."
+     ],
+     "bestPractices": [
+      "عرّف الـschema مرة واستخدمه في الاتنين.",
+      "`enum` بدل قوائم if.",
+      "`rest_get_endpoint_args_for_schema` للموارد الكبيرة.",
+      "رسائل خطأ مفهومة.",
+      "اختبر القيمة الصح والغلط والناقصة."
+     ],
+     "summaryPoints": [
+      "الـschema وصف JSON Schema.",
+      "بيتحقق وينضف ويوثّق.",
+      "دوال جاهزة للتحقق والتنضيف.",
+      "`OPTIONS` بيعرض الـschema.",
+      "التحقق بالـschema مرن مش صارم."
+     ],
+     "quiz": [
+      {
+       "q": "دالة تنضيف قيمة حسب schema؟",
+       "options": [
+        "`rest_validate_value_from_schema`",
+        "`rest_sanitize_value_from_schema`",
+        "`sanitize_text_field`",
+        "`rest_ensure_response`"
+       ],
+       "answer": 1,
+       "explain": "sanitize."
+      },
+      {
+       "q": "قيم محدودة مسموحة؟",
+       "options": [
+        "`items`",
+        "`enum`",
+        "`format`",
+        "`default`"
+       ],
+       "answer": 1,
+       "explain": "enum."
+      },
+      {
+       "q": "رد OPTIONS بيرجّع؟",
+       "options": [
+        "الداتا",
+        "schema والـmethods",
+        "الأخطاء",
+        "الهيدرز بس"
+       ],
+       "answer": 1,
+       "explain": "schema والـmethods."
+      },
+      {
+       "q": "`rest_validate_value_from_schema` بترجّع إيه؟",
+       "options": [
+        "bool أو WP_Error",
+        "string",
+        "array",
+        "WP_REST_Response"
+       ],
+       "answer": 0,
+       "explain": "true أو WP_Error."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "تحقق من قيمة"
+      },
+      "prompt": "استخدم rest_validate_value_from_schema للتحقق إن القيمة 5 من نوع integer واطبع النتيجة.",
+      "solution": "<?php\n$r = rest_validate_value_from_schema(5, array('type' => 'integer'));\necho 'نتيجة: ' . var_export($r, true) . \"\\n\";",
+      "expect": "نتيجة: true",
+      "out": "نتيجة: true",
+      "code": "<?php\n$r = rest_validate_value_from_schema(5, array('type' => 'integer'));\necho 'نتيجة: ' . var_export($r, true) . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -9202,13 +10076,162 @@
       "en": "Controller Classes",
       "ar": "Controller Classes"
      },
-     "minutes": 12,
+     "minutes": 15,
      "level": 3,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/rest-api/controller-classes/",
       "section": "REST API"
+     },
+     "summary": "كلاس الكونترولر بيلم الراوتس والكولباكات والصلاحيات والـschema في مكان واحد. أشهر شكل: كلاس بيورث `WP_REST_Controller`، فيه `$namespace` و`$rest_base`، ودالة `register_routes()` بتسجل كل الـendpoints، ودوال `get_items`/`get_item`/`create_item`/`update_item`/`delete_item`، و`get_item_schema()` و`get_collection_params()` و`prepare_item_for_response()`.",
+     "why": "لما الـendpoint بيبقى مورد كامل (قراءة قائمة، قراءة عنصر، إنشاء، تحديث، حذف)، الكود بيبقى طويل ومكرر. الكونترولر بينظمه، وبيخلي الصلاحيات والـschema في مكان واحد بدل ما تتوزع. والكور نفسه شغال بنفس النمط في `WP_REST_Posts_Controller`، فلو فهمته تقدر تقرأ كور ووردبريس.",
+     "theory": "**الوراثة**: `class My_Controller extends WP_REST_Controller`. الكلاس الأب فيه `$namespace` و`$rest_base` (protected) ودوال مساعدة زي `prepare_response_for_collection()` و`authorization_status_code()` و`get_collection_params()`.\n\n**`register_routes()`**: بتسجل مسار المجموعة `/books` ومسار العنصر `/books/(?P<id>\\d+)`. كل واحد بياخد `methods` و`callback` و`permission_callback`، وتحط `'schema' => array( $this, 'get_item_schema' )` في مصفوفة الراوت.\n\n**الصلاحيات**: `permission_callback` بترجّع `true` أو `WP_Error`. الكود 401 للزائر و403 للمسجل، والفرق مهم للعميل. **تنبيه من الفحص**: `authorization_status_code()` مش موجودة في `WP_REST_Controller` — كل كونترولر في الكور بيعرّفها بنفسه (رجّعناها في المثال). الدوكس بتنادي `$this->authorization_status_code()` من غير ما تقول إنك لازم تكتبها، فلو نسخت المثال زي ما هو هتاخد خطأ `Call to undefined method`.\n\n**التحضير**: `prepare_item_for_response( $item, $request )` بتحوّل الكيان (post أو صف) لشكل الرد. و`prepare_response_for_collection( $response )` بتحوّل رد عنصر لعنصر صالح في قائمة (بتحط `_links` في مكانها الصح).\n\n**`get_collection_params()`**: بترجّع `context` و`page` و`per_page` و`search` — يعني الصفحات والبحث بييجوا مجانًا لو استخدمتها.\n\n**ترتيب التسجيل مهم**: `rest_api_init` بيطلق مرة واحدة عند إنشاء الـserver. أي `register_rest_route` بعد كده مش هيتسجل وهترجع 404. عشان كده بنسجل في نفس الكولباك قبل أول نداء.\n\n**الفحص هنا**: كونترولر كامل بمسارين، بيرجّع 401 للزائر و200 للمشرف، وعنصر واحد، و`OPTIONS` فيه الـschema.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "كونترولر كامل: قائمة وعنصر وصلاحيات"
+       },
+       "code": "<?php\nclass LR_Books_Controller extends WP_REST_Controller {\n    protected $namespace = 'lr/v1';\n    protected $rest_base = 'books';\n\n    public function register_routes() {\n        register_rest_route($this->namespace, '/' . $this->rest_base, array(\n            array(\n                'methods'             => WP_REST_Server::READABLE,\n                'callback'            => array($this, 'get_items'),\n                'permission_callback' => array($this, 'items_permissions_check'),\n                'args'                => $this->get_collection_params(),\n            ),\n            'schema' => array($this, 'get_item_schema'),\n        ));\n        register_rest_route($this->namespace, '/' . $this->rest_base . '/(?P<id>\\d+)', array(\n            array(\n                'methods'             => WP_REST_Server::READABLE,\n                'callback'            => array($this, 'get_item'),\n                'permission_callback' => array($this, 'items_permissions_check'),\n                'args'                => array(\n                    'id' => array('type' => 'integer', 'required' => true),\n                ),\n            ),\n            'schema' => array($this, 'get_item_schema'),\n        ));\n    }\n\n    protected function authorization_status_code() {\n        if (is_user_logged_in()) {\n            return 403;\n        }\n        return 401;\n    }\n\n    public function items_permissions_check($request) {\n        if (!current_user_can('read')) {\n            return new WP_Error('rest_forbidden', 'مش مسموح', array('status' => $this->authorization_status_code()));\n        }\n        return true;\n    }\n\n    public function get_items($request) {\n        $rows = array(\n            array('id' => 1, 'title' => 'أساسيات البلجن'),\n            array('id' => 2, 'title' => 'الهوكس'),\n        );\n        $data = array();\n        foreach ($rows as $row) {\n            $data[] = $this->prepare_response_for_collection(\n                $this->prepare_item_for_response($row, $request)\n            );\n        }\n        return rest_ensure_response($data);\n    }\n\n    public function get_item($request) {\n        $row = array('id' => (int) $request['id'], 'title' => 'كتاب رقم ' . (int) $request['id']);\n        return rest_ensure_response($this->prepare_item_for_response($row, $request)->get_data());\n    }\n\n    public function prepare_item_for_response($item, $request) {\n        $data = array(\n            'id'    => (int) $item['id'],\n            'title' => $item['title'],\n        );\n        return new WP_REST_Response($data, 200);\n    }\n\n    public function get_item_schema() {\n        return array(\n            '$schema'    => 'http://json-schema.org/draft-04/schema#',\n            'title'      => 'lr_book',\n            'type'       => 'object',\n            'properties' => array(\n                'id'    => array('type' => 'integer'),\n                'title' => array('type' => 'string'),\n            ),\n        );\n    }\n}\n\nadd_action('rest_api_init', function () {\n    $controller = new LR_Books_Controller();\n    $controller->register_routes();\n});\n\n$anon = rest_do_request(new WP_REST_Request('GET', '/lr/v1/books'));\necho 'زائر: ' . $anon->get_status() . ' | ' . $anon->get_data()['code'] . \"\\n\";\n\nwp_set_current_user(1);\n$list = rest_do_request(new WP_REST_Request('GET', '/lr/v1/books'));\necho 'مشرف: ' . $list->get_status() . ' | عناصر: ' . count($list->get_data()) . \"\\n\";\necho 'أول عنصر: ' . wp_json_encode($list->get_data()[0], JSON_UNESCAPED_UNICODE) . \"\\n\";\n\n$one = rest_do_request(new WP_REST_Request('GET', '/lr/v1/books/2'));\necho 'عنصر 2: ' . wp_json_encode($one->get_data(), JSON_UNESCAPED_UNICODE) . \"\\n\";\n\n$options = rest_do_request(new WP_REST_Request('OPTIONS', '/lr/v1/books'));\necho 'OPTIONS schema: ' . $options->get_data()['schema']['title'] . \"\\n\";",
+       "notes": [
+        {
+         "text": "الوراثة",
+         "line": 2
+        },
+        {
+         "text": "تسجيل الراوتس",
+         "line": 6
+        },
+        {
+         "text": "كود الصلاحية (بتعرّفها بنفسك)",
+         "line": 29
+        },
+        {
+         "text": "تحضير للقائمة",
+         "line": 50
+        }
+       ],
+       "expect": "OPTIONS schema: lr_book",
+       "out": "زائر: 401 | rest_forbidden\nمشرف: 200 | عناصر: 2\nأول عنصر: {\"id\":1,\"title\":\"أساسيات البلجن\"}\nعنصر 2: {\"id\":2,\"title\":\"كتاب رقم 2\"}\nOPTIONS schema: lr_book"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "get_collection_params والـschema للأرجومنتس"
+       },
+       "code": "<?php\nclass LR_Simple_Controller extends WP_REST_Controller {\n    protected $namespace = 'lr/v1';\n    protected $rest_base = 'simple';\n}\n\n$c = new LR_Simple_Controller();\n$params = $c->get_collection_params();\necho 'باراميترات المجموعة: ' . implode(', ', array_keys($params)) . \"\\n\";\necho 'per_page الافتراضي: ' . $params['per_page']['default'] . \"\\n\";\necho 'أقصى per_page: ' . $params['per_page']['maximum'] . \"\\n\";\n\n// تحويل schema مورد لـargs جاهزة\n$schema = array(\n    'type'       => 'object',\n    'properties' => array(\n        'title' => array('type' => 'string'),\n        'count' => array('type' => 'integer', 'default' => 3),\n    ),\n);\n$args = rest_get_endpoint_args_for_schema($schema);\necho 'args من الـschema: ' . implode(', ', array_keys($args)) . \"\\n\";\necho 'نوع title: ' . $args['title']['type'] . \"\\n\";\necho 'افتراضي count: ' . $args['count']['default'] . \"\\n\";",
+       "notes": [
+        {
+         "text": "باراميترات جاهزة",
+         "line": 8
+        },
+        {
+         "text": "تحويل schema لـargs",
+         "line": 21
+        },
+        {
+         "text": "الحد الأقصى",
+         "line": 11
+        }
+       ],
+       "expect": "باراميترات المجموعة: context, page, per_page, search",
+       "out": "باراميترات المجموعة: context, page, per_page, search\nper_page الافتراضي: 10\nأقصى per_page: 100\nargs من الـschema: title, count\nنوع title: string\nافتراضي count: 3"
+      }
+     ],
+     "usage": [
+      "ورّث `WP_REST_Controller`.",
+      "`$namespace` و`$rest_base` كخصائص.",
+      "`register_routes()` بتسجل المجموعة والعنصر.",
+      "`prepare_item_for_response` لشكل الرد.",
+      "`get_collection_params()` للصفحات والبحث."
+     ],
+     "mistakes": [
+      "تسجيل الراوتس بعد إنشاء الـserver (404).",
+      "نسيان `permission_callback` فتصير مفتوحة أو مرفوضة دايمًا.",
+      "إرجاع الكيان الخام بدل شكل الرد.",
+      "تجاهل `prepare_response_for_collection` في القوائم.",
+      "افتراض إن `authorization_status_code` موجودة في الكلاس الأب (مش موجودة)."
+     ],
+     "bestPractices": [
+      "كلاس لكل مورد.",
+      "دالة صلاحيات واحدة لكل المسارات لو نفس الشرط.",
+      "schema للمورد و`OPTIONS` بيظهرها.",
+      "اختبر زائر ومشرف.",
+      "سمّي الراوتس بنفس أسماء الكور (`get_items`, `get_item`)."
+     ],
+     "summaryPoints": [
+      "الكونترولر بيلم كل حاجة في كلاس.",
+      "namespace + rest_base.",
+      "صلاحيات مركزية.",
+      "schema للمورد.",
+      "التسجيل قبل أول نداء."
+     ],
+     "quiz": [
+      {
+       "q": "الكلاس الأب؟",
+       "options": [
+        "`WP_REST_Server`",
+        "`WP_REST_Controller`",
+        "`WP_REST_Request`",
+        "`WP_REST_Response`"
+       ],
+       "answer": 1,
+       "explain": "WP_REST_Controller."
+      },
+      {
+       "q": "كود الزائر بدون صلاحية؟",
+       "options": [
+        "403",
+        "401",
+        "404",
+        "500"
+       ],
+       "answer": 1,
+       "explain": "401."
+      },
+      {
+       "q": "تحويل عنصر لشكل قائمة؟",
+       "options": [
+        "`prepare_item_for_response`",
+        "`prepare_response_for_collection`",
+        "`rest_ensure_response`",
+        "`get_item_schema`"
+       ],
+       "answer": 1,
+       "explain": "collection."
+      },
+      {
+       "q": "`OPTIONS` بيجيب الـschema من؟",
+       "options": [
+        "`get_items`",
+        "مفتاح `schema` في الراوت",
+        "`permission_callback`",
+        "`get_collection_params`"
+       ],
+       "answer": 1,
+       "explain": "مفتاح schema."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "كونترولر بسيط"
+      },
+      "prompt": "اعمل كونترولر بيرث WP_REST_Controller على lr/v1/notes بيرجّع قائمة فيها عنصر واحد id=1، واطبع عدد العناصر.",
+      "solution": "<?php\nclass LR_Notes extends WP_REST_Controller {\n    protected $namespace = 'lr/v1';\n    protected $rest_base = 'notes';\n    public function register_routes() {\n        register_rest_route($this->namespace, '/' . $this->rest_base, array(\n            'methods' => WP_REST_Server::READABLE,\n            'callback' => array($this, 'get_items'),\n            'permission_callback' => '__return_true',\n        ));\n    }\n    public function get_items($request) {\n        return rest_ensure_response(array(array('id' => 1)));\n    }\n}\nadd_action('rest_api_init', function () { (new LR_Notes())->register_routes(); });\n$r = rest_do_request(new WP_REST_Request('GET', '/lr/v1/notes'));\necho 'عناصر: ' . count($r->get_data()) . \"\\n\";",
+      "expect": "عناصر: 1",
+      "out": "عناصر: 1",
+      "code": "<?php\nclass LR_Notes extends WP_REST_Controller {\n    protected $namespace = 'lr/v1';\n    protected $rest_base = 'notes';\n    public function register_routes() {\n        register_rest_route($this->namespace, '/' . $this->rest_base, array(\n            'methods' => WP_REST_Server::READABLE,\n            'callback' => array($this, 'get_items'),\n            'permission_callback' => '__return_true',\n        ));\n    }\n    public function get_items($request) {\n        return rest_ensure_response(array(array('id' => 1)));\n    }\n}\nadd_action('rest_api_init', function () { (new LR_Notes())->register_routes(); });\n$r = rest_do_request(new WP_REST_Request('GET', '/lr/v1/notes'));\necho 'عناصر: ' . count($r->get_data()) . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     }
    ]
