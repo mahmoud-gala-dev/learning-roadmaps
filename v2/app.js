@@ -1,6 +1,7 @@
 import { store } from './lib/store.js';
 import { highlight, copyButton } from './lib/code.js';
 import { search } from './lib/search.js';
+import { lessonArt, heroArt, emptyArt, sectionArt, conceptOf } from './lib/art.js';
 
 const $ = s => document.querySelector(s);
 const view = () => $('#view');
@@ -225,6 +226,7 @@ function renderHome() {
   view().innerHTML = `
     <section class="hero">
       ${ring(p, 96)}
+      <div class="heroArt" aria-hidden="true">${heroArt()}</div>
       <div>
         <h1>كل التوثيق الرسمي، بشرح عربي أصلي</h1>
         <p class="muted">الهيكل من فهرس الدوكس الرسمي نفسه، والشرح مكتوب عندنا من الصفر. التقدم والملاحظات بيتحفظوا في المتصفح.</p>
@@ -297,7 +299,7 @@ async function renderTech(id, pathMode) {
     const dn = s.lessons.filter(l => store.isDone(l.id)).length;
     const lessons = pathMode ? [...s.lessons].sort((a, b) => (a.level || 1) - (b.level || 1) || a.order - b.order) : s.lessons;
     return `<details class="sec" open>
-      <summary>${pathMode ? `<span class="step">${i + 1}</span>` : ''}<span dir="ltr">${esc(s.title.en)}</span>${s.title.ar ? `<span class="muted small">${esc(s.title.ar)}</span>` : ''}
+      <summary>${pathMode ? `<span class="step">${i + 1}</span>` : ''}<span class="secart">${sectionArt(id, s.id, conceptOf(s.lessons[0] || {}))}</span><span dir="ltr">${esc(s.title.en)}</span>${s.title.ar ? `<span class="muted small">${esc(s.title.ar)}</span>` : ''}
         <span class="cnt">${dn}/${s.lessons.length}</span></summary>
       ${lessons.map((l, li) => `<a class="lrow" href="#/l/${l.id}">
         <span class="n">${pathMode ? li + 1 : l.order}</span>
@@ -392,6 +394,7 @@ async function renderLesson(fullId) {
         <div class="small muted"><a href="#/t/${modId}">${esc(mod.name.en)}</a> · <span dir="ltr">${esc(item.section.title.en)}</span></div>
         <h1>${esc(l.title.ar || l.title.en)}</h1>
         <div class="small muted" style="direction:ltr;text-align:right">${esc(l.title.en)}</div>
+        <div class="lart">${lessonArt(l, { tech: modId, section: item.section.id })}</div>
         ${meta}
         <div class="lbody">${body}</div>
         ${notesPanel(l.id)}
@@ -653,7 +656,7 @@ function renderNotes(techId) {
 }
 
 function notesRows(rows) {
-  if (!rows.length) return '<div class="card"><p class="muted">مفيش ملاحظات لسه.</p></div>';
+  if (!rows.length) return `<div class="card empty">${emptyArt('notes')}<p class="muted">مفيش ملاحظات لسه. حدد أي جملة في درس واختار «أضف ملاحظة».</p></div>`;
   return rows.map(r => `<div class="card note-item" style="margin-bottom:10px">
     <div class="small muted"><a href="#/l/${r.id}">${esc(LIDX.get(r.id) ? (LIDX.get(r.id).lesson.title.ar || LIDX.get(r.id).lesson.title.en) : r.id)}</a> · ${esc(techName(r.id.split('/')[0]))}</div>
     ${r.n.anchor ? `<blockquote>${esc(r.n.anchor)}</blockquote>` : ''}
@@ -675,7 +678,7 @@ function renderBm() {
         <div class="small muted">${esc(techName(id.split('/')[0]))}</div></span>
         ${store.isDone(id) ? '<span class="badge ok">خلصته</span>' : ''}
       </a>`;
-    }).join('') : '<div class="card"><p class="muted">مفيش دروس محفوظة. اضغط ☆ حفظ في أي درس.</p></div>'}`;
+    }).join('') : `<div class="card empty">${emptyArt('bm')}<p class="muted">مفيش دروس محفوظة. اضغط ☆ حفظ في أي درس.</p></div>`}`;
   done();
 }
 
@@ -704,7 +707,7 @@ function renderReview(techId) {
           <button class="btn primary" data-rv="${id}">راجعته</button>
         </div>
       </div>`;
-    }).join('') : '<div class="card"><p class="muted">مفيش دروس مستحقة دلوقتي.</p></div>'}
+    }).join('') : `<div class="card empty">${emptyArt('review')}<p class="muted">مفيش دروس مستحقة دلوقتي. علّم درس كمنجز وهيرجع لك بعد 3 أيام.</p></div>`}
     ${upcoming.length ? `<h3>جاي قريب</h3>${upcoming.map(id => `<div class="kv"><a href="#/l/${id}">${esc(LIDX.get(id) ? (LIDX.get(id).lesson.title.ar || LIDX.get(id).lesson.title.en) : id)}</a><span>${fmtDate(rvAll[id].due)}</span></div>`).join('')}` : ''}`;
   document.querySelectorAll('[data-rv]').forEach(b => b.addEventListener('click', () => {
     const id = b.dataset.rv;
@@ -785,7 +788,7 @@ async function renderSearch(q) {
         <div class="small muted">${esc(r.sec)}${r.s ? ' · ' + esc(r.s).slice(0, 120) : ''}</div>
         ${sn ? `<div class="snip" dir="auto">${mark(sn, q)}</div>` : ''}
       </a>`;
-    }).join('') : '<div class="card">مفيش نتايج. جرّب كلمة تانية.</div>'}`;
+    }).join('') : `<div class="card empty">${emptyArt('search')}<p class="muted">مفيش نتايج. جرّب كلمة تانية.</p></div>`}`;
   done();
 }
 
