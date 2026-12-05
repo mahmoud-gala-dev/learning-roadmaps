@@ -2324,9 +2324,172 @@
       "Cross-Origin Resource Sharing (CORS)",
       "Route Caching"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "الراوتس بتتكتب في `routes/web.php` و`routes/console.php`، وبتتبني بـ`Route::get()` و`post()` و`match()` و`any()`، وبتشيل بارامترات إجبارية واختيارية وقيود، وأسماء، ومجموعات، وربط موديلات، وراوت احتياطي، وحد للمعدل.",
+     "why": "الراوتر هو أول مكان بيتحدد فيه الرد، وأغلب أخطاء 404 و405 و419 بتبدأ من هنا. ومعرفة القيود والربط بتوفر كونترولرز كاملة.",
+     "theory": "**التسجيل**: `Route::get('/x', fn () => 'y')` بيربط مسار بتابع. المتاح: `get` و`post` و`put` و`patch` و`delete` و`options` و`any` و`match` و`redirect` و`view` و`permanentRedirect`.\n\n**البارامترات**: `{id}` إجباري، `{name?}` اختياري بقيمة افتراضية، والقيود بـ`whereNumber()` و`whereAlpha()` و`whereIn()` و`where()` بتعبير نمطي.\n\n**الأسماء**: `->name('posts.show')` وبتستخدمها مع `route()` و`redirect()->route()`. الأسماء بتتخزن في فهرس الراوتر وقت التسجيل، فلو سمّيت راوت بعد ما اتضاف لازم تنادي `getRoutes()->refreshNameLookups()`.\n\n**المجموعات**: `Route::prefix()` و`Route::name()` و`Route::middleware()` و`Route::controller()` بتتجمع على مسارات كتير.\n\n**ربط الموديلات**: `Route::get('/users/{user}', fn (User $user) => ...)` بيجيب الموديل بالـid تلقائيًا لو مسار جوه مجموعة فيها `SubstituteBindings` (زي `web` و`api`).\n\n**الاحتياطي**: `Route::fallback()` بيمسك أي مسار مش موجود، و`abort(404)` بتوقف بالكود.\n\n**الحدود**: `throttle:` مع `RateLimiter::for()` بتحمي المسارات الحساسة.\n\n**الكاش**: `php artisan route:cache` بيجمع الراوتس لملف واحد؛ مينفعش مع closures لأنه بيعتمد على تسلسل الكلاسات.\n\n**الفحص هنا**: بنسجل مسارات في وقت التشغيل وبنمرر عليها طلبات حقيقية عبر الكيرنل، فالأرقام والنواتج من التنفيذ مش من الذاكرة.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "أفعال الراوتس والرد"
+       },
+       "code": "use Illuminate\\Contracts\\Http\\Kernel;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Support\\Facades\\Route;\n\nRoute::get('/demo/hello', fn () => 'أهلاً من الراوت');\nRoute::post('/demo/hello', fn () => 'اتسجل');\nRoute::put('/demo/hello', fn () => 'اتعدل');\nRoute::delete('/demo/hello', fn () => 'اتمسح');\nRoute::match(['get', 'post'], '/demo/match', fn () => 'match');\nRoute::any('/demo/any', fn () => 'any');\n\n$kernel = app(Kernel::class);\n$response = $kernel->handle(Request::create('/demo/hello', 'GET'));\necho 'الحالة: ' . $response->getStatusCode() . PHP_EOL;\necho 'المحتوى: ' . $response->getContent() . PHP_EOL;\necho 'إجمالي الراوتس: ' . count(app('router')->getRoutes()->getRoutes()) . PHP_EOL;\n\n$route = app('router')->getRoutes()->match(Request::create('/demo/match', 'POST'));\necho 'match بتقبل: ' . implode(', ', array_diff($route->methods(), ['HEAD'])) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "أربع أفعال على نفس المسار",
+         "line": 5
+        },
+        {
+         "text": "أفعال محددة",
+         "line": 9
+        },
+        {
+         "text": "طلب حقيقي عبر الكيرنل",
+         "line": 13
+        },
+        {
+         "text": "الأفعال المسجلة",
+         "line": 18
+        }
+       ],
+       "out": "الحالة: 200\nالمحتوى: أهلاً من الراوت\nإجمالي الراوتس: 10\nmatch بتقبل: GET, POST"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "بارامترات وربط موديلات"
+       },
+       "code": "use App\\Models\\User;\nuse Illuminate\\Contracts\\Http\\Kernel;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Routing\\Middleware\\SubstituteBindings;\nuse Illuminate\\Support\\Facades\\Hash;\nuse Illuminate\\Support\\Facades\\Route;\n\n$user = User::create(['name' => 'محمود', 'email' => 'demo-routing@example.com', 'password' => Hash::make('secret')]);\n\nRoute::get('/demo/user/{user}', fn (User $user) => 'ربط: ' . $user->name)->middleware(SubstituteBindings::class);\nRoute::get('/demo/opt/{name?}', fn (string $name = 'افتراضي') => 'اختياري: ' . $name);\nRoute::get('/demo/num/{id}', fn (string $id) => 'رقم: ' . $id)->whereNumber('id');\n\n$kernel = app(Kernel::class);\necho $kernel->handle(Request::create('/demo/user/' . $user->id))->getContent() . PHP_EOL;\necho $kernel->handle(Request::create('/demo/opt'))->getContent() . PHP_EOL;\necho $kernel->handle(Request::create('/demo/opt/علي'))->getContent() . PHP_EOL;\necho $kernel->handle(Request::create('/demo/num/42'))->getContent() . PHP_EOL;\n\n$bad = $kernel->handle(Request::create('/demo/num/abc'));\necho 'مش رقم: ' . $bad->getStatusCode() . PHP_EOL;\n$gone = $kernel->handle(Request::create('/demo/user/9999'));\necho 'مستخدم مش موجود: ' . $gone->getStatusCode() . PHP_EOL;",
+       "notes": [
+        {
+         "text": "اسم البارامتر = اسم المتغير",
+         "line": 10
+        },
+        {
+         "text": "قيد على الشكل",
+         "line": 12
+        },
+        {
+         "text": "الربط محتاج الميدلوير",
+         "line": 10
+        },
+        {
+         "text": "القيد بيرفض",
+         "line": 21
+        }
+       ],
+       "out": "ربط: محمود\nاختياري: افتراضي\nاختياري: علي\nرقم: 42\nمش رقم: 404\nمستخدم مش موجود: 404"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "أسماء ومجموعات واحتياطي وحدود"
+       },
+       "code": "use Illuminate\\Cache\\RateLimiting\\Limit;\nuse Illuminate\\Contracts\\Http\\Kernel;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Support\\Facades\\RateLimiter;\nuse Illuminate\\Support\\Facades\\Route;\n\nRoute::get('/demo/home', fn () => 'الرئيسية')->name('demo.home');\nRoute::prefix('admin')->name('admin.')->group(function () {\n    Route::get('/panel', fn () => 'لوحة الإدارة')->name('panel');\n});\n\napp('router')->getRoutes()->refreshNameLookups();\n\necho 'رابط باسم: ' . route('demo.home') . PHP_EOL;\necho 'رابط جوه مجموعة: ' . route('admin.panel') . PHP_EOL;\n\nRoute::fallback(fn () => response()->json(['error' => 'مش موجود'], 404));\n\n$kernel = app(Kernel::class);\n$kernel->handle(Request::create('/demo/home'));\necho 'الراوت الحالي: ' . app('router')->getCurrentRoute()->getName() . PHP_EOL;\n\n$missing = $kernel->handle(Request::create('/demo/nothing-here'));\necho 'الاحتياطي: ' . $missing->getStatusCode() . ' ' . $missing->getContent() . PHP_EOL;\n\nRateLimiter::for('demo-limit', fn (Request $request) => Limit::perMinute(2));\nRoute::get('/demo/limited', fn () => 'تمام')->middleware('throttle:demo-limit');\nforeach ([1, 2, 3] as $i) {\n    echo \"محاولة $i: \" . $kernel->handle(Request::create('/demo/limited'))->getStatusCode() . PHP_EOL;\n}",
+       "notes": [
+        {
+         "text": "اسم الراوت",
+         "line": 7
+        },
+        {
+         "text": "فهرس الأسماء بعد التسجيل",
+         "line": 12
+        },
+        {
+         "text": "بادئة في المسار والاسم",
+         "line": 8
+        },
+        {
+         "text": "أي مسار مش موجود",
+         "line": 17
+        },
+        {
+         "text": "حد معدل",
+         "line": 26
+        },
+        {
+         "text": "التالت بيتجاوز الحد",
+         "line": 28
+        }
+       ],
+       "out": "رابط باسم: http://localhost/demo/home\nرابط جوه مجموعة: http://localhost/admin/panel\nالراوت الحالي: demo.home\nالاحتياطي: 404 {\"error\":\"\\u0645\\u0634 \\u0645\\u0648\\u062c\\u0648\\u062f\"}\nمحاولة 1: 200\nمحاولة 2: 200\nمحاولة 3: 429"
+      }
+     ],
+     "usage": [
+      "مسارات الويب",
+      "واجهات API",
+      "روابط مسمّاة",
+      "تحويلات",
+      "حماية بالحدود"
+     ],
+     "mistakes": [
+      "نسيان `SubstituteBindings` فيسيب البارامتر نص",
+      "استخدام `any()` في مسار حسّاس",
+      "اسم راوت مكرر",
+      "راوت احتياطي بيرجع 200",
+      "`route:cache` مع closures"
+     ],
+     "bestPractices": [
+      "أسماء واضحة للراوتس",
+      "قيود على البارامترات",
+      "مجموعات للبادئات والميدلوير",
+      "`Route::view()` للصفحات الثابتة",
+      "راوت احتياطي بيرجع 404"
+     ],
+     "security": [
+      "قيود على البارامترات بتمنع مدخلات غريبة",
+      "`throttle` على تسجيل الدخول والإرسال",
+      "راجع `{path}` في مسار الملفات قبل تمريره"
+     ],
+     "summaryPoints": [
+      "`Route::get` وأخواتها",
+      "`{id}` و`{id?}` والقيود",
+      "`->name()` و`route()`",
+      "`prefix` و`name` و`middleware`",
+      "`fallback` و`throttle`"
+     ],
+     "quiz": [
+      {
+       "q": "إزاي تحط قيد إن البارامتر رقم؟",
+       "options": [
+        "`->whereNumber('id')`",
+        "`->where('id')`",
+        "`->number()`",
+        "`->onlyNumber()`"
+       ],
+       "answer": 0,
+       "explain": "أو `where('id', '[0-9]+')`."
+      },
+      {
+       "q": "الراوت الاحتياطي بيتنفذ امتى؟",
+       "options": [
+        "لما مفيش مسار مطابق",
+        "قبل كل مسار",
+        "بعد كل رد",
+        "في الكونسول بس"
+       ],
+       "answer": 0,
+       "explain": "`Route::fallback()`."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل مجموعة باسم `shop.` وبادئة `shop` فيها مسار `cart` بيرجع نص، واطبع رابطه بالاسم.",
+      "hint": "`Route::prefix('shop')->name('shop.')`.",
+      "solution": "use Illuminate\\Support\\Facades\\Route;\n\nRoute::prefix('shop')->name('shop.')->group(function () {\n    Route::get('/cart', fn () => 'السلة')->name('cart');\n});\napp('router')->getRoutes()->refreshNameLookups();\necho route('shop.cart') . PHP_EOL;",
+      "out": "http://localhost/shop/cart"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/middleware/middleware",
@@ -2334,7 +2497,7 @@
       "en": "Middleware",
       "ar": "Middleware"
      },
-     "minutes": 10,
+     "minutes": 12,
      "heads": [
       "Introduction",
       "Defining Middleware",
@@ -2342,9 +2505,164 @@
       "Middleware Parameters",
       "Terminable Middleware"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "الميدلوير طبقات حوالين الطلب: بتفحص قبل ما توصله، وبتعدل الرد بعد ما يرجع، وبتقدر توقفه خالص. بتتعرّف ككلاس فيه `handle()` وبتتسجل على راوت أو مجموعة أو عالميًا، وبتاخد بارامترات، وبتنفذ `terminate()` بعد إرسال الرد.",
+     "why": "التحقق من الصلاحيات، واللوج، والهيدرات، والحدود، كلها ميدلوير. ولمّا تحط منطق في المكان الغلط، بيتنفذ في كل طلب أو ما بيتنفذش خالص.",
+     "theory": "**التعريف**: كلاس فيه `public function handle($request, Closure $next)`، وبيرجع `$next($request)` بعد التعديل، أو رد بديل لو رافض.\n\n**الترتيب**: الطلب بيمشي من أول طبقة للآخر، والرد بيرجع بالعكس. أي طبقة بترجع رد من غير `$next` بتقطع السلسلة.\n\n**التسجيل**: في Laravel 12 بيتسجلوا في `bootstrap/app.php` بـ`->withMiddleware(fn (Middleware $m) => $m->append(...))` أو `alias()`، أو على المسار مباشرة `->middleware(X::class)`.\n\n**البارامترات**: `->middleware('role:admin')` بتوصل لـ`handle($request, $next, 'admin')`.\n\n**`terminate`**: بعد ما الرد يتسلم، الكيرنل بينادي `terminate()` للطبقات اللي فيها الميثود دي، ومناسبة للتسجيل والتنظيف.\n\n**الفحص هنا**: بنسجل ميدلوير ونربطها بمسارات وقت التشغيل، وبنقرا الترتيب والحالة من الناتج الفعلي.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "قبل وبعد"
+       },
+       "code": "use Illuminate\\Contracts\\Http\\Kernel;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Support\\Facades\\Route;\n\nclass DemoLogMiddleware\n{\n    public function handle(Request $request, Closure $next)\n    {\n        echo 'قبل: ' . $request->path() . PHP_EOL;\n        $response = $next($request);\n        echo 'بعد: ' . $response->getStatusCode() . PHP_EOL;\n\n        return $response;\n    }\n}\n\nRoute::get('/demo/mw', fn () => 'داخل الراوت')->middleware(DemoLogMiddleware::class);\n\n$kernel = app(Kernel::class);\n$response = $kernel->handle(Request::create('/demo/mw'));\necho 'الرد: ' . $response->getContent() . PHP_EOL;",
+       "notes": [
+        {
+         "text": "التوقيع",
+         "line": 7
+        },
+        {
+         "text": "الطلب بيكمل",
+         "line": 10
+        },
+        {
+         "text": "مربوطة بالراوت",
+         "line": 17
+        },
+        {
+         "text": "الرد رجع بعد الطبقة",
+         "line": 21
+        }
+       ],
+       "out": "قبل: demo/mw\nبعد: 200\nالرد: داخل الراوت"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "بارامترات ورد بديل"
+       },
+       "code": "use Illuminate\\Contracts\\Http\\Kernel;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Support\\Facades\\Route;\n\nclass DemoRoleMiddleware\n{\n    public function handle(Request $request, Closure $next, string $role)\n    {\n        if ($request->query('role') !== $role) {\n            return response('ممنوع: محتاج ' . $role, 403);\n        }\n\n        $response = $next($request);\n        $response->headers->set('X-Demo', 'مر');\n\n        return $response;\n    }\n}\n\nRoute::get('/demo/role', fn () => 'مسموح')->middleware(DemoRoleMiddleware::class . ':admin');\n\n$kernel = app(Kernel::class);\n$ok = $kernel->handle(Request::create('/demo/role?role=admin'));\necho 'مسموح: ' . $ok->getStatusCode() . ' | X-Demo: ' . $ok->headers->get('X-Demo') . PHP_EOL;\n\n$no = $kernel->handle(Request::create('/demo/role'));\necho 'ممنوع: ' . $no->getStatusCode() . ' ' . $no->getContent() . PHP_EOL;",
+       "notes": [
+        {
+         "text": "بارامتر بعد `:`",
+         "line": 7
+        },
+        {
+         "text": "رد بديل بيقطع السلسلة",
+         "line": 10
+        },
+        {
+         "text": "تعديل الرد الراجع",
+         "line": 14
+        },
+        {
+         "text": "تمرير البارامتر",
+         "line": 20
+        }
+       ],
+       "out": "مسموح: 200 | X-Demo: مر\nممنوع: 403 ممنوع: محتاج admin"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "مجموعة وتنفيذ بعد الرد"
+       },
+       "code": "use Illuminate\\Contracts\\Http\\Kernel;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Support\\Facades\\Route;\n\nclass DemoTimerMiddleware\n{\n    public function handle(Request $request, Closure $next)\n    {\n        return $next($request);\n    }\n\n    public function terminate(Request $request, $response): void\n    {\n        echo 'terminate اتنفذ بعد الرد' . PHP_EOL;\n    }\n}\n\n$kernel = app(Kernel::class);\n$kernel->appendMiddlewareToGroup('web', DemoTimerMiddleware::class);\n\nRoute::middleware('web')->group(function () {\n    Route::get('/demo/group-mw', fn () => 'جوه مجموعة web');\n});\n\n$groups = $kernel->getMiddlewareGroups();\necho 'web فيها: ' . count($groups['web']) . ' طبقة' . PHP_EOL;\necho 'آخرها: ' . class_basename(end($groups['web'])) . PHP_EOL;\n\n$request = Request::create('/demo/group-mw');\n$response = $kernel->handle($request);\necho 'المحتوى: ' . $response->getContent() . PHP_EOL;\n$kernel->terminate($request, $response);",
+       "notes": [
+        {
+         "text": "بعد إرسال الرد",
+         "line": 12
+        },
+        {
+         "text": "إضافة لمجموعة موجودة",
+         "line": 19
+        },
+        {
+         "text": "المجموعة على الراوتس",
+         "line": 21
+        },
+        {
+         "text": "النداء اليدوي في الكود",
+         "line": 32
+        }
+       ],
+       "out": "web فيها: 7 طبقة\nآخرها: DemoTimerMiddleware\nالمحتوى: جوه مجموعة web\nterminate اتنفذ بعد الرد"
+      }
+     ],
+     "usage": [
+      "مصادقة",
+      "لوج الطلبات",
+      "هيدرات أمان",
+      "حدود المعدل",
+      "تحويل المدخلات"
+     ],
+     "mistakes": [
+      "نسيان `return $next($request)`",
+      "تعديل الطلب بعد `$next`",
+      "منطق أعمال جوه الميدلوير",
+      "تسجيل نفس الميدلوير مرتين",
+      "الاعتماد على `terminate` في الاختبار"
+     ],
+     "bestPractices": [
+      "ميدلوير صغيرة بمسؤولية واحدة",
+      "`alias` للأسماء القصيرة",
+      "ترتيب الطبقات من العام للخاص",
+      "اختبار كل ميدلوير لوحدها",
+      "`terminate` للتنظيف فقط"
+     ],
+     "security": [
+      "التحقق من الصلاحية في ميدلوير لا في الواجهة",
+      "راجع `TrustProxies` قبل الاعتماد على `ip()`",
+      "متحطش بيانات حساسة في الهيدر"
+     ],
+     "summaryPoints": [
+      "`handle($request, $next)`",
+      "الطلب والرد في اتجاهين",
+      "بارامترات بعد `:`",
+      "تسجيل في `bootstrap/app.php` أو على الراوت",
+      "`terminate` بعد الرد"
+     ],
+     "quiz": [
+      {
+       "q": "ميدلوير بترجع رد من غير `$next` يعني إيه؟",
+       "options": [
+        "الطلب اتوقف هنا",
+        "الطلب بيكمل عادي",
+        "خطأ في التشغيل",
+        "الرد بيتكرر"
+       ],
+       "answer": 0,
+       "explain": "بتقطع السلسلة."
+      },
+      {
+       "q": "`terminate` بيتنفذ امتى؟",
+       "options": [
+        "بعد إرسال الرد",
+        "قبل الراوتر",
+        "جوه الكونترولر",
+        "مش بيتنفذ أصلًا"
+       ],
+       "answer": 0,
+       "explain": "الكيرنل بيناديها بعد الإرسال."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل ميدلوير بترفض الطلب لو الهيدر `X-Key` مش `ok`، واربطها بمسار واطبع الحالة مرتين.",
+      "hint": "`$request->header('X-Key')`.",
+      "solution": "use Illuminate\\Contracts\\Http\\Kernel;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Support\\Facades\\Route;\n\nclass KeyMiddleware\n{\n    public function handle(Request $request, Closure $next)\n    {\n        if ($request->header('X-Key') !== 'ok') {\n            return response('لأ', 401);\n        }\n\n        return $next($request);\n    }\n}\n\nRoute::get('/demo/key', fn () => 'أيوه')->middleware(KeyMiddleware::class);\n\n$kernel = app(Kernel::class);\necho $kernel->handle(Request::create('/demo/key'))->getStatusCode() . PHP_EOL;\n$withKey = Request::create('/demo/key');\n$withKey->headers->set('X-Key', 'ok');\necho $kernel->handle($withKey)->getContent() . PHP_EOL;",
+      "out": "401\nأيوه"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/csrf/csrf-protection",
@@ -2352,16 +2670,167 @@
       "en": "CSRF Protection",
       "ar": "CSRF Protection"
      },
-     "minutes": 9,
+     "minutes": 11,
      "heads": [
       "Introduction",
       "Preventing CSRF Requests",
       "X-CSRF-TOKEN",
       "X-XSRF-TOKEN"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "Laravel بيحمي الطلبات اللي بتغيّر حاجة بتوكن مخزّن في الجلسة: `@csrf` في الفورم بتحطه، أو هيدر `X-CSRF-TOKEN`، أو كوكي `XSRF-TOKEN` مع هيدر `X-XSRF-TOKEN` للجافاسكربت. الطلب من غير توكن صح بيرجع 419.",
+     "why": "CSRF معناه موقع تاني يخلّي متصفح المستخدم يبعت طلب بالنيابة عنه. التوكن بيمنع ده، والغلط الشائع إن الـAPI endpoints بتترمي في مجموعة `web` فتفضل تطالب بتوكن.",
+     "theory": "**المبدأ**: توكن عشوائي في الجلسة، والفورم بيرجعه، والسيرفر بيقارن. الموقع التاني ما يعرفش التوكن فما يقدرش يبعته.\n\n**الأماكن**: `@csrf` في Blade، أو `csrf_field()`، أو حقل `_token`.\n\n**الهيدر**: `X-CSRF-TOKEN` بياخد التوكن زي ما هو، و`X-XSRF-TOKEN` بياخد قيمة كوكي `XSRF-TOKEN` المشفرة (اللي Axios بيبعتها لوحده).\n\n**الاستثناء**: مسارات `api` مش في مجموعة `web` فمش بتتحقق، وكذلك `VerifyCsrfToken` ليها `$except` لكن الأفضل تحددها بمجموعة مش باستثناء عام.\n\n**الأخطاء**: 419 معناها توكن ناقص أو منتهي، وغالبًا السبب جلسة مش بتتحفظ (كوكي أو `SESSION_DRIVER`).\n\n**الفحص هنا**: بنمرر أربع طلبات على نفس المسار: بدون توكن، وبالتوكن في الفورم، وفي الهيدر، وبكوكي XSRF، وبنقرا الحالة الفعلية لكل واحد.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "الفورم والتوكن"
+       },
+       "code": "use Illuminate\\Contracts\\Http\\Kernel;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Support\\Facades\\Route;\n\nRoute::middleware('web')->group(function () {\n    Route::get('/demo/csrf/form', fn (Request $request) => response()->json(['token' => csrf_token()]));\n    Route::post('/demo/csrf/submit', fn () => 'تم الإرسال');\n});\n\n$kernel = app(Kernel::class);\n$form = $kernel->handle(Request::create('/demo/csrf/form', 'GET'));\n$token = json_decode($form->getContent(), true)['token'];\n\necho 'طول التوكن: ' . strlen($token) . PHP_EOL;\necho 'التوكن في الجلسة؟ ' . (session()->token() === $token ? 'أيوه' : 'لأ') . PHP_EOL;\n\n$cookies = [];\nforeach ($form->headers->getCookies() as $cookie) {\n    $cookies[$cookie->getName()] = $cookie->getValue();\n}\necho 'الكوكيز اللي رجعت: ' . implode(', ', array_keys($cookies)) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "CSRF جوه مجموعة web",
+         "line": 5
+        },
+        {
+         "text": "التوكن الحالي",
+         "line": 6
+        },
+        {
+         "text": "نفس توكن الجلسة",
+         "line": 15
+        },
+        {
+         "text": "كوكيز الرد",
+         "line": 18
+        }
+       ],
+       "out": "طول التوكن: 40\nالتوكن في الجلسة؟ أيوه\nالكوكيز اللي رجعت: XSRF-TOKEN, laravel-session"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "بدون توكن وبالتوكن"
+       },
+       "code": "use Illuminate\\Contracts\\Http\\Kernel;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Support\\Facades\\Route;\n\nRoute::middleware('web')->group(function () {\n    Route::get('/demo/csrf/form', fn () => response()->json(['token' => csrf_token()]));\n    Route::post('/demo/csrf/submit', fn () => 'تم الإرسال');\n});\n\n$kernel = app(Kernel::class);\n$form = $kernel->handle(Request::create('/demo/csrf/form', 'GET'));\n$token = json_decode($form->getContent(), true)['token'];\n\n$cookies = [];\nforeach ($form->headers->getCookies() as $cookie) {\n    $cookies[$cookie->getName()] = $cookie->getValue();\n}\n\n$post = function (array $params) use ($kernel, $cookies) {\n    return $kernel->handle(Request::create('/demo/csrf/submit', 'POST', $params, $cookies));\n};\n\necho 'بدون توكن: ' . $post([])->getStatusCode() . PHP_EOL;\n$ok = $post(['_token' => $token]);\necho 'بالتوكن: ' . $ok->getStatusCode() . ' ' . $ok->getContent() . PHP_EOL;\necho 'بتوكن غلط: ' . $post(['_token' => str_repeat('a', 40)])->getStatusCode() . PHP_EOL;",
+       "notes": [
+        {
+         "text": "نفس الكوكيز في كل محاولة",
+         "line": 19
+        },
+        {
+         "text": "419 متوقعة",
+         "line": 23
+        },
+        {
+         "text": "الطلب بيعدي",
+         "line": 24
+        },
+        {
+         "text": "توكن شكله صح وقيمته غلط",
+         "line": 26
+        }
+       ],
+       "out": "بدون توكن: 419\nبالتوكن: 200 تم الإرسال\nبتوكن غلط: 419"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "الهيدرين"
+       },
+       "code": "use Illuminate\\Contracts\\Http\\Kernel;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Support\\Facades\\Route;\n\nRoute::middleware('web')->group(function () {\n    Route::get('/demo/csrf/form', fn () => response()->json(['token' => csrf_token()]));\n    Route::post('/demo/csrf/submit', fn () => 'تم الإرسال');\n});\n\n$kernel = app(Kernel::class);\n$form = $kernel->handle(Request::create('/demo/csrf/form', 'GET'));\n$token = json_decode($form->getContent(), true)['token'];\n\n$cookies = [];\nforeach ($form->headers->getCookies() as $cookie) {\n    $cookies[$cookie->getName()] = $cookie->getValue();\n}\n\n$post = function (array $headers) use ($kernel, $cookies) {\n    $request = Request::create('/demo/csrf/submit', 'POST', [], $cookies);\n    foreach ($headers as $name => $value) {\n        $request->headers->set($name, $value);\n    }\n\n    return $kernel->handle($request);\n};\n\necho 'X-CSRF-TOKEN بالتوكن: ' . $post(['X-CSRF-TOKEN' => $token])->getStatusCode() . PHP_EOL;\necho 'X-XSRF-TOKEN بالكوكي: ' . $post(['X-XSRF-TOKEN' => $cookies['XSRF-TOKEN'] ?? ''])->getStatusCode() . PHP_EOL;\necho 'X-XSRF-TOKEN بالتوكن الصريح: ' . $post(['X-XSRF-TOKEN' => $token])->getStatusCode() . PHP_EOL;",
+       "notes": [
+        {
+         "text": "التوكن الصريح",
+         "line": 28
+        },
+        {
+         "text": "قيمة الكوكي زي ما هي",
+         "line": 29
+        },
+        {
+         "text": "التوكن الصريح في مكان الكوكي مش بيقبل",
+         "line": 30
+        }
+       ],
+       "out": "X-CSRF-TOKEN بالتوكن: 200\nX-XSRF-TOKEN بالكوكي: 200\nX-XSRF-TOKEN بالتوكن الصريح: 419"
+      }
+     ],
+     "usage": [
+      "فورمات Blade",
+      "طلبات Axios",
+      "واجهات API بمجموعة web",
+      "رفع ملفات",
+      "اختبارات الطلبات"
+     ],
+     "mistakes": [
+      "نسيان `@csrf` في الفورم",
+      "إضافة مسار API لمجموعة `web`",
+      "إرجاع `XSRF-TOKEN` في هيدر غلط",
+      "تعطيل التحقق بدل إصلاح الجلسة",
+      "الاعتماد على `_token` في طلبات JSON"
+     ],
+     "bestPractices": [
+      "`@csrf` في كل فورم",
+      "`withCredentials` في Axios",
+      "`X-XSRF-TOKEN` تلقائي في Axios",
+      "استثناءات محددة بمجموعة",
+      "اختبار 419 كحالة متوقعة"
+     ],
+     "security": [
+      "419 مش خطأ عشوائي: تحقق من الجلسة",
+      "متعطّلش `VerifyCsrfToken` في الإنتاج",
+      "الكوكي لازم `SameSite` مناسب"
+     ],
+     "summaryPoints": [
+      "توكن في الجلسة",
+      "`@csrf` و`_token`",
+      "`X-CSRF-TOKEN`",
+      "`X-XSRF-TOKEN` مع الكوكي",
+      "419 للتوكن الغلط"
+     ],
+     "quiz": [
+      {
+       "q": "طلب POST من غير توكن بيرجع كام؟",
+       "options": [
+        "419",
+        "401",
+        "403",
+        "500"
+       ],
+       "answer": 0,
+       "explain": "الصفحة منتهية الصلاحية."
+      },
+      {
+       "q": "`X-XSRF-TOKEN` بياخد إيه؟",
+       "options": [
+        "قيمة كوكي XSRF-TOKEN",
+        "توكن الجلسة الصريح",
+        "أي نص عشوائي",
+        "كلمة المرور"
+       ],
+       "answer": 0,
+       "explain": "الفراموركات بتقراها من الكوكي."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل مسار GET بيرجع التوكن ومسار POST بيتحقق، وجرب POST بالتوكن وبدونه.",
+      "hint": "المجموعة `web` ضرورية عشان الجلسة.",
+      "solution": "use Illuminate\\Contracts\\Http\\Kernel;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Support\\Facades\\Route;\n\nRoute::middleware('web')->group(function () {\n    Route::get('/demo/t', fn () => csrf_token());\n    Route::post('/demo/t', fn () => 'تم');\n});\n\n$kernel = app(Kernel::class);\n$form = $kernel->handle(Request::create('/demo/t'));\n$token = $form->getContent();\n$cookies = [];\nforeach ($form->headers->getCookies() as $cookie) {\n    $cookies[$cookie->getName()] = $cookie->getValue();\n}\necho 'بدون: ' . $kernel->handle(Request::create('/demo/t', 'POST', [], $cookies))->getStatusCode() . PHP_EOL;\necho 'بالتوكن: ' . $kernel->handle(Request::create('/demo/t', 'POST', ['_token' => $token], $cookies))->getStatusCode() . PHP_EOL;",
+      "out": "بدون: 419\nبالتوكن: 200"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/controllers/controllers",
@@ -2369,7 +2838,7 @@
       "en": "Controllers",
       "ar": "Controllers"
      },
-     "minutes": 10,
+     "minutes": 12,
      "heads": [
       "Introduction",
       "Writing Controllers",
@@ -2377,9 +2846,164 @@
       "Resource Controllers",
       "Dependency Injection and Controllers"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "الكونترولر بيجمع منطق المسار في كلاس: `index` و`store` و`show`، وبيتبني بالحقن التلقائي، وبياخد ميدلوير بـ`HasMiddleware`، و`Route::resource()` بتولّد سبع مسارات CRUD بأسمائها.",
+     "why": "الـclosures سريعة للتجارب، لكن الكونترولرز بتنظّم المشروع وتخلي الاختبار وإعادة الاستخدام ممكنين. والفرق بين `resource` و`apiResource` بيفرق في المسارات المولّدة.",
+     "theory": "**الإنشاء**: `php artisan make:controller PhotoController --resource`، والمكان `app/Http/Controllers`.\n\n**الربط**: `Route::get('/posts', [PostController::class, 'index'])` أو `Route::controller(PostController::class)->group(...)`.\n\n**الحقن**: الكونتينر بيحل بارامترات الكونستركتور والدوال تلقائيًا (`Request`، خدمات، موديلات مربوطة).\n\n**الميدلوير**: `implements HasMiddleware` و`public static function middleware()` بترجع `Middleware` بـ`only` أو `except`.\n\n**الموارد**: `Route::resource()` بتعمل index وcreate وstore وshow وedit وupdate وdestroy، و`apiResource()` بتشيل create وedit، و`only()` و`except()` بتقلّل.\n\n**المكان**: كونترولر نحيف والمنطق في خدمة أو موديل، وده اللي بيسهّل الاختبار.\n\n**الفحص هنا**: بنعرّف كونترولرز ونربطها وبنمرر طلبات، وبنطبع أسماء المسارات المولّدة من `resource` مع أفعالها.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "كونترولر بسيط"
+       },
+       "code": "use Illuminate\\Contracts\\Http\\Kernel;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Support\\Facades\\Route;\n\nclass DemoPostController\n{\n    public function index(): string\n    {\n        return 'كل المقالات';\n    }\n\n    public function show(string $id): string\n    {\n        return 'مقال رقم ' . $id;\n    }\n\n    public function store(Request $request): string\n    {\n        return 'اتحفظ: ' . $request->input('title');\n    }\n}\n\nRoute::get('/demo/posts', [DemoPostController::class, 'index']);\nRoute::get('/demo/posts/{id}', [DemoPostController::class, 'show']);\nRoute::post('/demo/posts', [DemoPostController::class, 'store']);\n\n$kernel = app(Kernel::class);\necho $kernel->handle(Request::create('/demo/posts'))->getContent() . PHP_EOL;\necho $kernel->handle(Request::create('/demo/posts/7'))->getContent() . PHP_EOL;\necho $kernel->handle(Request::create('/demo/posts', 'POST', ['title' => 'أول مقال']))->getContent() . PHP_EOL;",
+       "notes": [
+        {
+         "text": "ربط الكلاس بالدالة",
+         "line": 23
+        },
+        {
+         "text": "بارامتر المسار",
+         "line": 12
+        },
+        {
+         "text": "حقن الطلب",
+         "line": 17
+        },
+        {
+         "text": "طلب إرسال",
+         "line": 30
+        }
+       ],
+       "out": "كل المقالات\nمقال رقم 7\nاتحفظ: أول مقال"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "مسارات الموارد"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Route;\n\nclass DemoPhotoController\n{\n    public function index() {}\n    public function create() {}\n    public function store() {}\n    public function show() {}\n    public function edit() {}\n    public function update() {}\n    public function destroy() {}\n}\n\nRoute::resource('demo/photos', DemoPhotoController::class);\nRoute::apiResource('demo/api/photos', DemoPhotoController::class)->only(['index', 'show']);\n\n$web = collect(Route::getRoutes())->filter(fn ($r) => str_starts_with($r->uri(), 'demo/photos'));\n$api = collect(Route::getRoutes())->filter(fn ($r) => str_starts_with($r->uri(), 'demo/api/photos'));\n\necho 'مسارات resource: ' . $web->count() . PHP_EOL;\nforeach ($web as $route) {\n    printf(\"%-8s %-24s %s\\n\", implode('|', array_diff($route->methods(), ['HEAD'])), $route->uri(), $route->getName());\n}\necho 'مسارات apiResource المقلّلة: ' . $api->count() . PHP_EOL;\nforeach ($api as $route) {\n    echo $route->getName() . PHP_EOL;\n}",
+       "notes": [
+        {
+         "text": "سبع مسارات",
+         "line": 14
+        },
+        {
+         "text": "تقليل المسارات",
+         "line": 15
+        },
+        {
+         "text": "الفعل الحقيقي",
+         "line": 22
+        },
+        {
+         "text": "أسماء مولّدة",
+         "line": 26
+        }
+       ],
+       "out": "مسارات resource: 7\nGET      demo/photos              photos.index\nGET      demo/photos/create       photos.create\nPOST     demo/photos              photos.store\nGET      demo/photos/{photo}      photos.show\nGET      demo/photos/{photo}/edit photos.edit\nPUT|PATCH demo/photos/{photo}      photos.update\nDELETE   demo/photos/{photo}      photos.destroy\nمسارات apiResource المقلّلة: 2\nphotos.index\nphotos.show"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "حقن وميدلوير على الكونترولر"
+       },
+       "code": "use Illuminate\\Contracts\\Http\\Kernel;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Routing\\Controllers\\HasMiddleware;\nuse Illuminate\\Routing\\Controllers\\Middleware;\nuse Illuminate\\Support\\Facades\\Route;\n\nclass DemoGreeter\n{\n    public function greet(string $name): string\n    {\n        return 'أهلاً ' . $name;\n    }\n}\n\nclass DemoGuardMiddleware\n{\n    public function handle(Request $request, Closure $next)\n    {\n        if ($request->query('key') !== 'ok') {\n            return response('لأ', 403);\n        }\n\n        return $next($request);\n    }\n}\n\nclass DemoGuardedController implements HasMiddleware\n{\n    public function __construct(private DemoGreeter $greeter) {}\n\n    public static function middleware(): array\n    {\n        return [new Middleware('demo.guard', except: ['open'])];\n    }\n\n    public function closed(): string\n    {\n        return $this->greeter->greet('المسؤول');\n    }\n\n    public function open(): string\n    {\n        return 'مفتوح للكل';\n    }\n}\n\napp('router')->aliasMiddleware('demo.guard', DemoGuardMiddleware::class);\nRoute::get('/demo/guarded/closed', [DemoGuardedController::class, 'closed']);\nRoute::get('/demo/guarded/open', [DemoGuardedController::class, 'open']);\n\n$kernel = app(Kernel::class);\necho 'مقفول بدون مفتاح: ' . $kernel->handle(Request::create('/demo/guarded/closed'))->getStatusCode() . PHP_EOL;\necho 'مقفول بالمفتاح: ' . $kernel->handle(Request::create('/demo/guarded/closed?key=ok'))->getContent() . PHP_EOL;\necho 'مفتوح بدون مفتاح: ' . $kernel->handle(Request::create('/demo/guarded/open'))->getContent() . PHP_EOL;",
+       "notes": [
+        {
+         "text": "حقن في الكونستركتور",
+         "line": 29
+        },
+        {
+         "text": "ميدلوير على الكلاس",
+         "line": 27
+        },
+        {
+         "text": "استثناء دالة واحدة",
+         "line": 33
+        },
+        {
+         "text": "اسم قصير للميدلوير",
+         "line": 47
+        }
+       ],
+       "out": "مقفول بدون مفتاح: 403\nمقفول بالمفتاح: أهلاً المسؤول\nمفتوح بدون مفتاح: مفتوح للكل"
+      }
+     ],
+     "usage": [
+      "CRUD",
+      "واجهات API",
+      "تجميع منطق المسار",
+      "فصل المنطق في خدمات",
+      "ميدلوير على الكلاس"
+     ],
+     "mistakes": [
+      "كونترولر بيعمل كل حاجة",
+      "نسيان `use` للكلاس",
+      "تسمية دالة غلط في الراوت",
+      "`resource` على موديل مش موجود",
+      "ميدلوير في الكونستركتور بدل `HasMiddleware`"
+     ],
+     "bestPractices": [
+      "كونترولر نحيف",
+      "`Route::resource` للموارد",
+      "`--resource` عند الإنشاء",
+      "حقن الخدمات بدل `app()`",
+      "اختبار كل دالة"
+     ],
+     "security": [
+      "التحقق من الصلاحية قبل أي تعديل",
+      "`authorize()` أو `Gate` جوه الدالة",
+      "راجع بارامترات المسار قبل الاستعلام"
+     ],
+     "summaryPoints": [
+      "كونترولر = كلاس للمسار",
+      "`[Class::class, 'method']`",
+      "حقن تلقائي",
+      "`HasMiddleware`",
+      "`resource` و`apiResource`"
+     ],
+     "quiz": [
+      {
+       "q": "`apiResource` بتشيل إيه من `resource`؟",
+       "options": [
+        "create وedit",
+        "index وshow",
+        "store وupdate",
+        "destroy بس"
+       ],
+       "answer": 0,
+       "explain": "مفيش فورمات في الـAPI."
+      },
+      {
+       "q": "إزاي تحط ميدلوير على كونترولر في Laravel 12؟",
+       "options": [
+        "`implements HasMiddleware`",
+        "`$this->middleware()` في الكونستركتور",
+        "خاصية `$middleware`",
+        "مش ممكن"
+       ],
+       "answer": 0,
+       "explain": "الطريقة الرسمية الحالية."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل كونترولر بموديل وهمي بيرجع اسم من خدمة محقونة، واربطه بمسار واطبع الرد.",
+      "hint": "الحقن في الكونستركتور.",
+      "solution": "use Illuminate\\Contracts\\Http\\Kernel;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Support\\Facades\\Route;\n\nclass DemoNameService\n{\n    public function get(): string\n    {\n        return 'خدمة محقونة';\n    }\n}\n\nclass DemoNameController\n{\n    public function __construct(private DemoNameService $service) {}\n\n    public function __invoke(): string\n    {\n        return $this->service->get();\n    }\n}\n\nRoute::get('/demo/name', DemoNameController::class);\necho app(Kernel::class)->handle(Request::create('/demo/name'))->getContent() . PHP_EOL;",
+      "out": "خدمة محقونة"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/requests/http-requests",
