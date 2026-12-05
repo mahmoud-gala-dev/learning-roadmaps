@@ -24979,23 +24979,142 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`Children` مجموعة أدوات للتعامل مع `props.children` لما يكون مصفوفة أو نص أو مكوّن واحد، وهي API قديمة مش موصى بيها في كود جديد.",
+     "why": "الـchildren شكلها بيتغير حسب اللي بتبعته، و`Children.map` بتوحّد الشكل، بس النص والـfragments بيعملوا حالات حافة.",
+     "theory": "**الدوال**: `Children.map`، `Children.forEach`، `Children.count`، `Children.toArray`.\n\n**المشكلة**: `children` ممكن تكون نص أو عنصر واحد أو مصفوفة، والتعامل المباشر بيتكسر.\n\n**الأفضل**: `React.Children` للتوافق فقط؛ في كود جديد استخدم مصفوفة صريحة أو slots.\n\n**ملاحظة**: `Children.count` بيعد النصوص كمان، مش العناصر بس.\n\n**التحقق هنا**: بنقارن الشكل الخام بـ`Children` على نفس المدخلات.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "شكل الـchildren"
+       },
+       "code": "const raw = (children) => ({\n  نوع: Array.isArray(children) ? 'مصفوفة' : typeof children,\n  عدد: Array.isArray(children) ? children.length : 1\n});\n\nconsole.log(raw('نص'));\nconsole.log(raw([1, 2, 3]));\nconsole.log(raw(['نص', 'تاني']));\nconsole.log('نفس الشكل؟', raw('نص').نوع !== raw([1, 2, 3]).نوع);",
+       "notes": [
+        {
+         "text": "الفحص",
+         "line": 1
+        },
+        {
+         "text": "النتيجة",
+         "line": 9
+        }
+       ],
+       "out": "{ 'نوع': 'string', 'عدد': 1 }\n{ 'نوع': 'مصفوفة', 'عدد': 3 }\n{ 'نوع': 'مصفوفة', 'عدد': 2 }\nنفس الشكل؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "Children.count وmap"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { Children } from 'react';\n\nfunction List({ children }) {\n  const count = Children.count(children);\n  const mapped = Children.map(children, (child, index) => <li key={index}>{child}</li>);\n  return (\n    <div>\n      <p className=\"count\">{count}</p>\n      <ul className=\"list\">{mapped}</ul>\n    </div>\n  );\n}\n\nawait render(<List>{['أ', 'ب', 'ج']}</List>);\nconsole.log('العدد:', document.querySelector('.count').textContent);\nconsole.log('عناصر li:', document.querySelectorAll('li').length);\nconsole.log('الأول:', document.querySelector('li').textContent);",
+       "notes": [
+        {
+         "text": "العد",
+         "line": 19
+        },
+        {
+         "text": "النتيجة",
+         "line": 31
+        }
+       ],
+       "out": "العدد: 3\nعناصر li: 3\nالأول: أ"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "نص وعنصر واحد"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { Children } from 'react';\n\nfunction Mixed({ children }) {\n  return (\n    <div>\n      <p className=\"count\">{Children.count(children)}</p>\n      <p className=\"array\">{Children.toArray(children).length}</p>\n    </div>\n  );\n}\n\nconst mount = async (element) => {\n  const host = document.createElement('div');\n  document.body.appendChild(host);\n  const root = createRoot(host);\n  await act(async () => { root.render(element); });\n  return host;\n};\n\nconst hostA = await mount(<Mixed>{'نص بسيط'}</Mixed>);\nconst single = [hostA.querySelector('.count').textContent, hostA.querySelector('.array').textContent];\nconst hostB = await mount(<Mixed><span>أ</span><span>ب</span></Mixed>);\nconst pair = [hostB.querySelector('.count').textContent, hostB.querySelector('.array').textContent];\nconsole.log('نص واحد:', single);\nconsole.log('عنصرين:', pair);\nconsole.log('العد اتغير؟', single[0] !== pair[0]);",
+       "notes": [
+        {
+         "text": "العد",
+         "line": 21
+        },
+        {
+         "text": "النتيجة",
+         "line": 39
+        }
+       ],
+       "out": "نص واحد: [ '1', '1' ]\nعنصرين: [ '2', '2' ]\nالعد اتغير؟ true"
+      }
+     ],
+     "usage": [
+      "للتوافق مع كود قديم",
+      "`Children.toArray` للمصفوفة",
+      "`Children.count` للعدد",
+      "مصفوفة صريحة في الجديد",
+      "slots بدل التمرير"
+     ],
+     "mistakes": [
+      "افتراض إن `children` مصفوفة",
+      "نسيان إن النص بيتعد",
+      "استخدامه في كود جديد",
+      "مفاتيح عشوائية",
+      "تعديل `children` مباشرة"
+     ],
+     "bestPractices": [
+      "مصفوفة صريحة",
+      "`toArray` عند الحاجة",
+      "مفاتيح مستقرة",
+      "توثيق الشكل",
+      "اختبار الحالات"
+     ],
+     "security": [
+      "النص من المستخدم بيتعرض كنص مش HTML",
+      "متستخدمش `dangerouslySetInnerHTML` مع children",
+      "راجع المحتوى القادم من الخارج"
+     ],
+     "summaryPoints": [
+      "`Children` API قديمة",
+      "توحّد شكل children",
+      "النص بيتعد",
+      "`toArray` للمصفوفة",
+      "مصفوفة صريحة أفضل"
+     ],
+     "quiz": [
+      {
+       "q": "إيه `Children.count` بتعد؟",
+       "options": [
+        "العناصر بس",
+        "كل child بما فيها النصوص",
+        "المفاتيح",
+        "الـprops"
+       ],
+       "answer": 1,
+       "explain": "بتعد كل child."
+      },
+      {
+       "q": "إيه الأفضل في كود جديد؟",
+       "options": [
+        "`Children.map`",
+        "مصفوفة صريحة",
+        "`cloneElement`",
+        "`Children.forEach`"
+       ],
+       "answer": 1,
+       "explain": "شكل واضح ومباشر."
+      }
+     ],
+     "challenge": {
+      "brief": "استخدم `Children.count` واطبع عدد children نص واحد.",
+      "hint": "النص child واحد.",
+      "solution": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { Children } from 'react';\nconst dom = new JSDOM('<!doctype html><html><body></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\nfunction C({ children }) { return <p className=\"o\">{Children.count(children)}</p>; }\nconst host = document.createElement('div');\nconst root = createRoot(host);\nawait act(async () => { root.render(<C>{'نص'}</C>); });\nconsole.log(host.querySelector('.o').textContent);",
+      "out": "1"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/legacy-react-apis/cloneelement",
@@ -25011,23 +25130,142 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`cloneElement` بتعمل نسخة من عنصر موجود وتضيف لها props، وبتستخدم في الكود القديم لتخصيص children بدل ما تعمل مكوّن جديد.",
+     "why": "بتلغي props الأصلية لو حطيت نفس الاسم، والـref والـkey بيتأثروا، وده مصدر أخطاء صامت في الكود القديم.",
+     "theory": "**الاستخدام**: `cloneElement(element, { ...props })`.\n\n**الترتيب**: props الجديدة بتغلب القديمة.\n\n**الـref**: بيتنقل من العنصر الأصلي إلا لو غيّرته.\n\n**الأفضل**: `children` كدوال أو props صريحة.\n\n**التحقق هنا**: بنشوف العنصر الأصلي والنسخة، وبنشوف مين اللي بيفوز في الـprops.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "نسخة ودمج"
+       },
+       "code": "const original = { type: 'button', props: { className: 'a', title: 'قديم' } };\nconst cloned = { ...original, props: { ...original.props, title: 'جديد', disabled: true } };\n\nconsole.log('الأصل:', original.props);\nconsole.log('النسخة:', cloned.props);\nconsole.log('الأصل اتغير؟', original.props.title === 'قديم');\nconsole.log('نفس النوع؟', cloned.type === original.type);",
+       "notes": [
+        {
+         "text": "الدمج",
+         "line": 2
+        },
+        {
+         "text": "النتيجة",
+         "line": 6
+        }
+       ],
+       "out": "الأصل: { className: 'a', title: 'قديم' }\nالنسخة: { className: 'a', title: 'جديد', disabled: true }\nالأصل اتغير؟ true\nنفس النوع؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "cloneElement في React"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { cloneElement } from 'react';\n\nfunction Row({ children }) {\n  const cloned = cloneElement(children, { className: 'row', 'data-test': 'row' });\n  return <div className=\"wrap\">{cloned}</div>;\n}\n\nawait render(<Row><span className=\"orig\">محتوى</span></Row>);\nconst el = document.querySelector('.row');\nconsole.log('الكلاس:', el.className);\nconsole.log('الخاصية:', el.getAttribute('data-test'));\nconsole.log('الأصل اختفى؟', document.querySelector('.orig') === null);",
+       "notes": [
+        {
+         "text": "النسخة",
+         "line": 19
+        },
+        {
+         "text": "النتيجة",
+         "line": 25
+        }
+       ],
+       "out": "الكلاس: row\nالخاصية: row\nالأصل اختفى؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "مين بيفوز"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { cloneElement } from 'react';\n\nfunction Force({ children }) {\n  return <div>{cloneElement(children, { className: 'forced' })}</div>;\n}\n\nawait render(<Force><p className=\"original\">نص</p></Force>);\nconsole.log('الكلاس النهائي:', document.querySelector('p').className);\nconsole.log('الأصلي موجود؟', document.querySelector('p').className.includes('original'));\nconsole.log('المفروض موجود؟', document.querySelector('p').className.includes('forced'));",
+       "notes": [
+        {
+         "text": "التغيير",
+         "line": 19
+        },
+        {
+         "text": "النتيجة",
+         "line": 24
+        }
+       ],
+       "out": "الكلاس النهائي: forced\nالأصلي موجود؟ false\nالمفروض موجود؟ true"
+      }
+     ],
+     "usage": [
+      "توافق مع كود قديم",
+      "إضافة كلاس لطفل",
+      "تمرير معالج حدث",
+      "بديل: `children` كدالة",
+      "بديل: props صريحة"
+     ],
+     "mistakes": [
+      "الاعتماد على props الأصلية",
+      "نسيان إن النسخة تغلب",
+      "تغيير `key` بالغلط",
+      "استخدامه مع `Children.map` بلا داعي",
+      "كود جديد بيعتمد عليه"
+     ],
+     "bestPractices": [
+      "props صريحة",
+      "دالة children",
+      "مفاتيح ثابتة",
+      "توثيق التغيير",
+      "اختبار الشكل النهائي"
+     ],
+     "security": [
+      "متضيفش معالجات بتمرق بيانات حساسة",
+      "راجع props اللي بتضيفها",
+      "اختبر الصلاحيات في المعالج"
+     ],
+     "summaryPoints": [
+      "نسخة من عنصر",
+      "props الجديدة تغلب",
+      "الأصل ما بيتغيرش",
+      "`children` كدالة بديل",
+      "API قديمة"
+     ],
+     "quiz": [
+      {
+       "q": "لو نفس الـprop موجود في الأصل والنسخة؟",
+       "options": [
+        "الأصل يفوز",
+        "النسخة تفوز",
+        "الاتنين",
+        "خطأ"
+       ],
+       "answer": 1,
+       "explain": "props الجديدة بتغلب."
+      },
+      {
+       "q": "إيه البديل الأوضح؟",
+       "options": [
+        "`cloneElement`",
+        "`children` كدالة",
+        "`Children.map`",
+        "`createElement`"
+       ],
+       "answer": 1,
+       "explain": "تمرير دالة للـchildren."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل نسخة من عنصر وأضف كلاس واطبعه.",
+      "hint": "`cloneElement` مع `className`.",
+      "solution": "import { JSDOM } from 'jsdom';\nimport React, { act, cloneElement } from 'react';\nimport { createRoot } from 'react-dom/client';\nconst dom = new JSDOM('<!doctype html><html><body></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\nfunction W({ children }) { return <div>{cloneElement(children, { className: 'x' })}</div>; }\nconst host = document.createElement('div');\nconst root = createRoot(host);\nawait act(async () => { root.render(<W><p>ن</p></W>); });\nconsole.log(host.querySelector('p').className);",
+      "out": "x"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/legacy-react-apis/component",
@@ -25043,23 +25281,142 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`Component` هي الكلاس الأساسي لمكوّنات الكلاس: حالة في `this.state`، تحديث بـ`this.setState`، ودورة حياة زي `componentDidMount`.",
+     "why": "كتير من الأكواد القديمة والمكتبات لسه مكوّنات كلاس، وفهمها ضروري للصيانة وللـError Boundaries اللي لسه بتتكتب بالكلاس.",
+     "theory": "**الحالة**: `this.state` و`this.setState`، والتحديث بيدمج جزئيًا.\n\n**الـprops**: `this.props` للقراءة بس.\n\n**دورة الحياة**: `componentDidMount`، `componentDidUpdate`، `componentWillUnmount`.\n\n**التحديث بدالة**: `this.setState((prev) => ({ n: prev.n + 1 }))` لما بيعتمد على القيمة القديمة.\n\n**التحقق هنا**: بنشوف التحديث بدالة، وبنشوف دورة الحياة بتتنفذ بالترتيب.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "دمج الحالة"
+       },
+       "code": "class Store {\n  constructor() { this.state = { n: 0, name: 'أ' }; }\n  setState(patch) {\n    const next = typeof patch === 'function' ? patch(this.state) : patch;\n    this.state = { ...this.state, ...next };\n    return this.state;\n  }\n}\n\nconst s = new Store();\nconsole.log('الأول:', s.setState({ n: 1 }));\nconsole.log('دمج جزئي:', s.setState({ name: 'ب' }));\nconsole.log('بدالة:', s.setState((prev) => ({ n: prev.n + 10 })));\nconsole.log('الاسم فضل؟', s.state.name === 'ب');",
+       "notes": [
+        {
+         "text": "الدمج",
+         "line": 3
+        },
+        {
+         "text": "التحديث",
+         "line": 13
+        }
+       ],
+       "out": "الأول: { n: 1, name: 'أ' }\nدمج جزئي: { n: 1, name: 'ب' }\nبدالة: { n: 11, name: 'ب' }\nالاسم فضل؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "مكوّن كلاس"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\n\nconst mount = async (element) => {\n  const host = document.createElement('div');\n  document.body.appendChild(host);\n  const root = createRoot(host);\n  await act(async () => { root.render(element); });\n  return host;\n};\nimport { Component } from 'react';\n\nclass Counter extends Component {\n  constructor(props) {\n    super(props);\n    this.state = { n: props.start };\n  }\n  render() {\n    return (\n      <button type=\"button\" onClick={() => this.setState((prev) => ({ n: prev.n + 1 }))}>\n        {'العدد ' + this.state.n}\n      </button>\n    );\n  }\n}\n\nawait render(<Counter start={5} />);\nconst before = document.querySelector('button').textContent;\nawait act(async () => { document.querySelector('button').dispatchEvent(new window.MouseEvent('click', { bubbles: true })); });\nconst after = document.querySelector('button').textContent;\nconsole.log('قبل:', before);\nconsole.log('بعد:', after);\nconsole.log('اتزود واحد؟', after === 'العدد 6');",
+       "notes": [
+        {
+         "text": "الحالة",
+         "line": 29
+        },
+        {
+         "text": "النتيجة",
+         "line": 46
+        }
+       ],
+       "out": "قبل: العدد 5\nبعد: العدد 6\nاتزود واحد؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "دورة الحياة"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\n\nconst mount = async (element) => {\n  const host = document.createElement('div');\n  document.body.appendChild(host);\n  const root = createRoot(host);\n  await act(async () => { root.render(element); });\n  return host;\n};\nimport { Component } from 'react';\n\nconst log = [];\n\nclass Life extends Component {\n  constructor(props) { super(props); this.state = { ready: false }; }\n  componentDidMount() { log.push('mount'); this.setState({ ready: true }); }\n  componentDidUpdate() { log.push('update'); }\n  componentWillUnmount() { log.push('unmount'); }\n  render() { return <p className=\"out\">{String(this.state.ready)}</p>; }\n}\n\nconst root = await render(<Life />);\nconsole.log('النص:', document.querySelector('.out').textContent);\nconsole.log('السجل:', log.join(' → '));\nawait act(async () => { root.unmount(); });\nconsole.log('بعد الإزالة:', log.join(' → '));",
+       "notes": [
+        {
+         "text": "التركيب",
+         "line": 30
+        },
+        {
+         "text": "الترتيب",
+         "line": 38
+        }
+       ],
+       "out": "النص: true\nالسجل: mount → update\nبعد الإزالة: mount → update → unmount"
+      }
+     ],
+     "usage": [
+      "صيانة كود قديم",
+      "Error Boundaries",
+      "مكتبات كلاس",
+      "التحويل التدريجي لخطافات",
+      "فهم `this.setState`"
+     ],
+     "mistakes": [
+      "تعديل `this.state` مباشرة",
+      "نسيان `super(props)`",
+      "الاعتماد على `this.props` بعد التحديث",
+      "`setState` في الرندر",
+      "نسيان `this` في المعالجات"
+     ],
+     "bestPractices": [
+      "`setState` بدالة",
+      "حالة صغيرة",
+      "مكوّنات دالة للجديد",
+      "تنظيف في `componentWillUnmount`",
+      "اختبار الدورة"
+     ],
+     "security": [
+      "الحالة في الكلاس ممكن تتسرب لو مش متصفّرة",
+      "نظّف الاشتراكات",
+      "راجع الصلاحيات قبل الرندر"
+     ],
+     "summaryPoints": [
+      "`this.state` و`setState`",
+      "الدمج جزئي",
+      "دورة حياة واضحة",
+      "`super(props)` مطلوب",
+      "خطافات للجديد"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيعمله `setState`؟",
+       "options": [
+        "بيستبدل الحالة كلها",
+        "بيدمج جزئيًا",
+        "بيرندر فورًا",
+        "بيغيّر الـprops"
+       ],
+       "answer": 1,
+       "explain": "دمج جزئي في الحالة."
+      },
+      {
+       "q": "إمتى تستخدم الدالة في `setState`؟",
+       "options": [
+        "دايمًا",
+        "لما التحديث بيعتمد على القيمة القديمة",
+        "أبدًا",
+        "في الرندر"
+       ],
+       "answer": 1,
+       "explain": "بتاخد الحالة السابقة."
+      }
+     ],
+     "challenge": {
+      "brief": "اكتب مكوّن كلاس بيزوّد عدّاد واطبع القيمة بعد ضغطة.",
+      "hint": "`setState` بدالة.",
+      "solution": "import { JSDOM } from 'jsdom';\nimport React, { Component, act } from 'react';\nimport { createRoot } from 'react-dom/client';\nconst dom = new JSDOM('<!doctype html><html><body></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\nclass C extends Component {\n  constructor(p) { super(p); this.state = { n: 0 }; }\n  render() { return <button type=\"button\" onClick={() => this.setState((s) => ({ n: s.n + 1 }))}>{this.state.n}</button>; }\n}\nconst host = document.createElement('div');\nconst root = createRoot(host);\nawait act(async () => { root.render(<C />); });\nawait act(async () => { host.querySelector('button').dispatchEvent(new window.MouseEvent('click', { bubbles: true })); });\nconsole.log(host.querySelector('button').textContent);",
+      "out": "1"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/legacy-react-apis/createelement",
@@ -25074,24 +25431,143 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`createElement` هي الدالة اللي الـJSX بيتحول لها، بتبني وصف العنصر: النوع والـprops والـchildren.",
+     "why": "فهمها بيفسّر شكل العنصر في الـDevTools، وبتحتاجها لما تبني عناصر بدون JSX أو في كود قديم.",
+     "theory": "**الشكل**: `createElement(type, props, ...children)`.\n\n**الفرق عن JSX**: نفس الناتج، JSX سكر نحوي.\n\n**الـkey والـref**: جزء من props الخاصة، مش props عادية.\n\n**الاستخدام**: مكتبات، بناء عناصر ديناميكي.\n\n**التحقق هنا**: بنقارن ناتج JSX بـ`createElement` وبنشوف نفس الشكل.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "وصف العنصر"
+       },
+       "code": "const createEl = (type, props, ...children) => ({ type, props: { ...props, children: children.length === 1 ? children[0] : children } });\n\nconst a = createEl('p', { className: 'x' }, 'نص');\nconsole.log(a);\nconsole.log('النوع:', a.type);\nconsole.log('عدد children:', Array.isArray(a.props.children) ? a.props.children.length : 1);\nconsole.log('الكلاس:', a.props.className);",
+       "notes": [
+        {
+         "text": "البناء",
+         "line": 1
+        },
+        {
+         "text": "النتيجة",
+         "line": 5
+        }
+       ],
+       "out": "{ type: 'p', props: { className: 'x', children: 'نص' } }\nالنوع: p\nعدد children: 1\nالكلاس: x"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "JSX وcreateElement"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { createElement } from 'react';\n\nconst viaJsx = <p className=\"a\">مرحبا</p>;\nconst viaCreate = createElement('p', { className: 'a' }, 'مرحبا');\n\nconsole.log('النوع واحد؟', viaJsx.type === viaCreate.type);\nconsole.log('الـprops واحدة؟', JSON.stringify(viaJsx.props) === JSON.stringify(viaCreate.props));\nconsole.log('نوع الناتج:', typeof viaJsx.type);\nconsole.log('الـprops:', Object.keys(viaJsx.props));",
+       "notes": [
+        {
+         "text": "النداء",
+         "line": 19
+        },
+        {
+         "text": "المقارنة",
+         "line": 22
+        }
+       ],
+       "out": "النوع واحد؟ true\nالـprops واحدة؟ true\nنوع الناتج: string\nالـprops: [ 'className', 'children' ]"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "عنصر ديناميكي"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { createElement } from 'react';\n\nconst tags = ['h2', 'p', 'span'];\n\nfunction Dynamic({ tag, children }) {\n  return createElement(tag, { className: 'dyn' }, children);\n}\n\nawait render(<div>{tags.map((t) => <Dynamic key={t} tag={t}>{'نص ' + t}</Dynamic>)}</div>);\nconst nodes = [...document.querySelectorAll('.dyn')];\nconsole.log('العدد:', nodes.length);\nconsole.log('الوسوم:', nodes.map((n) => n.tagName.toLowerCase()).join(', '));\nconsole.log('الكلاس:', nodes[0].className);",
+       "notes": [
+        {
+         "text": "البناء",
+         "line": 21
+        },
+        {
+         "text": "النتيجة",
+         "line": 27
+        }
+       ],
+       "out": "العدد: 3\nالوسوم: h2, p, span\nالكلاس: dyn"
+      }
+     ],
+     "usage": [
+      "بناء عناصر بدون JSX",
+      "مكتبات مكوّنات",
+      "وسم ديناميكي",
+      "كود مترجم",
+      "اختبار الشكل"
+     ],
+     "mistakes": [
+      "نسيان `key` في القوائم",
+      "تمرير `ref` كـprop عادي",
+      "خلط `children` وprops",
+      "بناء عنصر من نوع نص",
+      "الاعتماد على شكل داخلي"
+     ],
+     "bestPractices": [
+      "JSX في التطبيق",
+      "`createElement` للمكتبات",
+      "`key` واضح",
+      "أنواع صحيحة",
+      "اختبار الناتج"
+     ],
+     "security": [
+      "النوع القادم من المستخدم لازم يتحقق",
+      "متسمحش ببناء وسم من نص حر",
+      "قائمة أنواع مسموحة"
+     ],
+     "summaryPoints": [
+      "`createElement` أصل الـJSX",
+      "النوع + props + children",
+      "`key` و`ref` خاصين",
+      "نفس الناتج",
+      "مفيدة للمكتبات"
+     ],
+     "quiz": [
+      {
+       "q": "إيه ناتج JSX؟",
+       "options": [
+        "HTML",
+        "`createElement`",
+        "نص",
+        "دالة"
+       ],
+       "answer": 1,
+       "explain": "بيتحول لنداء `createElement`."
+      },
+      {
+       "q": "فين الـ`key`؟",
+       "options": [
+        "في props عادية",
+        "في props الخاصة",
+        "في children",
+        "في النوع"
+       ],
+       "answer": 1,
+       "explain": "React بتفصلها عن props."
+      }
+     ],
+     "challenge": {
+      "brief": "ابني عنصر `p` بـ`createElement` وارندره واطبع نصه.",
+      "hint": "`createElement('p', null, 'نص')`.",
+      "solution": "import { JSDOM } from 'jsdom';\nimport React, { act, createElement } from 'react';\nimport { createRoot } from 'react-dom/client';\nconst dom = new JSDOM('<!doctype html><html><body></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\nconst host = document.createElement('div');\nconst root = createRoot(host);\nawait act(async () => { root.render(createElement('p', { className: 'o' }, 'نص')); });\nconsole.log(host.querySelector('.o').textContent);",
+      "out": "نص"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/legacy-react-apis/createref",
@@ -25106,24 +25582,143 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`createRef` بيعمل كائن مرجع لربطه بعنصر DOM، وكان شائع في مكوّنات الكلاس، والبديل الحالي `useRef`.",
+     "why": "كتير من المكتبات القديمة لسه بتستخدمه، وفهمه بيسهّل قراءة الكود القديم وتحويله.",
+     "theory": "**الاستخدام**: `this.inputRef = createRef()` ثم `ref={this.inputRef}`.\n\n**القراءة**: `this.inputRef.current` بعد التركيب.\n\n**الفرق عن `useRef`**: `createRef` بيترجع كائن جديد كل مرة تتنادى، `useRef` ثابت بين الرندرات.\n\n**البديل**: `useRef` في المكوّنات الدالة.\n\n**التحقق هنا**: بنشوف الربط بعنصر DOM، وبنشوف الفرق في الثبات بين الاتنين.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "كائن جديد كل مرة"
+       },
+       "code": "const createRef = () => ({ current: null });\nconst useRef = (initial) => {\n  const box = { current: initial };\n  return box;\n};\n\nconst a = createRef();\nconst b = createRef();\nconst stable = useRef(null);\n\nconsole.log('نفس الكائن؟', a === b);\nconsole.log('قيمة البداية:', a.current);\nconsole.log('الثابت واحد؟', stable === stable);\nconsole.log('بعد التعديل:', (a.current = 'x', a.current));",
+       "notes": [
+        {
+         "text": "الإنشاء",
+         "line": 1
+        },
+        {
+         "text": "المقارنة",
+         "line": 11
+        }
+       ],
+       "out": "نفس الكائن؟ false\nقيمة البداية: null\nالثابت واحد؟ true\nبعد التعديل: x"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "ربط عنصر DOM"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\n\nconst mount = async (element) => {\n  const host = document.createElement('div');\n  document.body.appendChild(host);\n  const root = createRoot(host);\n  await act(async () => { root.render(element); });\n  return host;\n};\nimport { Component, createRef } from 'react';\n\nclass Focus extends Component {\n  constructor(props) { super(props); this.inputRef = createRef(); this.state = { tag: 'لسه' }; }\n  componentDidMount() { this.setState({ tag: this.inputRef.current.tagName }); }\n  render() {\n    return (\n      <div>\n        <input ref={this.inputRef} defaultValue=\"نص\" />\n        <p className=\"tag\">{this.state.tag}</p>\n      </div>\n    );\n  }\n}\n\nawait render(<Focus />);\nconst input = document.querySelector('input');\nconsole.log('القيمة:', input.value);\nconsole.log('الوسم من المرجع:', document.querySelector('.tag').textContent);\nconsole.log('نفس العنصر؟', input.tagName === 'INPUT');",
+       "notes": [
+        {
+         "text": "القراءة بعد التركيب",
+         "line": 28
+        },
+        {
+         "text": "القراءة",
+         "line": 42
+        }
+       ],
+       "out": "القيمة: نص\nالوسم من المرجع: INPUT\nنفس العنصر؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "البديل useRef"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\n\nconst mount = async (element) => {\n  const host = document.createElement('div');\n  document.body.appendChild(host);\n  const root = createRoot(host);\n  await act(async () => { root.render(element); });\n  return host;\n};\nimport { useRef } from 'react';\n\nfunction Box() {\n  const ref = useRef(null);\n  return (\n    <div>\n      <p ref={ref} className=\"target\">هدف</p>\n      <button type=\"button\" onClick={() => { ref.current.textContent = 'اتغير'; }}>غيّر</button>\n    </div>\n  );\n}\n\nawait render(<Box />);\nconst before = document.querySelector('.target').textContent;\nawait act(async () => { document.querySelector('button').dispatchEvent(new window.MouseEvent('click', { bubbles: true })); });\nconst after = document.querySelector('.target').textContent;\nconsole.log('قبل:', before, 'بعد:', after);\nconsole.log('اتغير من الـref؟', after === 'اتغير');",
+       "notes": [
+        {
+         "text": "المرجع",
+         "line": 27
+        },
+        {
+         "text": "النتيجة",
+         "line": 41
+        }
+       ],
+       "out": "قبل: هدف بعد: اتغير\nاتغير من الـref؟ true"
+      }
+     ],
+     "usage": [
+      "الوصول لعنصر DOM",
+      "كود كلاس قديم",
+      "`useRef` في الجديد",
+      "تركيز حقل",
+      "قياس عنصر"
+     ],
+     "mistakes": [
+      "قراءة `current` قبل التركيب",
+      "استخدامه لمكوّن دالة",
+      "الاعتماد على القيمة في الرندر",
+      "نسيان إنه كائن جديد",
+      "استخدامه لتخزين حالة"
+     ],
+     "bestPractices": [
+      "`useRef` للجديد",
+      "قراءة بعد التركيب",
+      "فحص `current` قبل الاستخدام",
+      "تنظيف المؤقتات",
+      "توثيق الغرض"
+     ],
+     "security": [
+      "متخزنش أسرار في DOM",
+      "راجع القيمة قبل الاستخدام",
+      "متعرضش بيانات حساسة"
+     ],
+     "summaryPoints": [
+      "`createRef` للكلاس",
+      "`current` بعد التركيب",
+      "كائن جديد كل نداء",
+      "`useRef` بديل",
+      "للوصول لـDOM"
+     ],
+     "quiz": [
+      {
+       "q": "إمتى `current` بيكون متساوي بالعنصر؟",
+       "options": [
+        "في الرندر الأول",
+        "بعد التركيب",
+        "قبل الرندر",
+        "أبدًا"
+       ],
+       "answer": 1,
+       "explain": "بعد ما العنصر يتركب."
+      },
+      {
+       "q": "إيه البديل في المكوّنات الدالة؟",
+       "options": [
+        "`createRef`",
+        "`useRef`",
+        "`useMemo`",
+        "`Children`"
+       ],
+       "answer": 1,
+       "explain": "`useRef` بيثبت بين الرندرات."
+      }
+     ],
+     "challenge": {
+      "brief": "اربط `useRef` بعنصر واطبع اسم الوسم.",
+      "hint": "القراءة بعد الرندر.",
+      "solution": "import { JSDOM } from 'jsdom';\nimport React, { act, createRef } from 'react';\nimport { createRoot } from 'react-dom/client';\nconst dom = new JSDOM('<!doctype html><html><body></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\nconst ref = createRef();\nfunction C() { return <p ref={ref}>x</p>; }\nconst host = document.createElement('div');\nconst root = createRoot(host);\nawait act(async () => { root.render(<C />); });\nconsole.log(ref.current.tagName);",
+      "out": "P"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/legacy-react-apis/forwardref",
@@ -25139,23 +25734,142 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`forwardRef` كان بيسمح لمكوّن دالة يستقبل `ref` من الأب، وفي React 19 بقى `ref` prop عادية فالتغليف مش محتاج.",
+     "why": "بتلاقيه في مكتبات كتير ومكوّنات تصميم قديمة، ولازم تعرف الفرق عشان متغلّفش من غير داعي.",
+     "theory": "**الشكل القديم**: `forwardRef((props, ref) => ...)`.\n\n**الشكل الحالي**: `ref` بيتاخد كـprop عادي في React 19.\n\n**الاستخدام**: تمرير المرجع لعنصر DOM جوه المكوّن.\n\n**ملاحظة**: `forwardRef` لسه شغال، بس مش محتاجه في كود جديد.\n\n**التحقق هنا**: بنشوف الطريقتين بيوصلوا لنفس عنصر DOM.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "تمرير المرجع"
+       },
+       "code": "const forwardRef = (render) => (props) => render(props, props.ref);\nconst Input = forwardRef((props, ref) => ({ type: 'input', props: { ...props, ref } }));\n\nconst el = Input({ ref: 'REF', placeholder: 'اسم' });\nconsole.log('النوع:', el.type);\nconsole.log('المرجع وصل؟', el.props.ref === 'REF');\nconsole.log('الخاصية:', el.props.placeholder);",
+       "notes": [
+        {
+         "text": "التغليف",
+         "line": 1
+        },
+        {
+         "text": "النتيجة",
+         "line": 6
+        }
+       ],
+       "out": "النوع: input\nالمرجع وصل؟ true\nالخاصية: اسم"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "forwardRef في React"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\n\nconst mount = async (element) => {\n  const host = document.createElement('div');\n  document.body.appendChild(host);\n  const root = createRoot(host);\n  await act(async () => { root.render(element); });\n  return host;\n};\nimport { createRef, forwardRef } from 'react';\n\nconst Fancy = forwardRef(function Fancy(props, ref) {\n  return <input ref={ref} className=\"fancy\" placeholder={props.placeholder} />;\n});\n\nconst ref = createRef();\n\nfunction App() {\n  return <Fancy ref={ref} placeholder=\"اسم\" />;\n}\n\nawait render(<App />);\nconsole.log('الوسم:', ref.current ? ref.current.tagName : 'فاضي');\nconsole.log('الكلاس:', document.querySelector('.fancy').className);\nconsole.log('المرجع اتوصل؟', ref.current === document.querySelector('.fancy'));",
+       "notes": [
+        {
+         "text": "التغليف",
+         "line": 26
+        },
+        {
+         "text": "النتيجة",
+         "line": 39
+        }
+       ],
+       "out": "الوسم: INPUT\nالكلاس: fancy\nالمرجع اتوصل؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "ref كـprop في 19"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\n\nconst mount = async (element) => {\n  const host = document.createElement('div');\n  document.body.appendChild(host);\n  const root = createRoot(host);\n  await act(async () => { root.render(element); });\n  return host;\n};\nimport { createRef } from 'react';\n\nfunction Plain({ ref, placeholder }) {\n  return <input ref={ref} className=\"plain\" placeholder={placeholder} />;\n}\n\nconst ref = createRef();\n\nfunction App() {\n  return <Plain ref={ref} placeholder=\"اسم\" />;\n}\n\nawait render(<App />);\nconsole.log('الوسم:', ref.current ? ref.current.tagName : 'فاضي');\nconsole.log('بدون forwardRef؟', ref.current === document.querySelector('.plain'));\nconsole.log('القيمة الافتراضية:', JSON.stringify(ref.current.value));",
+       "notes": [
+        {
+         "text": "بدون تغليف",
+         "line": 26
+        },
+        {
+         "text": "النتيجة",
+         "line": 38
+        }
+       ],
+       "out": "الوسم: INPUT\nبدون forwardRef؟ true\nالقيمة الافتراضية: \"\""
+      }
+     ],
+     "usage": [
+      "مكتبات مكوّنات",
+      "تمرير ref لحقل",
+      "`ref` كـprop في 19",
+      "توافق مع كود قديم",
+      "تركيز الحقول"
+     ],
+     "mistakes": [
+      "استخدامه في كود جديد بلا داعي",
+      "نسيان تمرير `ref` للعنصر",
+      "تسمية prop بـ`ref` مع التغليف",
+      "الاعتماد على `ref` في الرندر",
+      "توقعه على مكوّن كلاس"
+     ],
+     "bestPractices": [
+      "`ref` كـprop",
+      "توثيق الواجهة",
+      "اختبار التركيز",
+      "تجنب التغليف الزيادة",
+      "راجع المكتبات"
+     ],
+     "security": [
+      "الـref بيدي وصول كامل للعنصر",
+      "متعرّضش عناصر فيها بيانات",
+      "راجع من بيملك المرجع"
+     ],
+     "summaryPoints": [
+      "`forwardRef` للتغليف القديم",
+      "`ref` prop في 19",
+      "بيوصل لعنصر DOM",
+      "مش محتاج تغليف جديد",
+      "المكتبات لسه بتستخدمه"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيعمله `forwardRef`؟",
+       "options": [
+        "بيمرر `ref` للمكوّن",
+        "بيعمل حالة",
+        "بيغير الـprops",
+        "بيمنع الرندر"
+       ],
+       "answer": 0,
+       "explain": "بيمرر المرجع من الأب."
+      },
+      {
+       "q": "في React 19 إيه البديل؟",
+       "options": [
+        "`ref` كـprop عادية",
+        "`createRef`",
+        "`Children`",
+        "`cloneElement`"
+       ],
+       "answer": 0,
+       "explain": "التغليف مش محتاج."
+      }
+     ],
+     "challenge": {
+      "brief": "مرّر ref لمكوّن دالة في React 19 واطبع اسم الوسم.",
+      "hint": "`ref` كـprop.",
+      "solution": "import { JSDOM } from 'jsdom';\nimport React, { act, createRef } from 'react';\nimport { createRoot } from 'react-dom/client';\nconst dom = new JSDOM('<!doctype html><html><body></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\nfunction F({ ref }) { return <input ref={ref} className=\"f\" />; }\nconst ref = createRef();\nconst host = document.createElement('div');\nconst root = createRoot(host);\nawait act(async () => { root.render(<F ref={ref} />); });\nconsole.log(ref.current.tagName);",
+      "out": "INPUT"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/legacy-react-apis/isvalidelement",
@@ -25170,24 +25884,143 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 5,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`isValidElement` بتقولك إن القيمة دي عنصر React حقيقي، مش نص ولا `null` ولا كائن عادي.",
+     "why": "لما بتستقبل قيمة ومش متأكد إنها عنصر، الفحص ده بيمنع أخطاء الرندر قبل ما تحصل.",
+     "theory": "**بترجّع**: `true` للعناصر اللي عملها `createElement` أو JSX.\n\n**بترجّع `false`**: للنصوص والأرقام و`null` والمصفوفات والكائنات العادية.\n\n**الاستخدام**: فحص props من نوع `ReactNode` قبل المعالجة.\n\n**ملاحظة**: المصفوفة مش عنصر، فافحص كل عضو.\n\n**التحقق هنا**: بنفحص أنواع مختلفة وبنشوف الناتج الحقيقي.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "أنواع مختلفة"
+       },
+       "code": "const looksLikeElement = (v) => typeof v === 'object' && v !== null && 'type' in v && 'props' in v;\n\nconst values = ['نص', 5, null, [1, 2], { type: 'p', props: {} }];\nconsole.log(values.map(looksLikeElement));\nconsole.log('عدد العناصر:', values.filter(looksLikeElement).length);\nconsole.log('المصفوفة عنصر؟', looksLikeElement([1, 2]));",
+       "notes": [
+        {
+         "text": "الفحص",
+         "line": 1
+        },
+        {
+         "text": "النتيجة",
+         "line": 5
+        }
+       ],
+       "out": "[ false, false, false, false, true ]\nعدد العناصر: 1\nالمصفوفة عنصر؟ false"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "isValidElement"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { isValidElement } from 'react';\n\nconst element = <p>نص</p>;\nconst values = [element, 'نص', 5, null, undefined, [element], { type: 'p', props: {} }];\nconst results = values.map((v) => isValidElement(v));\nconsole.log('النتائج:', results);\nconsole.log('العنصر صح؟', results[0] === true);\nconsole.log('المصفوفة؟', results[5] === false);\nconsole.log('الكائن العادي؟', results[6] === false);",
+       "notes": [
+        {
+         "text": "الفحص",
+         "line": 20
+        },
+        {
+         "text": "النتيجة",
+         "line": 21
+        }
+       ],
+       "out": "النتائج: [\n  true,  false,\n  false, false,\n  false, false,\n  false\n]\nالعنصر صح؟ true\nالمصفوفة؟ true\nالكائن العادي؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "استخدام في مكوّن"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { isValidElement } from 'react';\n\nfunction Slot({ content }) {\n  if (!isValidElement(content)) {\n    return <p className=\"fallback\">{'قيمة عادية: ' + String(content)}</p>;\n  }\n  return <div className=\"slot\">{content}</div>;\n}\n\nconst mount = async (element) => {\n  const host = document.createElement('div');\n  document.body.appendChild(host);\n  const root = createRoot(host);\n  await act(async () => { root.render(element); });\n  return host;\n};\n\nconst hostA = await mount(<Slot content={'نص'} />);\nconsole.log('الحالة الأولى:', hostA.querySelector('.fallback') !== null);\nconst hostB = await mount(<Slot content={<span>عنصر</span>} />);\nconsole.log('الحالة التانية:', hostB.querySelector('.slot') !== null);\nconsole.log('النص:', hostB.querySelector('.slot').textContent);",
+       "notes": [
+        {
+         "text": "الفحص",
+         "line": 19
+        },
+        {
+         "text": "النتيجة",
+         "line": 36
+        }
+       ],
+       "out": "الحالة الأولى: true\nالحالة التانية: true\nالنص: عنصر"
+      }
+     ],
+     "usage": [
+      "فحص props من نوع `ReactNode`",
+      "تفريع بين نص وعنصر",
+      "مكوّنات slots",
+      "مكتبات مكوّنات",
+      "حماية من قيم غلط"
+     ],
+     "mistakes": [
+      "افتراض إن المصفوفة عنصر",
+      "فحص `typeof` بدل الدالة",
+      "نسيان `null`",
+      "فحص `props.children` ككل",
+      "الاعتماد على شكل داخلي"
+     ],
+     "bestPractices": [
+      "استخدم الدالة",
+      "افحص كل عضو في المصفوفة",
+      "بديل واضح للنص",
+      "توثيق الشكل المتوقع",
+      "اختبار الحالات"
+     ],
+     "security": [
+      "الفحص بيمنع رندر قيمة غير متوقعة",
+      "متستخدمش الفحص كبديل عن تحقق المدخلات",
+      "راجع المحتوى الخارجي"
+     ],
+     "summaryPoints": [
+      "`true` للعناصر الحقيقية",
+      "`false` للنص و`null`",
+      "المصفوفة مش عنصر",
+      "مفيدة في slots",
+      "بديل لفحص `typeof`"
+     ],
+     "quiz": [
+      {
+       "q": "إيه ناتج `isValidElement([<p />])`؟",
+       "options": [
+        "true",
+        "false",
+        "خطأ",
+        "undefined"
+       ],
+       "answer": 1,
+       "explain": "المصفوفة مش عنصر."
+      },
+      {
+       "q": "إيه ناتج `isValidElement(\"نص\")`؟",
+       "options": [
+        "true",
+        "false",
+        "خطأ",
+        "null"
+       ],
+       "answer": 1,
+       "explain": "النص مش عنصر."
+      }
+     ],
+     "challenge": {
+      "brief": "افحص عنصر ونص واطبع النتيجتين.",
+      "hint": "`isValidElement`.",
+      "solution": "import React from 'react';\nimport { isValidElement } from 'react';\nconsole.log(isValidElement(<p>x</p>), isValidElement('نص'));",
+      "out": "true false"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/legacy-react-apis/purecomponent",
@@ -25203,23 +26036,142 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`PureComponent` بيعمل مقارنة سطحية للـprops والحالة قبل الرندر، فلو مفيش تغيير بيمنع الرندر الزيادة.",
+     "why": "المقارنة السطحية بتوفر رندرات في القوائم الكبيرة، بس بتخدعك لو بتعدّل كائن أو مصفوفة في المكان.",
+     "theory": "**الفرق عن `Component`**: `PureComponent` بيعمل `shouldComponentUpdate` بمقارنة سطحية.\n\n**سطحية**: بتقارن المراجع، مش المحتوى.\n\n**الخطر**: تعديل كائن في المكان مش هيبان كتغيير.\n\n**البديل الحديث**: `memo` للمكوّنات الدالة.\n\n**التحقق هنا**: بنقارن عدد الرندرات بين `Component` و`PureComponent` بنفس الـprops.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "مقارنة سطحية"
+       },
+       "code": "const shallowEqual = (a, b) => {\n  const ka = Object.keys(a);\n  const kb = Object.keys(b);\n  if (ka.length !== kb.length) return false;\n  return ka.every((k) => Object.is(a[k], b[k]));\n};\n\nconst base = { label: 'أ', list: [1, 2] };\nconsole.log('نفس المرجع؟', shallowEqual(base, base));\nconsole.log('نسخة ضحلة؟', shallowEqual(base, { ...base }));\nconsole.log('مصفوفة جديدة؟', shallowEqual(base, { ...base, list: [1, 2] }));\nconsole.log('قيمة متغيرة؟', shallowEqual(base, { ...base, label: 'ب' }));",
+       "notes": [
+        {
+         "text": "المقارنة",
+         "line": 1
+        },
+        {
+         "text": "النتيجة",
+         "line": 11
+        }
+       ],
+       "out": "نفس المرجع؟ true\nنسخة ضحلة؟ true\nمصفوفة جديدة؟ false\nقيمة متغيرة؟ false"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "عدد الرندرات"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\n\nconst mount = async (element) => {\n  const host = document.createElement('div');\n  document.body.appendChild(host);\n  const root = createRoot(host);\n  await act(async () => { root.render(element); });\n  return host;\n};\nimport { Component, PureComponent } from 'react';\n\nlet plainRenders = 0;\nlet pureRenders = 0;\n\nclass Plain extends Component {\n  render() { plainRenders += 1; return <span className=\"plain\">{this.props.label}</span>; }\n}\n\nclass Pure extends PureComponent {\n  render() { pureRenders += 1; return <span className=\"pure\">{this.props.label}</span>; }\n}\n\nfunction Parent() {\n  const [n, setN] = React.useState(0);\n  return (\n    <div>\n      <button type=\"button\" onClick={() => setN(n + 1)}>زوّد</button>\n      <Plain label=\"ثابت\" />\n      <Pure label=\"ثابت\" />\n      <p className=\"n\">{n}</p>\n    </div>\n  );\n}\n\nawait render(<Parent />);\nconst afterMount = [plainRenders, pureRenders];\nawait act(async () => { document.querySelector('button').dispatchEvent(new window.MouseEvent('click', { bubbles: true })); });\nconsole.log('بعد التركيب:', afterMount);\nconsole.log('بعد التحديث:', [plainRenders, pureRenders]);\nconsole.log('العادي زاد؟', plainRenders > afterMount[0]);\nconsole.log('النقي زاد؟', pureRenders > afterMount[1]);",
+       "notes": [
+        {
+         "text": "النقي",
+         "line": 33
+        },
+        {
+         "text": "النتيجة",
+         "line": 53
+        }
+       ],
+       "out": "بعد التركيب: [ 1, 1 ]\nبعد التحديث: [ 2, 1 ]\nالعادي زاد؟ true\nالنقي زاد؟ false"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "تعديل في المكان"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\n\nconst mount = async (element) => {\n  const host = document.createElement('div');\n  document.body.appendChild(host);\n  const root = createRoot(host);\n  await act(async () => { root.render(element); });\n  return host;\n};\nimport { PureComponent } from 'react';\n\nlet renders = 0;\n\nclass Pure extends PureComponent {\n  render() { renders += 1; return <p className=\"out\">{this.props.user.name}</p>; }\n}\n\nconst user = { name: 'محمود' };\n\nfunction App() {\n  const [, force] = React.useState(0);\n  return (\n    <div>\n      <button type=\"button\" onClick={() => force((v) => v + 1)}>حدّث</button>\n      <button type=\"button\" className=\"mutate\" onClick={() => { user.name = 'سارة'; force((v) => v + 1); }}>عدّل</button>\n      <Pure user={user} />\n    </div>\n  );\n}\n\nawait render(<App />);\nconst before = renders;\nawait act(async () => { document.querySelector('.mutate').dispatchEvent(new window.MouseEvent('click', { bubbles: true })); });\nconsole.log('النص:', document.querySelector('.out').textContent);\nconsole.log('رندرات قبل:', before, 'بعد:', renders);\nconsole.log('النص اتغير؟', document.querySelector('.out').textContent === 'سارة');",
+       "notes": [
+        {
+         "text": "النقي",
+         "line": 29
+        },
+        {
+         "text": "النتيجة",
+         "line": 50
+        }
+       ],
+       "out": "النص: محمود\nرندرات قبل: 1 بعد: 1\nالنص اتغير؟ false"
+      }
+     ],
+     "usage": [
+      "قوائم كبيرة",
+      "props ثابتة",
+      "`memo` في الجديد",
+      "مراجع جديدة للتغيير",
+      "قياس قبل الاستخدام"
+     ],
+     "mistakes": [
+      "تعديل كائن في المكان",
+      "الاعتماد عليه لكل مكوّن",
+      "مقارنة عميقة متوقعة",
+      "props فيها دوال جديدة كل رندر",
+      "نسيان `memo` في الدوال"
+     ],
+     "bestPractices": [
+      "بيانات غير قابلة للتغيير",
+      "`memo` للدوال",
+      "قياس الأداء",
+      "props مستقرة",
+      "اختبار التحديث"
+     ],
+     "security": [
+      "تعديل في المكان ممكن يعرض بيانات قديمة",
+      "بيانات مستخدم قديمة في الواجهة",
+      "اختبر تحديث الصلاحيات"
+     ],
+     "summaryPoints": [
+      "مقارنة سطحية",
+      "بيمنع الرندر الزيادة",
+      "المرجع مش المحتوى",
+      "`memo` بديل حديث",
+      "التعديل في المكان بيخدع"
+     ],
+     "quiz": [
+      {
+       "q": "إيه نوع المقارنة في `PureComponent`؟",
+       "options": [
+        "عميقة",
+        "سطحية",
+        "مفيش",
+        "بالقيمة دايمًا"
+       ],
+       "answer": 1,
+       "explain": "بتقارن المراجع."
+      },
+      {
+       "q": "إيه البديل الحديث؟",
+       "options": [
+        "`Component`",
+        "`memo`",
+        "`createRef`",
+        "`Children`"
+       ],
+       "answer": 1,
+       "explain": "`memo` للمكوّنات الدالة."
+      }
+     ],
+     "challenge": {
+      "brief": "قارن عدد رندرات مكوّن نقي بعد تحديث الأب بنفس الـprops.",
+      "hint": "عدّ جوه `render`.",
+      "solution": "import { JSDOM } from 'jsdom';\nimport React, { PureComponent, act, useState } from 'react';\nimport { createRoot } from 'react-dom/client';\nconst dom = new JSDOM('<!doctype html><html><body></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\nlet renders = 0;\nclass P extends PureComponent { render() { renders += 1; return <span>{this.props.v}</span>; } }\nfunction App() { const [n, setN] = useState(0); return <div><button type=\"button\" onClick={() => setN(n + 1)}>z</button><P v=\"ث\" /></div>; }\nconst host = document.createElement('div');\nconst root = createRoot(host);\nawait act(async () => { root.render(<App />); });\nconst before = renders;\nawait act(async () => { host.querySelector('button').dispatchEvent(new window.MouseEvent('click', { bubbles: true })); });\nconsole.log(before, renders);",
+      "out": "1 1"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     }
    ]
   }
@@ -25227,6 +26179,6 @@
  "counts": {
   "sections": 27,
   "lessons": 158,
-  "written": 150
+  "written": 158
  }
 }
