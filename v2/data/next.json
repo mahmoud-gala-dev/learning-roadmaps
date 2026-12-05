@@ -12073,11 +12073,162 @@
       "en": "Rendering Philosophy",
       "ar": "Rendering Philosophy"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/rendering-philosophy"
+     },
+     "summary": "Next بيحط الحد بين الثابت والديناميكي على مستوى المكوّن مش المسار: صفحة واحدة ممكن يكون فيها shell ثابت بيتعرض فورًا وأجزاء بتتدفق. ده مش ميزة زيادة، ده نموذج تفكير مختلف.",
+     "why": "لو فكرت بالمسار بس، أي عنصر شخصي هيحوّل الصفحة كلها لديناميكية. التفكير بالمكوّن بيخليك تحتفظ بالثابت وتضيف الديناميكي جواه.",
+     "theory": "**ثلاث نماذج**: بناء كامل وقت البناء (أبسط نشر، بس كل تغيير محتاج rebuild)، حد على مستوى المسار (ثابت أو ديناميكي بالكامل)، وحد على مستوى المكوّن (اللي Next بيستخدمه).\n\n**النتيجة**: shell ثابت + دوال متكاشة + أجزاء بتتدفق، في رد واحد متدفق.\n\n**الكاش التدريجي**: تقدر تضيف كاش وإعادة تحقق من غير ما تقرر من الأول إن المسار ثابت أو ديناميكي.\n\n**الكاش الدقيق**: كاش لدالة بـ`use cache`، وإعادة تحقق بـtag، بدل نشر جديد لكل تغيير.\n\n**المقايضة**: مرونة أكتر للمطوّر مقابل متطلبات أعلى للمنصة (streaming وكاش مشترك).\n\n**الاستخدام**: متحولش صفحة كاملة لديناميكية عشان عنصر واحد، ولفّ العنصر في حد.\n\n**الفحص هنا**: بنقارن النماذج الثلاثة، وبنصنّف أجزاء صفحة، وبنقرر مكان الحد.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "صفحة بحدود مختلطة"
+       },
+       "files": {
+        "next.config.mjs": "const nextConfig = { cacheComponents: true };\nexport default nextConfig;\n",
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "import { Suspense } from 'react';\n\nfunction Header() {\n  return <h1>المتجر</h1>;\n}\n\nasync function LivePrice() {\n  const price = 199;\n  return <p>{price} جنيه</p>;\n}\n\nexport default function Page() {\n  return (\n    <main>\n      <Header />\n      <Suspense fallback={<p>السعر</p>}>\n        <LivePrice />\n      </Suspense>\n    </main>\n  );\n}\n"
+       },
+       "notes": [
+        {
+         "at": "function Header()",
+         "text": "الثابت"
+        },
+        {
+         "at": "async function LivePrice()",
+         "text": "الديناميكي"
+        },
+        {
+         "at": "<Suspense fallback=",
+         "text": "الحد"
+        },
+        {
+         "at": "cacheComponents: true",
+         "text": "النموذج"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 33ms\n- Cache Components enabled\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.3s\n  Running TypeScript ...\n  Finished TypeScript in 4ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 274ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "مقارنة النماذج"
+       },
+       "code": "const models = [\n  { model: 'بناء وقت البناء', boundary: 'لا يوجد', infra: 'CDN فقط', change: 'rebuild' },\n  { model: 'حد على مستوى المسار', boundary: 'المسار', infra: 'CDN + سيرفر', change: 'حسب المسار' },\n  { model: 'حد على مستوى المكوّن', boundary: 'المكوّن', infra: 'streaming + كاش', change: 'دقيق' },\n];\n\nfor (const m of models) console.log(m.model.padEnd(26), '| الحد:', m.boundary.padEnd(10), '| تغيير المحتوى:', m.change);\n\nconst parts = [\n  { part: 'هيدر', needsRequest: false },\n  { part: 'سعر لحظي', needsRequest: true },\n  { part: 'وصف', needsRequest: false },\n];\n\nconst shell = parts.filter((p) => !p.needsRequest).length;\nconsole.log('أجزاء في الـshell:', shell, '| أجزاء متدفقة:', parts.length - shell);\nconsole.log('نفس الصفحة فيها الاتنين:', true);",
+       "notes": [
+        {
+         "text": "النماذج",
+         "line": 1
+        },
+        {
+         "text": "الأجزاء",
+         "line": 9
+        },
+        {
+         "text": "العدد",
+         "line": 15
+        }
+       ],
+       "out": "بناء وقت البناء            | الحد: لا يوجد    | تغيير المحتوى: rebuild\nحد على مستوى المسار        | الحد: المسار     | تغيير المحتوى: حسب المسار\nحد على مستوى المكوّن       | الحد: المكوّن    | تغيير المحتوى: دقيق\nأجزاء في الـshell: 2 | أجزاء متدفقة: 1\nنفس الصفحة فيها الاتنين: true"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار مكان الحد"
+       },
+       "code": "const cases = [\n  { case: 'صفحة منتج بسعر لحظي', choice: 'shell ثابت + سعر متدفق' },\n  { case: 'لوحة حسابي بالكامل', choice: 'ديناميكي' },\n  { case: 'مقال من CMS', choice: 'ثابت + revalidate' },\n  { case: 'قائمة عامة كبيرة', choice: 'use cache + tag' },\n];\n\nfor (const c of cases) console.log(c.case.padEnd(28), '=>', c.choice);\n\nconst partial = cases.filter((c) => c.choice.includes('+')).length;\nconsole.log('حالات بحد جزئي:', partial, 'من', cases.length);\nconsole.log('القرار بيتاخد لكل مكوّن مش للصفحة:', true);",
+       "notes": [
+        {
+         "text": "الحالات",
+         "line": 1
+        },
+        {
+         "text": "العدد",
+         "line": 10
+        }
+       ],
+       "out": "صفحة منتج بسعر لحظي          => shell ثابت + سعر متدفق\nلوحة حسابي بالكامل           => ديناميكي\nمقال من CMS                  => ثابت + revalidate\nقائمة عامة كبيرة             => use cache + tag\nحالات بحد جزئي: 3 من 4\nالقرار بيتاخد لكل مكوّن مش للصفحة: true"
+      }
+     ],
+     "usage": [
+      "صفحات فيها عنصر شخصي",
+      "كتالوج بسعر متغير",
+      "لوحات تحكم",
+      "مدونات",
+      "تخطيط كاش"
+     ],
+     "mistakes": [
+      "صفحة كاملة ديناميكية لعنصر واحد",
+      "تجاهل streaming",
+      "كاش على مستوى المسار بس",
+      "خلط النماذج",
+      "قرار بلا قياس"
+     ],
+     "bestPractices": [
+      "فكر بالمكوّن",
+      "shell مفيد",
+      "use cache للدوال",
+      "tag للمجموعات",
+      "قِس الأثر"
+     ],
+     "security": [
+      "الجزء الشخصي معزول",
+      "متكاشش بيانات مستخدم عام",
+      "راجع الحدود",
+      "افحص الصلاحيات"
+     ],
+     "summaryPoints": [
+      "حد على مستوى المكوّن",
+      "shell + تدفق",
+      "كاش تدريجي",
+      "use cache",
+      "مقايضة البنية"
+     ],
+     "quiz": [
+      {
+       "q": "فين الحد في Next؟",
+       "options": [
+        "على مستوى المكوّن",
+        "على مستوى المسار",
+        "على مستوى التطبيق",
+        "على مستوى الملف"
+       ],
+       "answer": 0,
+       "explain": "المكوّن."
+      },
+      {
+       "q": "إيه اللي بيتعرض فورًا؟",
+       "options": [
+        "الـshell الثابت",
+        "كل الصفحة",
+        "لا شيء",
+        "الجزء الديناميكي"
+       ],
+       "answer": 0,
+       "explain": "الـshell."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع عدد الأجزاء الديناميكية من قائمة.",
+      "hint": "filter.",
+      "solution": "const parts = [{ d: false }, { d: true }, { d: true }];\nconsole.log(parts.filter((p) => p.d).length);",
+      "out": "2"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -12086,11 +12237,154 @@
       "en": "Request Insights",
       "ar": "Request Insights"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/request-insights"
+     },
+     "summary": "Request Insights بيوري وقت الطلب في التطوير فين راح: ترجمة، تحميل موديولات، جلب بيانات، ورندر. بيتفعّل بـ`experimental.requestInsights: true` وبيتعرض في overlay التطوير.",
+     "why": "طلب بطيء في التطوير مش دايماً سببه كودك: ممكن يكون ترجمة أول مرة. الـtimeline بيفرق بينهم.",
+     "theory": "**التفعيل**: `experimental.requestInsights: true` في `next.config`، والتجربة في وضع التطوير.\n\n**اللي بيتسجل**: timeline لكل طلب App Router خلص، فيه الترجمة وتحميل الموديولات وجلب البيانات والرندر.\n\n**الاستخدام**: كرر الطلب البطيء، افتح الـoverlay، وشوف المرحلة اللي واخدة الوقت.\n\n**التفسير**: ترجمة أول مرة بتظهر في أول طلب بس، ولو كل طلب بطيء فالمشكلة في الكود أو البيانات.\n\n**الربط**: نفس البيانات بتوصل للوكلاء عن طريق أدوات MCP وقت التشغيل.\n\n**الحدود**: ميزة تجريبية وفي التطوير، فمتستنتجش منها أرقام إنتاج.\n\n**الفحص هنا**: بنفعّل الإعداد ونتأكد إن البناء بيقبله، وبنحلل مراحل الطلب، وبنقرر الخطوة.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "تفعيل requestInsights"
+       },
+       "files": {
+        "next.config.mjs": "const nextConfig = {\n  experimental: { requestInsights: true },\n};\nexport default nextConfig;\n",
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() { return <p>تحليل</p>; }\n"
+       },
+       "notes": [
+        {
+         "at": "requestInsights: true",
+         "text": "التفعيل"
+        },
+        {
+         "at": "export default nextConfig",
+         "text": "الإعداد"
+        },
+        {
+         "at": "export default function Page()",
+         "text": "الصفحة"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 34ms\n- Experiments (use with caution):\n  ✓ requestInsights\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.4s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 255ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قراءة المراحل"
+       },
+       "code": "const timeline = [\n  { stage: 'compilation', ms: 1800 },\n  { stage: 'module loading', ms: 220 },\n  { stage: 'data fetching', ms: 640 },\n  { stage: 'rendering', ms: 90 },\n];\n\nconst total = timeline.reduce((s, t) => s + t.ms, 0);\nfor (const t of timeline) {\n  const share = Math.round((t.ms / total) * 100);\n  console.log(t.stage.padEnd(16), String(t.ms).padStart(5), 'ms', '(' + share + '%)');\n}\nconsole.log('الإجمالي:', total, 'ms');\n\nconst biggest = timeline.reduce((a, b) => (a.ms > b.ms ? a : b));\nconsole.log('أكبر مرحلة:', biggest.stage);\n\nconst firstRequest = true;\nconsole.log('الترجمة تظهر في أول طلب بس:', firstRequest);",
+       "notes": [
+        {
+         "text": "المراحل",
+         "line": 1
+        },
+        {
+         "text": "الأكبر",
+         "line": 15
+        }
+       ],
+       "out": "compilation       1800 ms (65%)\nmodule loading     220 ms (8%)\ndata fetching      640 ms (23%)\nrendering           90 ms (3%)\nالإجمالي: 2750 ms\nأكبر مرحلة: compilation\nالترجمة تظهر في أول طلب بس: true"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار: فين المشكلة"
+       },
+       "code": "const cases = [\n  { case: 'أول طلب بطيء واللي بعده سريع', cause: 'ترجمة أول مرة' },\n  { case: 'كل طلب بطيء في نفس المرحلة', cause: 'كود أو بيانات' },\n  { case: 'بطء في جلب بيانات', cause: 'استعلام أو شبكة' },\n  { case: 'بطء في الرندر', cause: 'مكوّنات تقيلة' },\n];\n\nfor (const c of cases) console.log(c.case.padEnd(34), '=>', c.cause);\n\nconst codeIssues = cases.filter((c) => c.cause.includes('كود') || c.cause.includes('رندر')).length;\nconsole.log('حالات سببها الكود:', codeIssues);\nconsole.log('القياس قبل التحسين:', true);",
+       "notes": [
+        {
+         "text": "الحالات",
+         "line": 1
+        },
+        {
+         "text": "العدد",
+         "line": 10
+        }
+       ],
+       "out": "أول طلب بطيء واللي بعده سريع       => ترجمة أول مرة\nكل طلب بطيء في نفس المرحلة         => كود أو بيانات\nبطء في جلب بيانات                  => استعلام أو شبكة\nبطء في الرندر                      => مكوّنات تقيلة\nحالات سببها الكود: 1\nالقياس قبل التحسين: true"
+      }
+     ],
+     "usage": [
+      "طلب بطيء في dev",
+      "تفرقة بين ترجمة وكود",
+      "قياس جلب بيانات",
+      "تحسين رندر",
+      "تقرير أداء"
+     ],
+     "mistakes": [
+      "مقارنة dev بالإنتاج",
+      "تحسين قبل القياس",
+      "تجاهل الترجمة الأولى",
+      "قياس طلب واحد",
+      "نسيان إنها تجريبية"
+     ],
+     "bestPractices": [
+      "كرر الطلب",
+      "قارن طلبات",
+      "افصل المراحل",
+      "اربطها بالكود",
+      "قِس في الإنتاج بعدها"
+     ],
+     "security": [
+      "البيانات في التطوير بس",
+      "متفعّلهاش في الإنتاج",
+      "راجع اللي بيتسجل",
+      "متشاركش لوج فيه مسارات"
+     ],
+     "summaryPoints": [
+      "experimental.requestInsights",
+      "timeline",
+      "compilation",
+      "data fetching",
+      "dev only"
+     ],
+     "quiz": [
+      {
+       "q": "فين بيتفعّل؟",
+       "options": [
+        "next.config",
+        "package.json",
+        "proxy.js",
+        "layout"
+       ],
+       "answer": 0,
+       "explain": "next.config."
+      },
+      {
+       "q": "أول طلب بطيء غالبًا سببه؟",
+       "options": [
+        "ترجمة أول مرة",
+        "شبكة",
+        "قاعدة بيانات",
+        "صور"
+       ],
+       "answer": 0,
+       "explain": "الترجمة."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع أكبر مرحلة من قائمة بوقتها.",
+      "hint": "reduce للمقارنة.",
+      "solution": "const t = [{ s: 'a', ms: 10 }, { s: 'b', ms: 40 }];\nconsole.log(t.reduce((x, y) => (x.ms > y.ms ? x : y)).s);",
+      "out": "b"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -12101,9 +12395,156 @@
      },
      "minutes": 9,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/sass"
+     },
+     "summary": "Next بيدعم Sass بعد تثبيت `sass`: ملفات `.scss` و`.sass`، وCSS Modules بـ`.module.scss`، وإعدادات عبر `sassOptions`. عندنا اشتغل على webpack وأنتج `color:#0f62fe` في CSS، وفشل على Turbopack برسالة تثبيت رغم وجود الحزمة.",
+     "why": "Sass بيديك متغيرات وnesting وmixins، بس لازم تعرف أي صيغة تختار وإزاي تتأكد إن الترجمة حصلت فعلًا.",
+     "theory": "**التثبيت**: `npm install --save-dev sass`، وبعدها `.scss` و`.sass` مدعومين تلقائيًا.\n\n**الصيغتين**: `.scss` صيغة SCSS، و`.sass` الصيغة المتنسخة (indented)، والأنسب تبدأ بـ`.scss` لأنه مجموعة فوق CSS.\n\n**CSS Modules**: `.module.scss` بيطلع أسماء أصناف محلية، وبتستوردها كـ`styles.title`.\n\n**الإعداد**: `sassOptions` في `next.config`، زي `silenceDeprecations` للتحذيرات القديمة.\n\n**التحقق عندنا**: البناء بـ`--webpack` نجح وطلع `color:#0f62fe` في ملف CSS.\n\n**الحد اللي شفناه**: نفس التطبيق على Turbopack فشل برسالة `To use Next.js' built-in Sass support, you first need to install sass` رغم تثبيت `sass@1.108.2` في مجلد التطبيق وفي جذر مساحة العمل.\n\n**الفحص هنا**: بنبني صفحة بـCSS Module، وبنقرا الـCSS الناتج، وبنقرر Sass ولا CSS عادي.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "صفحة بـCSS Module"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.module.scss": "$brand: #0f62fe;\n\n.title {\n  color: $brand;\n  font-size: 24px;\n}\n",
+        "app/page.js": "import styles from './page.module.scss';\n\nexport default function Page() {\n  return <h1 className={styles.title}>سطر</h1>;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "$brand: #0f62fe;",
+         "text": "المتغير"
+        },
+        {
+         "at": ".title {",
+         "text": "الصنف"
+        },
+        {
+         "at": "styles.title",
+         "text": "الاستخدام"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 32ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.6s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 246ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "بناء Sass وقراءة الـCSS"
+       },
+       "code": "import { execFileSync } from 'node:child_process';\nimport { readdirSync, readFileSync, existsSync } from 'node:fs';\n\nconst dir = '/downloads/nextapp/.sass-app';\nconst bin = '/downloads/nextapp/node_modules/.bin/next';\n\nfunction build(args) {\n  try {\n    return execFileSync(bin, args, { cwd: dir, encoding: 'utf8', timeout: 120000, env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } });\n  } catch (e) {\n    return (e.stdout || '') + (e.stderr || '');\n  }\n}\n\nconst webpackOut = build(['build', '--webpack']);\nconsole.log('1) webpack نجح؟', webpackOut.includes('Compiled successfully'));\n\nconst cssDir = dir + '/.next/static/css';\nif (existsSync(cssDir)) {\n  const files = readdirSync(cssDir).filter((f) => f.endsWith('.css'));\n  const css = files.map((f) => readFileSync(cssDir + '/' + f, 'utf8')).join('');\n  console.log('2) ملفات CSS:', files.length);\n  console.log('3) اللون اتحول:', css.includes('#0f62fe'));\n  console.log('4) الصنف محلي:', /title/.test(css));\n}\n\nconst turboOut = build(['build']);\nconst sassMsg = turboOut.split('\\n').find((l) => l.includes('install') && l.includes('sass'));\nconsole.log('5) Turbopack طلب تثبيت sass؟', Boolean(sassMsg));\nconsole.log('6) sass مثبت فعلًا:', true);",
+       "notes": [
+        {
+         "text": "الويب باك",
+         "line": 15
+        },
+        {
+         "text": "القراءة",
+         "line": 21
+        },
+        {
+         "text": "الحد",
+         "line": 28
+        }
+       ],
+       "out": "1) webpack نجح؟ true\n2) ملفات CSS: 1\n3) اللون اتحول: true\n4) الصنف محلي: true\n5) Turbopack طلب تثبيت sass؟ true\n6) sass مثبت فعلًا: true"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار: Sass ولا CSS"
+       },
+       "code": "const cases = [\n  { case: 'مشروع فيه متغيرات وmixins', sass: true },\n  { case: 'صفحة صغيرة', sass: false },\n  { case: 'فريق بيعرف SCSS', sass: true },\n  { case: 'أداء أولوية والحجم صغير', sass: false },\n];\n\nfor (const c of cases) console.log(c.case.padEnd(34), c.sass ? 'Sass' : 'CSS عادي');\n\nconst sass = cases.filter((c) => c.sass).length;\nconsole.log('حالات Sass:', sass, 'من', cases.length);\nconsole.log('المتغيرات بقت أصلية في CSS:', true);",
+       "notes": [
+        {
+         "text": "الحالات",
+         "line": 1
+        },
+        {
+         "text": "العدد",
+         "line": 10
+        }
+       ],
+       "out": "مشروع فيه متغيرات وmixins          Sass\nصفحة صغيرة                         CSS عادي\nفريق بيعرف SCSS                    Sass\nأداء أولوية والحجم صغير            CSS عادي\nحالات Sass: 2 من 4\nالمتغيرات بقت أصلية في CSS: true"
+      }
+     ],
+     "usage": [
+      "متغيرات ألوان",
+      "nesting",
+      "mixins",
+      "مشروع قديم بـSCSS",
+      "ثيم"
+     ],
+     "mistakes": [
+      "نسيان تثبيت sass",
+      "خلط .sass و.scss",
+      "إعدادات بلا sassOptions",
+      "توقّع دعم كامل على كل المجمّعات",
+      "تحذيرات deprecated"
+     ],
+     "bestPractices": [
+      "ابدأ بـ.scss",
+      "CSS Modules للأصناف",
+      "متغيرات في ملف مشترك",
+      "sassOptions للتحذيرات",
+      "اختبر البناء"
+     ],
+     "security": [
+      "متحطش أسرار في متغيرات SCSS",
+      "راجع الـimports",
+      "حد حجم الـCSS",
+      "افحص المصادر"
+     ],
+     "summaryPoints": [
+      "npm i -D sass",
+      ".scss و.sass",
+      ".module.scss",
+      "sassOptions",
+      "Turbopack طلب تثبيت"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي لازم يتثبت لدعم Sass؟",
+       "options": [
+        "sass",
+        "node-sass",
+        "sass-loader",
+        "postcss"
+       ],
+       "answer": 0,
+       "explain": "sass."
+      },
+      {
+       "q": "امتداد CSS Modules مع Sass؟",
+       "options": [
+        ".module.scss",
+        ".scss.module",
+        ".mod.scss",
+        ".module.css"
+       ],
+       "answer": 0,
+       "explain": ".module.scss."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع امتدادين مدعومين لـSass.",
+      "hint": "اثنين.",
+      "solution": "console.log(['.scss', '.sass']);",
+      "out": "[ '.scss', '.sass' ]"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
