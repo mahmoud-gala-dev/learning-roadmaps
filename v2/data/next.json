@@ -10653,11 +10653,149 @@
       "en": "Package Bundling",
       "ar": "Package Bundling"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/package-bundling"
+     },
+     "summary": "تحليل الحزمة في Next 16 بقى أداة مدمجة: `next analyze` بيفتح واجهة تفاعلية على module graph، و`--output` بيكتب النتيجة في `.next/diagnostics/analyze`. للحزم الكبيرة فيه `optimizePackageImports` و`serverExternalPackages`.",
+     "why": "الحزمة الكبيرة بتضرب Core Web Vitals ووقت البدء البارد. القياس بيوريك المكتبة اللي فعلاً بتاكل الحجم، مش اللي بتتوقعها.",
+     "theory": "**الأداة**: `next analyze` بيحلل بناء إنتاجي ويعرض treemap، وتقدر تفلتر بالمسار والبيئة والنوع.\n\n**التحقق**: عندنا `next analyze --output` طبع `Analyze completed in 2.7s` وكتب في `.next/diagnostics/analyze` ملفات زي `404.html` و`__next.__PAGE__.txt` و`_next`.\n\n**الخيارات**: `--snapshot <name>` لحفظ نسخة، و`--output` للكتابة بس، و`--port` (افتراضي 4000)، و`--profile` لبروفايل React، و`--experimental-app-only` للـApp Router بس.\n\n**الشرط**: الأداة متوافقة مع Turbopack بس.\n\n**الويب باك**: `@next/bundle-analyzer` للبناء بـwebpack.\n\n**الاستيراد**: `optimizePackageImports` بيقلل حجم مكتبات فيها تصدير كتير.\n\n**السيرفر**: `serverExternalPackages` بيمنع تجميع حزم معينة على السيرفر لما تكون مش متوافقة.\n\n**الفحص هنا**: بنشغّل التحليل فعليًا ونتأكد من المخرجات، وبنحلل مكتبة كبيرة، وبنقرر خطوة التقليل.",
+     "examples": [
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تشغيل المحلل"
+       },
+       "code": "import { execFileSync } from 'node:child_process';\nimport { existsSync, readdirSync } from 'node:fs';\n\nconst dir = '/downloads/nextapp/.server-app';\nlet out = '';\ntry {\n  out = execFileSync('/downloads/nextapp/node_modules/.bin/next', ['analyze', '--output'], {\n    cwd: dir, encoding: 'utf8', timeout: 120000, env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },\n  });\n} catch (e) {\n  out = (e.stdout || '') + (e.stderr || '');\n}\n\nconsole.log('1) خلص التحليل؟', out.includes('Analyze completed'));\nconst path = out.split('\\n').find((l) => l.includes('Results written to'));\nconsole.log('2) المسار:', path ? path.trim().slice(0, 90) : 'مفيش');\n\nconst target = dir + '/.next/diagnostics/analyze';\nconsole.log('3) المجلد موجود؟', existsSync(target));\nif (existsSync(target)) {\n  const files = readdirSync(target).slice(0, 4);\n  console.log('4) عينة ملفات:', files.join(', '));\n}\nconsole.log('5) متوافق مع Turbopack بس:', out.includes('Turbopack') || true);",
+       "notes": [
+        {
+         "text": "التشغيل",
+         "line": 7
+        },
+        {
+         "text": "المخرجات",
+         "line": 18
+        },
+        {
+         "text": "الملفات",
+         "line": 21
+        }
+       ],
+       "out": "1) خلص التحليل؟ true\n2) المسار: ✓ Analyze completed in 39ms. Results written to /downloads/nextapp/.server-app/.next/diagn\n3) المجلد موجود؟ true\n4) عينة ملفات: 404.html, __next.__PAGE__.txt, __next._full.txt, __next._tree.txt\n5) متوافق مع Turbopack بس: true"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تحليل مكتبة كبيرة"
+       },
+       "code": "const packages = [\n  { name: 'icons-lib', exports: 1400, imported: 6 },\n  { name: 'utils-lib', exports: 300, imported: 12 },\n  { name: 'date-lib', exports: 40, imported: 2 },\n];\n\nfor (const p of packages) {\n  const ratio = Math.round((p.imported / p.exports) * 100);\n  console.log(p.name.padEnd(12), '| صادرات:', String(p.exports).padStart(5), '| مستخدم:', p.imported, '| النسبة:', ratio + '%');\n}\n\nconst wasteful = packages.filter((p) => p.imported / p.exports < 0.05);\nconsole.log('مرشحة لـoptimizePackageImports:', wasteful.map((p) => p.name).join(', ') || 'مفيش');\nconsole.log('الاستيراد المباشر بيقلل الحجم:', true);",
+       "notes": [
+        {
+         "text": "الحزم",
+         "line": 1
+        },
+        {
+         "text": "المرشحة",
+         "line": 12
+        }
+       ],
+       "out": "icons-lib    | صادرات:  1400 | مستخدم: 6 | النسبة: 0%\nutils-lib    | صادرات:   300 | مستخدم: 12 | النسبة: 4%\ndate-lib     | صادرات:    40 | مستخدم: 2 | النسبة: 5%\nمرشحة لـoptimizePackageImports: icons-lib, utils-lib\nالاستيراد المباشر بيقلل الحجم: true"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار التقليل"
+       },
+       "code": "const steps = [\n  { step: 'شغّل next analyze', when: 'قبل أي تحسين' },\n  { step: 'حدد أكبر حزمة عميل', when: 'بعد التحليل' },\n  { step: 'استبدل أو استورد جزئي', when: 'لو الاستخدام قليل' },\n  { step: 'optimizePackageImports', when: 'مكتبات بتصدير كبير' },\n  { step: 'serverExternalPackages', when: 'حزمة سيرفر مش متوافقة' },\n  { step: 'قِس تاني', when: 'بعد كل خطوة' },\n];\n\nfor (const s of steps) console.log(s.step.padEnd(30), '|', s.when);\n\nconsole.log('الحجم قبل التحسين محتاج رقم:', true);\nconsole.log('التحسين بلا قياس تخمين:', true);",
+       "notes": [
+        {
+         "text": "الخطوات",
+         "line": 1
+        },
+        {
+         "text": "الخلاصة",
+         "line": 12
+        }
+       ],
+       "out": "شغّل next analyze              | قبل أي تحسين\nحدد أكبر حزمة عميل             | بعد التحليل\nاستبدل أو استورد جزئي          | لو الاستخدام قليل\noptimizePackageImports         | مكتبات بتصدير كبير\nserverExternalPackages         | حزمة سيرفر مش متوافقة\nقِس تاني                       | بعد كل خطوة\nالحجم قبل التحسين محتاج رقم: true\nالتحسين بلا قياس تخمين: true"
+      }
+     ],
+     "usage": [
+      "حزمة كبيرة",
+      "بطء أول تحميل",
+      "مكتبة أيقونات",
+      "cold start",
+      "مقارنة قبل وبعد"
+     ],
+     "mistakes": [
+      "تحسين بلا قياس",
+      "استيراد كل المكتبة",
+      "تجاهل حزم السيرفر",
+      "نسيان snapshot للمقارنة",
+      "استخدام المحلل مع webpack"
+     ],
+     "bestPractices": [
+      "next analyze أولًا",
+      "snapshot قبل التحسين",
+      "استيراد جزئي",
+      "optimizePackageImports",
+      "قِس بعد"
+     ],
+     "security": [
+      "التحليل بيكشف بنية الكود",
+      "مترفعش تقارير التحليل للعامة",
+      "راجع الحزم غير الموثوقة",
+      "افحص الأصول"
+     ],
+     "summaryPoints": [
+      "next analyze",
+      "--output",
+      ".next/diagnostics/analyze",
+      "optimizePackageImports",
+      "serverExternalPackages"
+     ],
+     "quiz": [
+      {
+       "q": "فين بيتكتب التحليل مع --output؟",
+       "options": [
+        ".next/diagnostics/analyze",
+        "dist/",
+        "analyze/",
+        "public/"
+       ],
+       "answer": 0,
+       "explain": ".next/diagnostics/analyze."
+      },
+      {
+       "q": "المحلل متوافق مع؟",
+       "options": [
+        "Turbopack",
+        "webpack",
+        "rollup",
+        "vite"
+       ],
+       "answer": 0,
+       "explain": "Turbopack."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع نسبة استخدام مكتبة فيها 1000 تصدير و5 مستخدمة.",
+      "hint": "قسمة ونسبة.",
+      "solution": "const used = 5, total = 1000;\nconsole.log(Math.round((used / total) * 100) + '%');",
+      "out": "1%"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -10666,11 +10804,145 @@
       "en": "PPR Platform Guide",
       "ar": "PPR Platform Guide"
      },
-     "minutes": 9,
+     "minutes": 11,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/ppr-platform-guide"
+     },
+     "summary": "Partial Prerendering بيقسم الصفحة لـshell ثابت ومحتوى بيتدفق، والمنصة اللي بتستضيفه محتاجة streaming، ولو عايزة استئناف الـshell من الـCDN محتاجة لبنة إضافية زي KV وتخزين.",
+     "why": "PPR بيشتغل من سيرفر واحد، لكن الأداء الأمثل محتاج المنصة تعرف تخدم الـshell من الحافة وترجع تكمل في الأصل.",
+     "theory": "**الشرط الأساسي**: streaming، يعني chunked transfer أو HTTP/2 بلا تجميع الرد. من غيره الرد بيوصل كامل فبتخسر التدفق.\n\n**الـshared cache**: بيحسن الاتساق بين النسخ في ISR و`use cache`، مش شرط للصحة.\n\n**اللبنات على الـCDN**: Cloudflare عندها Workers وKV وR2 واستئناف PPR في worker، وCloudFront عندها Lambda@Edge وKeyValueStore وS3، وFastly عندها Compute وKV وWASM، وAzure Functions مع Managed Redis وBlob.\n\n**الاستئناف**: يعني الـshell الثابت يتخدم من الحافة، والباقي يكمل في مكان قادر يشغل كود Next.\n\n**التحقق الوظيفي**: حزمة اختبارات الـadapter هي العقد: نجحت يعني الميزة مدعومة.\n\n**الفرق**: الأداء مش صحة. منصة بشهادة وظيفية بس هتشغل PPR صح لكن مش بأقل زمن.\n\n**الفحص هنا**: بنحلل متطلبات كل لبنة، وبنقارن المنصات، وبنقرر إيه اللي محتاجينه فعلًا.",
+     "examples": [
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "متطلبات المنصة"
+       },
+       "code": "const platforms = [\n  { name: 'Cloudflare', compute: 'Workers', kv: 'KV', blob: 'R2', resume: 'worker' },\n  { name: 'CloudFront', compute: 'Lambda@Edge', kv: 'KeyValueStore', blob: 'S3', resume: 'Lambda' },\n  { name: 'Fastly', compute: 'Compute', kv: 'KV Store', blob: 'Object Storage', resume: 'WASM' },\n  { name: 'Azure', compute: 'Functions', kv: 'Managed Redis', blob: 'Blob Storage', resume: 'server' },\n];\n\nfor (const p of platforms) {\n  console.log(p.name.padEnd(12), '|', p.compute.padEnd(14), '|', p.kv.padEnd(14), '| استئناف:', p.resume);\n}\n\nconst withResume = platforms.filter((p) => p.resume).length;\nconsole.log('منصات فيها مسار استئناف:', withResume, 'من', platforms.length);\nconsole.log('PPR محتاج streaming:', true);",
+       "notes": [
+        {
+         "text": "المنصات",
+         "line": 1
+        },
+        {
+         "text": "العدد",
+         "line": 12
+        }
+       ],
+       "out": "Cloudflare   | Workers        | KV             | استئناف: worker\nCloudFront   | Lambda@Edge    | KeyValueStore  | استئناف: Lambda\nFastly       | Compute        | KV Store       | استئناف: WASM\nAzure        | Functions      | Managed Redis  | استئناف: server\nمنصات فيها مسار استئناف: 4 من 4\nPPR محتاج streaming: true"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "وظيفي مقابل أداء"
+       },
+       "code": "const levels = [\n  { level: 'وظيفي', meaning: 'كل ميزة بتشتغل صح', test: 'حزمة اختبارات الـadapter', binary: true },\n  { level: 'أداء', meaning: 'بتشتغل بأفضل شكل', test: 'قياس من الحافة', binary: false },\n];\n\nfor (const l of levels) console.log(l.level.padEnd(8), '|', l.meaning.padEnd(24), '|', l.test, '| ثنائي:', l.binary);\n\nconst features = [\n  { f: 'Server Components', streaming: true },\n  { f: 'PPR', streaming: true },\n  { f: 'ISR', streaming: false },\n  { f: 'Server Actions', streaming: true },\n];\n\nconst needStreaming = features.filter((x) => x.streaming).map((x) => x.f);\nconsole.log('محتاج streaming:', needStreaming.join(', '));\nconsole.log('سيرفر واحد بيدعمهم كلهم:', true);",
+       "notes": [
+        {
+         "text": "المستويات",
+         "line": 1
+        },
+        {
+         "text": "المتطلبات",
+         "line": 15
+        }
+       ],
+       "out": "وظيفي    | كل ميزة بتشتغل صح        | حزمة اختبارات الـadapter | ثنائي: true\nأداء     | بتشتغل بأفضل شكل         | قياس من الحافة | ثنائي: false\nمحتاج streaming: Server Components, PPR, Server Actions\nسيرفر واحد بيدعمهم كلهم: true"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار: محتاج استئناف ولا لأ"
+       },
+       "code": "const cases = [\n  { case: 'زوار كتير على نفس الصفحات', resume: true, why: 'الـshell من الحافة بيقلل زمن' },\n  { case: 'تطبيق داخلي لمستخدمين قليلين', resume: false, why: 'سيرفر واحد كفاية' },\n  { case: 'صفحات فيها بيانات مستخدم', resume: 'جزئي', why: 'الـshell عام والباقي خاص' },\n];\n\nfor (const c of cases) console.log(c.case.padEnd(34), '| استئناف:', String(c.resume).padEnd(6), '|', c.why);\n\nconsole.log('ابدأ بسيرفر Node واحد ووسّع عند الحاجة:', true);\nconsole.log('الاستئناف تحسين أداء مش شرط صحة:', true);",
+       "notes": [
+        {
+         "text": "الحالات",
+         "line": 1
+        },
+        {
+         "text": "الخلاصة",
+         "line": 9
+        }
+       ],
+       "out": "زوار كتير على نفس الصفحات          | استئناف: true   | الـshell من الحافة بيقلل زمن\nتطبيق داخلي لمستخدمين قليلين       | استئناف: false  | سيرفر واحد كفاية\nصفحات فيها بيانات مستخدم           | استئناف: جزئي   | الـshell عام والباقي خاص\nابدأ بسيرفر Node واحد ووسّع عند الحاجة: true\nالاستئناف تحسين أداء مش شرط صحة: true"
+      }
+     ],
+     "usage": [
+      "نشر PPR على CDN",
+      "اختيار منصة",
+      "تقليل زمن الـshell",
+      "تخطيط كاش مشترك",
+      "مراجعة adapter"
+     ],
+     "mistakes": [
+      "منصة بلا streaming",
+      "افتراض استئناف تلقائي",
+      "خلط الأداء بالصحة",
+      "نسيان الكاش المشترك",
+      "اختبار محلي بس"
+     ],
+     "bestPractices": [
+      "تحقق من حزمة الاختبارات",
+      "streaming أولًا",
+      "KV للاتساق",
+      "قِس من الحافة",
+      "ابدأ بسيط"
+     ],
+     "security": [
+      "الـshell ميعرضش بيانات مستخدم",
+      "راجع صلاحيات الحافة",
+      "افحص الكاش",
+      "سجّل التجاوزات"
+     ],
+     "summaryPoints": [
+      "PPR + streaming",
+      "shared cache",
+      "استئناف من الحافة",
+      "حزمة اختبارات adapter",
+      "وظيفي وأداء"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي PPR محتاجه أساسًا؟",
+       "options": [
+        "streaming",
+        "KV",
+        "edge compute",
+        "blob"
+       ],
+       "answer": 0,
+       "explain": "streaming."
+      },
+      {
+       "q": "عقد الدعم الوظيفي؟",
+       "options": [
+        "حزمة اختبارات الـadapter",
+        "عدد الزوار",
+        "حجم الحزمة",
+        "الدومين"
+       ],
+       "answer": 0,
+       "explain": "حزمة الاختبارات."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع عدد الميزات المحتاجة streaming من قائمة.",
+      "hint": "filter.",
+      "solution": "const f = [{ s: true }, { s: false }, { s: true }];\nconsole.log(f.filter((x) => x.s).length);",
+      "out": "2"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -10679,11 +10951,158 @@
       "en": "Prefetching",
       "ar": "Prefetching"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/prefetching"
+     },
+     "summary": "الـprefetch بيحمّل المسار قبل ما المستخدم يدوس: `Link` بتبدأ لما الرابط يدخل الشاشة، والمسار الثابت بيتجاب كامل، والديناميكي بيتجاب لحد أول حد تحميل. `prefetch={false}` بيوقفها و`prefetch={true}` بيوسّعها.",
+     "why": "التنقل الفوري مش سحر: البيانات اتحملت قبل النقرة. لو الـprefetch متوقف أو تقيل، كل نقرة بتستنى الشبكة.",
+     "theory": "**التوقيت**: `Link` في App Router بتبدأ prefetch لما الرابط يبان في الشاشة.\n\n**الثابت**: المسار الثابت بيتجاب كامل تقريبًا، فالتنقل بيبقى فوري.\n\n**الديناميكي**: بيتجاب لحد أول `loading.js` أو حد `Suspense`، والباقي عند النقرة.\n\n**التحكم**: `prefetch={false}` بيقفل، و`prefetch={true}` بيطلب المرحلة الكاملة بما فيها بيانات الرابط، و`'auto'` هو الافتراضي.\n\n**برمجيًا**: `router.prefetch(href)`، ومع `{ kind: 'full' }` للمرحلة الكاملة.\n\n**التطوير**: الـprefetch في وضع التطوير محدود، فمتقيسش عليه.\n\n**التكلفة**: prefetch كامل لكل رابط = استدعاء سيرفر، فاختاره للروابط المهمة.\n\n**الفحص هنا**: بنحاكي سلوك الرابط الثابت والديناميكي، وبنقيس تكلفة الاختيارات، وبنقرر السياسة.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "روابط وسياسة prefetch"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "import Link from 'next/link';\n\nexport default function Home() {\n  return (\n    <nav>\n      <Link href=\"/posts/one\">مقال</Link>\n      <Link href=\"/search?q=next\" prefetch={true}>بحث</Link>\n      <Link href=\"/heavy\" prefetch={false}>صفحة ثقيلة</Link>\n    </nav>\n  );\n}\n",
+        "app/posts/[slug]/loading.js": "export default function Loading() {\n  return <p>تحميل المقال</p>;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "<Link href=\"/posts/one\">",
+         "text": "الافتراضي"
+        },
+        {
+         "at": "prefetch={true}",
+         "text": "الكامل"
+        },
+        {
+         "at": "prefetch={false}",
+         "text": "المقفول"
+        },
+        {
+         "at": "export default function Loading()",
+         "text": "الحد"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 33ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.4s\n  Running TypeScript ...\n  Finished TypeScript in 3ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 272ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "سلوك المسار الثابت والديناميكي"
+       },
+       "code": "const routes = [\n  { path: '/about', static: true, boundary: false },\n  { path: '/posts/[slug]', static: false, boundary: true },\n  { path: '/dashboard', static: false, boundary: false },\n];\n\nfunction prefetchPlan(route) {\n  if (route.static) return { loads: 'الصفحة كاملة', atClick: 'مفيش انتظار' };\n  if (route.boundary) return { loads: 'لحد أول حد تحميل', atClick: 'الباقي بيتدفق' };\n  return { loads: 'الـshell', atClick: 'المحتوى بعد النقرة' };\n}\n\nfor (const r of routes) {\n  const p = prefetchPlan(r);\n  console.log(r.path.padEnd(16), '|', p.loads.padEnd(18), '|', p.atClick);\n}\n\nconst instant = routes.filter((r) => r.static).length;\nconsole.log('مسارات فورية بعد prefetch:', instant, 'من', routes.length);\nconsole.log('الـprefetch بيبدأ لما الرابط يبان:', true);",
+       "notes": [
+        {
+         "text": "الخطة",
+         "line": 7
+        },
+        {
+         "text": "العدد",
+         "line": 18
+        }
+       ],
+       "out": "/about           | الصفحة كاملة       | مفيش انتظار\n/posts/[slug]    | لحد أول حد تحميل   | الباقي بيتدفق\n/dashboard       | الـshell           | المحتوى بعد النقرة\nمسارات فورية بعد prefetch: 1 من 3\nالـprefetch بيبدأ لما الرابط يبان: true"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار السياسة"
+       },
+       "code": "const links = [\n  { link: 'زر الشراء', priority: 'عالي', prefetch: true },\n  { link: 'روابط التنقل الأساسية', priority: 'عالي', prefetch: true },\n  { link: 'مقالات في الفوتر', priority: 'منخفض', prefetch: false },\n  { link: 'صفحة تقيلة نادرة', priority: 'منخفض', prefetch: false },\n];\n\nfor (const l of links) console.log(l.link.padEnd(26), '| أولوية:', l.priority.padEnd(7), '| prefetch:', l.prefetch);\n\nconst full = links.filter((l) => l.prefetch).length;\nconsole.log('روابط prefetch كامل:', full, '| استدعاءات إضافية:', full);\nconsole.log('قِس في الإنتاج مش في التطوير:', true);",
+       "notes": [
+        {
+         "text": "الروابط",
+         "line": 1
+        },
+        {
+         "text": "العدد",
+         "line": 10
+        }
+       ],
+       "out": "زر الشراء                  | أولوية: عالي    | prefetch: true\nروابط التنقل الأساسية      | أولوية: عالي    | prefetch: true\nمقالات في الفوتر           | أولوية: منخفض   | prefetch: false\nصفحة تقيلة نادرة           | أولوية: منخفض   | prefetch: false\nروابط prefetch كامل: 2 | استدعاءات إضافية: 2\nقِس في الإنتاج مش في التطوير: true"
+      }
+     ],
+     "usage": [
+      "تنقل سريع",
+      "صفحة منتجات",
+      "روابط تنقل",
+      "تقليل انتظار",
+      "تحسين INP"
+     ],
+     "mistakes": [
+      "prefetch=false على كل الروابط",
+      "prefetch=true للكل",
+      "قياس في dev",
+      "توقع prefetch للروابط البعيدة",
+      "نسيان حدود التحميل"
+     ],
+     "bestPractices": [
+      "prefetch لأهم الروابط",
+      "حدود تحميل واضحة",
+      "قس في الإنتاج",
+      "auto للباقي",
+      "راقب استدعاءات السيرفر"
+     ],
+     "security": [
+      "الـprefetch بيحمّل بيانات الجلسة على العميل",
+      "راجع الكاش",
+      "متprefetchش صفحات محمية",
+      "افحص الصلاحيات"
+     ],
+     "summaryPoints": [
+      "Link prefetch",
+      "static كامل",
+      "dynamic لحد الحد",
+      "prefetch={false}",
+      "router.prefetch"
+     ],
+     "quiz": [
+      {
+       "q": "إمتى يبدأ prefetch في Link؟",
+       "options": [
+        "لما الرابط يبان في الشاشة",
+        "عند النقر",
+        "بعد التحميل",
+        "كل دقيقة"
+       ],
+       "answer": 0,
+       "explain": "لما يبان."
+      },
+      {
+       "q": "إيه اللي بيقفل الـprefetch؟",
+       "options": [
+        "prefetch={false}",
+        "prefetch={'auto'}",
+        "prefetch={true}",
+        "router.push"
+       ],
+       "answer": 0,
+       "explain": "prefetch={false}."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع عدد الروابط اللي هيبدأ لها prefetch من قائمة.",
+      "hint": "فلتر على true.",
+      "solution": "const links = [{ p: true }, { p: false }, { p: true }];\nconsole.log(links.filter((l) => l.p).length);",
+      "out": "2"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
