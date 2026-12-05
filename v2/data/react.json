@@ -21256,23 +21256,142 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "قاعدة `exhaustive-deps` بتتأكد إن مصفوفة الاعتماديات فيها كل القيم اللي الكود جواها بيقراها، عشان مفيش closure قديم.",
+     "why": "لما تنسى اعتمادية، التأثير بيفضل شايف قيمة قديمة ومبيتحدثش، والغلط بيبان بعد شهور مش وقت الكتابة.",
+     "theory": "**إيه بتعمل**: بتقارن القيم المقروءة جوه `useEffect`/`useMemo`/`useCallback` بمصفوفة الاعتماديات.\n\n**الغلط الشائع**: مصفوفة فاضية عشان \"يشتغل مرة واحدة\" والقيمة جواها بتتغير.\n\n**الحل**: ضيف الاعتمادية، أو استخدم التحديث الوظيفي `setN(n => n + 1)` لو محتاج القيمة القديمة بس.\n\n**الدوال**: دالة معرّفة في الرندر بتتغير كل مرة، فغلافها بـ`useCallback` أو انقلها جوه التأثير.\n\n**إعداد إضافي**: `additionalEffectHooks` في `settings` بتخلي القاعدة تفحص خطافاتك المخصصة كمان.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "closure قديم"
+       },
+       "code": "const make = (step) => {\n  const used = [];\n  let n = 0;\n  const tick = () => { n = n + step; used.push(n); };\n  return { tick, used, current: () => n };\n};\n\nconst a = make(2);\na.tick();\na.tick();\nconst b = make(2);\nb.tick();\n\nconsole.log('اللي اتنفذ:', a.used);\nconsole.log('آخر قيمة:', a.current());\nconsole.log('نسخة تانية:', b.used);\nconsole.log('مختلفين؟', a.used !== b.used);",
+       "notes": [
+        {
+         "text": "الدالة",
+         "line": 4
+        },
+        {
+         "text": "النتيجة",
+         "line": 14
+        }
+       ],
+       "out": "اللي اتنفذ: [ 2, 4 ]\nآخر قيمة: 4\nنسخة تانية: [ 2 ]\nمختلفين؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "اللينت بيقول إيه"
+       },
+       "code": "import { ESLint } from 'eslint';\nimport reactHooks from 'eslint-plugin-react-hooks';\n\nconst lint = async (rule, code) => {\n  const eslint = new ESLint({\n    overrideConfigFile: true,\n    overrideConfig: [{\n      files: ['**/*.jsx'],\n      languageOptions: {\n        ecmaVersion: 2024,\n        sourceType: 'module',\n        parserOptions: { ecmaFeatures: { jsx: true } }\n      },\n      plugins: { 'react-hooks': reactHooks },\n      rules: { ['react-hooks/' + rule]: 'error' }\n    }]\n  });\n  const [result] = await eslint.lintText(code, { filePath: 'App.jsx' });\n  return result.messages.map((m) => m.ruleId + ' | ' + m.message.split('\\n')[0]);\n};\n\nconst bad = [\n  \"import { useEffect, useState } from 'react';\",\n  \"export function Timer({ step }) {\",\n  \"  const [n, setN] = useState(0);\",\n  \"  useEffect(() => {\",\n  \"    const id = setInterval(() => setN(n + step), 1000);\",\n  \"    return () => clearInterval(id);\",\n  \"  }, []);\",\n  \"  return <p>{n}</p>;\",\n  \"}\"\n].join('\\n');\n\nconst messages = await lint('exhaustive-deps', bad);\nconsole.log('عدد الملاحظات:', messages.length);\nconsole.log(messages[0].slice(0, 120));",
+       "notes": [
+        {
+         "text": "التشغيل",
+         "line": 34
+        },
+        {
+         "text": "الرسالة",
+         "line": 36
+        }
+       ],
+       "out": "عدد الملاحظات: 1\nreact-hooks/exhaustive-deps | React Hook useEffect has missing dependencies: 'n' and 'step'. Either include them or remo"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "بعد التصليح"
+       },
+       "code": "import { ESLint } from 'eslint';\nimport reactHooks from 'eslint-plugin-react-hooks';\n\nconst lint = async (rule, code) => {\n  const eslint = new ESLint({\n    overrideConfigFile: true,\n    overrideConfig: [{\n      files: ['**/*.jsx'],\n      languageOptions: {\n        ecmaVersion: 2024,\n        sourceType: 'module',\n        parserOptions: { ecmaFeatures: { jsx: true } }\n      },\n      plugins: { 'react-hooks': reactHooks },\n      rules: { ['react-hooks/' + rule]: 'error' }\n    }]\n  });\n  const [result] = await eslint.lintText(code, { filePath: 'App.jsx' });\n  return result.messages.map((m) => m.ruleId + ' | ' + m.message.split('\\n')[0]);\n};\n\nconst good = [\n  \"import { useEffect, useState } from 'react';\",\n  \"export function Timer({ step }) {\",\n  \"  const [n, setN] = useState(0);\",\n  \"  useEffect(() => {\",\n  \"    const id = setInterval(() => setN((prev) => prev + step), 1000);\",\n  \"    return () => clearInterval(id);\",\n  \"  }, [step]);\",\n  \"  return <p>{n}</p>;\",\n  \"}\"\n].join('\\n');\n\nconst messages = await lint('exhaustive-deps', good);\nconsole.log('عدد الملاحظات بعد التصليح:', messages.length);\nconsole.log('نضيفة؟', messages.length === 0);",
+       "notes": [
+        {
+         "text": "تحديث وظيفي",
+         "line": 27
+        },
+        {
+         "text": "النتيجة",
+         "line": 35
+        }
+       ],
+       "out": "عدد الملاحظات بعد التصليح: 0\nنضيفة؟ true"
+      }
+     ],
+     "usage": [
+      "شغّلها كـ`warn` مش `error` في البداية",
+      "اقرا الاقتراح في الرسالة",
+      "استخدم التحديث الوظيفي",
+      "غلّف الدوال بـ`useCallback`",
+      "شيل التأثير لو مش محتاجه"
+     ],
+     "mistakes": [
+      "مصفوفة فاضية عشان يشتغل مرة",
+      "تعطيل القاعدة بسطر `eslint-disable`",
+      "حط كل حاجة في المصفوفة بلا داعي",
+      "دالة جديدة كل رندر",
+      "تجاهل رسالة الاقتراح"
+     ],
+     "bestPractices": [
+      "خلي المصفوفة كاملة",
+      "استخدم `setN(prev => ...)`",
+      "انقل الدالة جوه التأثير",
+      "اقرا `removing-effect-dependencies`",
+      "راجع التحذيرات في الـCI"
+     ],
+     "security": [
+      "`eslint-disable` بيخفي مشكلة حقيقية",
+      "closure قديم ممكن يبعت طلب قديم",
+      "راجع الاعتماديات في كود المصادقة"
+     ],
+     "summaryPoints": [
+      "كل قيمة مقروءة في المصفوفة",
+      "closure قديم = بيانات قديمة",
+      "تحديث وظيفي يحل الحالة",
+      "`useCallback` للدوال",
+      "`additionalEffectHooks` لخطافاتك"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي القاعدة بتقارنه؟",
+       "options": [
+        "طول الكود",
+        "القيم المقروءة بمصفوفة الاعتماديات",
+        "أسماء الملفات",
+        "عدد الرندرات"
+       ],
+       "answer": 1,
+       "explain": "بتقارن القيم المقروءة جوه الخطاف بالمصفوفة."
+      },
+      {
+       "q": "إيه الحل لو محتاج القيمة القديمة في `setN`؟",
+       "options": [
+        "امسح المصفوفة",
+        "التحديث الوظيفي `setN(n => n + 1)`",
+        "`useRef` لكل حاجة",
+        "تعطيل القاعدة"
+       ],
+       "answer": 1,
+       "explain": "التحديث الوظيفي بياخد أحدث قيمة بدون اعتمادية."
+      }
+     ],
+     "challenge": {
+      "brief": "شغّل القاعدة على كود ناقص اعتمادية واطبع عدد الملاحظات.",
+      "hint": "استخدم `lint` من البيئة.",
+      "solution": "const { ESLint } = await import('eslint');\nconst { default: reactHooks } = await import('eslint-plugin-react-hooks');\nconst lint = async (rule, code) => {\n  const eslint = new ESLint({ overrideConfigFile: true, overrideConfig: [{\n    files: ['**/*.jsx'],\n    languageOptions: { ecmaVersion: 2024, sourceType: 'module', parserOptions: { ecmaFeatures: { jsx: true } } },\n    plugins: { 'react-hooks': reactHooks },\n    rules: { ['react-hooks/' + rule]: 'error' } }] });\n  const [r] = await eslint.lintText(code, { filePath: 'App.jsx' });\n  return r.messages.map((m) => m.ruleId);\n};\nconst bad = [\"import { useEffect } from 'react';\", \"export function C({ id }) {\", \"  useEffect(() => { console.log(id); }, []);\", \"  return <p>{id}</p>;\", \"}\"].join('\\n');\nconst messages = await lint('exhaustive-deps', bad);\nconsole.log(messages.length);",
+      "out": "1"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/eslint-plugin-react-hooks-lints/rules-of-hooks",
@@ -21288,23 +21407,142 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "قاعدة `rules-of-hooks` بتمنع نداء الخطافات جوه شرط أو لوب أو بعد `return`، لأن ترتيب الخطافات لازم يفضل ثابت في كل رندر.",
+     "why": "React بيربط الحالة بترتيب النداءات، فأي نداء شرطي بيخلي الحالة تتزحلق لمكوّن تاني.",
+     "theory": "**المكان المسموح**: أعلى جسم المكوّن أو الخطاف المخصص، من غير شروط.\n\n**ممنوع**: جوه `if` أو `for` أو `try` أو بعد `return` مبكر.\n\n**السبب**: React بيحفظ الحالة بمصفوفة مرتّبة، فالترتيب لازم يفضل زي ما هو.\n\n**الحل**: نادي الخطاف دايمًا، وحدد الشرط جوه التأثير أو في القيمة المرجعة.\n\n**التحقق هنا**: بنشغّل القاعدة على كود فيه نداء شرطي ونشوف الرسالة الحقيقية.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "ترتيب ثابت"
+       },
+       "code": "const run = (flags) => {\n  const slots = [];\n  const hook = (name) => { slots.push(name); return slots.length; };\n  hook('useState');\n  if (flags.show) hook('useEffect');\n  hook('useMemo');\n  return slots;\n};\n\nconsole.log('بدون شرط:', run({ show: false }));\nconsole.log('بشرط:', run({ show: true }));\nconsole.log('نفس الترتيب؟', run({ show: false }).join() === run({ show: false }).join());",
+       "notes": [
+        {
+         "text": "نداء شرطي",
+         "line": 5
+        },
+        {
+         "text": "الفرق",
+         "line": 11
+        }
+       ],
+       "out": "بدون شرط: [ 'useState', 'useMemo' ]\nبشرط: [ 'useState', 'useEffect', 'useMemo' ]\nنفس الترتيب؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "رسالة القاعدة"
+       },
+       "code": "import { ESLint } from 'eslint';\nimport reactHooks from 'eslint-plugin-react-hooks';\n\nconst lint = async (rule, code) => {\n  const eslint = new ESLint({\n    overrideConfigFile: true,\n    overrideConfig: [{\n      files: ['**/*.jsx'],\n      languageOptions: {\n        ecmaVersion: 2024,\n        sourceType: 'module',\n        parserOptions: { ecmaFeatures: { jsx: true } }\n      },\n      plugins: { 'react-hooks': reactHooks },\n      rules: { ['react-hooks/' + rule]: 'error' }\n    }]\n  });\n  const [result] = await eslint.lintText(code, { filePath: 'App.jsx' });\n  return result.messages.map((m) => m.ruleId + ' | ' + m.message.split('\\n')[0]);\n};\n\nconst bad = [\n  \"import { useState } from 'react';\",\n  \"export function Card({ open }) {\",\n  \"  if (open) {\",\n  \"    const [a] = useState(0);\",\n  \"    return <p>{a}</p>;\",\n  \"  }\",\n  \"  const [b] = useState(1);\",\n  \"  return <p>{b}</p>;\",\n  \"}\"\n].join('\\n');\n\nconst messages = await lint('rules-of-hooks', bad);\nconsole.log('عدد الملاحظات:', messages.length);\nconsole.log(messages[0].slice(0, 110));",
+       "notes": [
+        {
+         "text": "النداء الشرطي",
+         "line": 26
+        },
+        {
+         "text": "الرسالة",
+         "line": 36
+        }
+       ],
+       "out": "عدد الملاحظات: 2\nreact-hooks/rules-of-hooks | React Hook \"useState\" is called conditionally. React Hooks must be called in the"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "بعد التصليح"
+       },
+       "code": "import { ESLint } from 'eslint';\nimport reactHooks from 'eslint-plugin-react-hooks';\n\nconst lint = async (rule, code) => {\n  const eslint = new ESLint({\n    overrideConfigFile: true,\n    overrideConfig: [{\n      files: ['**/*.jsx'],\n      languageOptions: {\n        ecmaVersion: 2024,\n        sourceType: 'module',\n        parserOptions: { ecmaFeatures: { jsx: true } }\n      },\n      plugins: { 'react-hooks': reactHooks },\n      rules: { ['react-hooks/' + rule]: 'error' }\n    }]\n  });\n  const [result] = await eslint.lintText(code, { filePath: 'App.jsx' });\n  return result.messages.map((m) => m.ruleId + ' | ' + m.message.split('\\n')[0]);\n};\n\nconst good = [\n  \"import { useState } from 'react';\",\n  \"export function Card({ open }) {\",\n  \"  const [a] = useState(0);\",\n  \"  const [b] = useState(1);\",\n  \"  return <p>{open ? a : b}</p>;\",\n  \"}\"\n].join('\\n');\n\nconst messages = await lint('rules-of-hooks', good);\nconsole.log('عدد الملاحظات بعد التصليح:', messages.length);\nconsole.log('الخطافات فوق الشروط؟', messages.length === 0);",
+       "notes": [
+        {
+         "text": "فوق الشرط",
+         "line": 25
+        },
+        {
+         "text": "النتيجة",
+         "line": 33
+        }
+       ],
+       "out": "عدد الملاحظات بعد التصليح: 0\nالخطافات فوق الشروط؟ true"
+      }
+     ],
+     "usage": [
+      "نادي الخطافات في الأعلى",
+      "الشروط في القيمة المرجعة",
+      "استخدم `useEffect` للاشتراك",
+      "افحص الخطافات المخصصة كمان",
+      "شغّل القاعدة في الـCI"
+     ],
+     "mistakes": [
+      "نداء جوه `if`",
+      "نداء بعد `return` مبكر",
+      "نداء جوه لوب",
+      "نداء جوه `try`",
+      "نداء من دالة عادية"
+     ],
+     "bestPractices": [
+      "كل الخطافات في أول المكوّن",
+      "شرط واحد في الآخر",
+      "خطاف مخصص بدل تكرار",
+      "اقرا رسالة القاعدة",
+      "متستخدمش `eslint-disable` هنا"
+     ],
+     "security": [
+      "ترتيب خطافات غلط ممكن يسرّب حالة مستخدم لمستخدم",
+      "الحالة بتتزحلق بين المكوّنات",
+      "افحص الشروط في شاشات الصلاحيات"
+     ],
+     "summaryPoints": [
+      "الخطافات في المستوى الأعلى",
+      "مفيش شروط أو لوبات",
+      "الترتيب ثابت كل رندر",
+      "الشرط في القيمة المرجعة",
+      "القاعدة بتمسك النداء الشرطي"
+     ],
+     "quiz": [
+      {
+       "q": "فين مكان الخطاف؟",
+       "options": [
+        "جوه `if`",
+        "أعلى جسم المكوّن",
+        "جوه `try`",
+        "بعد `return`"
+       ],
+       "answer": 1,
+       "explain": "أعلى الجسم من غير شروط."
+      },
+      {
+       "q": "ليه النداء الشرطي مشكلة؟",
+       "options": [
+        "بطيء",
+        "بيغيّر ترتيب الحالة",
+        "بيكسر CSS",
+        "مش مدعوم في TS"
+       ],
+       "answer": 1,
+       "explain": "React بيربط الحالة بالترتيب."
+      }
+     ],
+     "challenge": {
+      "brief": "أصلح كود فيه `useState` جوه شرط وشغّل القاعدة للتأكد إن مفيش ملاحظات.",
+      "hint": "طلّع الخطاف فوق الشرط.",
+      "solution": "const { ESLint } = await import('eslint');\nconst { default: reactHooks } = await import('eslint-plugin-react-hooks');\nconst lint = async (rule, code) => {\n  const eslint = new ESLint({ overrideConfigFile: true, overrideConfig: [{\n    files: ['**/*.jsx'],\n    languageOptions: { ecmaVersion: 2024, sourceType: 'module', parserOptions: { ecmaFeatures: { jsx: true } } },\n    plugins: { 'react-hooks': reactHooks },\n    rules: { ['react-hooks/' + rule]: 'error' } }] });\n  const [r] = await eslint.lintText(code, { filePath: 'App.jsx' });\n  return r.messages.map((m) => m.ruleId);\n};\nconst good = [\"import { useState } from 'react';\", \"export function C({ open }) {\", \"  const [v] = useState(0);\", \"  return <p>{open ? v : 0}</p>;\", \"}\"].join('\\n');\nconst messages = await lint('rules-of-hooks', good);\nconsole.log(messages.length);",
+      "out": "0"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/eslint-plugin-react-hooks-lints/component-hook-factories",
@@ -21320,23 +21558,142 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "القاعدة بتمنع تعريف مكوّن أو خطاف جوه دالة تانية، لأن كل نداء بيعمل نسخة جديدة React بيشوفها مكوّن مختلف تمامًا.",
+     "why": "المكوّن الجديد كل رندر معناها فقدان الحالة وإعادة تركيب الشجرة، وأداء بيسوء من غير ما تلاحظ.",
+     "theory": "**المشكلة**: `function make(){ return function Inner(){...} }` بيرجّع دالة جديدة كل نداء.\n\n**النتيجة**: React بيعمل unmount وmount للشجرة كل رندر، فالحالة والـDOM بيتصفّروا.\n\n**الحل**: عرّف المكوّن في مستوى الموديول، ومرّر اللي بيتغير كـprops.\n\n**بديل المصنع**: مرّر JSX كـ`children` بدل ما تعمل مكوّن مخصص بالكود.\n\n**التحقق هنا**: مثال React حقيقي بيوري الحالة بتتصفّر لما المكوّن يتعرّف جوه مكوّن تاني.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "نسخة جديدة كل نداء"
+       },
+       "code": "const makeInner = () => function Inner() { return 'inner'; };\n\nconst a = makeInner();\nconst b = makeInner();\nconst c = a;\n\nconsole.log('نفس الدالة؟', a === b);\nconsole.log('نفس المرجع؟', a === c);\nconsole.log('الاسم:', a.name);\nconsole.log('نسختين مختلفين؟', a !== b);",
+       "notes": [
+        {
+         "text": "المصنع",
+         "line": 1
+        },
+        {
+         "text": "المقارنة",
+         "line": 7
+        }
+       ],
+       "out": "نفس الدالة؟ false\nنفس المرجع؟ true\nالاسم: Inner\nنسختين مختلفين؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "حالة بتتصفّر"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { useState } from 'react';\n\nconst dom = new JSDOM('<!doctype html><html><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nfunction Outer() {\n  const [n, setN] = useState(0);\n  function Inner() {\n    const [inside, setInside] = useState(0);\n    return (\n      <button type=\"button\" className=\"inner\" onClick={() => setInside(inside + 1)}>\n        داخلي {inside}\n      </button>\n    );\n  }\n  return (\n    <div>\n      <button type=\"button\" className=\"outer\" onClick={() => setN(n + 1)}>زوّد</button>\n      <Inner />\n    </div>\n  );\n}\n\nconst click = async (selector) => {\n  await act(async () => { document.querySelector(selector).dispatchEvent(new window.MouseEvent('click', { bubbles: true })); });\n};\n\nconst root = createRoot(document.getElementById('root'));\nawait act(async () => { root.render(<Outer />); });\nawait click('.inner');\nawait click('.inner');\nconst before = document.querySelector('.inner').textContent;\nawait click('.outer');\nconst after = document.querySelector('.inner').textContent;\nconsole.log('قبل:', before, '| بعد:', after);\nconsole.log('الحالة الداخلية اتصفّرت؟', before !== after && after.includes('0'));",
+       "notes": [
+        {
+         "text": "جوه الرندر",
+         "line": 14
+        },
+        {
+         "text": "النتيجة",
+         "line": 42
+        }
+       ],
+       "out": "قبل: داخلي 2 | بعد: داخلي 0\nالحالة الداخلية اتصفّرت؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "بره المكوّن"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { useState } from 'react';\n\nconst dom = new JSDOM('<!doctype html><html><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nfunction Inner({ n }) {\n  const [inside] = useState('ثابت');\n  return <span className=\"inside\">{inside + ' ' + n}</span>;\n}\n\nfunction Outer() {\n  const [n, setN] = useState(0);\n  return (\n    <div>\n      <button type=\"button\" onClick={() => setN(n + 1)}>زوّد</button>\n      <Inner n={n} />\n    </div>\n  );\n}\n\nconst root = createRoot(document.getElementById('root'));\nawait act(async () => { root.render(<Outer />); });\nconst before = document.querySelector('.inside').textContent;\nawait act(async () => { document.querySelector('button').dispatchEvent(new window.MouseEvent('click', { bubbles: true })); });\nconst after = document.querySelector('.inside').textContent;\nconsole.log('قبل:', before);\nconsole.log('بعد:', after);\nconsole.log('الحالة فضلت؟', before.split(' ')[0] === after.split(' ')[0]);",
+       "notes": [
+        {
+         "text": "في الموديول",
+         "line": 12
+        },
+        {
+         "text": "النتيجة",
+         "line": 34
+        }
+       ],
+       "out": "قبل: ثابت 0\nبعد: ثابت 1\nالحالة فضلت؟ true"
+      }
+     ],
+     "usage": [
+      "عرّف المكوّنات في الموديول",
+      "مرّر القيم كـprops",
+      "استخدم `children` للتنويع",
+      "الخطافات المخصصة بره كمان",
+      "افحص الملفات القديمة"
+     ],
+     "mistakes": [
+      "مكوّن جوه مكوّن",
+      "مصنع مكوّنات بالإعدادات",
+      "خطاف جوه دالة",
+      "تعريف جوه `useMemo`",
+      "تعريف جوه الـrender"
+     ],
+     "bestPractices": [
+      "ملف لكل مكوّن كبير",
+      "props بدل الإغلاق",
+      "`children` للـslots",
+      "اسم واضح لكل مكوّن",
+      "شغّل القاعدة على المشروع"
+     ],
+     "security": [
+      "إعادة التركيب المتكررة بتصفّر نماذج فيها بيانات",
+      "الحالة بتضيع في نص العملية",
+      "اختبر بعد أي إعادة هيكلة"
+     ],
+     "summaryPoints": [
+      "المكوّن في مستوى الموديول",
+      "كل نداء = نسخة جديدة",
+      "الحالة بتتصفّر",
+      "props بدل المصنع",
+      "`children` للتنويع"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيحصل لما تعرّف مكوّن جوه مكوّن؟",
+       "options": [
+        "أسرع",
+        "نسخة جديدة كل رندر وحالة بتتصفّر",
+        "مفيش فرق",
+        "CSS بيتكسر"
+       ],
+       "answer": 1,
+       "explain": "React بيشوفه مكوّن مختلف في كل رندر."
+      },
+      {
+       "q": "إيه البديل عن المصنع؟",
+       "options": [
+        "`children` وprops",
+        "`useRef`",
+        "`eval`",
+        "ملف تاني"
+       ],
+       "answer": 0,
+       "explain": "مرّر JSX أو القيم كـprops."
+      }
+     ],
+     "challenge": {
+      "brief": "عرّف مكوّن `Inner` في الموديول واستخدمه جوه `Outer`، واطبع إن الحالة فضلت.",
+      "hint": "استخدم `useState` في `Inner` ومرّر prop.",
+      "solution": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { useState } from 'react';\nconst dom = new JSDOM('<!doctype html><html><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\nfunction Inner({ n }) { const [k] = useState('ثابت'); return <span className=\"i\">{k + n}</span>; }\nfunction Outer() { const [n, setN] = useState(0); return <div><button type=\"button\" onClick={() => setN(n + 1)}>z</button><Inner n={n} /></div>; }\nconst root = createRoot(document.getElementById('root'));\nawait act(async () => { root.render(<Outer />); });\nawait act(async () => { document.querySelector('button').dispatchEvent(new window.MouseEvent('click', { bubbles: true })); });\nconsole.log(document.querySelector('.i').textContent);",
+      "out": "ثابت1"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/eslint-plugin-react-hooks-lints/config",
@@ -21351,24 +21708,143 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "قاعدة `config` بتتحقق من خيارات React Compiler: الاسم صح والقيمة من النوع الصح، عشان إعداد غلط ميفشلش في صمت.",
+     "why": "خيار مكتوب غلط أو قيمة مش موجودة بيخلي المترجم يتجاهل الملفات من غير رسالة، فتفتكر إن التحسين شغال وهو مش شغال.",
+     "theory": "**بتتحقق من إيه**: أسماء خيارات `babel-plugin-react-compiler` وقيمها.\n\n**أمثلة صحيحة**: `compilationMode: 'infer'` أو `'all'`، و`panicThreshold: 'none' | 'critical_errors' | 'all_errors'`.\n\n**أمثلة غلط**: `compileMode` (اسم ناقص حرف)، أو `compilationMode: 'everything'`.\n\n**الفايدة**: الخطأ بيبان وقت البناء بدل ما يضيع.\n\n**التحقق هنا**: بنفحص كائن إعداد بنفس قواعد الأسماء والقيم وبنطبع الأخطاء.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "اسم وقيمة"
+       },
+       "code": "const allowed = { compilationMode: ['infer', 'all'], panicThreshold: ['none', 'critical_errors', 'all_errors'] };\n\nconst check = (config) => {\n  const errors = [];\n  for (const [key, value] of Object.entries(config)) {\n    if (!allowed[key]) errors.push('خيار مش معروف: ' + key);\n    else if (!allowed[key].includes(value)) errors.push('قيمة غلط لـ' + key + ': ' + value);\n  }\n  return errors;\n};\n\nconsole.log(check({ compilationMode: 'infer' }));\nconsole.log(check({ compileMode: 'all' }));\nconsole.log(check({ compilationMode: 'everything' }));",
+       "notes": [
+        {
+         "text": "الفحص",
+         "line": 3
+        },
+        {
+         "text": "اسم غلط",
+         "line": 13
+        }
+       ],
+       "out": "[]\n[ 'خيار مش معروف: compileMode' ]\n[ 'قيمة غلط لـcompilationMode: everything' ]"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "إعداد فيه أخطاء"
+       },
+       "code": "const allowed = { compilationMode: ['infer', 'all'], panicThreshold: ['none', 'critical_errors', 'all_errors'] };\n\nconst validate = (config) => {\n  const problems = [];\n  for (const [key, value] of Object.entries(config)) {\n    if (!(key in allowed)) { problems.push('unknown option: ' + key); continue; }\n    if (!allowed[key].includes(value)) problems.push('bad value for ' + key + ': ' + value);\n  }\n  return problems;\n};\n\nconst config = { compileMode: 'all', panicThreshold: true, compilationMode: 'everything' };\nconst problems = validate(config);\nconsole.log('عدد المشاكل:', problems.length);\nproblems.forEach((p) => console.log('-', p));",
+       "notes": [
+        {
+         "text": "الدالة",
+         "line": 3
+        },
+        {
+         "text": "الأخطاء",
+         "line": 15
+        }
+       ],
+       "out": "عدد المشاكل: 3\n- unknown option: compileMode\n- bad value for panicThreshold: true\n- bad value for compilationMode: everything"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "إعداد سليم"
+       },
+       "code": "const allowed = { compilationMode: ['infer', 'all'], panicThreshold: ['none', 'critical_errors', 'all_errors'] };\n\nconst validate = (config) => {\n  const problems = [];\n  for (const [key, value] of Object.entries(config)) {\n    if (!(key in allowed)) { problems.push('unknown option: ' + key); continue; }\n    if (!allowed[key].includes(value)) problems.push('bad value for ' + key + ': ' + value);\n  }\n  return problems;\n};\n\nconst good = { compilationMode: 'infer', panicThreshold: 'critical_errors' };\nconsole.log('إعداد سليم؟', validate(good).length === 0);\nconsole.log('الخيارات:', Object.keys(good).join(', '));",
+       "notes": [
+        {
+         "text": "الإعداد",
+         "line": 12
+        },
+        {
+         "text": "النتيجة",
+         "line": 13
+        }
+       ],
+       "out": "إعداد سليم؟ true\nالخيارات: compilationMode, panicThreshold"
+      }
+     ],
+     "usage": [
+      "حط الإعداد في ملف واحد",
+      "شغّل القاعدة في الـCI",
+      "اقرا `react-compiler/configuration`",
+      "ثبّت إصدار البلجن",
+      "راجع الإعداد مع كل ترقية"
+     ],
+     "mistakes": [
+      "اسم خيار فيه غلطة",
+      "قيمة من إصدار قديم",
+      "نسخ إعداد من مدونة قديمة",
+      "إعداد في مكانين",
+      "تجاهل تحذير البناء"
+     ],
+     "bestPractices": [
+      "مصدر واحد للإعداد",
+      "قيم من التوثيق الرسمي",
+      "اختبار بناء يفشل عند الخطأ",
+      "تعليق يشرح كل خيار",
+      "مراجعة دورية"
+     ],
+     "security": [
+      "إعداد غلط ممكن يعطّل حماية `panicThreshold`",
+      "المترجم اللي مش شغال بيسيب كود مش متحقق منه",
+      "راجع الإعداد بعد أي ترقية"
+     ],
+     "summaryPoints": [
+      "أسماء الخيارات صح",
+      "القيم من النوع الصح",
+      "`compilationMode` مش `compileMode`",
+      "`panicThreshold` نصوص محددة",
+      "القاعدة بتمسك الغلط بدري"
+     ],
+     "quiz": [
+      {
+       "q": "إيه قيمة `compilationMode` الصحيحة؟",
+       "options": [
+        "`everything`",
+        "`infer` أو `all`",
+        "`true`",
+        "`fast`"
+       ],
+       "answer": 1,
+       "explain": "القيمتين المعتمدتين `infer` و`all`."
+      },
+      {
+       "q": "ليه إعداد غلط خطير؟",
+       "options": [
+        "بيبطأ الويندوز",
+        "بيخلي المترجم يتجاهل الملفات في صمت",
+        "بيمسح الملفات",
+        "بيغيّر الألوان"
+       ],
+       "answer": 1,
+       "explain": "مفيش رسالة، فتفتكر إنه شغال."
+      }
+     ],
+     "challenge": {
+      "brief": "اكتب دالة تتحقق من إعداد وتطبع عدد المشاكل.",
+      "hint": "قارن الأسماء والقيم بمصفوفة مسموحة.",
+      "solution": "const allowed = { compilationMode: ['infer', 'all'] };\nconst validate = (c) => Object.entries(c).flatMap(([k, v]) => (!(k in allowed) ? ['unknown ' + k] : allowed[k].includes(v) ? [] : ['bad ' + k]));\nconsole.log(validate({ compileMode: 'all' }).length);",
+      "out": "1"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/eslint-plugin-react-hooks-lints/error-boundaries",
@@ -22709,6 +23185,6 @@
  "counts": {
   "sections": 27,
   "lessons": 158,
-  "written": 129
+  "written": 133
  }
 }
