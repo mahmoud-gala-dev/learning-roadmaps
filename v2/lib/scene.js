@@ -493,9 +493,9 @@ const LAYOUTS = {
 
 function desk(c) {
   return `<g>
-    <rect x="20" y="186" width="312" height="13" rx="6" fill="${c[1]}" stroke="${INK}" stroke-width="3"/>
-    <path d="M20 192h312" stroke="${INK}" stroke-width="3" opacity=".22"/>
-    <path d="M44 199v26M308 199v26" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
+    <rect x="26" y="200" width="300" height="22" rx="3" fill="${c[1]}" opacity=".5"/>
+    <rect x="20" y="186" width="312" height="14" rx="6" fill="${c[1]}" stroke="${INK}" stroke-width="3"/>
+    <path d="M20 193h312" stroke="${INK}" stroke-width="3" opacity=".22"/>
   </g>`;
 }
 
