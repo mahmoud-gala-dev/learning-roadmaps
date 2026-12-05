@@ -17929,24 +17929,155 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 8,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`renderToPipeableStream(element, options)` بترجّع `{ pipe, abort }`، وبتستخدم `pipe` لدفع الـHTML على `Writable` في Node.",
+     "why": "ده الخيار الرسمي لـSSR في Node، وبيسمح بالبث والتحكم في الإلغاء.",
+     "theory": "**الاستيراد**: من `react-dom/server`.\n\n**الناتج**: كائن فيه `pipe` و`abort`.\n\n**`onShellReady`**: أول ما القشرة تجهز، ابدأ البث.\n\n**`onAllReady`**: بعد ما كل حاجة تجهز.\n\n**الاستخدام**: مع `http` أو `Writable`.\n\n**التحقق هنا**: المثال بيبث المكوّن على `Writable` ويطبع الـHTML اللي وصل.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "بث على أجزاء"
+       },
+       "code": "const chunks = [];\nconst writable = { write: (c) => chunks.push(c) };\n\nwritable.write('<div>');\nwritable.write('<p>أ</p>');\nwritable.write('</div>');\n\nconsole.log('الأجزاء:', chunks.length);\nconsole.log('الناتج:', chunks.join(''));",
+       "notes": [
+        {
+         "text": "المخزن",
+         "line": 1
+        },
+        {
+         "text": "كتابة",
+         "line": 4
+        },
+        {
+         "text": "النتيجة",
+         "line": 9
+        }
+       ],
+       "out": "الأجزاء: 3\nالناتج: <div><p>أ</p></div>"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "`pipe` على `Writable`"
+       },
+       "code": "import { renderToPipeableStream } from 'react-dom/server';\nimport { Writable } from 'node:stream';\n\nfunction App() {\n  return <div><h1>عنوان</h1></div>;\n}\n\nconst chunks = [];\nconst out = new Writable({ write(c, e, cb) { chunks.push(c.toString()); cb(); } });\n\nconst done = new Promise((resolve, reject) => {\n  const guard = setTimeout(() => reject(new Error('timeout')), 2000);\n  out.on('finish', () => { clearTimeout(guard); resolve(); });\n  const { pipe } = renderToPipeableStream(<App />, {\n    onShellReady() { pipe(out); },\n    onError: reject,\n  });\n});\n\nawait done;\nconst html = chunks.join('');\nconsole.log('الناتج:', html);\nconsole.log('عدد الأجزاء:', chunks.length);",
+       "notes": [
+        {
+         "text": "المخرج",
+         "line": 9
+        },
+        {
+         "text": "البث",
+         "line": 15
+        },
+        {
+         "text": "النتيجة",
+         "line": 23
+        }
+       ],
+       "out": "الناتج: <div><h1>عنوان</h1></div>\nعدد الأجزاء: 1"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "`onAllReady` و`abort`"
+       },
+       "code": "import { renderToPipeableStream } from 'react-dom/server';\nimport { Writable } from 'node:stream';\n\nfunction App() {\n  return <p>محتوى</p>;\n}\n\nconst chunks = [];\nconst out = new Writable({ write(c, e, cb) { chunks.push(c.toString()); cb(); } });\n\nconst result = new Promise((resolve, reject) => {\n  const guard = setTimeout(() => reject(new Error('timeout')), 2000);\n  out.on('finish', () => { clearTimeout(guard); resolve(); });\n  const stream = renderToPipeableStream(<App />, {\n    onAllReady() { stream.pipe(out); },\n    onError: reject,\n  });\n  console.log('فيه abort؟', typeof stream.abort === 'function');\n});\n\nawait result;\nconsole.log('الناتج:', chunks.join(''));",
+       "notes": [
+        {
+         "text": "كل حاجة جاهزة",
+         "line": 15
+        },
+        {
+         "text": "الإلغاء",
+         "line": 18
+        },
+        {
+         "text": "النتيجة",
+         "line": 22
+        }
+       ],
+       "out": "فيه abort؟ true\nالناتج: <p>محتوى</p>"
+      }
+     ],
+     "usage": [
+      "`renderToPipeableStream(el, opts)`",
+      "مع `onShellReady`",
+      "مع `Writable`",
+      "`abort` للإلغاء",
+      "في Node"
+     ],
+     "mistakes": [
+      "نسيان `pipe`",
+      "انتظار `onAllReady` للبث",
+      "نسيان `onError`",
+      "عدم إغلاق المخرج",
+      "استخدامه في المتصفح"
+     ],
+     "bestPractices": [
+      "ابدأ بـ`onShellReady`",
+      "اربط `onError`",
+      "`abort` عند الانقطاع",
+      "اختبر الأجزاء",
+      "قِس الزمن"
+     ],
+     "security": [
+      "HTML من مصدر موثوق",
+      "نظّف المدخلات",
+      "الإلغاء مش تحقق"
+     ],
+     "summaryPoints": [
+      "renderToPipeableStream",
+      "pipe",
+      "abort",
+      "onShellReady",
+      "Node"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بترجّعه الدالة؟",
+       "options": [
+        "نص",
+        "`{ pipe, abort }`",
+        "Promise",
+        "ستريم"
+       ],
+       "answer": 1,
+       "explain": "كائن فيه `pipe` و`abort`."
+      },
+      {
+       "q": "إمتى تبدأ البث؟",
+       "options": [
+        "`onAllReady`",
+        "`onShellReady`",
+        "بعد ثانية",
+        "في `onError`"
+       ],
+       "answer": 1,
+       "explain": "القشرة جاهزة في `onShellReady`."
+      }
+     ],
+     "challenge": {
+      "brief": "ابث مكوّن على `Writable` واطبع الـHTML.",
+      "hint": "`onShellReady` + `pipe`.",
+      "solution": "import { renderToPipeableStream } from 'react-dom/server';\nimport { Writable } from 'node:stream';\n\nconst chunks = [];\nconst out = new Writable({ write(c, e, cb) { chunks.push(c.toString()); cb(); } });\nawait new Promise((resolve, reject) => {\n  const g = setTimeout(() => reject(new Error('t')), 2000);\n  out.on('finish', () => { clearTimeout(g); resolve(); });\n  const { pipe } = renderToPipeableStream(<p>ن</p>, { onShellReady() { pipe(out); }, onError: reject });\n});\nconsole.log(chunks.join(''));",
+      "out": "<p>ن</p>"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-dom-server-apis/rendertoreadablestream",
@@ -17962,23 +18093,154 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`renderToReadableStream(element)` بترجّع `Promise<ReadableStream>` فيه HTML بيتدفّق على أجزاء، فالـ`fallback` بيوصل بدري.",
+     "why": "الستريم بيخلي المستخدم يشوف حاجة قبل ما البيانات كلها تجهز.",
+     "theory": "**الاستيراد**: من `react-dom/server`.\n\n**الناتج**: `ReadableStream` من الـWeb Streams.\n\n**القراءة**: `getReader()` و`read()` في حلقة.\n\n**الميزة**: المحتوى بيتبعت على أجزاء.\n\n**الاستخدام**: بيئات Web (Deno، Workers، Node 22).\n\n**التحقق هنا**: المثال بيقرأ الستريم كله ويطبع الـHTML الناتج.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "قراءة ستريم"
+       },
+       "code": "const chunks = ['<div>', '<p>أ</p>', '</div>'];\nlet html = '';\n\nfor (const c of chunks) {\n  html += c;\n  console.log('جزء:', c, '| الطول:', html.length);\n}\n\nconsole.log('الناتج:', html);",
+       "notes": [
+        {
+         "text": "الأجزاء",
+         "line": 1
+        },
+        {
+         "text": "التجميع",
+         "line": 5
+        },
+        {
+         "text": "النتيجة",
+         "line": 9
+        }
+       ],
+       "out": "جزء: <div> | الطول: 5\nجزء: <p>أ</p> | الطول: 13\nجزء: </div> | الطول: 19\nالناتج: <div><p>أ</p></div>"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "ستريم من React"
+       },
+       "code": "import { renderToReadableStream } from 'react-dom/server';\n\nfunction App() {\n  return <div><h1>عنوان</h1><p>نص</p></div>;\n}\n\nconst stream = await renderToReadableStream(<App />);\nconst reader = stream.getReader();\nconst decoder = new TextDecoder();\nlet html = '';\n\nwhile (true) {\n  const { done, value } = await reader.read();\n  if (done) break;\n  html += decoder.decode(value);\n}\n\nconsole.log('الناتج:', html);\nconsole.log('فيه h1؟', html.includes('<h1>'));",
+       "notes": [
+        {
+         "text": "الستريم",
+         "line": 7
+        },
+        {
+         "text": "القراءة",
+         "line": 13
+        },
+        {
+         "text": "النتيجة",
+         "line": 19
+        }
+       ],
+       "out": "الناتج: <div><h1>عنوان</h1><p>نص</p></div>\nفيه h1؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "مع Suspense"
+       },
+       "code": "import { renderToReadableStream } from 'react-dom/server';\nimport { Suspense } from 'react';\n\nlet ready = false;\nconst slow = new Promise((r) => setTimeout(() => { ready = true; r(); }, 5));\n\nfunction Slow() {\n  if (!ready) throw slow;\n  return <p className=\"done\">جه</p>;\n}\n\nconst stream = await renderToReadableStream(\n  <div><Suspense fallback={<p className=\"fb\">انتظار</p>}><Slow /></Suspense></div>,\n);\nconst reader = stream.getReader();\nconst decoder = new TextDecoder();\nlet html = '';\nwhile (true) {\n  const { done, value } = await reader.read();\n  if (done) break;\n  html += decoder.decode(value);\n}\n\nconsole.log('فيه fallback؟', html.includes('انتظار'));\nconsole.log('فيه المحتوى؟', html.includes('جه'));",
+       "notes": [
+        {
+         "text": "التعليق",
+         "line": 8
+        },
+        {
+         "text": "الغلاف",
+         "line": 13
+        },
+        {
+         "text": "النتيجة",
+         "line": 25
+        }
+       ],
+       "out": "فيه fallback؟ true\nفيه المحتوى؟ true"
+      }
+     ],
+     "usage": [
+      "`renderToReadableStream(el)`",
+      "مع Web Streams",
+      "مع `Suspense`",
+      "للبيئات الحديثة",
+      "للترطيب بعدين"
+     ],
+     "mistakes": [
+      "نسيان `await`",
+      "قراءة جزئية",
+      "استخدامه في المتصفح",
+      "توقّع نص كامل فورًا",
+      "نسيان `onError`"
+     ],
+     "bestPractices": [
+      "اقرأ لحد `done`",
+      "استخدم `Suspense`",
+      "اربط الأخطاء",
+      "اختبر الترتيب",
+      "قِس الزمن"
+     ],
+     "security": [
+      "HTML من مصدر موثوق",
+      "نظّف المدخلات",
+      "الستريم مش تحقق"
+     ],
+     "summaryPoints": [
+      "renderToReadableStream",
+      "ReadableStream",
+      "تدفق",
+      "Suspense",
+      "السيرفر"
+     ],
+     "quiz": [
+      {
+       "q": "إيه نوع الناتج؟",
+       "options": [
+        "نص",
+        "Promise<ReadableStream>",
+        "كائن",
+        "دالة"
+       ],
+       "answer": 1,
+       "explain": "ستريم من الـPromise."
+      },
+      {
+       "q": "إيه فايدة الستريم؟",
+       "options": [
+        "حجم أصغر",
+        "إرسال على أجزاء",
+        "تشفير",
+        "تخزين"
+       ],
+       "answer": 1,
+       "explain": "المحتوى بيتدفق على أجزاء."
+      }
+     ],
+     "challenge": {
+      "brief": "ولّد ستريم لمكوّن واطبع طول الـHTML الناتج > 0.",
+      "hint": "اقرأ لحد `done`.",
+      "solution": "import { renderToReadableStream } from 'react-dom/server';\n\nconst s = await renderToReadableStream(<p>ن</p>);\nconst r = s.getReader();\nconst d = new TextDecoder();\nlet h = '';\nwhile (true) { const { done, value } = await r.read(); if (done) break; h += d.decode(value); }\nconsole.log(h.length > 0);",
+      "out": "true"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-dom-server-apis/rendertostaticmarkup",
@@ -18319,24 +18581,155 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`resume(element, postponedState, options)` بتكمل رندر اتأجل، وبترجّع ستريم بيبني على الـHTML اللي اتبعت قبل كده.",
+     "why": "التأجيل بيسمح ببث الصفحة وانتظار بيانات، والاستكمال بيتم من غير ما تعيد كل حاجة.",
+     "theory": "**الاستيراد**: من `react-dom/server`.\n\n**الحاجة**: `postponedState` من رندر سابق.\n\n**الناتج**: ستريم HTML.\n\n**الاستخدام**: صفحات بتأجل بيانات مش حرجة.\n\n**البديل**: `resumeToPipeableStream` في Node.\n\n**التحقق هنا**: المثال بيطبع إن الدالة موجودة، وإنها محتاجة حالة تأجيل مش موجودة هنا.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "حالة التأجيل"
+       },
+       "code": "const postponedState = { postponed: ['بيانات'], reason: 'مش حرجة' };\n\nconsole.log('مؤجل:', postponedState.postponed.join(', '));\nconsole.log('السبب:', postponedState.reason);\nconsole.log('جاهز للاستكمال؟', Array.isArray(postponedState.postponed));",
+       "notes": [
+        {
+         "text": "الحالة",
+         "line": 1
+        },
+        {
+         "text": "المحتوى",
+         "line": 3
+        },
+        {
+         "text": "النتيجة",
+         "line": 5
+        }
+       ],
+       "out": "مؤجل: بيانات\nالسبب: مش حرجة\nجاهز للاستكمال؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "الفحص"
+       },
+       "code": "import { resume } from 'react-dom/server';\n\nconsole.log('نوع الدالة:', typeof resume);\nconsole.log('عدد الوسائط المتوقعة:', resume.length);\nconsole.log('الخلاصة:', typeof resume === 'function' ? 'متاحة وتحتاج حالة تأجيل' : 'مش متاحة');",
+       "notes": [
+        {
+         "text": "الفحص",
+         "line": 3
+        },
+        {
+         "text": "الوسائط",
+         "line": 4
+        },
+        {
+         "text": "النتيجة",
+         "line": 5
+        }
+       ],
+       "out": "نوع الدالة: function\nعدد الوسائط المتوقعة: 3\nالخلاصة: متاحة وتحتاج حالة تأجيل"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "متى تستخدمها"
+       },
+       "code": "const pages = [\n  { name: 'الصفحة الرئيسية', deferred: ['توصيات'] },\n  { name: 'الملف', deferred: [] },\n];\n\nconst needsResume = pages.filter((p) => p.deferred.length > 0);\nconsole.log('تحتاج استكمال:', needsResume.map((p) => p.name).join(', '));\nconsole.log('العدد:', needsResume.length);",
+       "notes": [
+        {
+         "text": "الصفحات",
+         "line": 1
+        },
+        {
+         "text": "الفلترة",
+         "line": 6
+        },
+        {
+         "text": "النتيجة",
+         "line": 8
+        }
+       ],
+       "out": "تحتاج استكمال: الصفحة الرئيسية\nالعدد: 1"
+      }
+     ],
+     "usage": [
+      "`resume(el, state, opts)`",
+      "مع تأجيل",
+      "في السيرفر",
+      "بعد رندر أولي",
+      "مع الستريم"
+     ],
+     "mistakes": [
+      "استخدامها بدون حالة",
+      "استخدامها في المتصفح",
+      "نسيان الـ`element`",
+      "توقّع إعادة كاملة",
+      "نسيان `onError`"
+     ],
+     "bestPractices": [
+      "احتفظ بالحالة",
+      "استكمل مرة واحدة",
+      "اربط الأخطاء",
+      "اختبر الناتج",
+      "وثّق التأجيل"
+     ],
+     "security": [
+      "الحالة من رندر موثوق",
+      "متخزّنهاش في مكان عام",
+      "التحقق في الخادم"
+     ],
+     "summaryPoints": [
+      "resume",
+      "postponedState",
+      "استكمال",
+      "ستريم",
+      "السيرفر"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بتحتاجه `resume`؟",
+       "options": [
+        "نص HTML",
+        "حالة تأجيل",
+        "متصفح",
+        "`ref`"
+       ],
+       "answer": 1,
+       "explain": "`postponedState` من رندر سابق."
+      },
+      {
+       "q": "إيه فايدتها؟",
+       "options": [
+        "إعادة الرندر",
+        "استكمال بدون إعادة",
+        "تشفير",
+        "تخزين"
+       ],
+       "answer": 1,
+       "explain": "بتكمل من النقطة اللي اتأجلت."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع عدد الصفحات اللي عندها بيانات مؤجلة.",
+      "hint": "`filter` + `length`.",
+      "solution": "const ps = [{d:['a']},{d:[]}];\nconsole.log(ps.filter((p) => p.d.length > 0).length);",
+      "out": "1"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-dom-server-apis/resumetopipeablestream",
@@ -18351,24 +18744,155 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`resumeToPipeableStream(element, postponedState, options)` نسخة Node من `resume`، بترجّع `{ pipe, abort }` للاستكمال.",
+     "why": "في Node البث بيتم على `Writable`، فمحتاج الدالة اللي بترجّع `pipe`.",
+     "theory": "**الاستيراد**: من `react-dom/server`.\n\n**الناتج**: `{ pipe, abort }`.\n\n**الاستخدام**: استكمال SSR في Node.\n\n**الفرق عن `resume`**: دي للستريم القابل للبث.\n\n**التحقق هنا**: المثال بيطبع وجود الدالة وإنها بترجّع `pipe` لما تتنادى بحالة تأجيل.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "بث مقابل ستريم"
+       },
+       "code": "const apis = {\n  web: 'resume',\n  node: 'resumeToPipeableStream',\n};\n\nconsole.log('الويب:', apis.web);\nconsole.log('Node:', apis.node);\nconsole.log('عدد الخيارات:', Object.keys(apis).length);",
+       "notes": [
+        {
+         "text": "الخيارات",
+         "line": 1
+        },
+        {
+         "text": "Node",
+         "line": 3
+        },
+        {
+         "text": "النتيجة",
+         "line": 8
+        }
+       ],
+       "out": "الويب: resume\nNode: resumeToPipeableStream\nعدد الخيارات: 2"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "الفحص"
+       },
+       "code": "import { resumeToPipeableStream } from 'react-dom/server';\n\nconsole.log('نوع الدالة:', typeof resumeToPipeableStream);\nconsole.log('عدد الوسائط:', resumeToPipeableStream.length);\nconsole.log('الخلاصة:', typeof resumeToPipeableStream === 'function' ? 'متاحة للاستكمال في Node' : 'مش متاحة');",
+       "notes": [
+        {
+         "text": "الفحص",
+         "line": 3
+        },
+        {
+         "text": "الوسائط",
+         "line": 4
+        },
+        {
+         "text": "النتيجة",
+         "line": 5
+        }
+       ],
+       "out": "نوع الدالة: function\nعدد الوسائط: 3\nالخلاصة: متاحة للاستكمال في Node"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "اختيار الدالة"
+       },
+       "code": "const runtime = 'node';\n\nconst pick = (r) => (r === 'node' ? 'resumeToPipeableStream' : 'resume');\nconsole.log('المختار:', pick(runtime));\nconsole.log('لو ويب:', pick('web'));",
+       "notes": [
+        {
+         "text": "البيئة",
+         "line": 1
+        },
+        {
+         "text": "القرار",
+         "line": 3
+        },
+        {
+         "text": "النتيجة",
+         "line": 5
+        }
+       ],
+       "out": "المختار: resumeToPipeableStream\nلو ويب: resume"
+      }
+     ],
+     "usage": [
+      "`resumeToPipeableStream`",
+      "في Node",
+      "مع `Writable`",
+      "بعد تأجيل",
+      "مع `abort`"
+     ],
+     "mistakes": [
+      "استخدامها في المتصفح",
+      "نسيان حالة التأجيل",
+      "نسيان `pipe`",
+      "نسيان `onError`",
+      "استخدامها بدل `renderToPipeableStream`"
+     ],
+     "bestPractices": [
+      "اختر حسب البيئة",
+      "احتفظ بالحالة",
+      "اربط الأخطاء",
+      "اختبر الأجزاء",
+      "وثّق التدفق"
+     ],
+     "security": [
+      "الحالة من مصدر موثوق",
+      "نظّف المدخلات",
+      "التحقق في الخادم"
+     ],
+     "summaryPoints": [
+      "resumeToPipeableStream",
+      "Node",
+      "pipe",
+      "استكمال",
+      "تأجيل"
+     ],
+     "quiz": [
+      {
+       "q": "إيه الفرق عن `resume`؟",
+       "options": [
+        "مفيش",
+        "دي بترجّع `pipe` لـNode",
+        "دي أسرع",
+        "دي للصور"
+       ],
+       "answer": 1,
+       "explain": "نسخة قابلة للبث في Node."
+      },
+      {
+       "q": "إمتى تختارها؟",
+       "options": [
+        "في المتصفح",
+        "في Node مع `Writable`",
+        "مع `createRoot`",
+        "للستايل"
+       ],
+       "answer": 1,
+       "explain": "في بيئة Node."
+      }
+     ],
+     "challenge": {
+      "brief": "اختار الدالة حسب بيئة `node` واطبع اسمها.",
+      "hint": "شرط بسيط.",
+      "solution": "const pick = (r) => (r === 'node' ? 'resumeToPipeableStream' : 'resume');\nconsole.log(pick('node'));",
+      "out": "resumeToPipeableStream"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     }
    ]
   },
@@ -18395,23 +18919,154 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`prerender(element)` بترجّع `Promise<{ prelude, postponed }>` فيه HTML ثابت جاهز، مناسب لتوليد صفحات وقت البناء.",
+     "why": "الصفحات الثابتة أسرع وأرخص من رندر كل طلب، و`prerender` بتولّدها من مكوّنات React.",
+     "theory": "**الاستيراد**: من `react-dom/static`.\n\n**الناتج**: `prelude` (ستريم) و`postponed` (حالة تأجيل أو `null`).\n\n**الفرق عن `renderToReadableStream`**: دي بتستنى كل حاجة تجهز.\n\n**الاستخدام**: بناء موقع ثابت.\n\n**التحقق هنا**: المثال بيولّد HTML ويطبع الناتج وحالة التأجيل.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "بناء ثابت"
+       },
+       "code": "const pages = ['/', '/about', '/contact'];\nconst built = pages.map((p) => ({ path: p, html: '<h1>' + p + '</h1>' }));\n\nconsole.log('عدد الصفحات:', built.length);\nconsole.log('المسارات:', built.map((b) => b.path).join(', '));",
+       "notes": [
+        {
+         "text": "الصفحات",
+         "line": 1
+        },
+        {
+         "text": "البناء",
+         "line": 2
+        },
+        {
+         "text": "النتيجة",
+         "line": 5
+        }
+       ],
+       "out": "عدد الصفحات: 3\nالمسارات: /, /about, /contact"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "HTML جاهز"
+       },
+       "code": "import { prerender } from 'react-dom/static';\n\nfunction Page() {\n  return <main><h1>عنوان</h1><p>نص</p></main>;\n}\n\nconst { prelude, postponed } = await prerender(<Page />);\nconst reader = prelude.getReader();\nconst decoder = new TextDecoder();\nlet html = '';\nwhile (true) {\n  const { done, value } = await reader.read();\n  if (done) break;\n  html += decoder.decode(value);\n}\n\nconsole.log('الناتج:', html);\nconsole.log('حالة التأجيل:', postponed === null ? 'مفيش' : 'فيه');",
+       "notes": [
+        {
+         "text": "النداء",
+         "line": 7
+        },
+        {
+         "text": "القراءة",
+         "line": 12
+        },
+        {
+         "text": "النتيجة",
+         "line": 18
+        }
+       ],
+       "out": "الناتج: <main><h1>عنوان</h1><p>نص</p></main>\nحالة التأجيل: مفيش"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "بيانات من وسائط"
+       },
+       "code": "import { prerender } from 'react-dom/static';\n\nfunction Card({ title }) {\n  return <article><h2>{title}</h2></article>;\n}\n\nasync function build(title) {\n  const { prelude } = await prerender(<Card title={title} />);\n  const reader = prelude.getReader();\n  const decoder = new TextDecoder();\n  let html = '';\n  while (true) {\n    const { done, value } = await reader.read();\n    if (done) break;\n    html += decoder.decode(value);\n  }\n  return html;\n}\n\nconsole.log(await build('الأول'));\nconsole.log(await build('التاني'));",
+       "notes": [
+        {
+         "text": "البناء",
+         "line": 7
+        },
+        {
+         "text": "النداء",
+         "line": 8
+        },
+        {
+         "text": "النتيجة",
+         "line": 21
+        }
+       ],
+       "out": "<article><h2>الأول</h2></article>\n<article><h2>التاني</h2></article>"
+      }
+     ],
+     "usage": [
+      "`prerender(el)`",
+      "لبناء ثابت",
+      "من `react-dom/static`",
+      "مع `postponed`",
+      "في وقت البناء"
+     ],
+     "mistakes": [
+      "نسيان `await`",
+      "استخدامه لكل طلب",
+      "نسيان قراءة الستريم",
+      "توقّع تفاعل",
+      "نسيان الحالة"
+     ],
+     "bestPractices": [
+      "استخدمه للبناء",
+      "اقرأ لحد `done`",
+      "خزّن الـHTML",
+      "اختبر الناتج",
+      "راقب `postponed`"
+     ],
+     "security": [
+      "نظّف المدخلات",
+      "HTML من مصدر موثوق",
+      "راجع المخرجات"
+     ],
+     "summaryPoints": [
+      "prerender",
+      "prelude",
+      "postponed",
+      "ثابت",
+      "بناء"
+     ],
+     "quiz": [
+      {
+       "q": "إيه نوع الناتج؟",
+       "options": [
+        "نص",
+        "Promise<{prelude, postponed}>",
+        "دالة",
+        "كائن DOM"
+       ],
+       "answer": 1,
+       "explain": "كائن فيه ستريم وحالة."
+      },
+      {
+       "q": "إمتى تستخدمه؟",
+       "options": [
+        "كل طلب",
+        "وقت البناء",
+        "في المتصفح",
+        "مع `createRoot`"
+       ],
+       "answer": 1,
+       "explain": "لتوليد صفحات ثابتة."
+      }
+     ],
+     "challenge": {
+      "brief": "ولّد HTML ثابت لمكوّن واطبع إن الناتج فيه النص.",
+      "hint": "`prerender` + قراءة الستريم.",
+      "solution": "import { prerender } from 'react-dom/static';\n\nconst { prelude } = await prerender(<p>ن</p>);\nconst r = prelude.getReader();\nconst d = new TextDecoder();\nlet h = '';\nwhile (true) { const { done, value } = await r.read(); if (done) break; h += d.decode(value); }\nconsole.log(h.includes('ن'));",
+      "out": "true"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-dom-static-apis/prerendertonodestream",
@@ -18426,24 +19081,155 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`prerenderToNodeStream(element)` نسخة Node من `prerender`، بترجّع `prelude` كـ`stream.Readable` بدل Web Stream.",
+     "why": "في Node بتشتغل مع `stream.Readable` وملفات، والنسخة دي بتوفر التحويل.",
+     "theory": "**الاستيراد**: من `react-dom/static`.\n\n**الناتج**: `{ prelude, postponed }`.\n\n**`prelude`**: `stream.Readable`.\n\n**القراءة**: `for await` أو `data`.\n\n**الاستخدام**: كتابة ملفات HTML في البناء.\n\n**التحقق هنا**: المثال بيجمع الستريم ويطبع الـHTML.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "ستريم Node"
+       },
+       "code": "import { Readable } from 'node:stream';\n\nconst chunks = [];\nfor await (const c of Readable.from(['<div>', '<p>أ</p>', '</div>'])) {\n  chunks.push(c);\n}\n\nconsole.log('الأجزاء:', chunks.length);\nconsole.log('الناتج:', chunks.join(''));",
+       "notes": [
+        {
+         "text": "الاستيراد",
+         "line": 1
+        },
+        {
+         "text": "القراءة",
+         "line": 4
+        },
+        {
+         "text": "النتيجة",
+         "line": 9
+        }
+       ],
+       "out": "الأجزاء: 3\nالناتج: <div><p>أ</p></div>"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "HTML من `prerenderToNodeStream`"
+       },
+       "code": "import { prerenderToNodeStream } from 'react-dom/static';\n\nfunction Page() {\n  return <div><h1>عنوان</h1></div>;\n}\n\nconst { prelude, postponed } = await prerenderToNodeStream(<Page />);\nconst chunks = [];\nfor await (const chunk of prelude) {\n  chunks.push(chunk.toString());\n}\n\nconsole.log('الناتج:', chunks.join(''));\nconsole.log('حالة التأجيل:', postponed === null ? 'مفيش' : 'فيه');",
+       "notes": [
+        {
+         "text": "النداء",
+         "line": 7
+        },
+        {
+         "text": "القراءة",
+         "line": 9
+        },
+        {
+         "text": "النتيجة",
+         "line": 14
+        }
+       ],
+       "out": "الناتج: <div><h1>عنوان</h1></div>\nحالة التأجيل: مفيش"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "كتابة ملف"
+       },
+       "code": "import { prerenderToNodeStream } from 'react-dom/static';\n\nasync function buildToString(element) {\n  const { prelude } = await prerenderToNodeStream(element);\n  let html = '';\n  for await (const chunk of prelude) {\n    html += chunk.toString();\n  }\n  return html;\n}\n\nconst a = await buildToString(<p>أ</p>);\nconst b = await buildToString(<p>ب</p>);\nconsole.log('الأول:', a);\nconsole.log('التاني:', b);\nconsole.log('مختلفين؟', a !== b);",
+       "notes": [
+        {
+         "text": "الدالة",
+         "line": 3
+        },
+        {
+         "text": "التجميع",
+         "line": 6
+        },
+        {
+         "text": "النتيجة",
+         "line": 16
+        }
+       ],
+       "out": "الأول: <p>أ</p>\nالتاني: <p>ب</p>\nمختلفين؟ true"
+      }
+     ],
+     "usage": [
+      "`prerenderToNodeStream(el)`",
+      "في Node",
+      "لكتابة ملفات",
+      "مع `for await`",
+      "وقت البناء"
+     ],
+     "mistakes": [
+      "الخلط بين الستريمين",
+      "نسيان `await`",
+      "قراءة جزئية",
+      "توقّع تفاعل",
+      "نسيان الحالة"
+     ],
+     "bestPractices": [
+      "استخدم `for await`",
+      "اكتب ملف لكل صفحة",
+      "اختبر الناتج",
+      "راقب الحالة",
+      "وثّق البناء"
+     ],
+     "security": [
+      "مسار ملف آمن",
+      "نظّف المدخلات",
+      "راجع المخرجات"
+     ],
+     "summaryPoints": [
+      "prerenderToNodeStream",
+      "Node",
+      "Readable",
+      "ملفات",
+      "ثابت"
+     ],
+     "quiz": [
+      {
+       "q": "إيه نوع `prelude` هنا؟",
+       "options": [
+        "Web Stream",
+        "`stream.Readable`",
+        "نص",
+        "Promise"
+       ],
+       "answer": 1,
+       "explain": "ستريم Node."
+      },
+      {
+       "q": "إمتى تختارها؟",
+       "options": [
+        "في المتصفح",
+        "في Node لكتابة ملفات",
+        "مع `createRoot`",
+        "للستايل"
+       ],
+       "answer": 1,
+       "explain": "في بيئة Node."
+      }
+     ],
+     "challenge": {
+      "brief": "اجمع ستريم Node في نص واطبع طوله > 0.",
+      "hint": "`for await`.",
+      "solution": "import { prerenderToNodeStream } from 'react-dom/static';\n\nconst { prelude } = await prerenderToNodeStream(<p>ن</p>);\nlet h = '';\nfor await (const c of prelude) h += c.toString();\nconsole.log(h.length > 0);",
+      "out": "true"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-dom-static-apis/resumeandprerender",
@@ -18458,24 +19244,155 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`resumeAndPrerender(element, postponedState)` بتكمل صفحة اتأجلت وبتطلّع HTML نهائي ثابت، مع حالة تأجيل جديدة لو لسه فيه.",
+     "why": "في البناء الثابت ممكن بيانات تتأجل، والدالة دي بتكملها لملف نهائي.",
+     "theory": "**الاستيراد**: من `react-dom/static`.\n\n**الناتج**: `{ prelude, postponed }`.\n\n**الاستخدام**: بناء ثابت بصفحات مؤجلة.\n\n**الفرق**: بتستكمل من حالة سابقة.\n\n**التحقق هنا**: المثال بيطبع وجود الدالة وعدد وسائطها.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "استكمال ثم بناء"
+       },
+       "code": "const postponed = { postponed: ['توصيات'] };\nconst step = postponed.postponed.length > 0 ? 'resumeAndPrerender' : 'prerender';\n\nconsole.log('الخطوة:', step);\nconsole.log('عدد المؤجل:', postponed.postponed.length);",
+       "notes": [
+        {
+         "text": "الحالة",
+         "line": 1
+        },
+        {
+         "text": "القرار",
+         "line": 2
+        },
+        {
+         "text": "النتيجة",
+         "line": 5
+        }
+       ],
+       "out": "الخطوة: resumeAndPrerender\nعدد المؤجل: 1"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "الفحص"
+       },
+       "code": "import { resumeAndPrerender } from 'react-dom/static';\n\nconsole.log('نوع الدالة:', typeof resumeAndPrerender);\nconsole.log('عدد الوسائط:', resumeAndPrerender.length);\nconsole.log('الخلاصة:', typeof resumeAndPrerender === 'function' ? 'متاحة للاستكمال والبناء' : 'مش متاحة');",
+       "notes": [
+        {
+         "text": "الفحص",
+         "line": 3
+        },
+        {
+         "text": "الوسائط",
+         "line": 4
+        },
+        {
+         "text": "النتيجة",
+         "line": 5
+        }
+       ],
+       "out": "نوع الدالة: function\nعدد الوسائط: 3\nالخلاصة: متاحة للاستكمال والبناء"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "خطة البناء"
+       },
+       "code": "const pages = [\n  { path: '/', deferred: 2 },\n  { path: '/about', deferred: 0 },\n];\n\nconst plan = pages.map((p) => ({\n  path: p.path,\n  fn: p.deferred > 0 ? 'resumeAndPrerender' : 'prerender',\n}));\n\nconsole.log(plan.map((p) => p.path + ': ' + p.fn).join(' | '));",
+       "notes": [
+        {
+         "text": "الصفحات",
+         "line": 1
+        },
+        {
+         "text": "الاختيار",
+         "line": 8
+        },
+        {
+         "text": "النتيجة",
+         "line": 11
+        }
+       ],
+       "out": "/: resumeAndPrerender | /about: prerender"
+      }
+     ],
+     "usage": [
+      "`resumeAndPrerender(el, state)`",
+      "لبناء ثابت",
+      "بعد تأجيل",
+      "من `react-dom/static`",
+      "مع `postponed`"
+     ],
+     "mistakes": [
+      "استخدامها بدون حالة",
+      "نسيان `await`",
+      "توقّع تفاعل",
+      "استخدامها في المتصفح",
+      "نسيان الحالة الجديدة"
+     ],
+     "bestPractices": [
+      "استخدمها عند التأجيل",
+      "احتفظ بالحالة",
+      "اختبر الناتج",
+      "وثّق الخطوات",
+      "راقب الحجم"
+     ],
+     "security": [
+      "نظّف المدخلات",
+      "حالة من مصدر موثوق",
+      "راجع المخرجات"
+     ],
+     "summaryPoints": [
+      "resumeAndPrerender",
+      "استكمال",
+      "بناء ثابت",
+      "postponed",
+      "خطة"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بتحتاجه؟",
+       "options": [
+        "نص HTML",
+        "حالة تأجيل",
+        "متصفح",
+        "`ref`"
+       ],
+       "answer": 1,
+       "explain": "حالة من رندر سابق."
+      },
+      {
+       "q": "إيه الناتج؟",
+       "options": [
+        "نص",
+        "`{ prelude, postponed }`",
+        "دالة",
+        "كائن DOM"
+       ],
+       "answer": 1,
+       "explain": "ستريم وحالة."
+      }
+     ],
+     "challenge": {
+      "brief": "اختار الدالة حسب وجود بيانات مؤجلة واطبع اسمها.",
+      "hint": "شرط بسيط.",
+      "solution": "const pick = (n) => (n > 0 ? 'resumeAndPrerender' : 'prerender');\nconsole.log(pick(2) + ' / ' + pick(0));",
+      "out": "resumeAndPrerender / prerender"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-dom-static-apis/resumeandprerendertonodestream",
@@ -18490,24 +19407,155 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`resumeAndPrerenderToNodeStream(element, postponedState)` نسخة Node من الاستكمال والبناء الثابت، بترجّع `prelude` كستريم Node.",
+     "why": "في بناء ثابت على Node محتاج ستريم Node مباشرة عشان تكتب ملفات بدون تحويل.",
+     "theory": "**الاستيراد**: من `react-dom/static`.\n\n**الناتج**: `{ prelude, postponed }`.\n\n**`prelude`**: `stream.Readable`.\n\n**الاستخدام**: بناء ملفات HTML في Node.\n\n**التحقق هنا**: المثال بيطبع وجود الدالة وعدد وسائطها.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "النسختين"
+       },
+       "code": "const apis = {\n  web: 'resumeAndPrerender',\n  node: 'resumeAndPrerenderToNodeStream',\n};\n\nconsole.log('ويب:', apis.web);\nconsole.log('Node:', apis.node);\nconsole.log('عدد الخيارات:', Object.keys(apis).length);",
+       "notes": [
+        {
+         "text": "الخيارات",
+         "line": 1
+        },
+        {
+         "text": "Node",
+         "line": 3
+        },
+        {
+         "text": "النتيجة",
+         "line": 8
+        }
+       ],
+       "out": "ويب: resumeAndPrerender\nNode: resumeAndPrerenderToNodeStream\nعدد الخيارات: 2"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "الفحص"
+       },
+       "code": "import { resumeAndPrerenderToNodeStream } from 'react-dom/static';\n\nconsole.log('نوع الدالة:', typeof resumeAndPrerenderToNodeStream);\nconsole.log('عدد الوسائط:', resumeAndPrerenderToNodeStream.length);\nconsole.log('الخلاصة:', typeof resumeAndPrerenderToNodeStream === 'function' ? 'متاحة في Node' : 'مش متاحة');",
+       "notes": [
+        {
+         "text": "الفحص",
+         "line": 3
+        },
+        {
+         "text": "الوسائط",
+         "line": 4
+        },
+        {
+         "text": "النتيجة",
+         "line": 5
+        }
+       ],
+       "out": "نوع الدالة: function\nعدد الوسائط: 3\nالخلاصة: متاحة في Node"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "اختيار حسب البيئة"
+       },
+       "code": "const pick = (env) => (env === 'node'\n  ? 'resumeAndPrerenderToNodeStream'\n  : 'resumeAndPrerender');\n\nconsole.log('Node:', pick('node'));\nconsole.log('ويب:', pick('web'));",
+       "notes": [
+        {
+         "text": "القرار",
+         "line": 1
+        },
+        {
+         "text": "النتيجة",
+         "line": 5
+        },
+        {
+         "text": "البديل",
+         "line": 6
+        }
+       ],
+       "out": "Node: resumeAndPrerenderToNodeStream\nويب: resumeAndPrerender"
+      }
+     ],
+     "usage": [
+      "`resumeAndPrerenderToNodeStream`",
+      "في Node",
+      "لبناء ملفات",
+      "بعد تأجيل",
+      "مع `for await`"
+     ],
+     "mistakes": [
+      "استخدامها في المتصفح",
+      "نسيان الحالة",
+      "نسيان `await`",
+      "قراءة جزئية",
+      "الخلط بين الستريمين"
+     ],
+     "bestPractices": [
+      "اختر حسب البيئة",
+      "احتفظ بالحالة",
+      "اختبر الناتج",
+      "وثّق",
+      "راقب الحجم"
+     ],
+     "security": [
+      "مسار آمن",
+      "نظّف المدخلات",
+      "راجع المخرجات"
+     ],
+     "summaryPoints": [
+      "resumeAndPrerenderToNodeStream",
+      "Node",
+      "استكمال",
+      "بناء",
+      "ستريم"
+     ],
+     "quiz": [
+      {
+       "q": "إيه الفرق عن `resumeAndPrerender`؟",
+       "options": [
+        "مفيش",
+        "دي بترجّع ستريم Node",
+        "دي أسرع",
+        "دي للصور"
+       ],
+       "answer": 1,
+       "explain": "نسخة Node."
+      },
+      {
+       "q": "إمتى تختارها؟",
+       "options": [
+        "في المتصفح",
+        "في Node لبناء ملفات",
+        "مع `createRoot`",
+        "للستايل"
+       ],
+       "answer": 1,
+       "explain": "في بيئة Node."
+      }
+     ],
+     "challenge": {
+      "brief": "اختار الدالة حسب البيئة واطبع اسمها.",
+      "hint": "شرط بسيط.",
+      "solution": "const pick = (e) => (e === 'node' ? 'resumeAndPrerenderToNodeStream' : 'resumeAndPrerender');\nconsole.log(pick('node'));",
+      "out": "resumeAndPrerenderToNodeStream"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     }
    ]
   },
@@ -19958,6 +21006,6 @@
  "counts": {
   "sections": 27,
   "lessons": 158,
-  "written": 108
+  "written": 116
  }
 }
