@@ -13706,74 +13706,984 @@
     {
      "id": "laravel/billing/billing",
      "title": {
-      "en": "billing",
-      "ar": "billing"
+      "en": "Laravel Billing",
+      "ar": "Laravel Billing"
      },
-     "minutes": 7,
+     "minutes": 9,
      "heads": [],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "ال billing في Laravel بيغطي الاشتراكات والدفع المتكرر: تعريف خطط وأسعار، وربط المستخدم بحساب الدفع، والتعامل مع الفواتير والأحداث القادمة من مزود الدفع عبر webhooks، والتحقق من التوقيع قبل تنفيذ أي تغيير.",
+     "why": "الاشتراكات بتلمس فلوس المستخدم. أي خطأ في التحقق أو في حالة الاشتراك معناه تحصيل غلط أو وصول مش مدفوع.",
+     "theory": "**الفكرة**: مزود الدفع (Stripe أو Paddle) بيدير البطاقات، وتطبيقك بيدير حالة الاشتراك المرتبطة بالمعرّفات.\n\n**الأساسيات**: `cashier` للحزمة، ومفاتيح في `.env`، وجداول للاشتراكات والفواتير عبر migration من الحزمة.\n\n**الخطط**: تعريف في لوحة المزود أو في الإعداد، والاشتراك بـ`$user->subscribe('price_id')` أو بـcheckout session.\n\n**الأحداث**: webhooks بتوصل من المزود، والتحقق من التوقيع إجباري، والمعالجة idempotent (نفس الحدث ممكن يوصل أكتر من مرة).\n\n**الحالة**: `subscribed()` و`onTrial()` و`onGracePeriod()` و`cancel()` و`resume()`، والفحص في middleware أو policy.\n\n**الاختبار**: fake للمزود أو محاكاة الأحداث، بلا شبكة.\n\n**الفحص هنا**: بنشوف حالة التركيب والإعداد، وبنمثل أحداث اشتراك ومعالجتها بتحقق، وبنستخدم حالات اشتراك منطقية.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "حالة الإعداد"
+       },
+       "code": "echo 'الحزمة مثبتة؟ ' . (class_exists('Laravel\\\\Cashier\\\\Cashier') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'الملف config/cashier.php؟ ' . (file_exists(config_path('cashier.php')) ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'مفتاح Stripe؟ ' . (env('STRIPE_KEY') ? 'موجود' : 'مش موجود') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الحزمة",
+         "line": 1
+        },
+        {
+         "text": "الإعداد",
+         "line": 2
+        },
+        {
+         "text": "المفتاح",
+         "line": 3
+        }
+       ],
+       "out": "الحزمة مثبتة؟ لأ\nالملف config/cashier.php؟ مش موجود\nمفتاح Stripe؟ مش موجود"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "حالة اشتراك"
+       },
+       "code": "class DemoSubscription\n{\n    public function __construct(\n        public string $status,\n        public ?string $endsAt = null,\n        public ?string $trialEndsAt = null,\n    ) {}\n\n    public function active(): bool\n    {\n        return in_array($this->status, ['active', 'trialing'], true);\n    }\n\n    public function onTrial(): bool\n    {\n        return $this->status === 'trialing' && $this->trialEndsAt !== null;\n    }\n\n    public function onGracePeriod(): bool\n    {\n        return $this->status === 'active' && $this->endsAt !== null;\n    }\n}\n\n$active = new DemoSubscription('active');\n$trial = new DemoSubscription('trialing', null, '2026-02-01');\n$cancelled = new DemoSubscription('active', '2026-01-10');\n\necho 'نشط؟ ' . ($active->active() ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'تجربة؟ ' . ($trial->onTrial() ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'فترة سماح؟ ' . ($cancelled->onGracePeriod() ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'ملغي؟ ' . ($cancelled->active() ? 'لسه نشط لحد النهاية' : 'مش نشط') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الحالة",
+         "line": 1
+        },
+        {
+         "text": "الفحص",
+         "line": 11
+        },
+        {
+         "text": "فترة السماح",
+         "line": 21
+        },
+        {
+         "text": "النتيجة",
+         "line": 32
+        }
+       ],
+       "out": "نشط؟ أيوه\nتجربة؟ أيوه\nفترة سماح؟ أيوه\nملغي؟ لسه نشط لحد النهاية"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "معالجة webhook"
+       },
+       "code": "function verifySignature(string $payload, string $signature, string $secret): bool\n{\n    return hash_equals(hash_hmac('sha256', $payload, $secret), $signature);\n}\n\n$secret = 'whsec_demo';\n$payload = json_encode(['type' => 'subscription.updated', 'data' => ['id' => 'sub_1', 'status' => 'active']]);\n$signature = hash_hmac('sha256', $payload, $secret);\n\necho 'التوقيع صح؟ ' . (verifySignature($payload, $signature, $secret) ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'توقيع مزيف؟ ' . (verifySignature($payload, 'fake', $secret) ? 'أيوه' : 'لأ') . PHP_EOL;\n\n$event = json_decode($payload, true);\n$handled = [];\n$handled[$event['data']['id']] = $event['data']['status'];\n\n$again = json_decode($payload, true);\n$handled[$again['data']['id']] = $again['data']['status'];\n\necho 'النوع: ' . $event['type'] . PHP_EOL;\necho 'الحالة: ' . $handled['sub_1'] . PHP_EOL;\necho 'عدد السجلات بعد نفس الحدث مرتين: ' . count($handled) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "التحقق",
+         "line": 1
+        },
+        {
+         "text": "المقارنة",
+         "line": 3
+        },
+        {
+         "text": "الحدث",
+         "line": 13
+        },
+        {
+         "text": "التكرار",
+         "line": 22
+        }
+       ],
+       "out": "التوقيع صح؟ أيوه\nتوقيع مزيف؟ لأ\nالنوع: subscription.updated\nالحالة: active\nعدد السجلات بعد نفس الحدث مرتين: 1"
+      }
+     ],
+     "usage": [
+      "اشتراكات",
+      "دفع متكرر",
+      "فواتير",
+      "تجربة مجانية",
+      "خطط"
+     ],
+     "mistakes": [
+      "معالجة webhook بلا تحقق توقيع",
+      "افتراض ترتيب الأحداث",
+      "عدم التعامل مع التكرار",
+      "الاعتماد على رد العميل",
+      "نسيان فترة السماح"
+     ],
+     "bestPractices": [
+      "تحقق التوقيع",
+      "معالجة idempotent",
+      "سجّل الأحداث",
+      "اختبر الحالات",
+      "راقب الفواتير الفاشلة"
+     ],
+     "security": [
+      "متبعش مفاتيح في الكود",
+      "تحقق من التوقيع دايمًا",
+      "سجّل بلا بيانات بطاقة"
+     ],
+     "summaryPoints": [
+      "cashier",
+      "الخطط",
+      "webhooks",
+      "حالة الاشتراك",
+      "فترة السماح"
+     ],
+     "quiz": [
+      {
+       "q": "قبل تنفيذ webhook لازم؟",
+       "options": [
+        "تحقق التوقيع",
+        "الرد 200 بس",
+        "قراءة الحدث",
+        "تسجيله"
+       ],
+       "answer": 0,
+       "explain": "التوقيع."
+      },
+      {
+       "q": "الحدث ممكن يوصل مرتين؟",
+       "options": [
+        "أيوه، فالمعالجة لازم تكون idempotent",
+        "لأ",
+        "مرة واحدة بس",
+        "مش مهم"
+       ],
+       "answer": 0,
+       "explain": "التكرار."
+      }
+     ],
+     "challenge": {
+      "brief": "تحقق من توقيع HMAC واطبع النتيجة.",
+      "hint": "`hash_hmac` ثم `hash_equals`.",
+      "solution": "$s = 'k'; $p = 'x';\necho hash_equals(hash_hmac('sha256', $p, $s), hash_hmac('sha256', $p, $s)) ? 'صح' . PHP_EOL : 'غلط' . PHP_EOL;",
+      "out": "صح"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/cashier-paddle/cashier-paddle",
      "title": {
-      "en": "cashier-paddle",
-      "ar": "cashier-paddle"
+      "en": "Laravel Cashier (Paddle)",
+      "ar": "Laravel Cashier (Paddle)"
      },
-     "minutes": 7,
+     "minutes": 9,
      "heads": [],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "Cashier Paddle بيربط التطبيق بـPaddle: بيدير العملاء والاشتراكات والفواتير، وبيستخدم checkout من المتصفح، والأحداث بتوصل webhooks موقّعة، والحالة بتتقرا من `subscriptions` في القاعدة.",
+     "why": "Paddle بيشتغل كتاجر مسجل (merchant of record) وبيتعامل مع الضرائب، فالتطبيق بيركز على الصلاحيات والوصول بدل تفاصيل الدفع.",
+     "theory": "**التركيب**: `composer require laravel/cashier-paddle`، ومفاتيح `PADDLE_*` في `.env`، وmigration للجداول، وwebhook route في `routes/web.php` أو عبر الحزمة.\n\n**العميل**: `$user->createAsCustomer()` ثم `$user->checkout('price_id')->returnTo('/thanks')`.\n\n**الاشتراك**: `$user->subscribed('default')` و`subscription('default')->cancel()` و`resume()` و`swap('other_price')`.\n\n**الأحداث**: `TransactionCompleted` و`SubscriptionUpdated` و`SubscriptionCanceled`، وكلها موقّعة.\n\n**الاختبار**: `Cashier::fake()` في الاختبار أو محاكاة الحالة.\n\n**الفحص هنا**: بنشوف حالة التركيب والإعداد، وبنمثل دورة اشتراك، وبنفحص الوصول حسب الحالة.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "حالة الإعداد"
+       },
+       "code": "echo 'الحزمة مثبتة؟ ' . (class_exists('Laravel\\\\Paddle\\\\Cashier') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'الملف config/cashier-paddle.php؟ ' . (file_exists(config_path('cashier-paddle.php')) ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'مفتاح Paddle؟ ' . (env('PADDLE_API_KEY') ? 'موجود' : 'مش موجود') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الحزمة",
+         "line": 1
+        },
+        {
+         "text": "الإعداد",
+         "line": 2
+        },
+        {
+         "text": "المفتاح",
+         "line": 3
+        }
+       ],
+       "out": "الحزمة مثبتة؟ لأ\nالملف config/cashier-paddle.php؟ مش موجود\nمفتاح Paddle؟ مش موجود"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "دورة اشتراك"
+       },
+       "code": "class DemoPaddleSub\n{\n    private array $log = [];\n\n    public function __construct(public string $status = 'active') {}\n\n    public function cancel(): void\n    {\n        $this->status = 'canceled';\n        $this->log[] = 'cancel';\n    }\n\n    public function resume(): void\n    {\n        $this->status = 'active';\n        $this->log[] = 'resume';\n    }\n\n    public function swap(string $price): void\n    {\n        $this->log[] = 'swap:' . $price;\n    }\n\n    public function log(): array\n    {\n        return $this->log;\n    }\n}\n\n$sub = new DemoPaddleSub();\necho 'الحالة: ' . $sub->status . PHP_EOL;\n\n$sub->cancel();\necho 'بعد الإلغاء: ' . $sub->status . PHP_EOL;\n\n$sub->resume();\necho 'بعد الاسترجاع: ' . $sub->status . PHP_EOL;\n\n$sub->swap('price_yearly');\necho 'السجل: ' . implode(', ', $sub->log()) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الاشتراك",
+         "line": 1
+        },
+        {
+         "text": "الإلغاء",
+         "line": 7
+        },
+        {
+         "text": "تغيير الخطة",
+         "line": 19
+        },
+        {
+         "text": "السجل",
+         "line": 40
+        }
+       ],
+       "out": "الحالة: active\nبعد الإلغاء: canceled\nبعد الاسترجاع: active\nالسجل: cancel, resume, swap:price_yearly"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "فحص الوصول"
+       },
+       "code": "function canAccess(array $subscription): bool\n{\n    if ($subscription['status'] === 'active') {\n        return true;\n    }\n\n    if ($subscription['status'] === 'past_due' && $subscription['grace_days'] > 0) {\n        return true;\n    }\n\n    return false;\n}\n\n$cases = [\n    ['status' => 'active', 'grace_days' => 0],\n    ['status' => 'past_due', 'grace_days' => 3],\n    ['status' => 'canceled', 'grace_days' => 0],\n];\n\nforeach ($cases as $case) {\n    echo $case['status'] . ' → ' . (canAccess($case) ? 'مسموح' : 'ممنوع') . PHP_EOL;\n}\n\necho 'الوصول محتاج فحص في middleware أو policy' . PHP_EOL;",
+       "notes": [
+        {
+         "text": "القاعدة",
+         "line": 1
+        },
+        {
+         "text": "فترة السماح",
+         "line": 7
+        },
+        {
+         "text": "الحالات",
+         "line": 20
+        },
+        {
+         "text": "التطبيق",
+         "line": 24
+        }
+       ],
+       "out": "active → مسموح\npast_due → مسموح\ncanceled → ممنوع\nالوصول محتاج فحص في middleware أو policy"
+      }
+     ],
+     "usage": [
+      "اشتراكات",
+      "ضرائب",
+      "خطط",
+      "تجربة",
+      "فواتير"
+     ],
+     "mistakes": [
+      "معالجة webhook بلا تحقق",
+      "الاعتماد على العميل",
+      "نسيان `past_due`",
+      "عدم تسجيل الأحداث",
+      "افتراض حالة واحدة"
+     ],
+     "bestPractices": [
+      "تحقق التوقيع",
+      "حالات واضحة",
+      "سجّل الأحداث",
+      "middleware للوصول",
+      "اختبر الحالات"
+     ],
+     "security": [
+      "مفاتيح في `.env`",
+      "تحقق التوقيع",
+      "متبعش بيانات دفع في اللوج"
+     ],
+     "summaryPoints": [
+      "cashier-paddle",
+      "checkout",
+      "subscribed",
+      "webhooks",
+      "swap"
+     ],
+     "quiz": [
+      {
+       "q": "Paddle بيدير إيه؟",
+       "options": [
+        "الدفع والضرائب",
+        "الملفات",
+        "الطوابير",
+        "الكاش"
+       ],
+       "answer": 0,
+       "explain": "الدفع."
+      },
+      {
+       "q": "حالة محتاجة سماح؟",
+       "options": [
+        "`past_due`",
+        "`active`",
+        "`canceled`",
+        "`trialing`"
+       ],
+       "answer": 0,
+       "explain": "past_due."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع هل الحالة النشطة مسموحة.",
+      "hint": "دالة بسيطة بشرط.",
+      "solution": "$s = ['status' => 'active'];\necho $s['status'] === 'active' ? 'مسموح' . PHP_EOL : 'ممنوع' . PHP_EOL;",
+      "out": "مسموح"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/envoy/envoy",
      "title": {
-      "en": "envoy",
-      "ar": "envoy"
+      "en": "Envoy",
+      "ar": "Envoy"
      },
-     "minutes": 7,
+     "minutes": 8,
      "heads": [],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "Envoy بيدير مهام النشر على السيرفرات: ملف `Envoy.blade.php` فيه `@servers` و`@task`، وبيتشغل بـ`envoy run task` من جهازك، وبيستخدم SSH لتشغيل الأوامر، ويدعم `@story` لسلسلة مهام.",
+     "why": "نشر يدوي بأوامر متفرقة بينتج أخطاء متكررة. Envoy بيجمع الخطوات في ملف واحد قابل للمراجعة والتكرار.",
+     "theory": "**التركيب**: `composer global require laravel/envoy`، والملف `Envoy.blade.php` في جذر المشروع.\n\n**السيرفرات**: `@servers(['web' => 'user@host'])` أو `['web' => ['host1', 'host2']]` للتعدد.\n\n**المهام**: `@task('deploy', ['on' => 'web'])` ثم أوامر shell، و`@endtask`، و`confirm` للتأكيد.\n\n**التنظيم**: `@include('file')` و`@story('deploy')` و`@finished`، و`@setup` للتهيئة.\n\n**التشغيل**: `envoy run deploy` و`--pretend` لطباعة الأوامر بلا تنفيذ.\n\n**البديل**: في Laravel الحديث كثير من الفرق بتستخدم CI/CD، وEnvoy مفيد للسيرفرات البسيطة.\n\n**الفحص هنا**: بنشوف حالة التركيب، وبنبني شكل ملف Envoy، وبنحلل مهامه برمجيًا.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "حالة التركيب"
+       },
+       "code": "echo 'أمر envoy متاح؟ ' . (trim((string) shell_exec('command -v envoy 2>/dev/null')) !== '' ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'ملف Envoy.blade.php؟ ' . (file_exists(base_path('Envoy.blade.php')) ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'التركيب: composer global require laravel/envoy' . PHP_EOL;\necho 'التشغيل: envoy run deploy' . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الأمر",
+         "line": 1
+        },
+        {
+         "text": "الملف",
+         "line": 2
+        },
+        {
+         "text": "التركيب",
+         "line": 3
+        }
+       ],
+       "out": "أمر envoy متاح؟ لأ\nملف Envoy.blade.php؟ مش موجود\nالتركيب: composer global require laravel/envoy\nالتشغيل: envoy run deploy"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "شكل ملف Envoy"
+       },
+       "code": "$file = <<<'ENVOY'\n@servers(['web' => 'deploy@example.com'])\n\n@task('deploy', ['on' => 'web'])\n    cd /var/www/app\n    git pull origin main\n    composer install --no-dev --optimize-autoloader\n    php artisan migrate --force\n    php artisan config:cache\n@endtask\n\n@story('release')\n    deploy\n@endstory\nENVOY;\n\necho $file . PHP_EOL;\necho 'عدد المهام: ' . substr_count($file, '@task') . PHP_EOL;\necho 'السيرفرات: ' . substr_count($file, '@servers') . PHP_EOL;\necho 'فيه migrate؟ ' . (str_contains($file, 'artisan migrate') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'فيه story؟ ' . (str_contains($file, '@story') ? 'أيوه' : 'لأ') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الملف",
+         "line": 1
+        },
+        {
+         "text": "المهمة",
+         "line": 4
+        },
+        {
+         "text": "خطوة",
+         "line": 8
+        },
+        {
+         "text": "التحليل",
+         "line": 18
+        }
+       ],
+       "out": "@servers(['web' => 'deploy@example.com'])\n\n@task('deploy', ['on' => 'web'])\n    cd /var/www/app\n    git pull origin main\n    composer install --no-dev --optimize-autoloader\n    php artisan migrate --force\n    php artisan config:cache\n@endtask\n\n@story('release')\n    deploy\n@endstory\nعدد المهام: 1\nالسيرفرات: 1\nفيه migrate؟ أيوه\nفيه story؟ أيوه"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "تحليل الخطوات"
+       },
+       "code": "$steps = [\n    'cd /var/www/app',\n    'git pull origin main',\n    'composer install --no-dev',\n    'php artisan migrate --force',\n    'php artisan queue:restart',\n];\n\n$dangerous = array_values(array_filter($steps, fn ($s) => str_contains($s, 'migrate') || str_contains($s, 'rm ')));\n\necho 'عدد الخطوات: ' . count($steps) . PHP_EOL;\necho 'خطوات حساسة: ' . implode(' | ', $dangerous) . PHP_EOL;\necho 'محتاجة تأكيد؟ ' . (count($dangerous) ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'ترتيب التنفيذ: ' . implode(' → ', array_map(fn ($s) => explode(' ', $s)[0], $steps)) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الخطوات",
+         "line": 1
+        },
+        {
+         "text": "الحساسة",
+         "line": 9
+        },
+        {
+         "text": "التأكيد",
+         "line": 13
+        },
+        {
+         "text": "الترتيب",
+         "line": 14
+        }
+       ],
+       "out": "عدد الخطوات: 5\nخطوات حساسة: php artisan migrate --force\nمحتاجة تأكيد؟ أيوه\nترتيب التنفيذ: cd → git → composer → php → php"
+      }
+     ],
+     "usage": [
+      "نشر",
+      "مهام سيرفر",
+      "نسخ احتياطي",
+      "إعادة تشغيل الطوابير",
+      "تهيئة"
+     ],
+     "mistakes": [
+      "أوامر بلا `--force` في الإنتاج",
+      "مفيش rollback",
+      "نشر من جهاز شخصي بلا سجل",
+      "نسيان `queue:restart`",
+      "أسرار في الملف"
+     ],
+     "bestPractices": [
+      "ملف واحد للمراجعة",
+      "`--pretend` قبل التنفيذ",
+      "خطوات مرتبة",
+      "rollback",
+      "سجّل النشر"
+     ],
+     "security": [
+      "مفاتيح SSH بصلاحيات محدودة",
+      "متبعش أسرار في الملف",
+      "تأكيد للخطوات الحساسة"
+     ],
+     "summaryPoints": [
+      "Envoy.blade.php",
+      "@servers",
+      "@task",
+      "envoy run",
+      "@story"
+     ],
+     "quiz": [
+      {
+       "q": "ملف Envoy اسمه؟",
+       "options": [
+        "`Envoy.blade.php`",
+        "`envoy.yml`",
+        "`deploy.php`",
+        "`server.sh`"
+       ],
+       "answer": 0,
+       "explain": "Envoy.blade.php."
+      },
+      {
+       "q": "`--pretend` بتعمل إيه؟",
+       "options": [
+        "تطبع الأوامر بلا تنفيذ",
+        "تنفذ",
+        "تحذف",
+        "تسجل"
+       ],
+       "answer": 0,
+       "explain": "طباعة."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع هل ملف Envoy موجود.",
+      "hint": "`file_exists(base_path('Envoy.blade.php'))`.",
+      "solution": "echo file_exists(base_path('Envoy.blade.php')) ? 'موجود' . PHP_EOL : 'مش موجود' . PHP_EOL;",
+      "out": "مش موجود"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/fortify/fortify",
      "title": {
-      "en": "fortify",
-      "ar": "fortify"
+      "en": "Fortify",
+      "ar": "Fortify"
      },
-     "minutes": 7,
+     "minutes": 9,
      "heads": [],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "Fortify بيوفر منطق المصادقة الجاهز بلا واجهة: تسجيل ودخول وخروج واستعادة كلمة مرور وتأكيد إيميل و2FA، والواجهة بتاعتك، والإعداد في `config/fortify.php` والتحكم في الميزات بـ`Fortify::`.",
+     "why": "منطق المصادقة تفاصيله كتير وسهل تخطئ فيه. Fortify بيعطيك المنطق مختبر، وانت بتبني الشكل اللي يعجبك.",
+     "theory": "**التركيب**: `composer require laravel/fortify` ثم `php artisan fortify:install` (بينشر config وmigrations وprovider).\n\n**الميزات**: `features` في `config/fortify.php`: `registration` و`resetPasswords` و`emailVerification` و`updateProfileInformation` و`updatePasswords` و`twoFactorAuthentication`.\n\n**المسارات**: الحزمة بتسجل مسارات `login` و`logout` و`register` و`forgot-password` و`reset-password` و`user/*`.\n\n**التخصيص**: `Fortify::loginView()` و`Fortify::authenticateUsing()` و`Fortify::redirects()`، وأحداث زي `Login` و`Failed`.\n\n**2FA**: `twoFactorAuthentication` مع `confirm` و`confirmPassword`.\n\n**الاختبار**: طلبات POST للمسارات والتحقق من الجلسة.\n\n**الفحص هنا**: بنشوف حالة التركيب والميزات المفعّلة، وبنمثل تدفق دخول بتحقق، وبنفحص إعادة التوجيه والصلاحيات.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "حالة الإعداد"
+       },
+       "code": "echo 'الحزمة مثبتة؟ ' . (class_exists('Laravel\\\\Fortify\\\\Fortify') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'ملف config/fortify.php؟ ' . (file_exists(config_path('fortify.php')) ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'التركيب: composer require laravel/fortify' . PHP_EOL;\necho 'بعدها: php artisan fortify:install' . PHP_EOL;\necho 'الميزات المتوقعة: registration, resetPasswords, emailVerification, updatePasswords' . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الحزمة",
+         "line": 1
+        },
+        {
+         "text": "الإعداد",
+         "line": 2
+        },
+        {
+         "text": "الميزات",
+         "line": 5
+        }
+       ],
+       "out": "الحزمة مثبتة؟ لأ\nملف config/fortify.php؟ مش موجود\nالتركيب: composer require laravel/fortify\nبعدها: php artisan fortify:install\nالميزات المتوقعة: registration, resetPasswords, emailVerification, updatePasswords"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "تدفق دخول"
+       },
+       "code": "function attemptLogin(array $input, array $users): array\n{\n    $email = strtolower(trim($input['email'] ?? ''));\n    $password = (string) ($input['password'] ?? '');\n\n    if ($email === '' || $password === '') {\n        return ['status' => 422, 'errors' => ['email' => 'مطلوب']];\n    }\n\n    foreach ($users as $user) {\n        if ($user['email'] === $email && password_verify($password, $user['password'])) {\n            return ['status' => 302, 'redirect' => '/dashboard', 'user' => $email];\n        }\n    }\n\n    return ['status' => 422, 'errors' => ['email' => 'بيانات غير صحيحة']];\n}\n\n$users = [['email' => 'a@example.com', 'password' => password_hash('secret', PASSWORD_BCRYPT)]];\n\necho json_encode(attemptLogin(['email' => 'A@Example.com', 'password' => 'secret'], $users), JSON_UNESCAPED_UNICODE) . PHP_EOL;\necho json_encode(attemptLogin(['email' => 'a@example.com', 'password' => 'wrong'], $users), JSON_UNESCAPED_UNICODE) . PHP_EOL;\necho json_encode(attemptLogin([], $users), JSON_UNESCAPED_UNICODE) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الدخول",
+         "line": 1
+        },
+        {
+         "text": "التحقق",
+         "line": 11
+        },
+        {
+         "text": "النجاح",
+         "line": 12
+        },
+        {
+         "text": "الفشل",
+         "line": 22
+        }
+       ],
+       "out": "{\"status\":302,\"redirect\":\"\\/dashboard\",\"user\":\"a@example.com\"}\n{\"status\":422,\"errors\":{\"email\":\"بيانات غير صحيحة\"}}\n{\"status\":422,\"errors\":{\"email\":\"مطلوب\"}}"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "ميزات و2FA"
+       },
+       "code": "$features = [\n    'registration' => true,\n    'resetPasswords' => true,\n    'emailVerification' => false,\n    'twoFactorAuthentication' => ['confirm' => true, 'confirmPassword' => true],\n];\n\necho 'الميزات المفعّلة: ' . implode(', ', array_keys(array_filter($features, fn ($v) => $v !== false))) . PHP_EOL;\necho 'تأكيد الإيميل مفعّل؟ ' . ($features['emailVerification'] ? 'أيوه' : 'لأ') . PHP_EOL;\n\n$twoFactor = $features['twoFactorAuthentication'];\necho '2FA محتاج تأكيد؟ ' . ($twoFactor['confirm'] ? 'أيوه' : 'لأ') . PHP_EOL;\necho '2FA محتاج كلمة مرور؟ ' . ($twoFactor['confirmPassword'] ? 'أيوه' : 'لأ') . PHP_EOL;\n\n$routes = ['login', 'logout', 'register', 'forgot-password', 'reset-password', 'user/two-factor-authentication'];\necho 'عدد المسارات المتوقعة: ' . count($routes) . PHP_EOL;\necho 'أول مسار: ' . $routes[0] . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الإعداد",
+         "line": 1
+        },
+        {
+         "text": "2FA",
+         "line": 5
+        },
+        {
+         "text": "المفعّل",
+         "line": 8
+        },
+        {
+         "text": "المسارات",
+         "line": 16
+        }
+       ],
+       "out": "الميزات المفعّلة: registration, resetPasswords, twoFactorAuthentication\nتأكيد الإيميل مفعّل؟ لأ\n2FA محتاج تأكيد؟ أيوه\n2FA محتاج كلمة مرور؟ أيوه\nعدد المسارات المتوقعة: 6\nأول مسار: login"
+      }
+     ],
+     "usage": [
+      "تسجيل ودخول",
+      "استعادة كلمة مرور",
+      "2FA",
+      "تأكيد إيميل",
+      "تحديث الملف"
+     ],
+     "mistakes": [
+      "تخطي التحقق من المدخلات",
+      "نسيان `emailVerification`",
+      "واجهة بلا رسائل خطأ",
+      "نسيان rate limiting",
+      "تعطيل 2FA بلا سبب"
+     ],
+     "bestPractices": [
+      "فعّل الميزات المطلوبة بس",
+      "واجهة واضحة",
+      "احدّد المحاولات",
+      "اختبار التدفقات",
+      "سجّل الأحداث"
+     ],
+     "security": [
+      "`Hash::make` لكلمات المرور",
+      "حد محاولات الدخول",
+      "2FA للحسابات الحساسة"
+     ],
+     "summaryPoints": [
+      "fortify",
+      "config/fortify.php",
+      "features",
+      "Fortify::authenticateUsing",
+      "2FA"
+     ],
+     "quiz": [
+      {
+       "q": "Fortify بيوفر إيه؟",
+       "options": [
+        "منطق المصادقة بلا واجهة",
+        "واجهة جاهزة",
+        "دفع",
+        "بريد"
+       ],
+       "answer": 0,
+       "explain": "المنطق."
+      },
+      {
+       "q": "الميزات بتتحدد فين؟",
+       "options": [
+        "`config/fortify.php`",
+        "`web.php`",
+        "`.env`",
+        "الكنترولر"
+       ],
+       "answer": 0,
+       "explain": "config."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع هل ملف إعداد Fortify موجود.",
+      "hint": "`config_path('fortify.php')`.",
+      "solution": "echo file_exists(config_path('fortify.php')) ? 'موجود' . PHP_EOL : 'مش موجود' . PHP_EOL;",
+      "out": "مش موجود"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/folio/folio",
      "title": {
-      "en": "folio",
-      "ar": "folio"
+      "en": "Folio",
+      "ar": "Folio"
      },
-     "minutes": 7,
+     "minutes": 9,
      "heads": [],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "Folio بيخلي صفحات Blade مسارات تلقائية: أي ملف في `resources/views/pages` بقى صفحة على مساره، مع دعم `index.blade.php` للمجلدات، و`{param}` للمتغيرات، وmiddleware من الملف نفسه.",
+     "why": "لما الصفحات الثابتة تكتر، تسجيل مسار لكل واحدة بيبقى تكرار. Folio بيشتق المسارات من الملفات فتقل الأخطاء.",
+     "theory": "**التركيب**: `composer require laravel/folio` ثم `php artisan folio:install` (بيضيف مسار في `routes/web.php`).\n\n**الصفحات**: `resources/views/pages/about.blade.php` → `/about`، و`pages/index.blade.php` → `/`، و`pages/blog/index.blade.php` → `/blog`.\n\n**المتغيرات**: `pages/users/[id].blade.php` → `/users/{id}`، والوصول `$id`.\n\n**القيود**: `pages/*` ممنوع، و`**` للمسارات المتداخلة، و`@name` لتسمية المسار.\n\n**الوسطاء**: `middleware(['auth'])` في أعلى الملف كتعليق Blade، و`Route::` داخل الصفحة عند الحاجة.\n\n**الفحص هنا**: بنشوف حالة التركيب، وبنحاكي تحويل مسار ملف لمسار URL، وبنختبر مطابقة المسارات بالمتغيرات.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "حالة التركيب"
+       },
+       "code": "echo 'الحزمة مثبتة؟ ' . (class_exists('Laravel\\\\Folio\\\\Folio') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'مجلد pages؟ ' . (is_dir(resource_path('views/pages')) ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'التركيب: composer require laravel/folio' . PHP_EOL;\necho 'بعدها: php artisan folio:install' . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الحزمة",
+         "line": 1
+        },
+        {
+         "text": "المجلد",
+         "line": 2
+        },
+        {
+         "text": "التركيب",
+         "line": 3
+        }
+       ],
+       "out": "الحزمة مثبتة؟ لأ\nمجلد pages؟ مش موجود\nالتركيب: composer require laravel/folio\nبعدها: php artisan folio:install"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "من ملف لمسار"
+       },
+       "code": "function pagePathToUri(string $path): string\n{\n    $path = str_replace(['pages/', '.blade.php'], '', $path);\n    $path = preg_replace('/\\/index$/', '', $path);\n    $path = preg_replace('/\\[([a-zA-Z_]+)\\]/', '{$1}', $path);\n    $path = $path === 'index' ? '' : $path;\n\n    return '/' . trim($path, '/');\n}\n\n$files = [\n    'pages/index.blade.php',\n    'pages/about.blade.php',\n    'pages/blog/index.blade.php',\n    'pages/users/[id].blade.php',\n];\n\nforeach ($files as $file) {\n    echo $file . ' → ' . pagePathToUri($file) . PHP_EOL;\n}\n\necho 'عدد الصفحات: ' . count($files) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "التحويل",
+         "line": 1
+        },
+        {
+         "text": "المتغيرات",
+         "line": 5
+        },
+        {
+         "text": "الأمثلة",
+         "line": 18
+        },
+        {
+         "text": "العدد",
+         "line": 22
+        }
+       ],
+       "out": "pages/index.blade.php → /\npages/about.blade.php → /about\npages/blog/index.blade.php → /blog\npages/users/[id].blade.php → /users/{id}\nعدد الصفحات: 4"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "مطابقة مسار"
+       },
+       "code": "function matchPage(string $uri, array $pages): ?array\n{\n    foreach ($pages as $page) {\n        $pattern = '#^' . preg_replace('/\\{[a-zA-Z_]+\\}/', '([^/]+)', $page['path']) . '$#';\n\n        if (preg_match($pattern, $uri, $matches)) {\n            return ['page' => $page['file'], 'params' => array_slice($matches, 1)];\n        }\n    }\n\n    return null;\n}\n\n$pages = [\n    ['path' => '/about', 'file' => 'pages/about.blade.php'],\n    ['path' => '/users/{id}', 'file' => 'pages/users/[id].blade.php'],\n];\n\necho json_encode(matchPage('/about', $pages), JSON_UNESCAPED_UNICODE) . PHP_EOL;\necho json_encode(matchPage('/users/42', $pages), JSON_UNESCAPED_UNICODE) . PHP_EOL;\necho json_encode(matchPage('/missing', $pages), JSON_UNESCAPED_UNICODE) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "المطابقة",
+         "line": 1
+        },
+        {
+         "text": "النمط",
+         "line": 4
+        },
+        {
+         "text": "متغير",
+         "line": 20
+        },
+        {
+         "text": "غير موجود",
+         "line": 21
+        }
+       ],
+       "out": "{\"page\":\"pages\\/about.blade.php\",\"params\":[]}\n{\"page\":\"pages\\/users\\/[id].blade.php\",\"params\":[\"42\"]}\nnull"
+      }
+     ],
+     "usage": [
+      "صفحات ثابتة",
+      "مدونة بسيطة",
+      "توثيق",
+      "صفحات هبوط",
+      "موقع تعريفي"
+     ],
+     "mistakes": [
+      "أسماء ملفات غامضة",
+      "نسيان `index` للمجلد",
+      "متغيرات متضاربة",
+      "middleware ناقص على صفحات محمية",
+      "خلط Folio بمسارات يدوية"
+     ],
+     "bestPractices": [
+      "أسماء واضحة",
+      "middleware في الملف",
+      "`@name` للمسارات",
+      "اختبار المسارات",
+      "تنظيم المجلدات"
+     ],
+     "security": [
+      "middleware على الصفحات المحمية",
+      "متبعش بيانات حساسة في صفحات عامة",
+      "راجع المسارات المتداخلة"
+     ],
+     "summaryPoints": [
+      "folio",
+      "pages",
+      "index.blade.php",
+      "[param]",
+      "middleware"
+     ],
+     "quiz": [
+      {
+       "q": "ملف `pages/about.blade.php` مساره؟",
+       "options": [
+        "`/about`",
+        "`/pages/about`",
+        "`/about.blade`",
+        "مفيش"
+       ],
+       "answer": 0,
+       "explain": "/about."
+      },
+      {
+       "q": "مجلد بيتحول إزاي؟",
+       "options": [
+        "`index.blade.php`",
+        "`home.blade.php`",
+        "`main.blade.php`",
+        "مش ممكن"
+       ],
+       "answer": 0,
+       "explain": "index."
+      }
+     ],
+     "challenge": {
+      "brief": "حوّل `pages/team/[slug].blade.php` لمسار.",
+      "hint": "استبدل الأقواس بـ`{}`.",
+      "solution": "$p = 'pages/team/[slug].blade.php';\n$p = str_replace(['pages/', '.blade.php'], '', $p);\necho '/' . preg_replace('/\\[([a-zA-Z_]+)\\]/', '{$1}', $p) . PHP_EOL;",
+      "out": "/team/{slug}"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/homestead/homestead",
      "title": {
-      "en": "homestead",
-      "ar": "homestead"
+      "en": "Homestead",
+      "ar": "Homestead"
      },
-     "minutes": 7,
+     "minutes": 8,
      "heads": [],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "Homestead بيوفر بيئة تطوير جاهزة (Vagrant + VirtualBox) فيها PHP وMySQL وRedis وغيرها: `Homestead.yaml` بيحدد المجلدات والمواقع وقواعد البيانات، و`vagrant up` بيشغل البيئة، والوصول بـ`homestead ssh`.",
+     "why": "بيئة موحدة بين الفريق بتقلل مشاكل (شغال عندي). لكن في مشاريع حديثة كثير من الفرق بتستخدم Sail أو Docker.",
+     "theory": "**المتطلبات**: VirtualBox وVagrant، والحزمة `laravel/homestead` box.\n\n**الإعداد**: `Homestead.yaml` فيه `folders` (مزامنة المجلدات) و`sites` (المواقع) و`databases` و`features` و`ports`.\n\n**الأوامر**: `vagrant up` و`vagrant halt` و`vagrant reload --provision` و`homestead ssh`.\n\n**الملفات**: `after.sh` لتخصيص التهيئة، و`aliases` لأوامر مختصرة.\n\n**البدائل**: Sail (Docker) أخف وأقرب للإنتاج، و`php artisan serve` للتطوير السريع.\n\n**الفحص هنا**: بنشوف حالة الأدوات في البيئة دي، وبنبني شكل `Homestead.yaml`، وبنحلله برمجيًا.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "حالة الأدوات"
+       },
+       "code": "echo 'vagrant متاح؟ ' . (trim((string) shell_exec('command -v vagrant 2>/dev/null')) !== '' ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'VirtualBox متاح؟ ' . (trim((string) shell_exec('command -v VBoxManage 2>/dev/null')) !== '' ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'ملف Homestead.yaml؟ ' . (file_exists(base_path('Homestead.yaml')) ? 'موجود' : 'مش موجود') . PHP_EOL;\necho 'البديل الحديث: Laravel Sail' . PHP_EOL;",
+       "notes": [
+        {
+         "text": "vagrant",
+         "line": 1
+        },
+        {
+         "text": "VirtualBox",
+         "line": 2
+        },
+        {
+         "text": "الملف",
+         "line": 3
+        },
+        {
+         "text": "البديل",
+         "line": 4
+        }
+       ],
+       "out": "vagrant متاح؟ لأ\nVirtualBox متاح؟ لأ\nملف Homestead.yaml؟ مش موجود\nالبديل الحديث: Laravel Sail"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "شكل الإعداد"
+       },
+       "code": "$yaml = <<<'YAML'\nip: \"192.168.56.56\"\nmemory: 2048\ncpus: 2\nprovider: virtualbox\n\nfolders:\n  - map: ~/code/app\n    to: /home/vagrant/app\n\nsites:\n  - map: app.test\n    to: /home/vagrant/app/public\n\ndatabases:\n  - app\n  - app_test\nYAML;\n\necho $yaml . PHP_EOL;\necho 'عدد المواقع: ' . substr_count($yaml, '- map: app.test') . PHP_EOL;\necho 'قواعد البيانات: ' . substr_count($yaml, \"- app\n\") . PHP_EOL;\necho 'الذاكرة: 2048 ميجا' . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الإعداد",
+         "line": 1
+        },
+        {
+         "text": "المواقع",
+         "line": 11
+        },
+        {
+         "text": "القواعد",
+         "line": 15
+        },
+        {
+         "text": "التحليل",
+         "line": 21
+        }
+       ],
+       "out": "ip: \"192.168.56.56\"\nmemory: 2048\ncpus: 2\nprovider: virtualbox\n\nfolders:\n  - map: ~/code/app\n    to: /home/vagrant/app\n\nsites:\n  - map: app.test\n    to: /home/vagrant/app/public\n\ndatabases:\n  - app\n  - app_test\nعدد المواقع: 1\nقواعد البيانات: 1\nالذاكرة: 2048 ميجا"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "مقارنة الخيارات"
+       },
+       "code": "$options = [\n    'homestead' => ['weight' => 1200, 'needs' => 'VirtualBox', 'speed' => 'بطيء'],\n    'sail' => ['weight' => 400, 'needs' => 'Docker', 'speed' => 'سريع'],\n    'artisan serve' => ['weight' => 50, 'needs' => 'PHP', 'speed' => 'أسرع'],\n];\n\nforeach ($options as $name => $info) {\n    echo $name . ' | يحتاج ' . $info['needs'] . ' | ' . $info['speed'] . PHP_EOL;\n}\n\n$weights = array_column($options, 'weight');\n$fastest = array_keys($weights, min($weights))[0];\necho 'الأخف: ' . $fastest . PHP_EOL;\necho 'عدد الخيارات: ' . count($options) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الخيارات",
+         "line": 1
+        },
+        {
+         "text": "العرض",
+         "line": 7
+        },
+        {
+         "text": "الأخف",
+         "line": 11
+        },
+        {
+         "text": "العدد",
+         "line": 14
+        }
+       ],
+       "out": "homestead | يحتاج VirtualBox | بطيء\nsail | يحتاج Docker | سريع\nartisan serve | يحتاج PHP | أسرع\nالأخف: 2\nعدد الخيارات: 3"
+      }
+     ],
+     "usage": [
+      "بيئة موحدة",
+      "فرق كبيرة",
+      "اختبار إعدادات سيرفر",
+      "قواعد بيانات متعددة",
+      "تطوير قديم"
+     ],
+     "mistakes": [
+      "نسيان `--provision` بعد تعديل الإعداد",
+      "ملفات مشتركة بطيئة",
+      "ذاكرة قليلة",
+      "اختلاف الإصدارات بين الأعضاء",
+      "استخدامه في الإنتاج"
+     ],
+     "bestPractices": [
+      "Sail للمشاريع الجديدة",
+      "إعداد في الريبو",
+      "ذاكرة كافية",
+      "`after.sh` للتخصيص",
+      "وثّق الخطوات"
+     ],
+     "security": [
+      "متبعش مفاتيح الإنتاج",
+      "شبكة محلية بس",
+      "حدّث الbox"
+     ],
+     "summaryPoints": [
+      "Homestead.yaml",
+      "vagrant up",
+      "sites",
+      "databases",
+      "Sail بديل"
+     ],
+     "quiz": [
+      {
+       "q": "Homestead محتاج إيه؟",
+       "options": [
+        "Vagrant وVirtualBox",
+        "Docker",
+        "Node",
+        "Redis"
+       ],
+       "answer": 0,
+       "explain": "Vagrant."
+      },
+      {
+       "q": "البديل الحديث؟",
+       "options": [
+        "Sail",
+        "Envoy",
+        "Forge",
+        "Vapor"
+       ],
+       "answer": 0,
+       "explain": "Sail."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع هل vagrant متاح.",
+      "hint": "`shell_exec('command -v vagrant')`.",
+      "solution": "echo trim((string) shell_exec('command -v vagrant 2>/dev/null')) !== '' ? 'متاح' . PHP_EOL : 'مش متاح' . PHP_EOL;",
+      "out": "مش متاح"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/horizon/horizon",
