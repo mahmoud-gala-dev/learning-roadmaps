@@ -31,7 +31,7 @@ export function buildSearch() {
       items.push({
         id: l.id,
         x: flat(l.title.en + ' ' + (l.title.ar || '') + ' ' + body + ' ' + code),
-        k: flat(code)
+        k: code
       });
       // رموز الكود: كل معرّف في الأمثلة والحلول
       const seen = new Set();
@@ -51,8 +51,15 @@ export function buildSearch() {
     schema: 'hub/v2-search-index',
     techs: Object.keys(perTech).map(k => ({ id: k, count: perTech[k].length }))
   }));
+  // فهرس الرموز: بنسيب الرموز اللي بتفرّق فعلاً (مش الكلمات الشائعة، ومش اللي في كل درس)
+  const COMMON = new Set(('const let var function return if else for while class new await async import export from default ' +
+    'try catch throw this super typeof instanceof delete void yield true false null undefined switch case break continue ' +
+    'public private protected static echo print def self none string int float bool array object list dict map set type ' +
+    'interface extends implements package namespace use require include').split(' '));
   const symObj = {};
-  for (const [k, v] of symbols) if (v.length) symObj[k] = v.join(' ');
+  for (const [k, v] of symbols) {
+    if (v.length && k.length >= 4 && v.length <= 8 && !COMMON.has(k.toLowerCase())) symObj[k] = v.join(' ');
+  }
   fs.writeFileSync(path.join(OUT, 'symbols.json'), JSON.stringify({ schema: 'hub/v2-symbols', map: symObj }));
   // الملف القديم المتجمد بيتشال من البناء
   try { fs.unlinkSync(path.join(ROOT, 'data/search.json')); } catch (e) {}

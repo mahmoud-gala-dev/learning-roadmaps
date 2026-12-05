@@ -102,7 +102,7 @@ export async function search(q, limit = 30, techIds = null) {
   const esc = raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const reTok = new RegExp('(^|[^A-Za-z0-9_$])' + esc + '([^A-Za-z0-9_$]|$)', 'i');
   const reExact = new RegExp('(^|[^A-Za-z0-9_$])' + esc + '([^A-Za-z0-9_$]|$)');
-  const reCall = new RegExp('(^|[^A-Za-z0-9_$])' + esc + '\\s*\\(');
+  const reCall = new RegExp('(^|[^A-Za-z0-9_$])' + esc + '\\s*\\(', 'i');
   const reSql = /(^|\s)select\b[\s\S]{0,200}?\bfrom\b/i;
   for (const techId of ids) {
     for (const it of TECH.get(techId) || []) {
