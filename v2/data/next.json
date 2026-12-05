@@ -13517,11 +13517,201 @@
       "en": "Streaming",
       "ar": "Streaming"
      },
-     "minutes": 9,
+     "minutes": 15,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/streaming"
+     },
+     "summary": "التدفق معناه إن الرد يتبعت على شظايا بدل ما يستنى كل حاجة: الشل الثابت يوصل فورًا، وكل `Suspense` بيوصل لما يخلص لوحده.",
+     "why": "من غير تدفق، زمن أول بايت = زمن أبطأ استعلام. مع التدفق، الهيدر والقائمة والـfallback بيظهروا على طول، والبطيء بيكمل من غير ما يعطّل الصفحة.",
+     "theory": "**الآلية**: الرد بيتبعت بـ`Transfer-Encoding: chunked`، والمتصفح يرسم أول شظية قبل ما التانية تجهز.\n\n**الشل الثابت**: كل حاجة بتترندر قبل أول `await` بتسمى static shell وبتتبعت في أول شظية مع الـfallbacks.\n\n**نقاط التدفق**: كل `Suspense` حد مستقل، والأخوات بيوصلوا بترتيب ما يخلصوا فيه مش بترتيب الكتابة.\n\n**الحمولة**: جانب HTML فيه سكربت بيبدل الـfallback بالمحتوى، وجانب RSC payload بيستخدمه React في الهايدريشن بعد كده.\n\n**loading.js**: بيلف الصفحة كلها في `Suspense` واحد جوه الـlayout، أسرع تركيب وأقل تحكم.\n\n**الدفع للأسفل**: متعملش await لـ`params` ولا `searchParams` ولا `cookies()` في أعلى الـlayout، مرّر الـPromise جوه الحد واللي محتاجها هي اللي تفكها.\n\n**Route Handlers**: تدفق خام بـ`ReadableStream` للـSSE والملفات الكبيرة، من غير React خالص.\n\n**العقد**: بعد أول شظية الحالة اتقفلت على 200، فـ`notFound` بيحط `noindex` والـ`redirect` بيبقى كلاينت.\n\n**الحيطان**: proxy وCDN وضغط وSafari بيفروا الشظايا ويرجعوك لرد واحد متأخر.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "شل ثابت ومحتوى بيتدفق"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\" dir=\"rtl\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "import { Suspense } from 'react';\nimport { headers } from 'next/headers';\nimport Slow from '../components/slow';\n\nexport default async function Page() {\n  await headers();\n  return (\n    <main>\n      <h1>لوحة</h1>\n      <Suspense fallback={<p>انتظار</p>}>\n        <Slow />\n      </Suspense>\n    </main>\n  );\n}\n",
+        "components/slow.js": "export default async function Slow() {\n  await new Promise((r) => setTimeout(r, 800));\n  return <p>بيانات بطيئة</p>;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "await headers();",
+         "text": "طلب حقيقي"
+        },
+        {
+         "at": "<Suspense fallback={<p>انتظار</p>}>",
+         "text": "حد التدفق"
+        },
+        {
+         "at": "<Slow />",
+         "text": "المحتوى"
+        },
+        {
+         "at": "setTimeout(r, 800)",
+         "text": "العمل البطيء"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 34ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.5s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 222ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ƒ /\n└ ○ /_not-found\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand"
+      },
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "تدفق خام من Route Handler"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() {\n  return <h1>المسار جاهز</h1>;\n}\n",
+        "app/api/stream/route.js": "export async function GET() {\n  const encoder = new TextEncoder();\n  const stream = new ReadableStream({\n    async start(controller) {\n      for (let i = 0; i < 3; i++) {\n        controller.enqueue(encoder.encode('chunk ' + (i + 1) + '\\n'));\n        await new Promise((r) => setTimeout(r, 100));\n      }\n      controller.close();\n    },\n  });\n  return new Response(stream, {\n    headers: {\n      'Content-Type': 'text/plain; charset=utf-8',\n      'X-Content-Type-Options': 'nosniff',\n    },\n  });\n}\n"
+       },
+       "notes": [
+        {
+         "at": "new ReadableStream({",
+         "text": "المصدر"
+        },
+        {
+         "at": "controller.enqueue(",
+         "text": "الشظية"
+        },
+        {
+         "at": "controller.close();",
+         "text": "القفل"
+        },
+        {
+         "at": "X-Content-Type-Options",
+         "text": "الهيدر"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 37ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.7s\n  Running TypeScript ...\n  Finished TypeScript in 3ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/4) ...\n  Generating static pages using 1 worker (1/4) \r\n  Generating static pages using 1 worker (2/4) \r\n  Generating static pages using 1 worker (3/4) \r\n✓ Generating static pages using 1 worker (4/4) in 258ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n└ ƒ /api/stream\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قياس الشظايا بنفسك"
+       },
+       "code": "import { createServer } from 'node:http';\n\nconst server = createServer((req, res) => {\n  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });\n  res.write('<h1>سريع</h1><p>انتظار</p>');\n  setTimeout(() => {\n    res.write('<p>بيانات بطيئة</p>');\n    res.end();\n  }, 250);\n});\nawait new Promise((r) => server.listen(0, r));\nconst port = server.address().port;\nconst url = 'http://127.0.0.1:' + port + '/';\n\nconst start = Date.now();\nconst res = await fetch(url);\nconst reader = res.body.getReader();\nconst decoder = new TextDecoder();\nlet i = 0;\nlet firstChunkAt = 0;\nwhile (true) {\n  const { done, value } = await reader.read();\n  if (done) break;\n  if (i === 0) firstChunkAt = Date.now() - start;\n  console.log('شظية', i++, '+' + (Date.now() - start) + 'ms', JSON.stringify(decoder.decode(value)));\n}\nconst streamedAt = Date.now() - start;\n\nconst bufferedStart = Date.now();\nconst text = await (await fetch(url)).text();\nconst bufferedAt = Date.now() - bufferedStart;\n\nconsole.log('أول شظية عند:', firstChunkAt + 'ms');\nconsole.log('آخر شظية عند:', streamedAt + 'ms');\nconsole.log('قراءة كاملة مرة واحدة:', bufferedAt + 'ms', '| الطول', text.length);\nconsole.log('الفرق بين أول شظية والاكتمال:', streamedAt - firstChunkAt + 'ms');\nserver.close();",
+       "notes": [
+        {
+         "text": "السيرفر",
+         "line": 3
+        },
+        {
+         "text": "قارئ التدفق",
+         "line": 17
+        },
+        {
+         "text": "أول شظية",
+         "line": 24
+        },
+        {
+         "text": "بدون تدفق",
+         "line": 30
+        }
+       ],
+       "out": "شظية 0 +13ms \"<h1>سريع</h1><p>انتظار</p>\"\nشظية 1 +261ms \"<p>بيانات بطيئة</p>\"\nأول شظية عند: 13ms\nآخر شظية عند: 262ms\nقراءة كاملة مرة واحدة: 253ms | الطول 45\nالفرق بين أول شظية والاكتمال: 249ms"
+      }
+     ],
+     "usage": [
+      "لوحة بيانات",
+      "صفحة منتج",
+      "خلاصة شخصية",
+      "SSE وتقارير",
+      "ملفات كبيرة"
+     ],
+     "mistakes": [
+      "await cookies فوق في layout",
+      "fallback فاضي على محتوى مرئي",
+      "حد واحد كبير للصفحة",
+      "توقع 404 بعد ما التدفق بدأ",
+      "نسيان buffering في nginx"
+     ],
+     "bestPractices": [
+      "حدود صغيرة قريبة من الديناميكي",
+      "skeleton بنفس مقاس المحتوى",
+      "عنصر LCP خارج الحدود",
+      "Accept-Encoding identity وقت القياس",
+      "X-Accel-Buffering: no"
+     ],
+     "security": [
+      "بيانات حساسة متتحطش في شل بيتشارك",
+      "افحص الصلاحية قبل أول شظية",
+      "الهيدرز بتتبعت مرة واحدة فمتعرّضش تفاصيل",
+      "noindex مش بديل عن 404 حقيقي"
+     ],
+     "summaryPoints": [
+      "static shell",
+      "كل Suspense نقطة تدفق",
+      "loading.js للصفحة كلها",
+      "دفع الديناميكي لتحت",
+      "الحالة 200 مقفولة بعد أول شظية"
+     ],
+     "quiz": [
+      {
+       "q": "إمتى بيبدأ التدفق؟",
+       "options": [
+        "لما fallback يترندر أو مكوّن يعلّق",
+        "بعد نهاية كل الطلبات",
+        "وقت البناء بس",
+        "لما تكتب use client"
+       ],
+       "answer": 0,
+       "explain": "أول fallback أو تعليق هو اللي بيفتح الشظايا."
+      },
+      {
+       "q": "notFound بعد بداية التدفق؟",
+       "options": [
+        "بيتحول لصفحة noindex جوه الشظايا",
+        "بيرجع 404 عادي",
+        "بيرمي خطأ",
+        "بيتجاهل"
+       ],
+       "answer": 0,
+       "explain": "الحالة اتقفلت على 200 فالحل noindex."
+      },
+      {
+       "q": "إيه اللي بيوصل أول؟",
+       "options": [
+        "الشل الثابت",
+        "أبطأ استعلام",
+        "كل حاجة مع بعض",
+        "الهايدريشن"
+       ],
+       "answer": 0,
+       "explain": "الشل الثابت بيتبعت فورًا."
+      },
+      {
+       "q": "إيه اللي بيبفّر الشظايا؟",
+       "options": [
+        "CDN وproxy وضغط",
+        "Suspense",
+        "loading.js",
+        "headers()"
+       ],
+       "answer": 0,
+       "explain": "أي طبقة بتجمع الرد بتلغي التدفق."
+      }
+     ],
+     "challenge": {
+      "brief": "احسب إمتى كل جزء بيظهر، والفرق بين وجود الحدود ومن غيرها.",
+      "hint": "الشل بياخد أبطأ جزء بره الحدود، وكل جزء جوه حده بيظهر بوقته هو.",
+      "solution": "const parts = [\n  { name: 'الهيدر', waits: 0, bounded: false },\n  { name: 'الأسعار', waits: 200, bounded: true },\n  { name: 'الطلبات', waits: 900, bounded: true },\n  { name: 'التوصيات', waits: 2500, bounded: true },\n];\n\nconst shellAt = Math.max(...parts.filter((p) => !p.bounded).map((p) => p.waits));\nconst completeAt = Math.max(...parts.map((p) => p.waits));\n\nfor (const p of parts) {\n  const at = p.bounded ? Math.max(shellAt, p.waits) : shellAt;\n  console.log(p.name.padEnd(12), 'بيظهر عند', String(at).padStart(4) + 'ms', p.bounded ? '| جوه حد' : '| في الشل');\n}\nconsole.log('الشل جاهز عند:', shellAt + 'ms');\nconsole.log('الصفحة كاملة عند:', completeAt + 'ms');\nconsole.log('بدون حدود كل حاجة كانت هتظهر عند:', completeAt + 'ms');",
+      "out": "الهيدر       بيظهر عند    0ms | في الشل\nالأسعار      بيظهر عند  200ms | جوه حد\nالطلبات      بيظهر عند  900ms | جوه حد\nالتوصيات     بيظهر عند 2500ms | جوه حد\nالشل جاهز عند: 0ms\nالصفحة كاملة عند: 2500ms\nبدون حدود كل حاجة كانت هتظهر عند: 2500ms"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -13530,11 +13720,202 @@
       "en": "Tailwind CSS v3",
       "ar": "Tailwind CSS v3"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/tailwind-v3-css"
+     },
+     "summary": "Tailwind v3 لسه بيتشرح لدعم متصفحات أوسع: تركّب `tailwindcss@^3` مع postcss وautoprefixer، تعمل init -p، تحدد مسارات content، وتحط توجيهات @tailwind في ملف CSS عام.",
+     "why": "v4 عايز متصفحات حديثة. لو مشروعك بيخدم متصفحات أقدم، مسار v3 هو الخيار، وتركيبه في Next مختلف شوية عن v4.",
+     "theory": "**الإصدار**: الدوك بيوجه لـv4 في صفحة CSS في Getting Started، والصفحة دي مخصوصة لـv3 لدعم متصفحات أوسع.\n\n**الحزم**: `tailwindcss@^3` و`postcss` و`autoprefixer` كـdev dependencies.\n\n**init -p**: بينشئ `tailwind.config.js` و`postcss.config.js` مع بعض.\n\n**content**: مسارات الملفات اللي Tailwind بيقرأ منها أسماء الكلاسات، وأي كلاس مش مذكور حرفيًا هناك مش بيتولد.\n\n**التوجيهات**: `@tailwind base` و`@tailwind components` و`@tailwind utilities` في ملف CSS عام.\n\n**الاستيراد**: ملف الـCSS بيتستورد في `app/layout.js` فيبان في كل الصفحات.\n\n**الاستخدام**: كلاسات utility عادية في `className`.\n\n**Turbopack**: Tailwind وPostCSS مدعومين من 13.1، والبناء هنا اشتغل على Turbopack من غير إعداد إضافي.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "تركيب v3 كامل في تطبيق"
+       },
+       "files": {
+        "tailwind.config.js": "/** @type {import('tailwindcss').Config} */\nmodule.exports = {\n  content: ['./app/**/*.{js,jsx}'],\n  theme: { extend: {} },\n  plugins: [],\n};\n",
+        "postcss.config.js": "module.exports = {\n  plugins: { tailwindcss: {}, autoprefixer: {} },\n};\n",
+        "app/globals.css": "@tailwind base;\n@tailwind components;\n@tailwind utilities;\n",
+        "app/layout.js": "import './globals.css';\n\nexport default function RootLayout({ children }) {\n  return (<html lang=\"ar\" dir=\"rtl\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() {\n  return <h1 className=\"text-3xl font-bold p-4 text-blue-600\">مرحبا</h1>;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "content: ['./app/**/*.{js,jsx}'],",
+         "text": "مسارات المحتوى"
+        },
+        {
+         "at": "plugins: { tailwindcss: {}, autoprefixer: {} },",
+         "text": "postcss"
+        },
+        {
+         "at": "@tailwind utilities;",
+         "text": "التوجيهات"
+        },
+        {
+         "at": "import './globals.css';",
+         "text": "الاستيراد"
+        },
+        {
+         "at": "text-3xl font-bold p-4",
+         "text": "الاستخدام"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 36ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.8s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 234ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "شوف الـCSS اللي بيتولد"
+       },
+       "code": "import postcss from 'postcss';\nimport tailwindcss from 'tailwindcss';\n\nconst html = '<h1 class=\"text-3xl font-bold p-4 text-blue-600\">مرحبا</h1>';\nconst result = await postcss([\n  tailwindcss({ content: [{ raw: html, extension: 'html' }], theme: { extend: {} }, plugins: [] })\n]).process('@tailwind utilities;', { from: undefined });\n\nconst css = result.css;\nconsole.log('طول الـCSS:', css.length, 'حرف');\nfor (const name of ['.text-3xl', '.font-bold', '.p-4', '.text-blue-600', '.text-9xl']) {\n  console.log(name.padEnd(14), css.includes(name) ? 'اتولد' : 'مش موجود');\n}\nconsole.log('---');\nconsole.log(css.slice(0, 200).replace(/\\n/g, ' '));",
+       "notes": [
+        {
+         "text": "المحتوى",
+         "line": 4
+        },
+        {
+         "text": "الإعداد",
+         "line": 6
+        },
+        {
+         "text": "التوجيه",
+         "line": 7
+        },
+        {
+         "text": "الناتج",
+         "line": 9
+        }
+       ],
+       "out": "طول الـCSS: 225 حرف\n.text-3xl      اتولد\n.font-bold     اتولد\n.p-4           اتولد\n.text-blue-600 اتولد\n.text-9xl      مش موجود\n---\n.p-4 {     padding: 1rem } .text-3xl {     font-size: 1.875rem;     line-height: 2.25rem } .font-bold {     font-weight: 700 } .text-blue-600 {     --tw-text-opacity: 1;     color: rgb(37 99 235 / var"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "content هو اللي بيقرر"
+       },
+       "code": "import postcss from 'postcss';\nimport tailwindcss from 'tailwindcss';\n\nasync function build(raw) {\n  const r = await postcss([\n    tailwindcss({ content: [{ raw, extension: 'html' }], theme: { extend: {} }, plugins: [] })\n  ]).process('@tailwind utilities;', { from: undefined });\n  return r.css;\n}\n\nconst withClass = await build('<div class=\"mt-8\"></div>');\nconst withoutClass = await build('<div></div>');\nconst dynamic = await build('<div class=\"mt-\" + size></div>');\n\nconsole.log('كلاس مذكور حرفيًا:', withClass.includes('.mt-8') ? 'اتولد' : 'مش موجود');\nconsole.log('نفس الكلاس من غير ذكر:', withoutClass.includes('.mt-8') ? 'اتولد' : 'مش موجود');\nconsole.log('كلاس متجمّع من متغير:', dynamic.includes('.mt-8') ? 'اتولد' : 'مش موجود');\nconsole.log('طول الحالة الأخيرة:', dynamic.length, 'حرف');\nconsole.log('القاعدة:', 'Tailwind بيقرأ نص الملفات مش بينفذ كود، فالكلاس لازم يبان كامل.');",
+       "notes": [
+        {
+         "text": "دالة البناء",
+         "line": 4
+        },
+        {
+         "text": "مذكور",
+         "line": 11
+        },
+        {
+         "text": "ديناميكي",
+         "line": 13
+        },
+        {
+         "text": "الخلاصة",
+         "line": 19
+        }
+       ],
+       "out": "كلاس مذكور حرفيًا: اتولد\nنفس الكلاس من غير ذكر: مش موجود\nكلاس متجمّع من متغير: مش موجود\nطول الحالة الأخيرة: 0 حرف\nالقاعدة: Tailwind بيقرأ نص الملفات مش بينفذ كود، فالكلاس لازم يبان كامل."
+      }
+     ],
+     "usage": [
+      "دعم متصفحات أقدم",
+      "مشروع قائم على v3",
+      "توافق مع إضافات v3",
+      "تصميم سريع بالكلاسات",
+      "مكونات مشتركة"
+     ],
+     "mistakes": [
+      "نسيان postcss.config.js",
+      "content ناقص فمفيش CSS",
+      "بناء الكلاس من متغير",
+      "استيراد CSS في page بدل layout",
+      "خلط v3 وv4 في نفس المشروع"
+     ],
+     "bestPractices": [
+      "content يغطي كل مجلدات المكونات",
+      "globals.css واحد في الـlayout",
+      "safelist للحالات الديناميكية",
+      "قفل الإصدار على ^3",
+      "افحص حجم الـCSS"
+     ],
+     "security": [
+      "متولدش كلاسات من مدخلات المستخدم",
+      "راجع الـplugins قبل الإضافة",
+      "متستخدمش arbitrary values من بيانات خارجية",
+      "حدّث الحزم دوريًا"
+     ],
+     "summaryPoints": [
+      "tailwindcss@^3 + postcss + autoprefixer",
+      "init -p",
+      "content بمسارات كاملة",
+      "ثلاث توجيهات @tailwind",
+      "الاستيراد في layout"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بينشئه init -p؟",
+       "options": [
+        "tailwind.config.js و postcss.config.js",
+        "globals.css",
+        "next.config.js",
+        "ملف lock"
+       ],
+       "answer": 0,
+       "explain": "الاتنين مع بعض."
+      },
+      {
+       "q": "لو الكلاس اتبنى من متغير؟",
+       "options": [
+        "مش بيتولد لأن النص مش كامل",
+        "بيتولد عادي",
+        "بيتولد وقت التشغيل",
+        "بيتحول لـCSS جوه JS"
+       ],
+       "answer": 0,
+       "explain": "Tailwind بيقرأ نص الملفات."
+      },
+      {
+       "q": "فين بنستورد globals.css؟",
+       "options": [
+        "app/layout.js",
+        "app/page.js",
+        "next.config.js",
+        "package.json"
+       ],
+       "answer": 0,
+       "explain": "الـlayout بيغطي كل الصفحات."
+      },
+      {
+       "q": "v3 بيتختار ليه؟",
+       "options": [
+        "دعم متصفحات أوسع",
+        "أسرع من v4",
+        "بيشتغل بدون CSS",
+        "بيلغي PostCSS"
+       ],
+       "answer": 0,
+       "explain": "الدوك بيقول كده صريح."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع أسماء الكلاسات اللي المفروض تتولد من ملف صفحة.",
+      "hint": "اقرأ الـclassName وقسّم على المسافات.",
+      "solution": "const file = '<h1 className=\"text-3xl font-bold p-4\">مرحبا</h1>';\n\nconst classes = (file.match(/className=\"([^\"]+)\"/) || [])[1].split(/\\s+/).filter(Boolean);\nconsole.log('كلاسات مطلوبة:', classes.length);\nfor (const c of classes) console.log('-', c);\nconsole.log('لو أي كلاس منها مش مذكور كامل، v3 مش هيولّد قاعدته.');",
+      "out": "كلاسات مطلوبة: 3\n- text-3xl\n- font-bold\n- p-4\nلو أي كلاس منها مش مذكور كامل، v3 مش هيولّد قاعدته."
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -13543,11 +13924,193 @@
       "en": "Testing",
       "ar": "Testing"
      },
-     "minutes": 9,
+     "minutes": 13,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/testing"
+     },
+     "summary": "Next بيدعم أربع أدوات اختبار: Jest وVitest للوحدة والمكونات، وPlaywright وCypress للـE2E، والقاعدة المهمة إن الـasync Server Components مش مدعومة في اختبارات الوحدة فالأفضل E2E.",
+     "why": "من غير اختبارات، أي تغيير في حدود السيرفر والعميل بيتكشف في الإنتاج. الاختبار بيحدد إيه اللي بيتكسر قبل النشر، والاختيار بين الأنواع بيوفر وقت.",
+     "theory": "**الأنواع**: unit للموديول الواحد، component للمكون، integration لأكتر من وحدة، E2E لمسار مستخدم كامل، snapshot لمقارنة المخرجات المرندرة بملف محفوظ.\n\n**الحد المعروف**: الـasync Server Components مش مدعومة في Jest ولا Vitest، والدوك بينصح بـE2E ليها.\n\n**Jest**: `next/jest` بيضبط التحويل والـmocks للـCSS والصور والخطوط ويحمّل `.env` ويقرأ `next.config`.\n\n**Vitest**: أسرع وأخف، ومحتاج Node أحدث من الحد الأدنى لـNext لو استخدمت Vitest 5 وjsdom 31 (الدوك بيقول 24.15 أو أحدث).\n\n**Playwright**: بيشغل Chromium وFirefox وWebKit، والأفضل تختبر على `next build` + `next start` مش على dev.\n\n**Cache Components**: الصفحات القديمة بتفضل مخفية في الـDOM بعد التنقل، فاستخدم locators بتراعي الظهور.\n\n**instant()**: helper تجريبي من `@next/playwright` بيقيس اللي ظاهر فورًا بعد التنقل قبل ما الديناميكي يتدفق.\n\n**Cypress**: E2E وكمان component testing بتبني المكوّن لوحده من غير سيرفر كامل.\n\n**CI**: Playwright بيلعب headless افتراضيًا ومحتاج `playwright install-deps`.",
+     "examples": [
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "اختبار وحدة حقيقي"
+       },
+       "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { createElement } from 'react';\nimport { renderToStaticMarkup } from 'react-dom/server';\n\nfunction Heading({ text, level = 1 }) {\n  return createElement('h' + level, { className: 'title' }, text);\n}\n\nfunction Card({ title, children }) {\n  return createElement('section', null, createElement(Heading, { text: title, level: 2 }), children);\n}\n\ntest('العنوان بيطلع h1', () => {\n  const html = renderToStaticMarkup(createElement(Heading, { text: 'لوحة' }));\n  console.log('HTML:', html);\n  assert.match(html, /<h1 class=\"title\">لوحة<\\/h1>/);\n});\n\ntest('الكارت بيستخدم h2', () => {\n  const html = renderToStaticMarkup(createElement(Card, { title: 'الطلبات' }, 'محتوى'));\n  assert.match(html, /<h2 class=\"title\">الطلبات<\\/h2>/);\n  assert.match(html, /محتوى/);\n});",
+       "notes": [
+        {
+         "text": "المشغّل",
+         "line": 1
+        },
+        {
+         "text": "المكوّن",
+         "line": 6
+        },
+        {
+         "text": "الاختبار",
+         "line": 14
+        },
+        {
+         "text": "التأكيد",
+         "line": 17
+        }
+       ],
+       "out": "HTML: <h1 class=\"title\">لوحة</h1>\nTAP version 13\n# Subtest: العنوان بيطلع h1\nok 1 - العنوان بيطلع h1\n  ---\n  duration_ms: 4.774653\n  type: 'test'\n  ...\n# Subtest: الكارت بيستخدم h2\nok 2 - الكارت بيستخدم h2\n  ---\n  duration_ms: 0.558761\n  type: 'test'\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 9.994703"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "اختبار snapshot"
+       },
+       "code": "import assert from 'node:assert/strict';\nimport { createElement } from 'react';\nimport { renderToStaticMarkup } from 'react-dom/server';\n\nfunction Badge({ count }) {\n  return createElement('span', { className: 'badge' }, count);\n}\n\nconst snapshot = '<span class=\"badge\">3</span>';\n\nfunction check(props) {\n  const html = renderToStaticMarkup(createElement(Badge, props));\n  const same = html === snapshot;\n  console.log('props:', JSON.stringify(props), '| الناتج:', html, '| مطابق:', same ? 'نعم' : 'لا');\n  return same;\n}\n\nassert.equal(check({ count: 3 }), true);\nassert.equal(check({ count: 4 }), false);\nconsole.log('التغيير في المخرجات هو اللي الـsnapshot بيمسكه.');",
+       "notes": [
+        {
+         "text": "المرجع",
+         "line": 9
+        },
+        {
+         "text": "المقارنة",
+         "line": 11
+        },
+        {
+         "text": "الفشل المتوقع",
+         "line": 19
+        }
+       ],
+       "out": "props: {\"count\":3} | الناتج: <span class=\"badge\">3</span> | مطابق: نعم\nprops: {\"count\":4} | الناتج: <span class=\"badge\">4</span> | مطابق: لا\nالتغيير في المخرجات هو اللي الـsnapshot بيمسكه."
+      },
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "إعداد Jest على مشروع Next"
+       },
+       "files": {
+        "jest.config.js": "const nextJest = require('next/jest');\n\nconst createJestConfig = nextJest({ dir: './' });\n\nconst config = {\n  coverageProvider: 'v8',\n  testEnvironment: 'jsdom',\n};\n\nmodule.exports = createJestConfig(config);\n",
+        "__tests__/page.test.js": "import '@testing-library/jest-dom';\nimport { render, screen } from '@testing-library/react';\nimport Page from '../app/page';\n\ndescribe('Page', () => {\n  it('renders a heading', () => {\n    render(<Page />);\n    const heading = screen.getByRole('heading', { level: 1 });\n    expect(heading).toBeInTheDocument();\n  });\n});\n",
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() {\n  return <h1>Home</h1>;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "const nextJest = require('next/jest');",
+         "text": "المحوّل"
+        },
+        {
+         "at": "testEnvironment: 'jsdom',",
+         "text": "البيئة"
+        },
+        {
+         "at": "describe('Page'",
+         "text": "الاختبار"
+        },
+        {
+         "at": "getByRole",
+         "text": "الاستعلام"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 38ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.5s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 262ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      }
+     ],
+     "usage": [
+      "اختبار مكوّن",
+      "اختبار مسار تسجيل",
+      "حماية من الانحدار",
+      "CI قبل النشر",
+      "توثيق السلوك"
+     ],
+     "mistakes": [
+      "اختبار async Server Component في Jest",
+      "الاختبار على dev بدل build",
+      "locator بيطابق عناصر مخفية",
+      "نسيان jsdom",
+      "اختبارات E2E بطيئة في كل commit"
+     ],
+     "bestPractices": [
+      "unit للحاجات النقية وE2E للحدود",
+      "next/jest بدل إعداد يدوي",
+      "webServer في Playwright",
+      "snapshot مراجَع مش أعمى",
+      "تشغيل E2E في CI"
+     ],
+     "security": [
+      "متستخدمش بيانات إنتاج في الاختبارات",
+      "متخزّنش أسرار في ملفات الاختبار",
+      "اعزل قاعدة بيانات الاختبار",
+      "راجع snapshots قبل الموافقة عليها"
+     ],
+     "summaryPoints": [
+      "خمسة أنواع اختبارات",
+      "Jest وVitest للوحدة",
+      "Playwright وCypress للـE2E",
+      "async SC مش مدعومة في الوحدة",
+      "instant() لتجربة التنقل"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي مش مدعوم في Jest؟",
+       "options": [
+        "async Server Components",
+        "Client Components",
+        "snapshot",
+        "CSS mocks"
+       ],
+       "answer": 0,
+       "explain": "الدوك بيقول استخدم E2E ليها."
+      },
+      {
+       "q": "إيه اللي next/jest بيعمله؟",
+       "options": [
+        "تحويل ومحاكاة CSS والصور والخطوط",
+        "بناء المشروع",
+        "تشغيل السيرفر",
+        "ضغط الأصول"
+       ],
+       "answer": 0,
+       "explain": "كل الإعداد ده تلقائي."
+      },
+      {
+       "q": "الـE2E بيتشغل على إيه؟",
+       "options": [
+        "build ثم start",
+        "dev بس",
+        "بدون سيرفر",
+        "داخل الـbuild فقط"
+       ],
+       "answer": 0,
+       "explain": "الدوك بينصح بالإنتاج."
+      },
+      {
+       "q": "instant() بييجي من فين؟",
+       "options": [
+        "@next/playwright",
+        "next/test",
+        "@next/cypress",
+        "next/jest"
+       ],
+       "answer": 0,
+       "explain": "helper تجريبي."
+      }
+     ],
+     "challenge": {
+      "brief": "اكتب فحص بسيط يفشل لو نص الزر اتغير.",
+      "hint": "قارن النص المتوقع بالناتج الفعلي.",
+      "solution": "const expected = 'إرسال';\nconst rendered = ['إرسال', 'حفظ', 'إرسال'];\n\nlet pass = 0;\nfor (const text of rendered) {\n  const ok = text === expected;\n  if (ok) pass++;\n  console.log(text.padEnd(8), ok ? 'مطابق' : 'مختلف');\n}\nconsole.log('ناجح:', pass, 'من', rendered.length);\nif (pass !== rendered.length) console.log('الاختبار هيفشل لأن فيه نص اتغير.');",
+      "out": "إرسال    مطابق\nحفظ      مختلف\nإرسال    مطابق\nناجح: 2 من 3\nالاختبار هيفشل لأن فيه نص اتغير."
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
