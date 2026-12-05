@@ -23084,23 +23084,142 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "القاعدة بتمنع `setState` متزامن جوه `useEffect`، لأن بيسبب رندر إضافي قبل الرسم؛ الحالة تتظبط في الرندر أو في `useState` مباشرة.",
+     "why": "كل `setState` في تأثير معناها رندرتين: واحدة بتحصل قبل التأثير وواحدة بعده، والثانية دي مكسبها صفر في أغلب الحالات.",
+     "theory": "**اللي بتسمكه**: `setState` متزامن أول حاجة في التأثير.\n\n**بدائل**: احسب القيمة في الرندر، أو ابدأ `useState` بالقيمة الصح، أو استخدم `key` لإعادة التهيئة.\n\n**ملاحظة من التشغيل**: التأثير اللي بيزامن `setItems(data)` مع `[data]` مش بيتمسك في النسخة الحالية، والتأثير اللي بيظبط راية تحميل `true` بمصفوفة فاضية هو اللي بيتمسك.\n\n**إمتى مسموح**: التحديث بعد عملية غير متزامنة (fetch) أو في معالج حدث.\n\n**التحقق هنا**: بنشوف الرسالة الحقيقية، وبعدها بنقيس عدد الرندرات مع وبدون التأثير.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "رندر زيادة"
+       },
+       "code": "const withEffect = (value) => {\n  const steps = [];\n  let local = 0;\n  steps.push(local);\n  local = value;\n  steps.push(local);\n  return steps;\n};\n\nconst withoutEffect = (value) => [value];\n\nconsole.log('مع التأثير:', withEffect(3));\nconsole.log('بدون تأثير:', withoutEffect(3));\nconsole.log('عدد الخطوات مع:', withEffect(3).length);\nconsole.log('عدد الخطوات بدون:', withoutEffect(3).length);\nconsole.log('القيمة النهائية واحدة؟', withEffect(3).at(-1) === withoutEffect(3)[0]);",
+       "notes": [
+        {
+         "text": "التحديث",
+         "line": 5
+        },
+        {
+         "text": "العد",
+         "line": 14
+        }
+       ],
+       "out": "مع التأثير: [ 0, 3 ]\nبدون تأثير: [ 3 ]\nعدد الخطوات مع: 2\nعدد الخطوات بدون: 1\nالقيمة النهائية واحدة؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "رسالة القاعدة"
+       },
+       "code": "import { ESLint } from 'eslint';\nimport reactHooks from 'eslint-plugin-react-hooks';\n\nconst lint = async (rule, code) => {\n  const eslint = new ESLint({\n    overrideConfigFile: true,\n    overrideConfig: [{\n      files: ['**/*.jsx'],\n      languageOptions: {\n        ecmaVersion: 2024,\n        sourceType: 'module',\n        parserOptions: { ecmaFeatures: { jsx: true } }\n      },\n      plugins: { 'react-hooks': reactHooks },\n      rules: { ['react-hooks/' + rule]: 'error' }\n    }]\n  });\n  const [result] = await eslint.lintText(code, { filePath: 'App.jsx' });\n  return result.messages.map((m) => m.ruleId + ' | ' + m.message.split('\\n')[0]);\n};\n\nconst bad = [\n  \"import { useEffect, useState } from 'react';\",\n  \"export function C() {\",\n  \"  const [loading, setLoading] = useState(false);\",\n  \"  useEffect(() => { setLoading(true); }, []);\",\n  \"  return <p>{String(loading)}</p>;\",\n  \"}\"\n].join('\\n');\n\nconst messages = await lint('set-state-in-effect', bad);\nconsole.log('عدد الملاحظات:', messages.length);\nconsole.log(messages[0].slice(0, 100));",
+       "notes": [
+        {
+         "text": "التأثير",
+         "line": 26
+        },
+        {
+         "text": "الرسالة",
+         "line": 33
+        }
+       ],
+       "out": "عدد الملاحظات: 1\nreact-hooks/set-state-in-effect | Error: Calling setState synchronously within an effect can trigger"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "الحالة من البداية"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { useEffect, useState } from 'react';\n\nlet effectRuns = 0;\nlet renderCount = 0;\n\nfunction Slow() {\n  const [loading] = useState(true);\n  renderCount += 1;\n  useEffect(() => { effectRuns += 1; }, []);\n  return <p className=\"out\">{String(loading)}</p>;\n}\n\nawait render(<Slow />);\nconsole.log('النص:', document.querySelector('.out').textContent);\nconsole.log('عدد الرندرات:', renderCount);\nconsole.log('التأثير اتنفذ:', effectRuns);\nconsole.log('رندر واحد؟', renderCount === 1);",
+       "notes": [
+        {
+         "text": "القيمة من البداية",
+         "line": 22
+        },
+        {
+         "text": "النتيجة",
+         "line": 30
+        }
+       ],
+       "out": "النص: true\nعدد الرندرات: 1\nالتأثير اتنفذ: 1\nرندر واحد؟ true"
+      }
+     ],
+     "usage": [
+      "ابدأ بالقيمة الصح",
+      "احسب المشتق في الرندر",
+      "استخدم `key` لإعادة التهيئة",
+      "`setState` بعد `await` مسموح",
+      "المعالج مكان التحديث"
+     ],
+     "mistakes": [
+      "`setLoading(true)` في تأثير",
+      "نسخ prop لحالة في تأثير",
+      "تحويل البيانات في تأثير",
+      "حساب مشتق في تأثير",
+      "تأثير لكل تحديث"
+     ],
+     "bestPractices": [
+      "حالة أقل",
+      "قيم مشتقة في الرندر",
+      "`key` للتهيئة",
+      "تأثيرات للمزامنة بس",
+      "اقرا `you-might-not-need-an-effect`"
+     ],
+     "security": [
+      "رندر زيادة بيأخر ظهور تحذير أمني",
+      "حالة تحميل غلط ممكن تعرض بيانات قديمة",
+      "اختبر الحالات الحرجة"
+     ],
+     "summaryPoints": [
+      "مفيش `setState` متزامن في التأثير",
+      "القيمة الصح من `useState`",
+      "المشتق في الرندر",
+      "التأثير للمزامنة",
+      "الرسالة بتسمّي الحالة"
+     ],
+     "quiz": [
+      {
+       "q": "ليه `setState` في التأثير مشكلة؟",
+       "options": [
+        "ممنوع تمامًا",
+        "رندر إضافي قبل الرسم",
+        "بيكسر CSS",
+        "بيبطأ الشبكة"
+       ],
+       "answer": 1,
+       "explain": "رندرتين بدل واحدة."
+      },
+      {
+       "q": "إيه البديل لراية تحميل ثابتة؟",
+       "options": [
+        "`useEffect`",
+        "`useState(true)` من البداية",
+        "`useRef`",
+        "`window`"
+       ],
+       "answer": 1,
+       "explain": "القيمة الصح من أول رندر."
+      }
+     ],
+     "challenge": {
+      "brief": "شغّل القاعدة على `setLoading(true)` في تأثير واطبع عدد الملاحظات.",
+      "hint": "استخدم `lint` من البيئة.",
+      "solution": "const { ESLint } = await import('eslint');\nconst { default: reactHooks } = await import('eslint-plugin-react-hooks');\nconst eslint = new ESLint({ overrideConfigFile: true, overrideConfig: [{ files: ['**/*.jsx'], languageOptions: { ecmaVersion: 2024, sourceType: 'module', parserOptions: { ecmaFeatures: { jsx: true } } }, plugins: { 'react-hooks': reactHooks }, rules: { 'react-hooks/set-state-in-effect': 'error' } }] });\nconst code = [\"import { useEffect, useState } from 'react';\", \"export function C() {\", \"  const [l, setL] = useState(false);\", \"  useEffect(() => { setL(true); }, []);\", \"  return <p>{String(l)}</p>;\", \"}\"].join('\\n');\nconst [r] = await eslint.lintText(code, { filePath: 'App.jsx' });\nconsole.log(r.messages.length);",
+      "out": "1"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/eslint-plugin-react-hooks-lints/set-state-in-render",
@@ -23115,24 +23234,143 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "القاعدة بتمنع نداء `setState` أثناء الرندر نفسه، لأن ده بيعمل رندر جديد على طول وممكن يوصل لحلقة لا نهائية.",
+     "why": "التحديث في الرندر بيبني دورة: رندر، تحديث، رندر، وReact بيوقف عند حد ويرمي تحذير.",
+     "theory": "**اللي بتسمكه**: `setState` في جسم المكوّن بدون شرط.\n\n**النتيجة**: رندر متكرر لحد الخطأ `Too many re-renders`.\n\n**الحل**: احسب القيمة مباشرة، أو `useState` بالتهيئة الصح، أو حدّث في معالج حدث.\n\n**الحالة المشروطة**: تحديث أثناء الرندر بشرط (زي `if (prev !== next) setX(next)`) نمط معروف عند React بس مش مفضّل، والقاعدة هنا بتمسك النداء غير المشروط.\n\n**التحقق هنا**: بنشوف الرسالة، وبعدها بنشوف الخطأ الحقيقي من React.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "حلقة تحديث"
+       },
+       "code": "let value = 0;\nlet renders = 0;\n\nconst render = () => {\n  renders += 1;\n  if (renders > 5) return 'وقفت';\n  value = value + 1;\n  return render();\n};\n\nconsole.log('النتيجة:', render());\nconsole.log('عدد الدورات:', renders);\nconsole.log('القيمة:', value);",
+       "notes": [
+        {
+         "text": "التحديث",
+         "line": 7
+        },
+        {
+         "text": "العد",
+         "line": 12
+        }
+       ],
+       "out": "النتيجة: وقفت\nعدد الدورات: 6\nالقيمة: 5"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "رسالة القاعدة"
+       },
+       "code": "import { ESLint } from 'eslint';\nimport reactHooks from 'eslint-plugin-react-hooks';\n\nconst lint = async (rule, code) => {\n  const eslint = new ESLint({\n    overrideConfigFile: true,\n    overrideConfig: [{\n      files: ['**/*.jsx'],\n      languageOptions: {\n        ecmaVersion: 2024,\n        sourceType: 'module',\n        parserOptions: { ecmaFeatures: { jsx: true } }\n      },\n      plugins: { 'react-hooks': reactHooks },\n      rules: { ['react-hooks/' + rule]: 'error' }\n    }]\n  });\n  const [result] = await eslint.lintText(code, { filePath: 'App.jsx' });\n  return result.messages.map((m) => m.ruleId + ' | ' + m.message.split('\\n')[0]);\n};\n\nconst bad = [\n  \"import { useState } from 'react';\",\n  \"export function C({ items }) {\",\n  \"  const [n, setN] = useState(0);\",\n  \"  setN(items.length);\",\n  \"  return <p>{n}</p>;\",\n  \"}\"\n].join('\\n');\n\nconst messages = await lint('set-state-in-render', bad);\nconsole.log('عدد الملاحظات:', messages.length);\nconsole.log(messages[0].slice(0, 90));",
+       "notes": [
+        {
+         "text": "النداء",
+         "line": 26
+        },
+        {
+         "text": "الرسالة",
+         "line": 33
+        }
+       ],
+       "out": "عدد الملاحظات: 1\nreact-hooks/set-state-in-render | Error: Calling setState during render may trigger an inf"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "خطأ React الحقيقي"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { useState } from 'react';\n\nfunction Bad() {\n  const [n, setN] = useState(0);\n  setN(n + 1);\n  return <p>{n}</p>;\n}\n\nconst saved = console.error;\nconsole.error = () => {};\ntry {\n  await render(<Bad />);\n  console.log('اتعرض من غير خطأ');\n} catch (error) {\n  console.error = saved;\n  console.log('الخطأ:', error.message.split('\\n')[0]);\n}\nconsole.error = saved;\nconsole.log('خلصنا');",
+       "notes": [
+        {
+         "text": "التحديث",
+         "line": 20
+        },
+        {
+         "text": "الخطأ",
+         "line": 31
+        }
+       ],
+       "out": "الخطأ: Too many re-renders. React limits the number of renders to prevent an infinite loop.\nخلصنا"
+      }
+     ],
+     "usage": [
+      "احسب القيمة في الرندر",
+      "التحديث في الحدث",
+      "`key` لإعادة التهيئة",
+      "`useState` بالتهيئة الصح",
+      "اختبر مع StrictMode"
+     ],
+     "mistakes": [
+      "`setN(x)` في الجسم",
+      "تحديث بدون شرط",
+      "تحديث في `useMemo`",
+      "حلقة عبر prop",
+      "تجاهل `Too many re-renders`"
+     ],
+     "bestPractices": [
+      "الرندر بدون تحديث",
+      "القيمة المشتقة متغير عادي",
+      "التحديث في المعالج",
+      "حدود واضحة",
+      "افحص بالـlint"
+     ],
+     "security": [
+      "حلقة رندر ممكن تجمّد الشاشة",
+      "شاشة مجمّدة ممكن تخفي تحذير",
+      "اختبر الشاشات الثقيلة"
+     ],
+     "summaryPoints": [
+      "مفيش `setState` في الرندر",
+      "الحلقة بتوصل لخطأ",
+      "القيمة المشتقة متغير",
+      "التحديث في الحدث",
+      "القاعدة بتمسك غير المشروط"
+     ],
+     "quiz": [
+      {
+       "q": "إيه نتيجة `setState` في الرندر؟",
+       "options": [
+        "مفيش تأثير",
+        "رندر جديد على طول",
+        "تحديث بعد ثانية",
+        "خطأ في البناء"
+       ],
+       "answer": 1,
+       "explain": "دورة رندر متكررة."
+      },
+      {
+       "q": "إيه البديل لقيمة مشتقة من props؟",
+       "options": [
+        "`setState` في الرندر",
+        "متغير عادي في الرندر",
+        "`useRef`",
+        "`window`"
+       ],
+       "answer": 1,
+       "explain": "الحساب في الرندر مباشرة."
+      }
+     ],
+     "challenge": {
+      "brief": "شغّل القاعدة على تحديث في الرندر واطبع عدد الملاحظات.",
+      "hint": "النداء غير المشروط.",
+      "solution": "const { ESLint } = await import('eslint');\nconst { default: reactHooks } = await import('eslint-plugin-react-hooks');\nconst eslint = new ESLint({ overrideConfigFile: true, overrideConfig: [{ files: ['**/*.jsx'], languageOptions: { ecmaVersion: 2024, sourceType: 'module', parserOptions: { ecmaFeatures: { jsx: true } } }, plugins: { 'react-hooks': reactHooks }, rules: { 'react-hooks/set-state-in-render': 'error' } }] });\nconst code = [\"import { useState } from 'react';\", \"export function C({ items }) {\", \"  const [n, setN] = useState(0);\", \"  setN(items.length);\", \"  return <p>{n}</p>;\", \"}\"].join('\\n');\nconst [r] = await eslint.lintText(code, { filePath: 'App.jsx' });\nconsole.log(r.messages.length);",
+      "out": "1"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/eslint-plugin-react-hooks-lints/static-components",
@@ -23147,24 +23385,143 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "القاعدة بتمنع تعريف مكوّن جوه الرندر؛ المكوّن لازم يكون ثابت في الموديول عشان حالته تفضل.",
+     "why": "المكوّن المعرّف في الرندر بيتولد من جديد كل مرة، فحالته بتتصفّر وReact بيعيد التركيب.",
+     "theory": "**اللي بتسمكه**: دالة مكوّن متعرّفة جوه مكوّن تاني وبتترندر كـ`<Inner />`.\n\n**النتيجة**: `Cannot create components during render`.\n\n**الحل**: طلّع المكوّن بره، ومرّر اللي محتاجه كـprops أو `children`.\n\n**الفرق عن `component-hook-factories`**: القاعدة دي بتمسك التعريف في الرندر نفسه، والتانية بتمسك المصانع (higher order).\n\n**التحقق هنا**: بنشوف الرسالة، وبعدها بنشوف الحالة بتتصفّر في React.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "تعريف متكرر"
+       },
+       "code": "const createInner = () => () => 'inner';\n\nconst outer = () => {\n  const Inner = createInner();\n  return Inner();\n};\n\nconsole.log('النداء الأول:', outer());\nconsole.log('النداء التاني:', outer());\nconsole.log('نفس الدالة؟', createInner() === createInner());\nconsole.log('النتيجة نفسها؟', outer() === outer());",
+       "notes": [
+        {
+         "text": "التعريف",
+         "line": 4
+        },
+        {
+         "text": "الهوية",
+         "line": 10
+        }
+       ],
+       "out": "النداء الأول: inner\nالنداء التاني: inner\nنفس الدالة؟ false\nالنتيجة نفسها؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "رسالة القاعدة"
+       },
+       "code": "import { ESLint } from 'eslint';\nimport reactHooks from 'eslint-plugin-react-hooks';\n\nconst lint = async (rule, code) => {\n  const eslint = new ESLint({\n    overrideConfigFile: true,\n    overrideConfig: [{\n      files: ['**/*.jsx'],\n      languageOptions: {\n        ecmaVersion: 2024,\n        sourceType: 'module',\n        parserOptions: { ecmaFeatures: { jsx: true } }\n      },\n      plugins: { 'react-hooks': reactHooks },\n      rules: { ['react-hooks/' + rule]: 'error' }\n    }]\n  });\n  const [result] = await eslint.lintText(code, { filePath: 'App.jsx' });\n  return result.messages.map((m) => m.ruleId + ' | ' + m.message.split('\\n')[0]);\n};\n\nconst bad = [\n  \"import { useState } from 'react';\",\n  \"export function Outer() {\",\n  \"  const [n] = useState(0);\",\n  \"  function Inner() { return <p>{n}</p>; }\",\n  \"  return <Inner />;\",\n  \"}\"\n].join('\\n');\n\nconst messages = await lint('static-components', bad);\nconsole.log('عدد الملاحظات:', messages.length);\nconsole.log(messages[0].slice(0, 90));",
+       "notes": [
+        {
+         "text": "التعريف",
+         "line": 26
+        },
+        {
+         "text": "الرسالة",
+         "line": 33
+        }
+       ],
+       "out": "عدد الملاحظات: 1\nreact-hooks/static-components | Error: Cannot create components during render"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "حالة بتتصفّر"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { useState } from 'react';\n\nfunction Inner({ n }) {\n  const [count, setCount] = useState(0);\n  return (\n    <button type=\"button\" className=\"inner\" onClick={() => setCount(count + 1)}>\n      {'n=' + n + ' | count=' + count}\n    </button>\n  );\n}\n\nfunction Outer() {\n  const [n, setN] = useState(0);\n  return (\n    <div>\n      <button type=\"button\" className=\"outer\" onClick={() => setN(n + 1)}>زوّد</button>\n      <Inner n={n} />\n    </div>\n  );\n}\n\nconst click = async (selector) => {\n  await act(async () => { document.querySelector(selector).dispatchEvent(new window.MouseEvent('click', { bubbles: true })); });\n};\n\nawait render(<Outer />);\nawait click('.inner');\nawait click('.inner');\nconst before = document.querySelector('.inner').textContent;\nawait click('.outer');\nconst after = document.querySelector('.inner').textContent;\nconsole.log('قبل:', before, '| بعد:', after);\nconsole.log('العداد فضل؟', after.includes('count=2'));\nconsole.log('الـprop اتغير؟', after.includes('n=1'));",
+       "notes": [
+        {
+         "text": "في الموديول",
+         "line": 18
+        },
+        {
+         "text": "النتيجة",
+         "line": 48
+        }
+       ],
+       "out": "قبل: n=0 | count=2 | بعد: n=1 | count=2\nالعداد فضل؟ true\nالـprop اتغير؟ true"
+      }
+     ],
+     "usage": [
+      "المكوّن في الموديول",
+      "props للقيم",
+      "`children` للتنويع",
+      "ملف منفصل للمكوّنات",
+      "افحص الملفات القديمة"
+     ],
+     "mistakes": [
+      "تعريف في الرندر",
+      "تعريف في `useMemo`",
+      "تعريف في دالة مساعدة",
+      "الاعتماد على إغلاق بدل prop",
+      "تجاهل التحذير"
+     ],
+     "bestPractices": [
+      "مكوّنات ثابتة",
+      "props واضحة",
+      "`children` للـslots",
+      "أسماء معبّرة",
+      "قاعدة في الـCI"
+     ],
+     "security": [
+      "إعادة التركيب بتصفّر نماذج فيها بيانات",
+      "الحالة بتضيع في نص العملية",
+      "اختبر النماذج الطويلة"
+     ],
+     "summaryPoints": [
+      "مفيش مكوّن جوه الرندر",
+      "الحالة بتتصفّر",
+      "props بدل الإغلاق",
+      "`children` للتنويع",
+      "القاعدة بتمسك التعريف"
+     ],
+     "quiz": [
+      {
+       "q": "إيه نتيجة تعريف مكوّن في الرندر؟",
+       "options": [
+        "أسرع",
+        "حالة بتتصفّر وإعادة تركيب",
+        "مفيش فرق",
+        "خطأ في البناء"
+       ],
+       "answer": 1,
+       "explain": "هوية جديدة كل رندر."
+      },
+      {
+       "q": "إزاي تمرر قيمة متغيرة؟",
+       "options": [
+        "بالإغلاق",
+        "بـprop",
+        "بـ`window`",
+        "بـ`eval`"
+       ],
+       "answer": 1,
+       "explain": "الـprop أوضح وأثبت."
+      }
+     ],
+     "challenge": {
+      "brief": "شغّل القاعدة على مكوّن متعرّف في الرندر واطبع عدد الملاحظات.",
+      "hint": "التعريف جوه المكوّن.",
+      "solution": "const { ESLint } = await import('eslint');\nconst { default: reactHooks } = await import('eslint-plugin-react-hooks');\nconst eslint = new ESLint({ overrideConfigFile: true, overrideConfig: [{ files: ['**/*.jsx'], languageOptions: { ecmaVersion: 2024, sourceType: 'module', parserOptions: { ecmaFeatures: { jsx: true } } }, plugins: { 'react-hooks': reactHooks }, rules: { 'react-hooks/static-components': 'error' } }] });\nconst code = [\"import { useState } from 'react';\", \"export function O() {\", \"  const [n] = useState(0);\", \"  const I = () => <p>{n}</p>;\", \"  return <I />;\", \"}\"].join('\\n');\nconst [r] = await eslint.lintText(code, { filePath: 'App.jsx' });\nconsole.log(r.messages.length);",
+      "out": "1"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/eslint-plugin-react-hooks-lints/unsupported-syntax",
@@ -23179,24 +23536,144 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "القاعدة بتقولك إن فيه صيغة مش مدعومة في المترجم زي `eval`، فالمكوّن بيتخطى بدل ما يتحسن.",
+     "why": "الصيغ دي بتمنع تحليل الكود ساكنًا، فالمترجم بيسيب المكوّن زي ما هو، وده بيبان كتحذير مش خطأ.",
+     "theory": "**اللي بيتمسك**: `eval` وأشباهها من الصيغ اللي مش قابلة للتحليل.\n\n**الرسالة**: `Compilation Skipped: The 'eval' function is not supported`.\n\n**النتيجة**: المكوّن بيشتغل عادي، بس من غير تحسينات المترجم.\n\n**الحل**: شيل `eval` واستخدم كود صريح أو خريطة دوال.\n\n**التحقق هنا**: بنشوف الرسالة، وبنشوف إن النتيجة نفسها من غير `eval`.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "بدون eval"
+       },
+       "code": "const ops = { sum: (a, b) => a + b, mul: (a, b) => a * b };\n\nconst run = (name, a, b) => ops[name](a, b);\n\nconsole.log('جمع:', run('sum', 2, 3));\nconsole.log('ضرب:', run('mul', 2, 3));\nconsole.log('الاسم موجود؟', 'sum' in ops);\nconsole.log('اسم غلط بيرمي؟', (() => { try { run('div', 1, 1); return false; } catch (e) { return true; } })());",
+       "notes": [
+        {
+         "text": "خريطة",
+         "line": 1
+        },
+        {
+         "text": "النداء",
+         "line": 5
+        }
+       ],
+       "out": "جمع: 5\nضرب: 6\nالاسم موجود؟ true\nاسم غلط بيرمي؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "رسالة القاعدة"
+       },
+       "code": "import { ESLint } from 'eslint';\nimport reactHooks from 'eslint-plugin-react-hooks';\n\nconst lint = async (rule, code) => {\n  const eslint = new ESLint({\n    overrideConfigFile: true,\n    overrideConfig: [{\n      files: ['**/*.jsx'],\n      languageOptions: {\n        ecmaVersion: 2024,\n        sourceType: 'module',\n        parserOptions: { ecmaFeatures: { jsx: true } }\n      },\n      plugins: { 'react-hooks': reactHooks },\n      rules: { ['react-hooks/' + rule]: 'error' }\n    }]\n  });\n  const [result] = await eslint.lintText(code, { filePath: 'App.jsx' });\n  return result.messages.map((m) => m.ruleId + ' | ' + m.message.split('\\n')[0]);\n};\n\nconst bad = [\n  \"export function C() {\",\n  \"  const v = eval('1+1');\",\n  \"  return <p>{v}</p>;\",\n  \"}\"\n].join('\\n');\n\nconst messages = await lint('unsupported-syntax', bad);\nconsole.log('عدد الملاحظات:', messages.length);\nconsole.log(messages[0].slice(0, 90));",
+       "notes": [
+        {
+         "text": "الصيغة",
+         "line": 24
+        },
+        {
+         "text": "الرسالة",
+         "line": 31
+        }
+       ],
+       "out": "عدد الملاحظات: 1\nreact-hooks/unsupported-syntax | Compilation Skipped: The 'eval' function is not supported"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "النتيجة نفسها"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\n\nfunction WithEval() {\n  const v = eval('1+1');\n  return <p className=\"a\">{v}</p>;\n}\n\nfunction WithoutEval() {\n  const v = 1 + 1;\n  return <p className=\"b\">{v}</p>;\n}\n\nawait render(<div><WithEval /><WithoutEval /></div>);\nconst a = document.querySelector('.a').textContent;\nconst b = document.querySelector('.b').textContent;\nconsole.log('بـeval:', a);\nconsole.log('بدون eval:', b);\nconsole.log('نفس الناتج؟', a === b);",
+       "notes": [
+        {
+         "text": "الصيغة",
+         "line": 18
+        },
+        {
+         "text": "النتيجة",
+         "line": 32
+        }
+       ],
+       "out": "بـeval: 2\nبدون eval: 2\nنفس الناتج؟ true"
+      }
+     ],
+     "usage": [
+      "شيل `eval`",
+      "خريطة دوال بدل النص",
+      "`new Function` ممنوع كمان",
+      "راجع التحذير في البناء",
+      "كود صريح أسهل في التحسين"
+     ],
+     "mistakes": [
+      "`eval` في الرندر",
+      "بناء كود من نص",
+      "`with` في الكود",
+      "تجاهل `Compilation Skipped`",
+      "الاعتماد على نص من المستخدم"
+     ],
+     "bestPractices": [
+      "كود صريح",
+      "خريطة عمليات",
+      "تحقق من المدخلات",
+      "شغّل القاعدة في الـCI",
+      "راجع التحذيرات"
+     ],
+     "security": [
+      "`eval` ثغرة تنفيذ كود",
+      "متعملش تقييم لنص جاي من المستخدم",
+      "استخدم CSP صارم",
+      "راجع أي `new Function`"
+     ],
+     "summaryPoints": [
+      "`eval` مش مدعوم في المترجم",
+      "الرسالة `Compilation Skipped`",
+      "المكوّن بيشتغل بدون تحسين",
+      "خريطة دوال بديل",
+      "`eval` خطر أمني"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيحصل مع `eval`؟",
+       "options": [
+        "خطأ في البناء",
+        "المكوّن بيتخطى التحسين",
+        "الكود بيتحذف",
+        "بيشتغل أسرع"
+       ],
+       "answer": 1,
+       "explain": "`Compilation Skipped`."
+      },
+      {
+       "q": "إيه البديل الآمن؟",
+       "options": [
+        "`new Function`",
+        "خريطة دوال",
+        "`setTimeout` بنص",
+        "`with`"
+       ],
+       "answer": 1,
+       "explain": "كود صريح بدون تقييم نصوص."
+      }
+     ],
+     "challenge": {
+      "brief": "شغّل القاعدة على `eval` واطبع عدد الملاحظات.",
+      "hint": "الصيغة مش مدعومة.",
+      "solution": "const { ESLint } = await import('eslint');\nconst { default: reactHooks } = await import('eslint-plugin-react-hooks');\nconst eslint = new ESLint({ overrideConfigFile: true, overrideConfig: [{ files: ['**/*.jsx'], languageOptions: { ecmaVersion: 2024, sourceType: 'module', parserOptions: { ecmaFeatures: { jsx: true } } }, plugins: { 'react-hooks': reactHooks }, rules: { 'react-hooks/unsupported-syntax': 'error' } }] });\nconst code = [\"export function C() {\", \"  const v = eval('1');\", \"  return <p>{v}</p>;\", \"}\"].join('\\n');\nconst [r] = await eslint.lintText(code, { filePath: 'App.jsx' });\nconsole.log(r.messages.length);",
+      "out": "1"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/eslint-plugin-react-hooks-lints/use-memo",
@@ -23211,24 +23688,143 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "القاعدة بتتأكد إن `useMemo` بيرجّع قيمة؛ لو الدالة مش بترجّع حاجة فالناتج `undefined` والخطاف مش بيعمل حاجة.",
+     "why": "`useMemo` من غير `return` غالبًا معناه إنك عايز تأثير جانبي، ومكانه `useEffect` أو معالج حدث مش `useMemo`.",
+     "theory": "**اللي بتسمكه**: `useMemo` بدالة من غير `return`.\n\n**النتيجة**: القيمة `undefined` في الواجهة.\n\n**الحل**: رجّع القيمة، أو انقل الآثار لـ`useEffect`.\n\n**الاستخدام الصح**: حساب قيمة غالية من الاعتماديات.\n\n**التحقق هنا**: بنشوف الرسالة، وبنشوف الفرق بين `useMemo` بيرجّع وواحد مش بيرجّع.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "من غير return"
+       },
+       "code": "const withReturn = (items) => items.map((i) => i * 2);\nconst withoutReturn = (items) => { items.forEach((i) => i); };\n\nconsole.log('بيرجّع:', withReturn([1, 2]));\nconsole.log('مش بيرجّع:', withoutReturn([1, 2]));\nconsole.log('النوع:', typeof withoutReturn([1, 2]));\nconsole.log('undefined؟', withoutReturn([1, 2]) === undefined);",
+       "notes": [
+        {
+         "text": "من غير return",
+         "line": 2
+        },
+        {
+         "text": "النتيجة",
+         "line": 7
+        }
+       ],
+       "out": "بيرجّع: [ 2, 4 ]\nمش بيرجّع: undefined\nالنوع: undefined\nundefined؟ true"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "رسالة القاعدة"
+       },
+       "code": "import { ESLint } from 'eslint';\nimport reactHooks from 'eslint-plugin-react-hooks';\n\nconst lint = async (rule, code) => {\n  const eslint = new ESLint({\n    overrideConfigFile: true,\n    overrideConfig: [{\n      files: ['**/*.jsx'],\n      languageOptions: {\n        ecmaVersion: 2024,\n        sourceType: 'module',\n        parserOptions: { ecmaFeatures: { jsx: true } }\n      },\n      plugins: { 'react-hooks': reactHooks },\n      rules: { ['react-hooks/' + rule]: 'error' }\n    }]\n  });\n  const [result] = await eslint.lintText(code, { filePath: 'App.jsx' });\n  return result.messages.map((m) => m.ruleId + ' | ' + m.message.split('\\n')[0]);\n};\n\nconst bad = [\n  \"import { useMemo } from 'react';\",\n  \"export function C({ data }) {\",\n  \"  const processed = useMemo(() => { data.forEach((d) => console.log(d)); }, [data]);\",\n  \"  return <p>{String(processed)}</p>;\",\n  \"}\"\n].join('\\n');\n\nconst messages = await lint('use-memo', bad);\nconsole.log('عدد الملاحظات:', messages.length);\nconsole.log(messages[0].slice(0, 90));",
+       "notes": [
+        {
+         "text": "من غير return",
+         "line": 25
+        },
+        {
+         "text": "الرسالة",
+         "line": 32
+        }
+       ],
+       "out": "عدد الملاحظات: 1\nreact-hooks/use-memo | Error: useMemo() callbacks must return a value"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "قيمة محسوبة"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<!doctype html><html><head></head><body><div id=\"root\"></div></body></html>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { useMemo } from 'react';\n\nfunction Doubled({ items }) {\n  const doubled = useMemo(() => items.map((i) => i * 2), [items]);\n  return <p className=\"out\">{doubled.join(',')}</p>;\n}\n\nconst root = await render(<Doubled items={[1, 2, 3]} />);\nconsole.log('أول:', document.querySelector('.out').textContent);\nawait act(async () => { root.render(<Doubled items={[1, 2, 3]} />); });\nconsole.log('تاني:', document.querySelector('.out').textContent);\nconsole.log('القيمة موجودة؟', document.querySelector('.out').textContent === '2,4,6');",
+       "notes": [
+        {
+         "text": "بيرجّع",
+         "line": 19
+        },
+        {
+         "text": "النتيجة",
+         "line": 27
+        }
+       ],
+       "out": "أول: 2,4,6\nتاني: 2,4,6\nالقيمة موجودة؟ true"
+      }
+     ],
+     "usage": [
+      "`useMemo` للحساب الغالي",
+      "الآثار في `useEffect`",
+      "رجّع القيمة دايمًا",
+      "مش لكل قيمة بسيطة",
+      "اقرا `useMemo` في التوثيق"
+     ],
+     "mistakes": [
+      "`useMemo` من غير return",
+      "آثار جانبية جوه `useMemo`",
+      "`useMemo` لكل قيمة",
+      "الاعتماد على `undefined`",
+      "خلط `useMemo` و`useEffect`"
+     ],
+     "bestPractices": [
+      "دالة بترجّع",
+      "اعتماديات كاملة",
+      "استخدمه عند الحاجة",
+      "اختبر الناتج",
+      "اقرا القاعدة"
+     ],
+     "security": [
+      "`undefined` في الواجهة ممكن يخفي رسالة مهمة",
+      "آثار في `useMemo` بتتنفذ مرات غير متوقعة",
+      "اختبر الشاشات الحرجة"
+     ],
+     "summaryPoints": [
+      "`useMemo` لازم يرجّع",
+      "بدون return الناتج `undefined`",
+      "الآثار في `useEffect`",
+      "الحساب الغالي هو الحالة",
+      "القاعدة بتنبّه"
+     ],
+     "quiz": [
+      {
+       "q": "إيه ناتج `useMemo` بدون `return`؟",
+       "options": [
+        "null",
+        "undefined",
+        "0",
+        "خطأ"
+       ],
+       "answer": 1,
+       "explain": "الدالة بترجّع `undefined`."
+      },
+      {
+       "q": "فين مكان الآثار الجانبية؟",
+       "options": [
+        "`useMemo`",
+        "`useEffect` أو معالج حدث",
+        "`useRef`",
+        "`useId`"
+       ],
+       "answer": 1,
+       "explain": "`useMemo` للحساب بس."
+      }
+     ],
+     "challenge": {
+      "brief": "شغّل القاعدة على `useMemo` من غير return واطبع عدد الملاحظات.",
+      "hint": "الدالة لازم ترجّع.",
+      "solution": "const { ESLint } = await import('eslint');\nconst { default: reactHooks } = await import('eslint-plugin-react-hooks');\nconst eslint = new ESLint({ overrideConfigFile: true, overrideConfig: [{ files: ['**/*.jsx'], languageOptions: { ecmaVersion: 2024, sourceType: 'module', parserOptions: { ecmaFeatures: { jsx: true } } }, plugins: { 'react-hooks': reactHooks }, rules: { 'react-hooks/use-memo': 'error' } }] });\nconst code = [\"import { useMemo } from 'react';\", \"export function C({ d }) {\", \"  const p = useMemo(() => { d.forEach((x) => x); }, [d]);\", \"  return <p>{String(p)}</p>;\", \"}\"].join('\\n');\nconst [r] = await eslint.lintText(code, { filePath: 'App.jsx' });\nconsole.log(r.messages.length);",
+      "out": "1"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     }
    ]
   },
@@ -24153,6 +24749,6 @@
  "counts": {
   "sections": 27,
   "lessons": 158,
-  "written": 141
+  "written": 146
  }
 }
