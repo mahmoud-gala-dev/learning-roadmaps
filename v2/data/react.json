@@ -7394,24 +7394,167 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 8,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`useActionState` بيربط دالة إجراء بحالة: بترجّع الحالة الجديدة من الإجراء، وبيوفّرلك `isPending` أثناء التنفيذ.",
+     "why": "بدل ما تدير `loading` و`error` بنفسك، الخطاف بيجمعهم مع نتيجة الإجراء في مكان واحد ومناسب لنماذج React 19.",
+     "theory": "**التوقيع**: `const [state, formAction, isPending] = useActionState(action, initialState, permalink?)`.\n\n**الإجراء**: `async (prevState, formData) => newState`، وممكن يرجّع قيمة أو يرمي خطأ.\n\n**الاستخدام**: `<form action={formAction}>` أو نداء `formAction(payload)`.\n\n**الحالة الأولية**: بترجع زي ما هي قبل أول تنفيذ.\n\n**`isPending`**: `true` أثناء الإجراء غير المتزامن، وبيتحدّث صح لما الإجراء يتنادى جوه `startTransition` أو كـ`action` للنموذج.\n\n**التحقق هنا**: الأمثلة بتنادي `formAction(payload)` مباشرة لأن بيئة التشغيل (jsdom) مش بتدعم `new FormData(form)`، والسلوك نفسه زي إرسال النموذج في المتصفح.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "منطق الإجراء"
+       },
+       "code": "async function action(prevState, formData) {\n  const name = String(formData.get('name') || '').trim();\n  if (!name) return { error: 'الاسم مطلوب', name: prevState.name };\n  return { error: null, name };\n}\n\nfunction makeFormData(value) {\n  const data = new Map();\n  if (value !== undefined) data.set('name', value);\n  return { get: (k) => data.get(k) };\n}\n\nconst first = await action({ error: null, name: '' }, makeFormData(''));\nconsole.log('بدون اسم:', first);\nconst second = await action(first, makeFormData('سارة'));\nconsole.log('باسم:', second);",
+       "notes": [
+        {
+         "text": "التوقيع",
+         "line": 1
+        },
+        {
+         "text": "خطأ",
+         "line": 3
+        },
+        {
+         "text": "نداء",
+         "line": 13
+        },
+        {
+         "text": "النتيجة",
+         "line": 16
+        }
+       ],
+       "out": "بدون اسم: { error: 'الاسم مطلوب', name: '' }\nباسم: { error: null, name: 'سارة' }"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "نموذج بـuseActionState"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { startTransition, useActionState } from 'react';\n\nasync function subscribe(prevState, formData) {\n  const email = String(formData.get('email') || '');\n  if (!email.includes('@')) return { message: 'بريد غير صالح', count: prevState.count };\n  return { message: 'تم الاشتراك: ' + email, count: prevState.count + 1 };\n}\n\nconst field = (value) => ({ get: (key) => (key === 'email' ? value : null) });\n\nfunction Form() {\n  const [state, formAction, isPending] = useActionState(subscribe, { message: 'ابدأ', count: 0 });\n  return (\n    <div>\n      <button type=\"button\" onClick={() => startTransition(() => formAction(field('a@b.com')))}>اشترك</button>\n      <p className=\"out\">{state.message}</p>\n      <p className=\"pending\">{String(isPending)}</p>\n    </div>\n  );\n}\n\nawait render(<Form />);\nconsole.log('قبل:', document.querySelector('p.out').textContent);\nawait act(async () => { document.querySelector('button').click(); });\nconsole.log('بعد:', document.querySelector('p.out').textContent);\nconsole.log('isPending بعد الانتهاء:', document.querySelector('p.pending').textContent);",
+       "notes": [
+        {
+         "text": "الخطاف",
+         "line": 27
+        },
+        {
+         "text": "نداء الإجراء",
+         "line": 30
+        },
+        {
+         "text": "الحالة المعلقة",
+         "line": 32
+        },
+        {
+         "text": "النتيجة",
+         "line": 40
+        }
+       ],
+       "out": "قبل: ابدأ\nبعد: تم الاشتراك: a@b.com\nisPending بعد الانتهاء: false"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "إجراء بيرجّع عدّاد"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { startTransition, useActionState } from 'react';\n\nasync function addToCart(prevState, formData) {\n  const qty = Number(formData.get('qty') || 1);\n  if (qty <= 0) return { total: prevState.total, error: 'كمية غير صالحة' };\n  return { total: prevState.total + qty, error: null };\n}\n\nconst two = { get: (key) => (key === 'qty' ? '2' : null) };\n\nfunction Cart() {\n  const [state, formAction] = useActionState(addToCart, { total: 0, error: null });\n  return (\n    <div>\n      <button type=\"button\" onClick={() => startTransition(() => formAction(two))}>أضف 2</button>\n      <p className=\"out\">{state.total} / {String(state.error)}</p>\n    </div>\n  );\n}\n\nawait render(<Cart />);\nawait act(async () => { document.querySelector('button').click(); });\nawait act(async () => { document.querySelector('button').click(); });\nconsole.log('الإجمالي:', document.querySelector('p.out').textContent);",
+       "notes": [
+        {
+         "text": "إجراء",
+         "line": 18
+        },
+        {
+         "text": "حالة جديدة",
+         "line": 21
+        },
+        {
+         "text": "مدخلات الإجراء",
+         "line": 24
+        },
+        {
+         "text": "النتيجة",
+         "line": 39
+        }
+       ],
+       "out": "الإجمالي: 4 / null"
+      }
+     ],
+     "usage": [
+      "`useActionState(action, initial)`",
+      "الإجراء بياخد `prevState` و`formData`",
+      "`<form action={formAction}>`",
+      "`isPending` للتحميل",
+      "الإجراء دالة نقية على المدخلات"
+     ],
+     "mistakes": [
+      "تعديل `prevState` مباشرة",
+      "نسيان إرجاع الحالة الجديدة",
+      "استخدامه خارج النماذج بدون داعي",
+      "تجاهل `isPending`",
+      "رمي أخطاء بدون معالجة"
+     ],
+     "bestPractices": [
+      "إجراء صغير وواضح",
+      "حالة على شكل كائن",
+      "رسائل خطأ للمستخدم",
+      "`isPending` لتعطيل الزر",
+      "تحقق في الخادم كذلك"
+     ],
+     "security": [
+      "الإجراء مش تحقق أمني",
+      "التحقق النهائي في الخادم",
+      "ما تعرضش تفاصيل الأخطاء الداخلية"
+     ],
+     "summaryPoints": [
+      "useActionState",
+      "prevState",
+      "formData",
+      "isPending",
+      "حالة النموذج"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي لازم يرجّعه الإجراء؟",
+       "options": [
+        "`void`",
+        "الحالة الجديدة",
+        "`true`",
+        "`Promise<void>` فقط"
+       ],
+       "answer": 1,
+       "explain": "الحالة الجديدة بتحل محل القديمة."
+      },
+      {
+       "q": "إيه فايدة `isPending`؟",
+       "options": [
+        "تعطيل الواجهة أثناء التنفيذ",
+        "إلغاء الإجراء",
+        "إعادة الرسم",
+        "حفظ الحالة"
+       ],
+       "answer": 0,
+       "explain": "بتديك إشارة التحميل بدون حالة إضافية."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل إجراء بيزوّد عدّادًا بقيمة من `formData` ويرجّع خطأ لو القيمة سالبة.",
+      "hint": "`Number(formData.get('step'))` مع فحص.",
+      "solution": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { startTransition, useActionState } from 'react';\n\nasync function step(prevState, formData) {\n  const value = Number(formData.get('step') || 1);\n  if (value < 0) return { n: prevState.n, error: 'سالب' };\n  return { n: prevState.n + value, error: null };\n}\n\nconst data = { get: (key) => (key === 'step' ? '3' : null) };\n\nfunction App() {\n  const [state, formAction] = useActionState(step, { n: 0, error: null });\n  return (\n    <div>\n      <button type=\"button\" onClick={() => startTransition(() => formAction(data))}>زوّد 3</button>\n      <p className=\"out\">{state.n}</p>\n    </div>\n  );\n}\n\nawait render(<App />);\nawait act(async () => { document.querySelector('button').click(); });\nconsole.log(document.querySelector('p.out').textContent);",
+      "out": "3"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-hooks/usecallback",
@@ -7427,23 +7570,166 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`useCallback` بيرجّع نفس الدالة ما دامت الاعتماديات ما اتغيرتش، فبيخلي المكوّنات المحسّنة بـ`memo` متعملش رسم بلا داعي.",
+     "why": "كل رسم بيعمل دالة جديدة، والدالة الجديدة بتكسر مقارنة `memo`؛ التثبيت بيحل ده بدون تغيير السلوك.",
+     "theory": "**التوقيع**: `const fn = useCallback(() => {...}, [deps])`.\n\n**المقارنة**: `Object.is` على الدالة والاعتماديات.\n\n**الاستخدام**: لما تمرر دالة لمكوّن محسّن أو في اعتماديات effect.\n\n**مش دايمًا**: تثبيت كل دالة بيضيف تعقيد بدون فايدة لو الابن مش محسّن.\n\n**بديل**: المترجم أو نقل الدالة برّه.\n\n**التحقق هنا**: المثال بيقيس مرات رسم الابن مع وبدون تثبيت.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "jsx",
+       "title": {
+        "ar": "تثبيت دالة"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { memo, useCallback, useState } from 'react';\n\nlet runs = 0;\nconst Child = memo(function Child({ onPick }) {\n  runs++;\n  return <button type=\"button\" onClick={() => onPick('x')}>ابن</button>;\n});\n\nfunction App() {\n  const [n, setN] = useState(0);\n  const onPick = useCallback((v) => console.log('اختار', v), []);\n  return (\n    <div>\n      <Child onPick={onPick} />\n      <button type=\"button\" className=\"inc\" onClick={() => setN(n + 1)}>{n}</button>\n    </div>\n  );\n}\n\nawait render(<App />);\nconst before = runs;\nawait act(async () => { document.querySelector('button.inc').click(); });\nconsole.log('رسمات الابن قبل:', before, '| بعد:', runs);",
+       "notes": [
+        {
+         "text": "ابن محسّن",
+         "line": 19
+        },
+        {
+         "text": "تثبيت",
+         "line": 26
+        },
+        {
+         "text": "تمرير",
+         "line": 29
+        },
+        {
+         "text": "النتيجة",
+         "line": 38
+        }
+       ],
+       "out": "رسمات الابن قبل: 1 | بعد: 1"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "بدون تثبيت"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { memo, useState } from 'react';\n\nlet runs = 0;\nconst Child = memo(function Child({ onPick }) {\n  runs++;\n  return <button type=\"button\" onClick={() => onPick('x')}>ابن</button>;\n});\n\nfunction App() {\n  const [n, setN] = useState(0);\n  const onPick = (v) => console.log('اختار', v);\n  return (\n    <div>\n      <Child onPick={onPick} />\n      <button type=\"button\" className=\"inc\" onClick={() => setN(n + 1)}>{n}</button>\n    </div>\n  );\n}\n\nawait render(<App />);\nconst before = runs;\nawait act(async () => { document.querySelector('button.inc').click(); });\nconsole.log('رسمات الابن قبل:', before, '| بعد:', runs);\nconsole.log('الدالة اتغيرت:', before !== runs);",
+       "notes": [
+        {
+         "text": "دالة جديدة كل رسم",
+         "line": 26
+        },
+        {
+         "text": "تمرير",
+         "line": 29
+        },
+        {
+         "text": "النتيجة",
+         "line": 38
+        },
+        {
+         "text": "السبب",
+         "line": 39
+        }
+       ],
+       "out": "رسمات الابن قبل: 1 | بعد: 2\nالدالة اتغيرت: true"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "تحديث بالاعتماديات"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { useCallback, useState } from 'react';\n\nconst logs = [];\n\nfunction App() {\n  const [step, setStep] = useState(1);\n  const inc = useCallback(() => logs.push('خطوة ' + step), [step]);\n  return (\n    <div>\n      <button type=\"button\" className=\"run\" onClick={inc}>نفّذ</button>\n      <button type=\"button\" className=\"step\" onClick={() => setStep(step + 1)}>غيّر الخطوة</button>\n      <p className=\"out\">{step}</p>\n    </div>\n  );\n}\n\nawait render(<App />);\nawait act(async () => { document.querySelector('button.run').click(); });\nawait act(async () => { document.querySelector('button.step').click(); });\nawait act(async () => { document.querySelector('button.run').click(); });\nconsole.log('السجل:', logs.join(' | '));",
+       "notes": [
+        {
+         "text": "اعتمادية",
+         "line": 22
+        },
+        {
+         "text": "استخدام",
+         "line": 25
+        },
+        {
+         "text": "تغيير",
+         "line": 26
+        },
+        {
+         "text": "النتيجة",
+         "line": 36
+        }
+       ],
+       "out": "السجل: خطوة 1 | خطوة 2"
+      }
+     ],
+     "usage": [
+      "`useCallback(fn, deps)`",
+      "لمكوّن محسّن بـ`memo`",
+      "في اعتماديات effect",
+      "اعتماديات كاملة",
+      "مش لكل دالة"
+     ],
+     "mistakes": [
+      "اعتماديات ناقصة",
+      "تثبيت دالة بتستخدم متغير متغير",
+      "تثبيت كل شيء",
+      "استخدامه بدل تصميم صحيح",
+      "نسيان إن الدالة بتتقفل على القيم"
+     ],
+     "bestPractices": [
+      "قِس قبل التحسين",
+      "دوال صغيرة",
+      "اعتماديات دقيقة",
+      "`useEffectEvent` للقراءة الحديثة",
+      "المترجم بديل"
+     ],
+     "security": [
+      "التثبيت مش تحقق",
+      "الدالة المثبتة بتحتفظ بقيم قديمة",
+      "ما تحفظش بيانات حساسة في closure"
+     ],
+     "summaryPoints": [
+      "useCallback",
+      "Object.is",
+      "memo",
+      "اعتماديات",
+      "قياس"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيحافظ عليه `useCallback`؟",
+       "options": [
+        "نتيجة الدالة",
+        "مرجع الدالة",
+        "الحالة",
+        "الـprops"
+       ],
+       "answer": 1,
+       "explain": "نفس المرجع ما دامت الاعتماديات ثابتة."
+      },
+      {
+       "q": "إمتى يكون مفيد؟",
+       "options": [
+        "دايمًا",
+        "لما تمرر دالة لمكوّن محسّن أو effect",
+        "للنصوص",
+        "للأنماط"
+       ],
+       "answer": 1,
+       "explain": "الفايدة بتبان مع مقارنة المرجع."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل دالة مثبتة بتضيف عنصرًا لقائمة، واعتمد على قيمة `prefix` في التثبيت.",
+      "hint": "`useCallback(..., [prefix])`.",
+      "solution": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { useCallback, useState } from 'react';\n\nconst items = [];\n\nfunction App() {\n  const [prefix] = useState('عنصر');\n  const add = useCallback(() => items.push(prefix + ' ' + (items.length + 1)), [prefix]);\n  return <button type=\"button\" onClick={add}>أضف</button>;\n}\n\nawait render(<App />);\nawait act(async () => { document.querySelector('button').click(); });\nawait act(async () => { document.querySelector('button').click(); });\nconsole.log(items.join(' | '));",
+      "out": "عنصر 1 | عنصر 2"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-hooks/usecontext",
@@ -7459,23 +7745,166 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`useContext` بيقرأ قيمة سياق من أقرب مزوّد فوق المكوّن، وبيشترك في التحديثات لما القيمة تتغير.",
+     "why": "بدل تمرير قيمة عبر خمس مستويات، المكوّن بيقرأها مباشرة، والكود بيبقى أقل ضجيجًا.",
+     "theory": "**التوقيع**: `const value = useContext(MyContext)`.\n\n**المزوّد**: `value` على `Context` في React 19، أو `Provider`.\n\n**الافتراضي**: بيتستخدم لو مفيش مزوّد.\n\n**التحديث**: تغيير القيمة بيعيد رسم المستهلكين.\n\n**الاستخدام الأمثل**: قيم عامة (ثيم، لغة، مستخدم) لا حالة عابرة.\n\n**التحقق هنا**: المثال بيقرأ من مزوّد متداخل ويطبع القيمة بعد التغيير.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "jsx",
+       "title": {
+        "ar": "قراءة سياق"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { createContext, useContext } from 'react';\n\nconst LocaleContext = createContext('ar');\n\nfunction Label() {\n  const locale = useContext(LocaleContext);\n  return <p className=\"out\">{locale === 'ar' ? 'مرحبا' : 'Hello'}</p>;\n}\n\nawait render(\n  <LocaleContext value=\"en\">\n    <Label />\n  </LocaleContext>\n);\nconsole.log(document.querySelector('p.out').textContent);",
+       "notes": [
+        {
+         "text": "افتراضي",
+         "line": 18
+        },
+        {
+         "text": "قراءة",
+         "line": 21
+        },
+        {
+         "text": "مزوّد",
+         "line": 26
+        },
+        {
+         "text": "النتيجة",
+         "line": 30
+        }
+       ],
+       "out": "Hello"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "أقرب مزوّد بيفوز"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { createContext, useContext } from 'react';\n\nconst Theme = createContext('فاتح');\n\nfunction Inner() {\n  const theme = useContext(Theme);\n  return <p className=\"out\">{theme}</p>;\n}\n\nfunction Middle() {\n  return <Theme value=\"أزرق\"><Inner /></Theme>;\n}\n\nawait render(\n  <Theme value=\"داكن\">\n    <Middle />\n  </Theme>\n);\nconsole.log('القيمة:', document.querySelector('p.out').textContent);",
+       "notes": [
+        {
+         "text": "السياق",
+         "line": 18
+        },
+        {
+         "text": "مزوّد أقرب",
+         "line": 26
+        },
+        {
+         "text": "التداخل",
+         "line": 31
+        },
+        {
+         "text": "النتيجة",
+         "line": 34
+        }
+       ],
+       "out": "القيمة: أزرق"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "تحديث القيمة"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { createContext, useContext, useState } from 'react';\n\nconst UserContext = createContext('زائر');\n\nfunction Greeting() {\n  const user = useContext(UserContext);\n  return <p className=\"out\">أهلاً {user}</p>;\n}\n\nfunction App() {\n  const [user, setUser] = useState('زائر');\n  return (\n    <UserContext value={user}>\n      <Greeting />\n      <button type=\"button\" onClick={() => setUser('سارة')}>دخول</button>\n    </UserContext>\n  );\n}\n\nawait render(<App />);\nconsole.log('قبل:', document.querySelector('p.out').textContent);\nawait act(async () => { document.querySelector('button').click(); });\nconsole.log('بعد:', document.querySelector('p.out').textContent);",
+       "notes": [
+        {
+         "text": "السياق",
+         "line": 18
+        },
+        {
+         "text": "القيمة",
+         "line": 26
+        },
+        {
+         "text": "مزوّد",
+         "line": 28
+        },
+        {
+         "text": "التحديث",
+         "line": 38
+        }
+       ],
+       "out": "قبل: أهلاً زائر\nبعد: أهلاً سارة"
+      }
+     ],
+     "usage": [
+      "`createContext` مرة واحدة",
+      "`useContext` للقراءة",
+      "مزوّد في الأعلى",
+      "افتراضي معقول",
+      "سياق لكل موضوع"
+     ],
+     "mistakes": [
+      "سياق واحد لكل شيء",
+      "نسيان المزوّد",
+      "قيمة غير مستقرة كل رسم",
+      "استخدام السياق بدل props البسيطة",
+      "قراءة السياق في دالة عادية"
+     ],
+     "bestPractices": [
+      "خطاف مخصص للقراءة",
+      "افصل القراءة عن الكتابة",
+      "قيمة مستقرة",
+      "وثّق الافتراضي",
+      "اختبر بدون مزوّد"
+     ],
+     "security": [
+      "ما تحطش أسرار في السياق",
+      "امسح بيانات المستخدم عند الخروج",
+      "الصلاحيات من الخادم"
+     ],
+     "summaryPoints": [
+      "useContext",
+      "أقرب مزوّد",
+      "افتراضي",
+      "تحديث",
+      "بدون تمرير"
+     ],
+     "quiz": [
+      {
+       "q": "أي مزوّد بيتقرأ؟",
+       "options": [
+        "الأبعد",
+        "الأقرب فوق المكوّن",
+        "الأول",
+        "العشوائي"
+       ],
+       "answer": 1,
+       "explain": "السياق بيتقرأ من أقرب مزوّد في الشجرة."
+      },
+      {
+       "q": "إيه اللي بيحصل عند تغيير قيمة السياق؟",
+       "options": [
+        "مفيش حاجة",
+        "المستهلكين بيعيدوا الرسم",
+        "التطبيق بيعيد التحميل",
+        "الحالة بتتصفّر"
+       ],
+       "answer": 1,
+       "explain": "المستهلكين مشتركين في القيمة."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل سياق لغة افتراضيه `'ar'`، واقرأه في مكوّن بعد مستوى تداخل واحد.",
+      "hint": "مزوّد في الجذر وقراءة في الابن.",
+      "solution": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { createContext, useContext } from 'react';\n\nconst Lang = createContext('ar');\n\nfunction Deep() {\n  return <p className=\"out\">{useContext(Lang)}</p>;\n}\n\nfunction Mid() {\n  return <Deep />;\n}\n\nawait render(<Lang value=\"fr\"><Mid /></Lang>);\nconsole.log(document.querySelector('p.out').textContent);",
+      "out": "fr"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-hooks/usedebugvalue",
@@ -7490,24 +7919,167 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`useDebugValue` بيضيف وصفًا لخطاف مخصص في React DevTools، فتشوف حالة الخطاف باسم مقروء بدل كائن خام.",
+     "why": "الخطافات المخصصة بتخفي حالتها، والوصف بيخلي التنقيح أسرع بدون طباعة سجلات.",
+     "theory": "**التوقيع**: `useDebugValue(value, format?)`.\n\n**المكان**: جوه خطاف مخصص فقط، مش في مكوّن عادي.\n\n**التنسيق**: الدالة `format` بتتنفذ فقط لما DevTools مفتوح.\n\n**الأثر**: صفر على الإنتاج تقريبًا.\n\n**بديل**: أسماء واضحة وحالة صغيرة.\n\n**التحقق هنا**: المثال بينادي دالة التنسيق مباشرة ويطبع الناتج (DevTools مش متاح في بيئة التشغيل).",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "دالة التنسيق"
+       },
+       "code": "function formatStatus(status) {\n  return status === 'online' ? 'متصل الآن' : 'منقطع';\n}\n\nconsole.log(formatStatus('online'));\nconsole.log(formatStatus('offline'));\n\nconst values = ['online', 'offline'];\nconsole.log('الأوصاف:', values.map(formatStatus).join(' | '));",
+       "notes": [
+        {
+         "text": "التنسيق",
+         "line": 2
+        },
+        {
+         "text": "نداء",
+         "line": 5
+        },
+        {
+         "text": "قيم",
+         "line": 8
+        },
+        {
+         "text": "النتيجة",
+         "line": 9
+        }
+       ],
+       "out": "متصل الآن\nمنقطع\nالأوصاف: متصل الآن | منقطع"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "داخل خطاف مخصص"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { useDebugValue, useState } from 'react';\n\nfunction useOnline() {\n  const [online, setOnline] = useState(true);\n  useDebugValue(online, (value) => (value ? 'متصل' : 'منقطع'));\n  return [online, setOnline];\n}\n\nfunction Status() {\n  const [online, setOnline] = useOnline();\n  return (\n    <div>\n      <p className=\"out\">{online ? 'متصل' : 'منقطع'}</p>\n      <button type=\"button\" onClick={() => setOnline(!online)}>بدّل</button>\n    </div>\n  );\n}\n\nawait render(<Status />);\nawait act(async () => { document.querySelector('button').click(); });\nconsole.log(document.querySelector('p.out').textContent);",
+       "notes": [
+        {
+         "text": "خطاف مخصص",
+         "line": 18
+        },
+        {
+         "text": "الوصف",
+         "line": 20
+        },
+        {
+         "text": "استخدام",
+         "line": 25
+        },
+        {
+         "text": "النتيجة",
+         "line": 36
+        }
+       ],
+       "out": "منقطع"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "وصف كائن مركّب"
+       },
+       "code": "function describe(state) {\n  const parts = [];\n  parts.push('عدد: ' + state.count);\n  if (state.error) parts.push('خطأ: ' + state.error);\n  return parts.join(' | ');\n}\n\nconst states = [\n  { count: 0, error: null },\n  { count: 3, error: null },\n  { count: 3, error: 'شبكة' },\n];\n\nconsole.log(states.map(describe).join('\\n'));",
+       "notes": [
+        {
+         "text": "وصف",
+         "line": 1
+        },
+        {
+         "text": "شرط",
+         "line": 4
+        },
+        {
+         "text": "حالات",
+         "line": 8
+        },
+        {
+         "text": "النتيجة",
+         "line": 14
+        }
+       ],
+       "out": "عدد: 0\nعدد: 3\nعدد: 3 | خطأ: شبكة"
+      }
+     ],
+     "usage": [
+      "`useDebugValue(value)`",
+      "دالة تنسيق اختيارية",
+      "جوه خطاف مخصص",
+      "قيم صغيرة",
+      "بدون آثار جانبية"
+     ],
+     "mistakes": [
+      "استخدامه في مكوّن عادي",
+      "تنسيق ثقيل",
+      "وصف طويل",
+      "الاعتماد عليه في المنطق",
+      "نسيان أنه للتطوير"
+     ],
+     "bestPractices": [
+      "وصف موجز",
+      "تنسيق كسول",
+      "قيم مفيدة",
+      "استخدمه في الخطافات المشتركة",
+      "لا تغيّر السلوك"
+     ],
+     "security": [
+      "ما تعرضش بيانات حساسة في الوصف",
+      "الوصف بيظهر في أدوات التطوير",
+      "راجع قبل الإنتاج"
+     ],
+     "summaryPoints": [
+      "useDebugValue",
+      "DevTools",
+      "تنسيق",
+      "خطاف مخصص",
+      "تطوير"
+     ],
+     "quiz": [
+      {
+       "q": "فين ينفع تستخدم `useDebugValue`؟",
+       "options": [
+        "في أي مكان",
+        "جوه خطاف مخصص",
+        "في `useEffect` فقط",
+        "في الأصناف"
+       ],
+       "answer": 1,
+       "explain": "مخصص للخطافات المخصصة."
+      },
+      {
+       "q": "إمتى بتتنفذ دالة التنسيق؟",
+       "options": [
+        "كل رسم",
+        "لما DevTools مفتوح",
+        "في الإنتاج",
+        "أبدًا"
+       ],
+       "answer": 1,
+       "explain": "React بيتجاهلها لو الأدوات مقفولة."
+      }
+     ],
+     "challenge": {
+      "brief": "اكتب دالة تنسيق لحالة `loading` و`error` ترجّع وصفًا واحدًا.",
+      "hint": "اجمع النصوص في مصفوفة.",
+      "solution": "function describe(state) {\n  if (state.loading) return 'جاري التحميل';\n  if (state.error) return 'خطأ: ' + state.error;\n  return 'جاهز';\n}\n\nconsole.log(describe({ loading: true, error: null }));\nconsole.log(describe({ loading: false, error: 'شبكة' }));",
+      "out": "جاري التحميل\nخطأ: شبكة"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-hooks/usedeferredvalue",
@@ -7523,23 +8095,166 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`useDeferredValue` بيرجّع نسخة متأخرة من قيمة، فتخلي التحديث الثقيل يتأخر شوية والواجهة تفضل مستجيبة.",
+     "why": "البحث الفوري في قائمة كبيرة بيبطأ الكتابة؛ التأجيل بيعرض القيمة القديمة لحظة وبيحدّث الباقي بعدين.",
+     "theory": "**التوقيع**: `const deferred = useDeferredValue(value)`.\n\n**السلوك**: أول رسم بياخد القيمة الحالية، وبعدين بيتحدّث في رسم منخفض الأولوية.\n\n**الاستخدام**: قيم بتغذي حسابات ثقيلة أو قوائم كبيرة.\n\n**الفرق عن debounce**: مش مؤقت، React بيقرر الوقت حسب الأولوية.\n\n**`isStale`**: `value !== deferred` بتديك إشارة إن القيمة قديمة.\n\n**التحقق هنا**: المثال بيطبع القيمة المؤجلة بعد التحديث ويقارنها.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "jsx",
+       "title": {
+        "ar": "قيمة مؤجلة"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { useDeferredValue, useState } from 'react';\n\nfunction Search({ query }) {\n  const deferred = useDeferredValue(query);\n  const stale = query !== deferred;\n  return <p className=\"out\">المؤجل: {deferred} / مختلف عن الحالي: {String(stale)}</p>;\n}\n\nfunction App() {\n  const [query, setQuery] = useState('أ');\n  return (\n    <div>\n      <Search query={query} />\n      <button type=\"button\" onClick={() => setQuery('أحمد')}>غيّر</button>\n    </div>\n  );\n}\n\nawait render(<App />);\nconsole.log('قبل:', document.querySelector('p.out').textContent);\nawait act(async () => { document.querySelector('button').click(); });\nconsole.log('بعد:', document.querySelector('p.out').textContent);",
+       "notes": [
+        {
+         "text": "تأجيل",
+         "line": 19
+        },
+        {
+         "text": "إشارة القدم",
+         "line": 20
+        },
+        {
+         "text": "تحديث",
+         "line": 29
+        },
+        {
+         "text": "النتيجة",
+         "line": 37
+        }
+       ],
+       "out": "قبل: المؤجل: أ / مختلف عن الحالي: false\nبعد: المؤجل: أحمد / مختلف عن الحالي: false"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "قائمة ثقيلة"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { useDeferredValue, useState } from 'react';\n\nconst items = Array.from({ length: 5 }, (_, i) => 'عنصر ' + (i + 1));\n\nfunction List({ filter }) {\n  const deferredFilter = useDeferredValue(filter);\n  const shown = items.filter((item) => item.includes(deferredFilter));\n  return <p className=\"out\">{shown.length} نتيجة عن \"{deferredFilter}\"</p>;\n}\n\nfunction App() {\n  const [filter, setFilter] = useState('');\n  return (\n    <div>\n      <List filter={filter} />\n      <button type=\"button\" onClick={() => setFilter('عنصر 1')}>فلتر</button>\n    </div>\n  );\n}\n\nawait render(<App />);\nconsole.log('قبل:', document.querySelector('p.out').textContent);\nawait act(async () => { document.querySelector('button').click(); });\nconsole.log('بعد:', document.querySelector('p.out').textContent);",
+       "notes": [
+        {
+         "text": "تأجيل الفلتر",
+         "line": 21
+        },
+        {
+         "text": "حساب",
+         "line": 22
+        },
+        {
+         "text": "تغيير",
+         "line": 31
+        },
+        {
+         "text": "النتيجة",
+         "line": 39
+        }
+       ],
+       "out": "قبل: 5 نتيجة عن \"\"\nبعد: 1 نتيجة عن \"عنصر 1\""
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "تمييز المحتوى القديم"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { useDeferredValue, useState } from 'react';\n\nfunction Results({ query }) {\n  const deferred = useDeferredValue(query);\n  const stale = query !== deferred;\n  return <p className={'out' + (stale ? ' stale' : '')}>{deferred}</p>;\n}\n\nfunction App() {\n  const [query, setQuery] = useState('قديم');\n  return (\n    <div>\n      <Results query={query} />\n      <button type=\"button\" onClick={() => setQuery('جديد')}>غيّر</button>\n    </div>\n  );\n}\n\nawait render(<App />);\nawait act(async () => { document.querySelector('button').click(); });\nconsole.log('النص:', document.querySelector('p.out').textContent);\nconsole.log('الكلاس:', document.querySelector('p.out').className);",
+       "notes": [
+        {
+         "text": "مقارنة",
+         "line": 20
+        },
+        {
+         "text": "تمييز",
+         "line": 21
+        },
+        {
+         "text": "تحديث",
+         "line": 29
+        },
+        {
+         "text": "النتيجة",
+         "line": 37
+        }
+       ],
+       "out": "النص: جديد\nالكلاس: out"
+      }
+     ],
+     "usage": [
+      "`useDeferredValue(value)`",
+      "لحسابات ثقيلة",
+      "مع `Suspense`",
+      "مقارنة للقدم",
+      "بدون مؤقت"
+     ],
+     "mistakes": [
+      "استخدامه لكل قيمة",
+      "توقعه كـdebounce",
+      "تأجيل قيمة مش مؤثرة",
+      "نسيان تمييز الحالة القديمة",
+      "استخدامه بدل تحسين الخوارزمية"
+     ],
+     "bestPractices": [
+      "أجّل القيمة الثقيلة فقط",
+      "أظهر حالة قديمة",
+      "قِس التحسن",
+      "استخدمه مع `memo`",
+      "بسّط الحساب أولًا"
+     ],
+     "security": [
+      "القيمة المؤجلة مش تحقق",
+      "ما تعرضش نتائج قديمة كأنها حديثة",
+      "البيانات الحساسة تتفلتر في الخادم"
+     ],
+     "summaryPoints": [
+      "useDeferredValue",
+      "أولوية منخفضة",
+      "قدم",
+      "قائمة كبيرة",
+      "استجابة"
+     ],
+     "quiz": [
+      {
+       "q": "إيه الفرق عن debounce؟",
+       "options": [
+        "مفيش فرق",
+        "React بيقرر التوقيت حسب الأولوية",
+        "أسرع دائمًا",
+        "يعمل في الخادم"
+       ],
+       "answer": 1,
+       "explain": "مش مؤقت ثابت، ده جدولة أولويات."
+      },
+      {
+       "q": "إزاي تعرف إن القيمة قديمة؟",
+       "options": [
+        "`value !== deferred`",
+        "`useEffect`",
+        "`useRef`",
+        "بعدد الرسمات"
+       ],
+       "answer": 0,
+       "explain": "المقارنة بتديك إشارة التحديث المؤجل."
+      }
+     ],
+     "challenge": {
+      "brief": "أجّل قيمة `text` واعرض نصًا مختلفًا لو القيمة قديمة.",
+      "hint": "`stale ? 'بيحدّث...' : text`.",
+      "solution": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { useDeferredValue, useState } from 'react';\n\nfunction View({ text }) {\n  const deferred = useDeferredValue(text);\n  return <p className=\"out\">{text !== deferred ? 'بيحدّث...' : deferred}</p>;\n}\n\nfunction App() {\n  const [text, setText] = useState('قديم');\n  return (\n    <div>\n      <View text={text} />\n      <button type=\"button\" onClick={() => setText('جديد')}>غيّر</button>\n    </div>\n  );\n}\n\nawait render(<App />);\nawait act(async () => { document.querySelector('button').click(); });\nconsole.log(document.querySelector('p.out').textContent);",
+      "out": "جديد"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-hooks/useeffect",
@@ -7554,24 +8269,167 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 8,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`useEffect` بيزامن مكوّنك مع نظام خارجي بعد التثبيت، مع دالة تنظيف بتشتغل قبل المزامنة التالية وعند التفكيك.",
+     "why": "الاشتراكات والمؤقتات بدون تنظيف بتتكرر وتسرّب، والخطاف بيديك مكانًا واحدًا لبدء المزامنة وإنهائها.",
+     "theory": "**التوقيع**: `useEffect(setup, deps?)`، و`setup` بترجّع `cleanup`.\n\n**التوقيت**: بعد تثبيت DOM، وبعد الرسم الأول كذلك.\n\n**الاعتماديات**: `[]` مرة واحدة، أو قيم محددة، أو بدونها كل رسم.\n\n**الترتيب مع `useLayoutEffect`**: ده بيشتغل قبل الرسم على الشاشة، و`useEffect` بعده.\n\n**مش للاشتقاق**: القيم المشتقة تتحسب في الرسم.\n\n**التحقق هنا**: المثال بيطبع ترتيب التنظيف والتشغيل عبر تغيير الاعتمادية.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "jsx",
+       "title": {
+        "ar": "تشغيل وتنظيف"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { useEffect, useState } from 'react';\n\nconst log = [];\n\nfunction Ticker({ step }) {\n  useEffect(() => {\n    log.push('بدء ' + step);\n    return () => log.push('تنظيف ' + step);\n  }, [step]);\n  return <p className=\"out\">{step}</p>;\n}\n\nfunction App() {\n  const [step, setStep] = useState(1);\n  return (\n    <div>\n      <Ticker step={step} />\n      <button type=\"button\" onClick={() => setStep(step + 1)}>+</button>\n    </div>\n  );\n}\n\nawait render(<App />);\nawait act(async () => { document.querySelector('button').click(); });\nconsole.log(log.join(' > '));",
+       "notes": [
+        {
+         "text": "تشغيل",
+         "line": 22
+        },
+        {
+         "text": "تنظيف",
+         "line": 23
+        },
+        {
+         "text": "اعتمادية",
+         "line": 24
+        },
+        {
+         "text": "الترتيب",
+         "line": 40
+        }
+       ],
+       "out": "بدء 1 > تنظيف 1 > بدء 2"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "مؤقت بيتنظف"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { useEffect, useState } from 'react';\n\nfunction Clock() {\n  const [seconds, setSeconds] = useState(0);\n  useEffect(() => {\n    const id = setInterval(() => setSeconds((s) => s + 1), 5);\n    return () => clearInterval(id);\n  }, []);\n  return <p className=\"out\">{seconds}</p>;\n}\n\nconst root = await render(<Clock />);\nawait act(async () => { await new Promise((r) => setTimeout(r, 20)); });\nconst value = Number(document.querySelector('p.out').textContent);\nconsole.log('زاد؟', value > 0);\nawait act(async () => { root.unmount(); });\nconsole.log('اتفكك بأمان:', document.querySelector('p.out') === null);",
+       "notes": [
+        {
+         "text": "مؤقت",
+         "line": 21
+        },
+        {
+         "text": "تنظيف",
+         "line": 22
+        },
+        {
+         "text": "مرة واحدة",
+         "line": 23
+        },
+        {
+         "text": "التفكيك",
+         "line": 32
+        }
+       ],
+       "out": "زاد؟ true\nاتفكك بأمان: true"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "effect بيراقب قيمة"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { useEffect, useState } from 'react';\n\nconst titles = [];\n\nfunction Doc({ title }) {\n  useEffect(() => { titles.push(title); }, [title]);\n  return <p className=\"out\">{title}</p>;\n}\n\nfunction App() {\n  const [title, setTitle] = useState('أول');\n  return (\n    <div>\n      <Doc title={title} />\n      <button type=\"button\" onClick={() => setTitle('تاني')}>غيّر</button>\n    </div>\n  );\n}\n\nawait render(<App />);\nawait act(async () => { document.querySelector('button').click(); });\nconsole.log('العناوين:', titles.join(' | '));",
+       "notes": [
+        {
+         "text": "متابعة",
+         "line": 21
+        },
+        {
+         "text": "حالة",
+         "line": 26
+        },
+        {
+         "text": "تغيير",
+         "line": 30
+        },
+        {
+         "text": "النتيجة",
+         "line": 37
+        }
+       ],
+       "out": "العناوين: أول | تاني"
+      }
+     ],
+     "usage": [
+      "`useEffect(setup, deps)`",
+      "تنظيف دايمًا",
+      "اعتماديات كاملة",
+      "`[]` لمزامنة واحدة",
+      "effect لكل مسؤولية"
+     ],
+     "mistakes": [
+      "استخدامه لحساب مشتق",
+      "اعتماديات ناقصة",
+      "نسيان التنظيف",
+      "طلبات بدون إلغاء",
+      "سلسلة effects مترابطة"
+     ],
+     "bestPractices": [
+      "مزامنة مع الخارج فقط",
+      "نظّف كل شيء",
+      "استخدم `useEffectEvent` للقراءة الحديثة",
+      "اختبر مع StrictMode",
+      "ألغِ الطلبات القديمة"
+     ],
+     "security": [
+      "ألغِ الطلبات عند الخروج",
+      "ما تسيبش مستمع بيكشف بيانات",
+      "تحقق من البيانات في الخادم"
+     ],
+     "summaryPoints": [
+      "useEffect",
+      "بعد التثبيت",
+      "cleanup",
+      "اعتماديات",
+      "مزامنة"
+     ],
+     "quiz": [
+      {
+       "q": "إمتى بيشتغل `useEffect`؟",
+       "options": [
+        "قبل الرسم",
+        "بعد تثبيت DOM",
+        "في البناء",
+        "عند الضغط"
+       ],
+       "answer": 1,
+       "explain": "بعد ما React يعدّل DOM."
+      },
+      {
+       "q": "إيه اللي بيحصل لو مفيش تنظيف للمؤقت؟",
+       "options": [
+        "مفيش مشكلة",
+        "تسريب ومؤقتات متعددة",
+        "بطء الشبكة",
+        "خطأ صياغة"
+       ],
+       "answer": 1,
+       "explain": "كل تشغيل بيسيب مؤقت شغال."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل effect بيضيف مستمع `keydown` ويشيله عند التنظيف، واطبع عدد المرات.",
+      "hint": "`addEventListener` مع `removeEventListener`.",
+      "solution": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { useEffect, useState } from 'react';\n\nconst keys = [];\n\nfunction Listener() {\n  const [count, setCount] = useState(0);\n  useEffect(() => {\n    const onKey = () => setCount((c) => c + 1);\n    window.addEventListener('keydown', onKey);\n    return () => window.removeEventListener('keydown', onKey);\n  }, []);\n  return <p className=\"out\">{count}</p>;\n}\n\nconst root = await render(<Listener />);\nawait act(async () => { dom.window.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'a' })); });\nconsole.log(document.querySelector('p.out').textContent);\nawait act(async () => { root.unmount(); });",
+      "out": "1"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-hooks/useeffectevent",
@@ -11222,6 +12080,6 @@
  "counts": {
   "sections": 27,
   "lessons": 158,
-  "written": 43
+  "written": 49
  }
 }
