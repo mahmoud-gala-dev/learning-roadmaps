@@ -17992,11 +17992,162 @@
       "en": "instrumentation-client.js",
       "ar": "instrumentation-client.js"
      },
-     "minutes": 8,
+     "minutes": 10,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/api-reference/file-conventions/instrumentation-client"
+     },
+     "summary": "`instrumentation-client.js` ملف بيتنفذ في المتصفح بعد تحميل المستند وقبل الهايدريشن، وبيستخدم للمراقبة والأخطاء والـpolyfills، وممكن يصدّر `onRouterTransitionStart`.",
+     "why": "لو بدأت المراقبة بعد الهايدريشن، أول التنقلات وأول الأخطاء بتضيع. الملف ده بيشتغل في النافذة الزمنية الوحيدة اللي بتسبق كل حاجة.",
+     "theory": "**المكان**: جذر المشروع أو جوه `src`.\n\n**التصديرات**: مش مطلوب تصدير معين، الكود بيتنفذ زي ما هو، واختياريًا تصدّر `onRouterTransitionStart`.\n\n**التوقيت**: بعد تحميل HTML وقبل الهايدريشن وقبل أي تفاعل.\n\n**التزامن**: الكود المتزامن بس مضمون يخلص قبل الهايدريشن، وأي شغل async بيتعامل كـfire-and-forget.\n\n**الوزن**: Next بيراقب وقت التهيئة في التطوير وبيحذّر لو زاد عن 16ms.\n\n**تتبع التنقل**: `onRouterTransitionStart` بياخد `url` و`navigationType` (push أو replace أو traverse)، وحدث إضافي تجريبي فيه معرّف ووقت ومسارات المصدر ونية التحميل المسبق.\n\n**الملفات**: مسارات التنقل بتتبعت بأنماط زي `/blog/[slug]`، وأخطاء الـhooks معزولة ومش بتأثر على التنقل.\n\n**الفرق عن السيرفر**: `instrumentation.js` بيديك `register` و`onRequestError`، والملف ده كود مباشر.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "مراقبة العميل وتتبع التنقل"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\" dir=\"rtl\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() {\n  return <h1>مراقبة</h1>;\n}\n",
+        "app/about/page.js": "export default function About() {\n  return <h1>عن الموقع</h1>;\n}\n",
+        "instrumentation-client.js": "performance.mark('app-init');\n\nwindow.addEventListener('error', (event) => {\n  console.log('CLIENT-ERROR', event.message);\n});\n\nexport function onRouterTransitionStart(url, navigationType) {\n  console.log('NAV', navigationType, url);\n}\n"
+       },
+       "notes": [
+        {
+         "at": "performance.mark('app-init')",
+         "text": "البداية"
+        },
+        {
+         "at": "addEventListener('error'",
+         "text": "الأخطاء"
+        },
+        {
+         "at": "export function onRouterTransitionStart",
+         "text": "التنقل"
+        },
+        {
+         "at": "navigationType",
+         "text": "النوع"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 34ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.2s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/4) ...\n  Generating static pages using 1 worker (1/4) \r\n  Generating static pages using 1 worker (2/4) \r\n  Generating static pages using 1 worker (3/4) \r\n✓ Generating static pages using 1 worker (4/4) in 249ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n└ ○ /about\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "أنواع التنقل"
+       },
+       "code": "const events = [\n  { type: 'push', from: '/feed', to: '/photo/7', intent: 'auto' },\n  { type: 'replace', from: '/search?q=a', to: '/search?q=b', intent: 'none' },\n  { type: 'traverse', from: '/photo/7', to: '/feed', intent: null },\n];\n\nfor (const e of events) {\n  console.log(e.type.padEnd(9), e.from.padEnd(16), '=>', e.to.padEnd(14), '| نية التحميل:', e.intent ?? 'مفيش');\n}\nconsole.log('traverse نية تحميلها null لأن مفيش لينك.');",
+       "notes": [
+        {
+         "text": "الأحداث",
+         "line": 1
+        },
+        {
+         "text": "الطباعة",
+         "line": 7
+        }
+       ],
+       "out": "push      /feed            => /photo/7       | نية التحميل: auto\nreplace   /search?q=a      => /search?q=b    | نية التحميل: none\ntraverse  /photo/7         => /feed          | نية التحميل: مفيش\ntraverse نية تحميلها null لأن مفيش لينك."
+      }
+     ],
+     "usage": [
+      "تتبع أخطاء",
+      "تحليلات",
+      "قياس أداء",
+      "polyfills",
+      "تتبع تنقل"
+     ],
+     "mistakes": [
+      "شغل تقيل في الملف",
+      "توقع انتظار async",
+      "تسجيل بيانات حساسة",
+      "الملف في app",
+      "تجاهل تحذير 16ms"
+     ],
+     "bestPractices": [
+      "كود متزامن خفيف",
+      "try/catch حول المراقبة",
+      "onRouterTransitionStart للتنقل",
+      "اختبار قبل الهايدريشن",
+      "قياس الوزن"
+     ],
+     "security": [
+      "متحطّش مفاتيح في كود العميل",
+      "راجع ما بيتبعت للمزود",
+      "متعرضش بيانات المستخدم",
+      "التزم بموافقة التتبع"
+     ],
+     "summaryPoints": [
+      "في الجذر أو src",
+      "قبل الهايدريشن",
+      "بلا تصديرات إلزامية",
+      "onRouterTransitionStart",
+      "تحذير 16ms"
+     ],
+     "quiz": [
+      {
+       "q": "بيتنفذ إمتى؟",
+       "options": [
+        "بعد تحميل HTML وقبل الهايدريشن",
+        "بعد الهايدريشن",
+        "وقت البناء",
+        "على السيرفر"
+       ],
+       "answer": 0,
+       "explain": "النافذة دي بالظبط."
+      },
+      {
+       "q": "مطلوب تصدير معين؟",
+       "options": [
+        "لا",
+        "register",
+        "use client",
+        "metadata"
+       ],
+       "answer": 0,
+       "explain": "كود مباشر."
+      },
+      {
+       "q": "الشغل async؟",
+       "options": [
+        "fire-and-forget",
+        "بيتنتظر",
+        "ممنوع",
+        "إلزامي"
+       ],
+       "answer": 0,
+       "explain": "مش مضمون قبل الهايدريشن."
+      },
+      {
+       "q": "تحذير التهيئة؟",
+       "options": [
+        "أكتر من 16ms",
+        "أكتر من 1s",
+        "أقل من 16ms",
+        "مفيش"
+       ],
+       "answer": 0,
+       "explain": "في التطوير."
+      }
+     ],
+     "challenge": {
+      "brief": "صنّف نوع تنقل من الأثر.",
+      "hint": "رجوع ولا دفع.",
+      "solution": "const nav = { from: '/photo/7', to: '/feed', back: true };\nconsole.log(nav.back ? 'traverse' : 'push');\nconsole.log('الرجوع بيستخدم traverse، واللينك push.');",
+      "out": "traverse\nالرجوع بيستخدم traverse، واللينك push."
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -18005,11 +18156,168 @@
       "en": "Intercepting Routes",
       "ar": "Intercepting Routes"
      },
-     "minutes": 8,
+     "minutes": 12,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/api-reference/file-conventions/intercepting-routes"
+     },
+     "summary": "الأقواس `(.)` و`(..)` و`(..)(..)` و`(...)` بتخلي مسار يترندر جوه الـlayout الحالي مع إخفاء الـURL، وده أساس النوافذ المنبثقة فوق الصفحة.",
+     "why": "المستخدم عايز يشوف تفاصيل من غير ما يسيب السياق، ولو فتح نفس الرابط مباشرة لازم يشوف الصفحة الكاملة. الاعتراض بيدي السلوكين برابط واحد.",
+     "theory": "**الأساس**: `(.)` نفس المستوى، `(..)` مستوى فوق، `(..)(..)` مستويين فوق، و`(...)` من الجذر.\n\n**الأساس على المقاطع**: العدّ بيحصل على مقاطع المسار مش مجلدات الملفات، فمجلدات `@slot` مش بتتحسب.\n\n**مع المسارات المتوازية**: النافذة بتبقى slot زي `@modal`، والاعتراض جواه، والـlayout بيعرض الاتنين.\n\n**التنقل الناعم**: الاعتراض بيشتغل والـURL بيتخفي.\n\n**التنقل الكامل**: تحديث الصفحة أو فتح الرابط من بره بيرندر الصفحة الكاملة من غير اعتراض.\n\n**الحد**: في الجذر مينفعش `(..)`، والبناء بيرفض برسالة صريحة إنه لازم تستخدم `(.)` (شوفنا الخطأ ده بنفسه).\n\n**default مطلوب**: الـslot لازم `default.js` وإلا البناء بيرفض بسبب تغطية الـURLs.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "نافذة فوق الفيد"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children, modal }) {\n  return (<html lang=\"ar\" dir=\"rtl\"><body>{children}{modal}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() {\n  return <h1>الرئيسية</h1>;\n}\n",
+        "app/feed/page.js": "import Link from 'next/link';\n\nexport default function Feed() {\n  return <Link href=\"/photo/7\">صورة</Link>;\n}\n",
+        "app/photo/[id]/page.js": "export default async function Photo({ params }) {\n  const { id } = await params;\n  return <h1>صورة {id}</h1>;\n}\n",
+        "app/@modal/(.)photo/[id]/page.js": "export default async function Modal({ params }) {\n  const { id } = await params;\n  return <div>نافذة {id}</div>;\n}\n",
+        "app/@modal/default.js": "export default function Default() {\n  return null;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "{children}{modal}",
+         "text": "الـlayout"
+        },
+        {
+         "at": "app/@modal/(.)photo/[id]/page.js",
+         "text": "الاعتراض"
+        },
+        {
+         "at": "(.)",
+         "text": "المستوى"
+        },
+        {
+         "at": "app/photo/[id]/page.js",
+         "text": "الصفحة الكاملة"
+        },
+        {
+         "at": "app/@modal/default.js",
+         "text": "الافتراضي"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 32ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.5s\n  Running TypeScript ...\n  Finished TypeScript in 3ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/4) ...\n  Generating static pages using 1 worker (1/4) \r\n  Generating static pages using 1 worker (2/4) \r\n  Generating static pages using 1 worker (3/4) \r\n✓ Generating static pages using 1 worker (4/4) in 277ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n├ ƒ /(.)photo/[id]\n├ ○ /feed\n└ ƒ /photo/[id]\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "مستويات الاعتراض"
+       },
+       "code": "const markers = [\n  { marker: '(.)', meaning: 'نفس المستوى' },\n  { marker: '(..)', meaning: 'مستوى فوق' },\n  { marker: '(..)(..)', meaning: 'مستويين فوق' },\n  { marker: '(...)', meaning: 'من الجذر' },\n];\n\nfor (const m of markers) console.log(m.marker.padEnd(10), '=>', m.meaning);\n\nconst cases = [\n  { from: 'app/@modal', target: 'app/photo/[id]', ok: '(.)', bad: '(..)' },\n  { from: 'app/feed', target: 'app/photo/[id]', ok: '(..)', bad: null },\n];\nfor (const c of cases) console.log(c.from.padEnd(12), '=>', c.target.padEnd(18), '| الصح:', c.ok, c.bad ? '| مرفوض:' : '');",
+       "notes": [
+        {
+         "text": "العلامات",
+         "line": 1
+        },
+        {
+         "text": "الحالات",
+         "line": 10
+        }
+       ],
+       "out": "(.)        => نفس المستوى\n(..)       => مستوى فوق\n(..)(..)   => مستويين فوق\n(...)      => من الجذر\napp/@modal   => app/photo/[id]     | الصح: (.) | مرفوض:\napp/feed     => app/photo/[id]     | الصح: (..)"
+      }
+     ],
+     "usage": [
+      "نافذة صورة",
+      "تعديل سريع",
+      "معاينة مقال",
+      "سلة جانبية",
+      "تفاصيل من جدول"
+     ],
+     "mistakes": [
+      "(..) في الجذر",
+      "نسيان default للـslot",
+      "توقع اعتراض على تحميل كامل",
+      "حساب @slot في العدّ",
+      "الاعتراض في مكان غلط"
+     ],
+     "bestPractices": [
+      "(.) من الـslot في الجذر",
+      "default دايمًا",
+      "الصفحة الكاملة موجودة",
+      "اختبر التحديث",
+      "رابط مشاركة صحيح"
+     ],
+     "security": [
+      "افحص الصلاحية في الصفحة الكاملة",
+      "متخبيش محتوى مقيد بالنافذة",
+      "راجع الـURL المخفي",
+      "اختبر الوصول المباشر"
+     ],
+     "summaryPoints": [
+      "أربع علامات",
+      "(.) في الجذر",
+      "مع @modal",
+      "ناعم يعترض وكامل لا",
+      "default مطلوب"
+     ],
+     "quiz": [
+      {
+       "q": "(..) معناه؟",
+       "options": [
+        "مستوى فوق",
+        "نفس المستوى",
+        "من الجذر",
+        "مستويين فوق"
+       ],
+       "answer": 0,
+       "explain": "فوق."
+      },
+      {
+       "q": "في الجذر تستخدم؟",
+       "options": [
+        "(.)",
+        "(..)",
+        "(...)",
+        "(..)(..)"
+       ],
+       "answer": 0,
+       "explain": "البناء بيرفض (..)."
+      },
+      {
+       "q": "تحديث الصفحة؟",
+       "options": [
+        "الصفحة الكاملة",
+        "النافذة",
+        "خطأ",
+        "إعادة توجيه"
+       ],
+       "answer": 0,
+       "explain": "مفيش اعتراض."
+      },
+      {
+       "q": "@slot في العدّ؟",
+       "options": [
+        "مش بيتحسب",
+        "بيتحسب",
+        "بيتحسب مرتين",
+        "بيعتمد"
+       ],
+       "answer": 0,
+       "explain": "مقاطع المسار بس."
+      }
+     ],
+     "challenge": {
+      "brief": "اختار العلامة لمسار جوّه feed.",
+      "hint": "فوق مستوى واحد.",
+      "solution": "const from = '/feed';\nconst target = '/photo/7';\nconst depth = from.split('/').filter(Boolean).length - target.split('/').filter(Boolean).length;\nconsole.log('الفرق في المستويات:', depth);\nconsole.log('العلامة:', depth === 1 ? '(..)' : depth === 0 ? '(.)' : '(...)');",
+      "out": "الفرق في المستويات: -1\nالعلامة: (...)"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -18018,11 +18326,162 @@
       "en": "layout.js",
       "ar": "layout.js"
      },
-     "minutes": 8,
+     "minutes": 13,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/api-reference/file-conventions/layout"
+     },
+     "summary": "`layout.js` بيغلف مقطع وأبناءه وبيفضل موجود بين التنقلات، وبياخد `children` و`params` كـpromise، والـroot layout فيه `html` و`body`.",
+     "why": "الغلاف اللي بيفضل موجود بيحافظ على الحالة ويوفر إعادة رندر. وضعه الصح بيفرق في السلوك وفي عدد الطلبات.",
+     "theory": "**الأساس**: `children` مطلوب، وبيتحط فيه الـlayout أو الصفحة أو `loading` و`error` حسب الحالة.\n\n**params**: promise فيها المعاملات من الجذر لحد الـlayout، وبتتفك بـawait.\n\n**root layout**: لازم يحتوي `html` و`body`، وبيعمل لكل المسارات.\n\n**LayoutProps**: helper عام بيدي أنواع للمعاملات والـslots من بنية المجلدات.\n\n**الثبات**: الـlayout مش بيتعمل من جديد بين التنقلات، والـtemplate هو اللي بيتعمل من جديد.\n\n**الطلب**: قراءة الـrequest object في الـlayout بتخلي المسار ديناميكي، والـquery وpathname متاحين عبر واجهات مخصصة.\n\n**loading**: `loading.js` بيتحط جوه الـlayout ويلف الصفحة.\n\n**البيانات**: الـlayout يقدر يجيب بيانات، بس الجلب بيتكرر في كل مستوى فالأفضل مرة واحدة في المكان الصح.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "غلاف جذر وغلاف بمقطع"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\" dir=\"rtl\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() {\n  return <h1>الرئيسية</h1>;\n}\n",
+        "app/dashboard/[team]/layout.js": "export default async function TeamLayout({ children, params }) {\n  const { team } = await params;\n  return (\n    <section>\n      <h2>فريق {team}</h2>\n      {children}\n    </section>\n  );\n}\n",
+        "app/dashboard/[team]/page.js": "export default async function TeamPage({ params }) {\n  const { team } = await params;\n  return <p>لوحة {team}</p>;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "<html lang=\"ar\"",
+         "text": "الجذر"
+        },
+        {
+         "at": "export default async function TeamLayout",
+         "text": "الغلاف"
+        },
+        {
+         "at": "await params",
+         "text": "المعاملات"
+        },
+        {
+         "at": "{children}",
+         "text": "الأبناء"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 33ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.2s\n  Running TypeScript ...\n  Finished TypeScript in 3ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 204ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n└ ƒ /dashboard/[team]\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "layout ولا template"
+       },
+       "code": "const files = [\n  { name: 'layout.js', persists: true, rerenders: false },\n  { name: 'template.js', persists: false, rerenders: true },\n  { name: 'page.js', persists: false, rerenders: true },\n];\n\nfor (const f of files) {\n  console.log(f.name.padEnd(12), '| بيفضل:', f.persists ? 'نعم' : 'لا', '| بيتعمل من جديد:', f.rerenders ? 'نعم' : 'لا');\n}\nconsole.log('الحالة في مكوّن عميل جوه layout بتفضل، وجوه template بتضيع.');",
+       "notes": [
+        {
+         "text": "الملفات",
+         "line": 1
+        },
+        {
+         "text": "الطباعة",
+         "line": 7
+        }
+       ],
+       "out": "layout.js    | بيفضل: نعم | بيتعمل من جديد: لا\ntemplate.js  | بيفضل: لا | بيتعمل من جديد: نعم\npage.js      | بيفضل: لا | بيتعمل من جديد: نعم\nالحالة في مكوّن عميل جوه layout بتفضل، وجوه template بتضيع."
+      }
+     ],
+     "usage": [
+      "شريط تنقل",
+      "سايدبار",
+      "تخطيط لوحة",
+      "غلاف مقال",
+      "تذييل"
+     ],
+     "mistakes": [
+      "نسيان html وbody في الجذر",
+      "params بدون await",
+      "قراءة request في الـlayout بدون داعي",
+      "جلب بيانات مكرر",
+      "توقع إعادة رندر"
+     ],
+     "bestPractices": [
+      "root layout بسيط",
+      "params promise",
+      "البيانات في المكان الصح",
+      "template للحالة المتجددة",
+      "LayoutProps للأنواع"
+     ],
+     "security": [
+      "افحص الصلاحية في الـlayout للعناصر العامة",
+      "متعرّضش بيانات في الغلاف",
+      "راجع ما بيتبعت للأبناء",
+      "متثقش في params"
+     ],
+     "summaryPoints": [
+      "children مطلوب",
+      "params promise",
+      "root فيه html وbody",
+      "بيفضل بين التنقلات",
+      "template بديله"
+     ],
+     "quiz": [
+      {
+       "q": "params شكلها؟",
+       "options": [
+        "promise",
+        "كائن",
+        "نص",
+        "مصفوفة"
+       ],
+       "answer": 0,
+       "explain": "promise."
+      },
+      {
+       "q": "root layout لازم فيه؟",
+       "options": [
+        "html وbody",
+        "head فقط",
+        "nav",
+        "footer"
+       ],
+       "answer": 0,
+       "explain": "الاتنين."
+      },
+      {
+       "q": "الـlayout بيتعمل من جديد؟",
+       "options": [
+        "لا، إلا لو اتغير المسار فوقه",
+        "كل تنقل",
+        "كل طلب",
+        "عند الخطأ"
+       ],
+       "answer": 0,
+       "explain": "بيفضل."
+      },
+      {
+       "q": "LayoutProps بيدي؟",
+       "options": [
+        "أنواع للمعاملات والـslots",
+        "بيانات",
+        "CSS",
+        "كاش"
+       ],
+       "answer": 0,
+       "explain": "helper عام."
+      }
+     ],
+     "challenge": {
+      "brief": "قرر إمتى الـlayout بيتعمل من جديد.",
+      "hint": "تغيّر المقطع فوقه.",
+      "solution": "const navs = [\n  { from: '/dashboard/a', to: '/dashboard/b', sameLayout: true },\n  { from: '/dashboard/a', to: '/settings', sameLayout: false },\n];\nfor (const n of navs) console.log(n.from.padEnd(16), '=>', n.to.padEnd(12), n.sameLayout ? 'نفس الغلاف' : 'غلاف جديد');",
+      "out": "/dashboard/a     => /dashboard/b نفس الغلاف\n/dashboard/a     => /settings    غلاف جديد"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -18031,11 +18490,162 @@
       "en": "loading.js",
       "ar": "loading.js"
      },
-     "minutes": 8,
+     "minutes": 11,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/api-reference/file-conventions/loading"
+     },
+     "summary": "`loading.js` بيلف الصفحة في `Suspense` ويستعمل المكوّن كـfallback، فالـlayout يظهر فورًا والتحميل يبان بدل شاشة بيضا.",
+     "why": "من غير حالة تحميل، التنقل بيبان كأنه واقف. الملف ده بيدي إحساس فوري بالاستجابة في أقل كود ممكن.",
+     "theory": "**الأساس**: ملف في مجلد المسار، وNext بيلف الصفحة بيه جوه الـlayout.\n\n**التنقل**: بيظهر فورًا عند التنقل الناعم، والـprefetch بيعمله جاهز.\n\n**التدفق**: رندر الـfallback بيبدأ التدفق، فالحالة بتبقى 200 من أول شظية.\n\n**الحالات**: `notFound` بعد بداية التدفق بيفضل 200 مع `noindex`، وقبلها بيرجع 404.\n\n**SEO**: للبوتات اللي مش بتنفذ JS بيتم حل `generateMetadata` قبل التدفق، وغيرها بياخد ميتاداتا متدفقة.\n\n**المتصفحات**: بعض المتصفحات بتخزن الرد لحد 1024 بايت، فالمثال الصغير ممكن يظهر مرة واحدة.\n\n**المدى**: الـloading على مستوى الصفحة كلها، و`Suspense` جوه الصفحة أدق.\n\n**الاستخدام**: لو محتاج تحكم في أجزاء، استخدم `Suspense` بدل ملف الـloading.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "تحميل لمسار"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\" dir=\"rtl\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() {\n  return <h1>الرئيسية</h1>;\n}\n",
+        "app/dashboard/loading.js": "export default function Loading() {\n  return <p>بنجهز اللوحة</p>;\n}\n",
+        "app/dashboard/page.js": "import { connection } from 'next/server';\n\nexport default async function Dashboard() {\n  await connection();\n  return <h1>لوحة</h1>;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "export default function Loading()",
+         "text": "الملف"
+        },
+        {
+         "at": "بنجهز اللوحة",
+         "text": "المحتوى"
+        },
+        {
+         "at": "await connection();",
+         "text": "وقت الطلب"
+        },
+        {
+         "at": "app/dashboard/page.js",
+         "text": "الصفحة"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 34ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.3s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/4) ...\n  Generating static pages using 1 worker (1/4) \r\n  Generating static pages using 1 worker (2/4) \r\n  Generating static pages using 1 worker (3/4) \r\n✓ Generating static pages using 1 worker (4/4) in 238ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n└ ƒ /dashboard\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "الحالة عند التدفق"
+       },
+       "code": "const steps = [\n  { at: 'قبل أي شظية', status: 404, note: 'notFound ممكن يرجّع 404' },\n  { at: 'بعد أول شظية', status: 200, note: 'بيتحط noindex' },\n  { at: 'بعد التدفق', status: 200, note: 'الحالة اتقفلت' },\n];\n\nfor (const s of steps) console.log(s.at.padEnd(16), '| الحالة:', s.status, '|', s.note);\nconsole.log('الفحص لازم يحصل قبل بداية التدفق عشان الحالة تبقى صح.');",
+       "notes": [
+        {
+         "text": "الخطوات",
+         "line": 1
+        },
+        {
+         "text": "الطباعة",
+         "line": 7
+        }
+       ],
+       "out": "قبل أي شظية      | الحالة: 404 | notFound ممكن يرجّع 404\nبعد أول شظية     | الحالة: 200 | بيتحط noindex\nبعد التدفق       | الحالة: 200 | الحالة اتقفلت\nالفحص لازم يحصل قبل بداية التدفق عشان الحالة تبقى صح."
+      }
+     ],
+     "usage": [
+      "لوحات",
+      "صفحات بحث",
+      "قوائم طويلة",
+      "تفاصيل",
+      "تقارير"
+     ],
+     "mistakes": [
+      "تحميل لكل مسار بدون داعي",
+      "skeleton بمقاس مختلف",
+      "توقع 404 بعد التدفق",
+      "نسيان layout",
+      "loading تقيل"
+     ],
+     "bestPractices": [
+      "skeleton بنفس المقاس",
+      "Suspense للأجزاء",
+      "loading للمسارات البطيئة",
+      "اختبر على شبكة بطيئة",
+      "راجع SEO"
+     ],
+     "security": [
+      "متحطش بيانات في الـloading",
+      "متعرّضش تفاصيل في النص",
+      "راجع الحالة عند المنع",
+      "اختبر التدفق مع الصلاحيات"
+     ],
+     "summaryPoints": [
+      "يلف الصفحة في Suspense",
+      "بيبدأ التدفق",
+      "200 من أول شظية",
+      "noindex للحالات المتدفقة",
+      "Suspense أدق"
+     ],
+     "quiz": [
+      {
+       "q": "بيبدأ إيه؟",
+       "options": [
+        "التدفق",
+        "البناء",
+        "الكاش",
+        "الهايدريشن"
+       ],
+       "answer": 0,
+       "explain": "رندر الـfallback بيبدأ التدفق."
+      },
+      {
+       "q": "notFound بعد التدفق؟",
+       "options": [
+        "200 مع noindex",
+        "404",
+        "500",
+        "تحويل"
+       ],
+       "answer": 0,
+       "explain": "الحالة اتقفلت."
+      },
+      {
+       "q": "loading بيغطي؟",
+       "options": [
+        "الصفحة كلها",
+        "جزء",
+        "الـlayout",
+        "المسار كله"
+       ],
+       "answer": 0,
+       "explain": "الصفحة."
+      },
+      {
+       "q": "متصفحات بتخزن لحد؟",
+       "options": [
+        "1024 بايت",
+        "64 كيلو",
+        "بلا حد",
+        "4096 بايت"
+       ],
+       "answer": 0,
+       "explain": "مشكلة الأمثلة الصغيرة."
+      }
+     ],
+     "challenge": {
+      "brief": "قرر loading ولا Suspense لحالتين.",
+      "hint": "كل الصفحة ولا جزء.",
+      "solution": "const cases = [\n  { need: 'الصفحة كلها بتستنى بيانات', pick: 'loading.js' },\n  { need: 'جزء واحد بطيء', pick: 'Suspense' },\n];\nfor (const c of cases) console.log(c.need.padEnd(28), '=>', c.pick);",
+      "out": "الصفحة كلها بتستنى بيانات    => loading.js\nجزء واحد بطيء                => Suspense"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -18044,11 +18654,161 @@
       "en": "mdx-components.js",
       "ar": "mdx-components.js"
      },
-     "minutes": 8,
+     "minutes": 9,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/api-reference/file-conventions/mdx-components"
+     },
+     "summary": "`mdx-components.js` ملف مطلوب لاستخدام `@next/mdx` مع App Router، وبيصدّر `useMDXComponents` اللي بيرجّع خريطة المكونات المستخدمة في MDX.",
+     "why": "من غيره MDX مش هيشتغل خالص. وهو المكان الوحيد اللي بتتحكم فيه في العناصر الافتراضية لكل ملفات MDX.",
+     "theory": "**الشرط**: مطلوب إلزاميًا مع `@next/mdx` في App Router، وبدونه مش بيشتغل.\n\n**المكان**: جذر المشروع، جنب `app` أو `pages`، أو جوه `src`.\n\n**التصدير**: دالة واحدة اسمها `useMDXComponents`، ومبتاخدش أي وسائط.\n\n**الاستخدام**: بترجّع كائن بيمثل العناصر، فتقدر تستبدل `h1` أو `a` بمكوناتك وتضيف مكونات جديدة.\n\n**التخصيص**: نفس الملف بيستخدم لتخصيص الستايلات والمكونات في كل ملفات MDX.\n\n**التحقق هنا**: الملف نفسه مبيأثرش على البناء لو MDX مش مستخدم، وده اللي شفناه: البناء نجح والملف موجود.\n\n**ملاحظة من التشغيل**: تجربة MDX في هذا المستند لقت إن الترجمة بتنجح بس جمع بيانات الصفحة بيفشل بخطأ `c.default.createContext is not a function`، فالمثال هنا بيغطي الملف والإعداد مش تشغيل MDX كامل.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "ملف مكونات MDX"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\" dir=\"rtl\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() {\n  return <h1>صفحة عادية</h1>;\n}\n",
+        "mdx-components.js": "const components = {\n  h1: (props) => <h1 style={{ fontSize: 28 }} {...props} />,\n  a: (props) => <a style={{ color: '#0f62fe' }} {...props} />,\n};\n\nexport function useMDXComponents() {\n  return components;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "const components = {",
+         "text": "الخريطة"
+        },
+        {
+         "at": "h1: (props)",
+         "text": "استبدال"
+        },
+        {
+         "at": "export function useMDXComponents()",
+         "text": "التصدير"
+        },
+        {
+         "at": "return components;",
+         "text": "النتيجة"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 35ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.2s\n  Running TypeScript ...\n  Finished TypeScript in 1ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 212ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "دمج مكونات"
+       },
+       "code": "const defaults = { h1: 'h1', a: 'a', code: 'code' };\nconst custom = { h1: 'Title', a: 'SmartLink' };\n\nconst merged = { ...defaults, ...custom };\nfor (const [tag, comp] of Object.entries(merged)) console.log(tag.padEnd(6), '=>', comp);\nconsole.log('المخصص بيغلب الافتراضي، والباقي بيفضل زي ما هو.');",
+       "notes": [
+        {
+         "text": "الافتراضي",
+         "line": 1
+        },
+        {
+         "text": "الدمج",
+         "line": 4
+        }
+       ],
+       "out": "h1     => Title\na      => SmartLink\ncode   => code\nالمخصص بيغلب الافتراضي، والباقي بيفضل زي ما هو."
+      }
+     ],
+     "usage": [
+      "مدونة",
+      "مستندات",
+      "صفحات محتوى",
+      "تخصيص العناوين",
+      "روابط ذكية"
+     ],
+     "mistakes": [
+      "نسيان الملف",
+      "تصدير باسم تاني",
+      "وضع الملف جوه app",
+      "وسائط للدالة",
+      "توقع عمله بدون @next/mdx"
+     ],
+     "bestPractices": [
+      "ملف واحد في الجذر",
+      "استبدال محدود",
+      "مكونات خفيفة",
+      "ستايل موحد",
+      "اختبار البناء"
+     ],
+     "security": [
+      "راجع مكونات MDX المستوردة",
+      "متسمحش بHTML خام من مصدر غير موثوق",
+      "افحص الروابط",
+      "راجع المحتوى المولد"
+     ],
+     "summaryPoints": [
+      "مطلوب مع @next/mdx",
+      "useMDXComponents",
+      "بلا وسائط",
+      "في جذر المشروع",
+      "خريطة المكونات"
+     ],
+     "quiz": [
+      {
+       "q": "اسم التصدير؟",
+       "options": [
+        "useMDXComponents",
+        "MDXProvider",
+        "components",
+        "default"
+       ],
+       "answer": 0,
+       "explain": "دالة واحدة."
+      },
+      {
+       "q": "مكان الملف؟",
+       "options": [
+        "جذر المشروع",
+        "جوه app",
+        "في public",
+        "في next.config"
+       ],
+       "answer": 0,
+       "explain": "الجذر."
+      },
+      {
+       "q": "لو الملف ناقص؟",
+       "options": [
+        "MDX مش هيشتغل",
+        "بيشتغل",
+        "بيتحذف",
+        "بيتحول"
+       ],
+       "answer": 0,
+       "explain": "إلزامي."
+      },
+      {
+       "q": "الدالة بتاخد وسائط؟",
+       "options": [
+        "لا",
+        "props",
+        "config",
+        "locale"
+       ],
+       "answer": 0,
+       "explain": "بلا وسائط."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل خريطة مكونات فيها استبدال واحد.",
+      "hint": "دمج كائنين.",
+      "solution": "const base = { h1: 'h1', p: 'p' };\nconst mine = { h1: 'Hero' };\nconst map = { ...base, ...mine };\nconsole.log(JSON.stringify(map));\nconsole.log('عدد المفاتيح:', Object.keys(map).length);",
+      "out": "{\"h1\":\"Hero\",\"p\":\"p\"}\nعدد المفاتيح: 2"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -18057,11 +18817,162 @@
       "en": "not-found.js",
       "ar": "not-found.js"
      },
-     "minutes": 8,
+     "minutes": 11,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/api-reference/file-conventions/not-found"
+     },
+     "summary": "`not-found.js` بيعرض واجهة لما `notFound()` تتنادى: 404 قبل التدفق، و200 مع `noindex` بعده، وفي `global-not-found` تجريبي لكل التطبيق.",
+     "why": "404 افتراضي بيبوّظ التجربة وبيسيب المستخدم في طريق مسدود. الملف ده بيديك واجهة واضحة ورابط رجوع، وبيتحكم في فهرسة الصفحة.",
+     "theory": "**الأساس**: ملف `not-found.js` في المسار، بيترندر لما `notFound()` تتنادى من مكوّن سيرفر.\n\n**الحالة**: قبل التدفق بيرجع 404، وبعد بداية التدفق بيفضل 200 وبيتحط `noindex` في الحالتين.\n\n**المكان في الشجرة**: بين `loading` و`page`، وجواه `Suspense` الـloading وحد الأخطاء.\n\n**الـprops**: مبياخدش props، فمتحاولش تقرا params منه.\n\n**الجذر**: `app/not-found.js` بيغطي المسارات غير المطابقة.\n\n**global-not-found**: تجريبي، بيتخطى الرندر العادي وبيرجع مباشرة لما الـURL مش مطابق لأي مسار، ومحتاج تستورد الستايلات بنفسك.\n\n**الثيم**: الواجهة الافتراضية بتتبع ثيم النظام مش ثيم التطبيق، فلو عندك ثيم مخصص اعمل ملفك.\n\n**الفهرسة**: `noindex` بيمنع ظهور الصفحة في البحث حتى لو الحالة 200.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "404 مخصص لمسار"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\" dir=\"rtl\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() {\n  return <h1>الرئيسية</h1>;\n}\n",
+        "app/not-found.js": "import Link from 'next/link';\n\nexport default function NotFound() {\n  return (\n    <div>\n      <h2>مش لاقيين الصفحة</h2>\n      <Link href=\"/\">رجوع للرئيسية</Link>\n    </div>\n  );\n}\n",
+        "app/post/[slug]/page.js": "import { connection } from 'next/server';\nimport { notFound } from 'next/navigation';\n\nexport default async function Post({ params }) {\n  await connection();\n  const { slug } = await params;\n  if (slug === 'missing') notFound();\n  return <h1>مقال {slug}</h1>;\n}\n"
+       },
+       "notes": [
+        {
+         "at": "export default function NotFound()",
+         "text": "الواجهة"
+        },
+        {
+         "at": "await connection();",
+         "text": "وقت الطلب"
+        },
+        {
+         "at": "notFound();",
+         "text": "النداء"
+        },
+        {
+         "at": "<Link href=\"/\">",
+         "text": "الرجوع"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 36ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.6s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 251ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n└ ƒ /post/[slug]\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "404 ولا soft 404"
+       },
+       "code": "const cases = [\n  { when: 'قبل التدفق', status: 404, noindex: true, indexed: false },\n  { when: 'بعد التدفق', status: 200, noindex: true, indexed: false },\n];\n\nfor (const c of cases) {\n  console.log(c.when.padEnd(14), '| الحالة:', c.status, '| noindex:', c.noindex ? 'موجود' : 'مفيش', '| بتتفهرس:', c.indexed ? 'نعم' : 'لا');\n}\nconsole.log('soft 404 بيبقى 200 بس noindex بيمنع الفهرسة.');",
+       "notes": [
+        {
+         "text": "الحالات",
+         "line": 1
+        },
+        {
+         "text": "الطباعة",
+         "line": 6
+        }
+       ],
+       "out": "قبل التدفق     | الحالة: 404 | noindex: موجود | بتتفهرس: لا\nبعد التدفق     | الحالة: 200 | noindex: موجود | بتتفهرس: لا\nsoft 404 بيبقى 200 بس noindex بيمنع الفهرسة."
+      }
+     ],
+     "usage": [
+      "مقال محذوف",
+      "منتج غير موجود",
+      "رابط قديم",
+      "صفحة مستخدم",
+      "404 عام"
+     ],
+     "mistakes": [
+      "توقع props",
+      "نسيان notFound()",
+      "واجهة بلا رابط رجوع",
+      "توقع 404 بعد التدفق",
+      "نسيان noindex"
+     ],
+     "bestPractices": [
+      "واجهة بسيطة",
+      "رابط رجوع",
+      "اتحقق قبل التدفق لو محتاج 404",
+      "global-not-found للـroot",
+      "اختبر الفهرسة"
+     ],
+     "security": [
+      "متكشفش وجود المورد",
+      "متعرّضش تفاصيل داخلية",
+      "سجّل المسارات الغلط",
+      "راجع الروابط"
+     ],
+     "summaryPoints": [
+      "notFound() بتشغله",
+      "404 قبل التدفق",
+      "200 مع noindex بعده",
+      "بلا props",
+      "global-not-found تجريبي"
+     ],
+     "quiz": [
+      {
+       "q": "بيترندر إمتى؟",
+       "options": [
+        "لما notFound() تتنادى",
+        "كل طلب",
+        "عند الخطأ",
+        "وقت البناء"
+       ],
+       "answer": 0,
+       "explain": "بالنداء."
+      },
+      {
+       "q": "الحالة قبل التدفق؟",
+       "options": [
+        "404",
+        "200",
+        "500",
+        "403"
+       ],
+       "answer": 0,
+       "explain": "404."
+      },
+      {
+       "q": "بياخد props؟",
+       "options": [
+        "لا",
+        "params",
+        "error",
+        "searchParams"
+       ],
+       "answer": 0,
+       "explain": "مفيش props."
+      },
+      {
+       "q": "global-not-found؟",
+       "options": [
+        "تجريبي لكل التطبيق",
+        "مستقر",
+        "للمسار",
+        "مش موجود"
+       ],
+       "answer": 0,
+       "explain": "تجريبي."
+      }
+     ],
+     "challenge": {
+      "brief": "اختار الحالة المناسبة لمسار مش موجود.",
+      "hint": "قبل التدفق ولا بعده.",
+      "solution": "const checks = [{ beforeStream: true }, { beforeStream: false }];\nfor (const c of checks) console.log(c.beforeStream ? '404 + noindex' : '200 + noindex');\nconsole.log('الاتنين noindex، والفرق في الحالة بس.');",
+      "out": "404 + noindex\n200 + noindex\nالاتنين noindex، والفرق في الحالة بس."
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -18070,11 +18981,165 @@
       "en": "page.js",
       "ar": "page.js"
      },
-     "minutes": 8,
+     "minutes": 12,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/api-reference/file-conventions/page"
+     },
+     "summary": "`page.js` هو واجهة المسار، وبياخد `params` و`searchParams` كـpromise، و`PageProps` بيدي أنواع جاهزة، والفلترة بتتعمل على `searchParams`.",
+     "why": "الصفحة هي المكان اللي بيتحول فيه الـURL لبيانات. فهم الـpromise والفلترة بيوفر أخطاء كتير وشغل مكرر.",
+     "theory": "**الأساس**: ملف `page.js` في مجلد المسار، وبيصدّر مكوّن افتراضي.\n\n**params**: promise للمعاملات الديناميكية، وبتتفك بـawait في السيرفر أو `use` في العميل.\n\n**searchParams**: promise لكائن المعاملات، والقيم نص أو مصفوفة نص.\n\n**PageProps**: helper عام بياخد نمط المسار وبيرجّع أنواع `params` و`searchParams`.\n\n**الفلترة**: بتقرا `searchParams` في الصفحة وتستخدمها في الاستعلام، والقيم الغلط بتتحول لقيمة افتراضية.\n\n**المكونات العميل**: بتقرا المعاملات بـ`use` من props أو من `useSearchParams`.\n\n**الميتاداتا**: `generateMetadata` بتاخد نفس `params` و`searchParams` كـpromise.\n\n**التحقق**: في البناء هنا الصفحة الديناميكية بالمعاملات اتبنت وظهرت في جدول المسارات.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "معاملات وفلترة"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\" dir=\"rtl\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() {\n  return <h1>الرئيسية</h1>;\n}\n",
+        "app/shop/[category]/page.js": "export async function generateMetadata({ params }) {\n  const { category } = await params;\n  return { title: category };\n}\n\nexport default async function Shop({ params, searchParams }) {\n  const { category } = await params;\n  const { sort } = await searchParams;\n  const order = sort === 'price' ? 'بالسعر' : 'بالأحدث';\n  return (\n    <div>\n      <h1>{category}</h1>\n      <p>الترتيب: {order}</p>\n    </div>\n  );\n}\n"
+       },
+       "notes": [
+        {
+         "at": "export async function generateMetadata",
+         "text": "الميتاداتا"
+        },
+        {
+         "at": "const { category } = await params;",
+         "text": "المعامل"
+        },
+        {
+         "at": "const { sort } = await searchParams;",
+         "text": "الفلترة"
+        },
+        {
+         "at": "sort === 'price'",
+         "text": "التحقق"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 36ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.3s\n  Running TypeScript ...\n  Finished TypeScript in 3ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 221ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n└ ƒ /shop/[category]\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تنظيف المعاملات"
+       },
+       "code": "function normalize(searchParams) {\n  const page = Number(searchParams.page ?? '1');\n  const safePage = Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;\n  const sort = ['new', 'price', 'rating'].includes(searchParams.sort) ? searchParams.sort : 'new';\n  return { page: safePage, sort };\n}\n\nconst inputs = [\n  { page: '2', sort: 'price' },\n  { page: '-5', sort: 'hack' },\n  { page: 'abc' },\n  {},\n];\n\nfor (const i of inputs) console.log(JSON.stringify(i).padEnd(26), '=>', JSON.stringify(normalize(i)));",
+       "notes": [
+        {
+         "text": "الدالة",
+         "line": 1
+        },
+        {
+         "text": "المدخلات",
+         "line": 8
+        },
+        {
+         "text": "الطباعة",
+         "line": 15
+        }
+       ],
+       "out": "{\"page\":\"2\",\"sort\":\"price\"} => {\"page\":2,\"sort\":\"price\"}\n{\"page\":\"-5\",\"sort\":\"hack\"} => {\"page\":1,\"sort\":\"new\"}\n{\"page\":\"abc\"}             => {\"page\":1,\"sort\":\"new\"}\n{}                         => {\"page\":1,\"sort\":\"new\"}"
+      }
+     ],
+     "usage": [
+      "صفحات تصنيف",
+      "بحث وفلترة",
+      "تفاصيل عنصر",
+      "ترقيم صفحات",
+      "ميتاداتا ديناميكية"
+     ],
+     "mistakes": [
+      "params بدون await",
+      "الاعتماد على searchParams كنص",
+      "نسيان القيمة الافتراضية",
+      "فلترة في العميل بس",
+      "ميتاداتا بلا await"
+     ],
+     "bestPractices": [
+      "await دايمًا",
+      "تحقق وتنظيف للقيم",
+      "PageProps للأنواع",
+      "ميتاداتا من نفس المعاملات",
+      "اختبر قيم غلط"
+     ],
+     "security": [
+      "اتحقق من كل معامل",
+      "استخدم استعلامات مُعدّة",
+      "متعرّضش معاملات خام",
+      "افحص الصلاحية حسب المعرّف"
+     ],
+     "summaryPoints": [
+      "page واجهة المسار",
+      "params promise",
+      "searchParams promise",
+      "PageProps للأنواع",
+      "الفلترة على السيرفر"
+     ],
+     "quiz": [
+      {
+       "q": "searchParams شكلها؟",
+       "options": [
+        "promise",
+        "كائن",
+        "نص",
+        "مصفوفة"
+       ],
+       "answer": 0,
+       "explain": "promise."
+      },
+      {
+       "q": "قيمة غير صالحة؟",
+       "options": [
+        "تتحول لقيمة افتراضية",
+        "خطأ",
+        "404",
+        "تتجاهل الصفحة"
+       ],
+       "answer": 0,
+       "explain": "تنظيف."
+      },
+      {
+       "q": "PageProps بيدي؟",
+       "options": [
+        "أنواع المعاملات",
+        "بيانات",
+        "كاش",
+        "CSS"
+       ],
+       "answer": 0,
+       "explain": "helper عام."
+      },
+      {
+       "q": "generateMetadata بتاخد؟",
+       "options": [
+        "params وsearchParams",
+        "لا شيء",
+        "req وres",
+        "session"
+       ],
+       "answer": 0,
+       "explain": "زي الصفحة."
+      }
+     ],
+     "challenge": {
+      "brief": "اقرا معاملين واطبع قرار الفلترة.",
+      "hint": "قيم افتراضية.",
+      "solution": "const sp = { page: '3' };\nconst page = Number(sp.page ?? 1);\nconst sort = sp.sort ?? 'new';\nconsole.log('الصفحة:', page, '| الترتيب:', sort);\nconsole.log('القيمة الافتراضية بتمنع الأخطاء.');",
+      "out": "الصفحة: 3 | الترتيب: new\nالقيمة الافتراضية بتمنع الأخطاء."
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
