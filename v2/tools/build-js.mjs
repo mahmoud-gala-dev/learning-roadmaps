@@ -41,6 +41,9 @@ for (const file of wipFiles) {
     const hit = byId.get(w.id);
     if (!hit) { console.error('درس مش موجود: ' + w.id); failed++; continue; }
     const target = hit.lesson;
+    // وراثة تأكيدات المخرجات من النسخة المحفوظة (بتتحفظ في data وتُختبر في كل بناء)
+    (w.examples||[]).forEach((ex,i)=>{ const t=(target.examples||[])[i]; if(!ex.expect && t && t.expect) ex.expect=t.expect; });
+    if (w.challenge && target.challenge && !w.challenge.expect && target.challenge.expect) w.challenge.expect = target.challenge.expect;
     const req = ['title', 'summary', 'why', 'theory', 'examples', 'usage', 'mistakes', 'bestPractices', 'summaryPoints', 'quiz', 'challenge'];
     const missing = req.filter(k => w[k] === undefined || w[k] === null || (Array.isArray(w[k]) && !w[k].length));
     if (missing.length) { console.error(w.id + ' ناقص: ' + missing.join(', ')); failed++; continue; }
@@ -67,13 +70,15 @@ for (const file of wipFiles) {
     for (const ex of w.examples) {
       const r = runJs(ex.code, w.id + '-' + (ex.kind || 'x') + '-' + runs);
       runs++;
-      if (r.ok) { ok++; ex.out = r.out.replace(/\s+$/, ''); delete ex.err; }
+      if (r.ok && ex.expect && !r.out.includes(ex.expect)) { ex.err = 'المخرجات مش فيها: ' + ex.expect; console.error('تأكيد فشل في ' + w.id + ': ' + ex.expect); failed++; }
+      else if (r.ok) { ok++; ex.out = r.out.replace(/\s+$/, ''); delete ex.err; }
       else { ex.err = r.err.replace(/\s+$/, ''); console.error('فشل تشغيل مثال في ' + w.id + ':\n' + r.err.slice(0, 900)); failed++; }
     }
     if (w.challenge && w.challenge.solution) {
       const r = runJs(w.challenge.solution, w.id + '-challenge');
       runs++;
-      if (r.ok) { ok++; w.challenge.out = r.out.replace(/\s+$/, ''); }
+      if (r.ok && w.challenge.expect && !r.out.includes(w.challenge.expect)) { console.error('تأكيد فشل (تحدي) في ' + w.id + ': ' + w.challenge.expect); failed++; }
+      else if (r.ok) { ok++; w.challenge.out = r.out.replace(/\s+$/, ''); }
       else { console.error('فشل حل التحدي في ' + w.id + ':\n' + r.err.slice(0, 900)); failed++; }
     }
 
