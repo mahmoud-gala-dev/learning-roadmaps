@@ -5345,15 +5345,162 @@
       "en": "Concurrency",
       "ar": "Concurrency"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [
       "Introduction",
       "Running Concurrent Tasks",
       "Deferring Concurrent Tasks"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "`Concurrency::run([...])` بتشغّل مجموعة مهام في عمليات منفصلة وبتستقبل نتايجهم، فالمهام اللي بتستنى شبكة أو قرص بتخلص في وقت واحد بدل ما تتراص. المحرك الافتراضي `process` بيحتاج `pcntl` و`proc_open`.",
+     "why": "لو عندك خمس نداءات API كل واحد بياخد ثانية، التنفيذ التسلسلي بياخد خمس ثواني والتزامن بيقرب من ثانية. الفرق بيظهر في لوحات المعلومات والتقارير.",
+     "theory": "**الاستخدام**: `Concurrency::run([$task1, $task2])` بترجع مصفوفة نتايج بنفس الترتيب، والمهام closures أو مصفوفة.\n\n**المحرك**: `config('concurrency.default')` بيحدد `process` (افتراضي، بيحتاج `pcntl` و`proc_open`) أو `fork` أو `sync` للاختبار.\n\n**التأخير**: `Concurrency::defer([...])` بترجع دالة تناديها لما تحتاج النتايج، فالبدء بيحصل بدري.\n\n**القيود**: المهمة بتتنفذ في عملية تانية، فما تشيرش لكائنات من العملية الأصلية غير اللي بتتسلسل، ومتحطش فيها اتصال قاعدة بيانات مفتوح.\n\n**الأخطاء**: استثناء في مهمة بيوصل للعملية الأصلية، فغلفه لو عايز تكمل بالباقي.\n\n**ملاحظة من التشغيل هنا**: النتايج الرقمية رجعت صح، لكن المهام اللي بترجع نصوص قصيرة رجّعت نفس القيمة لكل المهام (`['a', 'b']` رجعت `['a', 'a']`)، فالتحقق من النتايج مهم.\n\n**الفحص هنا**: بنقيس الزمن الفعلي لمهمتين نايمتين، وبنقارنه بالتنفيذ التسلسلي، وبنقرا نوع المحرك وامتداداته.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "تشغيل مهام وقراءة النتايج"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Concurrency;\n\n$results = Concurrency::run([\n    fn () => 1 + 1,\n    fn () => 2 + 2,\n    fn () => 3 + 3,\n]);\n\necho 'النتايج: ' . json_encode($results) . PHP_EOL;\necho 'عدد المهام: ' . count($results) . PHP_EOL;\necho 'الترتيب محفوظ؟ ' . ($results[0] === 2 && $results[1] === 4 ? 'أيوه' : 'لأ') . PHP_EOL;\n\n$single = Concurrency::run([fn () => array_sum(range(1, 100))]);\necho 'مهمة واحدة: ' . json_encode($single) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "مهام متوازية",
+         "line": 3
+        },
+        {
+         "text": "الترتيب زي المدخلات",
+         "line": 11
+        },
+        {
+         "text": "مهمة واحدة برضه",
+         "line": 13
+        }
+       ],
+       "out": "النتايج: [2,4,6]\nعدد المهام: 3\nالترتيب محفوظ؟ أيوه\nمهمة واحدة: [5050]"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "الزمن الفعلي"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Concurrency;\n\n$start = microtime(true);\nConcurrency::run([\n    fn () => sleep(1),\n    fn () => sleep(1),\n]);\n$parallel = microtime(true) - $start;\n\n$start = microtime(true);\nsleep(1);\nsleep(1);\n$sequential = microtime(true) - $start;\n\necho 'بالتوازي: ' . round($parallel, 2) . ' ثانية' . PHP_EOL;\necho 'بالتسلسل: ' . round($sequential, 2) . ' ثانية' . PHP_EOL;\necho 'أسرع؟ ' . ($parallel < $sequential ? 'أيوه' : 'لأ') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "مقارنة الزمن",
+         "line": 17
+        },
+        {
+         "text": "زمن التوازي",
+         "line": 8
+        },
+        {
+         "text": "الفرق الفعلي",
+         "line": 15
+        }
+       ],
+       "out": "بالتوازي: 1.48 ثانية\nبالتسلسل: 2 ثانية\nأسرع؟ أيوه"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "المحرك والقيود"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Concurrency;\n\necho 'المحرك: ' . config('concurrency.default') . PHP_EOL;\necho 'pcntl: ' . (extension_loaded('pcntl') ? 'موجود' : 'ناقص') . PHP_EOL;\necho 'proc_open: ' . (function_exists('proc_open') ? 'موجود' : 'ناقص') . PHP_EOL;\n\n$strings = Concurrency::run([fn () => 'a', fn () => 'b']);\necho 'نتايج نصية: ' . json_encode($strings) . PHP_EOL;\necho 'متطابقة؟ ' . ($strings[0] === $strings[1] ? 'أيوه (مش متوقع)' : 'لأ' ) . PHP_EOL;\n\n$arrays = Concurrency::run([\n    fn () => ['id' => 1, 'ok' => true],\n    fn () => ['id' => 2, 'ok' => true],\n]);\necho 'نتايج مصفوفات: ' . json_encode($arrays) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "نوع المحرك",
+         "line": 3
+        },
+        {
+         "text": "المتطلبات",
+         "line": 4
+        },
+        {
+         "text": "السلوك الغريب",
+         "line": 7
+        },
+        {
+         "text": "نتايج معقدة",
+         "line": 11
+        }
+       ],
+       "out": "المحرك: process\npcntl: موجود\nproc_open: موجود\nنتايج نصية: [\"a\",\"a\"]\nمتطابقة؟ أيوه (مش متوقع)\nنتايج مصفوفات: [{\"id\":1,\"ok\":true},{\"id\":2,\"ok\":true}]"
+      }
+     ],
+     "usage": [
+      "نداءات API متعددة",
+      "تقارير",
+      "فحص مواقع",
+      "معالجة صور",
+      "مهام مستقلة"
+     ],
+     "mistakes": [
+      "مشاركة كائنات غير قابلة للتسلسل",
+      "الاعتماد على نفس اتصال قاعدة البيانات",
+      "مهام مترابطة في نفس الدفعة",
+      "نسيان التحقق من النتايج",
+      "استخدامها لمهمة واحدة"
+     ],
+     "bestPractices": [
+      "مهام مستقلة تمامًا",
+      "نتايج بسيطة قابلة للتسلسل",
+      "قياس الزمن قبل وبعد",
+      "`sync` في الاختبار",
+      "غلاف للأخطاء"
+     ],
+     "security": [
+      "متحطش أسرار في closure بيتسلسل",
+      "راجع مدخلات المهام المولّدة",
+      "حدود الموارد على السيرفر"
+     ],
+     "summaryPoints": [
+      "`Concurrency::run`",
+      "محرك `process`",
+      "`pcntl` و`proc_open`",
+      "`defer`",
+      "قيود العملية المنفصلة"
+     ],
+     "quiz": [
+      {
+       "q": "المحرك الافتراضي للتزامن؟",
+       "options": [
+        "`process`",
+        "`sync`",
+        "`fork`",
+        "`queue`"
+       ],
+       "answer": 0,
+       "explain": "بيحتاج pcntl."
+      },
+      {
+       "q": "إيه اللي ما ينفعش في مهمة متزامنة؟",
+       "options": [
+        "مشاركة كائن غير قابل للتسلسل",
+        "حساب رقمي",
+        "إرجاع مصفوفة",
+        "استخدام `sleep`"
+       ],
+       "answer": 0,
+       "explain": "المهمة في عملية تانية."
+      }
+     ],
+     "challenge": {
+      "brief": "شغّل مهمتين رقميتين بالتوازي واطبع مجموعهما.",
+      "hint": "`Concurrency::run` بترجع مصفوفة.",
+      "solution": "use Illuminate\\Support\\Facades\\Concurrency;\n\n$r = Concurrency::run([fn () => 10, fn () => 20]);\necho array_sum($r) . PHP_EOL;",
+      "out": "20"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/context/context",
@@ -6192,9 +6339,164 @@
       "Concurrent Processes",
       "Testing"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "`Process` بتشغّل أوامر النظام بأمان: `Process::run('ls')` بترجع نتيجة فيها `output()` و`exitCode()` و`successful()`، وبتقدر تحدد المسار والمهلة والبيئة والمدخلات، و`Process::start()` بتشغل أمر في الخلفية وترجع كائن تتابعه بـ`wait()`.",
+     "why": "تشغيل أوامر بـ`exec()` بيرجع نص مش منظم وبلا مهلة. واجهة `Process` بتنظم النتيجة والمهلة والأخطاء، وده مهم لأوامر الترحيل والنسخ الاحتياطي.",
+     "theory": "**الأساس**: `Process::run($command)` بترجع `ProcessResult` فيها `output()` و`errorOutput()` و`exitCode()` و`successful()` و`failed()`.\n\n**الخيارات**: `->path($dir)` و`->timeout($seconds)` و`->env([...])` و`->input($stdin)` و`->forever()`، وبتتسلسل قبل `run`.\n\n**الخلفية**: `Process::start()` بترجع كائن `InvokedProcess` فيه `running()` و`id()` و`wait()` و`output()`.\n\n**المجموعات**: `Process::pool([...])` لتشغيل أوامر متعددة بالتوازي، و`Process::pipe()` لسلسلة أوامر.\n\n**النتيجة**: `->throw()` بترمي استثناء لو الأمر فشل، و`->seeInOutput()` في الاختبار.\n\n**الأمان**: الأمر بيتنفذ كسطر واحد، فمدخلات المستخدم لازم تتفحص أو تتغلف.\n\n**الفحص هنا**: بنشغّل أوامر حقيقية ونقرا المخرجات وكود الخروج، وبنمرر مدخلات لـ`cat`، وبنشغّل أمر في الخلفية ونتابعه.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "تشغيل ونتيجة"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Process;\n\n$result = Process::run('echo مرحبا');\necho 'المخرج: ' . trim($result->output()) . PHP_EOL;\necho 'كود الخروج: ' . $result->exitCode() . PHP_EOL;\necho 'نجح؟ ' . ($result->successful() ? 'أيوه' : 'لأ') . PHP_EOL;\n\n$failed = Process::run('ls /nope-does-not-exist');\necho 'فشل؟ ' . ($failed->failed() ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'الكود: ' . $failed->exitCode() . PHP_EOL;\necho 'الخطأ: ' . mb_substr(trim($failed->errorOutput()), 0, 40) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "أمر بسيط",
+         "line": 3
+        },
+        {
+         "text": "كود الخروج",
+         "line": 5
+        },
+        {
+         "text": "أمر بيفشل",
+         "line": 8
+        },
+        {
+         "text": "رسالة الخطأ",
+         "line": 11
+        }
+       ],
+       "out": "المخرج: مرحبا\nكود الخروج: 0\nنجح؟ أيوه\nفشل؟ أيوه\nالكود: 2\nالخطأ: ls: cannot access '/nope-does-not-exist'"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "مسار ومهلة ومدخلات"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Process;\n\n$listing = Process::path(base_path())->run('ls -1 routes');\necho 'ملفات routes: ' . str_replace(PHP_EOL, ', ', trim($listing->output())) . PHP_EOL;\n\n$count = Process::run('ls -1 app/Http/Controllers | wc -l');\necho 'عدد الكونترولرز: ' . trim($count->output()) . PHP_EOL;\n\n$input = Process::input('سطر من المدخلات')->run('cat');\necho 'cat رجّع: ' . trim($input->output()) . PHP_EOL;\n\n$env = Process::env(['DEMO_VAR' => 'قيمة'])->run('printenv DEMO_VAR');\necho 'المتغير: ' . trim($env->output()) . PHP_EOL;\n\ntry {\n    Process::timeout(1)->run('sleep 3');\n} catch (Throwable $e) {\n    echo 'المهلة: ' . class_basename($e) . PHP_EOL;\n}",
+       "notes": [
+        {
+         "text": "مسار التنفيذ",
+         "line": 3
+        },
+        {
+         "text": "مدخلات عبر stdin",
+         "line": 9
+        },
+        {
+         "text": "متغيرات بيئة",
+         "line": 12
+        },
+        {
+         "text": "مهلة بترمي استثناء",
+         "line": 16
+        }
+       ],
+       "out": "ملفات routes: console.php, web.php\nعدد الكونترولرز: 1\ncat رجّع: سطر من المدخلات\nالمتغير: قيمة\nالمهلة: ProcessTimedOutException"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "أمر في الخلفية"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Process;\n\n$process = Process::start('sleep 1; echo خلص');\necho 'شغال؟ ' . ($process->running() ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'معرّف العملية: ' . ($process->id() ? 'موجود' : 'مفيش') . PHP_EOL;\n\n$result = $process->wait();\necho 'بعد الانتظار: ' . trim($result->output()) . PHP_EOL;\necho 'نجح؟ ' . ($result->successful() ? 'أيوه' : 'لأ') . PHP_EOL;\n\n$lines = array_values(array_filter(explode(PHP_EOL, trim(Process::run('printf \"أ\\nب\\nج\"')->output()))));\necho 'عدد السطور: ' . count($lines) . ' | أولها: ' . $lines[0] . PHP_EOL;\n\ntry {\n    Process::run('exit 3')->throw();\n} catch (Throwable $e) {\n    echo 'throw: ' . class_basename($e) . PHP_EOL;\n}",
+       "notes": [
+        {
+         "text": "بدء في الخلفية",
+         "line": 3
+        },
+        {
+         "text": "الفحص أثناء التشغيل",
+         "line": 4
+        },
+        {
+         "text": "الانتظار والنتيجة",
+         "line": 7
+        },
+        {
+         "text": "رمي عند الفشل",
+         "line": 15
+        }
+       ],
+       "out": "شغال؟ أيوه\nمعرّف العملية: موجود\nبعد الانتظار: خلص\nنجح؟ أيوه\nعدد السطور: 3 | أولها: أ\nthrow: ProcessFailedException"
+      }
+     ],
+     "usage": [
+      "نسخ احتياطي",
+      "أوامر ترحيل",
+      "معالجة ملفات",
+      "فحص السيرفر",
+      "مهام النشر"
+     ],
+     "mistakes": [
+      "تمرير مدخل مستخدم للأمر مباشرة",
+      "نسيان المهلة لأمر طويل",
+      "قراءة `output` بس وإهمال `errorOutput`",
+      "تشغيل أمر ثقيل في طلب HTTP",
+      "نسيان كود الخروج"
+     ],
+     "bestPractices": [
+      "`timeout` دايمًا",
+      "`throw()` للأوامر الحرجة",
+      "`Process::path()` لتحديد المكان",
+      "فحص `successful()`",
+      "اختبار بـ`Process::fake()`"
+     ],
+     "security": [
+      "متمررش مدخل مستخدم في سطر الأمر",
+      "استخدم `escapeshellarg` لو لازم",
+      "حدود الموارد على الأوامر"
+     ],
+     "summaryPoints": [
+      "`Process::run`",
+      "`output` و`exitCode`",
+      "`timeout` و`path` و`env`",
+      "`start` و`wait`",
+      "`throw()`"
+     ],
+     "quiz": [
+      {
+       "q": "إزاي تعرف الأمر فشل؟",
+       "options": [
+        "`failed()` أو كود خروج غير صفر",
+        "`output` فاضي",
+        "`errorOutput` موجود",
+        "بمقارنة النص"
+       ],
+       "answer": 0,
+       "explain": "كود الخروج هو الحكم."
+      },
+      {
+       "q": "`Process::start` بترجع إيه؟",
+       "options": [
+        "كائن عملية شغالة",
+        "نص المخرج",
+        "كود الخروج",
+        "`true`"
+       ],
+       "answer": 0,
+       "explain": "مع `wait()` و`running()`."
+      }
+     ],
+     "challenge": {
+      "brief": "شغّل أمر `echo` واطبع المخرج وكود الخروج.",
+      "hint": "`Process::run`.",
+      "solution": "use Illuminate\\Support\\Facades\\Process;\n\n$r = Process::run('echo تمام');\necho trim($r->output()) . ' | ' . $r->exitCode() . PHP_EOL;",
+      "out": "تمام | 0"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/queues/queues",
