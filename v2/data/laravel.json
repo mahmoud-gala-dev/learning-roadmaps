@@ -5370,9 +5370,164 @@
       "Hidden Context",
       "Events"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "`Context` بيحمل بيانات عن الطلب الحالي (معرّف المستخدم، request id، الخطوة) وبيضيفها تلقائيًا لكل رسالة لوج، وبيتنقل مع المهام في الطابور، و`addHidden` بتخزّن قيمة متظهرش في اللوج.",
+     "why": "لما اللوج بيبقى فيه معرّف الطلب، تتبع الخطأ في الإنتاج بيبقى دقايق مش ساعات. والقيم المخفية بتحل مشكلة الأسرار في اللوج.",
+     "theory": "**الإضافة**: `Context::add('key', 'value')` أو مصفوفة، و`Context::push('key', $value)` لقائمة، و`Context::addHidden()` للأسرار.\n\n**القراءة**: `Context::get('key', $default)` و`has` و`all()` و`allHidden()` و`only([...])`.\n\n**الحذف**: `Context::forget('key')` و`flush()` لمسح الكل.\n\n**النطاق**: `Context::scope(fn () => ..., ['job' => 'x'])` بتضيف بيانات مؤقتة وبترجع الحالة الأصلية بعد التنفيذ.\n\n**اللوج**: كل رسالة بتتكتب ومعاها الـcontext الظاهر تلقائيًا (مش المخفي).\n\n**الطابور**: الـcontext بيتم تسلسله مع المهمة ويرجع يتفك في العامل التاني.\n\n**الفحص هنا**: بنضيف قيم ظاهرة ومخفية، وبنكتب رسالة لوج ونقرا الملف عشان نشوف اللي اتحقن فعلًا، وبنستخدم `scope` ونشوف الرجوع للحالة الأصلية.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "إضافة وقراءة وحذف"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Context;\n\nContext::add('request_id', 'req-1');\nContext::add(['user_id' => 7, 'step' => 'checkout']);\nContext::push('tags', 'أول');\nContext::push('tags', 'تاني');\n\necho 'request_id: ' . Context::get('request_id') . PHP_EOL;\necho 'user_id: ' . Context::get('user_id') . PHP_EOL;\necho 'tags: ' . implode(',', Context::get('tags', [])) . PHP_EOL;\necho 'موجود؟ ' . (Context::has('step') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'الكل: ' . json_encode(Context::all(), JSON_UNESCAPED_UNICODE) . PHP_EOL;\n\nContext::forget('step');\necho 'بعد الحذف: ' . var_export(Context::get('step'), true) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "قيمة واحدة",
+         "line": 3
+        },
+        {
+         "text": "قائمة",
+         "line": 5
+        },
+        {
+         "text": "القراءة",
+         "line": 8
+        },
+        {
+         "text": "الحذف",
+         "line": 14
+        }
+       ],
+       "out": "request_id: req-1\nuser_id: 7\ntags: أول,تاني\nموجود؟ أيوه\nالكل: {\"request_id\":\"req-1\",\"user_id\":7,\"step\":\"checkout\",\"tags\":[\"أول\",\"تاني\"]}\nبعد الحذف: NULL"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "ظاهر ومخفي في اللوج"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Context;\nuse Illuminate\\Support\\Facades\\Log;\n\n$path = storage_path('logs/laravel.log');\n$before = count(file($path));\n\nContext::add('request_id', 'ctx-777');\nContext::addHidden('api_token', 'secret-token-value');\nLog::info('عملية محمية');\n\n$lines = file($path);\n$last = trim(end($lines));\necho 'الأسطر زادت: ' . (count($lines) > $before ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'السطر: ' . $last . PHP_EOL;\necho 'فيه request_id؟ ' . (str_contains($last, 'ctx-777') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'فيه التوكن؟ ' . (str_contains($last, 'secret-token-value') ? 'أيوه' : 'لأ') . PHP_EOL;\necho 'المخفي موجود في الذاكرة؟ ' . (Context::getHidden('api_token') === 'secret-token-value' ? 'أيوه' : 'لأ') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "ظاهر في اللوج",
+         "line": 7
+        },
+        {
+         "text": "مخفي",
+         "line": 8
+        },
+        {
+         "text": "رسالة عادية",
+         "line": 9
+        },
+        {
+         "text": "الدليل إنه مش في اللوج",
+         "line": 16
+        }
+       ],
+       "out": "الأسطر زادت: أيوه\nالسطر: [2026-12-05 11:54:18] local.INFO: عملية محمية  {\"request_id\":\"ctx-777\"}\nفيه request_id؟ أيوه\nفيه التوكن؟ لأ\nالمخفي موجود في الذاكرة؟ أيوه"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "scope وإرجاع الحالة"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Context;\n\nContext::add('job', 'الأصل');\n\necho 'قبل: ' . Context::get('job') . PHP_EOL;\n\n$inner = Context::scope(function () {\n    echo 'جوه النطاق: ' . Context::get('job') . PHP_EOL;\n\n    return Context::get('job');\n}, ['job' => 'مؤقت', 'attempt' => 2]);\n\necho 'قيمة الرجوع: ' . $inner . PHP_EOL;\necho 'بعد النطاق: ' . Context::get('job') . PHP_EOL;\necho 'attempt اتمسح؟ ' . (Context::has('attempt') ? 'لأ' : 'أيوه') . PHP_EOL;\n\nContext::flush();\necho 'بعد flush: ' . json_encode(Context::all()) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "القيمة الأصلية",
+         "line": 3
+        },
+        {
+         "text": "نطاق مؤقت",
+         "line": 7
+        },
+        {
+         "text": "بيانات النطاق",
+         "line": 11
+        },
+        {
+         "text": "رجعت للأصل",
+         "line": 14
+        }
+       ],
+       "out": "قبل: الأصل\nجوه النطاق: مؤقت\nقيمة الرجوع: مؤقت\nبعد النطاق: الأصل\nattempt اتمسح؟ أيوه\nبعد flush: []"
+      }
+     ],
+     "usage": [
+      "request id",
+      "معرّف المستخدم",
+      "تتبع المهام",
+      "سياق اللوج",
+      "بيانات مؤقتة"
+     ],
+     "mistakes": [
+      "تخزين أسرار بـ`add` بدل `addHidden`",
+      "الاعتماد على context بين طلبات مختلفة",
+      "نسيان `flush` في العامل الطويل",
+      "قيم ضخمة في السياق",
+      "افتراض إن السياق موجود دايمًا"
+     ],
+     "bestPractices": [
+      "`add` لمعرّفات التتبع",
+      "`addHidden` للأسرار",
+      "`scope` للمهام المؤقتة",
+      "`flush` في بداية كل مهمة طابور",
+      "قيم صغيرة"
+     ],
+     "security": [
+      "`addHidden` بتمنع تسريب الأسرار في اللوج",
+      "راجع إعدادات اللوج قبل إضافة بيانات شخصية",
+      "متخزّنش توكنات كاملة"
+     ],
+     "summaryPoints": [
+      "`Context::add`",
+      "`get` و`has` و`all`",
+      "`addHidden`",
+      "`scope`",
+      "بيتضاف للوج تلقائيًا"
+     ],
+     "quiz": [
+      {
+       "q": "`addHidden` بتعمل إيه؟",
+       "options": [
+        "بتخزن قيمة متظهرش في اللوج",
+        "بتمسح القيمة",
+        "بتشفّر القيمة",
+        "بتضيفها للرد"
+       ],
+       "answer": 0,
+       "explain": "ظاهرة في الكود بس."
+      },
+      {
+       "q": "`scope` بعد ما تخلص؟",
+       "options": [
+        "بترجع السياق للأصل",
+        "بتسيب القيم",
+        "بتمسح الكل",
+        "بتضاعف القيم"
+       ],
+       "answer": 0,
+       "explain": "مؤقتة."
+      }
+     ],
+     "challenge": {
+      "brief": "ضيف `request_id` للسياق واكتب رسالة لوج، واطبع السطر الأخير من الملف.",
+      "hint": "`Context::add` قبل `Log::info`.",
+      "solution": "use Illuminate\\Support\\Facades\\Context;\nuse Illuminate\\Support\\Facades\\Log;\n\nContext::add('request_id', 'req-xyz');\nLog::info('رسالة');\n$lines = file(storage_path('logs/laravel.log'));\necho trim(end($lines)) . PHP_EOL;",
+      "out": "[2026-12-05 11:54:18] local.INFO: رسالة  {\"request_id\":\"req-xyz\"}"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/contracts/contracts",
@@ -5380,16 +5535,171 @@
       "en": "Contracts",
       "ar": "Contracts"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [
       "Introduction",
       "When to Use Contracts",
       "How to Use Contracts",
       "Contract Reference"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "الكونتراكت = واجهة (interface) بتعرّف سلوك خدمة، والكونتينر بيربطها بكلاس فعلي. لو الكود اعتمد على الواجهة بدل الكلاس، تقدر تبدّل التنفيذ (إيميل، SMS، مزود دفع) من غير ما تلمس الكود.",
+     "why": "الاعتماد على كلاس محدد بيخلّي الاختبار صعب والتبديل مستحيل. الواجهات هي الطريقة الرسمية في Laravel لتبديل التنفيذ، وكل خدمات الإطار ليها عقود.",
+     "theory": "**التعريف**: واجهة فيها التوقيعات بس، وكلاس أو أكتر بينفذها.\n\n**الربط**: `app()->bind(Notifier::class, EmailNotifier::class)` وبيرجع نسخة جديدة كل مرة، أو `singleton` لنفس النسخة دايمًا، و`app()->instance()` لكائن جاهز.\n\n**الحقن**: `__construct(private Notifier $notifier)` بيشتغل تلقائيًا بعد الربط، وقبل الربط الكونتينر بيرمي `BindingResolutionException`.\n\n**عقود الإطار**: `Illuminate\\Contracts\\Cache\\Repository` و`Queue` و`Mailer` و`Filesystem` و`Events\\Dispatcher` و`Http\\Client\\Factory`، وكلها مربوطة في الكونتينر.\n\n**الفرق عن الفاسيد**: الفاسيد اختصار للكونتينر، والعقد هو النوع اللي بتحقن بيه. الأول مناسب للكود العام، والتاني للكلاسات والاختبار.\n\n**الفحص هنا**: بنعرّف واجهة وتنفيذين، وبنحاول نحل خدمة قبل الربط وبعده، وبنبدّل التنفيذ ونشوف نفس الخدمة بتشتغل بالجديد بلا أي تعديل.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "واجهة وربط وحقن"
+       },
+       "code": "interface DemoNotifier\n{\n    public function send(string $to): string;\n}\n\nclass DemoEmailNotifier implements DemoNotifier\n{\n    public function send(string $to): string\n    {\n        return 'إيميل لـ' . $to;\n    }\n}\n\nclass DemoNotificationService\n{\n    public function __construct(private DemoNotifier $notifier) {}\n\n    public function notify(string $to): string\n    {\n        return $this->notifier->send($to);\n    }\n}\n\ntry {\n    app(DemoNotificationService::class);\n} catch (Throwable $e) {\n    echo 'قبل الربط: ' . class_basename($e) . PHP_EOL;\n}\n\napp()->bind(DemoNotifier::class, DemoEmailNotifier::class);\necho 'بعد الربط: ' . app(DemoNotificationService::class)->notify('a@example.com') . PHP_EOL;\necho 'النوع المحلول: ' . class_basename(app(DemoNotifier::class)) . PHP_EOL;\necho 'نفس النسخة؟ ' . (app(DemoNotifier::class) === app(DemoNotifier::class) ? 'أيوه' : 'لأ') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الواجهة",
+         "line": 1
+        },
+        {
+         "text": "حقن بالواجهة",
+         "line": 16
+        },
+        {
+         "text": "بلا ربط بيفشل",
+         "line": 27
+        },
+        {
+         "text": "الربط",
+         "line": 30
+        }
+       ],
+       "out": "قبل الربط: BindingResolutionException\nبعد الربط: إيميل لـa@example.com\nالنوع المحلول: DemoEmailNotifier\nنفس النسخة؟ لأ"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "تبديل التنفيذ"
+       },
+       "code": "interface DemoPayment\n{\n    public function charge(int $amount): string;\n}\n\nclass DemoStripePayment implements DemoPayment\n{\n    public function charge(int $amount): string\n    {\n        return 'Stripe خد ' . $amount;\n    }\n}\n\nclass DemoFakePayment implements DemoPayment\n{\n    public function charge(int $amount): string\n    {\n        return 'دفع وهمي ' . $amount;\n    }\n}\n\nclass DemoCheckout\n{\n    public function __construct(private DemoPayment $payment) {}\n\n    public function pay(int $amount): string\n    {\n        return $this->payment->charge($amount);\n    }\n}\n\napp()->bind(DemoPayment::class, DemoStripePayment::class);\necho 'في الإنتاج: ' . app(DemoCheckout::class)->pay(100) . PHP_EOL;\n\napp()->bind(DemoPayment::class, DemoFakePayment::class);\necho 'في الاختبار: ' . app(DemoCheckout::class)->pay(100) . PHP_EOL;\necho 'الكود اتغير؟ لأ، بس الربط' . PHP_EOL;",
+       "notes": [
+        {
+         "text": "عقد الدفع",
+         "line": 1
+        },
+        {
+         "text": "تنفيذ حقيقي",
+         "line": 32
+        },
+        {
+         "text": "تنفيذ وهمي",
+         "line": 35
+        },
+        {
+         "text": "نفس الخدمة بلا تعديل",
+         "line": 36
+        }
+       ],
+       "out": "في الإنتاج: Stripe خد 100\nفي الاختبار: دفع وهمي 100\nالكود اتغير؟ لأ، بس الربط"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "عقود الإطار"
+       },
+       "code": "use Illuminate\\Contracts\\Cache\\Repository as CacheContract;\nuse Illuminate\\Contracts\\Events\\Dispatcher as DispatcherContract;\nuse Illuminate\\Contracts\\Filesystem\\Filesystem as FilesystemContract;\n\n$contracts = [\n    CacheContract::class,\n    DispatcherContract::class,\n    FilesystemContract::class,\n    Illuminate\\Contracts\\Queue\\Factory::class,\n    Illuminate\\Contracts\\Mail\\Mailer::class,\n];\n\nforeach ($contracts as $contract) {\n    printf(\"%-58s %s\\n\", class_basename($contract), app()->bound($contract) ? 'مربوط' : 'مش مربوط');\n}\n\necho 'عدد الربطات في الكونتينر: ' . count(app()->getBindings()) . PHP_EOL;\necho 'كاش من العقد: ' . class_basename(app(CacheContract::class)) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "عقود شائعة",
+         "line": 5
+        },
+        {
+         "text": "الفحص من الكونتينر",
+         "line": 14
+        },
+        {
+         "text": "حجم الربطات",
+         "line": 17
+        },
+        {
+         "text": "الحل من العقد",
+         "line": 18
+        }
+       ],
+       "out": "Repository                                                 مربوط\nDispatcher                                                 مربوط\nFilesystem                                                 مربوط\nFactory                                                    مربوط\nMailer                                                     مربوط\nعدد الربطات في الكونتينر: 211\nكاش من العقد: Repository"
+      }
+     ],
+     "usage": [
+      "خدمات قابلة للتبديل",
+      "اختبار بكائنات وهمية",
+      "باكدجات",
+      "مزودي دفع",
+      "تنفيذ بديل في التطوير"
+     ],
+     "mistakes": [
+      "حقن كلاس محدد بدل الواجهة",
+      "نسيان الربط فتظهر `BindingResolutionException`",
+      "واجهة ضخمة فيها كل حاجة",
+      "الاعتماد على الفاسيد جوه الكلاس",
+      "ربط في `register` بمنطق تقيل"
+     ],
+     "bestPractices": [
+      "واجهة صغيرة بمسؤولية واحدة",
+      "ربط في `register`",
+      "`singleton` للخدمات عديمة الحالة",
+      "اختبار بتنفيذ وهمي",
+      "أسماء عقود واضحة"
+     ],
+     "security": [
+      "الواجهة بتمنع تسريب تفاصيل التنفيذ",
+      "راجع مزود الدفع الحقيقي في الإنتاج",
+      "متخليش التنفيذ الوهمي يشتغل في الإنتاج"
+     ],
+     "summaryPoints": [
+      "عقد = واجهة",
+      "`bind` و`singleton`",
+      "حقن بالواجهة",
+      "عقود الإطار مربوطة",
+      "التبديل بلا تعديل كود"
+     ],
+     "quiz": [
+      {
+       "q": "الحقن بواجهة غير مربوطة بيرمي إيه؟",
+       "options": [
+        "`BindingResolutionException`",
+        "`TypeError`",
+        "`404`",
+        "مفيش خطأ"
+       ],
+       "answer": 0,
+       "explain": "الكونتينر ما يعرفش ينفذها."
+      },
+      {
+       "q": "إيه فايدة العقد في الاختبار؟",
+       "options": [
+        "تبديل التنفيذ بكائن وهمي",
+        "سرعة PHP",
+        "تقليل الملفات",
+        "إلغاء الكونتينر"
+       ],
+       "answer": 0,
+       "explain": "بلا لمس الكود."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل واجهة `Greeter` وتنفيذ بيرجع تحية، واحقنها في كلاس واطبع الناتج.",
+      "hint": "`app()->bind` قبل الحل.",
+      "solution": "interface Greeter { public function hi(): string; }\nclass ArabicGreeter implements Greeter { public function hi(): string { return 'أهلاً'; } }\nclass DemoGreetService { public function __construct(private Greeter $g) {} public function run(): string { return $this->g->hi(); } }\n\napp()->bind(Greeter::class, ArabicGreeter::class);\necho app(DemoGreetService::class)->run() . PHP_EOL;",
+      "out": "أهلاً"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/events/events",
@@ -5397,7 +5707,7 @@
       "en": "Events",
       "ar": "Events"
      },
-     "minutes": 12,
+     "minutes": 11,
      "heads": [
       "Introduction",
       "Generating Events and Listeners",
@@ -5409,9 +5719,164 @@
       "Event Subscribers",
       "Testing"
      ],
-     "status": "draft",
-     "updated": null,
-     "reviewedBy": null
+     "status": "reviewed",
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على PHP 8.4.13 / Laravel 12.75.0",
+     "summary": "الأحداث بتفصل الحدث عن ردود الفعل: `event(new OrderPlaced($id))` بيشغّل كل المستمعين، والمستمع كلاس فيه `handle()` أو closure، و`Event::listen()` للتسجيل، و`subscribe()` لتجميع مستمعين، وwildcards لأنماط الأسماء.",
+     "why": "لما الطلب يخلص تبقى محتاج تبعت إيميل وتحدّث مخزون وتسجّل. ربط ده في الكونترولر بيكسر المسؤولية، والحدث بيخلي كل رد مستقل وقابل للإضافة.",
+     "theory": "**التعريف**: `php artisan make:event OrderPlaced` و`make:listener SendReceipt --event=OrderPlaced`، والحدث كلاس عادي بيحمل بيانات.\n\n**الإطلاق**: `event(new OrderPlaced($order))` بيرجع مصفوفة نتائج المستمعين، و`Event::dispatch()` نفس الحاجة.\n\n**التسجيل**: `Event::listen(OrderPlaced::class, SendReceipt::class)`، أو في `bootstrap/app.php` بـ`withEvents`، أو الاكتشاف التلقائي في Laravel 11+.\n\n**المستمع**: `public function handle(OrderPlaced $event)`، ولو `implements ShouldQueue` بيتنفذ في الطابور.\n\n**Wildcard**: `Event::listen('order.*', function ($name, array $payload) {...})`.\n\n**المشترك**: كلاس فيه `subscribe($events)` بيسجل أكتر من حدث.\n\n**الاختبار**: `Event::fake()` و`Event::assertDispatched()`.\n\n**الفحص هنا**: بنعرّف حدث ومستمعين ونطلق الحدث ونقرا النتائج، وبنستخدم wildcard ومشترك ونعدّ النداءات.",
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "php",
+       "title": {
+        "ar": "حدث ومستمع"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Event;\n\nclass DemoOrderPlaced\n{\n    public function __construct(public int $orderId, public int $total) {}\n}\n\nclass DemoSendReceipt\n{\n    public function handle(DemoOrderPlaced $event): string\n    {\n        return 'إيصال للطلب ' . $event->orderId;\n    }\n}\n\nclass DemoUpdateStock\n{\n    public function handle(DemoOrderPlaced $event): string\n    {\n        return 'خصم مخزون بقيمة ' . $event->total;\n    }\n}\n\nEvent::listen(DemoOrderPlaced::class, DemoSendReceipt::class);\nEvent::listen(DemoOrderPlaced::class, DemoUpdateStock::class);\n\n$results = event(new DemoOrderPlaced(55, 300));\necho 'عدد المستمعين: ' . count($results) . PHP_EOL;\nforeach ($results as $result) {\n    echo '- ' . $result . PHP_EOL;\n}\necho 'المستمعين المسجلين للحدث: ' . count(Event::getListeners(DemoOrderPlaced::class)) . PHP_EOL;",
+       "notes": [
+        {
+         "text": "الحدث كحامل بيانات",
+         "line": 3
+        },
+        {
+         "text": "توقيع المستمع",
+         "line": 12
+        },
+        {
+         "text": "التسجيل",
+         "line": 24
+        },
+        {
+         "text": "الإطلاق والنتائج",
+         "line": 27
+        }
+       ],
+       "out": "عدد المستمعين: 2\n- إيصال للطلب 55\n- خصم مخزون بقيمة 300\nالمستمعين المسجلين للحدث: 2"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "wildcard وclosure"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Event;\n\n$log = [];\n\nEvent::listen('demo.*', function (...$args) use (&$log) {\n    $first = $args[0] ?? null;\n    $log[] = 'عدد الوسائط ' . count($args) . ' | أولها ' . (is_string($first) ? $first : json_encode($first, JSON_UNESCAPED_UNICODE));\n});\n\nEvent::listen('demo.saved', function (array $payload) use (&$log) {\n    $log[] = 'محدد:' . ($payload['id'] ?? '؟');\n});\n\nevent('demo.saved', [['id' => 7]]);\nevent('demo.deleted', [['id' => 8]]);\n\necho 'النداءات: ' . count($log) . PHP_EOL;\nforeach ($log as $line) {\n    echo '- ' . $line . PHP_EOL;\n}\necho 'عدد الأنماط المسجلة: ' . count(Event::getRawListeners()) . PHP_EOL;\necho 'demo.saved مسجل؟ ' . (array_key_exists('demo.saved', Event::getRawListeners()) ? 'أيوه' : 'لأ') . PHP_EOL;",
+       "notes": [
+        {
+         "text": "نمط بيمسك الكل",
+         "line": 5
+        },
+        {
+         "text": "مستمع لاسم محدد",
+         "line": 10
+        },
+        {
+         "text": "الإطلاق بالاسم",
+         "line": 14
+        },
+        {
+         "text": "التسجيل موجود",
+         "line": 22
+        }
+       ],
+       "out": "النداءات: 3\n- محدد:7\n- عدد الوسائط 2 | أولها demo.saved\n- عدد الوسائط 2 | أولها demo.deleted\nعدد الأنماط المسجلة: 11\ndemo.saved مسجل؟ أيوه"
+      },
+      {
+       "kind": "real",
+       "lang": "php",
+       "title": {
+        "ar": "مشترك وfake"
+       },
+       "code": "use Illuminate\\Support\\Facades\\Event;\n\nclass DemoUserRegistered\n{\n    public function __construct(public string $email) {}\n}\n\nclass DemoWelcomeMail\n{\n    public function handle(DemoUserRegistered $event): void\n    {\n        echo 'إيميل ترحيب لـ' . $event->email . PHP_EOL;\n    }\n}\n\nclass DemoAuditLog\n{\n    public function handle(DemoUserRegistered $event): void\n    {\n        echo 'تسجيل في الأوديت: ' . $event->email . PHP_EOL;\n    }\n}\n\nclass DemoUserSubscriber\n{\n    public function subscribe($events): void\n    {\n        $events->listen(DemoUserRegistered::class, [DemoWelcomeMail::class, 'handle']);\n        $events->listen(DemoUserRegistered::class, [DemoAuditLog::class, 'handle']);\n    }\n}\n\nEvent::subscribe(new DemoUserSubscriber());\necho 'قبل fake:' . PHP_EOL;\nevent(new DemoUserRegistered('a@example.com'));\n\nEvent::fake([DemoUserRegistered::class]);\nevent(new DemoUserRegistered('b@example.com'));\necho 'بعد fake مفيش طباعة فوق' . PHP_EOL;\nEvent::assertDispatched(DemoUserRegistered::class);\necho 'الحدث اتسجل في الfake' . PHP_EOL;",
+       "notes": [
+        {
+         "text": "المشترك",
+         "line": 26
+        },
+        {
+         "text": "تسجيل المشترك",
+         "line": 33
+        },
+        {
+         "text": "إيقاف التنفيذ للتجربة",
+         "line": 37
+        },
+        {
+         "text": "التأكيد",
+         "line": 40
+        }
+       ],
+       "out": "قبل fake:\nإيميل ترحيب لـa@example.com\nتسجيل في الأوديت: a@example.com\nبعد fake مفيش طباعة فوق\nالحدث اتسجل في الfake"
+      }
+     ],
+     "usage": [
+      "إيميلات بعد الطلب",
+      "تحديث مخزون",
+      "أوديت",
+      "إشعارات",
+      "فصل الوحدات"
+     ],
+     "mistakes": [
+      "منطق أعمال جوه المستمع",
+      "مستمع بيرمي استثناء بيكسر الطلب",
+      "نسيان تسجيل المستمع",
+      "أحداث بلا بيانات كافية",
+      "مستمع تقيل بلا طابور"
+     ],
+     "bestPractices": [
+      "اسم الحدث بصيغة الماضي",
+      "بيانات كافية في الحدث",
+      "`ShouldQueue` للمهام التقيلة",
+      "مستمع بمسؤولية واحدة",
+      "`Event::fake` في الاختبار"
+     ],
+     "security": [
+      "متبعتهاش بيانات حساسة في الحدث",
+      "راجع صلاحيات المستمع",
+      "الأحداث المتزامنة بتأثر على وقت الطلب"
+     ],
+     "summaryPoints": [
+      "`event()` و`Event::dispatch`",
+      "`Event::listen`",
+      "`handle($event)`",
+      "wildcards",
+      "`subscribe` و`Event::fake`"
+     ],
+     "quiz": [
+      {
+       "q": "`event()` بترجع إيه؟",
+       "options": [
+        "نتائج المستمعين",
+        "الحدث نفسه",
+        "`true`",
+        "`null`"
+       ],
+       "answer": 0,
+       "explain": "مصفوفة نتائج."
+      },
+      {
+       "q": "إزاي توقف تنفيذ المستمعين في الاختبار؟",
+       "options": [
+        "`Event::fake()`",
+        "`Event::stop()`",
+        "`Event::clear()`",
+        "مش ممكن"
+       ],
+       "answer": 0,
+       "explain": "مع `assertDispatched`."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل حدث ومسجّل واحد يطبع رسالة، وأطلقه واطبع عدد النتائج.",
+      "hint": "`Event::listen` بمستمع closure.",
+      "solution": "use Illuminate\\Support\\Facades\\Event;\n\nclass DemoPing { public function __construct(public string $msg) {} }\nEvent::listen(DemoPing::class, fn (DemoPing $e) => 'بونج: ' . $e->msg);\n$results = event(new DemoPing('أهلاً'));\necho count($results) . ' -> ' . $results[0] . PHP_EOL;",
+      "out": "1 -> بونج: أهلاً"
+     },
+     "ran": {
+      "runtime": "PHP 8.4.13 / Laravel 12.75.0",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "laravel/filesystem/file-storage",
