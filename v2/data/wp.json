@@ -1615,17 +1615,173 @@
     {
      "id": "wp/security",
      "title": {
-      "en": "Plugin Security",
-      "ar": "Plugin Security"
+      "en": "Security",
+      "ar": "Security"
      },
-     "minutes": 12,
+     "minutes": 9,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/apis/security/",
       "section": "Security",
       "note": "الصفحة في هاندبوك الإضافات اتنقلت لهاندبوك Common APIs"
+     },
+     "summary": "قواعد الأمان في ووردبريس: متثقش في أي داتا (مدخلات المستخدم، APIs خارجية، حتى الداتا في الداتابيز)، استخدم دوال ووردبريس الجاهزة للتنقية والتحقق بدل ما تكتبها بنفسك، وحدّث كودك. والمبادئ الخمسة: متثقش في المدخلات، اهرب (escape) في آخر لحظة، اهرب كل حاجة من مصدر غير موثوق، متفترضش حاجة، والتحقق والرفض أحسن من التنقية.",
+     "why": "الإضافات والثيمات هي أضعف نقطة في ووردبريس، وكودك بيشتغل على آلاف المواقع. خطأ واحد في تنقية مدخل أو تهريب مخرج معناه XSS أو SQL injection على مواقع مش بتاعتك، ومسؤولية قانونية وسمعة عليك.",
+     "theory": "**ليه**: الكور مؤمّن بفريق مخصص، لكن الإضافات والثيمات بتوسّع السطح. أي مكان بتاخد فيه داتا (إعدادات، شورت كود، حقول ميتا، REST) هو نقطة خطر.\n\n**مبادئ العمل**: متثقش في أي داتا؛ اعتمد على WordPress API (دوال التنقية والتحقق والتهريب)؛ حدّث الكود.\n\n**المبادئ الخمسة**: 1) متثقش في مدخلات المستخدم. 2) اهرب في آخر لحظة ممكنة (يعني عند العرض، مش عند التخزين). 3) اهرب كل حاجة من مصدر غير موثوق: الداتابيز، المستخدمين، APIs خارجية. 4) متفترضش أي حاجة. 5) التنقية مقبولة، لكن التحقق والرفض أفضل.\n\n**الترتيب الصح**: تحقق (validate) وارفض لو مش مطابق ← نظّف (sanitize) قبل التخزين ← اهرب (escape) وقت العرض.\n\n**الفحص هنا**: بنمرر مدخلات خبيثة فعلية على الدوال، ونشوف الفرق بين الناتج الخام والناتج بعد التنقية والتهريب.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "مدخل خبيث — خام مقابل منقّى ومهرب"
+       },
+       "code": "<?php\n$raw = '<script>alert(\"xss\")</script> نص عادي';\necho 'الخام: ' . $raw . \"\\n\";\necho 'esc_html: ' . esc_html($raw) . \"\\n\";\necho 'wp_strip_all_tags: ' . wp_strip_all_tags($raw) . \"\\n\";\necho 'sanitize_text_field: ' . sanitize_text_field($raw) . \"\\n\";\necho 'kses (السماح بوسوم آمنة): ' . wp_kses_post('<b>عريض</b><script>bad()</script>') . \"\\n\";\n\n$email = 'a@b.com<script>';\necho 'email صحيح؟ ' . (is_email($email) ? 'أيوه' : 'لأ — مرفوض') . \"\\n\";\necho 'sanitize_email: ' . sanitize_email($email) . \"\\n\";\n\n$num = '42abc';\necho 'absint: ' . absint($num) . \"\\n\";\necho 'intval: ' . intval($num) . \"\\n\";\necho 'التحقق بيرفض: ' . (filter_var($num, FILTER_VALIDATE_INT) === false ? 'أيوه' : 'لأ') . \"\\n\";",
+       "notes": [
+        {
+         "text": "الخطر",
+         "line": 3
+        },
+        {
+         "text": "التهريب",
+         "line": 4
+        },
+        {
+         "text": "التنقية",
+         "line": 6
+        },
+        {
+         "text": "السماح بوسوم محددة",
+         "line": 7
+        },
+        {
+         "text": "التحقق",
+         "line": 16
+        }
+       ],
+       "expect": "التحقق بيرفض: أيوه",
+       "out": "الخام: <script>alert(\"xss\")</script> نص عادي\nesc_html: &lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt; نص عادي\nwp_strip_all_tags: نص عادي\nsanitize_text_field: نص عادي\nkses (السماح بوسوم آمنة): <b>عريض</b>bad()\nemail صحيح؟ لأ — مرفوض\nsanitize_email: a@b.comscript\nabsint: 42\nintval: 42\nالتحقق بيرفض: أيوه"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "الترتيب: تحقق ← نظّف ← خزّن ← اهرب"
+       },
+       "code": "<?php\n$input = array(\n    'title' => '  عنوان <b>جديد</b> <script>x</script>  ',\n    'count' => '7abc',\n    'email' => 'user@example.com ',\n);\n\n// 1) تحقق: ارفض اللي مش مطابق\n$errors = array();\nif (filter_var(trim($input['email']), FILTER_VALIDATE_EMAIL) === false) { $errors[] = 'الإيميل غلط'; }\nif (filter_var($input['count'], FILTER_VALIDATE_INT) === false) { $errors[] = 'العدد غلط'; }\necho 'أخطاء التحقق: ' . (count($errors) ? implode(' | ', $errors) : 'مفيش') . \"\\n\";\n\n// 2) نظّف قبل التخزين\n$clean_title = sanitize_text_field($input['title']);\n$clean_count = absint($input['count']);\n$clean_email = sanitize_email($input['email']);\necho 'بعد التنقية: ' . $clean_title . ' | ' . $clean_count . ' | ' . $clean_email . \"\\n\";\n\n// 3) خزّن\nupdate_option('lr_sec_demo', array('title' => $clean_title, 'count' => $clean_count));\n$stored = get_option('lr_sec_demo');\necho 'المخزّن: ' . $stored['title'] . \"\\n\";\n\n// 4) اهرب وقت العرض\necho 'وقت العرض: ' . esc_html($stored['title']) . \"\\n\";\necho 'في سمة HTML: ' . esc_attr($stored['title']) . \"\\n\";\necho 'في URL: ' . esc_url('https://example.com/?q=' . urlencode($stored['title'])) . \"\\n\";\ndelete_option('lr_sec_demo');",
+       "notes": [
+        {
+         "text": "التحقق أولاً",
+         "line": 8
+        },
+        {
+         "text": "التنقية",
+         "line": 15
+        },
+        {
+         "text": "التخزين نظيف",
+         "line": 21
+        },
+        {
+         "text": "التهريب عند العرض",
+         "line": 26
+        }
+       ],
+       "expect": "أخطاء التحقق: العدد غلط",
+       "out": "أخطاء التحقق: العدد غلط\nبعد التنقية: عنوان جديد | 7 | user@example.com\nالمخزّن: عنوان جديد\nوقت العرض: عنوان جديد\nفي سمة HTML: عنوان جديد\nفي URL: https://example.com/?q=%D8%B9%D9%86%D9%88%D8%A7%D9%86+%D8%AC%D8%AF%D9%8A%D8%AF"
+      }
+     ],
+     "usage": [
+      "المدخلات: `sanitize_text_field`، `sanitize_email`، `absint`، `wp_kses_post` حسب النوع.",
+      "المخرجات: `esc_html` للنص، `esc_attr` للسمات، `esc_url` للروابط، `esc_js` للجافاسكربت، `wp_kses_post` للمحتوى المنسق.",
+      "التحقق قبل التنقية: لو القيمة لازم تكون رقم أو إيميل، ارفضها بدل ما تصلّحها بصمت.",
+      "الداتا الجاية من API خارجي أو من الداتابيز برضه غير موثوقة — اهربها عند العرض."
+     ],
+     "mistakes": [
+      "الاعتماد على `strip_tags` وحدها — مش كفاية ومش بتغطي السمات.",
+      "التهريب وقت التخزين — بتخزن HTML مهروب وبيتعرض مرتين.",
+      "استخدام `$_GET` أو `$_POST` مباشرة من غير تنقية.",
+      "الافتراض إن الداتا في الداتابيز آمنة لأنها اتخزنت.",
+      "بناء SQL بنفسك بدل `$wpdb->prepare()`."
+     ],
+     "bestPractices": [
+      "اهرب في آخر لحظة: عند العرض، بنوع السياق.",
+      "دوال ووردبريس الجاهزة قبل أي حل يدوي.",
+      "`$wpdb->prepare()` لأي استعلام فيه متغيرات.",
+      "`current_user_can()` قبل أي عملية، و`check_admin_referer`/nonce قبل أي فورم.",
+      "راجع كودك بحثًا عن `$_GET` و`$_POST` و`echo` للمتغيرات."
+     ],
+     "summaryPoints": [
+      "متثقش في أي داتا: مدخلات، APIs، داتابيز.",
+      "تحقق ← نظّف ← خزّن ← اهرب.",
+      "اهرب حسب السياق: HTML، سمة، URL، JS.",
+      "دوال ووردبريس الجاهزة قبل أي حل يدوي.",
+      "التحقق والرفض أحسن من التنقية الصامتة."
+     ],
+     "quiz": [
+      {
+       "q": "إمتى نهرب المخرجات؟",
+       "options": [
+        "وقت التخزين",
+        "وقت العرض، في آخر لحظة",
+        "وقت التحقق",
+        "في كل مرة"
+       ],
+       "answer": 1,
+       "explain": "التهريب عند العرض حسب السياق."
+      },
+      {
+       "q": "إيه أفضل: تنقية أم تحقق؟",
+       "options": [
+        "التنقية دايمًا",
+        "التحقق والرفض",
+        "الاتنين مش مهمين",
+        "حسب المزاج"
+       ],
+       "answer": 1,
+       "explain": "الهاندبوك: التنقية مقبولة، والتحقق أحسن."
+      },
+      {
+       "q": "مدخل لازم يكون رقم. تعمل إيه؟",
+       "options": [
+        "`sanitize_text_field`",
+        "`absint` أو `filter_var` مع رفض",
+        "`esc_html`",
+        "تسيبه زي ما هو"
+       ],
+       "answer": 1,
+       "explain": "تحقق وارفض أو حوّل لعدد صحيح."
+      },
+      {
+       "q": "داتا جاية من API خارجي — آمنة؟",
+       "options": [
+        "أيوه لأنها من API",
+        "لأ، لازم تهريب وتنقية",
+        "أيوه لو https",
+        "لأ، لازم تشفير"
+       ],
+       "answer": 1,
+       "explain": "مصدر خارجي = غير موثوق."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "نظّف واهرب مدخل خبيث"
+      },
+      "prompt": "خد نص فيه وسم script، نظّفه بـ`sanitize_text_field` وخزّنه، واطبعه مهرب بـ`esc_html`، وتأكد إن الوسم مش موجود في الناتج.",
+      "solution": "<?php\n$bad = 'مرحبا <script>alert(1)</script>';\n$clean = sanitize_text_field($bad);\nupdate_option('lr_sec_ch', $clean);\n$out = esc_html(get_option('lr_sec_ch'));\necho 'الناتج: ' . $out . \"\\n\";\necho 'فيه script: ' . (stripos($out, '<script') !== false ? 'أيوه' : 'لأ') . \"\\n\";\ndelete_option('lr_sec_ch');",
+      "expect": "فيه script: لأ",
+      "out": "الناتج: مرحبا\nفيه script: لأ",
+      "code": "<?php\n$bad = 'مرحبا <script>alert(1)</script>';\n$clean = sanitize_text_field($bad);\nupdate_option('lr_sec_ch', $clean);\n$out = esc_html(get_option('lr_sec_ch'));\necho 'الناتج: ' . $out . \"\\n\";\necho 'فيه script: ' . (stripos($out, '<script') !== false ? 'أيوه' : 'لأ') . \"\\n\";\ndelete_option('lr_sec_ch');"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -1634,13 +1790,185 @@
       "en": "Checking User Capabilities",
       "ar": "Checking User Capabilities"
      },
-     "minutes": 12,
+     "minutes": 9,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/security/checking-user-capabilities/",
       "section": "Security"
+     },
+     "summary": "أي إضافة بتاخد بيانات من المستخدم لازم تتحقق من صلاحياته. ووردبريس بيقسّم المستخدمين لأدوار (Administrator، Editor، Author، Contributor، Subscriber)، وكل دور عنده قدرات (capabilities) زي `manage_options` و`edit_posts`، والأدوار الأعلى بتورث قدرات الأقل. الفحص بـ`current_user_can()` قبل تنفيذ أي كود حسّاس.",
+     "why": "من غير الفحص، أي زائر يقدر يعمل عمليات إدارية: يمسح مقالات، يغيّر إعدادات، يحذف مستخدمين. المثال الرسمي في الهاندبوك: كود بيعرض رابط حذف في الواجهة من غير فحص صلاحيات — أي زائر يقدر يمسح المقالات.",
+     "theory": "**الأدوار**: مجموعات، كل واحدة ليها قدرات معرّفة مسبقًا. **القدرات**: أذونات محددة زي `manage_options` أو `edit_posts`.\n\n**التوريث**: Administrator بيورث Subscriber ثم Contributor ثم Author ثم Editor — يعني أعلى دور عنده كل قدرات الأدوار اللي تحته.\n\n**الفحص**: `current_user_can( 'manage_options' )`، أو قدرة على عنصر محدد `current_user_can( 'edit_post', $post_id )`.\n\n**الفرق**: فحص القدرة مش فحص الدور — متكتبش `if ( $user->role === 'administrator' )`؛ افحص القدرة عشان الأدوار المخصصة تشتغل صح.\n\n**متى**: في معالجات الفورم، مسارات AJAX، REST endpoints، وأي كود بيغيّر داتا. مع `wp_verify_nonce()` للفورمات.\n\n**الفحص هنا**: بنعمل مستخدمين بأدوار مختلفة وبنفحص القدرات فعليًا، وبنشوف الفرق بين كود محمي وكود مفتوح.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "القدرات لكل دور — فحص حقيقي"
+       },
+       "code": "<?php\n$roles = array('administrator', 'editor', 'author', 'contributor', 'subscriber');\n$caps = array('manage_options', 'edit_others_posts', 'publish_posts', 'edit_posts', 'read');\necho str_pad('الدور', 16) . implode(' | ', array_map(function ($c) { return str_pad($c, 17); }, $caps)) . \"\\n\";\nforeach ($roles as $role) {\n    $obj = get_role($role);\n    $row = array();\n    foreach ($caps as $cap) { $row[] = str_pad($obj && !empty($obj->capabilities[$cap]) ? 'أيوه' : 'لأ', 17); }\n    echo str_pad($role, 16) . implode(' | ', $row) . \"\\n\";\n}\n$admin = get_role('administrator');\necho 'عدد قدرات المدير: ' . count($admin->capabilities) . \"\\n\";\necho 'عدد قدرات المشترك: ' . count(get_role('subscriber')->capabilities) . \"\\n\";",
+       "notes": [
+        {
+         "text": "القدرات اللي بنفحصها",
+         "line": 3
+        },
+        {
+         "text": "قراءة الدور",
+         "line": 6
+        },
+        {
+         "text": "المقارنة",
+         "line": 12
+        }
+       ],
+       "expect": "عدد قدرات المشترك: ",
+       "out": "الدور      manage_options    | edit_others_posts | publish_posts     | edit_posts        | read             \nadministrator   أيوه          | أيوه          | أيوه          | أيوه          | أيوه         \neditor          لأ              | أيوه          | أيوه          | أيوه          | أيوه         \nauthor          لأ              | لأ              | أيوه          | أيوه          | أيوه         \ncontributor     لأ              | لأ              | لأ              | أيوه          | أيوه         \nsubscriber      لأ              | لأ              | لأ              | لأ              | أيوه         \nعدد قدرات المدير: 61\nعدد قدرات المشترك: 2"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "current_user_can — مستخدم حقيقي ونتيجة الفحص"
+       },
+       "code": "<?php\n$u = get_user_by('login', 'admin');\nwp_set_current_user($u->ID);\necho 'المستخدم: ' . wp_get_current_user()->user_login . \" | الأدوار: \" . implode(', ', wp_get_current_user()->roles) . \"\\n\";\necho 'manage_options: ' . (current_user_can('manage_options') ? 'أيوه' : 'لأ') . \"\\n\";\necho 'edit_posts: ' . (current_user_can('edit_posts') ? 'أيوه' : 'لأ') . \"\\n\";\n\n$post_id = wp_insert_post(array('post_title' => 'مقال للفحص', 'post_status' => 'publish'));\necho 'edit_post على المقال: ' . (current_user_can('edit_post', $post_id) ? 'أيوه' : 'لأ') . \"\\n\";\n\n// مستخدم بدور مشترك\n$sub_id = wp_insert_user(array('user_login' => 'lr_sub_' . wp_rand(100, 999), 'user_pass' => wp_generate_password(), 'role' => 'subscriber', 'user_email' => 'sub' . wp_rand(100, 999) . '@example.com'));\nwp_set_current_user($sub_id);\necho 'المشترك — manage_options: ' . (current_user_can('manage_options') ? 'أيوه' : 'لأ') . \"\\n\";\necho 'المشترك — edit_post: ' . (current_user_can('edit_post', $post_id) ? 'أيوه' : 'لأ') . \"\\n\";\n\nwp_delete_user($sub_id);\nwp_delete_post($post_id, true);\nwp_set_current_user($u->ID);",
+       "notes": [
+        {
+         "text": "تبديل المستخدم الحالي",
+         "line": 4
+        },
+        {
+         "text": "فحص قدرة",
+         "line": 5
+        },
+        {
+         "text": "قدرة على عنصر محدد",
+         "line": 9
+        },
+        {
+         "text": "مستخدم مشترك",
+         "line": 13
+        }
+       ],
+       "expect": "المشترك — manage_options: لأ",
+       "out": "المستخدم: admin | الأدوار: administrator\nmanage_options: أيوه\nedit_posts: أيوه\nedit_post على المقال: أيوه\nالمشترك — manage_options: لأ\nالمشترك — edit_post: لأ"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "كود محمي مقابل كود مفتوح"
+       },
+       "code": "<?php\nfunction lr_secure_delete($post_id) {\n    if (!current_user_can('delete_post', $post_id)) {\n        return 'مرفوض: مش عندك صلاحية';\n    }\n    return 'مسموح: هيتنفذ الحذف';\n}\nfunction lr_open_delete($post_id) {\n    return 'مسموح: هيتنفذ الحذف';\n}\n\n$post_id = wp_insert_post(array('post_title' => 'هدف', 'post_status' => 'publish'));\n$sub = wp_insert_user(array('user_login' => 'lr_sub2_' . wp_rand(100, 999), 'user_pass' => wp_generate_password(), 'role' => 'subscriber', 'user_email' => 's2' . wp_rand(100, 999) . '@example.com'));\n\nwp_set_current_user(get_user_by('login', 'admin')->ID);\necho 'مدير — المحمي: ' . lr_secure_delete($post_id) . \"\\n\";\nwp_set_current_user($sub);\necho 'مشترك — المحمي: ' . lr_secure_delete($post_id) . \"\\n\";\necho 'مشترك — المفتوح: ' . lr_open_delete($post_id) . \"\\n\";\n\nwp_delete_user($sub);\nwp_delete_post($post_id, true);\nwp_set_current_user(get_user_by('login', 'admin')->ID);",
+       "notes": [
+        {
+         "text": "الفحص",
+         "line": 3
+        },
+        {
+         "text": "بدون فحص",
+         "line": 8
+        },
+        {
+         "text": "النتيجة",
+         "line": 18
+        }
+       ],
+       "expect": "مشترك — المحمي: مرفوض",
+       "out": "مدير — المحمي: مسموح: هيتنفذ الحذف\nمشترك — المحمي: مرفوض: مش عندك صلاحية\nمشترك — المفتوح: مسموح: هيتنفذ الحذف"
+      }
+     ],
+     "usage": [
+      "`current_user_can( 'capability' )` قبل أي عملية تغيّر داتا، و`current_user_can( 'edit_post', $id )` للعنصر المحدد.",
+      "معالجات الفورم: `current_user_can` + `wp_verify_nonce` + تحقق من المدخلات.",
+      "REST: `permission_callback` بيرجع `current_user_can(...)` أو `WP_Error`.",
+      "في الواجهة: `is_user_logged_in()` للتحقق من الدخول، والقدرة للتحقق من الصلاحية."
+     ],
+     "mistakes": [
+      "فحص الدور بدل القدرة (`$user->roles[0] === 'administrator'`).",
+      "الاعتماد على إخفاء الزرار في الواجهة كحماية — الـ URL لسه شغال.",
+      "فحص القدرة بعد تنفيذ العملية.",
+      "نسيان الفحص في AJAX وREST — أشهر ثغرات الإضافات.",
+      "استخدام `is_admin()` كفحص صلاحيات — دي بتفرّق بين لوحة التحكم والواجهة بس."
+     ],
+     "bestPractices": [
+      "افحص القدرة في أول السطر، وارجع `WP_Error` أو اخرج بـ`wp_die`.",
+      "قدرات مخصصة لإضافتك (`lr_manage_settings`) مع `add_cap`.",
+      "`map_meta_cap` لو عندك أنواع محتوى مخصصة.",
+      "nonce لكل فورم وعملية.",
+      "اختبر بحساب مشترك ومساهم، مش بحساب المدير بس."
+     ],
+     "summaryPoints": [
+      "الأدوار مجموعات، والقدرات أذونات.",
+      "الأدوار الأعلى بتورث قدرات الأقل.",
+      "`current_user_can()` قبل التنفيذ، وقدرة على العنصر لو ممكن.",
+      "إخفاء الزرار مش حماية.",
+      "افحص في AJAX وREST كمان."
+     ],
+     "quiz": [
+      {
+       "q": "إيه الصح: فحص الدور أم القدرة؟",
+       "options": [
+        "الدور",
+        "القدرة",
+        "الاتنين مش مهمين",
+        "الاسم"
+       ],
+       "answer": 1,
+       "explain": "القدرة بتشتغل مع الأدوار المخصصة."
+      },
+      {
+       "q": "إيه قدرة المدير اللي المحرر مش عنده؟",
+       "options": [
+        "edit_posts",
+        "manage_options",
+        "read",
+        "publish_posts"
+       ],
+       "answer": 1,
+       "explain": "manage_options للمدير بس."
+      },
+      {
+       "q": "`is_admin()` تصلح كفحص صلاحيات؟",
+       "options": [
+        "أيوه",
+        "لأ — بتفرّق بين لوحة التحكم والواجهة بس",
+        "أيوه في REST",
+        "أيوه مع nonce"
+       ],
+       "answer": 1,
+       "explain": "مش فحص صلاحية."
+      },
+      {
+       "q": "قدرة على مقال معين تتفحص إزاي؟",
+       "options": [
+        "`current_user_can(edit_posts)`",
+        "`current_user_can(edit_post, $id)`",
+        "`get_post($id)`",
+        "`is_single()`"
+       ],
+       "answer": 1,
+       "explain": "النسخة اللي بتاخد ID بتفحص العنصر نفسه."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "احمِ عملية بصلاحية"
+      },
+      "prompt": "اعمل دالة بتحذف option، بترجع \"مرفوض\" لو المستخدم مش عنده `manage_options`، واختبرها بمستخدم مشترك وبالمدير.",
+      "solution": "<?php\nfunction lr_opt_delete() {\n    if (!current_user_can('manage_options')) { return 'مرفوض'; }\n    delete_option('lr_opt_x');\n    return 'تم';\n}\nupdate_option('lr_opt_x', 'قيمة');\n$sub = wp_insert_user(array('user_login' => 'lr_sub3_' . wp_rand(100, 999), 'user_pass' => wp_generate_password(), 'role' => 'subscriber', 'user_email' => 's3' . wp_rand(100, 999) . '@example.com'));\nwp_set_current_user($sub);\necho 'مشترك: ' . lr_opt_delete() . \"\\n\";\necho 'الoption لسه موجود: ' . (get_option('lr_opt_x') ? 'أيوه' : 'لأ') . \"\\n\";\nwp_set_current_user(get_user_by('login', 'admin')->ID);\necho 'مدير: ' . lr_opt_delete() . \"\\n\";\nwp_delete_user($sub);",
+      "expect": "مشترك: مرفوض",
+      "out": "مشترك: مرفوض\nالoption لسه موجود: أيوه\nمدير: تم",
+      "code": "<?php\nfunction lr_opt_delete() {\n    if (!current_user_can('manage_options')) { return 'مرفوض'; }\n    delete_option('lr_opt_x');\n    return 'تم';\n}\nupdate_option('lr_opt_x', 'قيمة');\n$sub = wp_insert_user(array('user_login' => 'lr_sub3_' . wp_rand(100, 999), 'user_pass' => wp_generate_password(), 'role' => 'subscriber', 'user_email' => 's3' . wp_rand(100, 999) . '@example.com'));\nwp_set_current_user($sub);\necho 'مشترك: ' . lr_opt_delete() . \"\\n\";\necho 'الoption لسه موجود: ' . (get_option('lr_opt_x') ? 'أيوه' : 'لأ') . \"\\n\";\nwp_set_current_user(get_user_by('login', 'admin')->ID);\necho 'مدير: ' . lr_opt_delete() . \"\\n\";\nwp_delete_user($sub);"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
