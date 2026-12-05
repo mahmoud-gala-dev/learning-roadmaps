@@ -5,6 +5,16 @@ import { search } from './lib/search.js';
 const $ = s => document.querySelector(s);
 const view = () => $('#view');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// كود داخل الشرح: الرمز القصير يفضل جوه السطر بـLTR معزول، وأي كود فيه مسافات أو أقواس ينزل في سطر لوحده
+const ic = raw => {
+  const t = String(raw == null ? '' : raw).trim();
+  const simple = t.length > 0 && t.length <= 32 && !/[\s{}]/.test(t);
+  // النص بيوصل مهروب بالفعل من esc قبل الاستدعاء
+  return simple
+    ? '<code dir="ltr">' + t + '</code>'
+    : '<code class="blk" dir="ltr">' + t + '</code>';
+};
 const ICO = {
   moon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.5 6.5 0 0 0 9.8 9.8Z"/></svg>',
   sun: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.2v2.2M12 19.6v2.2M2.2 12h2.2M19.6 12h2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M19.1 4.9l-1.6 1.6M6.5 17.5l-1.6 1.6"/></svg>'
@@ -313,12 +323,12 @@ function statusAr(s) {
 function fmt(t) {
   if (!t) return '';
   return String(t).split(/\n{2,}/).map(p =>
-    '<p>' + esc(p).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>') + '</p>'
+    '<p>' + esc(p).replace(/`([^`]+)`/g, (m, c) => ic(c)).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>') + '</p>'
   ).join('');
 }
 
 function list(items) {
-  return '<ul>' + items.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+  return '<ul>' + items.map(x => '<li>' + esc(x).replace(/`([^`]+)`/g, (m, c) => ic(c)) + '</li>').join('') + '</ul>';
 }
 
 function codeBox(ex) {
