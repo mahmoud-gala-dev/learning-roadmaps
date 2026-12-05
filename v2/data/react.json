@@ -1251,7 +1251,7 @@
      "order": 1,
      "title": {
       "en": "Introduction",
-      "ar": "Introduction"
+      "ar": "مقدمة المترجم"
      },
      "source": {
       "url": "https://react.dev/learn/react-compiler/introduction",
@@ -1260,30 +1260,173 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "مترجم React بيحوّل مكوّناتك وقت البناء ويضيف `useMemo`/`useCallback` تلقائيًا، فبتقل إعادة الرسم بدون كود تحسين يدوي.",
+     "why": "التحسين اليدوي بينسى وبيتكرر؛ المترجم بيفهم الاعتماديات من الكود نفسه ويحفظ النتائج ما دامت المدخلات زي ما هي.",
+     "theory": "**إيه بيعمل**: بيحلل كل مكوّن وخطاف ويولّد كاش للقيم والدوال والعناصر.\n\n**شرط الأمان**: المكوّنات لازم تتبع قواعد React (نقية، بدون تعديل props أو متغيرات خارجية).\n\n**مش سحر**: لو المكوّن بيعتمد على قيمة غير مستقرة (كائن جديد كل رسم من الأب) الكاش مش هيفيد.\n\n**الأدوات**: `eslint-plugin-react-hooks` فيه قواعد خاصة بالمترجم تكشف مخالفات القواعد.\n\n**التحقق هنا**: المثال بيحاكي فكرة الكاش بمقارنة مرجعية، وبيتحقق من إعداد الـlint اللي المترجم بيتطلبها (المترجم نفسه مش مثبت في بيئة التشغيل).",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "فكرة الكاش"
+       },
+       "code": "let computed = 0;\n\nfunction heavy(list) {\n  computed++;\n  return list.reduce((sum, n) => sum + n, 0);\n}\n\nfunction memo(fn) {\n  let lastArgs = null;\n  let lastResult;\n  return (...args) => {\n    const same = lastArgs && lastArgs.length === args.length && lastArgs.every((v, i) => Object.is(v, args[i]));\n    if (same) return lastResult;\n    lastArgs = args;\n    lastResult = fn(...args);\n    return lastResult;\n  };\n}\n\nconst sum = memo(heavy);\nconst data = [1, 2, 3];\n\nconsole.log('أول نداء:', sum(data));\nconsole.log('تاني نداء بنفس المصفوفة:', sum(data));\nconsole.log('مرات الحساب:', computed);\nconsole.log('نداء بمصفوفة جديدة:', sum([1, 2, 3]));\nconsole.log('مرات الحساب بعد الجديدة:', computed);",
+       "notes": [
+        {
+         "text": "الحساب الثقيل",
+         "line": 4
+        },
+        {
+         "text": "مقارنة",
+         "line": 12
+        },
+        {
+         "text": "الكاش شغال",
+         "line": 25
+        },
+        {
+         "text": "مرجع جديد",
+         "line": 27
+        }
+       ],
+       "out": "أول نداء: 6\nتاني نداء بنفس المصفوفة: 6\nمرات الحساب: 1\nنداء بمصفوفة جديدة: 6\nمرات الحساب بعد الجديدة: 2"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "إعداد الـlint المطلوب"
+       },
+       "code": "const config = {\n  plugins: ['react-hooks'],\n  rules: {\n    'react-hooks/rules-of-hooks': 'error',\n    'react-hooks/exhaustive-deps': 'warn',\n    'react-hooks/react-compiler': 'error',\n  },\n};\n\nconst required = ['react-hooks/rules-of-hooks', 'react-hooks/react-compiler'];\nconst missing = required.filter((rule) => !(rule in config.rules));\nconsole.log('إضافة الـplugin:', config.plugins.includes('react-hooks'));\nconsole.log('قواعد ناقصة:', missing);\nconsole.log('قاعدة المترجم:', config.rules['react-hooks/react-compiler']);",
+       "notes": [
+        {
+         "text": "الإضافة",
+         "line": 2
+        },
+        {
+         "text": "قاعدة المترجم",
+         "line": 6
+        },
+        {
+         "text": "الفحص",
+         "line": 11
+        },
+        {
+         "text": "النتيجة",
+         "line": 13
+        }
+       ],
+       "out": "إضافة الـplugin: true\nقواعد ناقصة: []\nقاعدة المترجم: error"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "قيمة غير مستقرة تمنع الكاش"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { useEffect, useState } from 'react';\n\nlet childRuns = 0;\n\nfunction Child({ config }) {\n  childRuns++;\n  return <p className=\"out\">{config.theme}</p>;\n}\n\nfunction App() {\n  const [n, setN] = useState(0);\n  const config = { theme: 'فاتح' };\n  return (\n    <div>\n      <Child config={config} />\n      <button type=\"button\" onClick={() => setN(n + 1)}>{n}</button>\n    </div>\n  );\n}\n\nawait render(<App />);\nawait act(async () => { document.querySelector('button').click(); });\nawait act(async () => { document.querySelector('button').click(); });\nconsole.log('مرات رسم الابن:', childRuns);\nconsole.log('السبب:', 'كائن جديد كل رسم من الأب');",
+       "notes": [
+        {
+         "text": "كائن جديد",
+         "line": 27
+        },
+        {
+         "text": "تمرير",
+         "line": 30
+        },
+        {
+         "text": "النتيجة",
+         "line": 39
+        },
+        {
+         "text": "التفسير",
+         "line": 40
+        }
+       ],
+       "out": "مرات رسم الابن: 3\nالسبب: كائن جديد كل رسم من الأب"
+      }
+     ],
+     "usage": [
+      "المترجم بيشتغل وقت البناء",
+      "اكتب مكوّنات نقية",
+      "فعّل قاعدة الـlint",
+      "اختبر الأداء بعد التفعيل",
+      "شيل `useMemo` اليدوي الزايد"
+     ],
+     "mistakes": [
+      "توقع تحسين مع كائنات جديدة كل رسم",
+      "مخالفة قواعد React",
+      "تعديل props",
+      "الاعتماد على المترجم بدل تصميم صحيح",
+      "نسيان تفعيل الـlint"
+     ],
+     "bestPractices": [
+      "نقاء المكوّنات أولًا",
+      "قاعدة `react-compiler` في CI",
+      "قِس قبل وبعد",
+      "ثبّت إصدار المترجم",
+      "راجع تحذيرات القواعد"
+     ],
+     "security": [
+      "المترجم مش بتحقق أمني",
+      "ما تعتمدش على الكاش لتخزين بيانات حساسة",
+      "المدخلات تتفحص زي ما هي"
+     ],
+     "summaryPoints": [
+      "تحسين تلقائي",
+      "نقاء مطلوب",
+      "lint",
+      "قياس",
+      "إصدار مثبت"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيعمله المترجم؟",
+       "options": [
+        "يضيف كاش تلقائيًا",
+        "يغيّر منطق المكوّن",
+        "يستبدل الحالة",
+        "يبني الخادم"
+       ],
+       "answer": 0,
+       "explain": "بيولّد `useMemo`/`useCallback` من الكود."
+      },
+      {
+       "q": "إيه الشرط الأساسي للاستفادة؟",
+       "options": [
+        "كود نقي",
+        "مكوّنات كبيرة",
+        "TypeScript",
+        "شبكة سريعة"
+       ],
+       "answer": 0,
+       "explain": "الكاش بيفترض إن المكوّن دالة نقية."
+      }
+     ],
+     "challenge": {
+      "brief": "اكتب دالة `memo` بسيطة بمفتاح نصي، وطبّقها على حساب مجموع، واطبع مرات الحساب.",
+      "hint": "خزّن النتيجة في `Map` بالمفتاح.",
+      "solution": "let runs = 0;\nconst cache = new Map();\n\nfunction sum(list) {\n  runs++;\n  return list.reduce((a, b) => a + b, 0);\n}\n\nfunction sumCached(key, list) {\n  if (cache.has(key)) return cache.get(key);\n  const value = sum(list);\n  cache.set(key, value);\n  return value;\n}\n\nconsole.log(sumCached('a', [1, 2]));\nconsole.log(sumCached('a', [1, 2]));\nconsole.log('مرات الحساب:', runs);",
+      "out": "3\n3\nمرات الحساب: 1"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-compiler/installation",
      "order": 2,
      "title": {
       "en": "Installation",
-      "ar": "Installation"
+      "ar": "تثبيت المترجم"
      },
      "source": {
       "url": "https://react.dev/learn/react-compiler/installation",
@@ -1292,30 +1435,173 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "التثبيت بيتطلب حزمة المترجم وإضافة الـplugin في Babel أو Vite/SWC، وتفعيل قاعدة الـlint، مع التأكد من إصدار React 19.",
+     "why": "لو الإعداد ناقص، المترجم بيبان كأنه مفعّل لكن مش بيولّد كاش، فبتضيع الوقت في تحسين مش موجود.",
+     "theory": "**الحزم**: `babel-plugin-react-compiler` مع Babel، أو `@vitejs/plugin-react` بإعداد المترجم، أو `swc` في Next.\n\n**Babel**: `plugins: [['babel-plugin-react-compiler', { target: '19' }]]`.\n\n**Vite**: `react({ babel: { plugins: [['babel-plugin-react-compiler', {}]] } })`.\n\n**الإصدار**: React 19 أو أحدث، والـlint مفعّل.\n\n**التحقق من التفعيل**: دوال `useMemo` بتظهر في الناتج أو أداة DevTools.\n\n**التحقق هنا**: المثال بيتحقق من شكل إعداد Babel وVite بدون تشغيل المترجم (مش مثبت هنا).",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "إعداد Babel"
+       },
+       "code": "const babelConfig = {\n  presets: [['@babel/preset-react', { runtime: 'automatic' }]],\n  plugins: [['babel-plugin-react-compiler', { target: '19' }]],\n};\n\nconst compiler = babelConfig.plugins.find((p) => Array.isArray(p) && p[0] === 'babel-plugin-react-compiler');\nconsole.log('المترجم موجود:', Boolean(compiler));\nconsole.log('الهدف:', compiler ? compiler[1].target : 'مفيش');\nconsole.log('الـruntime:', babelConfig.presets[0][1].runtime);",
+       "notes": [
+        {
+         "text": "الإضافة",
+         "line": 3
+        },
+        {
+         "text": "التحقق",
+         "line": 6
+        },
+        {
+         "text": "الهدف",
+         "line": 8
+        },
+        {
+         "text": "الـruntime",
+         "line": 9
+        }
+       ],
+       "out": "المترجم موجود: true\nالهدف: 19\nالـruntime: automatic"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "إعداد Vite"
+       },
+       "code": "const viteConfig = {\n  plugins: [\n    {\n      name: 'vite:react-babel',\n      options: { babel: { plugins: [['babel-plugin-react-compiler', {}]] } },\n    },\n  ],\n};\n\nconst plugin = viteConfig.plugins[0];\nconst plugins = plugin.options.babel.plugins.map((p) => (Array.isArray(p) ? p[0] : p));\nconsole.log('plugin:', plugin.name);\nconsole.log('فيه المترجم؟', plugins.includes('babel-plugin-react-compiler'));\nconsole.log('عدد الإضافات:', plugins.length);",
+       "notes": [
+        {
+         "text": "إعداد Vite",
+         "line": 5
+        },
+        {
+         "text": "قراءة",
+         "line": 11
+        },
+        {
+         "text": "النتيجة",
+         "line": 13
+        },
+        {
+         "text": "العدد",
+         "line": 14
+        }
+       ],
+       "out": "plugin: vite:react-babel\nفيه المترجم؟ true\nعدد الإضافات: 1"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "فحص جاهزية المشروع"
+       },
+       "code": "const pkg = {\n  dependencies: { react: '19.3.1', 'react-dom': '19.3.1' },\n  devDependencies: { 'babel-plugin-react-compiler': '1.0.0', eslint: '9.0.0' },\n};\n\nfunction check(pkg) {\n  const issues = [];\n  const major = Number(pkg.dependencies.react.split('.')[0]);\n  if (major < 19) issues.push('React لازم 19 أو أحدث');\n  if (!pkg.devDependencies['babel-plugin-react-compiler']) issues.push('المترجم مش مثبت');\n  if (!pkg.devDependencies.eslint) issues.push('الـlint مش مثبت');\n  return issues;\n}\n\nconsole.log('المشاكل:', check(pkg));\nconsole.log('React:', pkg.dependencies.react);\nconsole.log('جاهز؟', check(pkg).length === 0);",
+       "notes": [
+        {
+         "text": "شرط الإصدار",
+         "line": 9
+        },
+        {
+         "text": "شرط الحزمة",
+         "line": 10
+        },
+        {
+         "text": "النتيجة",
+         "line": 15
+        },
+        {
+         "text": "الخلاصة",
+         "line": 17
+        }
+       ],
+       "out": "المشاكل: []\nReact: 19.3.1\nجاهز؟ true"
+      }
+     ],
+     "usage": [
+      "ثبّت الحزمة",
+      "أضف الـplugin في البناء",
+      "React 19+",
+      "فعّل الـlint",
+      "تأكد من التوليد"
+     ],
+     "mistakes": [
+      "إعداد Vite بدون Babel",
+      "React أقدم من 19",
+      "نسيان الـlint",
+      "تفعيل المترجم في الإنتاج فقط",
+      "إصدار غير مثبت"
+     ],
+     "bestPractices": [
+      "ثبّت الإصدارات",
+      "اختبر البناء",
+      "راجع الناتج",
+      "فعّل في CI",
+      "وثّق الإعداد"
+     ],
+     "security": [
+      "الإضافات من مصادر موثوقة",
+      "راجع سكربتات البناء",
+      "ما تشغّلش plugins مجهولة"
+     ],
+     "summaryPoints": [
+      "حزمة",
+      "Babel/Vite",
+      "React 19",
+      "lint",
+      "تأكيد"
+     ],
+     "quiz": [
+      {
+       "q": "إيه أقل إصدار React للمترجم؟",
+       "options": [
+        "16",
+        "18",
+        "19",
+        "20"
+       ],
+       "answer": 2,
+       "explain": "المترجم مستهدف React 19."
+      },
+      {
+       "q": "إزاي تتأكد إنه شغال؟",
+       "options": [
+        "باسم المشروع",
+        "بمراجعة الناتج أو DevTools",
+        "بسرعة التحميل",
+        "بعدد الملفات"
+       ],
+       "answer": 1,
+       "explain": "التحقق من ظهور الكاش في الناتج."
+      }
+     ],
+     "challenge": {
+      "brief": "اكتب دالة تتحقق من إعداد فيه `plugins` وترجّع رسالة واضحة لو المترجم ناقص.",
+      "hint": "ابحث عن اسم الحزمة في المصفوفة.",
+      "solution": "const config = { plugins: ['@babel/preset-react'] };\n\nfunction validate(config) {\n  const has = config.plugins.some((p) => (Array.isArray(p) ? p[0] : p) === 'babel-plugin-react-compiler');\n  return has ? 'جاهز' : 'ناقص: babel-plugin-react-compiler';\n}\n\nconsole.log(validate(config));",
+      "out": "ناقص: babel-plugin-react-compiler"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-compiler/incremental-adoption",
      "order": 3,
      "title": {
       "en": "Incremental Adoption",
-      "ar": "Incremental Adoption"
+      "ar": "التبني التدريجي"
      },
      "source": {
       "url": "https://react.dev/learn/react-compiler/incremental-adoption",
@@ -1324,30 +1610,173 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "تقدر تفعّل المترجم على مجلد أو مكوّنات محددة بـ`compilationMode` أو تعليق `'use memo'`، وتوسّع بالتدريج مع اختبارات.",
+     "why": "التفعيل الشامل مرة واحدة في مشروع كبير بيظهر مشاكل قواعد في أماكن كتير مرة واحدة؛ التدريج بيخلي كل خطوة قابلة للمراجعة.",
+     "theory": "**`compilationMode`**: `'infer'` (الافتراضي) أو `'annotation'` (بس اللي فيه توجيه) أو `'all'`.\n\n**التوجيه**: `'use memo'` في أول دالة مكوّن.\n\n**النطاق**: `sources` أو استثناءات في الإعداد لتحديد الملفات.\n\n**القياس**: قِس الأداء قبل وبعد لكل دفعة.\n\n**الرجوع**: شيل التوجيه أو الملف من النطاق لو ظهرت مشكلة.\n\n**التحقق هنا**: المثال بيقرر أي مكوّن بيتحوّل حسب الإعداد والتوجيه.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "وضع التوجيه"
+       },
+       "code": "const config = { compilationMode: 'annotation' };\n\nconst components = [\n  { name: 'Header', directive: null },\n  { name: 'Feed', directive: 'use memo' },\n  { name: 'Footer', directive: null },\n];\n\nfunction compiles(component, config) {\n  if (config.compilationMode === 'all') return true;\n  if (config.compilationMode === 'infer') return true;\n  return component.directive === 'use memo';\n}\n\nconst result = components.map((c) => c.name + ': ' + (compiles(c, config) ? 'يتحوّل' : 'لا'));\nconsole.log(result.join(' | '));\nconsole.log('الوضع:', config.compilationMode);",
+       "notes": [
+        {
+         "text": "الوضع",
+         "line": 1
+        },
+        {
+         "text": "التوجيه",
+         "line": 12
+        },
+        {
+         "text": "القرار",
+         "line": 15
+        },
+        {
+         "text": "النتيجة",
+         "line": 16
+        }
+       ],
+       "out": "Header: لا | Feed: يتحوّل | Footer: لا\nالوضع: annotation"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "نطاق الملفات"
+       },
+       "code": "const config = {\n  sources: ['src/components', 'src/pages'],\n  exclude: ['src/components/legacy'],\n};\n\nconst files = [\n  'src/components/Card.jsx',\n  'src/components/legacy/OldTable.jsx',\n  'src/pages/Home.jsx',\n  'src/utils/format.js',\n];\n\nconst inScope = (file) =>\n  config.sources.some((dir) => file.startsWith(dir)) &&\n  !config.exclude.some((dir) => file.startsWith(dir));\n\nconsole.log(files.map((f) => f + ' -> ' + (inScope(f) ? 'داخل' : 'خارج')).join(' | '));\nconsole.log('عدد الملفات المشمولة:', files.filter(inScope).length);",
+       "notes": [
+        {
+         "text": "النطاق",
+         "line": 2
+        },
+        {
+         "text": "الاستثناء",
+         "line": 3
+        },
+        {
+         "text": "الفحص",
+         "line": 14
+        },
+        {
+         "text": "النتيجة",
+         "line": 18
+        }
+       ],
+       "out": "src/components/Card.jsx -> داخل | src/components/legacy/OldTable.jsx -> خارج | src/pages/Home.jsx -> داخل | src/utils/format.js -> خارج\nعدد الملفات المشمولة: 2"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "قياس قبل وبعد"
+       },
+       "code": "const before = { renders: 40, ms: 120 };\nconst after = { renders: 16, ms: 88 };\n\nconst drop = (a, b) => Math.round(((a - b) / a) * 100);\n\nconsole.log('انخفاض الرسم:', drop(before.renders, after.renders) + '%');\nconsole.log('انخفاض الوقت:', drop(before.ms, after.ms) + '%');\nconsole.log('تحسّن حقيقي؟', after.renders < before.renders && after.ms < before.ms);\nconsole.log('الفرق في الرسم:', before.renders - after.renders);",
+       "notes": [
+        {
+         "text": "بعد التفعيل",
+         "line": 2
+        },
+        {
+         "text": "النسبة",
+         "line": 6
+        },
+        {
+         "text": "الحكم",
+         "line": 8
+        },
+        {
+         "text": "الفرق",
+         "line": 9
+        }
+       ],
+       "out": "انخفاض الرسم: 60%\nانخفاض الوقت: 27%\nتحسّن حقيقي؟ true\nالفرق في الرسم: 24"
+      }
+     ],
+     "usage": [
+      "ابدأ بوضع annotation",
+      "وسّع بالتدريج",
+      "استثن الملفات المشكلة",
+      "قِس كل دفعة",
+      "رجّع بسهولة"
+     ],
+     "mistakes": [
+      "تفعيل شامل فجأة",
+      "قياس بدون خط أساس",
+      "نسيان الملفات القديمة",
+      "خلط التغيير مع تحسينات تانية",
+      "تجاهل تحذيرات القواعد"
+     ],
+     "bestPractices": [
+      "دفعات صغيرة",
+      "خط أساس موثق",
+      "اختبارات لكل دفعة",
+      "مراجعة القواعد",
+      "سجل قرارات"
+     ],
+     "security": [
+      "الاستثناءات مبنية على كود مش ثقة",
+      "راجع الملفات المستثناة",
+      "ما تخرّجش ملفات إعداد بأسرار"
+     ],
+     "summaryPoints": [
+      "annotation",
+      "use memo",
+      "sources",
+      "قياس",
+      "توسّع تدريجي"
+     ],
+     "quiz": [
+      {
+       "q": "إيه معنى `compilationMode: annotation`؟",
+       "options": [
+        "كل الملفات",
+        "الملفات اللي فيها توجيه فقط",
+        "بدون تحويل",
+        "الإنتاج فقط"
+       ],
+       "answer": 1,
+       "explain": "بيشتغل على اللي فيه `use memo` أو توجيه."
+      },
+      {
+       "q": "إيه أول خطوة صح للتبني؟",
+       "options": [
+        "تفعيل شامل",
+        "خط أساس ودفعة صغيرة",
+        "حذف `useMemo`",
+        "تغيير الحالة"
+       ],
+       "answer": 1,
+       "explain": "من غير قياس مفيش حكم على التحسن."
+      }
+     ],
+     "challenge": {
+      "brief": "اكتب دالة تقرر تحويل ملف بناءً على `mode` و`directive`، واطبع قرار 3 ملفات.",
+      "hint": "`all` بيحوّل الكل، و`annotation` بيتطلب توجيه.",
+      "solution": "function shouldCompile(file, mode) {\n  if (mode === 'all') return true;\n  if (mode === 'annotation') return file.directive === 'use memo';\n  return true;\n}\n\nconst files = [\n  { name: 'A', directive: 'use memo' },\n  { name: 'B', directive: null },\n];\n\nconsole.log(files.map((f) => f.name + ':' + shouldCompile(f, 'annotation')).join(' '));",
+      "out": "A:true B:false"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-compiler/debugging",
      "order": 4,
      "title": {
-      "en": "Debugging and Troubleshooting",
-      "ar": "Debugging and Troubleshooting"
+      "en": "Debugging",
+      "ar": "تنقيح مشاكل المترجم"
      },
      "source": {
       "url": "https://react.dev/learn/react-compiler/debugging",
@@ -1356,23 +1785,166 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "لو حصل سلوك غريب بعد التفعيل، افحص قواعد React، استخدم تعليق التعطيل للمكوّن، وراجع تحذيرات الـlint قبل ما تشك في المترجم.",
+     "why": "أغلب المشاكل مش من المترجم نفسه، لكن من كود بيخالف القواعد (تعديل props، آثار جانبية في الرسم) والمترجم بس بيكشفها.",
+     "theory": "**أدوات**: React DevTools بيعرض `Memo ✨` على المكوّنات المحسّنة.\n\n**تعطيل مؤقت**: توجيه `'use no memo'` في مكوّن واحد لعزل المشكلة.\n\n**الأسباب الشائعة**: تعديل props، آثار جانبية في الرسم، متغيرات خارجية، مكوّنات معرّفة جوه مكوّن.\n\n**الخطوات**: أعد إنتاج المشكلة، عطّل المكوّن، قارن، أصلح القاعدة، أعد التفعيل.\n\n**التحقق هنا**: المثال بيفحص مكوّن فيه مخالفة وبيوضح إزاي القاعدة تكشفها.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "تعطيل مؤقت"
+       },
+       "code": "const components = [\n  { name: 'Header', directive: 'use memo' },\n  { name: 'Broken', directive: 'use no memo' },\n];\n\nconst compiled = (c) => c.directive !== 'use no memo';\nconsole.log(components.map((c) => c.name + ': ' + (compiled(c) ? 'محسّن' : 'معطّل')).join(' | '));\nconsole.log('عدد المعطّل:', components.filter((c) => !compiled(c)).length);",
+       "notes": [
+        {
+         "text": "تعطيل",
+         "line": 3
+        },
+        {
+         "text": "القرار",
+         "line": 6
+        },
+        {
+         "text": "النتيجة",
+         "line": 7
+        },
+        {
+         "text": "العدد",
+         "line": 8
+        }
+       ],
+       "out": "Header: محسّن | Broken: معطّل\nعدد المعطّل: 1"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "مخالفات بتكشفها القواعد"
+       },
+       "code": "const samples = [\n  { code: 'props.items.push(x)', rule: 'تعديل props' },\n  { code: 'localStorage.setItem(k, v)', rule: 'أثر جانبي في الرسم' },\n  { code: 'total = total + 1', rule: 'متغير خارجي' },\n  { code: 'const value = items.length', rule: null },\n];\n\nfunction check(sample) {\n  if (sample.code.includes('props.')) return 'مخالفة: تعديل props';\n  if (sample.code.includes('localStorage')) return 'مخالفة: أثر جانبي';\n  if (sample.code.includes('total = total')) return 'مخالفة: متغير خارجي';\n  return 'سليم';\n}\n\nfor (const sample of samples) console.log(sample.code, '->', check(sample));",
+       "notes": [
+        {
+         "text": "مثال",
+         "line": 2
+        },
+        {
+         "text": "قاعدة",
+         "line": 9
+        },
+        {
+         "text": "الحالة السليمة",
+         "line": 12
+        },
+        {
+         "text": "النتيجة",
+         "line": 15
+        }
+       ],
+       "out": "props.items.push(x) -> مخالفة: تعديل props\nlocalStorage.setItem(k, v) -> مخالفة: أثر جانبي\ntotal = total + 1 -> مخالفة: متغير خارجي\nconst value = items.length -> سليم"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "مكوّن جوه مكوّن"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { useState } from 'react';\n\nlet innerRuns = 0;\n\nfunction App() {\n  const [n, setN] = useState(0);\n\n  function Inner() {\n    innerRuns++;\n    return <p className=\"out\">{n}</p>;\n  }\n\n  return (\n    <div>\n      <Inner />\n      <button type=\"button\" onClick={() => setN(n + 1)}>+</button>\n    </div>\n  );\n}\n\nawait render(<App />);\nconst before = innerRuns;\nawait act(async () => { document.querySelector('button').click(); });\nconsole.log('مرات رسم Inner قبل:', before);\nconsole.log('بعد:', innerRuns);\nconsole.log('السبب:', 'نوع جديد كل رسم');",
+       "notes": [
+        {
+         "text": "داخل المكوّن",
+         "line": 23
+        },
+        {
+         "text": "عدّاد",
+         "line": 24
+        },
+        {
+         "text": "قبل",
+         "line": 39
+        },
+        {
+         "text": "التفسير",
+         "line": 41
+        }
+       ],
+       "out": "مرات رسم Inner قبل: 1\nبعد: 2\nالسبب: نوع جديد كل رسم"
+      }
+     ],
+     "usage": [
+      "افحص قواعد React أولًا",
+      "`use no memo` للعزل",
+      "قارن قبل وبعد",
+      "أصلح السبب",
+      "أعد التفعيل"
+     ],
+     "mistakes": [
+      "لوم المترجم فورًا",
+      "تعطيل دائم بدون إصلاح",
+      "تجاهل تحذيرات الـlint",
+      "تعديل props",
+      "مكوّنات متداخلة"
+     ],
+     "bestPractices": [
+      "خطوات عزل واضحة",
+      "سجّل المشكلة",
+      "اختبار بعد الإصلاح",
+      "راجع DevTools",
+      "وثّق الاستثناءات"
+     ],
+     "security": [
+      "التعطيل مش حل أمني",
+      "راجع أي كود بيتعامل مع بيانات",
+      "ما تخفّيش تحذيرات الـlint في الإنتاج"
+     ],
+     "summaryPoints": [
+      "use no memo",
+      "DevTools",
+      "مخالفات",
+      "عزل",
+      "إصلاح"
+     ],
+     "quiz": [
+      {
+       "q": "إيه أول خطوة عند مشكلة؟",
+       "options": [
+        "حذف المترجم",
+        "عزل المكوّن وتعطيله مؤقتًا",
+        "تغيير الإصدار",
+        "حذف الاختبارات"
+       ],
+       "answer": 1,
+       "explain": "العزل بيحدد السبب قبل أي تغيير كبير."
+      },
+      {
+       "q": "إيه أشهر سبب لمشاكل بعد التفعيل؟",
+       "options": [
+        "بطء الشبكة",
+        "كود بيخالف قواعد React",
+        "الإصدار",
+        "الخطوط"
+       ],
+       "answer": 1,
+       "explain": "الكاش بيفترض نقاء المكوّن."
+      }
+     ],
+     "challenge": {
+      "brief": "اكتب دالة تشخيص بترجّع رسالة مناسبة لثلاث حالات: تعديل props، أثر جانبي، سليم.",
+      "hint": "`includes` على نص الكود.",
+      "solution": "function diagnose(code) {\n  if (code.includes('props.')) return 'أصلح تعديل props';\n  if (code.includes('fetch(')) return 'انقل الطلب لـeffect';\n  return 'سليم';\n}\n\nconsole.log(diagnose('props.x = 1'));\nconsole.log(diagnose('fetch(url)'));\nconsole.log(diagnose('const y = x + 1'));",
+      "out": "أصلح تعديل props\nانقل الطلب لـeffect\nسليم"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     }
    ]
   },
@@ -10650,6 +11222,6 @@
  "counts": {
   "sections": 27,
   "lessons": 158,
-  "written": 39
+  "written": 43
  }
 }
