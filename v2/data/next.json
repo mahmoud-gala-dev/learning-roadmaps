@@ -6310,11 +6310,166 @@
       "en": "Deploying to Platforms",
       "ar": "Deploying to Platforms"
      },
-     "minutes": 9,
+     "minutes": 10,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/deploying-to-platforms"
+     },
+     "summary": "أي منصة بتشغّل `next start` واحد بتدعم كل ميزات Next. الفرق بين المنصات في مستوى الأداء مش في الوظائف: streaming وshared cache بيرفعوا الجودة، والـadapter API هو اللي بيخصص البناء لكل منصة.",
+     "why": "لما تختار استضافة لازم تفرق بين سؤالين: هل الميزة بتشتغل (fidelity وظيفي)، وهل بتشتغل بأفضل شكل (fidelity أداء). الخلط بينهم بيخليك تدفع لبنية مش محتاجها أو تنقصك حاجة أساسية.",
+     "theory": "**الحد الأدنى**: Node.js server. عملية `next start` واحدة بتخدم Server Components وISR وPPR وCache Components وServer Actions وProxy و`after()`.\n\n**اللي بيحتاج streaming**: Server Components وPPR وCache Components وServer Actions. من غير streaming الرد بيتجمع ويتحول كامل، فبيشتغل بس بتفقد الميزة.\n\n**اللي بيوصى بـshared cache**: ISR الزمني وعند الطلب، وPPR، و`use cache`. من غيرها كل نسخة عندها كاش لوحدها والتحديث مبيوصلش للباقي.\n\n**الصور**: محتاج `sharp` لتحسين الصور.\n\n**Adapter API**: منصات بتبني output مخصص من build عادي، والـadapters المتحققة مفتوحة المصدر وبتشغّل حزمة الاختبارات.\n\n**الكاش**: `cacheHandler` لمفاتيح ISR وroute handlers وfetch، و`cacheHandlers` لـ`use cache`.\n\n**CDN**: كل منصة عندها لبنات (compute، KV، تخزين)، وربطها شغل إضافي مش تلقائي.\n\n**الفحص هنا**: بنبني تطبيق جاهز للنشر، وبنطبع مصفوفة القدرات من بيانات حقيقية، وبنقرر نوع الاستضافة.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "تطبيق جاهز للنشر"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export const revalidate = 60;\n\nexport default async function Page() {\n  return <p>صفحة بكاش 60 ثانية</p>;\n}\n",
+        "next.config.mjs": "const nextConfig = {\n  images: { remotePatterns: [{ hostname: 'images.example.com' }] },\n};\nexport default nextConfig;\n"
+       },
+       "notes": [
+        {
+         "at": "export const revalidate = 60;",
+         "text": "الكاش"
+        },
+        {
+         "at": "export default function Page()",
+         "text": "الصفحة"
+        },
+        {
+         "at": "remotePatterns",
+         "text": "الصور"
+        },
+        {
+         "at": "export default nextConfig",
+         "text": "الإعداد"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 31ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.3s\n  Running TypeScript ...\n  Finished TypeScript in 3ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 202ms\n  Finalizing page optimization ...\n\nRoute (app)      Revalidate  Expire\n┌ ○ /                    1m      1y\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "مصفوفة القدرات"
+       },
+       "code": "const features = [\n  { name: 'Server Components', streaming: true, sharedCache: false },\n  { name: 'ISR زمني', streaming: false, sharedCache: true },\n  { name: 'ISR عند الطلب', streaming: false, sharedCache: true },\n  { name: 'Partial Prerendering', streaming: true, sharedCache: true },\n  { name: 'use cache', streaming: true, sharedCache: true },\n  { name: 'Proxy', streaming: false, sharedCache: false },\n  { name: 'Server Actions', streaming: true, sharedCache: false },\n  { name: 'after()', streaming: false, sharedCache: false },\n];\n\nconsole.log('الميزة'.padEnd(24), 'streaming', 'shared cache');\nfor (const f of features) {\n  console.log(f.name.padEnd(24), f.streaming ? 'مطلوب' : 'مش مطلوب', f.sharedCache ? 'موصى به' : 'مش مطلوب');\n}\n\nconst needStreaming = features.filter((f) => f.streaming).length;\nconst needCache = features.filter((f) => f.sharedCache).length;\nconsole.log('ميزات محتاجة streaming:', needStreaming, 'من', features.length);\nconsole.log('ميزات محتاجة shared cache:', needCache);\nconsole.log('سيرفر واحد بـnext start بيدعمهم كلهم:', true);",
+       "notes": [
+        {
+         "text": "الميزات",
+         "line": 1
+        },
+        {
+         "text": "العد",
+         "line": 17
+        },
+        {
+         "text": "الخلاصة",
+         "line": 21
+        }
+       ],
+       "out": "الميزة                   streaming shared cache\nServer Components        مطلوب مش مطلوب\nISR زمني                 مش مطلوب موصى به\nISR عند الطلب            مش مطلوب موصى به\nPartial Prerendering     مطلوب موصى به\nuse cache                مطلوب موصى به\nProxy                    مش مطلوب مش مطلوب\nServer Actions           مطلوب مش مطلوب\nafter()                  مش مطلوب مش مطلوب\nميزات محتاجة streaming: 4 من 8\nميزات محتاجة shared cache: 4\nسيرفر واحد بـnext start بيدعمهم كلهم: true"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار الاستضافة"
+       },
+       "code": "const options = [\n  { host: 'سيرفر Node واحد', streaming: true, sharedCache: false, effort: 'منخفض' },\n  { host: 'Docker على منصة', streaming: true, sharedCache: false, effort: 'متوسط' },\n  { host: 'منصة بـadapter متحقق', streaming: true, sharedCache: true, effort: 'منخفض' },\n  { host: 'static export', streaming: false, sharedCache: false, effort: 'منخفض' },\n];\n\nfor (const o of options) {\n  const fit = o.streaming ? 'مناسب لتطبيق كامل' : 'مناسب لموقع ثابت بس';\n  console.log(o.host.padEnd(26), '| جهد:', o.effort.padEnd(8), '|', fit);\n}\n\nconst full = options.filter((o) => o.streaming && o.sharedCache).length;\nconsole.log('خيارات فيها الاتنين:', full);\nconsole.log('أي خيار بيدعم ISR متعدد النسخ:', options.filter((o) => o.sharedCache).map((o) => o.host).join(', ') || 'مفيش');",
+       "notes": [
+        {
+         "text": "الخيارات",
+         "line": 1
+        },
+        {
+         "text": "العرض",
+         "line": 8
+        },
+        {
+         "text": "العدد",
+         "line": 13
+        }
+       ],
+       "out": "سيرفر Node واحد            | جهد: منخفض    | مناسب لتطبيق كامل\nDocker على منصة            | جهد: متوسط    | مناسب لتطبيق كامل\nمنصة بـadapter متحقق       | جهد: منخفض    | مناسب لتطبيق كامل\nstatic export              | جهد: منخفض    | مناسب لموقع ثابت بس\nخيارات فيها الاتنين: 1\nأي خيار بيدعم ISR متعدد النسخ: منصة بـadapter متحقق"
+      }
+     ],
+     "usage": [
+      "اختيار استضافة",
+      "مراجعة منصة قبل الهجرة",
+      "تخطيط كاش متعدد النسخ",
+      "نشر Docker",
+      "مقارنة تكلفة وأداء"
+     ],
+     "mistakes": [
+      "افتراض إن كل منصة بتدعم كل ميزة",
+      "تشغيل بلا streaming",
+      "نسيان sharp",
+      "كاش محلي في تعدد نسخ",
+      "خلط functional وperformance"
+     ],
+     "bestPractices": [
+      "سيرفر Node واحد كنقطة بداية",
+      "adapter متحقق",
+      "shared cache عند التوسع",
+      "اختبار حزمة التوافق",
+      "قياس PPR من الـCDN"
+     ],
+     "security": [
+      "راجع حدود rate limiting على المنصة",
+      "متفعّلش debug في الإنتاج",
+      "أدر الأسرار من بيئة المنصة",
+      "راجع صلاحيات الـadapter"
+     ],
+     "summaryPoints": [
+      "Node server يكفي",
+      "streaming لـRSC وPPR",
+      "shared cache لـISR",
+      "adapter API",
+      "sharp للصور"
+     ],
+     "quiz": [
+      {
+       "q": "الحد الأدنى لتشغيل Next؟",
+       "options": [
+        "Node.js server",
+        "CDN",
+        "shared cache",
+        "edge compute"
+       ],
+       "answer": 0,
+       "explain": "سيرفر Node."
+      },
+      {
+       "q": "إيه اللي محتاج shared cache؟",
+       "options": [
+        "ISR متعدد النسخ",
+        "Proxy",
+        "after()",
+        "Server Actions"
+       ],
+       "answer": 0,
+       "explain": "ISR."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع أسماء الميزات اللي محتاجة streaming من قائمة.",
+      "hint": "filter على الخاصية.",
+      "solution": "const list = [{ n: 'RSC', s: true }, { n: 'Proxy', s: false }];\nconsole.log(list.filter((x) => x.s).map((x) => x.n));",
+      "out": "[ 'RSC' ]"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -6325,9 +6480,151 @@
      },
      "minutes": 9,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/devtools"
+     },
+     "summary": "Next.js DevTools هو الزر الدائري اللي بيظهر في `next dev`: بيفتح قائمة فيها Bundler وRoute Info وNavigation Inspector وPreferences، وبيتحول لشريط تشخيصات لما يبقى فيه Issues أو Insights.",
+     "why": "الـindicator مش زينة: بيقولك المسار Static ولا Dynamic، وبيوصلح أخطاء runtime بسطر الكود، وبيغطي زر في تطبيقك فتحتاج تحركه.",
+     "theory": "**الفتح**: زر دائري بحرف N أسفل يسار الشاشة، وتسحبه لأي ركن.\n\n**القائمة**: Bundler، Cache Components، Navigation Inspector، Route Info، Preferences. وبيظهر Diagnostics فوق لو فيه مشاكل، وRoute للـStatic/Dynamic، وRequest Insights لو `experimental.requestInsights` مفعّل، وCache لحالة الكاش.\n\n**Route Info**: بيفتح layouts وpage الحالي، وبيعاين loading وerror وnot-found.\n\n**Diagnostics**: Issues أخطاء وInsights إرشادات، وكل واحدة بسطر الكود وOpen in Editor وCall Stack، وأيقونة Node بتوصل لـinspector السيرفر.\n\n**Fix cards**: اقتراح Stream أو Cache مع خطوات، وCopy prompt لمشاركتها مع مساعد برمجة.\n\n**Preferences**: Theme وPosition وSize وShow indicator وShortcut وRestart وReset bundler cache.\n\n**الإعداد**: `devIndicators.position` للركن الابتدائي، و`devIndicators: false` لإخفاء الـidle. عندنا الإعداد اتحط والبناء نجح.\n\n**الفحص هنا**: بنعمل build بـ`--debug` وبنقرا جدول المسارات، وبنحوّل الأعراض لإدخالات القائمة، وبنولّد إعداد devIndicators ونتحقق منه.",
+     "examples": [
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قراءة جدول المسارات من --debug"
+       },
+       "code": "import { execFileSync } from 'node:child_process';\n\nlet out = '';\ntry {\n  out = execFileSync('/downloads/nextapp/node_modules/.bin/next', ['build', '--debug'], {\n    cwd: '/downloads/nextapp/.server-app',\n    encoding: 'utf8',\n    timeout: 120000,\n    env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },\n  });\n} catch (e) {\n  out = (e.stdout || '') + (e.stderr || '');\n}\n\nconst lines = out.split('\\n');\nconst start = lines.findIndex((l) => l.includes('Route (app)'));\nconsole.log('فيه جدول مسارات؟', start > -1);\nconsole.log(lines.slice(start, start + 4).join('\\n'));\nconst staticCount = lines.filter((l) => l.includes('○')).length;\nconst dynamicCount = lines.filter((l) => l.includes('ƒ')).length;\nconsole.log('مسارات ثابتة:', staticCount, '| مسارات ديناميكية:', dynamicCount);",
+       "notes": [
+        {
+         "text": "الجدول",
+         "line": 16
+        },
+        {
+         "text": "العد",
+         "line": 19
+        }
+       ],
+       "out": "فيه جدول مسارات؟ true\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\nمسارات ثابتة: 3 | مسارات ديناميكية: 0"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "من العَرَض لإدخال القائمة"
+       },
+       "code": "const symptoms = [\n  { symptom: 'مش عارف المسار ثابت ولا ديناميكي', entry: 'Route' },\n  { symptom: 'محتاج أشوف loading أثناء التنقل', entry: 'Navigation Inspector' },\n  { symptom: 'خطأ runtime في المتصفح', entry: 'Diagnostics > Issues' },\n  { symptom: 'اقتراح لتسريع تنقل بطيء', entry: 'Insights + Fix cards' },\n  { symptom: 'الزر بيغطي زر في التطبيق', entry: 'Preferences > Position' },\n  { symptom: 'أخطاء قديمة مش راضية تروح', entry: 'Reset bundler cache' },\n];\n\nfor (const s of symptoms) {\n  console.log(s.symptom.padEnd(38), '=>', s.entry);\n}\n\nconst unique = new Set(symptoms.map((s) => s.entry.split(' > ')[0]));\nconsole.log('إدخالات مستخدمة:', unique.size);",
+       "notes": [
+        {
+         "text": "الأعراض",
+         "line": 1
+        },
+        {
+         "text": "الربط",
+         "line": 10
+        },
+        {
+         "text": "العدد",
+         "line": 14
+        }
+       ],
+       "out": "مش عارف المسار ثابت ولا ديناميكي       => Route\nمحتاج أشوف loading أثناء التنقل        => Navigation Inspector\nخطأ runtime في المتصفح                 => Diagnostics > Issues\nاقتراح لتسريع تنقل بطيء                => Insights + Fix cards\nالزر بيغطي زر في التطبيق               => Preferences > Position\nأخطاء قديمة مش راضية تروح              => Reset bundler cache\nإدخالات مستخدمة: 6"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "إعداد devIndicators والتحقق منه"
+       },
+       "code": "const config = { devIndicators: { position: 'bottom-right' } };\nconst corners = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];\n\nfunction check(c) {\n  if (c.devIndicators === false) return 'مخفي بالكامل';\n  const pos = c.devIndicators && c.devIndicators.position;\n  if (!pos) return 'الافتراضي أسفل اليسار';\n  return corners.includes(pos) ? 'ركن صحيح: ' + pos : 'ركن غير معروف: ' + pos;\n}\n\nconsole.log(check(config));\nconsole.log(check({ devIndicators: { position: 'middle' } }));\nconsole.log(check({ devIndicators: false }));\n\nconst accepted = corners.every((c) => check({ devIndicators: { position: c } }).startsWith('ركن صحيح'));\nconsole.log('كل الأركان مقبولة:', accepted);",
+       "notes": [
+        {
+         "text": "الإعداد",
+         "line": 1
+        },
+        {
+         "text": "الفحص",
+         "line": 4
+        },
+        {
+         "text": "الخلاصة",
+         "line": 15
+        }
+       ],
+       "out": "ركن صحيح: bottom-right\nركن غير معروف: middle\nمخفي بالكامل\nكل الأركان مقبولة: true"
+      }
+     ],
+     "usage": [
+      "مسار ظهر ديناميكي بالغلط",
+      "تتبع loading state",
+      "قراءة أخطاء runtime",
+      "إخفاء الزر",
+      "تنظيف كاش المطوّر"
+     ],
+     "mistakes": [
+      "إخفاء الزر بدل تسريع المسار",
+      "تعطيل Instant Navigation لأجل لقطة شاشة",
+      "تجاهل Insights",
+      "نسيان إن Navigation Inspector محتاج Cache Components",
+      "تغيير الإعداد بدل تحريك الزر"
+     ],
+     "bestPractices": [
+      "حرّك الزر مش تخفيه",
+      "اقرا Route قبل النشر",
+      "استخدم Fix cards",
+      "Reset عند أخطاء قديمة",
+      "سجّل المشكلة مع Copy Error Info"
+     ],
+     "security": [
+      "Copy prompt ممكن يحمل كود",
+      "متبعش تفاصيل تشخيص للخارج",
+      "الأدوات في dev بس",
+      "متشغّلش dev على شبكة مفتوحة"
+     ],
+     "summaryPoints": [
+      "زر N",
+      "Route Static/Dynamic",
+      "Issues وInsights",
+      "devIndicators.position",
+      "Reset cache"
+     ],
+     "quiz": [
+      {
+       "q": "Route Info بيعرض إيه؟",
+       "options": [
+        "layouts وpage الحالي",
+        "قائمة الحزم",
+        "متغيرات البيئة",
+        "سجل الشبكة"
+       ],
+       "answer": 0,
+       "explain": "المسار الحالي."
+      },
+      {
+       "q": "إخفاء الـidle indicator من الإعداد؟",
+       "options": [
+        "devIndicators: false",
+        "dev: false",
+        "indicator: off",
+        "debug: false"
+       ],
+       "answer": 0,
+       "explain": "devIndicators: false."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع ركن الزر الافتراضي، وركن بديل مقبول.",
+      "hint": "bottom-left ثم bottom-right.",
+      "solution": "console.log('الافتراضي: bottom-left', '| بديل: bottom-right');",
+      "out": "الافتراضي: bottom-left | بديل: bottom-right"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -6336,11 +6633,176 @@
       "en": "Draft Mode",
       "ar": "Draft Mode"
      },
-     "minutes": 9,
+     "minutes": 11,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/draft-mode"
+     },
+     "summary": "Draft Mode بيخلي المحرر يشوف المحتوى غير المنشور: route handler بيتحقق من سر مشترك، بينادي `draft.enable()` فيتحط كوكي `__prerender_bypass`، وكل الكاش بيتخطى للطلب ده لوحده.",
+     "why": "من غير draft mode المحرر بيستنى إعادة بناء. معاه بيشوف المسودة فورًا، والزوار لسه بيشوفوا النسخة المخزنة، بس لازم تحمي المسار وإلا أي حد يشغّل المسودة على نفسه.",
+     "theory": "**التشغيل**: `const draft = await draftMode()` من `next/headers`، وبعدها `draft.enable()` أو `draft.disable()`، والقراءة من `draft.isEnabled`.\n\n**الكوكي**: اسمه `__prerender_bypass`. عندنا الرد كان `307` مع `set-cookie: __prerender_bypass=...; Path=/; Secure` و`location: /`.\n\n**الكاش**: الصفحة العادية رجعت `Cache-Control: s-maxage=31536000`، وطلب المسودة رجع `private, no-cache, no-store, max-age=0, must-revalidate`.\n\n**الأمان**: قارن السر قبل التفعيل، وارجع `401` لو غلط أو الslug ناقص. عندنا السر الغلط رجع `401`.\n\n**التحويل**: حوّل للslug اللي جاي من الـCMS بعد التأكد من وجوده، مش من `searchParams` مباشرة، لتجنب open redirect.\n\n**الإلغاء**: route تاني بينادي `disable()`، والرد بيمسح الكوكي بتاريخ 1970.\n\n**الواجهة**: بانر فوق الصفحة فيه فورم خروج بيبعت على مسار الإلغاء.\n\n**الفحص هنا**: بنبني التطبيق، بنشغّله بسيرفر إنتاجي، وبنمر بالدورة كاملة: منشور، تفعيل، مسودة، سر غلط، إلغاء.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "تطبيق Draft Mode"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "import { draftMode } from 'next/headers';\n\nexport default async function Page() {\n  const draft = await draftMode();\n  return <p>{draft.isEnabled ? 'محتوى مسودة' : 'محتوى منشور'}</p>;\n}\n",
+        "app/api/draft/route.js": "import { draftMode } from 'next/headers';\nimport { redirect } from 'next/navigation';\n\nexport async function GET(request) {\n  const { searchParams } = new URL(request.url);\n  const secret = searchParams.get('secret');\n  const slug = searchParams.get('slug');\n  if (secret !== 'MY_SECRET_TOKEN' || !slug) {\n    return new Response('Invalid token', { status: 401 });\n  }\n  const draft = await draftMode();\n  draft.enable();\n  redirect(slug);\n}\n",
+        "app/api/exit/route.js": "import { draftMode } from 'next/headers';\n\nexport async function GET() {\n  const draft = await draftMode();\n  draft.disable();\n  return new Response('Draft mode is disabled');\n}\n"
+       },
+       "notes": [
+        {
+         "at": "return <p>{draft.isEnabled",
+         "text": "القراءة"
+        },
+        {
+         "at": "draft.enable();",
+         "text": "التفعيل"
+        },
+        {
+         "at": "if (secret !== 'MY_SECRET_TOKEN'",
+         "text": "السر"
+        },
+        {
+         "at": "redirect(slug);",
+         "text": "التحويل"
+        },
+        {
+         "at": "draft.disable();",
+         "text": "الإلغاء"
+        }
+       ],
+       "expect": "ƒ /api/draft",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 31ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.8s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/5) ...\n  Generating static pages using 1 worker (1/5) \r\n  Generating static pages using 1 worker (2/5) \r\n  Generating static pages using 1 worker (3/5) \r\n✓ Generating static pages using 1 worker (5/5) in 249ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n├ ƒ /api/draft\n└ ƒ /api/exit\n\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "الدورة كاملة على سيرفر إنتاجي"
+       },
+       "code": "import { execFileSync, spawn } from 'node:child_process';\nimport { mkdirSync, writeFileSync, rmSync } from 'node:fs';\n\nconst dir = '/downloads/nextapp/.draft-lesson';\nconst bin = '/downloads/nextapp/node_modules/.bin/next';\nconst base = 'http://127.0.0.1:4313';\nrmSync(dir, { recursive: true, force: true });\nmkdirSync(dir + '/app/api/draft', { recursive: true });\nmkdirSync(dir + '/app/api/exit', { recursive: true });\nwriteFileSync(dir + '/package.json', JSON.stringify({ name: 'draft-lesson', private: true }));\nwriteFileSync(dir + '/app/layout.js', 'export default function RootLayout({ children }) { return <html><body>{children}</body></html>; }');\nwriteFileSync(dir + '/app/page.js', \"import { draftMode } from 'next/headers';\\nexport default async function Page() { const d = await draftMode(); return <p>{d.isEnabled ? 'محتوى مسودة' : 'محتوى منشور'}</p>; }\\n\");\nwriteFileSync(dir + '/app/api/draft/route.js', \"import { draftMode } from 'next/headers';\\nimport { redirect } from 'next/navigation';\\nexport async function GET(request) { const { searchParams } = new URL(request.url); const secret = searchParams.get('secret'); const slug = searchParams.get('slug'); if (secret !== 'MY_SECRET_TOKEN' || !slug) return new Response('Invalid token', { status: 401 }); const draft = await draftMode(); draft.enable(); redirect(slug); }\\n\");\nwriteFileSync(dir + '/app/api/exit/route.js', \"import { draftMode } from 'next/headers';\\nexport async function GET() { const draft = await draftMode(); draft.disable(); return new Response('off'); }\\n\");\n\nexecFileSync(bin, ['build'], { cwd: dir, encoding: 'utf8', timeout: 120000, env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } });\nconsole.log('1) البناء تم');\n\nconst srv = spawn(bin, ['start', '-p', '4313'], { cwd: dir, detached: true, env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } });\nlet log = '';\nsrv.stdout.on('data', (d) => { log += d.toString(); });\nsrv.stderr.on('data', (d) => { log += d.toString(); });\nfor (let i = 0; i < 60; i += 1) {\n  if (log.includes('Ready') || log.includes('Local:')) break;\n  await new Promise((r) => setTimeout(r, 250));\n}\nconsole.log('2) السيرفر جاهز');\n\ntry {\n  const published = await fetch(base + '/');\n  const html = await published.text();\n  console.log('3) منشور:', html.includes('محتوى منشور'), '| cache:', published.headers.get('cache-control'));\n\n  const enable = await fetch(base + '/api/draft?secret=MY_SECRET_TOKEN&slug=/', { redirect: 'manual' });\n  const cookie = (enable.headers.getSetCookie()[0] || '').split(';')[0];\n  console.log('4) التفعيل:', enable.status, '| الكوكي:', cookie.split('=')[0]);\n\n  const draftRes = await fetch(base + '/', { headers: { cookie } });\n  const draftHtml = await draftRes.text();\n  console.log('5) مسودة:', draftHtml.includes('محتوى مسودة'), '| cache:', draftRes.headers.get('cache-control'));\n\n  const bad = await fetch(base + '/api/draft?secret=WRONG&slug=/', { redirect: 'manual' });\n  console.log('6) سر غلط:', bad.status);\n\n  const off = await fetch(base + '/api/exit', { headers: { cookie } });\n  console.log('7) الإلغاء:', off.status, '| الكوكي اتمسح:', (off.headers.getSetCookie()[0] || '').includes('1970'));\n} finally {\n  try { process.kill(-srv.pid, 'SIGTERM'); } catch (e) { console.log('السيرفر مقفول'); }\n}\nconsole.log('8) اتقفل');",
+       "notes": [
+        {
+         "text": "التشغيل",
+         "line": 19
+        },
+        {
+         "text": "التفعيل",
+         "line": 34
+        },
+        {
+         "text": "المسودة",
+         "line": 38
+        },
+        {
+         "text": "الإغلاق",
+         "line": 48
+        }
+       ],
+       "out": "1) البناء تم\n2) السيرفر جاهز\n3) منشور: true | cache: s-maxage=31536000\n4) التفعيل: 307 | الكوكي: __prerender_bypass\n5) مسودة: true | cache: private, no-cache, no-store, max-age=0, must-revalidate\n6) سر غلط: 401\n7) الإلغاء: 200 | الكوكي اتمسح: true\n8) اتقفل"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار: draft mode أم إعادة بناء"
+       },
+       "code": "const cases = [\n  { case: 'محرر عايز يشوف مقال قبل النشر', draft: true, why: 'بيتخطى الكاش فورًا' },\n  { case: 'معاينة تصميم على بيانات حقيقية', draft: true, why: 'نفس سبب المسودة' },\n  { case: 'محتوى منشور اتغير في الCMS', draft: false, why: 'revalidate أنسب' },\n  { case: 'مستخدم عادي بيشوف الصفحة', draft: false, why: 'لازم الكاش' },\n];\n\nfor (const c of cases) {\n  console.log(c.case.padEnd(34), '=>', c.draft ? 'draft mode' : 'إعادة تحقق', '|', c.why);\n}\n\nconst drafts = cases.filter((c) => c.draft).length;\nconsole.log('حالات draft:', drafts, 'من', cases.length);\nconsole.log('السر لازم يفضل سيرفر فقط:', true);",
+       "notes": [
+        {
+         "text": "الحالات",
+         "line": 1
+        },
+        {
+         "text": "العرض",
+         "line": 8
+        },
+        {
+         "text": "العدد",
+         "line": 12
+        }
+       ],
+       "out": "محرر عايز يشوف مقال قبل النشر      => draft mode | بيتخطى الكاش فورًا\nمعاينة تصميم على بيانات حقيقية     => draft mode | نفس سبب المسودة\nمحتوى منشور اتغير في الCMS         => إعادة تحقق | revalidate أنسب\nمستخدم عادي بيشوف الصفحة           => إعادة تحقق | لازم الكاش\nحالات draft: 2 من 4\nالسر لازم يفضل سيرفر فقط: true"
+      }
+     ],
+     "usage": [
+      "معاينة CMS",
+      "مراجعة محرر",
+      "اختبار محتوى غير منشور",
+      "بانر خروج",
+      "تجاوز كاش مؤقت"
+     ],
+     "mistakes": [
+      "route handler بلا سر",
+      "تحويل لslug من searchParams مباشرة",
+      "نسيان الإلغاء",
+      "افتراض إن المسودة تظهر للزوار",
+      "تخزين المسودة في كاش"
+     ],
+     "bestPractices": [
+      "سر من متغير بيئة",
+      "تحقق من وجود الslug",
+      "بانر خروج واضح",
+      "كوكي آمن",
+      "سجّل من فعّل المسودة"
+     ],
+     "security": [
+      "المسار العام بيسرّب محتوى",
+      "open redirect",
+      "متخزّنش السر في الكود",
+      "راجع صلاحية المحرر",
+      "الـno-store إجباري"
+     ],
+     "summaryPoints": [
+      "draftMode()",
+      "draft.enable()",
+      "__prerender_bypass",
+      "401 للسر الغلط",
+      "no-store"
+     ],
+     "quiz": [
+      {
+       "q": "اسم كوكي المسودة؟",
+       "options": [
+        "__prerender_bypass",
+        "__next_draft",
+        "draft_mode",
+        "__session"
+       ],
+       "answer": 0,
+       "explain": "__prerender_bypass."
+      },
+      {
+       "q": "هيدر الكاش في طلب المسودة؟",
+       "options": [
+        "private, no-store",
+        "s-maxage=31536000",
+        "public, max-age=60",
+        "immutable"
+       ],
+       "answer": 0,
+       "explain": "private وno-store."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع قرار: فعّل المسودة لو السر مطابق والslug موجود.",
+      "hint": "شرط مزدوج.",
+      "solution": "const secret = 'MY_SECRET_TOKEN';\nconst slug = '/posts/one';\nconst ok = secret === 'MY_SECRET_TOKEN' && Boolean(slug);\nconsole.log(ok ? 'draft.enable ثم redirect' : '401');",
+      "out": "draft.enable ثم redirect"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
