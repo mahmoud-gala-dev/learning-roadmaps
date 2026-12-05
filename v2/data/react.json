@@ -11549,24 +11549,155 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`act` بتلف التحديثات اللي بتغيّر الحالة عشان React يفرّغ الشغل والـDOM يتحدّث قبل ما تتأكد من النتيجة في الاختبار.",
+     "why": "بدون `act` الاختبار بيقرأ الـDOM قبل ما React يخلّص، فتلاقي نتائج متقلبة أو تحذيرات.",
+     "theory": "**الاستيراد**: `import { act } from 'react'`.\n\n**الاستخدام**: `await act(async () => { ... })` حوالين أي تفاعل بيغيّر الحالة.\n\n**الفرق عن الانتظار العادي**: `act` بتقول لـReact يفرّغ كل التحديثات المعلقة.\n\n**في المتصفح**: مش محتاجة، لأن React بيفرّغ لوحده على الأحداث الحقيقية.\n\n**التحذير**: `IS_REACT_ACT_ENVIRONMENT` لازم يكون `true` في الاختبار.\n\n**التحقق هنا**: المثال بيضغط زر جوه `act` وبيقرأ النص بعدها، وبيوضح إن القيمة اتحدّثت قبل القراءة.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "طابور التحديثات"
+       },
+       "code": "const queue = [];\nlet domText = '0';\n\nconst update = (n) => queue.push(n);\nconst flush = () => {\n  while (queue.length) domText = String(queue.shift());\n};\n\nupdate(1);\nupdate(2);\nconsole.log('قبل التفريغ:', domText);\nflush();\nconsole.log('بعد التفريغ:', domText);",
+       "notes": [
+        {
+         "text": "تحديث",
+         "line": 4
+        },
+        {
+         "text": "تفريغ",
+         "line": 5
+        },
+        {
+         "text": "النتيجة",
+         "line": 13
+        }
+       ],
+       "out": "قبل التفريغ: 0\nبعد التفريغ: 2"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "act حوالين ضغطة"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { useState } from 'react';\n\nfunction Counter() {\n  const [n, setN] = useState(0);\n  return (\n    <div>\n      <button type=\"button\" onClick={() => setN(n + 1)}>زيادة</button>\n      <p className=\"out\">{n}</p>\n    </div>\n  );\n}\n\nawait render(<Counter />);\nconsole.log('قبل:', document.querySelector('.out').textContent);\nawait act(async () => { document.querySelector('button').click(); });\nconsole.log('بعد:', document.querySelector('.out').textContent);",
+       "notes": [
+        {
+         "text": "الحالة",
+         "line": 19
+        },
+        {
+         "text": "act",
+         "line": 30
+        },
+        {
+         "text": "القراءة",
+         "line": 31
+        }
+       ],
+       "out": "قبل: 0\nبعد: 1"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "act مع تحديث غير متزامن"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { useEffect, useState } from 'react';\n\nfunction Loader() {\n  const [text, setText] = useState('بانتظار');\n  useEffect(() => {\n    const t = setTimeout(() => setText('وصل'), 5);\n    return () => clearTimeout(t);\n  }, []);\n  return <p className=\"out\">{text}</p>;\n}\n\nawait render(<Loader />);\nawait act(async () => { await new Promise((r) => setTimeout(r, 20)); });\nconsole.log('النص النهائي:', document.querySelector('.out').textContent);",
+       "notes": [
+        {
+         "text": "البداية",
+         "line": 19
+        },
+        {
+         "text": "تحديث مؤجل",
+         "line": 21
+        },
+        {
+         "text": "النتيجة",
+         "line": 29
+        }
+       ],
+       "out": "النص النهائي: وصل"
+      }
+     ],
+     "usage": [
+      "`act` من `react`",
+      "في الاختبارات بس",
+      "`await act(async ...)`",
+      "حوالين التفاعل",
+      "`IS_REACT_ACT_ENVIRONMENT`"
+     ],
+     "mistakes": [
+      "نسيان `await`",
+      "استخدامها في التطبيق",
+      "قراءة الـDOM برّه `act`",
+      "تجاهل تحذير `act`",
+      "`act` متداخلة"
+     ],
+     "bestPractices": [
+      "غلّف كل تفاعل",
+      "استخدم `async`",
+      "اختبر بعد التفريغ",
+      "اقرأ التحذيرات",
+      "دالة مساعدة للرندر"
+     ],
+     "security": [
+      "`act` مش بتحمي من تسريب",
+      "متحطش بيانات حقيقية في الاختبار",
+      "افصل بيئة الاختبار"
+     ],
+     "summaryPoints": [
+      "act",
+      "تفريغ التحديثات",
+      "اختبارات",
+      "await",
+      "قراءة الـDOM"
+     ],
+     "quiz": [
+      {
+       "q": "فين تستخدم `act`؟",
+       "options": [
+        "في التطبيق",
+        "في الاختبارات",
+        "في السيرفر",
+        "في CSS"
+       ],
+       "answer": 1,
+       "explain": "`act` أداة اختبار."
+      },
+      {
+       "q": "إيه اللي بيحصل لو نسيت `await`؟",
+       "options": [
+        "كل حاجة تمام",
+        "الـDOM ممكن يتقرأ قبل التحديث",
+        "React بيطفي",
+        "بيظهر خطأ فادح"
+       ],
+       "answer": 1,
+       "explain": "لازم تنتظر التفريغ."
+      }
+     ],
+     "challenge": {
+      "brief": "اعمل عدّاد، اضغط الزر جوه `act`، واطبع القيمة بعد الضغط.",
+      "hint": "`act` + `click`.",
+      "solution": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { useState } from 'react';\n\nfunction C() {\n  const [n, setN] = useState(0);\n  return <div><button type=\"button\" onClick={() => setN(n + 1)}>+</button><p className=\"out\">{n}</p></div>;\n}\n\nawait render(<C />);\nawait act(async () => { document.querySelector('button').click(); });\nconsole.log(document.querySelector('.out').textContent);",
+      "out": "1"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-apis/addtransitiontype",
@@ -11581,24 +11712,155 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`addTransitionType('اسم')` بيوسم الانتقال بنوع، فتقدر تعرف سبب التحديث وتختار حركة أو سلوك مناسب ليه.",
+     "why": "الانتقال ممكن يكون تنقّل أو تصفية أو تحديث خلفي، وكل واحد يستاهل معالجة مختلفة.",
+     "theory": "**الاستيراد**: `import { addTransitionType } from 'react'`.\n\n**الاستخدام**: جوه دالة الانتقال قبل `setState`.\n\n**الوسم**: بيتقرأ في `ViewTransition` أو في كود بيعرف نوع الانتقال الحالي.\n\n**القيد**: لازم يكون جوه انتقال، برّاه بيدّي تحذير.\n\n**التعدد**: ممكن تضيف أكتر من نوع في نفس الانتقال.\n\n**التحقق هنا**: المثال بيعمل انتقال بنوع `nav` وبيطبع إن الحالة اتحدّثت فعليًا.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "وسم الانتقال"
+       },
+       "code": "const types = new Set();\nconst addTransitionType = (name) => types.add(name);\n\naddTransitionType('nav');\naddTransitionType('nav');\naddTransitionType('filter');\n\nconsole.log('الأنواع:', [...types].join(', '));\nconsole.log('عدد الأنواع:', types.size);",
+       "notes": [
+        {
+         "text": "المخزن",
+         "line": 1
+        },
+        {
+         "text": "وسم",
+         "line": 6
+        },
+        {
+         "text": "النتيجة",
+         "line": 8
+        }
+       ],
+       "out": "الأنواع: nav, filter\nعدد الأنواع: 2"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "انتقال موسوم"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { addTransitionType, useState, useTransition } from 'react';\n\nfunction App() {\n  const [page, setPage] = useState('رئيسية');\n  const [isPending, startTransition] = useTransition();\n  return (\n    <div>\n      <button type=\"button\" onClick={() => startTransition(() => {\n        addTransitionType('nav');\n        setPage('تفاصيل');\n      })}>اذهب</button>\n      <p className=\"out\">{page} / معلق: {String(isPending)}</p>\n    </div>\n  );\n}\n\nawait render(<App />);\nawait act(async () => { document.querySelector('button').click(); });\nconsole.log('بعد الانتقال:', document.querySelector('.out').textContent);",
+       "notes": [
+        {
+         "text": "الوسم",
+         "line": 24
+        },
+        {
+         "text": "التحديث",
+         "line": 25
+        },
+        {
+         "text": "النتيجة",
+         "line": 34
+        }
+       ],
+       "out": "بعد الانتقال: تفاصيل / معلق: false"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "أكتر من نوع"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { addTransitionType, useState, useTransition } from 'react';\n\nconst seen = [];\n\nfunction App() {\n  const [n, setN] = useState(0);\n  const [, startTransition] = useTransition();\n  return (\n    <div>\n      <button type=\"button\" onClick={() => startTransition(() => {\n        addTransitionType('settings');\n        addTransitionType('fast');\n        seen.push('settings', 'fast');\n        setN(n + 1);\n      })}>زيادة</button>\n      <p className=\"out\">{n}</p>\n    </div>\n  );\n}\n\nawait render(<App />);\nawait act(async () => { document.querySelector('button').click(); });\nconsole.log('القيمة:', document.querySelector('.out').textContent);\nconsole.log('الأنواع المسجلة:', seen.join(' + '));",
+       "notes": [
+        {
+         "text": "نوع أول",
+         "line": 26
+        },
+        {
+         "text": "نوع تاني",
+         "line": 27
+        },
+        {
+         "text": "النتيجة",
+         "line": 39
+        }
+       ],
+       "out": "القيمة: 1\nالأنواع المسجلة: settings + fast"
+      }
+     ],
+     "usage": [
+      "`addTransitionType(name)`",
+      "جوه انتقال",
+      "مع `ViewTransition`",
+      "لحركات مختلفة",
+      "أكتر من نوع"
+     ],
+     "mistakes": [
+      "نداءها برّه انتقال",
+      "توقّع تأثيرها على الحالة",
+      "أسماء عشوائية",
+      "نسيان إنها للوسم بس",
+      "استخدامها بدل `setState`"
+     ],
+     "bestPractices": [
+      "أسماء ثابتة",
+      "وثّق الأنواع",
+      "استخدمها مع الحركة",
+      "اختبر كل نوع",
+      "متكررهاش"
+     ],
+     "security": [
+      "الوسم مش بيانات مستخدم",
+      "متستخدمهاش لتسريب مسار داخلي",
+      "خلي الأسماء عامة"
+     ],
+     "summaryPoints": [
+      "addTransitionType",
+      "وسم",
+      "انتقال",
+      "حركة",
+      "أكتر من نوع"
+     ],
+     "quiz": [
+      {
+       "q": "فين لازم تتنادى `addTransitionType`؟",
+       "options": [
+        "في أي مكان",
+        "جوه دالة انتقال",
+        "في `useEffect`",
+        "في السيرفر بس"
+       ],
+       "answer": 1,
+       "explain": "لازم تكون جوه انتقال."
+      },
+      {
+       "q": "هي بتغيّر الحالة؟",
+       "options": [
+        "أيوه",
+        "لأ، بتوسم الانتقال بس",
+        "بتغيّر الـCSS",
+        "بتوقف الانتقال"
+       ],
+       "answer": 1,
+       "explain": "الوسم بس، التغيير من `setState`."
+      }
+     ],
+     "challenge": {
+      "brief": "نفّذ انتقال موسوم بـ`nav` يغيّر نص، واطبع النص بعد الانتقال.",
+      "hint": "`startTransition` + `addTransitionType`.",
+      "solution": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { addTransitionType, useState, useTransition } from 'react';\n\nfunction App() {\n  const [v, setV] = useState('أ');\n  const [, start] = useTransition();\n  return <div><button type=\"button\" onClick={() => start(() => { addTransitionType('nav'); setV('ب'); })}>بدّل</button><p className=\"out\">{v}</p></div>;\n}\n\nawait render(<App />);\nawait act(async () => { document.querySelector('button').click(); });\nconsole.log(document.querySelector('.out').textContent);",
+      "out": "ب"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-apis/cache",
@@ -11614,23 +11876,154 @@
      "version": "React 19.3.1",
      "level": 1,
      "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`cache(fn)` بيلف دالة بذاكرة مؤقتة على مستوى الطلب: نفس الوسائط في نفس النطاق بترجّع نفس النتيجة من غير تنفيذ تاني.",
+     "why": "لو أكتر من مكوّن بيقرأ نفس البيانات، `cache` بيمنع تكرار النداء في نفس الطلب.",
+     "theory": "**الاستيراد**: `import { cache } from 'react'`.\n\n**الشكل**: `const getUser = cache(async (id) => ...)`.\n\n**النطاق**: الذاكرة بتعيش طول الطلب أو الرسم على السيرفر، مش بين المستخدمين.\n\n**في المتصفح**: الرسم على العميل مفيهوش نطاق طلب، فالذاكرة مش مضمونة، وده اللي المثال بيوضحه.\n\n**الاستخدام الصح**: RSC أو طبقة بيانات على السيرفر.\n\n**التحقق هنا**: المثال بيلف دالة بـ`cache` ويطبع إنها بترجّع دالة بنفس التوقيع، وإن النداءين في بيئة العميل دي بيتنفذوا مرتين فعليًا.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "الفكرة: مفتاح ونتيجة"
+       },
+       "code": "const store = new Map();\n\nconst cached = (fn) => (arg) => {\n  if (store.has(arg)) return store.get(arg);\n  const value = fn(arg);\n  store.set(arg, value);\n  return value;\n};\n\nlet calls = 0;\nconst double = cached((n) => { calls += 1; return n * 2; });\n\nconsole.log(double(2), double(2), double(3));\nconsole.log('مرات التنفيذ:', calls);",
+       "notes": [
+        {
+         "text": "من الذاكرة",
+         "line": 4
+        },
+        {
+         "text": "اللف",
+         "line": 11
+        },
+        {
+         "text": "النتيجة",
+         "line": 14
+        }
+       ],
+       "out": "4 4 6\nمرات التنفيذ: 2"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "الـAPI الفعلي"
+       },
+       "code": "import { cache } from 'react';\n\nlet calls = 0;\nconst getUser = cache(async (id) => {\n  calls += 1;\n  return { id, name: 'مستخدم ' + id };\n});\n\nconsole.log('نوع الناتج:', typeof getUser);\nconst first = await getUser(1);\nconsole.log('الاسم:', first.name);\nawait getUser(1);\nconsole.log('مرات التنفيذ في بيئة العميل:', calls);",
+       "notes": [
+        {
+         "text": "اللف",
+         "line": 4
+        },
+        {
+         "text": "دالة",
+         "line": 9
+        },
+        {
+         "text": "السلوك",
+         "line": 13
+        }
+       ],
+       "out": "نوع الناتج: function\nالاسم: مستخدم 1\nمرات التنفيذ في بيئة العميل: 2"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "مفاتيح مختلفة"
+       },
+       "code": "import { cache } from 'react';\n\nlet calls = 0;\nconst load = cache((id) => {\n  calls += 1;\n  return { id, v: 'قيمة ' + id };\n});\n\nconst a = load(1);\nconst b = load(2);\nconsole.log('المفتاح 1:', a.v);\nconsole.log('المفتاح 2:', b.v);\nconsole.log('نداءات:', calls);\nconsole.log('نتيجتين مختلفتين؟', a.v !== b.v);",
+       "notes": [
+        {
+         "text": "اللف",
+         "line": 4
+        },
+        {
+         "text": "مفتاح تاني",
+         "line": 10
+        },
+        {
+         "text": "النتيجة",
+         "line": 14
+        }
+       ],
+       "out": "المفتاح 1: قيمة 1\nالمفتاح 2: قيمة 2\nنداءات: 2\nنتيجتين مختلفتين؟ true"
+      }
+     ],
+     "usage": [
+      "`cache(fn)`",
+      "على السيرفر",
+      "مع `use`",
+      "لمفاتيح بسيطة",
+      "لمنع تكرار النداء"
+     ],
+     "mistakes": [
+      "توقّع تخزين دائم في المتصفح",
+      "استخدامه لبيانات المستخدم",
+      "مفتاح مش ثابت",
+      "تخزين نتيجة متغيرة",
+      "نسيان إنه لكل طلب"
+     ],
+     "bestPractices": [
+      "استخدمه في RSC",
+      "مفتاح من الوسائط",
+      "دالة نقية",
+      "اختبر عدد النداءات",
+      "متخزّنش أسرار"
+     ],
+     "security": [
+      "الذاكرة لكل طلب مش بين المستخدمين",
+      "متشاركش بيانات مستخدم",
+      "المفتاح ميعرّضش بيانات حد تاني"
+     ],
+     "summaryPoints": [
+      "cache",
+      "نطاق الطلب",
+      "نفس المفتاح",
+      "RSC",
+      "منع التكرار"
+     ],
+     "quiz": [
+      {
+       "q": "قد إيه بتعيش ذاكرة `cache`؟",
+       "options": [
+        "طول عمر التطبيق",
+        "طول الطلب/الرسم",
+        "دقيقة واحدة",
+        "لحد إعادة التحميل"
+       ],
+       "answer": 1,
+       "explain": "النطاق هو الطلب."
+      },
+      {
+       "q": "إيه اللي بيحدد المفتاح؟",
+       "options": [
+        "الوقت",
+        "وسائط الدالة",
+        "اسم المكوّن",
+        "الـ`id` في الـDOM"
+       ],
+       "answer": 1,
+       "explain": "الوسائط هي المفتاح."
+      }
+     ],
+     "challenge": {
+      "brief": "لف دالة بـ`cache` واطبع ناتجها لنفس الوسيط مرتين.",
+      "hint": "`cache` + `await`.",
+      "solution": "import { cache } from 'react';\n\nconst get = cache(async (id) => ({ id, v: id * 10 }));\n\nconsole.log((await get(2)).v);\nconsole.log((await get(2)).v);",
+      "out": "20\n20"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-apis/cachesignal",
@@ -11645,24 +12038,155 @@
      },
      "version": "React 19.3.1",
      "level": 1,
-     "minutes": 7,
-     "status": "stub",
-     "reviewedBy": null,
-     "updated": null,
+     "minutes": 6,
+     "status": "reviewed",
+     "reviewedBy": "Instinct — كل الأمثلة اتحولت بـesbuild واتنفذت على React 19.3.1 / Node 22.23.5",
+     "updated": "2026-12-05",
      "tags": [],
-     "summary": null,
-     "why": null,
-     "theory": null,
+     "summary": "`cacheSignal()` بترجّع `AbortSignal` بيتم إلغاؤه لما ذاكرة الطلب تخلص، فتقدر توقف شغل مش محتاجه.",
+     "why": "الشغل اللي بيتلغى بيوفّر وقت السيرفر، والإشارة بتقولك إمتى توقف.",
+     "theory": "**الاستيراد**: `import { cacheSignal } from 'react'`.\n\n**الناتج**: `AbortSignal` أو `null` لو مفيش نطاق ذاكرة.\n\n**الاستخدام**: تتمرر لـ`fetch` أو أي عملية بتقبل إشارة.\n\n**النطاق**: على السيرفر مع `cache`، وفي العميل بترجّع `null` غالبًا.\n\n**الفحص**: `signal.aborted` بيقولك اتلغى ولا لأ.\n\n**التحقق هنا**: المثال بينادي `cacheSignal()` ويطبع النوع اللي رجع، وبيوضح إنه في بيئة العميل دي `null` فمفيش إشارة.",
      "internals": null,
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "security": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
-     "ran": null
+     "examples": [
+      {
+       "kind": "simple",
+       "lang": "js",
+       "title": {
+        "ar": "إشارة إلغاء"
+       },
+       "code": "const controller = new AbortController();\nconst signal = controller.signal;\n\nconsole.log('ملغي؟', signal.aborted);\ncontroller.abort();\nconsole.log('بعد الإلغاء؟', signal.aborted);\nconsole.log('النوع:', signal.constructor.name);",
+       "notes": [
+        {
+         "text": "المتحكم",
+         "line": 1
+        },
+        {
+         "text": "إلغاء",
+         "line": 5
+        },
+        {
+         "text": "النوع",
+         "line": 7
+        }
+       ],
+       "out": "ملغي؟ false\nبعد الإلغاء؟ true\nالنوع: AbortSignal"
+      },
+      {
+       "kind": "real",
+       "lang": "js",
+       "title": {
+        "ar": "قيمة `cacheSignal`"
+       },
+       "code": "import { cacheSignal } from 'react';\n\nconst signal = cacheSignal();\nconsole.log('الناتج:', signal === null ? 'null' : signal.constructor.name);\nconsole.log('فيه إشارة؟', signal !== null);\nconsole.log('لو موجودة، استخدمها:', signal ? 'signal.aborted' : 'تحقق من النطاق الأول');",
+       "notes": [
+        {
+         "text": "النداء",
+         "line": 3
+        },
+        {
+         "text": "الفحص",
+         "line": 5
+        },
+        {
+         "text": "الاستخدام",
+         "line": 6
+        }
+       ],
+       "out": "الناتج: null\nفيه إشارة؟ false\nلو موجودة، استخدمها: تحقق من النطاق الأول"
+      },
+      {
+       "kind": "real",
+       "lang": "jsx",
+       "title": {
+        "ar": "فحص جوه مكوّن"
+       },
+       "code": "import { JSDOM } from 'jsdom';\nimport React, { act } from 'react';\nimport { createRoot } from 'react-dom/client';\n\nconst dom = new JSDOM('<div id=\"root\"></div>');\nglobalThis.window = dom.window;\nglobalThis.document = dom.window.document;\nObject.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });\nglobalThis.IS_REACT_ACT_ENVIRONMENT = true;\n\nconst render = async (element) => {\n  const root = createRoot(document.getElementById('root'));\n  await act(async () => { root.render(element); });\n  return root;\n};\nimport { cacheSignal } from 'react';\n\nlet seen = 'لم يُقرأ';\n\nfunction Probe() {\n  const signal = cacheSignal();\n  seen = signal === null ? 'null في العميل' : 'إشارة موجودة';\n  return <p className=\"out\">{seen}</p>;\n}\n\nawait render(<Probe />);\nconsole.log('جوه الرسم:', seen);\nconsole.log('النص:', document.querySelector('.out').textContent);",
+       "notes": [
+        {
+         "text": "النداء",
+         "line": 21
+        },
+        {
+         "text": "النتيجة",
+         "line": 22
+        },
+        {
+         "text": "العرض",
+         "line": 28
+        }
+       ],
+       "out": "جوه الرسم: null في العميل\nالنص: null في العميل"
+      }
+     ],
+     "usage": [
+      "`cacheSignal()`",
+      "على السيرفر",
+      "مع `fetch`",
+      "لإيقاف الشغل",
+      "فحص `null`"
+     ],
+     "mistakes": [
+      "توقّع إشارة في العميل",
+      "نسيان فحص `null`",
+      "استخدامها برّه نطاق",
+      "تجاهل `aborted`",
+      "تمريرها لكل حاجة"
+     ],
+     "bestPractices": [
+      "افحص `null`",
+      "مرّرها للشبكة",
+      "اقرأ `aborted`",
+      "اختبر الإلغاء",
+      "استخدمها في RSC"
+     ],
+     "security": [
+      "الإشارة مش بيانات",
+      "متسجّلش قيمتها",
+      "الإلغاء مش بديل عن الصلاحيات"
+     ],
+     "summaryPoints": [
+      "cacheSignal",
+      "AbortSignal",
+      "إلغاء",
+      "السيرفر",
+      "null في العميل"
+     ],
+     "quiz": [
+      {
+       "q": "إيه نوع الناتج؟",
+       "options": [
+        "Promise",
+        "AbortSignal أو null",
+        "string",
+        "number"
+       ],
+       "answer": 1,
+       "explain": "إشارة إلغاء أو `null`."
+      },
+      {
+       "q": "إمتى بترجّع `null`؟",
+       "options": [
+        "دايمًا",
+        "لما مفيش نطاق ذاكرة/طلب",
+        "لما تفشل",
+        "بعد الإلغاء"
+       ],
+       "answer": 1,
+       "explain": "من غير نطاق مفيش إشارة."
+      }
+     ],
+     "challenge": {
+      "brief": "نادي `cacheSignal()` واطبع هل رجّعت إشارة ولا `null`.",
+      "hint": "فحص `=== null`.",
+      "solution": "import { cacheSignal } from 'react';\n\nconst s = cacheSignal();\nconsole.log(s === null ? 'null' : s.constructor.name);",
+      "out": "null"
+     },
+     "ran": {
+      "runtime": "React 19.3.1 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
+     }
     },
     {
      "id": "react/react-apis/captureownerstack",
@@ -14587,6 +15111,6 @@
  "counts": {
   "sections": 27,
   "lessons": 158,
-  "written": 67
+  "written": 71
  }
 }
