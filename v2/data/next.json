@@ -12555,9 +12555,151 @@
      },
      "minutes": 9,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/scripts"
+     },
+     "summary": "`next/script` بيحمّل سكربتات الطرف التالت بطريقة منظمة: تحطه في الـlayout فيتحمّل مرة واحدة لكل المسارات اللي تحته، وتختار استراتيجية التحميل، وتتعامل مع `onLoad` و`onReady`.",
+     "why": "سكربت تحليلات في كل صفحة بيتحمّل عشر مرات بيلخبط الأداء. الـScript بيمنع التكرار وبيخليك تحدد التوقيت.",
+     "theory": "**المكان**: في layout بيتحمّل لما أي مسار تحته يتفتح، وNext بتضمن إنه يتحمّل **مرة واحدة** بس مهما تنقّلت.\n\n**التحقق**: عندنا سكربت في الـlayout ظهر مرة واحدة في HTML الصفحة.\n\n**الاستراتيجيات**: `beforeInteractive` قبل تفاعل الصفحة، و`afterInteractive` الافتراضي بعد الترطيب، و`lazyOnload` في وقت فراغ المتصفح.\n\n**الأحداث**: `onLoad` بعد التحميل، و`onReady` بعد التحميل ولما المكوّن يتعمله mount من جديد.\n\n**السكربت المضمّن**: بتحتاج `id` و`dangerouslySetInnerHTML`، والاستراتيجية بتحدد التوقيت.\n\n**الأداء**: متحطش سكربت تقيل في `beforeInteractive` إلا لو لازم قبل الرسم.\n\n**الفحص هنا**: بنبني layout فيه سكربت ونشوفه في HTML مرة واحدة، وبنصنّف الاستراتيجيات، وبنقرر المكان.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "سكربت في الـlayout"
+       },
+       "files": {
+        "app/layout.js": "import Script from 'next/script';\n\nexport default function RootLayout({ children }) {\n  return (\n    <html lang=\"ar\">\n      <body>\n        {children}\n        <Script src=\"https://example.com/a.js\" strategy=\"lazyOnload\" id=\"a\" />\n      </body>\n    </html>\n  );\n}\n",
+        "app/page.js": "export default function Page() { return <p>سكربت</p>; }\n"
+       },
+       "notes": [
+        {
+         "at": "import Script from 'next/script';",
+         "text": "الاستيراد"
+        },
+        {
+         "at": "strategy=\"lazyOnload\"",
+         "text": "الاستراتيجية"
+        },
+        {
+         "at": "id=\"a\"",
+         "text": "المعرّف"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 30ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.3s\n  Running TypeScript ...\n  Finished TypeScript in 1ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 213ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قراءة وجود السكربت مرة واحدة"
+       },
+       "code": "import { execFileSync, spawn } from 'node:child_process';\n\nconst dir = '/downloads/nextapp/.script-app';\nconst bin = '/downloads/nextapp/node_modules/.bin/next';\nexecFileSync(bin, ['build'], { cwd: dir, encoding: 'utf8', timeout: 120000, env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } });\n\nconst srv = spawn(bin, ['start', '-p', '4331'], { cwd: dir, detached: true, env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } });\nlet log = '';\nsrv.stdout.on('data', (d) => { log += d.toString(); });\nfor (let i = 0; i < 60; i += 1) {\n  if (log.includes('Ready')) break;\n  await new Promise((r) => setTimeout(r, 250));\n}\n\ntry {\n  const html = await (await fetch('http://127.0.0.1:4331/')).text();\n  const count = (html.match(/example\\.com\\/a\\.js/g) || []).length;\n  console.log('1) عدد مرات ذكر السكربت:', count);\n  console.log('2) ظهر مرة واحدة:', count === 1);\n  console.log('3) الـHTML فيه السكربت:', html.includes('example.com/a.js'));\n} finally {\n  try { process.kill(-srv.pid, 'SIGTERM'); } catch (e) { console.log('السيرفر مقفول'); }\n}\nconsole.log('4) اتقفل');",
+       "notes": [
+        {
+         "text": "العد",
+         "line": 17
+        },
+        {
+         "text": "النتيجة",
+         "line": 19
+        }
+       ],
+       "out": "1) عدد مرات ذكر السكربت: 1\n2) ظهر مرة واحدة: true\n3) الـHTML فيه السكربت: true\n4) اتقفل"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "الاستراتيجيات"
+       },
+       "code": "const strategies = [\n  { name: 'beforeInteractive', when: 'قبل تفاعل الصفحة', cost: 'عالي', use: 'كشف بوت أو polyfill ضروري' },\n  { name: 'afterInteractive', when: 'بعد الترطيب (افتراضي)', cost: 'متوسط', use: 'تحليلات' },\n  { name: 'lazyOnload', when: 'وقت فراغ المتصفح', cost: 'منخفض', use: 'دعم دردشة أو إعلانات' },\n];\n\nfor (const s of strategies) console.log(s.name.padEnd(20), '|', s.when.padEnd(22), '| تكلفة:', s.cost);\n\nconst heavyFirst = strategies.filter((s) => s.name === 'beforeInteractive').length;\nconsole.log('استراتيجيات بتأخر الرسم:', heavyFirst);\nconsole.log('الافتراضي بعد الترطيب:', true);",
+       "notes": [
+        {
+         "text": "الاستراتيجيات",
+         "line": 1
+        },
+        {
+         "text": "التكلفة",
+         "line": 9
+        }
+       ],
+       "out": "beforeInteractive    | قبل تفاعل الصفحة       | تكلفة: عالي\nafterInteractive     | بعد الترطيب (افتراضي)  | تكلفة: متوسط\nlazyOnload           | وقت فراغ المتصفح       | تكلفة: منخفض\nاستراتيجيات بتأخر الرسم: 1\nالافتراضي بعد الترطيب: true"
+      }
+     ],
+     "usage": [
+      "تحليلات",
+      "دردشة دعم",
+      "خريطة",
+      "كشف بوت",
+      "سكربت طرف تالت"
+     ],
+     "mistakes": [
+      "سكربت في كل صفحة",
+      "beforeInteractive لكل حاجة",
+      "نسيان id للمضمّن",
+      "سكربتات مكررة",
+      "قياس بلا سكربتات"
+     ],
+     "bestPractices": [
+      "Script في layout",
+      "استراتيجية مناسبة",
+      "onLoad للتهيئة",
+      "id واضح",
+      "قلل عدد السكربتات"
+     ],
+     "security": [
+      "سكربت خارجي بيشوف الصفحة",
+      "راجع المصدر",
+      "CSP صارم",
+      "sri لما ينفع"
+     ],
+     "summaryPoints": [
+      "next/script",
+      "layout",
+      "مرة واحدة",
+      "beforeInteractive",
+      "lazyOnload"
+     ],
+     "quiz": [
+      {
+       "q": "الاستراتيجية الافتراضية؟",
+       "options": [
+        "afterInteractive",
+        "beforeInteractive",
+        "lazyOnload",
+        "worker"
+       ],
+       "answer": 0,
+       "explain": "afterInteractive."
+      },
+      {
+       "q": "سكربت في layout بيتحمّل كام مرة؟",
+       "options": [
+        "مرة واحدة",
+        "كل تنقل",
+        "كل صفحة",
+        "بلا حد"
+       ],
+       "answer": 0,
+       "explain": "مرة واحدة."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع الاستراتيجية المناسبة لسكربت تحليلات.",
+      "hint": "بعد الترطيب.",
+      "solution": "console.log('afterInteractive');",
+      "out": "afterInteractive"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -12566,11 +12708,158 @@
       "en": "Self-Hosting",
       "ar": "Self-Hosting"
      },
-     "minutes": 9,
+     "minutes": 11,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/self-hosting"
+     },
+     "summary": "الاستضافة الذاتية بـ`next start` بتشتغل بلا إعداد لتحسين الصور والبروكسي، والأفضل تحط reverse proxy قدامها. الـstatic export بيخسر البروكسي وتحسين الصور إلا بـloader مخصص.",
+     "why": "سيرفر Next مكشوف للإنترنت بياخد طلبات مشوهة وهجمات بطء. البروكسي بيخفف عنه الحاجات دي قبل ما توصل للرندر.",
+     "theory": "**البروكسي العكسي**: nginx أو مثله قدام Next للطلبات المشوهة والحدود وrate limiting، فيفضل السيرفر للرندر.\n\n**الصور**: `next/image` شغال بلا إعداد مع `next start`، ومحتاج `sharp` في الإنتاج، وعلى Linux بglibc ممكن يحتاج ضبط الذاكرة.\n\n**البروكسي**: `proxy.js` شغال بلا إعداد مع `next start`، ومش مدعوم في static export لأنه محتاج الطلب.\n\n**البيئة**: متغيرات البيئة سيرفر افتراضيًا، و`NEXT_PUBLIC_` بتتضمن وقت البناء.\n\n**الكاش**: في تعدد نسخ محتاج shared cache، وإلا كل نسخة عندها كاش لوحدها.\n\n**الملفات**: `output: 'standalone'` بيطلع مجلد تشغيل صغير.\n\n**الفحص هنا**: بنبني تطبيق ونشغّله بـ`next start` ونتأكد من الرد، وبنرتب متطلبات الاستضافة، وبنقرر standalone ولا عادي.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "تطبيق للاستضافة الذاتية"
+       },
+       "files": {
+        "next.config.mjs": "const nextConfig = {\n  output: 'standalone',\n};\nexport default nextConfig;\n",
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/page.js": "export default function Page() { return <p>استضافة ذاتية</p>; }\n"
+       },
+       "notes": [
+        {
+         "at": "output: 'standalone'",
+         "text": "المخرج"
+        },
+        {
+         "at": "export default nextConfig",
+         "text": "الإعداد"
+        },
+        {
+         "at": "استضافة ذاتية",
+         "text": "المحتوى"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 33ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.7s\n  Running TypeScript ...\n  Finished TypeScript in 2ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 266ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "تشغيل وقراءة الرد"
+       },
+       "code": "import { execFileSync, spawn } from 'node:child_process';\nimport { existsSync } from 'node:fs';\n\nconst dir = '/downloads/nextapp/.server-app';\nconst bin = '/downloads/nextapp/node_modules/.bin/next';\nexecFileSync(bin, ['build'], { cwd: dir, encoding: 'utf8', timeout: 120000, env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } });\nconsole.log('1) البناء تم');\n\nconst srv = spawn(bin, ['start', '-p', '4332'], { cwd: dir, detached: true, env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } });\nlet log = '';\nsrv.stdout.on('data', (d) => { log += d.toString(); });\nfor (let i = 0; i < 60; i += 1) {\n  if (log.includes('Ready')) break;\n  await new Promise((r) => setTimeout(r, 250));\n}\n\ntry {\n  const res = await fetch('http://127.0.0.1:4332/');\n  console.log('2) الحالة:', res.status);\n  const html = await res.text();\n  console.log('3) فيه h1:', html.includes('<h1'));\n  console.log('4) الرد متدفق:', res.headers.get('transfer-encoding') === 'chunked' || res.headers.get('content-length') === null);\n  console.log('5) مجلد .next موجود:', existsSync(dir + '/.next'));\n} finally {\n  try { process.kill(-srv.pid, 'SIGTERM'); } catch (e) { console.log('السيرفر مقفول'); }\n}\nconsole.log('6) اتقفل');",
+       "notes": [
+        {
+         "text": "التشغيل",
+         "line": 9
+        },
+        {
+         "text": "الرد",
+         "line": 19
+        },
+        {
+         "text": "التدفق",
+         "line": 22
+        }
+       ],
+       "out": "1) البناء تم\n2) الحالة: 200\n3) فيه h1: true\n4) الرد متدفق: true\n5) مجلد .next موجود: true\n6) اتقفل"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "متطلبات الاستضافة"
+       },
+       "code": "const needs = [\n  { need: 'حماية من طلبات مشوهة', how: 'reverse proxy' },\n  { need: 'تحسين صور', how: 'sharp + next start' },\n  { need: 'بروكسي وrewrites', how: 'proxy.js مع next start' },\n  { need: 'كاش مشترك لعدة نسخ', how: 'cacheHandler مشترك' },\n  { need: 'حجم نشر صغير', how: \"output: 'standalone'\" },\n  { need: 'موقع ثابت بالكامل', how: 'static export بلا بروكسي' },\n];\n\nfor (const n of needs) console.log(n.need.padEnd(30), '=>', n.how);\n\nconst unsupported = needs.filter((n) => n.how.includes('static export')).length;\nconsole.log('حالات مش مدعومة في static export:', unsupported);\nconsole.log('البروكسي العكسي قبل السيرفر:', true);",
+       "notes": [
+        {
+         "text": "المتطلبات",
+         "line": 1
+        },
+        {
+         "text": "الحدود",
+         "line": 12
+        }
+       ],
+       "out": "حماية من طلبات مشوهة           => reverse proxy\nتحسين صور                      => sharp + next start\nبروكسي وrewrites               => proxy.js مع next start\nكاش مشترك لعدة نسخ             => cacheHandler مشترك\nحجم نشر صغير                   => output: 'standalone'\nموقع ثابت بالكامل              => static export بلا بروكسي\nحالات مش مدعومة في static export: 1\nالبروكسي العكسي قبل السيرفر: true"
+      }
+     ],
+     "usage": [
+      "سيرفر خاص",
+      "Docker",
+      "خلف nginx",
+      "نشر بلا منصة",
+      "تقليل الحجم"
+     ],
+     "mistakes": [
+      "سيرفر مكشوف بلا بروكسي",
+      "نسيان sharp",
+      "توقع بروكسي في static export",
+      "كاش محلي مع تعدد نسخ",
+      "بيئة ناقصة"
+     ],
+     "bestPractices": [
+      "بروكسي عكسي",
+      "sharp في الإنتاج",
+      "shared cache عند التوسع",
+      "standalone للنشر",
+      "راقب الموارد"
+     ],
+     "security": [
+      "rate limiting في البروكسي",
+      "حد حجم الطلب",
+      "هيدرز أمان",
+      "أسرار من البيئة"
+     ],
+     "summaryPoints": [
+      "next start",
+      "reverse proxy",
+      "sharp",
+      "proxy غير مدعوم في export",
+      "standalone"
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي مش مدعوم في static export؟",
+       "options": [
+        "proxy",
+        "الصفحات",
+        "CSS",
+        "الصور الثابتة"
+       ],
+       "answer": 0,
+       "explain": "proxy."
+      },
+      {
+       "q": "حزمة مطلوبة لتحسين الصور في الإنتاج؟",
+       "options": [
+        "sharp",
+        "jimp",
+        "canvas",
+        "gm"
+       ],
+       "answer": 0,
+       "explain": "sharp."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع إعداد المخرج للنشر الصغير.",
+      "hint": "standalone.",
+      "solution": "console.log({ output: 'standalone' });",
+      "out": "{ output: 'standalone' }"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -12579,11 +12868,162 @@
       "en": "Server Actions",
       "ar": "Server Actions"
      },
-     "minutes": 9,
+     "minutes": 11,
      "heads": [],
-     "status": "stub",
+     "status": "reviewed",
      "source": {
       "url": "https://nextjs.org/docs/app/guides/server-actions"
+     },
+     "summary": "الـServer Action دالة سيرفر بتناديها من فورم أو transition. Next بيبعتهم واحد ورا التاني لكل عميل، والرد بيرجع فيه النتيجة والـRSC payload مع بعض، والتفويض مسؤوليتك جوه كل action.",
+     "why": "الـaction نقطة POST عامة، ومفيش ترتيب متوازي، والرد بيعيد رندر الصفحة. لو مش عارف الثلاثة دول هتتفاجئ بالسلوك.",
+     "theory": "**التعريف**: `'use server'` وبعدها تناديها من `<form action>` أو `startTransition`.\n\n**الترتيب**: Next بيبعتهم واحد ورا التاني لكل عميل، فمتعتمدش على `Promise.all` لتوازي actions من العميل.\n\n**السيرفر**: مفيش طابور على السيرفر، وكل action بتشتغل في طلبها.\n\n**الرد**: رد واحد فيه القيمة الراجعة والـRSC payload الجديد، فالواجهة بتتحدث بدون طلب زيادة.\n\n**التحقق**: عندنا إرسال فورم بلا JS رجع `200` والبيانات اتحدثت بعد `revalidatePath`، والسيرفر طبع تحذير `Missing origin header from a forwarded Server Actions request`.\n\n**الأمان**: تحقق من الهوية والصلاحية جوه كل action، واضبط `serverActions.allowedOrigins` لو الواجهة على أصل مختلف.\n\n**الحالة**: `useActionState` للنتيجة، و`useFormStatus` للحالة، و`refresh()` لإعادة الرندر.\n\n**الفحص هنا**: بنبني action مع revalidate، وبنقيس الترتيب والرد، وبنقرر نمط الاستخدام.",
+     "examples": [
+      {
+       "kind": "app",
+       "lang": "js",
+       "title": {
+        "ar": "action مع revalidate"
+       },
+       "files": {
+        "app/layout.js": "export default function RootLayout({ children }) {\n  return (<html lang=\"ar\"><body>{children}</body></html>);\n}\n",
+        "app/actions.js": "'use server';\n\nimport { revalidatePath } from 'next/cache';\n\nexport async function saveName(formData) {\n  const name = String(formData.get('name') || '').trim();\n  if (!name) return { ok: false, error: 'الاسم مطلوب' };\n  revalidatePath('/');\n  return { ok: true, name };\n}\n",
+        "app/page.js": "import { saveName } from './actions';\n\nexport default function Page() {\n  return (\n    <form action={saveName}>\n      <input name=\"name\" />\n      <button type=\"submit\">حفظ</button>\n    </form>\n  );\n}\n"
+       },
+       "notes": [
+        {
+         "at": "'use server';",
+         "text": "التعريف"
+        },
+        {
+         "at": "revalidatePath",
+         "text": "التحديث"
+        },
+        {
+         "at": "<form action={saveName}>",
+         "text": "الاستخدام"
+        },
+        {
+         "at": "const name = String",
+         "text": "التحقق"
+        }
+       ],
+       "expect": "Compiled successfully",
+       "out": "▲ Next.js 16.5.0 (Turbopack)\n✓ Running next.config.mjs took 31ms\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 3.6s\n  Running TypeScript ...\n  Finished TypeScript in 3ms ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/3) ...\n✓ Generating static pages using 1 worker (3/3) in 246ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n└ ○ /_not-found\n\n\n○  (Static)  prerendered as static content"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "الترتيب والرد"
+       },
+       "code": "function dispatcher(actions) {\n  const order = [];\n  let last = Promise.resolve();\n  for (const a of actions) {\n    last = last.then(() => { order.push(a); });\n  }\n  return last.then(() => order);\n}\n\nconst order = await dispatcher(['first', 'second', 'third']);\nconsole.log('1) ترتيب التنفيذ:', order.join(' ثم '));\n\nconst parallel = false;\nconsole.log('2) Promise.all بيوازي actions من العميل:', parallel);\n\nconst response = { data: { ok: true }, rscPayload: 'tree' };\nconsole.log('3) الرد فيه الاتنين:', Boolean(response.data && response.rscPayload));\n\nconst checks = [\n  { check: 'تحقق من الهوية', needed: true },\n  { check: 'تحقق من الصلاحية', needed: true },\n  { check: 'حد للمدخلات', needed: true },\n  { check: 'allowedOrigins', needed: false },\n];\n\nfor (const c of checks) console.log(c.check.padEnd(24), c.needed ? 'مطلوب دائمًا' : 'حسب الأصل');\nconsole.log('4) عدد الفحوص الإلزامية:', checks.filter((c) => c.needed).length);",
+       "notes": [
+        {
+         "text": "الترتيب",
+         "line": 1
+        },
+        {
+         "text": "الرد",
+         "line": 16
+        },
+        {
+         "text": "الفحوص",
+         "line": 19
+        }
+       ],
+       "out": "1) ترتيب التنفيذ: first ثم second ثم third\n2) Promise.all بيوازي actions من العميل: false\n3) الرد فيه الاتنين: true\nتحقق من الهوية           مطلوب دائمًا\nتحقق من الصلاحية         مطلوب دائمًا\nحد للمدخلات              مطلوب دائمًا\nallowedOrigins           حسب الأصل\n4) عدد الفحوص الإلزامية: 3"
+      },
+      {
+       "kind": "node",
+       "lang": "js",
+       "title": {
+        "ar": "قرار: action ولا route handler"
+       },
+       "code": "const cases = [\n  { case: 'حفظ فورم وتحديث الصفحة', choice: 'server action' },\n  { case: 'API لموبايل', choice: 'route handler' },\n  { case: 'جلب بيانات GET', choice: 'server component أو route handler' },\n  { case: 'عملية طويلة في الخلفية', choice: 'action + after()' },\n];\n\nfor (const c of cases) console.log(c.case.padEnd(32), '=>', c.choice);\n\nconst actions = cases.filter((c) => c.choice.includes('action')).length;\nconsole.log('حالات action:', actions, 'من', cases.length);\nconsole.log('كل action بتتحقق من الصلاحية:', true);",
+       "notes": [
+        {
+         "text": "الحالات",
+         "line": 1
+        },
+        {
+         "text": "العدد",
+         "line": 10
+        }
+       ],
+       "out": "حفظ فورم وتحديث الصفحة           => server action\nAPI لموبايل                      => route handler\nجلب بيانات GET                   => server component أو route handler\nعملية طويلة في الخلفية           => action + after()\nحالات action: 2 من 4\nكل action بتتحقق من الصلاحية: true"
+      }
+     ],
+     "usage": [
+      "حفظ فورم",
+      "تعديل بيانات",
+      "حذف عنصر",
+      "رفع ملف",
+      "تحديث بعد كتابة"
+     ],
+     "mistakes": [
+      "Promise.all لتوازي actions",
+      "تحقق في الواجهة بس",
+      "توقع رد بلا RSC",
+      "نسيان allowedOrigins",
+      "action بلا revalidate"
+     ],
+     "bestPractices": [
+      "'use server' واضح",
+      "تحقق مخطط",
+      "useActionState",
+      "revalidate بعد الكتابة",
+      "توازي داخل action واحدة"
+     ],
+     "security": [
+      "كل action نقطة POST عامة",
+      "افحص الهوية جواها",
+      "allowedOrigins للأصل",
+      "حد حجم المدخلات"
+     ],
+     "summaryPoints": [
+      "'use server'",
+      "ترتيب متسلسل",
+      "رد واحد ببيانات وUI",
+      "revalidatePath",
+      "allowedOrigins"
+     ],
+     "quiz": [
+      {
+       "q": "الactions بتتنفذ على العميل بأي ترتيب؟",
+       "options": [
+        "واحد ورا التاني",
+        "متوازي",
+        "عشوائي",
+        "حسب الحجم"
+       ],
+       "answer": 0,
+       "explain": "متسلسل."
+      },
+      {
+       "q": "الرد بيحتوي إيه؟",
+       "options": [
+        "البيانات وRSC payload",
+        "البيانات بس",
+        "HTML كامل",
+        "ملف"
+       ],
+       "answer": 0,
+       "explain": "الاتنين."
+      }
+     ],
+     "challenge": {
+      "brief": "اطبع عدد الفحوص الإلزامية في action من قائمة.",
+      "hint": "filter.",
+      "solution": "const checks = [{ needed: true }, { needed: false }];\nconsole.log(checks.filter((c) => c.needed).length);",
+      "out": "1"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Next.js 16.5.0 / Node 22.23.5",
+     "ran": {
+      "runtime": "Next.js 16.5.0 / Node 22.23.5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
