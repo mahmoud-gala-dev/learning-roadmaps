@@ -4371,13 +4371,158 @@
       "en": "Administration Menus",
       "ar": "Administration Menus"
      },
-     "minutes": 12,
+     "minutes": 8,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/administration-menus/",
       "section": "Administration Menus"
+     },
+     "summary": "قوائم الإدارة هي الشاشات اللي بتظهر جوه لوحة تحكم ووردبريس. نوعين: قوائم علوية (Top-level) بتترسم على شمال اللوحة، وكل واحدة فيها مجموعة قوائم فرعية (Sub-menus). القاعدة الرسمية: إضافة بصفحة إعدادات واحدة يفضّل تحطها كقائمة فرعية تحت Settings أو Tools، مش قائمة علوية جديدة.",
+     "why": "اختيار مكان الصفحة بيحدد إزاي المستخدم يوصلها. قائمة علوية لكل إضافة صغيرة بتزحم الشمال وبتخلي اللوحة فوضى، والقائمة الفرعية بتستغل مكان متوقع. كمان كل صفحات الإدارة بتتسجل على هوك واحد (`admin_menu`) وبتمر بنفس فحوصات الصلاحية، فالغلط هنا معناه صفحة مش ظاهرة أو ظاهرة لناس مش من حقها.",
+     "theory": "**القائمة العلوية**: صف في `$GLOBALS['menu']` بيترسم على شمال اللوحة، وبيتعمل بـ`add_menu_page()`.\n\n**القائمة الفرعية**: صف في `$GLOBALS['submenu']` جوه قائمة أب، وبتتعمل بـ`add_submenu_page()`.\n\n**التسجيل**: الاتنين لازم يتنادوا على هوك `admin_menu` — قبل كده مفيش لوحة تحكم، وبعده القائمة اتقفلت.\n\n**التوصية الرسمية**: إضافة بصفحة إعدادات واحدة → قائمة فرعية تحت Settings أو Tools. القائمة العلوية للحاجات اللي ليها شاشات كتير أو بتستحق قسم لوحدها.\n\n**الصلاحية**: كل عنصر بياخد `$capability`. القائمة العلوية بتتضاف للمصفوفة مهما كانت الصلاحية (ووردبريس بيخفيها عند العرض)، لكن `add_submenu_page()` بترفض وترجّع `false` وتسجل العنصر في `$_wp_submenu_nopriv` لو الصلاحية مش موجودة.\n\n**الفحص هنا**: بنسجل نفس الصفحة مرة كقائمة علوية ومرة كقائمة فرعية، ونقارن اللي بيتضاف في المصفوفتين، وبنشوف الفرق في التعامل مع الصلاحيات.",
+     "examples": [
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "نفس الصفحة: قائمة علوية مرة وقائمة فرعية مرة"
+       },
+       "code": "<?php\nwp_set_current_user(get_user_by('login', 'admin')->ID);\n$GLOBALS['menu'] = array();\n$GLOBALS['submenu'] = array();\n$GLOBALS['admin_page_hooks'] = array('index.php' => 'dashboard', 'edit.php' => 'edit', 'upload.php' => 'upload', 'themes.php' => 'themes', 'plugins.php' => 'plugins', 'users.php' => 'users', 'tools.php' => 'tools', 'options-general.php' => 'options-general', 'link-manager.php' => 'link-manager');\nfunction lr_page_html() { echo 'محتوى الصفحة' . \"\\n\"; }\n\n// خيار 1: صفحة لوحدها كقائمة علوية على الشمال\nadd_menu_page('إعدادات LR', 'LR', 'manage_options', 'lr-top', 'lr_page_html', '', 30);\n\n// خيار 2: نفس الصفحة مدسوسة تحت الأدوات\nadd_submenu_page('tools.php', 'إعدادات LR', 'إعدادات LR', 'manage_options', 'lr-sub', 'lr_page_html');\n\necho 'قوائم علوية جديدة: ' . (isset($GLOBALS['menu'][30]) ? '1' : '0') . \"\\n\";\necho 'عناصر تحت الأدوات: ' . count($GLOBALS['submenu']['tools.php']) . \"\\n\";\necho 'صف العلوية: ' . $GLOBALS['menu'][30][0] . ' | صلاحية: ' . $GLOBALS['menu'][30][1] . ' | slug: ' . $GLOBALS['menu'][30][2] . \"\\n\";\necho 'صف الفرعية: ' . $GLOBALS['submenu']['tools.php'][0][0] . ' | slug: ' . $GLOBALS['submenu']['tools.php'][0][2] . \"\\n\";",
+       "notes": [
+        {
+         "text": "قائمة علوية",
+         "line": 9
+        },
+        {
+         "text": "قائمة فرعية",
+         "line": 12
+        },
+        {
+         "text": "الفرق في المصفوفتين",
+         "line": 15
+        }
+       ],
+       "expect": "عناصر تحت الأدوات: 1",
+       "out": "قوائم علوية جديدة: 1\nعناصر تحت الأدوات: 1\nصف العلوية: LR | صلاحية: manage_options | slug: lr-top\nصف الفرعية: إعدادات LR | slug: lr-sub"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "الصلاحية: العلوية بتتضاف والفرعية بترفض"
+       },
+       "code": "<?php\n// يوزر محرر: مش مدير\n$uid = wp_insert_user(array('user_login' => 'lr_ed_' . wp_generate_password(6, false), 'user_pass' => wp_generate_password(), 'role' => 'editor'));\nwp_set_current_user($uid);\n$GLOBALS['menu'] = array();\n$GLOBALS['submenu'] = array();\n$GLOBALS['admin_page_hooks'] = array('index.php' => 'dashboard', 'edit.php' => 'edit', 'upload.php' => 'upload', 'themes.php' => 'themes', 'plugins.php' => 'plugins', 'users.php' => 'users', 'tools.php' => 'tools', 'options-general.php' => 'options-general', 'link-manager.php' => 'link-manager');\nfunction lr_gate_cb() { echo 'الكولباك اتنفذ' . \"\\n\"; }\n\n$sub = add_submenu_page('tools.php', 'إعدادات', 'إعدادات', 'manage_options', 'lr-gate', 'lr_gate_cb');\n$top = add_menu_page('إعدادات', 'إعدادات', 'manage_options', 'lr-gate-top', 'lr_gate_cb', '', 31);\n\necho 'add_submenu_page رجّعت: ' . var_export($sub, true) . \"\\n\";\necho 'المنع اتسجل في nopriv: ' . (isset($GLOBALS['_wp_submenu_nopriv']['tools.php']['lr-gate']) ? 'أيوه' : 'لأ') . \"\\n\";\necho 'العلوية دخلت المصفوفة: ' . (isset($GLOBALS['menu'][31]) ? 'أيوه' : 'لأ') . \"\\n\";\necho 'كولباك العلوية مربوط: ' . (has_action('toplevel_page_lr-gate-top') ? 'أيوه' : 'لأ') . \"\\n\";\nrequire_once ABSPATH . 'wp-admin/includes/user.php';\nwp_delete_user($uid);",
+       "notes": [
+        {
+         "text": "الفرعية بصلاحية عالية",
+         "line": 10
+        },
+        {
+         "text": "العلوية بنفس الصلاحية",
+         "line": 11
+        },
+        {
+         "text": "هل الكولباك اتربط",
+         "line": 16
+        }
+       ],
+       "expect": "كولباك العلوية مربوط: لأ",
+       "out": "add_submenu_page رجّعت: false\nالمنع اتسجل في nopriv: أيوه\nالعلوية دخلت المصفوفة: أيوه\nكولباك العلوية مربوط: لأ"
+      }
+     ],
+     "usage": [
+      "صفحة إعدادات واحدة؟ `add_submenu_page` تحت `tools.php` أو `options-general.php`.",
+      "سجل دايًما على `admin_menu`.",
+      "اختار `$capability` على قد الشغل: `manage_options` للإعدادات، و`edit_posts` لو المحررين محتاجينها.",
+      "الـslug يكون فريد وببادئة إضافتك.",
+      "الملف المسؤول عن التسجيل ملف واحد بس، وبلاش تسجيل مكرر."
+     ],
+     "mistakes": [
+      "قائمة علوية لكل إضافة صغيرة.",
+      "التسجيل على `init` أو `plugins_loaded` بدل `admin_menu`.",
+      "صلاحية مفتوحة (`read`) لصفحة إعدادات حساسة.",
+      "نسيان فحص `current_user_can` جوه دالة العرض.",
+      "أسماء إنجليزية عامة زي Options في أكتر من إضافة."
+     ],
+     "bestPractices": [
+      "صفحة واحدة = قائمة فرعية.",
+      "`add_action( 'admin_menu', ... )` دايًما.",
+      "`current_user_can` في أول دالة العرض.",
+      "`<div class=\"wrap\">` حوالين أي HTML.",
+      "الـslug ببادئة: `lr-settings`."
+     ],
+     "summaryPoints": [
+      "القوائم العلوية في `$menu`، الفرعية في `$submenu`.",
+      "التسجيل على `admin_menu`.",
+      "صفحة واحدة تروح قائمة فرعية.",
+      "الفرعية بترفض الصلاحية الناقصة، والعلوية بتتضاف وتتخفي.",
+      "كل عنصر له صلاحية."
+     ],
+     "quiz": [
+      {
+       "q": "فين بيتسجل أي منيو؟",
+       "options": [
+        "`init`",
+        "`admin_menu`",
+        "`wp_footer`",
+        "`plugins_loaded`"
+       ],
+       "answer": 1,
+       "explain": "الهوك الرسمي للتسجيل."
+      },
+      {
+       "q": "إضافة بصفحة إعدادات واحدة الأحسن؟",
+       "options": [
+        "قائمة علوية",
+        "قائمة فرعية تحت Settings أو Tools",
+        "widget",
+        "صفحة في الواجهة"
+       ],
+       "answer": 1,
+       "explain": "توصية الهاندبوك."
+      },
+      {
+       "q": "`add_submenu_page` بترجّع إيه لو الصلاحية مش موجودة؟",
+       "options": [
+        "true",
+        "false",
+        "0",
+        "خطأ"
+       ],
+       "answer": 1,
+       "explain": "بترجّع `false` وتسجل في `$_wp_submenu_nopriv`."
+      },
+      {
+       "q": "المصفوفة اللي فيها القوائم العلوية؟",
+       "options": [
+        "`$submenu`",
+        "`$menu`",
+        "`$admin_page_hooks`",
+        "`$_registered_pages`"
+       ],
+       "answer": 1,
+       "explain": "`$GLOBALS['menu']`."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "صفحة إعدادات كقائمة فرعية تحت الإعدادات"
+      },
+      "prompt": "سجّل صفحة إعدادات واحدة كقائمة فرعية تحت Settings بصلاحية manage_options، واطبع اسم الهوك اللي رجّعته الدالة.",
+      "solution": "<?php\nwp_set_current_user(get_user_by('login', 'admin')->ID);\n$GLOBALS['menu'] = array();\n$GLOBALS['submenu'] = array();\n$GLOBALS['admin_page_hooks'] = array('index.php' => 'dashboard', 'edit.php' => 'edit', 'upload.php' => 'upload', 'themes.php' => 'themes', 'plugins.php' => 'plugins', 'users.php' => 'users', 'tools.php' => 'tools', 'options-general.php' => 'options-general', 'link-manager.php' => 'link-manager');\nfunction lr_prefs_html() {}\n$hook = add_submenu_page('options-general.php', 'تفضيلات LR', 'تفضيلات LR', 'manage_options', 'lr-prefs', 'lr_prefs_html');\necho 'الهوك: ' . $hook . \"\\n\";\necho 'الأب: ' . $GLOBALS['submenu']['options-general.php'][0][2] . \"\\n\";",
+      "expect": "الهوك: options-general_page_lr-prefs",
+      "out": "الهوك: options-general_page_lr-prefs\nالأب: lr-prefs",
+      "code": "<?php\nwp_set_current_user(get_user_by('login', 'admin')->ID);\n$GLOBALS['menu'] = array();\n$GLOBALS['submenu'] = array();\n$GLOBALS['admin_page_hooks'] = array('index.php' => 'dashboard', 'edit.php' => 'edit', 'upload.php' => 'upload', 'themes.php' => 'themes', 'plugins.php' => 'plugins', 'users.php' => 'users', 'tools.php' => 'tools', 'options-general.php' => 'options-general', 'link-manager.php' => 'link-manager');\nfunction lr_prefs_html() {}\n$hook = add_submenu_page('options-general.php', 'تفضيلات LR', 'تفضيلات LR', 'manage_options', 'lr-prefs', 'lr_prefs_html');\necho 'الهوك: ' . $hook . \"\\n\";\necho 'الأب: ' . $GLOBALS['submenu']['options-general.php'][0][2] . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -4386,13 +4531,190 @@
       "en": "Sub-Menus",
       "ar": "Sub-Menus"
      },
-     "minutes": 12,
+     "minutes": 9,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/administration-menus/sub-menus/",
       "section": "Administration Menus"
+     },
+     "summary": "القائمة الفرعية بتتضاف بـ`add_submenu_page( $parent_slug, $page_title, $menu_title, $capability, $menu_slug, $callable )` على هوك `admin_menu`. ووردبريس فيه دوال مساعدة لكل قائمة أساسية (`add_options_page`، `add_management_page`، `add_theme_page`...) بتحدد الأب بدالك. الدالة بترجّع `$hookname` اللي بيستخدم في `load-$hookname` لمعالجة الفورم قبل أي HTML.",
+     "why": "معالجة الفورم جوه دالة العرض متأخرة: الـheaders اتبعتت فمفيش redirect. الهوك `load-$hookname` بيشتغل قبل الرسم، فتقدر تتحقق من nonce وتنظف الداتا وتحفظ وتعمل redirect بأمان. والأهم: الصلاحية بتتحكم في الظهور، لكن الفحص الحقيقي لازم يكون في الكود نفسه.",
+     "theory": "**التوقيع**: `add_submenu_page( $parent_slug, $page_title, $menu_title, $capability, $menu_slug, $callable = '' )`.\n\n**الأب**: slug القائمة العلوية: `tools.php`، `options-general.php`، `edit.php`، `upload.php`، `themes.php`، `plugins.php`، `users.php`، `index.php`، `edit-comments.php`، أو `edit.php?post_type=xxx` لنوع محتوى مخصص.\n\n**الدوال المساعدة**: `add_options_page` (options-general.php)، `add_management_page` (tools.php)، `add_dashboard_page`، `add_posts_page`، `add_media_page`، `add_pages_page`، `add_comments_page`، `add_theme_page`، `add_plugins_page`، `add_users_page`، `add_links_page`.\n\n**الصلاحية**: لو مش موجودة، الدالة بترجّع `false` وبتسجل العنصر في `$_wp_submenu_nopriv` بدل ما تضيفه.\n\n**الشيل**: `remove_submenu_page( $menu_slug, $submenu_slug )` — نفس فكرة شيل القوائم العلوية.\n\n**الفورم**: `<form action=\"...\">` بياخد رابط الصفحة، والمعالجة على `load-$hookname` مع فحص `POST` وnonce وvalidation وساني-تايزيشن.\n\n**الفحص هنا**: إضافة حقيقية بتسجل قائمة فرعية تحت الأدوات، وبنشغّل `admin_menu` و`load-$hookname` ونشوف الحفظ بيحصل. الهوك بيطلع `tools_page_...` لأن الكور بيبني خريطة `$admin_page_hooks` في `wp-admin/includes/menu.php`، وبنحاكيها هنا لأننا في CLI.",
+     "examples": [
+      {
+       "kind": "plugin",
+       "lang": "php",
+       "title": {
+        "ar": "قائمة فرعية تحت الأدوات + معالجة فورم على load-$hookname"
+       },
+       "files": {
+        "lr-submenu.php": "<?php\n/**\n * Plugin Name: LR Submenu\n * Description: قائمة فرعية تحت الأدوات بفورم ومعالجة على load-hook.\n * Version: 1.0.0\n * Author: LR\n */\nfunction lr_submenu_page_html() {\n    if ( ! current_user_can('manage_options') ) { return; }\n    ?>\n    <div class=\"wrap\">\n        <h1><?php echo esc_html( get_admin_page_title() ); ?></h1>\n        <form action=\"<?php menu_page_url('lr-submenu') ?>\" method=\"post\">\n            <?php wp_nonce_field('lr_submenu_save', 'lr_nonce'); ?>\n            <input type=\"text\" name=\"lr_note\" value=\"<?php echo esc_attr( get_option('lr_note', '') ); ?>\" />\n            <?php submit_button('حفظ'); ?>\n        </form>\n    </div>\n    <?php\n}\nfunction lr_submenu_register() {\n    $hook = add_submenu_page('tools.php', 'إعدادات LR', 'إعدادات LR', 'manage_options', 'lr-submenu', 'lr_submenu_page_html');\n    $GLOBALS['lr_submenu_hook'] = $hook;\n    add_action('load-' . $hook, 'lr_submenu_maybe_save');\n}\nadd_action('admin_menu', 'lr_submenu_register');\nfunction lr_submenu_maybe_save() {\n    if ( ! isset($_SERVER['REQUEST_METHOD']) || 'POST' !== $_SERVER['REQUEST_METHOD'] ) { return; }\n    if ( ! isset($_POST['lr_nonce']) || ! wp_verify_nonce($_POST['lr_nonce'], 'lr_submenu_save') ) { return; }\n    $note = isset($_POST['lr_note']) ? sanitize_text_field($_POST['lr_note']) : '';\n    update_option('lr_note', $note);\n    echo 'اتحفظ: ' . get_option('lr_note') . \"\\n\";\n}\n",
+        "check.php": "<?php\nwp_set_current_user(get_user_by('login', 'admin')->ID);\n$GLOBALS['menu'] = array();\n$GLOBALS['submenu'] = array();\n$GLOBALS['admin_page_hooks'] = array('index.php' => 'dashboard', 'edit.php' => 'edit', 'upload.php' => 'upload', 'themes.php' => 'themes', 'plugins.php' => 'plugins', 'users.php' => 'users', 'tools.php' => 'tools', 'options-general.php' => 'options-general', 'link-manager.php' => 'link-manager');\ndo_action('admin_menu');\n$hook = $GLOBALS['lr_submenu_hook'];\necho 'هوك الصفحة: ' . $hook . \"\\n\";\necho 'الصفحة تحت الأدوات: ' . (isset($GLOBALS['submenu']['tools.php']) ? 'أيوه' : 'لأ') . \"\\n\";\necho 'slug: ' . $GLOBALS['submenu']['tools.php'][0][2] . \"\\n\";\necho 'هاندلر الحفظ مربوط: ' . (has_action('load-' . $hook) ? 'أيوه' : 'لأ') . \"\\n\";\necho 'قبل: ' . get_option('lr_note', '(فاضي)') . \"\\n\";\n$_SERVER['REQUEST_METHOD'] = 'POST';\n$_POST['lr_nonce'] = wp_create_nonce('lr_submenu_save');\n$_POST['lr_note'] = '  ملاحظة من الفورم  ';\ndo_action('load-' . $hook);\necho 'الرابط: ' . menu_page_url('lr-submenu', false) . \"\\n\";\ndelete_option('lr_note');\n"
+       },
+       "notes": [
+        {
+         "text": "التسجيل تحت الأدوات",
+         "line": 23
+        },
+        {
+         "text": "معالجة قبل الرسم",
+         "line": 25
+        },
+        {
+         "text": "فحص nonce",
+         "line": 30
+        },
+        {
+         "text": "تنظيف المدخل",
+         "line": 31
+        }
+       ],
+       "expect": "هوك الصفحة: tools_page_lr-submenu",
+       "out": "هوك الصفحة: tools_page_lr-submenu\nالصفحة تحت الأدوات: أيوه\nslug: lr-submenu\nهاندلر الحفظ مربوط: أيوه\nقبل: (فاضي)\nاتحفظ: ملاحظة من الفورم\nالرابط: http://127.0.0.1:8898/wp-admin/tools.php?page=lr-submenu",
+       "code": "// lr-submenu.php\n<?php\n/**\n * Plugin Name: LR Submenu\n * Description: قائمة فرعية تحت الأدوات بفورم ومعالجة على load-hook.\n * Version: 1.0.0\n * Author: LR\n */\nfunction lr_submenu_page_html() {\n    if ( ! current_user_can('manage_options') ) { return; }\n    ?>\n    <div class=\"wrap\">\n        <h1><?php echo esc_html( get_admin_page_title() ); ?></h1>\n        <form action=\"<?php menu_page_url('lr-submenu') ?>\" method=\"post\">\n            <?php wp_nonce_field('lr_submenu_save', 'lr_nonce'); ?>\n            <input type=\"text\" name=\"lr_note\" value=\"<?php echo esc_attr( get_option('lr_note', '') ); ?>\" />\n            <?php submit_button('حفظ'); ?>\n        </form>\n    </div>\n    <?php\n}\nfunction lr_submenu_register() {\n    $hook = add_submenu_page('tools.php', 'إعدادات LR', 'إعدادات LR', 'manage_options', 'lr-submenu', 'lr_submenu_page_html');\n    $GLOBALS['lr_submenu_hook'] = $hook;\n    add_action('load-' . $hook, 'lr_submenu_maybe_save');\n}\nadd_action('admin_menu', 'lr_submenu_register');\nfunction lr_submenu_maybe_save() {\n    if ( ! isset($_SERVER['REQUEST_METHOD']) || 'POST' !== $_SERVER['REQUEST_METHOD'] ) { return; }\n    if ( ! isset($_POST['lr_nonce']) || ! wp_verify_nonce($_POST['lr_nonce'], 'lr_submenu_save') ) { return; }\n    $note = isset($_POST['lr_note']) ? sanitize_text_field($_POST['lr_note']) : '';\n    update_option('lr_note', $note);\n    echo 'اتحفظ: ' . get_option('lr_note') . \"\\n\";\n}"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "الدوال المساعدة: كل واحدة وأبها"
+       },
+       "code": "<?php\nwp_set_current_user(get_user_by('login', 'admin')->ID);\n$GLOBALS['menu'] = array();\n$GLOBALS['submenu'] = array();\n$GLOBALS['admin_page_hooks'] = array('index.php' => 'dashboard', 'edit.php' => 'edit', 'upload.php' => 'upload', 'themes.php' => 'themes', 'plugins.php' => 'plugins', 'users.php' => 'users', 'tools.php' => 'tools', 'options-general.php' => 'options-general', 'link-manager.php' => 'link-manager');\nfunction lr_helper_cb() {}\n$rows = array(\n    array('add_dashboard_page', 'index.php', 'lr-dash'),\n    array('add_posts_page', 'edit.php', 'lr-posts'),\n    array('add_media_page', 'upload.php', 'lr-media'),\n    array('add_theme_page', 'themes.php', 'lr-theme'),\n    array('add_plugins_page', 'plugins.php', 'lr-plug'),\n    array('add_users_page', 'users.php', 'lr-users'),\n    array('add_management_page', 'tools.php', 'lr-mgmt'),\n    array('add_options_page', 'options-general.php', 'lr-opt'),\n);\nforeach ($rows as $r) {\n    $hook = call_user_func($r[0], 'عنوان', 'قائمة', 'manage_options', $r[2], 'lr_helper_cb');\n    echo str_pad($r[0], 22) . ' -> ' . $hook . \"\\n\";\n}\necho 'دالة add_settings_page موجودة؟ ' . (function_exists('add_settings_page') ? 'أيوه' : 'لأ') . \"\\n\";",
+       "notes": [
+        {
+         "text": "الدوال وأبها",
+         "line": 7
+        },
+        {
+         "text": "النداء الموحد",
+         "line": 18
+        },
+        {
+         "text": "الدالة اللي مش موجودة",
+         "line": 21
+        }
+       ],
+       "expect": "options-general_page_lr-opt",
+       "out": "add_dashboard_page     -> dashboard_page_lr-dash\nadd_posts_page         -> edit_page_lr-posts\nadd_media_page         -> upload_page_lr-media\nadd_theme_page         -> themes_page_lr-theme\nadd_plugins_page       -> plugins_page_lr-plug\nadd_users_page         -> users_page_lr-users\nadd_management_page    -> tools_page_lr-mgmt\nadd_options_page       -> options-general_page_lr-opt\nدالة add_settings_page موجودة؟ لأ"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "شيل قائمة فرعية"
+       },
+       "code": "<?php\nwp_set_current_user(get_user_by('login', 'admin')->ID);\n$GLOBALS['menu'] = array();\n$GLOBALS['submenu'] = array();\n$GLOBALS['admin_page_hooks'] = array('index.php' => 'dashboard', 'edit.php' => 'edit', 'upload.php' => 'upload', 'themes.php' => 'themes', 'plugins.php' => 'plugins', 'users.php' => 'users', 'tools.php' => 'tools', 'options-general.php' => 'options-general', 'link-manager.php' => 'link-manager');\nfunction lr_rm_sub_cb() {}\nadd_submenu_page('tools.php', 'إعدادات LR', 'إعدادات LR', 'manage_options', 'lr-keep', 'lr_rm_sub_cb');\nadd_submenu_page('tools.php', 'استيراد', 'استيراد', 'manage_options', 'lr-drop', 'lr_rm_sub_cb');\n$before = count($GLOBALS['submenu']['tools.php']);\nremove_submenu_page('tools.php', 'lr-drop');\n$after = count($GLOBALS['submenu']['tools.php']);\n$left = array();\nforeach ($GLOBALS['submenu']['tools.php'] as $item) { $left[] = $item[2]; }\necho 'قبل: ' . $before . ' | بعد: ' . $after . \"\\n\";\necho 'اللي فاضل: ' . implode(', ', $left) . \"\\n\";\necho 'الصفحة نفسها لسه متسجلة: ' . (isset($GLOBALS['_registered_pages']['tools_page_lr-drop']) ? 'أيوه' : 'لأ') . \"\\n\";",
+       "notes": [
+        {
+         "text": "عنصر هنشيله",
+         "line": 8
+        },
+        {
+         "text": "الشيل",
+         "line": 10
+        },
+        {
+         "text": "الشيل مش حماية",
+         "line": 16
+        }
+       ],
+       "expect": "قبل: 2 | بعد: 1",
+       "out": "قبل: 2 | بعد: 1\nاللي فاضل: lr-keep\nالصفحة نفسها لسه متسجلة: أيوه"
+      }
+     ],
+     "usage": [
+      "`add_submenu_page` على `admin_menu` مع أب موجود فعلًا.",
+      "استخدم الدالة المساعدة للأب (`add_options_page` أو `add_management_page`).",
+      "خد `$hookname` الراجع واربط عليه `load-` لمعالجة الفورم.",
+      "في المعالجة: فحص `POST` ثم nonce ثم validation ثم sanitization.",
+      "`<div class=\"wrap\">` و`get_admin_page_title()` في العرض."
+     ],
+     "mistakes": [
+      "معالجة الفورم جوه دالة العرض بعد ما الـHTML اتبعت.",
+      "نسيان فحص الصلاحية في أول دالة العرض.",
+      "أب مش موجود (`parent_slug` غلط) فالصفحة مش بتظهر.",
+      "حفظ بدون nonce.",
+      "تخزين المدخل زي ما هو من غير `sanitize_text_field`."
+     ],
+     "bestPractices": [
+      "`load-$hookname` للمعالجة.",
+      "`current_user_can` قبل أي HTML.",
+      "الدوال المساعدة بدل حفظ slugs.",
+      "nonce باسم واضح لكل فورم.",
+      "redirect بعد الحفظ بـ`wp_safe_redirect` و`exit`."
+     ],
+     "summaryPoints": [
+      "`add_submenu_page` بتاخد الأب والصلاحية والslug.",
+      "بترجّع `$hookname`.",
+      "الدوال المساعدة بتحدد الأب بدالك.",
+      "المعالجة على `load-$hookname`.",
+      "`remove_submenu_page` بتشيل العرض مش الوصول."
+     ],
+     "quiz": [
+      {
+       "q": "إمتى بتشتغل معالجة الفورم الصح؟",
+       "options": [
+        "جوه دالة العرض",
+        "على `load-$hookname`",
+        "على `admin_footer`",
+        "على `init`"
+       ],
+       "answer": 1,
+       "explain": "قبل أي HTML."
+      },
+      {
+       "q": "`add_submenu_page` بترجّع إيه؟",
+       "options": [
+        "`true`",
+        "اسم الهوك",
+        "الصلاحية",
+        "الـslug"
+       ],
+       "answer": 1,
+       "explain": "`$hookname`."
+      },
+      {
+       "q": "أب قائمة الأدوات؟",
+       "options": [
+        "`tools.php`",
+        "`options-general.php`",
+        "`admin.php`",
+        "`edit.php`"
+       ],
+       "answer": 0,
+       "explain": "`tools.php`، وله `add_management_page`."
+      },
+      {
+       "q": "قبل الحفظ لازم؟",
+       "options": [
+        "nonce وفحص POST وتنظيف",
+        "بس `update_option`",
+        "بس `wp_redirect`",
+        "مفيش"
+       ],
+       "answer": 0,
+       "explain": "الأربعة اللي الهاندبوك بيسميهم."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "قائمة فرعية تحت الإعدادات"
+      },
+      "prompt": "سجّل قائمة فرعية تحت Settings بصلاحية manage_options وslug يساوي lr-prefs، واطبع الهوك الراجع ورابط الصفحة.",
+      "solution": "<?php\nwp_set_current_user(get_user_by('login', 'admin')->ID);\n$GLOBALS['menu'] = array();\n$GLOBALS['submenu'] = array();\n$GLOBALS['admin_page_hooks'] = array('index.php' => 'dashboard', 'edit.php' => 'edit', 'upload.php' => 'upload', 'themes.php' => 'themes', 'plugins.php' => 'plugins', 'users.php' => 'users', 'tools.php' => 'tools', 'options-general.php' => 'options-general', 'link-manager.php' => 'link-manager');\nfunction lr_prefs_html() {}\n$hook = add_submenu_page('options-general.php', 'تفضيلات LR', 'تفضيلات LR', 'manage_options', 'lr-prefs', 'lr_prefs_html');\necho 'الهوك: ' . $hook . \"\\n\";\necho 'الرابط: ' . menu_page_url('lr-prefs', false) . \"\\n\";",
+      "expect": "options-general_page_lr-prefs",
+      "out": "الهوك: options-general_page_lr-prefs\nالرابط: http://127.0.0.1:8898/wp-admin/options-general.php?page=lr-prefs",
+      "code": "<?php\nwp_set_current_user(get_user_by('login', 'admin')->ID);\n$GLOBALS['menu'] = array();\n$GLOBALS['submenu'] = array();\n$GLOBALS['admin_page_hooks'] = array('index.php' => 'dashboard', 'edit.php' => 'edit', 'upload.php' => 'upload', 'themes.php' => 'themes', 'plugins.php' => 'plugins', 'users.php' => 'users', 'tools.php' => 'tools', 'options-general.php' => 'options-general', 'link-manager.php' => 'link-manager');\nfunction lr_prefs_html() {}\n$hook = add_submenu_page('options-general.php', 'تفضيلات LR', 'تفضيلات LR', 'manage_options', 'lr-prefs', 'lr_prefs_html');\necho 'الهوك: ' . $hook . \"\\n\";\necho 'الرابط: ' . menu_page_url('lr-prefs', false) . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -4401,13 +4723,186 @@
       "en": "Top-Level Menus",
       "ar": "Top-Level Menus"
      },
-     "minutes": 12,
+     "minutes": 9,
      "level": 2,
      "tags": [],
-     "status": "planned",
+     "status": "reviewed",
      "source": {
       "url": "https://developer.wordpress.org/plugins/administration-menus/top-level-menus/",
       "section": "Administration Menus"
+     },
+     "summary": "القائمة العلوية بتتضاف بـ`add_menu_page( $page_title, $menu_title, $capability, $menu_slug, $callable, $icon_url, $position )` على `admin_menu`. الأيقونة الافتراضية `dashicons-admin-generic`، والـ`$position` بيحدد ترتيبها على الشمال. الدالة بترجّع `$hookname`، و`menu_page_url()` بتجيب رابط الصفحة، و`remove_menu_page()` بتشيل القائمة من العرض.",
+     "why": "الترتيب والأيقونة هما اللي بيخلوا المستخدم يلاقي صفحتك. والـ`$position` مش مجرد رقم: لو حطيت رقم مشغول، ووردبريس بيزحزح القيمة لكسر عشري عشان مفيش تصادم. كمان شيل القائمة مش حماية: أي حد عنده الصلاحية يقدر يفتح الرابط مباشرة، فالحماية الحقيقية في `current_user_can`.",
+     "theory": "**التوقيع**: `add_menu_page( $page_title, $menu_title, $capability, $menu_slug, $callable = '', $icon_url = '', $position = null )`.\n\n**العنوان**: `$page_title` بيظهر في عنوان الصفحة (`<title>`) و`$menu_title` في القائمة الجانبية.\n\n**الأيقونة**: فاضية → `dashicons-admin-generic`. أو رابط صورة، أو اسم أيقونة Dashicons زي `dashicons-chart-bar`.\n\n**الترتيب**: أرقام معروفة: 2 لوحة التحكم، 4 فاصل، 10 وسائط، 20 صفحات، 25 تعليقات، 60 مظهر، 65 إضافات، 70 مستخدمين، 75 أدوات، 80 إعدادات، 99 فاصل أخير. لو الرقم مشغول، ووردبريس بيضيف كسر عشري مشتق من الـhash.\n\n**الملف كـslug**: تمرير مسار ملف PHP في `$menu_slug` مع `null` كولباك طريقة قديمة (legacy)؛ الأفضل كولباك بينادي `require` على ملف العرض.\n\n**الشيل**: `remove_menu_page( $menu_slug )` على أولوية عالية (99) بعد ما القوائم تتسجل، وبترجّع صف القائمة اللي اتشال.\n\n**الفورم**: `menu_page_url( 'slug' )` في `action`، والمعالجة على `load-$hookname`.\n\n**الفحص هنا**: إضافة حقيقية بتسجل قائمة علوية بأيقونة وترتيب، وبنفحص صف القائمة والرابط والـload hook. وبعدها بنشوف تصادم الترتيب وسلوك الشيل.",
+     "examples": [
+      {
+       "kind": "plugin",
+       "lang": "php",
+       "title": {
+        "ar": "قائمة علوية بأيقونة وترتيب + رابط + load hook"
+       },
+       "files": {
+        "lr-topmenu.php": "<?php\n/**\n * Plugin Name: LR Top Menu\n * Description: قائمة علوية كاملة بأيقونة وترتيب ومعالجة فورم.\n * Version: 1.0.0\n * Author: LR\n */\nfunction lr_top_page_html() {\n    if ( ! current_user_can('manage_options') ) { return; }\n    echo '<div class=\"wrap\"><h1>' . esc_html( get_admin_page_title() ) . '</h1></div>';\n}\nfunction lr_top_register() {\n    $hook = add_menu_page('إعدادات LR', 'LR', 'manage_options', 'lr-top', 'lr_top_page_html', 'dashicons-chart-bar', 21);\n    $GLOBALS['lr_top_hook'] = $hook;\n    add_action('load-' . $hook, 'lr_top_maybe_act');\n}\nadd_action('admin_menu', 'lr_top_register');\nfunction lr_top_maybe_act() {\n    if ( ! isset($_POST['lr_action']) || 'reset' !== $_POST['lr_action'] ) { return; }\n    update_option('lr_top_last', 'reset');\n    echo 'العملية اتنفذت: ' . get_option('lr_top_last') . \"\\n\";\n}\n",
+        "check.php": "<?php\nwp_set_current_user(get_user_by('login', 'admin')->ID);\n$GLOBALS['menu'] = array();\n$GLOBALS['submenu'] = array();\ndo_action('admin_menu');\n$hook = $GLOBALS['lr_top_hook'];\n$row = $GLOBALS['menu'][21];\necho 'الهوك: ' . $hook . \"\\n\";\necho 'عنوان الصفحة: ' . $row[3] . ' | عنوان القائمة: ' . $row[0] . \"\\n\";\necho 'الصلاحية: ' . $row[1] . ' | الأيقونة: ' . $row[6] . \"\\n\";\necho 'الرابط: ' . menu_page_url('lr-top', false) . \"\\n\";\necho 'الكولباك مربوط: ' . (has_action($hook) ? 'أيوه' : 'لأ') . \"\\n\";\n$_POST['lr_action'] = 'reset';\ndo_action('load-' . $hook);\ndelete_option('lr_top_last');\n"
+       },
+       "notes": [
+        {
+         "text": "التسجيل بسبعة معاملات",
+         "line": 14
+        },
+        {
+         "text": "أيقونة وترتيب",
+         "line": 14
+        },
+        {
+         "text": "رابط الصفحة",
+         "line": 1
+        },
+        {
+         "text": "معالجة قبل الرسم",
+         "line": 16
+        }
+       ],
+       "expect": "الهوك: toplevel_page_lr-top",
+       "out": "الهوك: toplevel_page_lr-top\nعنوان الصفحة: إعدادات LR | عنوان القائمة: LR\nالصلاحية: manage_options | الأيقونة: dashicons-chart-bar\nالرابط: http://127.0.0.1:8898/wp-admin/admin.php?page=lr-top\nالكولباك مربوط: أيوه\nالعملية اتنفذت: reset",
+       "code": "// lr-topmenu.php\n<?php\n/**\n * Plugin Name: LR Top Menu\n * Description: قائمة علوية كاملة بأيقونة وترتيب ومعالجة فورم.\n * Version: 1.0.0\n * Author: LR\n */\nfunction lr_top_page_html() {\n    if ( ! current_user_can('manage_options') ) { return; }\n    echo '<div class=\"wrap\"><h1>' . esc_html( get_admin_page_title() ) . '</h1></div>';\n}\nfunction lr_top_register() {\n    $hook = add_menu_page('إعدادات LR', 'LR', 'manage_options', 'lr-top', 'lr_top_page_html', 'dashicons-chart-bar', 21);\n    $GLOBALS['lr_top_hook'] = $hook;\n    add_action('load-' . $hook, 'lr_top_maybe_act');\n}\nadd_action('admin_menu', 'lr_top_register');\nfunction lr_top_maybe_act() {\n    if ( ! isset($_POST['lr_action']) || 'reset' !== $_POST['lr_action'] ) { return; }\n    update_option('lr_top_last', 'reset');\n    echo 'العملية اتنفذت: ' . get_option('lr_top_last') . \"\\n\";\n}"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "تصادم الترتيب: ووردبريس بيزحزح الرقم"
+       },
+       "code": "<?php\nwp_set_current_user(get_user_by('login', 'admin')->ID);\n$GLOBALS['menu'] = array();\nfunction lr_pos_cb() {}\nadd_menu_page('A', 'A', 'manage_options', 'lr-a', 'lr_pos_cb', '', 20);\nadd_menu_page('B', 'B', 'manage_options', 'lr-b', 'lr_pos_cb', '', 20);\nadd_menu_page('C', 'C', 'manage_options', 'lr-c', 'lr_pos_cb', '', 20);\n$out = array();\nforeach ($GLOBALS['menu'] as $k => $row) { $out[] = $row[2] . '=' . $k; }\necho 'المفاتيح: ' . implode(' | ', $out) . \"\\n\";\necho 'الأول أخد 20 والتانيين أخدوا كسور عشرية عشان مفيش تصادم' . \"\\n\";",
+       "notes": [
+        {
+         "text": "الترتيب 20",
+         "line": 5
+        },
+        {
+         "text": "المفاتيح الناتجة",
+         "line": 9
+        }
+       ],
+       "expect": "lr-a=20",
+       "out": "المفاتيح: lr-a=20 | lr-b=20.03453 | lr-c=20.14018\nالأول أخد 20 والتانيين أخدوا كسور عشرية عشان مفيش تصادم"
+      },
+      {
+       "kind": "php",
+       "lang": "php",
+       "title": {
+        "ar": "شيل قائمة علوية: مش حماية"
+       },
+       "code": "<?php\nwp_set_current_user(get_user_by('login', 'admin')->ID);\n$GLOBALS['menu'] = array();\nfunction lr_rm_cb() {}\nadd_menu_page('الأدوات', 'الأدوات', 'manage_options', 'tools.php', 'lr_rm_cb', '', 75);\n$removed = remove_menu_page('tools.php');\necho 'اللي اتشال: ' . (is_array($removed) ? $removed[2] : 'مفيش') . \"\\n\";\necho 'القوائم بعد الشيل: ' . count($GLOBALS['menu']) . \"\\n\";\necho 'الصلاحية لسه موجودة: ' . (current_user_can('manage_options') ? 'أيوه' : 'لأ') . \"\\n\";\necho 'الرابط لسه بيتولد: ' . menu_page_url('tools.php', false) . \"\\n\";",
+       "notes": [
+        {
+         "text": "الشيل",
+         "line": 6
+        },
+        {
+         "text": "الصلاحية مش بتتأثر",
+         "line": 9
+        },
+        {
+         "text": "الرابط",
+         "line": 10
+        }
+       ],
+       "expect": "اللي اتشال: tools.php",
+       "out": "اللي اتشال: tools.php\nالقوائم بعد الشيل: 0\nالصلاحية لسه موجودة: أيوه\nالرابط لسه بيتولد: http://127.0.0.1:8898/wp-admin/admin.php?page=tools.php"
+      }
+     ],
+     "usage": [
+      "`add_menu_page` على `admin_menu` مع صلاحية مناسبة.",
+      "أيقونة من Dashicons أو صورة، وبلاش تسيبها فاضية إلا لو مش مهمة.",
+      "اختار `$position` واعي: 21 أو 26 مكان معروف بعد صفحات.",
+      "`menu_page_url( 'slug', false )` جوه `action` الفورم.",
+      "`remove_menu_page` على أولوية 99، وافتكر إنها مش حماية."
+     ],
+     "mistakes": [
+      "قائمة علوية لإضافة بصفحة واحدة.",
+      "أيقونة رابط لصورة مش موجودة.",
+      "ترتيب ثابت مش متأكد إنه فاضي (ووردبريس بيزحزحه لك).",
+      "الاعتماد على شيل القائمة كحماية.",
+      "شيل القائمة قبل ما تتسجل (أولوية منخفضة)."
+     ],
+     "bestPractices": [
+      "`$menu_title` قصير و`$page_title` واضح.",
+      "Dashicons بدل صور.",
+      "`current_user_can` في العرض.",
+      "`remove_menu_page` بأولوية 99.",
+      "استخدم `get_admin_page_title()` في `<h1>`."
+     ],
+     "summaryPoints": [
+      "`add_menu_page` بسبعة معاملات.",
+      "الأيقونة الافتراضية `dashicons-admin-generic`.",
+      "`$position` المشغول بيتزحزح بكسر عشري.",
+      "بترجّع `$hookname` للـ`load-`.",
+      "الشيل مش حماية."
+     ],
+     "quiz": [
+      {
+       "q": "الأيقونة لو `$icon_url` فاضية؟",
+       "options": [
+        "مفيش أيقونة",
+        "`dashicons-admin-generic`",
+        "صورة الإضافة",
+        "خطأ"
+       ],
+       "answer": 1,
+       "explain": "الافتراضي في الكور."
+      },
+      {
+       "q": "إيه اللي بيحصل لو `$position` مشغول؟",
+       "options": [
+        "القائمة بتختفي",
+        "ووردبريس بيزحزح الرقم بكسر عشري",
+        "بيتمسح اللي قبله",
+        "خطأ"
+       ],
+       "answer": 1,
+       "explain": "collision_avoider."
+      },
+      {
+       "q": "`menu_page_url` بتعمل إيه؟",
+       "options": [
+        "بتحفظ الإعدادات",
+        "بترجّع أو تطبع رابط الصفحة",
+        "بتشيل القائمة",
+        "بتسجل الصفحة"
+       ],
+       "answer": 1,
+       "explain": "بتطبع افتراضيًا، و`false` بترجّع."
+      },
+      {
+       "q": "شيل قائمة علوية بيمنع الوصول؟",
+       "options": [
+        "أيوه",
+        "لأ، الصلاحية هي الحماية",
+        "أيوه لو أولوية 99",
+        "بيمنع للأدمن بس"
+       ],
+       "answer": 1,
+       "explain": "الهاندبوك بيحذر من ده."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "قائمة علوية بأيقونة افتراضية"
+      },
+      "prompt": "سجّل قائمة علوية بصلاحية manage_options وslug يساوي lr-challenge وأيقونة فاضية، واطبع الأيقونة اللي ووردبريس حطها.",
+      "solution": "<?php\nwp_set_current_user(get_user_by('login', 'admin')->ID);\n$GLOBALS['menu'] = array();\nfunction lr_ch_cb() {}\nadd_menu_page('تحدي LR', 'تحدي', 'manage_options', 'lr-challenge', 'lr_ch_cb', '', 26);\necho 'الأيقونة الافتراضية: ' . $GLOBALS['menu'][26][6] . \"\\n\";\necho 'الرابط: ' . menu_page_url('lr-challenge', false) . \"\\n\";",
+      "expect": "الأيقونة الافتراضية: dashicons-admin-generic",
+      "out": "الأيقونة الافتراضية: dashicons-admin-generic\nالرابط: http://127.0.0.1:8898/wp-admin/admin.php?page=lr-challenge",
+      "code": "<?php\nwp_set_current_user(get_user_by('login', 'admin')->ID);\n$GLOBALS['menu'] = array();\nfunction lr_ch_cb() {}\nadd_menu_page('تحدي LR', 'تحدي', 'manage_options', 'lr-challenge', 'lr_ch_cb', '', 26);\necho 'الأيقونة الافتراضية: ' . $GLOBALS['menu'][26][6] . \"\\n\";\necho 'الرابط: ' . menu_page_url('lr-challenge', false) . \"\\n\";"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على WordPress 7.1.5 / PHP 8.4.13",
+     "ran": {
+      "runtime": "WordPress 7.1.5 / PHP 8.4.13",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     }
    ]
