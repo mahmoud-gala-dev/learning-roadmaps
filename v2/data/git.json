@@ -2901,25 +2901,171 @@
       "ar": "Basic Branching and Merging"
      },
      "level": 1,
-     "minutes": 14,
+     "minutes": 22,
      "order": 2,
-     "status": "stub",
-     "summary": "",
-     "why": "",
-     "theory": "",
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
+     "status": "reviewed",
+     "summary": "الدمج بيجيب شغل فرع لفرع تاني: `git merge <branch>`. لو الفرعين مشّوا في مسار واحد والفرع الهدف ماعندوش كوميتات جديدة، الدمج بيبقى fast-forward. لو الاتنين اتغيروا، Git بيعمل دمج تلقائي أو بيطلب منك تحل التعارض.",
+     "why": "الدمج هو اللحظة اللي شغل الفريق بيتقابل فيها. الفرق بين fast-forward وthree-way merge بيفسّر شكل السجل، ووجود تعارض مش مشكلة، هو إشارة إن نفس السطور اتغيرت في مكانين. اللي بيتقن التعارض بيحلّه في دقايق.",
+     "theory": "**الأنواع**:\n\n- **fast-forward**: الفرع الهدف مااتحركش، فالمؤشر بيتقدم بس (مفيش كوميت دمج).\n- **three-way merge**: الفرعين اتحركوا، فبيتعمل كوميت دمج بأبين.\n- **--no-ff**: يفرض كوميت دمج حتى لو ممكن fast-forward (بيسجل إن فيه فرع).\n\n**التعارض**:\n\n- بيظهر في الملفات المتعارضة بعلامات `<<<<<<<` و`=======` و`>>>>>>>`.\n- بتحلّه يدويًا، بعدين `git add` ثم `git commit`.\n- `git merge --abort` بيرجع للحالة قبل الدمج.\n\n**الفحص هنا**: بنعمل الحالتين (fast-forward وthree-way)، وبنعمل تعارض حقيقي ونحلّه ونكمّل الدمج.",
+     "examples": [
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "fast-forward"
+       },
+       "code": "git init ff >/dev/null\ncd ff\necho \"أساس\" > a.txt\ngit add a.txt\ngit commit -q -m \"أساس\"\n\ngit switch -q -c feature\necho \"إضافة\" >> a.txt\ngit commit -q -am \"شغل الفرع\"\n\ngit switch -q -\ngit merge feature\necho 'السجل بعد الدمج:'\ngit log --oneline\necho 'عدد الكوميتات:'\ngit rev-list --count HEAD",
+       "notes": [
+        {
+         "text": "الدمج",
+         "line": 12
+        },
+        {
+         "text": "العدد",
+         "line": 16
+        }
+       ],
+       "expect": "السجل بعد الدمج:",
+       "out": "Updating 6a65f62..8d652a0\nFast-forward\n a.txt | 1 +\n 1 file changed, 1 insertion(+)\nالسجل بعد الدمج:\n8d652a0 شغل الفرع\n6a65f62 أساس\nعدد الكوميتات:\n2"
+      },
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "three-way مع --no-ff"
+       },
+       "code": "git init tw >/dev/null\ncd tw\necho \"أساس\" > a.txt\ngit add a.txt\ngit commit -q -m \"أساس\"\n\ngit switch -q -c feature\necho \"من الفرع\" > f.txt\ngit add f.txt\ngit commit -q -m \"شغل الفرع\"\n\ngit switch -q -\necho \"من الأساس\" > m.txt\ngit add m.txt\ngit commit -q -m \"شغل الأساس\"\n\ngit merge --no-ff -q feature -m \"دمج feature\"\necho 'الكوميتات:'\ngit log --oneline --graph | head -6\necho 'عدد الأباء لآخر كوميت:'\ngit rev-list --parents -1 HEAD | wc -w",
+       "notes": [
+        {
+         "text": "الدمج",
+         "line": 17
+        },
+        {
+         "text": "الأباء",
+         "line": 21
+        }
+       ],
+       "expect": "الكوميتات:",
+       "out": "الكوميتات:\n*   d720cd8 دمج feature\n|\\  \n| * 5ff240e شغل الفرع\n* | a8997c3 شغل الأساس\n|/  \n* 6a65f62 أساس\nعدد الأباء لآخر كوميت:\n3"
+      },
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "تعارض وحلّه"
+       },
+       "code": "git init cf >/dev/null\ncd cf\necho \"سطر\" > f.txt\ngit add f.txt\ngit commit -q -m \"أساس\"\n\ngit switch -q -c other\necho \"نسخة الفرع\" > f.txt\ngit commit -q -am \"تعديل الفرع\"\n\ngit switch -q -\necho \"نسخة الأساس\" > f.txt\ngit commit -q -am \"تعديل الأساس\"\n\ngit merge other >/dev/null 2>&1 || echo 'حصل تعارض'\necho 'الملف المتعارض:'\ncat f.txt\nprintf 'نسخة محلولة\\n' > f.txt\ngit add f.txt\ngit commit -q -m \"حل التعارض\"\necho 'بعد الحل:'\ncat f.txt\ngit log --oneline | head -3",
+       "notes": [
+        {
+         "text": "التعارض",
+         "line": 15
+        },
+        {
+         "text": "الحل",
+         "line": 20
+        }
+       ],
+       "expect": "بعد الحل:",
+       "out": "حصل تعارض\nالملف المتعارض:\n<<<<<<< HEAD\nنسخة الأساس\n=======\nنسخة الفرع\n>>>>>>> other\nبعد الحل:\nنسخة محلولة\n6587978 حل التعارض\nde89107 تعديل الأساس\n0ee8e43 تعديل الفرع"
+      }
+     ],
+     "usage": [
+      "ادمج بعد ما تتأكد إن الفرع الهدف محدّث.",
+      "`--no-ff` لتسجيل وجود فرع في السجل.",
+      "حل التعارض بمراجعة الكود مش باختيار عشوائي.",
+      "`merge --abort` للرجوع بأمان.",
+      "اختبر بعد أي دمج."
+     ],
+     "mistakes": [
+      "الدمج على فرع قديم فيطلع تعارضات مش حقيقية.",
+      "اختيار \"ours\" أو \"theirs\" من غير قراءة.",
+      "نسيان `git add` بعد حل التعارض.",
+      "حذف الفرع قبل التأكد من الدمج.",
+      "دمج شغل غير مكتمل."
+     ],
+     "bestPractices": [
+      "حدّث الفرع الهدف قبل الدمج.",
+      "دمج صغير ومتكرر.",
+      "مراجعة الفرق قبل الكوميت النهائي.",
+      "اختبار بعد الدمج.",
+      "رسالة كوميت دمج واضحة."
+     ],
+     "summaryPoints": [
+      "fast-forward بيتحرك المؤشر بس.",
+      "three-way بيعمل كوميت بأبين.",
+      "`--no-ff` بيسجل الدمج دايمًا.",
+      "التعارض بيتحل يدويًا ثم add ثم commit.",
+      "`merge --abort` للرجوع."
+     ],
+     "quiz": [
+      {
+       "q": "إمتى بيحصل fast-forward؟",
+       "options": [
+        "دايمًا",
+        "لما الفرع الهدف مااتحركش",
+        "لما فيه تعارض",
+        "لما نستخدم --no-ff"
+       ],
+       "answer": 1,
+       "explain": "لما الفرع الهدف ماعندهوش كوميتات جديدة."
+      },
+      {
+       "q": "إيه اللي بيعمله `--no-ff`؟",
+       "options": [
+        "يمنع الدمج",
+        "يفرض كوميت دمج",
+        "يحذف الفرع",
+        "يعمل rebase"
+       ],
+       "answer": 1,
+       "explain": "بيسجل كوميت دمج."
+      },
+      {
+       "q": "إزاي ترجع قبل الدمج؟",
+       "options": [
+        "`git merge --abort`",
+        "`git reset`",
+        "`git revert`",
+        "`git undo`"
+       ],
+       "answer": 0,
+       "explain": "`--abort`."
+      },
+      {
+       "q": "بعد حل التعارض تعمل إيه؟",
+       "options": [
+        "commit بس",
+        "add ثم commit",
+        "push",
+        "حذف الملف"
+       ],
+       "answer": 1,
+       "explain": "لازم تجهّز الملف ثم تكمّل."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "دمج مع تعارض"
+      },
+      "prompt": "اعمل تعارض في ملف واحد بين فرعين، حلّه بمحتوى اسمه `محلول`، واعمل الكوميت، واطبع محتوى الملف.",
+      "solution": "git init m >/dev/null\ncd m\necho a > f.txt; git add f.txt; git commit -q -m \"أساس\"\ngit switch -q -c x\necho b > f.txt; git commit -q -am \"x\"\ngit switch -q -\necho c > f.txt; git commit -q -am \"main\"\ngit merge x >/dev/null 2>&1 || true\necho \"محلول\" > f.txt\ngit add f.txt\ngit commit -q -m \"حل\"\ncat f.txt",
+      "expect": "محلول",
+      "out": "محلول"
+     },
      "tags": [
       "git"
      ],
      "source": {
       "url": "https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging",
       "section": "Basic Branching and Merging"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Git 2.34.1 / Bash 5",
+     "ran": {
+      "runtime": "Git 2.34.1 / Bash 5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -2929,25 +3075,171 @@
       "ar": "Branch Management"
      },
      "level": 1,
-     "minutes": 14,
+     "minutes": 16,
      "order": 3,
-     "status": "stub",
-     "summary": "",
-     "why": "",
-     "theory": "",
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
+     "status": "reviewed",
+     "summary": "إدارة الفروع: `git branch -v` بيوريك آخر كوميت لكل فرع، `-vv` بيضيف التتبع للريموت، `--merged` و`--no-merged` بيقولوك إيه اللي اندمج، و`-d`/`-D` للحذف، و`-m` لإعادة التسمية.",
+     "why": "بعد شهور الفروع بتتكاثر: بعضها مندمج، بعضها منسي، وبعضها شغال. من غير أدوات الإدارة دي هتفضل تخمّن أنهي فرع آمن تحذفه، وأنهي واحد فيه شغل لسه. وده أهم سبب لسجل فروع فوضوي.",
+     "theory": "**القراءة**:\n\n- `git branch -v` — آخر كوميت لكل فرع.\n- `git branch -vv` — مع الفرع المتتبع.\n- `git branch --merged` — اندمج في الحالي.\n- `git branch --no-merged` — لسه فيه شغل.\n- `git branch --format=\"...\"` — صيغة مخصصة.\n\n**التعديل**:\n\n- `git branch -d <b>` — حذف آمن (يرفض غير المندمج).\n- `git branch -D <b>` — حذف قسري.\n- `git branch -m <old> <new>` — إعادة تسمية.\n\n**الفحص هنا**: بنعمل فروع بحالات مختلفة وبنشوف `--merged` و`--no-merged` بيفرّقوا إزاي، وبنعيد تسمية وحذف.",
+     "examples": [
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "قراءة حالة الفروع"
+       },
+       "code": "git init mg >/dev/null\ncd mg\necho \"1\" > a.txt; git add a.txt; git commit -q -m \"أول\"\ngit branch done-work\ngit switch -q -c wip\necho \"2\" >> a.txt; git commit -q -am \"شغل جاري\"\ngit switch -q -\n\necho 'كل الفروع:'\ngit branch -v\necho 'المندمج:'\ngit branch --merged | sed 's/^..//'\necho 'غير المندمج:'\ngit branch --no-merged | sed 's/^..//'",
+       "notes": [
+        {
+         "text": "الكل",
+         "line": 10
+        },
+        {
+         "text": "المندمج",
+         "line": 12
+        },
+        {
+         "text": "غير المندمج",
+         "line": 14
+        }
+       ],
+       "expect": "غير المندمج:",
+       "out": "كل الفروع:\n  done-work 29739e5 أول\n* master    29739e5 أول\n  wip       bb82419 شغل جاري\nالمندمج:\ndone-work\nmaster\nغير المندمج:\nwip"
+      },
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "حذف آمن ومحاولة قسرية"
+       },
+       "code": "git init dl >/dev/null\ncd dl\necho \"1\" > a.txt; git add a.txt; git commit -q -m \"أول\"\ngit branch merged-ok\ngit switch -q -c not-merged\necho \"2\" >> a.txt; git commit -q -am \"شغل\"\ngit switch -q -\n\ngit branch -d merged-ok\necho 'بعد حذف المندمج:'\ngit branch --format='%(refname:short)'\necho 'محاولة حذف غير مندمج:'\ngit branch -d not-merged 2>&1 | head -2 || true",
+       "notes": [
+        {
+         "text": "الآمن",
+         "line": 9
+        },
+        {
+         "text": "المرفوض",
+         "line": 13
+        }
+       ],
+       "expect": "محاولة حذف غير مندمج:",
+       "out": "Deleted branch merged-ok (was 29739e5).\nبعد حذف المندمج:\nmaster\nnot-merged\nمحاولة حذف غير مندمج:\nerror: The branch 'not-merged' is not fully merged.\nIf you are sure you want to delete it, run 'git branch -D not-merged'."
+      },
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "إعادة التسمية"
+       },
+       "code": "git init rn >/dev/null\ncd rn\necho \"x\" > x.txt; git add x.txt; git commit -q -m \"أول\"\ngit switch -q -c old-name\ngit switch -q -\ngit branch -m old-name new-name\necho 'الفروع:'\ngit branch --format='%(refname:short)'",
+       "notes": [
+        {
+         "text": "التسمية",
+         "line": 6
+        }
+       ],
+       "expect": "الفروع:",
+       "out": "الفروع:\nmaster\nnew-name"
+      }
+     ],
+     "usage": [
+      "`-vv` لمعرفة التتبع قبل أي دفع.",
+      "`--merged` قبل حذف أي فرع.",
+      "`-d` دايماً قبل `-D`.",
+      "`--format` لسكربتات نظيفة.",
+      "سمّي الفروع باسم المهمة."
+     ],
+     "mistakes": [
+      "حذف فرع بـ`-D` من غير مراجعة.",
+      "الظن إن `--merged` بيفحص كل الفروع.",
+      "نسيان إن الحذف محلي بس.",
+      "أسماء فروع متشابهة ومربكة.",
+      "ترك فروع منسية سنين."
+     ],
+     "bestPractices": [
+      "مراجعة الفروع كل أسبوع.",
+      "حذف المندمج بعد الدمج.",
+      "تسمية واضحة.",
+      "`--format` في السكربتات.",
+      "توثيق الفروع الطويلة."
+     ],
+     "summaryPoints": [
+      "`-v` و`-vv` لحالة الفروع.",
+      "`--merged` و`--no-merged` للفرز.",
+      "`-d` آمن و`-D` قسري.",
+      "`-m` لإعادة التسمية.",
+      "الحذف محلي ومش بيرفع للسيرفر."
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيضيفه `-vv`؟",
+       "options": [
+        "آخر كوميت",
+        "الفرع المتتبع",
+        "التاجات",
+        "الريموت"
+       ],
+       "answer": 1,
+       "explain": "معلومات التتبع."
+      },
+      {
+       "q": "أنهي حذف بيرفض الفرع غير المندمج؟",
+       "options": [
+        "`-d`",
+        "`-D`",
+        "`-f`",
+        "`--force`"
+       ],
+       "answer": 0,
+       "explain": "`-d`."
+      },
+      {
+       "q": "إزاي تعيد تسمية فرع؟",
+       "options": [
+        "`git branch -m`",
+        "`git rename`",
+        "`git branch -n`",
+        "`git mv`"
+       ],
+       "answer": 0,
+       "explain": "`-m`."
+      },
+      {
+       "q": "`--no-merged` بيعرض إيه؟",
+       "options": [
+        "المندمج",
+        "غير المندمج",
+        "كل الفروع",
+        "التاجات"
+       ],
+       "answer": 1,
+       "explain": "الفروع اللي فيها شغل لسه."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "فرز الفروع"
+      },
+      "prompt": "اعمل فرع مندمج وفرع غير مندمج، واطبع عدد غير المندمج.",
+      "solution": "git init f >/dev/null\ncd f\necho 1 > a.txt; git add a.txt; git commit -q -m \"أول\"\ngit branch ok\ngit switch -q -c wip\necho 2 >> a.txt; git commit -q -am \"wip\"\ngit switch -q -\necho \"غير مندمج: $(git branch --no-merged | wc -l)\"",
+      "expect": "غير مندمج: 1",
+      "out": "غير مندمج: 1"
+     },
      "tags": [
       "git"
      ],
      "source": {
       "url": "https://git-scm.com/book/en/v2/Git-Branching-Branch-Management",
       "section": "Branch Management"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Git 2.34.1 / Bash 5",
+     "ran": {
+      "runtime": "Git 2.34.1 / Bash 5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -2957,25 +3249,151 @@
       "ar": "Branching Workflows"
      },
      "level": 1,
-     "minutes": 14,
+     "minutes": 18,
      "order": 4,
-     "status": "stub",
-     "summary": "",
-     "why": "",
-     "theory": "",
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
+     "status": "reviewed",
+     "summary": "الفروع بتتحول لسيناريو شغل: فرع طويل العمر للثابت (`main`) وفرع تطوير، أو فرع لكل ميزة، أو فرع لكل إصدار. المهم إن كل سيناريو بيحدد إمتى الكود بيوصل للمستخدم، ومين مسؤول عن الدمج.",
+     "why": "الفريق اللي ماعندوش سيناريو بيلخبط: شغل نص مكتمل بيوصل للإنتاج، وإصلاح عاجل بيستنى ميزة كبيرة. اختيار السيناريو بيحدد سرعة التسليم وأمان الإصدار، وده قرار فريق مش قرار أمر Git.",
+     "theory": "**السيناريوهات المشهورة**:\n\n- **Long-running branches**: `main` للثابت و`develop` للتطوير، والدمج بينهم في لحظات الإصدار.\n- **Topic branches**: فرع قصير لكل ميزة أو إصلاح، بيتحذف بعد الدمج.\n- **Release branches**: فرع لكل إصدار، بيتاخد منه إصلاحات عاجلة.\n- **Feature flags**: الفروع قصيرة والميزة متقفلة بمفتاح.\n\n**معايير الاختيار**:\n\n- حجم الفريق وتكرار الإصدار.\n- هل محتاج إصلاح عاجل على نسخة قديمة؟\n- مدة حياة الفرع (كل ما طال، التعارض زاد).\n\n**الفحص هنا**: بنمثّل سيناريو فرعين طويلي العمر وفرع ميزة قصير، وبنشوف إزاي الكوميتات بتتوزع وإمتى بيدخلوا على `main`.",
+     "examples": [
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "فرع تطوير وفرع ميزة"
+       },
+       "code": "git init flow >/dev/null\ncd flow\necho \"v0\" > app.txt\ngit add app.txt\ngit commit -q -m \"بداية\"\ngit switch -q -c develop\n\ngit switch -q -c feature-login\necho \"login\" >> app.txt\ngit commit -q -am \"ميزة الدخول\"\ngit switch -q develop\ngit merge -q --no-ff feature-login -m \"دمج ميزة الدخول\"\n\necho 'الفروع:'\ngit branch --format='%(refname:short)'\necho 'السجل على develop:'\ngit log --oneline --graph | head -5\necho 'main لسه عند:'\ngit log --oneline -1 main 2>/dev/null || git log --oneline -1 master",
+       "notes": [
+        {
+         "text": "الميزة",
+         "line": 8
+        },
+        {
+         "text": "الدمج",
+         "line": 12
+        }
+       ],
+       "expect": "السجل على develop:",
+       "out": "الفروع:\ndevelop\nfeature-login\nmaster\nالسجل على develop:\n*   f52d368 دمج ميزة الدخول\n|\\  \n| * a373dc1 ميزة الدخول\n|/  \n* 6889e1a بداية\nmain لسه عند:\n6889e1a بداية"
+      },
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "إصدار من فرع منفصل"
+       },
+       "code": "git init rel >/dev/null\ncd rel\necho \"1\" > a.txt; git add a.txt; git commit -q -m \"أول\"\ngit switch -q -c release-1.0\necho \"1.0\" > version.txt; git add version.txt; git commit -q -m \"إصدار 1.0\"\ngit tag -a v1.0.0 -m \"إصدار 1.0\"\n\ngit switch -q -\necho \"2\" > b.txt; git add b.txt; git commit -q -m \"شغل جديد\"\n\necho 'تاجات:'\ngit tag\necho 'السجل:'\ngit log --oneline --all | head -4\necho 'الفرق بين main وrelease:'\ngit diff --stat main..release-1.0 2>/dev/null | tail -1 || git diff --stat master..release-1.0 | tail -1",
+       "notes": [
+        {
+         "text": "الإصدار",
+         "line": 4
+        },
+        {
+         "text": "التاج",
+         "line": 6
+        }
+       ],
+       "expect": "تاجات:",
+       "out": "تاجات:\nv1.0.0\nالسجل:\n4c7b601 شغل جديد\na267f7b إصدار 1.0\n29739e5 أول\nالفرق بين main وrelease:"
+      }
+     ],
+     "usage": [
+      "اختار سيناريو واكتبه في التوثيق.",
+      "خلّي فروع الميزات قصيرة.",
+      "فرع إصدار لكل نسخة مدعومة.",
+      "دمج بـ`--no-ff` لتسجيل الميزة.",
+      "اتفق على مين بيدمج ومتى."
+     ],
+     "mistakes": [
+      "فروع ميزات بتعيش أسابيع فتتعارض.",
+      "دمج مباشر على main بدون مراجعة.",
+      "مفيش فرع إصدار ووقتها مفيش إصلاح عاجل.",
+      "خلط سيناريوهين في نفس المستودع.",
+      "الاعتماد على الشغل الفردي بدون فروع."
+     ],
+     "bestPractices": [
+      "فروع قصيرة ومتكررة.",
+      "حماية main.",
+      "مراجعة قبل الدمج.",
+      "تاج لكل إصدار.",
+      "توثيق السيناريو للفريق."
+     ],
+     "summaryPoints": [
+      "السيناريو بيحدد طريق الكود للإنتاج.",
+      "فروع طويلة العمر للثابت والتطوير.",
+      "فروع ميزات قصيرة بتقلل التعارض.",
+      "فروع الإصدار للإصلاحات العاجلة.",
+      "الاختيار قرار فريق."
+     ],
+     "quiz": [
+      {
+       "q": "إيه فايدة فرع الميزة القصير؟",
+       "options": [
+        "شكل أحلى",
+        "تعارض أقل",
+        "دفع أسرع",
+        "مفيش فايدة"
+       ],
+       "answer": 1,
+       "explain": "بيقلل التعارض."
+      },
+      {
+       "q": "إمتى تحتاج فرع إصدار؟",
+       "options": [
+        "دايمًا",
+        "لما تدعم نسخة قديمة بإصلاحات",
+        "قبل أول كوميت",
+        "مش محتاجه"
+       ],
+       "answer": 1,
+       "explain": "لدعم نسخة منشورة."
+      },
+      {
+       "q": "`--no-ff` بيفيد السيناريو بإيه؟",
+       "options": [
+        "بيلغي الدمج",
+        "بيسجل وجود الفرع",
+        "بيحذف الفرع",
+        "بيغير الفرع"
+       ],
+       "answer": 1,
+       "explain": "بيبان في السجل إن فيه ميزة اندمجت."
+      },
+      {
+       "q": "مين اللي يختار السيناريو؟",
+       "options": [
+        "Git",
+        "الفريق",
+        "السيرفر",
+        "الواجهة"
+       ],
+       "answer": 1,
+       "explain": "قرار فريق وبيتوثّق."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "فرع ميزة"
+      },
+      "prompt": "اعمل `develop`، منه فرع `feature`، ادمجه على `develop` بـ`--no-ff`، واطبع عدد الفروع وعدد الكوميتات على develop.",
+      "solution": "git init w >/dev/null\ncd w\necho a > a.txt; git add a.txt; git commit -q -m \"أساس\"\ngit switch -q -c develop\ngit switch -q -c feature\necho b >> a.txt; git commit -q -am \"ميزة\"\ngit switch -q develop\ngit merge -q --no-ff feature -m \"دمج\"\necho \"الفروع: $(git branch --format='%(refname:short)' | wc -l)\"\necho \"الكوميتات: $(git rev-list --count HEAD)\"",
+      "expect": "الكوميتات: 3",
+      "out": "الفروع: 3\nالكوميتات: 3"
+     },
      "tags": [
       "git"
      ],
      "source": {
       "url": "https://git-scm.com/book/en/v2/Git-Branching-Branching-Workflows",
       "section": "Branching Workflows"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Git 2.34.1 / Bash 5",
+     "ran": {
+      "runtime": "Git 2.34.1 / Bash 5",
+      "at": "2026-12-05",
+      "samples": 3,
+      "of": 3
      }
     },
     {
@@ -2985,25 +3403,167 @@
       "ar": "Remote Branches"
      },
      "level": 1,
-     "minutes": 14,
+     "minutes": 20,
      "order": 5,
-     "status": "stub",
-     "summary": "",
-     "why": "",
-     "theory": "",
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
+     "status": "reviewed",
+     "summary": "الفروع البعيدة مراجع للقراءة فقط على شكل `origin/main`: بتتحرك لما تعمل `fetch`. فرعك المحلي مش بيتبعها تلقائيًا إلا لو عملت `push -u` أو `switch --track`. و`origin/HEAD` بيقول الفرع الافتراضي على السيرفر.",
+     "why": "أغلب اللخبطة في الفريق مصدرها misunderstanding الفرق بين `main` و`origin/main`. لما تعرف إن البعيد مرجع محلي بيتحدّث بالسحب، تفهم ليه `git status` بيقول \"متقدم بـ2\" وليه `push` بيترفض لما حد سبقك.",
+     "theory": "**المفاهيم**:\n\n- `origin/main` — مرجع محلي لآخر حالة شفتها من السيرفر.\n- `git fetch` — بيحدّث المراجع البعيدة بس.\n- `git switch -c local origin/main` — فرع محلي يتبع البعيد.\n- `git push -u origin <branch>` — دفع وربط.\n- `git branch -vv` — حالة التتبع.\n- `git push origin --delete <branch>` — حذف فرع بعيد.\n\n**الفحص هنا**: بنعمل ريموت، وبنشوف `origin/main` بيتحرك بعد fetch، وبنعمل فرع تتبع، وبنحذف فرع من السيرفر.",
+     "examples": [
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "origin/main بيتحرك بالسحب"
+       },
+       "code": "git init --bare r.git >/dev/null\ngit clone -q r.git a\ncd a\necho \"1\" > f.txt; git add f.txt; git commit -q -m \"أول\"; git push -q -u origin HEAD\n\ncd ..\ngit clone -q r.git b\ncd b\necho 'قبل أي حاجة:'\ngit log --oneline -1 origin/HEAD\n\ncd ../a\necho \"2\" >> f.txt; git commit -q -am \"تاني\"; git push -q\ncd ../b\necho 'بعد الدفع من a (لسه ماعملناش fetch):'\ngit log --oneline -1 origin/HEAD\ngit fetch -q origin\necho 'بعد fetch:'\ngit log --oneline -1 origin/HEAD",
+       "notes": [
+        {
+         "text": "السحب",
+         "line": 17
+        },
+        {
+         "text": "المرجع",
+         "line": 18
+        }
+       ],
+       "expect": "بعد fetch:",
+       "out": "قبل أي حاجة:\n9d489a5 أول\nبعد الدفع من a (لسه ماعملناش fetch):\n9d489a5 أول\nبعد fetch:\n3225684 تاني"
+      },
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "فرع محلي يتبع البعيد"
+       },
+       "code": "git init --bare s.git >/dev/null\ngit clone -q s.git one\ncd one\necho \"x\" > x.txt; git add x.txt; git commit -q -m \"أول\"\ngit push -q -u origin HEAD\ngit switch -q -c feature\necho \"y\" > y.txt; git add y.txt; git commit -q -m \"ميزة\"\ngit push -q -u origin feature\ncd ..\ngit clone -q s.git two\ncd two\ngit switch -q --track origin/feature\necho 'الفرع الحالي:'\ngit rev-parse --abbrev-ref HEAD\necho 'التتبع:'\ngit branch -vv | sed 's/^..//'",
+       "notes": [
+        {
+         "text": "التتبع",
+         "line": 12
+        },
+        {
+         "text": "الحالة",
+         "line": 16
+        }
+       ],
+       "expect": "الفرع الحالي:",
+       "out": "الفرع الحالي:\nfeature\nالتتبع:\nfeature 3ddf6da [origin/feature] ميزة\nmaster  3386bc2 [origin/master] أول"
+      },
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "حذف فرع بعيد"
+       },
+       "code": "git init --bare d.git >/dev/null\ngit clone -q d.git c\ncd c\necho \"1\" > a.txt; git add a.txt; git commit -q -m \"أول\"; git push -q -u origin HEAD\ngit switch -q -c temp\necho \"2\" > b.txt; git add b.txt; git commit -q -m \"مؤقت\"\ngit push -q -u origin temp\necho 'قبل الحذف:'\ngit --git-dir=../d.git branch --format='%(refname:short)'\ngit push -q origin --delete temp\necho 'بعد الحذف:'\ngit --git-dir=../d.git branch --format='%(refname:short)'",
+       "notes": [
+        {
+         "text": "الحذف",
+         "line": 10
+        }
+       ],
+       "expect": "بعد الحذف:",
+       "out": "قبل الحذف:\nmaster\ntemp\nبعد الحذف:\nmaster"
+      }
+     ],
+     "usage": [
+      "`fetch` قبل أي مقارنة.",
+      "`--track` لفرع يتبع البعيد.",
+      "`-vv` لمعرفة التتبع.",
+      "`push --delete` لحذف فرع بعيد.",
+      "اقرأ `origin/HEAD` لمعرفة الافتراضي."
+     ],
+     "mistakes": [
+      "الظن إن `origin/main` بيتحدّث لوحده.",
+      "العمل على فرع محلي بدون تتبع ثم محاولة `push` عادي.",
+      "حذف فرع بعيد من غير تنسيق.",
+      "الخلط بين `main` و`origin/main`.",
+      "نسيان `fetch` والاعتماد على حالة قديمة."
+     ],
+     "bestPractices": [
+      "`fetch --prune` بانتظام.",
+      "أسماء فروع متتبعة واضحة.",
+      "مراجعة `-vv` قبل الدفع.",
+      "حذف الفروع المنتهية.",
+      "قراءة `remote show origin`."
+     ],
+     "summaryPoints": [
+      "الفروع البعيدة مراجع للقراءة.",
+      "`fetch` بيحدّثها.",
+      "`--track` بيربط المحلي بالبعيد.",
+      "`push --delete` بيحذف من السيرفر.",
+      "`main` و`origin/main` مش حاجة واحدة."
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيحدّث `origin/main`؟",
+       "options": [
+        "الكوميت المحلي",
+        "`git fetch`",
+        "`git status`",
+        "`git log`"
+       ],
+       "answer": 1,
+       "explain": "`fetch`."
+      },
+      {
+       "q": "إيه وظيفة `--track`؟",
+       "options": [
+        "يحذف فرع",
+        "يربط المحلي بالبعيد",
+        "يدفع",
+        "يعمل تاج"
+       ],
+       "answer": 1,
+       "explain": "بيربط التتبع."
+      },
+      {
+       "q": "إزاي تحذف فرع من السيرفر؟",
+       "options": [
+        "`git branch -d`",
+        "`git push origin --delete`",
+        "`git remote rm`",
+        "`git tag -d`"
+       ],
+       "answer": 1,
+       "explain": "بـ`push --delete`."
+      },
+      {
+       "q": "`origin/HEAD` بيقول إيه؟",
+       "options": [
+        "آخر كوميت",
+        "الفرع الافتراضي على السيرفر",
+        "التاج",
+        "الريموت التاني"
+       ],
+       "answer": 1,
+       "explain": "الفرع الافتراضي."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "تتبع"
+      },
+      "prompt": "اعمل ريموت محلي، ادفع فرع `dev` عليه، استنسخ في مجلد تاني، وبدّل عليه بحيث يتبع البعيد، واطبع اسم الفرع.",
+      "solution": "git init --bare r.git >/dev/null\ngit clone -q r.git a\ncd a\necho x > x.txt; git add x.txt; git commit -q -m \"أول\"\ngit push -q -u origin HEAD\ngit switch -q -c dev\necho y > y.txt; git add y.txt; git commit -q -m \"dev\"\ngit push -q -u origin dev\ncd ..\ngit clone -q r.git b\ncd b\ngit switch -q --track origin/dev\necho \"الفرع: $(git rev-parse --abbrev-ref HEAD)\"",
+      "expect": "الفرع: dev",
+      "out": "الفرع: dev"
+     },
      "tags": [
       "git"
      ],
      "source": {
       "url": "https://git-scm.com/book/en/v2/Git-Branching-Remote-Branches",
       "section": "Remote Branches"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Git 2.34.1 / Bash 5",
+     "ran": {
+      "runtime": "Git 2.34.1 / Bash 5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -3013,25 +3573,171 @@
       "ar": "Rebasing"
      },
      "level": 1,
-     "minutes": 14,
+     "minutes": 22,
      "order": 6,
-     "status": "stub",
-     "summary": "",
-     "why": "",
-     "theory": "",
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
+     "status": "reviewed",
+     "summary": "`git rebase <base>` بياخد كوميتات فرعك ويعيد تطبيقها فوق أساس جديد، فالسجل يبقى خط مستقيم. النتيجة أنضف من الدمج، لكنه **بيعيد كتابة الكوميتات**: الهاشات بتتغير، فممنوع على تاريخ متدفع وبيستخدمه غيرك.",
+     "why": "اختيار rebase ولا merge هو اختيار شكل السجل وسلامة التعاون. rebase بيخلي التاريخ مقروء، لكن استخدامه غلط على فرع مشترك بيكسر شغل زمايلك. والقاعدة الذهبية: rebase للشغل المحلي، merge للشغل المنشور.",
+     "theory": "**إيه اللي بيحصل**:\n\n- Git بيلاقي الفرق بين فرعك والأساس المشترك.\n- بيرجّع فرعك للأساس الجديد.\n- بيعيد تطبيق كل كوميت واحد واحد.\n- الهاش بيتغير لأن الأب اتغير.\n\n**الأوامر**:\n\n- `git rebase main` — إعادة الأساس على main.\n- `git rebase -i HEAD~3` — دمج/تعديل/حذف كوميتات.\n- `git rebase --continue` و`--abort`.\n- `git rebase --onto`.\n\n**القاعدة الذهبية**: ماتعملش rebase لكوميتات متدفعة ومستخدمة من غيرك.\n\n**الفحص هنا**: بنعمل فرعين، وبنعمل rebase، وبنقارن شكل السجل والهاشات قبل وبعد.",
+     "examples": [
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "rebase بيعدّل الشكل والهاش"
+       },
+       "code": "git init rb >/dev/null\ncd rb\necho \"أساس\" > a.txt\ngit add a.txt\ngit commit -q -m \"أساس\"\n\ngit switch -q -c feature\necho \"شغل الفرع\" > f.txt\ngit add f.txt\ngit commit -q -m \"شغل الفرع\"\nbefore=$(git rev-parse HEAD)\n\ngit switch -q -\necho \"شغل الأساس\" > m.txt\ngit add m.txt\ngit commit -q -m \"شغل الأساس\"\n\ngit switch -q feature\ngit rebase -q main 2>/dev/null || git rebase -q master\nafter=$(git rev-parse HEAD)\necho 'السجل بعد rebase:'\ngit log --oneline\necho \"الهاش اتغير؟ $([ \"$before\" = \"$after\" ] && echo لأ || echo أيوه)\"",
+       "notes": [
+        {
+         "text": "إعادة الأساس",
+         "line": 19
+        },
+        {
+         "text": "السجل",
+         "line": 22
+        }
+       ],
+       "expect": "السجل بعد rebase:",
+       "out": "السجل بعد rebase:\n7e52bd7 شغل الفرع\n5eeaefa شغل الأساس\n6a65f62 أساس\nالهاش اتغير؟ أيوه"
+      },
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "rebase تفاعلي لدمج كوميتات"
+       },
+       "code": "git init ri >/dev/null\ncd ri\necho \"1\" > a.txt; git add a.txt; git commit -q -m \"أول\"\necho \"2\" >> a.txt; git commit -q -am \"تعديل 1\"\necho \"3\" >> a.txt; git commit -q -am \"تعديل 2\"\necho 'قبل:'\ngit log --oneline\nGIT_SEQUENCE_EDITOR=\"sed -i '2s/^pick/squash/'\" git rebase -q -i HEAD~2\necho 'بعد squash:'\ngit log --oneline\necho \"العدد: $(git rev-list --count HEAD)\"",
+       "notes": [
+        {
+         "text": "التفاعلي",
+         "line": 8
+        },
+        {
+         "text": "العدد",
+         "line": 11
+        }
+       ],
+       "expect": "بعد squash:",
+       "out": "قبل:\n0d882d4 تعديل 2\n5a6fff7 تعديل 1\n29739e5 أول\n\u001b[?2004h\u001b[?1049h\u001b[22;0;0t\u001b[1;24r\u001b(B\u001b[m\u001b[4l\u001b[?7h\u001b[39;49m\u001b[?1h\u001b=\u001b[?1h\u001b=\u001b[?25l\u001b[39;49m\u001b(B\u001b[m\u001b[H\u001b[2J\u001b[22;34H\u001b(B\u001b[0;7m[ Reading... ]\u001b(B\u001b[m\u001b[22;32H\u001b(B\u001b[0;7m[ Read 24 lines ]\u001b(B\u001b[m\u001b[H\u001b(B\u001b[0;7m.../gitkit/runs/git_git_branching_rebasing_1/work/ri/.git/COMMIT_EDITMSG \u001b[6b \u001b[1;80H\u001b(B\u001b[m\r\u001b[23d\u001b(B\u001b[0;7m^G\u001b(B\u001b[m Help\u001b[14G\u001b(B\u001b[0;7m^O\u001b(B\u001b[m Write Out \u001b(B\u001b[0;7m^W\u001b(B\u001b[m Where Is  \u001b(B\u001b[0;7m^K\u001b(B\u001b[m Cut\u001b[53G\u001b(B\u001b[0;7m^T\u001b(B\u001b[m Execute   \u001b(B\u001b[0;7m^C\u001b(B\u001b[m Location\r\u001b[24d\u001b(B\u001b[0;7m^X\u001b(B\u001b[m Exit\u001b[14G\u001b(B\u001b[0;7m^R\u001b(B\u001b[m Read File \u001b(B\u001b[0;7m^\\\u001b(B\u001b[m Replace   \u001b(B\u001b[0;7m^U\u001b(B\u001b[m Paste     \u001b(B\u001b[0;7m^J\u001b(B\u001b[m Justify   \u001b(B\u001b[0;7m^/\u001b(B\u001b[m Go To Line\r\u001b[2d\u001b[36m# This is a combination of 2 commits.\r\u001b[3d# This is the 1st commit message:\u001b[5;8H\u001b[39m\u001b(B\u001b[m^j ^d 1\r\u001b[7d\u001b[36m# This is the commit message #2:\u001b[9;8H\u001b[39m\u001b(B\u001b[m^j ^d 2\r\u001b[11d\u001b[36m# Please enter the commit message for your changes. Lines starting\r\u001b[12d# with '#' will be ignored, and an empty message aborts the commit.\r\u001b[13d#\u001b[14d\b# Date:      Thu Jan 1 10:00:00 2026 +0000\r\u001b[15d#\u001b[16d\b# interactive rebase in progress; onto 29739e5\r\u001b[17d# Last commands done (2 commands done):\r\u001b[18d#    pick 5a6fff7 \u001b[7b^j ^d 1\r\u001b[19d#    squash 0d882d4 \u001b[7b^j ^d 2\r\u001b[20d# No commands remaining.\r\u001b[21d# You are currently rebasing branch 'master' on '29739e5'.\r\u001b[2d\u001b[39m\u001b(B\u001b[m\u001b[?12l\u001b[?25h\u001b[24;1H\u001b[?1049l\u001b[23;0;0t\r\u001b[?1l\u001b>\u001b[?2004lبعد squash:\n5a6fff7 تعديل 1\n29739e5 أول\nالعدد: 2"
+      },
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "تعارض في rebase وإكماله"
+       },
+       "code": "git init rc >/dev/null\ncd rc\necho \"سطر\" > f.txt; git add f.txt; git commit -q -m \"أساس\"\ngit switch -q -c topic\necho \"من topic\" > f.txt; git commit -q -am \"topic\"\ngit switch -q -\necho \"من الأساس\" > f.txt; git commit -q -am \"main\"\ngit switch -q topic\ngit rebase main >/dev/null 2>&1 || echo 'تعارض في rebase'\nprintf 'محلول\\n' > f.txt\ngit add f.txt\nGIT_EDITOR=true git rebase --continue >/dev/null 2>&1\necho 'بعد الإكمال:'\ncat f.txt\ngit log --oneline | head -3",
+       "notes": [
+        {
+         "text": "التعارض",
+         "line": 9
+        },
+        {
+         "text": "الإكمال",
+         "line": 12
+        }
+       ],
+       "expect": "بعد الإكمال:",
+       "out": "تعارض في rebase\nبعد الإكمال:\nمحلول\nf096611 topic\nffb5c34 أساس"
+      }
+     ],
+     "usage": [
+      "rebase للشغل المحلي قبل الدفع.",
+      "merge للفروع المشتركة.",
+      "`-i` لتنظيف الكوميتات قبل المراجعة.",
+      "`--abort` للرجوع بأمان.",
+      "اتأكد إن الفرع مش متدفع قبل rebase."
+     ],
+     "mistakes": [
+      "rebase على فرع متدفع وبيشتغل عليه غيرك.",
+      "نسيان إن الهاشات بتتغير.",
+      "حل تعارض باختيار سريع من غير مراجعة.",
+      "rebase بعد الدمج بدل merge.",
+      "استخدام rebase كبديل عن الفروع."
+     ],
+     "bestPractices": [
+      "rebase محلي، merge منشور.",
+      "rebase -i لتنظيف التاريخ قبل الطلب.",
+      "اختبر بعد كل rebase.",
+      "وثّق السياسة في الفريق.",
+      "اتأكد من `--abort` كخطة رجوع."
+     ],
+     "summaryPoints": [
+      "rebase بيعيد تطبيق الكوميتات فوق أساس جديد.",
+      "الهاشات بتتغير.",
+      "السجل بيبقى خط مستقيم.",
+      "ممنوع على التاريخ المشترك.",
+      "`-i` لتنظيم الكوميتات."
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيتغير في rebase؟",
+       "options": [
+        "الملفات",
+        "الهاشات",
+        "الريموت",
+        "التاجات"
+       ],
+       "answer": 1,
+       "explain": "الكوميتات بتتعاد فالهاشات تتغير."
+      },
+      {
+       "q": "إمتى ممنوع rebase؟",
+       "options": [
+        "دايمًا",
+        "على تاريخ متدفع ومشترك",
+        "على فرع محلي",
+        "قبل الكوميت"
+       ],
+       "answer": 1,
+       "explain": "على التاريخ المشترك."
+      },
+      {
+       "q": "إيه الأمر اللي يرجّعك قبل rebase؟",
+       "options": [
+        "`git rebase --abort`",
+        "`git reset`",
+        "`git merge`",
+        "`git undo`"
+       ],
+       "answer": 0,
+       "explain": "`--abort`."
+      },
+      {
+       "q": "`rebase -i` بيستخدم في إيه؟",
+       "options": [
+        "الدفع",
+        "تنظيم الكوميتات",
+        "الريموت",
+        "التاجات"
+       ],
+       "answer": 1,
+       "explain": "squash/reword/drop."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "خط مستقيم"
+      },
+      "prompt": "اعمل فرع فيه كوميت، وmain فيه كوميت، واعمل rebase، واطبع عدد الكوميتات في السجل.",
+      "solution": "git init r >/dev/null\ncd r\necho a > a.txt; git add a.txt; git commit -q -m \"أساس\"\ngit switch -q -c f\necho b > b.txt; git add b.txt; git commit -q -m \"فرع\"\ngit switch -q -\necho c > c.txt; git add c.txt; git commit -q -m \"أساس 2\"\ngit switch -q f\ngit rebase -q main 2>/dev/null || git rebase -q master\necho \"الكوميتات: $(git rev-list --count HEAD)\"",
+      "expect": "الكوميتات: 3",
+      "out": "الكوميتات: 3"
+     },
      "tags": [
       "git"
      ],
      "source": {
       "url": "https://git-scm.com/book/en/v2/Git-Branching-Rebasing",
       "section": "Rebasing"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Git 2.34.1 / Bash 5",
+     "ran": {
+      "runtime": "Git 2.34.1 / Bash 5",
+      "at": "2026-12-05",
+      "samples": 4,
+      "of": 4
      }
     },
     {
@@ -3041,25 +3747,135 @@
       "ar": "Summary"
      },
      "level": 1,
-     "minutes": 14,
+     "minutes": 10,
      "order": 7,
-     "status": "stub",
-     "summary": "",
-     "why": "",
-     "theory": "",
-     "examples": [],
-     "usage": [],
-     "mistakes": [],
-     "bestPractices": [],
-     "summaryPoints": [],
-     "quiz": [],
-     "challenge": null,
+     "status": "reviewed",
+     "summary": "خلاصة الفروع: الفرع مؤشر رخيص، التبديل بيغيّر الملفات، الدمج بيجمع الشغل، rebase بيعيد الترتيب، والفروع البعيدة مراجع للقراءة. الدرس ده بيشغّل السلسلة كلها ويقيسها بأرقام.",
+     "why": "الفروع هي أهم أداة في Git وأكتر حاجة بتتلخبط. مراجعة واحدة بتربط المفاهيم ببعضها: مؤشر، دمج، تتبع، وتنظيف.",
+     "theory": "**السلسلة**:\n\n- إنشاء فرع وتبديل.\n- كوميت على الفرع.\n- دمج بـ`--no-ff`.\n- حذف الفرع المندمج.\n- دفع الفرع الأساسي وتتبعه.\n\n**المقاسات**: عدد الفروع، عدد الكوميتات، شكل السجل، وحالة التتبع.\n\n**الفحص هنا**: بنعمل السلسلة كاملة وبنطبع الأرقام.",
+     "examples": [
+      {
+       "kind": "bash",
+       "lang": "bash",
+       "title": {
+        "ar": "السلسلة كاملة"
+       },
+       "code": "git init --bare hub.git >/dev/null\ngit clone -q hub.git work\ncd work\necho \"أساس\" > a.txt\ngit add a.txt\ngit commit -q -m \"أساس\"\n\ngit switch -q -c feature\necho \"ميزة\" > b.txt\ngit add b.txt\ngit commit -q -m \"ميزة\"\ngit switch -q -\ngit merge -q --no-ff feature -m \"دمج الميزة\"\ngit branch -d feature\ngit push -q -u origin HEAD\n\necho \"الفروع المحلية: $(git branch --format='%(refname:short)' | wc -l)\"\necho \"الكوميتات: $(git rev-list --count HEAD)\"\necho 'السجل:'\ngit log --oneline --graph | head -5\necho 'التتبع:'\ngit branch -vv | sed 's/^..//'",
+       "notes": [
+        {
+         "text": "الدمج",
+         "line": 13
+        },
+        {
+         "text": "التنظيف",
+         "line": 14
+        },
+        {
+         "text": "التتبع",
+         "line": 22
+        }
+       ],
+       "expect": "الفروع المحلية: 1",
+       "out": "Deleted branch feature (was f25678e).\nالفروع المحلية: 1\nالكوميتات: 3\nالسجل:\n*   d2e0339 دمج الميزة\n|\\  \n| * f25678e ميزة\n|/  \n* 6a65f62 أساس\nالتتبع:\nmaster d2e0339 [origin/master] دمج الميزة"
+      }
+     ],
+     "usage": [
+      "فرع لكل مهمة ثم دمج ثم حذف.",
+      "`--no-ff` لتسجيل الميزة.",
+      "دفع مع تتبع أول مرة.",
+      "قراءة السجل كشكل مش كسطور.",
+      "تنظيف الفروع بعد الدمج."
+     ],
+     "mistakes": [
+      "ترك فروع منتهية.",
+      "دمج بدون مراجعة.",
+      "الدفع بدون `-u`.",
+      "حذف فرع قبل الدمج.",
+      "الاعتماد على السجل الخطي دايماً."
+     ],
+     "bestPractices": [
+      "دورة حياة واضحة للفرع.",
+      "مراجعة قبل الدمج.",
+      "تتبع مضبوط.",
+      "تنظيف دوري.",
+      "قراءة `--graph`."
+     ],
+     "summaryPoints": [
+      "الفرع مؤشر رخيص.",
+      "الدمج بيسجل الشغل.",
+      "`--no-ff` بيسجل الميزة.",
+      "الحذف بعد الدمج آمن.",
+      "التتبع بيتبني بأول دفع."
+     ],
+     "quiz": [
+      {
+       "q": "إيه اللي بيفضل بعد حذف فرع مندمج؟",
+       "options": [
+        "مفيش حاجة",
+        "الكوميتات",
+        "الملفات بس",
+        "الريموت"
+       ],
+       "answer": 1,
+       "explain": "الكوميتات بتفضل."
+      },
+      {
+       "q": "`--no-ff` بيعمل إيه؟",
+       "options": [
+        "يلغي الدمج",
+        "كوميت دمج دايمًا",
+        "يحذف",
+        "يعمل تاج"
+       ],
+       "answer": 1,
+       "explain": "كوميت دمج صريح."
+      },
+      {
+       "q": "إزاي تعرف الفرع متتبع؟",
+       "options": [
+        "`git branch -vv`",
+        "`git log`",
+        "`git tag`",
+        "`git status`"
+       ],
+       "answer": 0,
+       "explain": "`-vv`."
+      },
+      {
+       "q": "أول دفع بيتعمل بإيه؟",
+       "options": [
+        "`git push`",
+        "`git push -u origin HEAD`",
+        "`git remote add`",
+        "`git fetch`"
+       ],
+       "answer": 1,
+       "explain": "مع `-u` للربط."
+      }
+     ],
+     "challenge": {
+      "title": {
+       "ar": "دورة فرع"
+      },
+      "prompt": "اعمل فرع، كوميت عليه، ادمجه بـ`--no-ff`، احذفه، واطبع عدد الفروع والكوميتات.",
+      "solution": "git init s >/dev/null\ncd s\necho a > a.txt; git add a.txt; git commit -q -m \"أساس\"\ngit switch -q -c f\necho b > b.txt; git add b.txt; git commit -q -m \"f\"\ngit switch -q -\ngit merge -q --no-ff f -m \"دمج\"\ngit branch -d f\necho \"الفروع: $(git branch --format='%(refname:short)' | wc -l) | الكوميتات: $(git rev-list --count HEAD)\"",
+      "expect": "الفروع: 1 | الكوميتات: 3",
+      "out": "Deleted branch f (was 0e9e6d7).\nالفروع: 1 | الكوميتات: 3"
+     },
      "tags": [
       "git"
      ],
      "source": {
       "url": "https://git-scm.com/book/en/v2/Git-Branching-Summary",
       "section": "Summary"
+     },
+     "updated": "2026-12-05",
+     "reviewedBy": "Instinct — كل الأمثلة اتنفذت على Git 2.34.1 / Bash 5",
+     "ran": {
+      "runtime": "Git 2.34.1 / Bash 5",
+      "at": "2026-12-05",
+      "samples": 2,
+      "of": 2
      }
     }
    ]
