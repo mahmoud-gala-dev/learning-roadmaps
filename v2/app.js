@@ -26,6 +26,13 @@ let INDEX = null;
 const MODS = new Map();
 const LIDX = new Map();
 let ART_PLAN = new Map();
+const RELATED = new Map(); // tech → { lessonId: [[id, title], ...] }
+async function loadRelated(tech) {
+  if (RELATED.has(tech)) return RELATED.get(tech);
+  try { RELATED.set(tech, await (await fetch('data/related/' + tech + '.json', { cache: 'no-cache' })).json()); }
+  catch (e) { RELATED.set(tech, {}); }
+  return RELATED.get(tech);
+}
 let EDITORIAL = { reviewed: {} };
 const isEditorial = id => !!(EDITORIAL.reviewed && EDITORIAL.reviewed[id]);
 let curLesson = null;
@@ -147,7 +154,10 @@ async function loadModule(id) {
   if (MODS.has(id)) return MODS.get(id);
   const meta = (INDEX.roadmaps || []).find(r => r.id === id);
   if (!meta || !meta.file) return null;
-  const mod = await (await fetch(meta.file, { cache: 'no-cache' })).json();
+  const [mod] = await Promise.all([
+    fetch(meta.file, { cache: 'no-cache' }).then(r => r.json()),
+    loadRelated(id)
+  ]);
   MODS.set(id, mod);
   const flat = [];
   for (const s of mod.sections) for (const l of s.lessons) flat.push({ lesson: l, section: s, mod });
@@ -596,8 +606,10 @@ function lessonBody(l) {
           ${l.challenge.solution ? codeBox({ title: { ar: 'حل مقترح' }, code: l.challenge.solution, lang: (l.examples && l.examples[0] && l.examples[0].lang) || 'php', out: l.challenge.out }) : ''}
         </div></details>`;
   }
-  if (l.related && l.related.length) {
-    h += H('related', 'دروس مرتبطة') + `<ul>` + l.related.map(r => `<li><a href="#/l/${r}">${esc(r)}</a></li>`).join('') + '</ul>';
+  const rel = ((RELATED.get(l.id.split('/')[0]) || {})[l.id] || []).filter(([rid]) => rid !== l.id);
+  if (rel.length) {
+    h += H('related', 'دروس مرتبطة') + '<div class="rellist">' + rel.map(([rid, rt]) =>
+      `<a class="relcard" href="#/l/${rid}"><b>${esc(rt)}</b><span class="small muted">${esc(techName(rid.split('/')[0]))}</span></a>`).join('') + '</div>';
   }
   return h;
 }
