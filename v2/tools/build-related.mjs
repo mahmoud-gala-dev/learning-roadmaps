@@ -18,7 +18,7 @@ const tok = s => norm(s).split(/[^\p{L}\p{N}_$#]+/u).filter(w => w.length >= 3 &
 const lessons = [];
 for (const f of TECH_FILES) {
   const mod = JSON.parse(fs.readFileSync(path.join(DATA, f), 'utf8'));
-  const tech = mod.id;
+  const tech = (mod.sections[0].lessons[0].id || mod.id + '/').split('/')[0];
   for (const sec of mod.sections) for (const l of sec.lessons) {
     const titleAr = (l.title && (l.title.ar || l.title.en)) || l.id;
     const titleEn = (l.title && l.title.en) || '';
