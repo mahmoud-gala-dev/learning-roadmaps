@@ -8,7 +8,8 @@ const K = {
   migrated: 'hub_v2_migrated',
   prefs: 'hub_v2_prefs',
   notes: 'hub_v2_notes',
-  review: 'hub_v2_review'
+  review: 'hub_v2_review',
+  reports: 'hub_v2_reports'
 };
 
 const read = (key, def) => {
@@ -27,6 +28,17 @@ const DAY = 86400000;
 
 export const store = {
   // نسخة احتياطية كاملة لكل الحالة (تصدير/استيراد ملف JSON)
+  // بلاغات الأخطاء: بتتسجل محلياً وبتطلع مع النسخة الاحتياطية
+  reports() { return read(K.reports, {}); },
+  addReport(id, note) {
+    const all = read(K.reports, {});
+    const list = all[id] || [];
+    list.push({ note: String(note || '').slice(0, 600), at: new Date().toISOString() });
+    all[id] = list;
+    write(K.reports, all);
+    return list.length;
+  },
+  reportsCount() { return Object.values(read(K.reports, {})).reduce((a, b) => a + b.length, 0); },
   exportAll() {
     const data = {};
     for (const k of Object.keys(K)) data[K[k]] = read(K[k], null);

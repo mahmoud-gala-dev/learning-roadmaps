@@ -26,6 +26,8 @@ let INDEX = null;
 const MODS = new Map();
 const LIDX = new Map();
 let ART_PLAN = new Map();
+let EDITORIAL = { reviewed: {} };
+const isEditorial = id => !!(EDITORIAL.reviewed && EDITORIAL.reviewed[id]);
 let curLesson = null;
 let PATH = null;
 let pendingQuery = '';
@@ -64,6 +66,7 @@ async function boot() {
     view().innerHTML = '<div class="card">تعذر تحميل الفهرس. جرّب تحديث الصفحة.</div>';
     return;
   }
+  try { EDITORIAL = await (await fetch('data/editorial.json', { cache: 'no-cache' })).json(); } catch (e) { EDITORIAL = { reviewed: {} }; }
   renderNav();
   bind();
   window.addEventListener('hashchange', route);
@@ -431,6 +434,9 @@ async function renderLesson(fullId) {
       ${l.level ? `<span class="badge">مستوى ${l.level}</span>` : ''}
       <span class="badge">${esc(l.version)}</span>
       <span class="badge ${l.status === 'stub' ? 'stub' : l.status === 'draft' ? 'draft' : 'ok'}">${statusAr(l.status)}</span>
+      ${isEditorial(l.id)
+        ? '<span class="badge ok" title="حد قرأ الشرح ده ومراجعه">مراجَع تحريرياً</span>'
+        : '<span class="badge warn2" title="الشرح مكتوب آلياً والأمثلة اتنفذت، بس مفيش حد قرأه للمراجعة">مش مراجَع تحريرياً</span>'}
       ${l.minutes ? `<span class="badge">${l.minutes} دقايق</span>` : ''}
       ${l.ran ? `<span class="badge ok">الأمثلة متشغّلة على ${esc(l.ran.runtime || ('PHP ' + l.ran.php))}</span>` : ''}
       <a class="badge" href="${esc(l.source.url)}" target="_blank" rel="noopener">المصدر الرسمي ↗</a>
@@ -468,6 +474,7 @@ async function renderLesson(fullId) {
         ${notesPanel(l.id)}
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin:26px 0 10px">
           <button class="btn ${isDone ? 'done' : 'primary'}" id="markDone">${isDone ? '✓ خلصته' : 'علّم كمنجز'}</button>
+          <button class="btn" id="reportBtn">بلّغ عن خطأ${(store.reports()[l.id] || []).length ? ' (' + (store.reports()[l.id] || []).length + ')' : ''}</button>
           <button class="btn ${isBm ? 'done' : ''}" id="markBm">${isBm ? '★ في المفضلة' : '☆ حفظ'}</button>
           <button class="btn" id="addNoteBtn">✎ ملاحظة</button>
           ${rv ? `<span class="badge">المراجعة الجاية: ${fmtDate(rv.due)}</span>` : ''}
@@ -481,6 +488,31 @@ async function renderLesson(fullId) {
 
   document.querySelectorAll('[data-pf]').forEach(b => b.addEventListener('click', () => bumpPref(b.dataset.pf, +b.dataset.d)));
   $('#prefReset').addEventListener('click', resetPrefs);
+
+  const reportBtn = $('#reportBtn');
+  if (reportBtn) reportBtn.addEventListener('click', () => {
+    const old = document.getElementById('reportBox');
+    if (old) { old.remove(); return; }
+    const box = document.createElement('div');
+    box.id = 'reportBox';
+    box.className = 'card reportbox';
+    box.innerHTML = `<p class="small muted" style="margin-top:0">اكتب اللي لقيت فيه غلط — كود، شرح، ترجمة. البلاغ بيتسجل عندك في المتصفح وبيطلع مع النسخة الاحتياطية.</p>
+      <textarea id="reportText" rows="3" placeholder="مثال: المثال التاني مش بيطبع الناتج المكتوب"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+        <button class="btn primary" id="reportSend">سجّل البلاغ</button>
+        <button class="btn" id="reportCancel">إلغاء</button>
+      </div>`;
+    $('#markDone').parentElement.insertAdjacentElement('afterend', box);
+    $('#reportCancel').addEventListener('click', () => box.remove());
+    $('#reportSend').addEventListener('click', () => {
+      const t = $('#reportText').value.trim();
+      if (!t) { toast('اكتب وصف المشكلة الأول'); return; }
+      const n = store.addReport(l.id, t);
+      box.remove();
+      reportBtn.textContent = 'بلّغ عن خطأ (' + n + ')';
+      toast('تم تسجيل البلاغ');
+    });
+  });
 
   $('#markDone').addEventListener('click', e => {
     const on = !store.isDone(l.id);
@@ -510,7 +542,8 @@ function fmtDate(ts) {
 }
 
 function statusAr(s) {
-  return ({ stub: 'قيد الكتابة', draft: 'مسودة', reviewed: 'مراجَع', published: 'منشور' })[s] || s;
+  // reviewed هنا معناه إن الأمثلة اتنفذت آلياً، مش إن حد قرأ الشرح
+  return ({ stub: 'قيد الكتابة', draft: 'مسودة', reviewed: 'الأمثلة متشغّلة', published: 'منشور' })[s] || s;
 }
 
 function fmt(t) {
@@ -915,6 +948,18 @@ async function renderMe() {
     <div class="card" style="margin-bottom:14px">
       <h3 style="margin-top:0">المفضلة (${bm.length})</h3>
       ${bm.length ? bm.slice(0, 8).map(id => `<div class="kv"><a href="#/l/${id}">${esc(LIDX.get(id) ? (LIDX.get(id).lesson.title.ar || LIDX.get(id).lesson.title.en) : id)}</a></div>`).join('') + (bm.length > 8 ? `<p class="small muted"><a href="#/bm">كل المفضلة</a></p>` : '') : '<p class="muted">مفيش دروس محفوظة.</p>'}
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <h3 style="margin-top:0">بلاغات الأخطاء (${store.reportsCount()})</h3>
+      ${(() => {
+        const all = store.reports();
+        const rows2 = [];
+        for (const [id, list] of Object.entries(all)) {
+          const ttl = LIDX.get(id) ? (LIDX.get(id).lesson.title.ar || LIDX.get(id).lesson.title.en) : id;
+          for (const r of list) rows2.push(`<div class="kv"><span><a href="#/l/${id}">${esc(ttl)}</a><br><span class="small muted">${esc(r.note)}</span></span><span class="small muted">${fmtDate(r.at)}</span></div>`);
+        }
+        return rows2.length ? rows2.slice(-8).join('') + '<p class="small muted">البلاغات بتطلع مع ملف النسخة الاحتياطية.</p>' : '<p class="muted">مفيش بلاغات.</p>';
+      })()}
     </div>
     <div class="card" style="margin-bottom:14px">
       <h3 style="margin-top:0">نسخة احتياطية</h3>
