@@ -579,7 +579,7 @@ function codeBox(ex) {
 }
 
 /* ---------- برومبت جاهز للموديل (ChatGPT / Claude) ---------- */
-const LEVEL_AR = { 1: 'مبتدئ تمامًا', 2: 'متوسط', 3: 'متقدم' };
+const LESSON_STACK = { django: 'Python', react: 'JavaScript / JSX', next: 'JavaScript أو TypeScript', laravel: 'PHP', wp: 'PHP', node: 'JavaScript', js: 'JavaScript', python: 'Python', php: 'PHP', git: 'أوامر Git في الطرفية' };
 
 function askPrompt(l, tech) {
   const L = [];
@@ -591,7 +591,8 @@ function askPrompt(l, tech) {
   if (l.version) L.push(`الإصدار: ${l.version}`);
   if (l.source && l.source.section) L.push(`القسم في المرجع: ${l.source.section}`);
   L.push(`عنوان الدرس: ${l.title.en}${l.title.ar ? ' — ' + l.title.ar : ''}`);
-  L.push(`المستوى: ${LEVEL_AR[l.level] || 'مبتدئ'}`);
+  L.push(`لغة البرمجة أو بيئة المثال: ${LESSON_STACK[l.id.split('/')[0]] || tech.en}`);
+  L.push('مستوى الشرح المطلوب: مبتدئ، حتى لو عنوان الدرس متقدم.');
   if (l.summary) L.push(`ملخص الدرس كما هو مكتوب: ${l.summary}`);
   if (l.source && l.source.url) L.push(`الرابط الرسمي: ${l.source.url}`);
   L.push('');
@@ -599,7 +600,7 @@ function askPrompt(l, tech) {
   L.push('1. اشرح الفكرة من الصفر، بجمل قصيرة، كأني أول مرة أسمع عن الموضوع.');
   L.push('2. اشرح المصطلحات الإنجليزية اللي هتقابلني، كل مصطلح بجملة واحدة قبل ما تستخدمه.');
   L.push('3. اضرب تشبيه واحد من الحياة اليومية للفكرة الأساسية.');
-  L.push('4. ادّيني مثال كود كامل وصغير يشتغل، واشرحه سطر بسطر، واكتب الناتج المتوقع بالظبط.');
+  L.push('4. لو الموضوع ينفع له كود، ادّيني مثال صغير مناسب للغة والنسخة، واشرحه سطر بسطر واكتب الناتج المتوقع. لو المثال محتاج مشروع أو تبعية، اذكرها. ما تقولش إنك شغّلت المثال إلا لو شغلته فعلًا.');
   L.push('5. اذكر 3 أخطاء شائعة بيعملها المبتدئين في الجزء ده، وإزاي يتجنبوها.');
   L.push('6. في الآخر اسألني 3 أسئلة قصيرة تتأكد إني فهمت، واستنى إجابتي قبل ما تدّيني الحل.');
   L.push('اكتب بالعربي، ومتستخدمش رمز تعبيري، ومتطولش في الكلام النظري.');
@@ -619,8 +620,9 @@ function askBlock(l, tech) {
         <a class="btn ghost" href="https://claude.ai/new" target="_blank" rel="noreferrer">افتح Claude</a>
       </div>
       <label class="askpaste"><span>الصق رد الموديل هنا (يتحفظ على جهازك)</span>
-        <textarea data-askpaste="${l.id}" rows="4" placeholder="الصق الرد هنا…">${esc(saved ? (saved.t || '') : '')}</textarea>
+        <textarea data-askpaste="${l.id}" rows="4" maxlength="20000" placeholder="الصق الرد هنا…">${esc(saved ? (saved.t || '') : '')}</textarea>
       </label>
+      <div class="small muted" data-askstatus role="status"></div>
       <div class="askresult" data-askresult="${l.id}"></div>
     </div>`;
 }
@@ -727,19 +729,26 @@ function wireAsk(l) {
   const ta = document.querySelector('[data-askpaste]');
   const out = document.querySelector('[data-askresult]');
   if (!ta || !out) return;
+  const status = document.querySelector('[data-askstatus]');
   const draw = (text) => {
-    out.innerHTML = text && text.trim()
-      ? `<div class="ask-saved"><b>رد الموديل (محفوظ على جهازك)</b>${fmt(text)}</div>`
-      : '';
+    out.replaceChildren();
+    if (!text.trim()) return;
+    const card = document.createElement('div');
+    card.className = 'ask-saved';
+    const title = document.createElement('b');
+    title.textContent = 'رد الموديل الخارجي (مش جزء من المحتوى الرسمي)';
+    const body = document.createElement('div');
+    body.className = 'ask-reply-text';
+    body.textContent = text;
+    card.append(title, body);
+    out.append(card);
   };
-  draw(store.askOf(l.id));
-  let timer = null;
+  draw(ta.value);
   ta.addEventListener('input', () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      store.setAsk(l.id, ta.value);
-      draw(ta.value);
-    }, 400);
+    const saved = store.setAsk(l.id, ta.value);
+    status.textContent = !saved ? 'الرد ما اتحفظش في المتصفح. احتفظ بنسخة منه.'
+      : ta.value.trim() ? 'تم الحفظ على الجهاز ده.' : 'تم مسح الرد.';
+    draw(ta.value);
   });
 }
 

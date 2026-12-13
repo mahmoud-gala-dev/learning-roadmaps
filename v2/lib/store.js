@@ -32,14 +32,18 @@ export const store = {
   // بلاغات الأخطاء: بتتسجل محلياً وبتطلع مع النسخة الاحتياطية
   reports() { return read(K.reports, {}); },
   // إجابة الموديل اللي المستخدم لصقها في الدرس (برومبت جاهز → يلصق الرد هنا)
-  askOf(id) { return read(K.ask, {})[id] || ''; },
+  askOf(id) { return read(K.ask, {})?.[id] || null; },
   setAsk(id, text) {
-    const all = read(K.ask, {});
+    const all = { ...read(K.ask, {}) };
     const t = String(text || '').slice(0, 20000);
     if (!t.trim()) delete all[id];
     else all[id] = { t, at: new Date().toISOString() };
-    write(K.ask, all);
-    return t;
+    try {
+      localStorage.setItem(K.ask, JSON.stringify(all));
+      return true;
+    } catch {
+      return false;
+    }
   },
   addReport(id, note) {
     const all = read(K.reports, {});
