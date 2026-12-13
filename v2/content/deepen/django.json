@@ -431,5 +431,106 @@
    "**القيمة الابتدائية للعرض لا تعوض مدخل ناقص بعد الإرسال.** `initial` مفيدة عشان تبدأ نموذجًا بقيمة واضحة. عند POST، لو الحقل مطلوب والمستخدم مسحه، خَلّي التحقق يوضح المشكلة بدل إعادة الافتراضي من غير علمه.",
    "**اقرأ `cleaned_data` بعد تشغيل التحقق.** اختبر أن `is_valid()` بتقبل مثالًا معلومًا، ثم راجع نوع العدد أو التاريخ اللي رجع. في حالة الفشل، اعرض أخطاء الفورم بدل الخلط بين القيم اللي تم تنظيفها والبيانات الخام."
   ]
+ },
+ "django/class-based-views-and-admin/intro": {
+  "theoryAdd": [
+   "الـview بالأصناف مش بديل للدالة، هي تنظيم تاني لنفس العقد: Django بيبعت `HttpRequest` ومستني `HttpResponse`. الفرق إن كل طريقة HTTP ليها method لوحدها (`get`, `post`, `put`, `delete`) بدل سلسلة `if request.method ==` جوه دالة واحدة.",
+   "الترتيب اللي بيحصل مع كل طلب: `as_view()` بترجع دالة عادية تتحط في `urls.py`، والدالة دي بتعمل instance جديد من الكلاس لكل طلب، بتنادي `setup(request, *args, **kwargs)` عشان تحط `self.request` و`self.args` و`self.kwargs`، وبعدين `dispatch()` بتقرأ `request.method` وتنادي الـmethod المطابقة، ولو مفيش method للطريقة دي بترجع 405 بدل ما الصفحة تكسر.",
+   "فرق بيتلخبط فيه الناس: القيم اللي بتبعتها لـ`as_view(greeting='...')` بتتحسب مرة واحدة وقت ما `urls.py` بيتحمّل، مش مع كل طلب. فمتحطش فيها حاجة بتتغير زي الوقت أو عدّاد، وحطها كـclass attribute لو محتاجها متغيرة.",
+   "لو عدّلت `dispatch` لازم تنادي `super().dispatch(request, *args, **kwargs)`، وإلا الطلب مش هيوصل لـ`get`/`post` والدالة هترجع `None` فيطلع خطأ. ولو عايز تقفل طرق معينة استخدم `http_method_names` بدل ما تكتب شروط جوه كل method.",
+   "الديكوريتورز ليها طريقتين: `login_required(MyView.as_view())` في `urls.py` بتحمي الـURL ده لوحده، ولو عايز كل الـinstances محمية لفّ `dispatch` بـ`method_decorator` أو حط الديكوريتور على الكلاس مع `name='dispatch'`. ترتيب الديكوريتورز هو ترتيب التنفيذ، فـ`never_cache` قبل `login_required` معناها إنها بتشتغل الأول."
+  ],
+  "usageAdd": [
+   "استخدم `View` لما المسار الواحد محتاج GET وPOST بمنطق مختلف، و`TemplateView` لما كل المطلوب تعرض قالب. ولاحظ إن اللي بترجعه من الـmethod هو نفس اللي بترجعه من الدالة: `HttpResponse` أو `TemplateResponse` أو `redirect`، فمفيش حاجة خاصة بالأصناف."
+  ],
+  "mistakesAdd": [
+   "نسيان `super().dispatch` بعد ما تعمل override، فالطلب بيضيع والرد بيبقى None.",
+   "حساب قيمة متغيرة جوه `as_view(...)` وافتكار إنها بتتحسب مع كل طلب.",
+   "محاولة الوراثة من أكتر من كلاس بيعمل inherit من `View`؛ الوثائق بتقول مسموح parent واحد بس بالباقي mixins."
+  ]
+ },
+ "django/class-based-views-and-admin/generic-display": {
+  "theoryAdd": [
+   "`ListView` و`DetailView` مش صندوق أسود: `model = Publisher` مجرد اختصار لـ`queryset = Publisher.objects.all()`. أول ما تحتاج فلترة ثابتة (كتب ناشر معين مثلاً) استخدم `queryset = Book.objects.filter(...)`، وأول ما الفلترة تيجي من الرابط أو من المستخدم override `get_queryset()`.",
+   "أسماء القوالب بتتولد تلقائيًا: `<app_label>/<model_name>_list.html` للقائمة و`_detail.html` للتفاصيل، وتغيّرها بـ`template_name` أو تغيّر اللاحقة بس بـ`template_name_suffix`. لو القالب مش موجود هتاخد `TemplateDoesNotExist`، والحل إنك تحطه في `app/templates/app/` أو تحدد `template_name` بنفسك.",
+   "الـcontext فيه `object_list` دايمًا، ولو الكائن موديل معروف بيضيف كمان `publisher_list`. حدد `context_object_name` عشان اللي بيكتب القوالب يبقى فاهم هو بيتعامل مع إيه، ولو محتاج بيانات زيادة override `get_context_data` وابدأ بـ`super().get_context_data(**kwargs)` وإلا هتضيع الـcontext الأصلي.",
+   "`paginate_by = 20` بيضيف `paginator` و`page_obj`، و`MultipleObjectMixin` بيحط دُمى للـcontext حتى لو الباجينيشن مقفول، فالقالب مش هيكسر. و`allow_empty = False` بيحوّل القائمة الفاضية لـ404 بدل صفحة فاضية.",
+   "الـ`DetailView` بتجيب الكائن من `pk` أو `slug` اللي في الـURLconf، ولو مفيش كائن بترجع 404 من غير كود منك. ولو محتاج تسجل آخر زيارة أو تعدّل الكائن قبل العرض، override `get()` أو `get_object()` وابدأ بـ`super()`.",
+   "قاعدة عملية من الوثائق نفسها: لو لقيت نفسك بتلف حولين الـgeneric view وتعمل override لكل حاجة، ارجع لـ`View` عادية واكتب اللي محتاجه بس، الكود هيبقى أوضح للي جاي بعدك."
+  ],
+  "usageAdd": [
+   "للفلترة حسب الرابط: `self.kwargs['publisher']` جوه `get_queryset()` مع `get_object_or_404`، ولو محتاج الكائن في القالب كمان حطه في `get_context_data`."
+  ],
+  "mistakesAdd": [
+   "نسيان `super().get_context_data(**kwargs)` فيخسر القالب `object_list` والباجينيشن.",
+   "الاعتماد على القالب التلقائي من غير ما تتأكد إن المسار والاسم مطابقين، فتطلع صفحة 500 بدل 404."
+  ]
+ },
+ "django/class-based-views-and-admin/generic-editing": {
+  "theoryAdd": [
+   "معالجة أي فورم فيها تلات مسارات: GET أول مرة (فورم فاضي أو بقيم مبدئية)، POST ببيانات غلط (ترجع تعرض نفس الفورم بالأخطاء)، POST ببيانات صح (تشغّل منطقك وتعمل redirect). `FormView` بتدير التلاتة دول بدل ما تكرر نفس الـboilerplate في كل view.",
+   "`FormView` بتاخد `form_class` و`template_name` و`success_url`، و`form_valid` الافتراضي بيعمل redirect لـ`success_url`. لو عندك شغل زيادة (تبعت إيميل، تحفظ لوج) اعمله جوه `form_valid` وبعدها `return super().form_valid(form)` عشان الـredirect ميتلغي.",
+   "`CreateView` و`UpdateView` و`DeleteView` بيبنوا `ModelForm` تلقائي من `model`، ولازم تحدد `fields` أو `form_class`، ولو حددت الاتنين مع بعض Django بيرمي `ImproperlyConfigured`. ولو مفيش `success_url` بيستخدموا `get_absolute_url()` بتاع الموديل، لكن `DeleteView` محتاجة `success_url` لأن الكائن اتحذف.",
+   "استخدم `reverse_lazy` مش `reverse` جوه الكلاس، لأن الـURLs لسه مش متحمّلة وقت تعريف الكلاس. والقوالب الافتراضية `<app>/<model>_form.html` للإنشاء والتعديل و`_confirm_delete.html` للحذف، وتقدر تفصل بين إنشاء وتعديل بـ`template_name_suffix`.",
+   "حقل زي `created_by` مينفعش يبقى في `fields`، لأن كده أي مستخدم يقدر يغيّر مالك الكائن. شيله من `fields` وحطه في `form_valid`: `form.instance.created_by = self.request.user` وبعدها `super()`. ولو مفيش `LoginRequiredMixin` هتحتاج تتعامل مع المستخدم غير المسجل بنفسك.",
+   "بعد نجاح POST لازم redirect (نمط POST/Redirect/GET)، عشان لو المستخدم عمل تحديث للصفحة ميبعتش نفس البيانات تاني."
+  ],
+  "usageAdd": [
+   "لو محتاج نفس الفورم يرد JSON لعميل API وHTML للمتصفح، اكتب mixin بيعمل override لـ`form_invalid` ويرجع `JsonResponse` لما الـrequest بيطلب JSON، وركّبه على `CreateView`."
+  ],
+  "mistakesAdd": [
+   "استخدام `reverse` بدل `reverse_lazy` في`success_url` فيقع خطأ وقت تحميل الملف.",
+   "نسيان `fields` فترمي `ImproperlyConfigured`، أو حط `created_by` في `fields` فيبقى فيه ثغرة صلاحيات."
+  ]
+ },
+ "django/class-based-views-and-admin/mixins": {
+  "theoryAdd": [
+   "الصفحة دي مش عن `LoginRequiredMixin`، هي عن إزاي Django بيبني الـgeneric views نفسها من mixins صغيرة: `TemplateResponseMixin` بيدّي `render_to_response()` و`get_template_names()`، و`ContextMixin` بيدّي `get_context_data()` و`extra_context`.",
+   "`SingleObjectMixin` بيدّي `get_object()` اللي بتقرأ `pk`/`slug` من الـURLconf وتجيب الكائن من `model` أو `queryset`. و`MultipleObjectMixin` بيدّي `get_queryset()` و`paginate_queryset()` وبيحط `paginator` و`page_obj` في الـcontext، وبيعتمد على إن `object_list` جاله كـkeyword argument.",
+   "تقدر تجمعهم بنفسك: `ListView` مع `SingleObjectMixin` عشان تعرض كتب ناشر واحد مع باجينيشن. بس ساعتها لازم تنادي `super().get_context_data(**kwargs)` وتحط الناشر في الـcontext بنفسك، لأن الاتنين بيستخدموا `context_object_name` فممكن يغطي على بعض.",
+   "قاعدة من الوثائق: استخدم mixins من مجموعة واحدة (detail أو list أو editing أو date). خلط `SingleObjectMixin` مع `MultipleObjectMixin` بيعمل مشاكل، ومينفعش كلاس واحد يورّث من أكتر من parent بيعمل inherit من `View`.",
+   "الترتيب في الوراثة مهم: الـmixin بييجي الأول (`class My(LoginRequiredMixin, ListView)`)، وكل mixin لازم يكمّل السلسلة بـ`super()`، وإلا اللي بعده مش هيشتغل. وكل ما الوراثة تتعمق، صعّب تعرف أي method بتتنفذ فعلاً، فالأفضل تبني على `View` أو `TemplateView` مع mixin أو اتنين."
+  ],
+  "usageAdd": [
+   "الـmixins بتاعة الصلاحيات مكانها `django.contrib.auth.mixins` مش الصفحة دي: `LoginRequiredMixin` لازم تكون أول كلاس في السلسلة وبترجع 403 بدل التحويل لو `raise_exception = True`، و`UserPassesTestMixin` مينفعش تتكرر مرتين في نفس السلسلة، و`PermissionRequiredMixin` بتستخدم `permission_required`."
+  ],
+  "mistakesAdd": [
+   "حط الـmixin بعد الـgeneric view في السلسلة، فبيتجاهل التحقق.",
+   "نسيان `super()` جوه method معمول override في mixin، فالسلسلة بتقف عنده."
+  ]
+ },
+ "django/class-based-views-and-admin/admin": {
+  "theoryAdd": [
+   "التسجيل بطريقتين: `admin.site.register(Article, ArticleAdmin)` أو `@admin.register(Article)` فوق الكلاس. الـ`ModelAdmin` هو المكان اللي بتظبط فيه العرض والصلاحيات، ومش محتاج تكتب HTML.",
+   "`list_display` بتاخد أسماء حقول، أو `fk__field` للعلاقات، أو method/callable. الـcallable بيتعمله HTML-escape افتراضيًا، فلو عايز HTML بتاعك استخدم `format_html`، وتقدر تحدد عنوان العمود بـ`@admin.display(description=...)`. ولو مش حاطط `list_display` هتشوف عمود واحد فيه `__str__`.",
+   "`search_fields` بتعمل مربع بحث وبتقبل lookups زي `age__exact` وعلاقات زي `author__name`. `list_filter` بتعمل فلاتر في الشريط الجانبي، و`date_hierarchy` بتعمل تنقل بالتاريخ، و`list_per_page` افتراضيًا 100 عنصر في الصفحة.",
+   "`fields` و`fieldsets` بيتحكموا في ترتيب وتقسيم الفورم، و`readonly_fields` بتعرض قيمة للقراءة بس، و`prepopulated_fields` بتولّد الـslug من العنوان بجافاسكريبت في المتصفح. لو مش محدد حاجة، Django بيعرض كل الحقول القابلة للتعديل بترتيب الموديل.",
+   "العلاقات بتتظبط بـ`TabularInline` أو `StackedInline` جوه `inlines` عشان تعدّل الأبناء من صفحة الأب. و`autocomplete_fields` بتحتاج `search_fields` على الـ`ModelAdmin` التاني، ومحتاجة إن المستخدم عنده صلاحية `view` أو `change` على الكائن المرتبط.",
+   "الأمان: `has_add_permission` و`has_change_permission` و`has_view_permission` و`has_delete_permission` و`get_queryset(request)` هي أدواتك لتقييد اللي المستخدم يشوفه ويعدله. اللوحة مش بديل عن صلاحيات التطبيق: أي view أو API تاني لازم يتحقق بنفسه."
+  ],
+  "usageAdd": [
+   "لو محتاج لوحة إدارة منفصلة بصلاحيات مختلفة (فريق دعم مثلاً) اعمل `AdminSite` بنفسك وسجّل الموديلات عليه بدل `admin.site`."
+  ],
+  "mistakesAdd": [
+   "الاعتماد على إخفاء حقل من اللوحة كإجراء أمني، والـAPI لسه بيقبل تعديله.",
+   "حط `ManyToManyField` في `list_display`، فكل صف بيعمل استعلام لوحده والصفحة بتبطأ."
+  ]
+ },
+ "django/class-based-views-and-admin/actions": {
+  "theoryAdd": [
+   "الإجراء دالة عادية بتاخد تلات حاجات: الـ`ModelAdmin`، والـ`request`، والـ`queryset` اللي فيه العناصر المختارة. حتى لو مش محتاج أول اتنين سيبهم في التوقيع.",
+   "أسرع تنفيذ لتعديل جماعي هو `queryset.update(...)` لأنه استعلام واحد. لو محتاج تشتغل عنصر عنصر (تبعت إيميل، تشغّل signals) لف على الـqueryset، بس ده أبطأ وبيحمّل الكائنات كلها في الذاكرة.",
+   "الاسم الافتراضي في القائمة هو اسم الدالة بمسافات، و`@admin.action(description='...')` بتدّي اسم مفهوم. لو الإجراء method جوه الـ`ModelAdmin` حطه في `actions` كنص `'make_published'` مش كمرجع للدالة، وبكده تقدر تستخدم `self.message_user` و`ngettext` في رسالة بتفرّق بين واحد وأكتر.",
+   "الإجراء بيرجع `None` افتراضيًا ويرجّع المستخدم لنفس صفحة القائمة. لو عايز صفحة تأكيد أو تصدير، ارجع `HttpResponse`، والأفضل `HttpResponseRedirect` لـview بتاعتك ومرّر الـids في الـquery string، فالمنطق المعقد يبقى في view عادية.",
+   "الصلاحيات: `@admin.action(permissions=['change'])` بيربط الإجراء بـ`has_change_permission`، ولو حطيت أكتر من صلاحية الإجراء بيظهر لو المستخدم عدّى واحدة منهم على الأقل. والوثائق بتنبّه إن Django مش بيتحقق من object-level permissions لكل عنصر مختار، فلو ده مهم عندك افحصه جوه الإجراء نفسه.",
+   "`get_actions(request)` بتخليك تشيل أو تضيف إجراءات حسب المستخدم، و`admin.site.add_action` بتخلي الإجراء متاح لكل الموديلات، و`disable_action('delete_selected')` بتشيله من الموقع كله."
+  ],
+  "usageAdd": [
+   "الحذف الجماعي الجاهز بيستخدم `QuerySet.delete()` للسرعة، ومعناه إن `delete()` بتاع الموديل مش بيتنفذ. لو عندك تنظيف مهم في `delete()` اعمل إجراء خاص بيك بينادي `obj.delete()` لكل عنصر."
+  ],
+  "mistakesAdd": [
+   "لف على العناصر وعمل `save()` لكل واحد في عملية كبيرة بدل `update`.",
+   "إجراء بيحذف أو يعدّل من غير رسالة `message_user`، فالمستخدم مش عارف حصل إيه."
+  ]
  }
 }
