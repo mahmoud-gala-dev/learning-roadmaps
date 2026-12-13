@@ -437,5 +437,133 @@
    "مفتاح موجود في لغة وناقص في التانية، فبيظهر المفتاح للمستخدم.",
    "افتراض إن صيغ الجمع واحدة لكل اللغات، فالعربي بيطلع بصيغة غلط."
   ]
+ },
+ "laravel/mail/mail": {
+  "theoryAdd": [
+   "الإعداد في `config/mail.php` و`MAIL_MAILER` (`log` و`smtp` و`array` و`failover`). في التطوير `log` بيكتب الرسالة في اللوج، فمفيش إرسال حقيقي.",
+   "`php artisan make:mail OrderShipped` بيعمل الكلاس، وفيه `envelope()` (الموضوع والمرسل) و`content()` (الview والبيانات) أو `attachments()`.",
+   "الإرسال: `Mail::to($user)->send(new OrderShipped($order))`، و`cc()` و`bcc()` و`replyTo()`، و`Mail::raw('نص', fn ($m) => ...)` للرسائل البسيطة.",
+   "الطابور: `queue()` أو `later()`، أو `implements ShouldQueue` على الكلاس. الخيار الأخير بيخلي كل إرسال مؤجل، وده أنسب للإنتاج.",
+   "المرفقات: `->attach($path)` و`->attachData($data, 'name.pdf', ['mime' => ...])`. المرفقات بتزيد حجم الرسالة وبتأثر على التسليم.",
+   "الاختبار: `Mail::fake()` مع `assertSent` و`assertQueued` و`assertNotSent`، و`Mailable::render()` لقراءة HTML. الاتنين بيكشفوا مشاكل القالب قبل الإنتاج.",
+   "في تجربتنا بعتنا رسالة raw واتأكدنا من المستلم والموضوع، وعرّفنا Mailable كامل ورندرناه وقرينا HTML، واختبرنا الإرسال المؤجل والمرفقات بـ`fake`.",
+   "قوالب البريد بتختلف عن المتصفح: CSS محدود، وخطوط مش مضمونة. اختبر الرسالة في عميل بريد حقيقي قبل ما تعتمد على شكلها."
+  ],
+  "mistakesAdd": [
+   "إرسال بريد متزامن في الطلب، فالمستخدم بيستنى خدمة خارجية.",
+   "الاعتماد على شكل القالب من المتصفح بس، فبيبان مختلف في عميل البريد."
+  ]
+ },
+ "laravel/notifications/notifications": {
+  "theoryAdd": [
+   "`php artisan make:notification InvoicePaid` بيعمل الكلاس اللي بيرث من `Notification`. القنوات بتتحدد في `via()`.",
+   "`via($notifiable)` بترجع مصفوفة زي `['mail', 'database']`، وكل قناة ليها دالة: `toMail()` و`toArray()` و`toDatabase()` و`toBroadcast()`.",
+   "الإرسال: `$user->notify(new InvoicePaid($invoice))`، أو `Notification::send($users, $notification)`، أو `Notification::route('mail', 'a@example.com')->notify(...)` لعنوان مؤقت.",
+   "الطابور: `implements ShouldQueue` أو `->notify()` بعد `queue`. الإشعارات بطبيعتها غير حرجة للتوقيت، فتأجيلها منطقي.",
+   "قاعدة البيانات: `php artisan notifications:table` ثم `migrate`، وبعدها `$user->notifications` و`unreadNotifications`. ده اللي بيبني جرس الإشعارات.",
+   "الاختبار: `Notification::fake()` مع `assertSentTo($user, Class)` و`assertCount`. بيتأكد من الإرسال بدون تنفيذ القنوات.",
+   "في تجربتنا عرّفنا إشعار بقناتين وبعتنا لمستخدم واتأكدنا، وقرينا محتوى قناة البريد والبيانات، واستخدمنا الإرسال على عنوان مؤقت.",
+   "قناة `database` محتاجة تنضيف دوري، وإلا جدول الإشعارات بيكبر بدون سقف."
+  ],
+  "mistakesAdd": [
+   "إشعار بقناة `database` بدون جدول، فبيرمي خطأ وقت الإرسال.",
+   "نسيان تنضيف الإشعارات القديمة، فالجدول بيكبر."
+  ]
+ },
+ "laravel/processes/processes": {
+  "theoryAdd": [
+   "`Process::run($command)` بترجع `ProcessResult` فيها `output()` و`errorOutput()` و`exitCode()` و`successful()` و`failed()`. افحص `exitCode` قبل ما تعتمد على المخرجات.",
+   "الخيارات: `->path($dir)` و`->timeout($seconds)` و`->env([...])` و`->input($stdin)` و`->forever()`، وبتتسلسل قبل `run`.",
+   "الخلفية: `Process::start()` بترجع `InvokedProcess` فيه `running()` و`id()` و`wait()` و`output()`. مفيد لأوامر طويلة.",
+   "المجموعات: `Process::pool([...])` لتشغيل أوامر متعددة بالتوازي، و`Process::pipe()` لسلسلة أوامر. `pool` بيوفر زمن الانتظار لما الأوامر مستقلة.",
+   "`->throw()` بترمي استثناء لو الأمر فشل، و`->seeInOutput()` في الاختبار. الأول بيوفر فحص يدوي، والتاني بيفيد في الاختبار.",
+   "الأمان أهم جزء: الأمر بيتنفذ كسطر واحد، فمدخلات المستخدم لازم تتفحص أو تتغلف. تمرير قيمة من المستخدم في الأمر = تنفيذ أوامر عن بعد.",
+   "في تجربتنا شغّلنا أوامر حقيقية وقرينا المخرجات وكود الخروج، ومررنا مدخلات لـ`cat`، وشغّلنا أمر في الخلفية وتابعناه.",
+   "في الإنتاج، الأوامر بتتنفذ بصلاحيات مستخدم السيرفر. أي أمر مبني على مدخل خارجي هو مخاطرة كبيرة."
+  ],
+  "mistakesAdd": [
+   "تمرير مدخل مستخدم في نص الأمر، فبيحصل تنفيذ أوامر.",
+   "الاعتماد على `output()` بدون فحص `exitCode`، فالخطأ بيعدي بدون ملاحظة."
+  ]
+ },
+ "laravel/queues/queues": {
+  "theoryAdd": [
+   "الإعداد: `QUEUE_CONNECTION` في `.env` (`sync` و`database` و`redis` و`sqs`)، و`php artisan queue:table` و`migrate` لاتصال database.",
+   "`php artisan make:job ProcessPodcast` بيعمل الكلاس، والكلاس `implements ShouldQueue` و`handle()`. `sync` بينفذ فورًا وده للاختبار.",
+   "الإرسال: `ProcessPodcast::dispatch($podcast)`، أو `dispatch()->onQueue('emails')`، أو `dispatchAfterResponse()`. الأخير بينفذ بعد الرد بدون عامل طابور.",
+   "التشغيل: `php artisan queue:work` في الإنتاج، و`queue:listen` في التطوير، و`queue:failed` و`queue:retry` للفشل.",
+   "التحكم: `$tries` و`$maxExceptions` و`$backoff` و`$timeout`، و`retryUntil()`، و`failed(Throwable $e)`، و`ShouldBeUnique` لمنع التكرار.",
+   "الاختبار: `Queue::fake()` مع `assertPushed` و`assertPushedOn`، و`Bus::fake()` للأوامر. الفحص بيتأكد من الإرسال بدون تنفيذ.",
+   "في تجربتنا شوفنا الطابور بيستقبل الشغل، ونفذنا جوب فعليًا على `sync`، وفحصنا `tries` و`backoff` و`failed`.",
+   "العامل لازم يشتغل كخدمة دائمة (supervisor أو ما يعادله) مع إعادة تشغيل تلقائي. بدونها، المهام بتتجمع في الطابور."
+  ],
+  "mistakesAdd": [
+   "تشغيل `queue:work` يدويًا في الإنتاج، فالمهام بتتجمع عند إغلاق الجلسة.",
+   "جوب مش idempotent مع `$tries` أعلى من واحد، فبيتنفذ أكتر من مرة."
+  ]
+ },
+ "laravel/rate-limiting/rate-limiting": {
+  "theoryAdd": [
+   "العدادات بتتخزن في الكاش، فالحد مشترك بين السيرفرات لو الكاش مشترك. مع كاش محلي، كل سيرفر بيعد لوحده والحد الفعلي بيبقى مضاعف.",
+   "`RateLimiter::attempt('key', $maxAttempts, $callback, $decaySeconds)` بترجع نتيجة الـcallback أو `false` لو تعدى الحد. الشكل ده بيخلي المنطق في مكان واحد.",
+   "الفحص: `tooManyAttempts($key, $max)` و`availableIn($key)` بالثواني، و`clear($key)` بيصفّر، و`hit($key, $decay)` بيزود عداد.",
+   "الأسماء في `AppServiceProvider` أو `bootstrap/app.php`: `RateLimiter::for('login', fn ($request) => Limit::perMinute(5)->by($request->ip()))`، وفي المسار `throttle:login` أو `throttle:60,1`.",
+   "الرد: `Limit::response(fn () => response('استنى شوية', 429))`، و`Limit::none()` بيلغي الحد، و`->by()` بيحدد المفتاح.",
+   "المفتاح هو كل حاجة: لو حسبت على IP بس، مستخدمين خلف نفس الشبكة بيتحاسبوا مع بعض. حسب على المستخدم لو مسجل، وعلى IP لو لأ.",
+   "في تجربتنا جربنا محاولات لحد ما الحد يقفل، وشوفنا الوقت الباقي والتصفير، وبنينا `Limit` بأسماء ومفاتيح.",
+   "تحديد المعدل جزء من الحماية، لكنه مش بديل عن مصادقة قوية. هو بيقلل المحاولات السريعة بس."
+  ],
+  "mistakesAdd": [
+   "كاش محلي مع عدة سيرفرات، فالحد الفعلي بيبقى أكبر من المطلوب.",
+   "مفتاح على IP فقط لمستخدمين مسجلين، فبيتحاسبوا مع بعض."
+  ]
+ },
+ "laravel/search/search": {
+  "theoryAdd": [
+   "البحث البسيط `where('title', 'like', '%word%')` شغال لكنه بطيء على بيانات كبيرة، ومش بيرتب بالصلة.",
+   "`whereFullText(['title', 'body'], 'word')` على MySQL وPostgreSQL بعد إضافة فهرس fulltext في الميجريشن. الفهرس هو اللي بيخليه سريع.",
+   "Scout: `composer require laravel/scout`، ونشر الإعداد، و`SCOUT_DRIVER` في `.env` (`algolia` و`meilisearch` و`typesense` و`database` و`collection`).",
+   "الموديل: `use Laravel\\Scout\\Searchable;` و`toSearchableArray()`، وبعدها `Model::search('word')->get()` و`->paginate()` و`->where('user_id', 1)`.",
+   "المحرك `database` بيستخدم جداول البحث في نفس القاعدة، و`scout:index` و`scout:import` و`scout:flush` لإدارة الفهرس. أقل إعداد وأقل ميزات.",
+   "الترتيب: المحركات بترتب حسب الصلة، و`->orderBy('field', 'desc')` بيضيف ترتيب. الصلة أهم من الترتيب الزمني في البحث.",
+   "في تجربتنا عملنا جدول حقيقي وجربنا البحث بـ`LIKE` والترتيب والعدّ، وقلّدنا شكل `search()` بتاع Scout على نفس الجدول، وبنينا ترتيب صلة يدوي.",
+   "أي فهرس بحث محتاج تحديث لما البيانات تتغير. لو التحديث مش تلقائي، النتائج بتبقى قديمة وده أسوأ من بحث بسيط."
+  ],
+  "mistakesAdd": [
+   "fulltext بدون فهرس، فالاستعلام بطيء أو بيفشل.",
+   "فهرس مش بيتحدث مع تغيير البيانات، فالنتائج قديمة."
+  ]
+ },
+ "laravel/strings/strings": {
+  "theoryAdd": [
+   "`Str::of($text)` بترجع `Stringable`، و`str($text)` نفس الحاجة. السلسلة بتخليك تربط تحويلات بدل استدعاءات متداخلة.",
+   "التحويل: `slug` و`limit` و`words` و`camel` و`studly` و`snake` و`kebab` و`title` و`lower` و`upper` و`ucfirst`. `slug` بيرجع نص صالح للروابط.",
+   "الفحص: `contains` و`containsAll` و`startsWith` و`endsWith` و`is` و`match` و`doesntContain`. `match` بتاخد نمط وبتقارن، و`is` بتقارن نمط wildcard.",
+   "التعديل: `replace` و`replaceFirst` و`replaceMatches` و`after` و`before` و`between` و`substr` و`padLeft` و`finish` و`trim`.",
+   "التوليد: `Str::random(32)` و`Str::uuid()` و`Str::ulid()` و`Str::password()` و`Str::orderedUuid()`. `orderedUuid` بيدي ترتيب أفضل في الفهارس.",
+   "الخصوصية: `Str::mask($value, '*', 3)` بتخفي جزء من النص. مفيدة لعرض آخر أرقام بطاقة أو بريد مقنّع.",
+   "في تجربتنا شغّلنا الدوال على نصوص عربية وإنجليزية وقرينا الناتج، وولّدنا معرّفات واتأكدنا من طولها وشكلها.",
+   "النصوص العربية بتتصرف بشكل مختلف في بعض الدوال (زي `slug` و`limit`) لأنها مبنية على بايتات أو حروف لاتينية. اختبر على العربي قبل الاستخدام."
+  ],
+  "mistakesAdd": [
+   "استخدام `slug` على نص عربي وتوقّع نتيجة قابلة للقراءة.",
+   "استخدام `Str::random` لكلمة مرور، فهو مش مضمون بالقوة الكافية."
+  ]
+ },
+ "laravel/scheduling/task-scheduling": {
+  "theoryAdd": [
+   "في Laravel 12 بيتسجلوا في `routes/console.php` بـ`Schedule::call(...)` أو `Schedule::command('emails:send')`، أو في `bootstrap/app.php` بـ`withSchedule`.",
+   "التكرار: `everyMinute` و`everyFiveMinutes` و`hourly` و`daily` و`dailyAt('13:00')` و`weeklyOn(1, '8:00')` و`monthly` و`quarterly` و`yearly`، و`cron('0 9 * * 1-5')` للتعبير الكامل.",
+   "القيود: `weekdays()` و`weekends()` و`between('8:00', '17:00')` و`timezone('Africa/Cairo')` و`when(fn () => ...)`. التوقيت الافتراضي من إعداد التطبيق.",
+   "الحماية: `withoutOverlapping()` لمنع التشغيل المتزامن، و`onOneServer()` لسيرفر واحد في مجموعة، و`runInBackground()` و`evenInMaintenanceMode()`.",
+   "المخرجات: `appendOutputTo()` و`emailOutputTo()` و`sendOutputTo()`. بدون مخرجات، فشل المهمة بيعدي بصمت.",
+   "التشغيل: cron واحد `* * * * * cd /path && php artisan schedule:run`، و`schedule:list` بيعرض المهام، و`schedule:test` بيشغّل مهمة فورًا.",
+   "في تجربتنا سجلنا مهام مجدولة وطبعنا تعبير cron وموعد التشغيل الجاي، وشوفنا القيود، واستخدمنا `onOneServer` و`withoutOverlapping`.",
+   "`onOneServer` محتاج كاش مشترك. مع كاش محلي، كل سيرفر هيفتكر إنه الوحيد وبيتنفذ على الكل."
+  ],
+  "mistakesAdd": [
+   "`onOneServer` مع كاش محلي، فالمهمة بتتنفذ على كل سيرفر.",
+   "مهمة بدون مخرجات، فالفشل بيعدي بدون تنبيه."
+  ]
  }
 }
