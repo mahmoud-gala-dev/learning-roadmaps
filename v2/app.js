@@ -402,7 +402,7 @@ async function renderTech(id, pathMode) {
           ? `<a class="btn primary ppnext" href="#/l/${pathNext.id}"><b>كمّل من هنا</b><span dir="ltr">${esc(pathNext.title.en)}</span></a>`
           : `<div class="ppdone">خلصت المسار كله ✓</div>`}
       </div>
-      <p class="muted small" style="margin:8px 0 0">المسار المقترح للمبتدئ مبني على مستوى الدروس المسجّل: الأقسام الأسهل الأول، وأقسام المراجع (FAQ والملاحق) في الآخر، وجوه كل قسم الدروس مرتبة من الأسهل. ده عرض بس — ترتيب الدوكس الأصلي زي ما هو.</p>` : ''}
+      <p class="muted small" style="margin:8px 0 0">المسار المقترح للمبتدئ مبني على مستوى الدروس المسجّل: الأقسام الأسهل الأول، وأقسام المراجع (FAQ والملاحق) في الآخر، وجوه كل قسم الدروس مرتبة من الأسهل. ده عرض بس، ترتيب الدوكس الأصلي زي ما هو.</p>` : ''}
     </div>
     ${ordered.map(sectionHtml).join('')}
     ${tailLessons.length ? `<details class="sec" open>
@@ -506,7 +506,7 @@ async function renderLesson(fullId) {
     const box = document.createElement('div');
     box.id = 'reportBox';
     box.className = 'card reportbox';
-    box.innerHTML = `<p class="small muted" style="margin-top:0">اكتب اللي لقيت فيه غلط — كود، شرح، ترجمة. البلاغ بيتسجل عندك في المتصفح وبيطلع مع النسخة الاحتياطية.</p>
+    box.innerHTML = `<p class="small muted" style="margin-top:0">اكتب اللي لقيت فيه غلط، كود، شرح، ترجمة. البلاغ بيتسجل عندك في المتصفح وبيطلع مع النسخة الاحتياطية.</p>
       <textarea id="reportText" rows="3" placeholder="مثال: المثال التاني مش بيطبع الناتج المكتوب"></textarea>
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
         <button class="btn primary" id="reportSend">سجّل البلاغ</button>
@@ -530,7 +530,7 @@ async function renderLesson(fullId) {
     e.currentTarget.classList.toggle('primary', !on);
     e.currentTarget.classList.toggle('done', on);
     e.currentTarget.textContent = on ? '✓ خلصته' : 'علّم كمنجز';
-    toast(on ? 'تم تسجيل الدرس — هيرجع للمراجعة بعد 3 أيام' : 'اتشال من المنجز');
+    toast(on ? 'تم تسجيل الدرس، هيرجع للمراجعة بعد 3 أيام' : 'اتشال من المنجز');
     renderNav();
   });
   $('#markBm').addEventListener('click', e => {
@@ -591,7 +591,7 @@ function askPrompt(l, tech, roadmapVersion) {
   const version = l.version || roadmapVersion;
   if (version) L.push(`الإصدار: ${version}`);
   if (l.source && l.source.section) L.push(`القسم في المرجع: ${l.source.section}`);
-  L.push(`عنوان الدرس: ${l.title.en}${l.title.ar ? ' — ' + l.title.ar : ''}`);
+  L.push(`عنوان الدرس: ${l.title.en}${l.title.ar ? ' / ' + l.title.ar : ''}`);
   L.push(`لغة البرمجة أو بيئة المثال: ${LESSON_STACK[l.id.split('/')[0]] || tech.en}`);
   L.push('مستوى الشرح المطلوب: مبتدئ، حتى لو عنوان الدرس متقدم.');
   if (l.summary) L.push(`ملخص الدرس كما هو مكتوب: ${l.summary}`);
@@ -716,14 +716,14 @@ function wireAsk(l) {
       const text = pre.textContent;
       try {
         await navigator.clipboard.writeText(text);
-        toast('اتنسخ البرومبت — الصقه في ChatGPT أو Claude');
+        toast('اتنسخ البرومبت، الصقه في ChatGPT أو Claude');
       } catch (e) {
         const r = document.createRange();
         r.selectNodeContents(pre);
         const sel = getSelection();
         sel.removeAllRanges();
         sel.addRange(r);
-        toast('حددت البرومبت — اضغط Ctrl+C');
+        toast('حددت البرومبت، اضغط Ctrl+C');
       }
     });
   }
@@ -925,7 +925,7 @@ function renderReview(techId) {
   document.querySelectorAll('[data-rv]').forEach(b => b.addEventListener('click', () => {
     const id = b.dataset.rv;
     const next = store.advanceReview(id);
-    toast(next ? 'تمام — هيرجع بعد ' + (next.stage === 1 ? '7' : '30') + ' يوم' : 'خلصت مراجعة الدرس ده');
+    toast(next ? 'تمام، هيرجع بعد ' + (next.stage === 1 ? '7' : '30') + ' يوم' : 'خلصت مراجعة الدرس ده');
     renderReview(techId);
   }));
   done();
@@ -1074,7 +1074,7 @@ async function renderMe() {
     </div>
     <div class="card" style="margin-bottom:14px">
       <h3 style="margin-top:0">نسخة احتياطية</h3>
-      <p class="muted small">كل حاجتك — التقدم، الملاحظات، المفضلة، درجات الكويز، قائمة المراجعة، آخر موضع، والإعدادات — في ملف JSON واحد. الاستيراد بيرجّعها زي ما كانت وبيعيد تحميل الصفحة.</p>
+      <p class="muted small">كل حاجتك، التقدم، الملاحظات، المفضلة، درجات الكويز، قائمة المراجعة، آخر موضع، والإعدادات، في ملف JSON واحد. الاستيراد بيرجّعها زي ما كانت وبيعيد تحميل الصفحة.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn primary" id="expBtn">صدّر نسخة</button>
         <label class="btn" for="impFile">استورد نسخة</label>
