@@ -2560,7 +2560,7 @@
      "tags": [],
      "summary": "Django بيديك `icontains` للبحث البسيط، و`SearchVector`/`SearchQuery`/`SearchRank` للبحث الكامل على PostgreSQL، و`trigram` للتشابه.",
      "why": "اختيار أداة البحث الغلط بيخلي النتائج ناقصة أو بطيئة؛ الفلترة النصية العادية مش بديل عن بحث كامل بالترتيب والوزن.",
-     "theory": "**البسيط**: `__icontains`, `__istartswith`, `__iexact` — شغل `LIKE`، سريع على بيانات صغيرة.\n\n**`__search`**: lookup بيستخدم بحث النص الكامل حسب الـbackend.\n\n**PostgreSQL**: `SearchVector` (الحقول)، `SearchQuery` (كلمات البحث)، `SearchRank` (الترتيب)، `SearchHeadline` (مقتطف).\n\n**الأوزان**: `SearchVector('title', weight='A')`.\n\n**التشابه**: `TrigramSimilarity` مع امتداد `pg_trgm`.\n\n**SQLite/MySQL**: البحث الكامل محدود؛ استخدم `icontains` أو محرك خارجي (Elasticsearch).\n\n**الفهارس**: `GinIndex` على `SearchVector` للسرعة.",
+     "theory": "**البسيط**: `__icontains`, `__istartswith`, `__iexact` — شغل `LIKE`، سريع على بيانات صغيرة.\n\n**`__search`**: lookup بيستخدم بحث النص الكامل حسب الـbackend.\n\n**PostgreSQL**: `SearchVector` (الحقول)، `SearchQuery` (كلمات البحث)، `SearchRank` (الترتيب)، `SearchHeadline` (مقتطف).\n\n**الأوزان**: `SearchVector('title', weight='A')`.\n\n**التشابه**: `TrigramSimilarity` مع امتداد `pg_trgm`.\n\n**SQLite/MySQL**: البحث الكامل محدود؛ استخدم `icontains` أو محرك خارجي (Elasticsearch).\n\n**الفهارس**: `GinIndex` على `SearchVector` للسرعة.\n\nالفرق العملي بين `icontains` و`__search`: الأول `LIKE` بيدور على النص جوه النص، فمش بيفهم كلمات ولا ترتيب أهمية، والتاني بيستخدم محرك البحث النصي الكامل بتاع القاعدة وبيتعامل مع الكلمات واللغات والترتيب.\n\n`__search` على PostgreSQL مبني على `to_tsvector` و`to_tsquery`، فبيتأثر بقواميس اللغة (stopwords، stemming). لو بتدور على عربي أو لغة معينة راجع إعدادات القاموس، لأن السلوك الافتراضي إنجليزي في الغالب.\n\nللترتيب والوزن: `SearchVector('title', weight='A') + SearchVector('body', weight='B')` بيدي عنوان أهم من النص، و`SearchRank` بتحسب الدرجة، و`SearchHeadline` بتطلع مقتطف فيه الكلمة المظللة.\n\n`trigram_similar` بتقارن تسلسلات تلات حروف، وهي الأنسب للأخطاء الإملائية والأسماء المتشابهة. محتاجة امتداد `pg_trgm` في PostgreSQL، وبتفشل على نصوص طويلة جدًا لأن عدد التلاتيات اللي مش موجودة بيزيد فالتشابه بينخفض.\n\n`GinIndex` على `SearchVector` هو اللي بيخلي البحث سريع على جداول كبيرة، وإلا كل استعلام بيعمل مسح كامل. ولو بتدور على أداء في SQLite أو MySQL، الإمكانيات محدودة والطريق العملي إما `icontains` على بيانات صغيرة أو محرك بحث خارجي.",
      "examples": [
       {
        "kind": "simple",
@@ -2623,7 +2623,9 @@
       "استخدام `SearchVector` على SQLite",
       "بحث `icontains` على ملايين الصفوف بلا فهرس",
       "نسيان `config` اللغة للنص العربي",
-      "خلط الترتيب بالأهمية مع الترتيب الأبجدي"
+      "خلط الترتيب بالأهمية مع الترتيب الأبجدي",
+      "استخدام `icontains` على جدول كبير من غير فهرس مناسب، فالاستعلام بيبقى مسح كامل.",
+      "افتراض إن `__search` بيدور على نفس النص بالحرف، فهو بيعمل تحليل كلمات وبيتجاهل stopwords."
      ],
      "bestPractices": [
       "`icontains` للبيانات الصغيرة",
@@ -2667,7 +2669,8 @@
       "at": "2026-12-05",
       "samples": 3,
       "of": 3
-     }
+     },
+     "deepened": "2026-12-13"
     },
     {
      "id": "django/models-and-databases/managers",
@@ -2811,7 +2814,7 @@
      "tags": [],
      "summary": "لما الـORM مش كافي، `connection.cursor()` بينفذ SQL بمعاملات مربوطة، و`Model.objects.raw()` بيرجع كائنات موديل من استعلام يدوي.",
      "why": "بعض الاستعلامات التحليلية أو دوال القاعدة الخاصة أسهل في SQL مباشر، لكن بدون معاملات مربوطة بيبقى فيه خطر حقن.",
-     "theory": "**`connection.cursor()`**: تنفيذ أي جملة، `%s` للقيم (مش f-string).\n\n**النتيجة**: `fetchall()` / `fetchone()`، أو `cursor.description` لأسماء الأعمدة.\n\n**`raw()`**: `Model.objects.raw('SELECT id, … FROM …')` بيرجع كائنات، ولازم الاستعلام يحتوي المفتاح الأساسي.\n\n**`RawSQL`**: تعبير SQL جوه `annotate`.\n\n**`connection.queries`**: آخر الاستعلامات (مع `DEBUG`).\n\n**الالتزام**: `transaction.atomic` مع DML اليدوي.\n\n**قابلية النقل**: SQL الخاص بقاعدة معينة بيكسر غيرها.",
+     "theory": "**`connection.cursor()`**: تنفيذ أي جملة، `%s` للقيم (مش f-string).\n\n**النتيجة**: `fetchall()` / `fetchone()`، أو `cursor.description` لأسماء الأعمدة.\n\n**`raw()`**: `Model.objects.raw('SELECT id, … FROM …')` بيرجع كائنات، ولازم الاستعلام يحتوي المفتاح الأساسي.\n\n**`RawSQL`**: تعبير SQL جوه `annotate`.\n\n**`connection.queries`**: آخر الاستعلامات (مع `DEBUG`).\n\n**الالتزام**: `transaction.atomic` مع DML اليدوي.\n\n**قابلية النقل**: SQL الخاص بقاعدة معينة بيكسر غيرها.\n\nفي تلات مستويات: `RawSQL` جوه استعلام ORM (في `annotate` أو `filter`)، و`Manager.raw()` اللي بيرجع كائنات موديل، و`connection.cursor()` اللي بيشغل SQL من غير الموديل خالص. اختار أعلى مستوى بيحل مشكلتك.\n\n`raw()` بتربط الأعمدة بالموديل بالأسماء، فلازم الاستعلام يرجع المفتاح الأساسي وإلا هتاخد خطأ غامض. ولو أسماء الأعمدة مختلفة استخدم `translations` كقاموس من اسم العمود لاسم الحقل.\n\n`raw()` مش بتعمل أي تحقق على الـSQL، ومش بتشغّل `save()` ولا أي منطق موديل؛ الكائنات للقراءة بس عمليًا. ولو الاستعلام مش بيرجع صفوف هتاخد خطأ مش واضح.\n\nمع `cursor()` استخدم دايمًا `%s` وباراميترات منفصلة. تركيب النص بـf-string أو `%` مع قيمة جاية من المستخدم هو باب SQL injection، ومفيش حماية تلقائية.\n\nأي DML يدوي (UPDATE/DELETE/INSERT) لفّه في `transaction.atomic` عشان لو حاجة فشلت مايفضلش نص الشغل متطبق. و`connection.queries` بيسجل الاستعلامات بس لما `DEBUG=True`.\n\nSQL الخاص بقاعدة معينة (زي `::text` أو `RETURNING`) هيكسر غيرها، فلو المشروع بيتنقل بين قواعد استخدم تعبيرات ORM أو `Func` بدل SQL خام.",
      "examples": [
       {
        "kind": "simple",
@@ -2864,13 +2867,16 @@
       "تقارير تحليلية معقدة",
       "دوال خاصة بالقاعدة",
       "ترحيل بيانات",
-      "استعلامات أداء حساسة"
+      "استعلامات أداء حساسة",
+      "للتقارير الثقيلة اللي مش محتاجة كائنات موديل، `cursor()` مع `dict(zip([c[0] for c in cursor.description], row))` أسرع وأخف من `raw()`."
      ],
      "mistakes": [
       "بناء SQL بـf-string (حقن)",
       "نسيان `id` في `raw`",
       "SQL غير قابل للنقل بين القواعد",
-      "تشغيل DML يدوي بدون معاملة"
+      "تشغيل DML يدوي بدون معاملة",
+      "بناء الاستعلام بـf-string من `request.GET`، وده أخطر خطأ في الدرس.",
+      "نسيان إن `raw()` محتاجة `id` في الـSELECT، فالنتيجة كائنات مكسورة."
      ],
      "bestPractices": [
       "معاملات `%s` دايمًا",
@@ -2914,7 +2920,8 @@
       "at": "2026-12-05",
       "samples": 3,
       "of": 3
-     }
+     },
+     "deepened": "2026-12-13"
     },
     {
      "id": "django/models-and-databases/transactions",
@@ -3194,7 +3201,7 @@
      "tags": [],
      "summary": "`db_tablespace` في `Meta` بيحدد مساحة التخزين للجدول، و`DEFAULT_TABLESPACE` بيحدد الافتراضي، وده مدعوم على PostgreSQL وOracle فقط.",
      "why": "توزيع الجداول الكبيرة والفهارس على أقراص مختلفة بيحسّن الأداء، لكن الإعداد ده مالوش معنى على SQLite أو MySQL.",
-     "theory": "**`Meta.db_tablespace`**: اسم مساحة التخزين للجدول والفهارس الخاصة به.\n\n**`DEFAULT_TABLESPACE`**: في `settings` كافتراضي لكل الجداول.\n\n**`DEFAULT_INDEX_TABLESPACE`**: افتراضي للفهارس.\n\n**الدعم**: `connection.features.supports_tablespaces`.\n\n**SQLite/MySQL**: القيمة بتتجاهل بهدوء، فما تعتمدش عليها للنقل.\n\n**الإنشاء**: المساحة لازم تكون موجودة قبل الميجريشن.",
+     "theory": "**`Meta.db_tablespace`**: اسم مساحة التخزين للجدول والفهارس الخاصة به.\n\n**`DEFAULT_TABLESPACE`**: في `settings` كافتراضي لكل الجداول.\n\n**`DEFAULT_INDEX_TABLESPACE`**: افتراضي للفهارس.\n\n**الدعم**: `connection.features.supports_tablespaces`.\n\n**SQLite/MySQL**: القيمة بتتجاهل بهدوء، فما تعتمدش عليها للنقل.\n\n**الإنشاء**: المساحة لازم تكون موجودة قبل الميجريشن.\n\nمساحة الجدول (`tablespace`) مكان تخزين على مستوى قاعدة البيانات، بتحددها في `Meta.db_tablespace`، وبتأثر كمان على جداول `ManyToManyField` اللي بتتعمل تلقائي.\n\nالفهارس ليها إعداد مستقل: `DEFAULT_INDEX_TABLESPACE` للافتراضي، و`db_tablespace` في `Index` لفهرس معين، وفي `Field` لفهرس عمود واحد. ولو مش محدد، الفهرس بيتعمل في نفس مساحة الجدول.\n\n`DEFAULT_TABLESPACE` في الإعدادات بتحل مشكلة التطبيقات الجاهزة اللي مش بتتحكم في كودها، لأنك مش هتقدر تعدّل `Meta` بتاعها.\n\nالمساحة لازم تكون موجودة قبل الميجريشن، وإنشاؤها مسؤولية الـDBA مش Django. لو الميجريشن شغّل وهو مش موجود هياخد خطأ من القاعدة.\n\nعلى backend مش بيدعم مساحات التخزين، Django بيتجاهل كل الخيارات دي بهدوء، فمتحسبش عليها في خطة النقل بين قواعد مختلفة.",
      "examples": [
       {
        "kind": "simple",
@@ -3253,7 +3260,9 @@
       "توقّع تأثير على SQLite",
       "مساحة غير موجودة في القاعدة",
       "نسيان `DEFAULT_INDEX_TABLESPACE`",
-      "تغيير المساحة بعد وجود بيانات بدون خطة نقل"
+      "تغيير المساحة بعد وجود بيانات بدون خطة نقل",
+      "افتراض إن الإعداد هيتطبق على SQLite، فبتضيع وقت في ضبط مش مؤثر.",
+      "نسيان إن مساحة الفهارس منفصلة عن مساحة الجدول، فالجدول على قرص والفهارس على قرص تاني."
      ],
      "bestPractices": [
       "تحقق `supports_tablespaces`",
@@ -3297,7 +3306,8 @@
       "at": "2026-12-05",
       "samples": 3,
       "of": 3
-     }
+     },
+     "deepened": "2026-12-13"
     },
     {
      "id": "django/models-and-databases/optimization",
@@ -4877,7 +4887,7 @@
      "tags": [],
      "summary": "المُزيّنات بتضيف سلوك للـview: تحديد الطرق المسموحة، الكاش، الضغط، الحماية من CSRF، ومنع الـiframe — من غير تكرار الكود.",
      "why": "الحماية والتقييد بيتم تطبيقهم في مكان واحد ثابت، فما تنساش view واحدة بدون تحقق.",
-     "theory": "**الطرق**: `require_http_methods(['GET'])`, `require_GET`, `require_POST`, `require_safe`.\n\n**الكاش**: `cache_page(60)`, `never_cache`, `vary_on_cookie`, `vary_on_headers`.\n\n**الضغط**: `gzip_page`.\n\n**الأمان**: `csrf_protect`, `csrf_exempt`, `xframe_options_exempt`, `xframe_options_sameorigin`.\n\n**الترتيب**: أقرب مُزيّن للدالة بيتنفذ الأول عند الدخول.\n\n**ملاحظة**: `csrf_exempt` بيفتح ثغرة، استخدمه بحذر وبعد بديل موثوق.",
+     "theory": "**الطرق**: `require_http_methods(['GET'])`, `require_GET`, `require_POST`, `require_safe`.\n\n**الكاش**: `cache_page(60)`, `never_cache`, `vary_on_cookie`, `vary_on_headers`.\n\n**الضغط**: `gzip_page`.\n\n**الأمان**: `csrf_protect`, `csrf_exempt`, `xframe_options_exempt`, `xframe_options_sameorigin`.\n\n**الترتيب**: أقرب مُزيّن للدالة بيتنفذ الأول عند الدخول.\n\n**ملاحظة**: `csrf_exempt` بيفتح ثغرة، استخدمه بحذر وبعد بديل موثوق.\n\nديكوريتورز الطرق بترجع 405 لو الطلب مش من الطرق المسموحة. `require_safe` معناها GET وHEAD، وهي أنسب من `require_GET` لأن أدوات فحص الروابط بتستخدم HEAD.\n\nديكوريتورز الكاش: `cache_page(60)` بتخزن الاستجابة لمدة بالثواني، و`never_cache` بتمنع التخزين، و`vary_on_cookie`/`vary_on_headers` بتضيف `Vary` عشان الكاش يفصل النسخ حسب الكوكيز أو الهيدر.\n\n`gzip_page` بتضغط الاستجابة حسب `Accept-Encoding` وبتضيف `Vary: Accept-Encoding`، فالكاش بيفصل بين النسخ المضغوطة وغيرها.\n\nديكوريتورز الأمان: `csrf_protect` بيفرض التحقق، و`csrf_exempt` بيلغيه (وده باب خطر لو الاستخدام مش مبرر)، و`xframe_options_sameorigin` بتسمح بالتضمين من نفس الأصل بس.\n\nالترتيب مهم: الديكوريتور الأقرب للدالة بيتنفذ الأول عند الدخول، فلو `csrf_exempt` جوه `csrf_protect` النتيجة مش اللي متوقعها. رتبهم بحيث الحماية تبقى في الخارج.",
      "examples": [
       {
        "kind": "simple",
@@ -4940,7 +4950,9 @@
       "`csrf_exempt` على endpoints حساسة",
       "`cache_page` على صفحات فيها بيانات المستخدم",
       "نسيان `Vary` مع الكاش",
-      "ترتيب مُزيّنات غلط"
+      "ترتيب مُزيّنات غلط",
+      "استخدام `csrf_exempt` لحل مشكلة AJAX بدل إرسال التوكن في الهيدر.",
+      "حط `cache_page` على صفحة فيها بيانات مستخدم، فتظهر نسخة مستخدم لمستخدم تاني."
      ],
      "bestPractices": [
       "`require_safe` للقراءة",
@@ -4984,7 +4996,8 @@
       "at": "2026-12-05",
       "samples": 3,
       "of": 3
-     }
+     },
+     "deepened": "2026-12-13"
     },
     {
      "id": "django/http-and-views/shortcuts",
@@ -5384,7 +5397,7 @@
      "tags": [],
      "summary": "Django بييجي بمجموعة middleware جاهزة: `SecurityMiddleware`, `CommonMiddleware`, `GZipMiddleware`, `CsrfViewMiddleware`, `XFrameOptionsMiddleware`, `ConditionalGetMiddleware`, `SessionMiddleware`.",
      "why": "معرفة وظيفة كل واحدة بيخليك تعرف سبب أي سلوك غريب في الهيدرز أو التحويلات، وتشيل اللي مش محتاجه.",
-     "theory": "**`SecurityMiddleware`**: HSTS، تحويل HTTPS، `SECURE_*`.\n\n**`CommonMiddleware`**: `APPEND_SLASH` (تحويل 301)، ومنع `DISALLOWED_USER_AGENTS`.\n\n**`GZipMiddleware`**: ضغط الاستجابات حسب `Accept-Encoding`.\n\n**`CsrfViewMiddleware`**: التحقق من توكن CSRF.\n\n**`XFrameOptionsMiddleware`**: `X-Frame-Options` ضد clickjacking.\n\n**`ConditionalGetMiddleware`**: ETag و304.\n\n**`SessionMiddleware`**: `request.session`.\n\n**`MessageMiddleware`**: الرسائل المؤقتة.",
+     "theory": "**`SecurityMiddleware`**: HSTS، تحويل HTTPS، `SECURE_*`.\n\n**`CommonMiddleware`**: `APPEND_SLASH` (تحويل 301)، ومنع `DISALLOWED_USER_AGENTS`.\n\n**`GZipMiddleware`**: ضغط الاستجابات حسب `Accept-Encoding`.\n\n**`CsrfViewMiddleware`**: التحقق من توكن CSRF.\n\n**`XFrameOptionsMiddleware`**: `X-Frame-Options` ضد clickjacking.\n\n**`ConditionalGetMiddleware`**: ETag و304.\n\n**`SessionMiddleware`**: `request.session`.\n\n**`MessageMiddleware`**: الرسائل المؤقتة.\n\n`SecurityMiddleware` هي اللي بتطبق إعدادات `SECURE_*`: تحويل HTTPS، وHSTS، و`SECURE_CONTENT_TYPE_NOSNIFF`. الوثائق بتنصح إن السيرفر الأمامي كمان يطبقها للملفات الساكنة اللي مش بتعدي على Django.\n\n`CommonMiddleware` بتعمل تحويل 301 لإضافة الشرطة (`APPEND_SLASH`) بس لو الرابط مش موجود في الـURLconf؛ ولو محتاج تستثني view استخدم `no_append_slash`. وبتستخدم كمان `DISALLOWED_USER_AGENTS` و`PREPEND_WWW`.\n\n`GZipMiddleware` بتضغط حسب `Accept-Encoding`، والوثائق بتحذر من هجمات الضغط (زي BREACH) لما الاستجابة فيها أسرار وحجمها بيتغير بالمدخلات، فمتحطهاش على صفحات فيها توكنات.\n\n`ConditionalGetMiddleware` بتضيف `ETag` تلقائيًا وترد 304، لكن الـETag بيتحسب من المحتوى نفسه، فمش بيوفر وقت بناء الصفحة زي `@condition` اللي بيوقف قبل الرندر.\n\nترتيب الـmiddleware في `MIDDLEWARE` مهم: `SessionMiddleware` قبل `AuthenticationMiddleware`، و`CsrfViewMiddleware` بعد الجلسة، وأي middleware بتقرا `request.user` لازم تيجي بعد `AuthenticationMiddleware`.",
      "examples": [
       {
        "kind": "simple",
@@ -5447,7 +5460,9 @@
       "نسيان `SessionMiddleware` مع الجلسات",
       "`APPEND_SLASH=False` بدون بديل",
       "ضغط محتوى مضغوط بالفعل",
-      "إعداد أمان ناقص في الإنتاج"
+      "إعداد أمان ناقص في الإنتاج",
+      "نسيان `SessionMiddleware` ووضع `AuthenticationMiddleware` وحدها، فكل الطلبات بتبقى AnonymousUser.",
+      "حط `GZipMiddleware` على استجابة فيها توكن سري متغير، فتفتح باب استنتاج المحتوى من الحجم."
      ],
      "bestPractices": [
       "راجع القائمة الافتراضية",
@@ -5491,7 +5506,8 @@
       "at": "2026-12-05",
       "samples": 3,
       "of": 3
-     }
+     },
+     "deepened": "2026-12-13"
     },
     {
      "id": "django/http-and-views/sessions",
@@ -5899,7 +5915,7 @@
      "tags": [],
      "summary": "صنف التخزين المخصص بيرث من `Storage` وبيعرّف `_open`, `_save`, `delete`, `exists`, `listdir`, `size`, `url` — وبعدها الموديلات بتستخدمه زي أي تخزين عادي.",
      "why": "التخزين السحابي أو المشفّر أو الشبكي بيتظبط في صنف واحد، والموديلات ما بتعرفش الفرق.",
-     "theory": "**الواجهة**: `_open(name, mode)` و`_save(name, content)` هما الأساس، والباقي بيتبني عليهم.\n\n**`exists`, `delete`, `size`, `listdir`, `url`**: لازم تتعرّفوا لو التخزين مش محلي.\n\n**`get_valid_name`/`get_available_name`**: لو الأسماء عندك ليها قواعد.\n\n**`@deconstructible`**: لو هتستخدم التخزين في `FileField(storage=...)` وتحتاج ميجريشن.\n\n**الاستخدام**: `FileField(storage=MyStorage())` أو `STORAGES['default']`.",
+     "theory": "**الواجهة**: `_open(name, mode)` و`_save(name, content)` هما الأساس، والباقي بيتبني عليهم.\n\n**`exists`, `delete`, `size`, `listdir`, `url`**: لازم تتعرّفوا لو التخزين مش محلي.\n\n**`get_valid_name`/`get_available_name`**: لو الأسماء عندك ليها قواعد.\n\n**`@deconstructible`**: لو هتستخدم التخزين في `FileField(storage=...)` وتحتاج ميجريشن.\n\n**الاستخدام**: `FileField(storage=MyStorage())` أو `STORAGES['default']`.\n\nالأساس في أي تخزين مخصص هو `_open(name, mode)` و`_save(name, content)`؛ الباقي زي `save()` و`open()` بيتبني عليهم. `_save` بياخد اسم عدّى على `get_valid_name` و`get_available_name`، والمحتوى `File`.\n\nلو التخزين مش محلي لازم تتعرّف `exists`, `delete`, `size`, `url`, و`listdir` لو محتاجها. الوثائق بتسمح إنك تسيب `listdir` من غير تنفيذ لو عملية غالية، بس ساعتها متستدعيهاش في الكود.\n\nلازم الكلاس يكون deconstructible لو هيتحط في `FileField(storage=...)`، وإلا الميجريشن مش هيقدر يسلسله. أسهل طريقة `@deconstructible` من `django.utils.deconstruct`، ودي اللي Django نفسها بتستخدمها في `FileSystemStorage`.\n\nالتسجيل بقى عبر `STORAGES` بأسماء (aliases) وبتوصلها بـ`storages['alias']`، أو تحط التخزين مباشرة على الحقل. الـaliases أنضف لأنك تقدر تغيّر التخزين من الإعدادات.\n\nلو الأسماء عندك ليها قواعد (مسافات، حروف عربية، طول أقصى) عدّل `get_valid_name` و`get_available_name`، وإلا هتاخد أسماء مكسورة أو تعارض في التخزين السحابي.",
      "examples": [
       {
        "kind": "simple",
@@ -5966,7 +5982,9 @@
       "نسيان `exists` فتتكسر الحماية من التكرار",
       "`_save` بترجع مسار بدل اسم",
       "`url` بترجع مسار محلي لتخزين بعيد",
-      "نسيان `deconstructible` مع `FileField`"
+      "نسيان `deconstructible` مع `FileField`",
+      "كلاس تخزين مش deconstructible، فالميجريشن بيفشل عند إضافة الحقل.",
+      "تجاهل `get_available_name` فملفين بنفس الاسم بيدوسوا على بعض في التخزين."
      ],
      "bestPractices": [
       "اختبر كل دوال الواجهة",
@@ -6010,7 +6028,8 @@
       "at": "2026-12-05",
       "samples": 3,
       "of": 3
-     }
+     },
+     "deepened": "2026-12-13"
     },
     {
      "id": "django/http-and-views/conditional-view-processing",
@@ -6030,7 +6049,7 @@
      "tags": [],
      "summary": "`etag` و`last_modified` بيدوا المتصفح طريقة يسأل: هل النسخة اللي عندي لسه صح؟ والرد بيبقى 304 بدون محتوى أو 412 لو الشرط فشل.",
      "why": "الردود 304 بتوفر باندويدث وزمن، والمستخدم بيشوف الصفحة من الكاش فورًا.",
-     "theory": "**`@condition(etag_func=..., last_modified_func=...)`**: يقارن `If-None-Match`/`If-Modified-Since`.\n\n**النتيجة**: 304 لو المحتوى ما اتغيرش، و412 لو `If-Unmodified-Since` فشل في طلب غير آمن.\n\n**`set_response_etag(response)`**: يضيف ETag لاستجابة.\n\n**`get_conditional_response(...)`**: الحساب اليدوي.\n\n**`django.views.decorators.http.etag`/`last_modified`**: نسخ مبسطة.\n\n**مهم**: الـETag لازم يتغير مع أي تغيير حقيقي في المحتوى.",
+     "theory": "**`@condition(etag_func=..., last_modified_func=...)`**: يقارن `If-None-Match`/`If-Modified-Since`.\n\n**النتيجة**: 304 لو المحتوى ما اتغيرش، و412 لو `If-Unmodified-Since` فشل في طلب غير آمن.\n\n**`set_response_etag(response)`**: يضيف ETag لاستجابة.\n\n**`get_conditional_response(...)`**: الحساب اليدوي.\n\n**`django.views.decorators.http.etag`/`last_modified`**: نسخ مبسطة.\n\n**مهم**: الـETag لازم يتغير مع أي تغيير حقيقي في المحتوى.\n\nالفكرة إنك ترد 304 من غير ما تبني الصفحة أصلًا: `@condition(etag_func=..., last_modified_func=...)` بيحسب القيمة من دالة سريعة، ولو العميل عنده نفس النسخة بيرجع 304. ده أسرع من `ConditionalGetMiddleware` اللي بيحسب الـETag بعد ما الصفحة تتبني.\n\nدوال الحساب بتاخد نفس باراميترات الـview، وترجع نص للـETag أو `datetime` لآخر تعديل، أو `None` لو المورد مش موجود. متستخدمش `datetime.now()` لأنها بتخلي الـETag يتغير كل طلب ويلغي الفايدة.\n\nالـ304 للطلبات الآمنة (GET/HEAD)، ولو الطلب غير آمن والشرط فشل بيرجع 412 Precondition Failed. ده اللي بيحمي من تعديل نسخة قديمة (lost update).\n\nالترتيب حساس: أي ديكوريتور لازم يطبق على الرد العادي والـ304 مع بعض لازم يبقى فوق `condition()`، خصوصًا `vary_on_cookie` و`vary_on_headers` و`cache_control`، لأن RFC بتطلب وجود هيدراتهم في 304.\n\nمتسلسلش `@etag` و`@last_modified` مع بعض؛ الوثائق بتقول إن النتيجة غلط. استخدم `@condition` لو محتاج الاتنين، أو واحد منهم بس لو التاني مش سهل الحساب.\n\nالـETag لازم يتغير مع أي تغيير حقيقي في المحتوى، ولو حسبته من `updated_at` بس والتغيير مش بيلمسه، العميل هيفضل شايف نسخة قديمة.",
      "examples": [
       {
        "kind": "simple",
@@ -6087,13 +6106,16 @@
       "صفحات ثابتة",
       "ملفات API",
       "توفير باندويدث",
-      "منع تعديل متعارض"
+      "منع تعديل متعارض",
+      "لصفحات RSS أو التقارير الغالية، `@condition(last_modified_func=...)` بترجع على آخر `updated_at` في الجدول وبتوفر أغلب الرندر."
      ],
      "mistakes": [
       "ETag ثابت مع محتوى متغير",
       "نسيان `Vary` مع الكاش",
       "الاعتماد على `Last-Modified` وحده",
-      "حساب بصمة غالية في كل طلب"
+      "حساب بصمة غالية في كل طلب",
+      "ETag مبني على الوقت الحالي، فكل طلب بيرجع نسخة جديدة والكاش بيبقى بلا فايدة.",
+      "حط `vary_on_cookie` تحت `condition()`، فتصفح 304 بيطلع بدون `Vary` ويتخزن غلط."
      ],
      "bestPractices": [
       "بصمة من وقت التعديل أو نسخة",
@@ -6137,7 +6159,8 @@
       "at": "2026-12-05",
       "samples": 3,
       "of": 3
-     }
+     },
+     "deepened": "2026-12-13"
     },
     {
      "id": "django/http-and-views/template-response",
