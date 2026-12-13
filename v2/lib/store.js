@@ -9,7 +9,8 @@ const K = {
   prefs: 'hub_v2_prefs',
   notes: 'hub_v2_notes',
   review: 'hub_v2_review',
-  reports: 'hub_v2_reports'
+  reports: 'hub_v2_reports',
+  ask: 'hub_v2_ask'
 };
 
 const read = (key, def) => {
@@ -30,6 +31,16 @@ export const store = {
   // نسخة احتياطية كاملة لكل الحالة (تصدير/استيراد ملف JSON)
   // بلاغات الأخطاء: بتتسجل محلياً وبتطلع مع النسخة الاحتياطية
   reports() { return read(K.reports, {}); },
+  // إجابة الموديل اللي المستخدم لصقها في الدرس (برومبت جاهز → يلصق الرد هنا)
+  askOf(id) { return read(K.ask, {})[id] || ''; },
+  setAsk(id, text) {
+    const all = read(K.ask, {});
+    const t = String(text || '').slice(0, 20000);
+    if (!t.trim()) delete all[id];
+    else all[id] = { t, at: new Date().toISOString() };
+    write(K.ask, all);
+    return t;
+  },
   addReport(id, note) {
     const all = read(K.reports, {});
     const list = all[id] || [];

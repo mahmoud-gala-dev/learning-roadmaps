@@ -3,7 +3,7 @@
 import fs from 'fs';
 import path from 'path';
 
-const ROOT = '/downloads/v2site';
+const ROOT = path.resolve(new URL('.', import.meta.url).pathname, '..');
 const OUT = path.join(ROOT, 'data/search');
 const SYM_RE = /[A-Za-z_$][A-Za-z0-9_$]*/g;
 

@@ -542,6 +542,7 @@ async function renderLesson(fullId) {
   $('#addNoteBtn').addEventListener('click', () => openNoteModal(l.id, ''));
   wireNotesPanel(l.id);
   wireQuiz(l);
+  wireAsk(l);
   if (score.answered) showScore(l);
   if (pendingQuery) jumpToMatch(pendingQuery);
   done();
@@ -577,6 +578,53 @@ function codeBox(ex) {
   </div>`;
 }
 
+/* ---------- برومبت جاهز للموديل (ChatGPT / Claude) ---------- */
+const LEVEL_AR = { 1: 'مبتدئ تمامًا', 2: 'متوسط', 3: 'متقدم' };
+
+function askPrompt(l, tech) {
+  const L = [];
+  L.push('أنت مدرّس برمجة صبور، وبتشرح لمبتدئ تمامًا بالعربي المصري البسيط.');
+  L.push('عندي درس من مرجع رسمي وعايز أفهمه من الأول، مش عايز ملخص.');
+  L.push('');
+  L.push('== بيانات الدرس ==');
+  L.push(`التقنية / الفريمورك: ${tech.en}${tech.ar && tech.ar !== tech.en ? ' (' + tech.ar + ')' : ''}`);
+  if (l.version) L.push(`الإصدار: ${l.version}`);
+  if (l.source && l.source.section) L.push(`القسم في المرجع: ${l.source.section}`);
+  L.push(`عنوان الدرس: ${l.title.en}${l.title.ar ? ' — ' + l.title.ar : ''}`);
+  L.push(`المستوى: ${LEVEL_AR[l.level] || 'مبتدئ'}`);
+  if (l.summary) L.push(`ملخص الدرس كما هو مكتوب: ${l.summary}`);
+  if (l.source && l.source.url) L.push(`الرابط الرسمي: ${l.source.url}`);
+  L.push('');
+  L.push('== المطلوب منك ==');
+  L.push('1. اشرح الفكرة من الصفر، بجمل قصيرة، كأني أول مرة أسمع عن الموضوع.');
+  L.push('2. اشرح المصطلحات الإنجليزية اللي هتقابلني، كل مصطلح بجملة واحدة قبل ما تستخدمه.');
+  L.push('3. اضرب تشبيه واحد من الحياة اليومية للفكرة الأساسية.');
+  L.push('4. ادّيني مثال كود كامل وصغير يشتغل، واشرحه سطر بسطر، واكتب الناتج المتوقع بالظبط.');
+  L.push('5. اذكر 3 أخطاء شائعة بيعملها المبتدئين في الجزء ده، وإزاي يتجنبوها.');
+  L.push('6. في الآخر اسألني 3 أسئلة قصيرة تتأكد إني فهمت، واستنى إجابتي قبل ما تدّيني الحل.');
+  L.push('اكتب بالعربي، ومتستخدمش رمز تعبيري، ومتطولش في الكلام النظري.');
+  return L.join('\n');
+}
+
+function askBlock(l, tech) {
+  const prompt = askPrompt(l, tech);
+  const saved = store.askOf(l.id);
+  return `<h4 id="ask">اسأل موديل خارجي (برومبت جاهز)<a class="hanchor" href="#/l/${l.id}#ask" title="لينك للقسم ده" aria-label="لينك للقسم">#</a></h4>
+    <p class="ask-lead">لو الشرح هنا مش كفاية، انسخ البرومبت ده وحطه في ChatGPT أو Claude، وبعدين الصق رده هنا عشان يفضل مع الدرس.</p>
+    <div class="askbox">
+      <pre class="askprompt" id="ask-${l.id.replace(/[^a-z0-9]/gi, '-')}">${esc(prompt)}</pre>
+      <div class="askactions">
+        <button class="btn" data-copyprompt="${l.id}">انسخ البرومبت</button>
+        <a class="btn ghost" href="https://chatgpt.com/" target="_blank" rel="noreferrer">افتح ChatGPT</a>
+        <a class="btn ghost" href="https://claude.ai/new" target="_blank" rel="noreferrer">افتح Claude</a>
+      </div>
+      <label class="askpaste"><span>الصق رد الموديل هنا (يتحفظ على جهازك)</span>
+        <textarea data-askpaste="${l.id}" rows="4" placeholder="الصق الرد هنا…">${esc(saved ? (saved.t || '') : '')}</textarea>
+      </label>
+      <div class="askresult" data-askresult="${l.id}"></div>
+    </div>`;
+}
+
 function lessonBody(l) {
   const H = (id, text) => `<h4 id="${id}">${text}<a class="hanchor" href="#/l/${l.id}#${id}" title="لينك للقسم ده" aria-label="لينك للقسم">#</a></h4>`;
   let h = '';
@@ -592,6 +640,8 @@ function lessonBody(l) {
   if (l.bestPractices && l.bestPractices.length) h += H('best', 'أفضل الممارسات') + list(l.bestPractices);
   if (l.security && l.security.length) h += `<div class="note secnote"><b>أمان:</b>${list(l.security)}</div>`;
   if (l.summaryPoints && l.summaryPoints.length) h += H('summary', 'ملخص الدرس') + list(l.summaryPoints);
+  const techMeta = (INDEX.roadmaps || []).find(x => x.id === l.id.split('/')[0]) || { name: { en: techName(l.id.split('/')[0]) } };
+  h += askBlock(l, techMeta.name || { en: techName(l.id.split('/')[0]) });
   if (l.quiz && l.quiz.length) {
     h += H('quiz', 'اختبر نفسك') + `<div class="score" data-score hidden></div>` + l.quiz.map((q, i) => `<div class="quiz" data-quiz="${i}">
       <p><b>${esc(q.q)}</b></p>
@@ -651,6 +701,45 @@ function wireQuiz(l) {
   document.querySelectorAll('[data-copy]').forEach(span => {
     const pre = span.closest('.codebox').querySelector('code');
     span.appendChild(copyButton(() => pre.textContent));
+  });
+}
+
+/* ---------- البرومبت الجاهز: نسخ + لصق الرد ---------- */
+function wireAsk(l) {
+  const btn = document.querySelector(`[data-copyprompt="${l.id}"]`);
+  const pre = document.querySelector('.askprompt');
+  if (btn && pre) {
+    btn.addEventListener('click', async () => {
+      const text = pre.textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        toast('اتنسخ البرومبت — الصقه في ChatGPT أو Claude');
+      } catch (e) {
+        const r = document.createRange();
+        r.selectNodeContents(pre);
+        const sel = getSelection();
+        sel.removeAllRanges();
+        sel.addRange(r);
+        toast('حددت البرومبت — اضغط Ctrl+C');
+      }
+    });
+  }
+  const ta = document.querySelector('[data-askpaste]');
+  const out = document.querySelector('[data-askresult]');
+  if (!ta || !out) return;
+  const draw = (text) => {
+    out.innerHTML = text && text.trim()
+      ? `<div class="ask-saved"><b>رد الموديل (محفوظ على جهازك)</b>${fmt(text)}</div>`
+      : '';
+  };
+  draw(store.askOf(l.id));
+  let timer = null;
+  ta.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      store.setAsk(l.id, ta.value);
+      draw(ta.value);
+    }, 400);
   });
 }
 
