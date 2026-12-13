@@ -9594,7 +9594,7 @@
      "tags": [],
      "summary": "المصادقة بتحدد مين المستخدم، والصلاحيات بتحدد يعمل إيه. `authenticate()` بتجرب الـbackends وترجع مستخدم أو `None`، و`login()` بتكتب الجلسة، و`AuthenticationMiddleware` بتحط `request.user` في كل طلب.",
      "why": "أي نظام فيه حسابات محتاج تفريق واضح بين \"مين\" و\"مسموح له إيه\"، واللبس بينهم هو أشهر سبب لثغرات صلاحيات.",
-     "theory": "**الفرق**: المصادقة (`authenticate`) إثبات الهوية، والتفويض (`has_perm`) قرار السماح.\n\n**الـbackends**: `AUTHENTICATION_BACKENDS` قائمة بتتجرب بالترتيب، وأول واحد يرجع مستخدم بيكسب.\n\n**`user.backend`**: `authenticate()` بتحط مسار الـbackend على المستخدم عشان `login()` تعرف تخزنه.\n\n**الجلسة**: `login()` بتكتب `_auth_user_id`, `_auth_user_backend`, `_auth_user_hash`، و`logout()` بتمسحهم.\n\n**`request.user`**: `AuthenticationMiddleware` بتقرأ الجلسة وبتجيب المستخدم بـ`get_user()`، ولو مفيش جلسة بتحط `AnonymousUser`.\n\n**الحالة**: `is_authenticated` و`is_anonymous` خصائص مش دوال، و`AUTH_USER_MODEL` بيحدد موديل المستخدم.",
+     "theory": "**الفرق**: المصادقة (`authenticate`) إثبات الهوية، والتفويض (`has_perm`) قرار السماح.\n\n**الـbackends**: `AUTHENTICATION_BACKENDS` قائمة بتتجرب بالترتيب، وأول واحد يرجع مستخدم بيكسب.\n\n**`user.backend`**: `authenticate()` بتحط مسار الـbackend على المستخدم عشان `login()` تعرف تخزنه.\n\n**الجلسة**: `login()` بتكتب `_auth_user_id`, `_auth_user_backend`, `_auth_user_hash`، و`logout()` بتمسحهم.\n\n**`request.user`**: `AuthenticationMiddleware` بتقرأ الجلسة وبتجيب المستخدم بـ`get_user()`، ولو مفيش جلسة بتحط `AnonymousUser`.\n\n**الحالة**: `is_authenticated` و`is_anonymous` خصائص مش دوال، و`AUTH_USER_MODEL` بيحدد موديل المستخدم.\n\nنظام المصادقة في Django بيغطي حاجتين مع بعض: إن المستخدم يثبت مين هو، وإنك تقرر هو مسموح له بإيه. الوثائق بتستخدم كلمة authentication للاتنين، وعشان كده لما تلاقي `authenticate` و`has_perm` جنب بعض اعرف إن دول خطوتين مختلفين: الأولى بتتحقق من الهوية والتانية بتسأل على صلاحية.\n\nالتثبيت مش سحر: `django.contrib.auth` و`django.contrib.contenttypes` في `INSTALLED_APPS`، و`SessionMiddleware` قبل `AuthenticationMiddleware` في `MIDDLEWARE`، وبعد كده `migrate` بتنشئ جداول المستخدمين والصلاحيات. لو نسيت `contenttypes` الصلاحيات مش هتتعمل.\n\nالـbackend بيتحدد وقت `authenticate` وبيتخزن اسمه في الجلسة، فالمستخدم بيفضل بيتقرأ بنفس الـbackend طول الجلسة. عشان كده لو غيّرت `AUTHENTICATION_BACKENDS` والجلسات القديمة لسه شغالة، ناس هتفضل داخلة بالطريقة القديمة؛ الوثائق بتنصح بمسح الجلسات في الحالة دي.\n\n`login()` بتكتب في الجلسة رقم المستخدم والـbackend وبصمة مشتقة من كلمة المرور. البصمة دي بتتغير مع كل `set_password`، فلو المستخدم غيّر كلمة مروره من جهاز تاني، الجلسات القديمة بتبقى غير صالحة تلقائيًا.\n\nالنظام عام بقصد: مفيش فيه rate limiting لمحاولات الدخول، ولا object-level permissions جاهزة. الوثائق بتحوّلك لحل خارجي أو لـbackend بتكتبه بنفسك، ومتحسبش إن `is_authenticated` معناها صلاحيات، هي بس معناها إن فيه مستخدم مسجل في الطلب.",
      "examples": [
       {
        "kind": "simple",
@@ -9659,14 +9659,17 @@
       "`authenticate()` قبل `login()` دائمًا",
       "`login()`/`logout()` مع `request` حقيقي فيه `session`",
       "`request.user.is_authenticated` مش `request.user != None`",
-      "`get_user_model()` بدل استيراد `User` في المشاريع اللي فيها مستخدم مخصص"
+      "`get_user_model()` بدل استيراد `User` في المشاريع اللي فيها مستخدم مخصص",
+      "`request.user` بيتحط في كل طلب من `AuthenticationMiddleware`؛ لو مفيش جلسة بتبقى `AnonymousUser`. و`is_authenticated` خاصية مش دالة، فاكتبها من غير أقواس، واستخدمها بدل ما تقارن بـ`AnonymousUser`."
      ],
      "mistakes": [
       "استخدام `is_authenticated()` كدالة (دي خاصية)",
       "نسيان `SessionMiddleware` فيضيع `login()`",
       "الاعتماد على `authenticate()` بس بدون `login()`",
       "استيراد `django.contrib.auth.models.User` مع `AUTH_USER_MODEL` مخصص",
-      "تخزين قرارات الصلاحية في الجلسة بدل قراءتها من المستخدم"
+      "تخزين قرارات الصلاحية في الجلسة بدل قراءتها من المستخدم",
+      "افتراض إن `is_authenticated` بتتحقق من `is_active`، فهي مش بتعمل كده؛ الرفض بيجي من الـbackend وقت الدخول.",
+      "تغيير `AUTHENTICATION_BACKENDS` على سيرفر شغال من غير مسح الجلسات، فناس بتفضل على السلوك القديم."
      ],
      "bestPractices": [
       "`AUTHENTICATION_BACKENDS` مرتّبة وواضحة",
@@ -9723,7 +9726,8 @@
       "at": "2026-12-05",
       "samples": 3,
       "of": 3
-     }
+     },
+     "deepened": "2026-12-13"
     },
     {
      "id": "django/auth-and-security/default",
@@ -9743,7 +9747,7 @@
      "tags": [],
      "summary": "التنفيذ الافتراضي جاهز: `login_required` بتحوّل للدخول مع `next`، و`LoginView`/`LogoutView` عروض جاهزة، و`permission_required` و`PermissionRequiredMixin` بيربطوا الصلاحيات بالعروض.",
      "why": "أغلب المشاريع مش محتاجة تكتب نظام دخول من الصفر؛ الافتراضي مغطى ومختبر وأقل عرضة للخطأ.",
-     "theory": "**الحماية**: `@login_required` بتحوّل لـ`LOGIN_URL` مع `?next=`، و`raise_exception` بترمي `PermissionDenied`.\n\n**العروض**: `LoginView` بتستخدم `registration/login.html` أو `template_name`، و`LogoutView` بتقبل POST وبتحوّل لـ`next_page`.\n\n**الصلاحيات**: `permission_required('app.codename')` للحقول، و`PermissionRequiredMixin` في الـCBV مع `raise_exception = True`.\n\n**الإعدادات**: `LOGIN_URL`, `LOGIN_REDIRECT_URL`, `LOGOUT_REDIRECT_URL`.\n\n**الاختبار**: `client.login()` و`client.force_login()` و`client.logout()`.\n\n**قاعدة**: الصلاحية الافتراضية `app_label.action_model` زي `auth.add_user`.",
+     "theory": "**الحماية**: `@login_required` بتحوّل لـ`LOGIN_URL` مع `?next=`، و`raise_exception` بترمي `PermissionDenied`.\n\n**العروض**: `LoginView` بتستخدم `registration/login.html` أو `template_name`، و`LogoutView` بتقبل POST وبتحوّل لـ`next_page`.\n\n**الصلاحيات**: `permission_required('app.codename')` للحقول، و`PermissionRequiredMixin` في الـCBV مع `raise_exception = True`.\n\n**الإعدادات**: `LOGIN_URL`, `LOGIN_REDIRECT_URL`, `LOGOUT_REDIRECT_URL`.\n\n**الاختبار**: `client.login()` و`client.force_login()` و`client.logout()`.\n\n**قاعدة**: الصلاحية الافتراضية `app_label.action_model` زي `auth.add_user`.\n\n`@login_required` مش بتتحقق من `is_active`، هي بتشوف بس هل `request.user.is_authenticated`. رفض المستخدم المعطّل بيحصل وقت الدخول من `ModelBackend`، ولذلك لو عندك backend بيسمح بالمعطّل لازم تعدّل `AuthenticationForm` كمان لأنها بترفضهم بنفسها.\n\nالتحويل بيروح لـ`settings.LOGIN_URL` (افتراضيًا `/accounts/login/`) ومعه `?next=` بالمسار الكامل. لازم يكون عندك URL وview للدخول فعلاً، و`LoginView` بتحل الجزء ده بقالب `registration/login.html` افتراضيًا أو أي `template_name` تحدده.\n\nبعد نجاح الدخول `LoginView` بتحوّل لـ`next` لو موجود، وإلا لـ`LOGIN_REDIRECT_URL` (افتراضيًا `/accounts/profile/`). والخروج بـ`LogoutView` بياخد POST ويروح لـ`LOGOUT_REDIRECT_URL`، ولازم تحط فورم صغير في القالب بدل رابط GET.\n\nالصلاحيات بنمط `app_label.codename` زي `polls.add_choice`، مش اسم الموديل لوحده. `permission_required` بترمي `PermissionDenied` (يعني 403) لو `raise_exception=True`، وإلا بتحوّل لصفحة الدخول، و`PermissionRequiredMixin` نفس السلوك في الـCBV.\n\nفي الاختبارات `client.login()` بتمر على الـbackend الحقيقي فبتختبر الدخول فعلاً، و`force_login()` بتتخطاه وبتدخل المستخدم مباشرة وهي أسرع لما مش هتختبر الدخول نفسه. و`client.logout()` بتمسح الجلسة.",
      "examples": [
       {
        "kind": "simple",
@@ -9816,7 +9820,9 @@
       "استخدام `LogoutView` بـGET (مرفوض في النسخ الحديثة)",
       "خلط `login_required` مع `permission_required` بدون ترتيب منطقي",
       "الاعتماد على إخفاء الروابط بدل فحص الصلاحية في العرض",
-      "تسمية الصلاحية غلط (`auth.add_users` بدل `auth.add_user`) فبترجع 403 دايمًا"
+      "تسمية الصلاحية غلط (`auth.add_users` بدل `auth.add_user`) فبترجع 403 دايمًا",
+      "نسيان `?next=` في فورم الدخول، فالمستخدم بيرجع للصفحة الرئيسية بدل الصفحة اللي كان عايزها.",
+      "استخدام `logout` كرابط GET، فبيتحوّل لـ405 في الإصدارات الحديثة."
      ],
      "bestPractices": [
       "`raise_exception = True` في الـAPI",
@@ -9873,7 +9879,8 @@
       "at": "2026-12-05",
       "samples": 3,
       "of": 3
-     }
+     },
+     "deepened": "2026-12-13"
     },
     {
      "id": "django/auth-and-security/customizing",
@@ -9893,7 +9900,7 @@
      "tags": [],
      "summary": "الـbackend صنف فيه `authenticate` و`get_user` (واختياريًا `has_perm`)، و`AUTH_USER_MODEL` بيستبدل موديل المستخدم بـ`AbstractUser` أو`AbstractBaseUser`، و`get_user_model()` هي الطريقة الآمنة للوصول.",
      "why": "الدخول بالإيميل أو برقم الموبايل أو من نظام SSO محتاج backend مخصص، وبيانات المستخدم الإضافية محتاجة موديل مخصص من أول يوم.",
-     "theory": "**العقد**: `authenticate(request, **credentials)` ترجع مستخدم أو `None`، و`get_user(user_id)` ترجع المستخدم أو `None`، و`has_perm`/`has_module_perms` اختياريتين.\n\n**الأساس**: `ModelBackend` بيغطي كلمة المرور والصلاحيات، و`BaseBackend` بيرفض كل حاجة.\n\n**الترتيب**: `AUTHENTICATION_BACKENDS` بتتجرب بالترتيب وأول مستخدم يرجع بيفوز.\n\n**الأمان**: لو المستخدم مش موجود، نادي `User().set_password(password)` عشان الوقت يبقى شبه حالة المستخدم الموجود.\n\n**المستخدم المخصص**: `AbstractUser` للإضافة البسيطة، `AbstractBaseUser` + `BaseUserManager` للتحكم الكامل، و`AUTH_USER_MODEL = 'app.Model'` من أول ميجريشن.\n\n**الوصول**: `get_user_model()` أو `settings.AUTH_USER_MODEL` في المفاتيح الأجنبية.",
+     "theory": "**العقد**: `authenticate(request, **credentials)` ترجع مستخدم أو `None`، و`get_user(user_id)` ترجع المستخدم أو `None`، و`has_perm`/`has_module_perms` اختياريتين.\n\n**الأساس**: `ModelBackend` بيغطي كلمة المرور والصلاحيات، و`BaseBackend` بيرفض كل حاجة.\n\n**الترتيب**: `AUTHENTICATION_BACKENDS` بتتجرب بالترتيب وأول مستخدم يرجع بيفوز.\n\n**الأمان**: لو المستخدم مش موجود، نادي `User().set_password(password)` عشان الوقت يبقى شبه حالة المستخدم الموجود.\n\n**المستخدم المخصص**: `AbstractUser` للإضافة البسيطة، `AbstractBaseUser` + `BaseUserManager` للتحكم الكامل، و`AUTH_USER_MODEL = 'app.Model'` من أول ميجريشن.\n\n**الوصول**: `get_user_model()` أو `settings.AUTH_USER_MODEL` في المفاتيح الأجنبية.\n\nأي backend لازم ينفذ `authenticate(request, **credentials)` اللي بترجع مستخدم أو `None`، و`get_user(user_id)` اللي بترجع المستخدم أو `None`. لو `authenticate` رجعت `None` Django بيكمّل للـbackend اللي بعده، لكن لو رمت `PermissionDenied` بيتوقف فورًا ومش بيسأل الباقيين.\n\nالصلاحيات في الـbackend اختيارية، ولو أكتر من backend بيرجّع صلاحيات النتيجة بتطلع اتحاد الكل: أي backend بيدّي صلاحية، المستخدم بياخدها. ولو backend رمى `PermissionDenied` في `has_perm` التفويض بيفشل فورًا.\n\n`ModelBackend` هو الافتراضي وبيسأل جدول `auth_permission`، و`BaseBackend` بيرفض كل حاجة فتبني عليه backend بسيط. ولو بتكتب backend بيعتمد على `is_active`، افحصه بنفسك لأن الإطار مش بيفرضه عليك.\n\nلو بتكتب backend بيدور على المستخدم بنفسك، اعمل `User().set_password(password)` لما المستخدم مش موجود، عشان وقت الرد يبقى قريب من حالة المستخدم الموجود، ومايبقاش فيه فرق وقت يخلّي حد يعرف مين مسجل ومين لأ.\n\nللمستخدم المخصص: `AbstractUser` لو عايز تضيف حقول على الافتراضي، و`AbstractBaseUser` + `BaseUserManager` لو هتتحكم في كل حاجة. و`AUTH_USER_MODEL` لازم يتحدد من أول المشروع قبل أول migration، لأن تغييره بعد ما الجداول اتعملت شغل كبير.\n\nفي الكود استخدم `get_user_model()`، وفي المفاتيح الأجنبية استخدم `settings.AUTH_USER_MODEL` كنص، عشان مايحصلش import دائري. والصلاحيات المخصصة بتتعمل في `Meta.permissions` وبتتخلق مع `migrate`، لكن فحصها في الكود مسؤوليتك.",
      "examples": [
       {
        "kind": "simple",
@@ -9956,14 +9963,17 @@
       "`AbstractUser` لإضافة حقول للمستخدم",
       "`AbstractBaseUser` لما تحتاج معرف مختلف تمامًا",
       "`get_user_model()` في كل الكود",
-      "`user_passes_test` لقاعدة وصول بسيطة"
+      "`user_passes_test` لقاعدة وصول بسيطة",
+      "في backend بصلاحيات مخصصة، الوثائق بتبيّن إن `user_obj` ممكن يبقى `AnonymousUser`، فتقدر تقرر صلاحيات الزوار من الـbackend بدل ما تحط إعدادات في المشروع."
      ],
      "mistakes": [
       "تغيير `AUTH_USER_MODEL` بعد ما المشروع اشتغل بمستخدم افتراضي",
       "نسيان `set_password` الوهمي فيقل زمن الرد ويبان المستخدم موجود ولا لأ",
       "استيراد `User` مباشرة في مشروع بمستخدم مخصص",
       "نسيان `user_can_authenticate` فيقبل مستخدم `is_active=False`",
-      "backend بيمسك `**credentials` غلط فيفشل مع `authenticate(request, email=...)`"
+      "backend بيمسك `**credentials` غلط فيفشل مع `authenticate(request, email=...)`",
+      "تغيير `AUTH_USER_MODEL` بعد ما المشروع اشتغل ومعه بيانات.",
+      "backend بيرجّع `None` من غير ما يفرّق بين «بيانات غلط» و«مش مسؤوليتي»، فيمنع الـbackends اللي بعده من الشغل."
      ],
      "bestPractices": [
       "وراثة `ModelBackend` للحصول على الصلاحيات",
@@ -10020,7 +10030,8 @@
       "at": "2026-12-05",
       "samples": 3,
       "of": 3
-     }
+     },
+     "deepened": "2026-12-13"
     },
     {
      "id": "django/auth-and-security/passwords",
@@ -10040,7 +10051,7 @@
      "tags": [],
      "summary": "كلمة المرور بتتخزن كبصمة فيها اسم الـhasher والملح والتكرارات، و`PASSWORD_HASHERS` بتحدد الترتيب، و`validate_password` بتفحص القوة، و`default_token_generator` بتعمل توكن إعادة تعيين.",
      "why": "التخزين الخام أو hasher ضعيف أخطر ثغرة ممكنة، والقواعد الافتراضية بتوقف كلمات مرور شائعة قبل ما تدخل النظام.",
-     "theory": "**الشكل**: `pbkdf2_sha256$1500000$salt$hash` — الخوارزمية والتكرارات والملح والبصمة.\n\n**الترقية**: `PASSWORD_HASHERS` أول عنصر هو الافتراضي، والبصمات القديمة بتترقى تلقائيًا عند أول دخول ناجح.\n\n**الدوال**: `make_password`, `check_password`, `is_password_usable`, `set_password`, `identify_hasher`.\n\n**القوة**: `validate_password(password, user)` بتمشي على `AUTH_PASSWORD_VALIDATORS` (الطول، الشائعة، الرقمية، التشابه بالاسم).\n\n**إعادة التعيين**: `default_token_generator.make_token(user)` و`check_token(user, token)` مع صلاحية `PASSWORD_RESET_TIMEOUT`.\n\n**ملاحظة**: البصمة بتتغير مع كل `set_password` حتى لو نفس كلمة المرور (ملح جديد).",
+     "theory": "**الشكل**: `pbkdf2_sha256$1500000$salt$hash` — الخوارزمية والتكرارات والملح والبصمة.\n\n**الترقية**: `PASSWORD_HASHERS` أول عنصر هو الافتراضي، والبصمات القديمة بتترقى تلقائيًا عند أول دخول ناجح.\n\n**الدوال**: `make_password`, `check_password`, `is_password_usable`, `set_password`, `identify_hasher`.\n\n**القوة**: `validate_password(password, user)` بتمشي على `AUTH_PASSWORD_VALIDATORS` (الطول، الشائعة، الرقمية، التشابه بالاسم).\n\n**إعادة التعيين**: `default_token_generator.make_token(user)` و`check_token(user, token)` مع صلاحية `PASSWORD_RESET_TIMEOUT`.\n\n**ملاحظة**: البصمة بتتغير مع كل `set_password` حتى لو نفس كلمة المرور (ملح جديد).\n\nشكل التخزين `algorithm$iterations$salt$hash` معناه إن Django بيعرف الخوارزمية من القيمة نفسها، فيقدر يغيّر الافتراضية من غير ما يعيد تجزئة كل الباسوردات مرة واحدة.\n\nالترقية تلقائية: أول دخول ناجح بباسورد متخزن بخوارزمية قديمة بيخلي Django يعيد تجزئته بالخوارزمية الأولى في `PASSWORD_HASHERS`. عشان كده متشيلش خوارزمية قديمة من القائمة، لأن اللي متخزن بيها مش هيتحقق ولا هيترقى.\n\nالافتراضي PBKDF2-SHA256، وArgon2id أقوى ومفضل حسب مسابقة Password Hashing، بس محتاج `argon2-cffi`؛ لو عايزه ضيفه أول القائمة عشان يبقى هو اللي بيتخزن بيه الجديد.\n\n`set_password` بتعمل ملح جديد كل مرة، فحتى لو المستخدم كتب نفس كلمة المرور البصمة بتتغير. عشان كده مقارنة البصمات مش طريقة تعرف بيها إن الباسورد اتغير، ولو محتاج تمنع التكرار استخدم `password_changed`.\n\n`validate_password` بتشغّل `AUTH_PASSWORD_VALIDATORS`، ومحتاجة المستخدم عشان فاليديتور التشابه يقارن بالاسم والإيميل. استخدمها في الفورم قبل الحفظ، مش في الموديل، عشان تقدر تعرض الأخطاء للمستخدم.\n\n`check_password` للمقارنة اليدوية، و`is_password_usable` بتفرّق بين باسورد عادي وباسورد معمول `set_unusable_password()`، و`identify_hasher` بتقولك الخوارزمية اللي اتخزنت بيها قيمة معينة، ودي اللي تستخدمها في تقارير الترقية.",
      "examples": [
       {
        "kind": "simple",
@@ -10114,14 +10125,17 @@
       "`make_password`/`check_password` لكلمات مرور خارج جدول المستخدمين",
       "`validate_password` في التسجيل وتغيير كلمة المرور",
       "`default_token_generator` لروابط إعادة التعيين",
-      "`PASSWORD_HASHERS` بـMD5 في الاختبارات فقط"
+      "`PASSWORD_HASHERS` بـMD5 في الاختبارات فقط",
+      "لو بتكتب hasher بنفسك وفيه عدد تكرارات، نفّذ `harden_runtime` عشان وقت التحقق يبقى متساوي مع الافتراضي، وإلا الفرق في الوقت بيدّي مؤشر على وجود المستخدم."
      ],
      "mistakes": [
       "تخزين كلمة المرور خام أو بتجزئة `md5` بسيطة",
       "مقارنة البصمات بـ`==` بدل `check_password`",
       "نسيان تمرير `user` لـ`validate_password` فيقل فحص التشابه بالاسم",
       "استخدام `PASSWORD_HASHERS` السريع في الإنتاج",
-      "إرسال كلمة المرور في اللوج أو رسالة الخطأ"
+      "إرسال كلمة المرور في اللوج أو رسالة الخطأ",
+      "تخزين الباسورد بـ`hashlib` أو MD5 بدل دوال Django.",
+      "حذف hasher قديم من `PASSWORD_HASHERS` فمستخدمين قدام مايقدروش يدخلوا."
      ],
      "bestPractices": [
       "`AUTH_PASSWORD_VALIDATORS` مفعّلة كلها",
@@ -10178,7 +10192,8 @@
       "at": "2026-12-05",
       "samples": 3,
       "of": 3
-     }
+     },
+     "deepened": "2026-12-13"
     },
     {
      "id": "django/auth-and-security/contrib-auth",
@@ -10198,7 +10213,7 @@
      "tags": [],
      "summary": "`django.contrib.auth` فيه `User`, `Group`, `Permission` و`UserManager` (`create_user`, `create_superuser`)، والصلاحيات بتتقرأ من `user_permissions` و`groups`، وبتتخزن مؤقتًا على كائن المستخدم.",
      "why": "معرفة دوال المستخدم والصلاحيات بالتفصيل بتوفر كتابة جداول وأدوار من الصفر، وبتفسر سلوك 403 اللي بيظهر في الاختبارات.",
-     "theory": "**المستخدم**: `username`, `password`, `email`, `first_name`, `last_name`, `is_staff`, `is_active`, `is_superuser`, `date_joined`, `last_login`.\n\n**المدير**: `create_user(username, email=None, password=None, **extra)` بيجزّئ كلمة المرور، و`create_superuser` بيضبط `is_staff` و`is_superuser`.\n\n**التطبيع**: `normalize_email` بيصغّر الدومين بس (`Mahmoud@Example.COM` → `Mahmoud@example.com`).\n\n**الصلاحيات**: `has_perm('app.codename')`, `has_module_perms('app')`, `get_all_permissions()`, `get_group_permissions()`, `get_user_permissions()`.\n\n**الكاش**: نتيجة الصلاحيات بتتخزن على الكائن (`_perm_cache`)، فالتغيير في القاعدة ما بيظهرش على نفس الكائن؛ `refresh_from_db()` ما بتمسحش الكاش.\n\n**الضيف**: `AnonymousUser` بترجع `False` لكل فحص صلاحية.\n\n**المجموعات**: `Group.permissions` و`user.groups` هي اللي بتربط الصلاحيات بالأدوار.",
+     "theory": "**المستخدم**: `username`, `password`, `email`, `first_name`, `last_name`, `is_staff`, `is_active`, `is_superuser`, `date_joined`, `last_login`.\n\n**المدير**: `create_user(username, email=None, password=None, **extra)` بيجزّئ كلمة المرور، و`create_superuser` بيضبط `is_staff` و`is_superuser`.\n\n**التطبيع**: `normalize_email` بيصغّر الدومين بس (`Mahmoud@Example.COM` → `Mahmoud@example.com`).\n\n**الصلاحيات**: `has_perm('app.codename')`, `has_module_perms('app')`, `get_all_permissions()`, `get_group_permissions()`, `get_user_permissions()`.\n\n**الكاش**: نتيجة الصلاحيات بتتخزن على الكائن (`_perm_cache`)، فالتغيير في القاعدة ما بيظهرش على نفس الكائن؛ `refresh_from_db()` ما بتمسحش الكاش.\n\n**الضيف**: `AnonymousUser` بترجع `False` لكل فحص صلاحية.\n\n**المجموعات**: `Group.permissions` و`user.groups` هي اللي بتربط الصلاحيات بالأدوار.\n\n`is_active` مش علامة للعرض: `ModelBackend` بيرفض الدخول لو `False`، و`has_perm` والـadmin بيرجعوا `False` للمستخدم المعطّل، و`is_authenticated` بتفضل `True` لأنها بتقول إن الكائن مستخدم مسجل، مش إنه نشط.\n\n`create_user` بتجزّئ الباسورد وبتخلي `is_active = True`، وبتصغّر دومين الإيميل بس (`Ali@Example.COM` يبقى `Ali@example.com`). يعني الجزء اللي قبل @ بيفضل زي ما هو، فلو عايز توحيد كامل اعمل normalize بنفسك.\n\nالصلاحيات بتيجي من مصدرين: مباشرة على المستخدم (`user_permissions`) ومن المجموعات (`groups`). `get_all_permissions()` بترجّع الاتنين مع بعض، و`has_perm('app.codename')` بتسأل على واحدة، و`has_module_perms('app')` بتسأل على مستوى التطبيق كله.\n\nالنتيجة بتتخزن على كائن المستخدم في كاش، فلو غيّرت صلاحية في نفس الطلب الكائن القديم لسه شايل النتيجة القديمة، و`refresh_from_db()` مش بتمسح الكاش ده. الحل إنك تجيب المستخدم من جديد قبل الفحص الحساس.\n\n`AnonymousUser` بترجّع `False` لكل فحص صلاحية، والإطار نفسه ماعندهوش مكان لتخزين صلاحيات الزوار، لكن الـbackend بياخد كائن المستخدم وممكن يبقى `AnonymousUser` فتقدر تقرر سلوك الزوار من هناك.\n\nالـadmin مربوط بالمستخدم الافتراضي: لازم `is_staff` و`is_active` يكونوا `True` عشان حد يدخل اللوحة، وده غير `is_superuser` اللي بيدّي كل الصلاحيات.",
      "examples": [
       {
        "kind": "simple",
@@ -10271,7 +10286,9 @@
       "الاعتماد على `user.has_perm` بعد تغيير الصلاحيات على نفس الكائن",
       "نسيان `content_type` فيبحث `codename` في كل التطبيقات",
       "منح `is_superuser` لكل موظف دعم",
-      "فحص `is_staff` كأنه صلاحية على البيانات"
+      "فحص `is_staff` كأنه صلاحية على البيانات",
+      "افتراض إن تغيير الصلاحية في القاعدة بيظهر فورًا على `request.user` في نفس الطلب.",
+      "إعطاء صلاحيات بمجموعة اسمها مش واضح بدل مجموعات بأدوار مفهومة، فمراجعة الصلاحيات بتبقى مستحيلة."
      ],
      "bestPractices": [
       "صلاحيات عبر مجموعات مش أفراد",
@@ -10328,7 +10345,8 @@
       "at": "2026-12-05",
       "samples": 3,
       "of": 3
-     }
+     },
+     "deepened": "2026-12-13"
     },
     {
      "id": "django/auth-and-security/security",
@@ -10348,7 +10366,7 @@
      "tags": [],
      "summary": "`SecurityMiddleware` بيضيف رؤوس الأمان (HSTS، nosniff، Referrer-Policy)، و`XFrameOptionsMiddleware` بيمنع التأطير، و`check --deploy` بيراجع إعدادات النشر قبل ما تنشر.",
      "why": "أغلب الثغرات الشائعة (clickjacking، sniffing، HTTP بدون تشفير) بتتحل بإعدادات صح مش بكود إضافي.",
-     "theory": "**الرؤوس**: `SECURE_HSTS_SECONDS` (بيتضاف على الطلبات الآمنة بس)، `SECURE_CONTENT_TYPE_NOSNIFF`, `SECURE_REFERRER_POLICY`, `X_FRAME_OPTIONS`.\n\n**الكوكيز**: `SESSION_COOKIE_SECURE`, `SESSION_COOKIE_HTTPONLY`, `CSRF_COOKIE_SECURE`, `SESSION_COOKIE_SAMESITE`.\n\n**الإعدادات الحرجة**: `DEBUG=False`, `SECRET_KEY` من البيئة، `ALLOWED_HOSTS` محددة، `SECURE_SSL_REDIRECT=True` خلف HTTPS.\n\n**المراجعة**: `manage.py check --deploy` بيرجع تحذيرات بأكواد زي `security.W004`.\n\n**الطبقات**: Django بيحمي من XSS (تهريب القوالب) وSQL injection (الاستعلامات المعلّمة) وCSRF (الدرس الجاي)، لكن مش من كود JS بيكتب HTML خام.\n\n**الأسرار**: `SECRET_KEY_FALLBACKS` بتسمح بتدوير المفتاح بدون كسر الجلسات والتوكنات.",
+     "theory": "**الرؤوس**: `SECURE_HSTS_SECONDS` (بيتضاف على الطلبات الآمنة بس)، `SECURE_CONTENT_TYPE_NOSNIFF`, `SECURE_REFERRER_POLICY`, `X_FRAME_OPTIONS`.\n\n**الكوكيز**: `SESSION_COOKIE_SECURE`, `SESSION_COOKIE_HTTPONLY`, `CSRF_COOKIE_SECURE`, `SESSION_COOKIE_SAMESITE`.\n\n**الإعدادات الحرجة**: `DEBUG=False`, `SECRET_KEY` من البيئة، `ALLOWED_HOSTS` محددة، `SECURE_SSL_REDIRECT=True` خلف HTTPS.\n\n**المراجعة**: `manage.py check --deploy` بيرجع تحذيرات بأكواد زي `security.W004`.\n\n**الطبقات**: Django بيحمي من XSS (تهريب القوالب) وSQL injection (الاستعلامات المعلّمة) وCSRF (الدرس الجاي)، لكن مش من كود JS بيكتب HTML خام.\n\n**الأسرار**: `SECRET_KEY_FALLBACKS` بتسمح بتدوير المفتاح بدون كسر الجلسات والتوكنات.\n\n`SECURE_SSL_REDIRECT = True` بتحوّل أي طلب HTTP لـHTTPS، لكنها لوحدها مش كفاية: لازم `SESSION_COOKIE_SECURE` و`CSRF_COOKIE_SECURE` كمان، وإلا الكوكيز ممكن تتسرب في أول طلب HTTP قبل التحويل.\n\nHSTS بيتظبط بـ`SECURE_HSTS_SECONDS` ومعاه `SECURE_HSTS_INCLUDE_SUBDOMAINS` و`SECURE_HSTS_PRELOAD`. ابدأ بمدة صغيرة وارفعها بالتدريج، لأن المتصفح بيمنع HTTP للدومين للمدة دي، والرجوع في القرار صعب على المستخدمين اللي زاروا الموقع.\n\n`ALLOWED_HOSTS` إلزامية في الإنتاج، لأن Django بيتحقق من رأس `Host` جوه `get_host()`؛ ضبط السيرفر لوحده مش ضمان كافي، والوثائق بتشرح إن إعداد سيرفر شكله صحيح ممكن يعدّي Host مزيّف.\n\n`manage.py check --deploy` بيراجع إعدادات النشر ويرجّع تحذيرات بأكواد زي `security.W004`. شغّله قبل كل نشر، واقرأ الكود وسببه مش العنوان بس.\n\nDjango بيحمي من XSS بتهريب القوالب، ومن SQL injection بالاستعلامات المعلّمة، ومن CSRF بالتوكن. لكن لو كتبت HTML خام بـ`|safe` أو `innerHTML`، أو ركّبت SQL بالنص، انت اللي فتحت الباب ومفيش حماية تلقائية.\n\n`SECRET_KEY` من متغير بيئة مش من الكود، و`SECRET_KEY_FALLBACKS` بتخليك تدوّر المفتاح من غير ما تكسر الجلسات والتوكنات القديمة، وبعد ما الجلسات القديمة تخلص شيل المفتاح القديم من القائمة.",
      "examples": [
       {
        "kind": "simple",
@@ -10406,14 +10424,17 @@
       "`SECURE_HSTS_SECONDS` بعد التأكد من HTTPS كامل",
       "`SECURE_PROXY_SSL_HEADER` خلف بروكسي",
       "`SESSION_COOKIE_SAMESITE = 'Lax'` كافتراضي",
-      "`SECRET_KEY_FALLBACKS` لتدوير المفتاح"
+      "`SECRET_KEY_FALLBACKS` لتدوير المفتاح",
+      "في الإنتاج حط `DEBUG = False` وتأكد إن صفحات الأخطاء مش بتكشف مسارات أو إعدادات، وإن `ALLOWED_HOSTS` فيها دومينك بس."
      ],
      "mistakes": [
       "`DEBUG=True` في الإنتاج (بيكشف الإعدادات والأثر)",
       "`ALLOWED_HOSTS = ['*']` في الإنتاج",
       "HSTS بمدة طويلة قبل التأكد إن كل النطاقات بتشتغل HTTPS",
       "الاعتماد على إخفاء رسائل الخطأ بس",
-      "`mark_safe` على بيانات مستخدم فيفتح XSS"
+      "`mark_safe` على بيانات مستخدم فيفتح XSS",
+      "تشغيل `check --deploy` وتجاهل التحذيرات لأن الموقع شغال.",
+      "نسيان `CSRF_COOKIE_SECURE` بعد ما تفعّل HTTPS، فالتوكن بيفضل يتبعت على HTTP."
      ],
      "bestPractices": [
       "`DEBUG` من متغير بيئة",
@@ -10470,7 +10491,8 @@
       "at": "2026-12-05",
       "samples": 3,
       "of": 3
-     }
+     },
+     "deepened": "2026-12-13"
     },
     {
      "id": "django/auth-and-security/csrf",
