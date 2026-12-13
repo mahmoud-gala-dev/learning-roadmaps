@@ -591,7 +591,7 @@ function askPrompt(l, tech, roadmapVersion) {
   const version = l.version || roadmapVersion;
   if (version) L.push(`الإصدار: ${version}`);
   if (l.source && l.source.section) L.push(`القسم في المرجع: ${l.source.section}`);
-  L.push(`عنوان الدرس: ${l.title.en}${l.title.ar ? ' / ' + l.title.ar : ''}`);
+  L.push(`عنوان الدرس: ${l.title.en}${l.title.ar && l.title.ar !== l.title.en ? ' / ' + l.title.ar : ''}`);
   L.push(`لغة البرمجة أو بيئة المثال: ${LESSON_STACK[l.id.split('/')[0]] || tech.en}`);
   L.push('مستوى الشرح المطلوب: مبتدئ، حتى لو عنوان الدرس متقدم.');
   if (l.summary) L.push(`ملخص الدرس كما هو مكتوب: ${l.summary}`);
