@@ -626,5 +626,97 @@
    "تشغيل `check --deploy` وتجاهل التحذيرات لأن الموقع شغال.",
    "نسيان `CSRF_COOKIE_SECURE` بعد ما تفعّل HTTPS، فالتوكن بيفضل يتبعت على HTTP."
   ]
+ },
+ "django/testing-and-debugging/testing": {
+  "theoryAdd": [
+   "اختار الكلاس على حسب اللي بتختبره: `SimpleTestCase` لما مفيش قاعدة بيانات (وبيمنع أي استعلام افتراضيًا)، و`TestCase` لأغلب الحالات، و`TransactionTestCase` لما محتاج معاملات حقيقية أو `on_commit`، و`LiveServerTestCase` لما محتاج HTTP حقيقي أو متصفح.",
+   "`TestCase` بيلف كل اختبار في transaction ويعمله rollback في الآخر، فالبيانات اللي بتعملها في اختبار مش بتوصل للتاني. بس ده معناه كمان إن `transaction.on_commit` مش بيتنفذ جوه الاختبار، ولو محتاج تختبره استخدم `captureOnCommitCallbacks(execute=True)` أو `TransactionTestCase`.",
+   "`setUpTestData` بتشتغل مرة واحدة لكل كلاس وبتوفر وقت كبير لما البيانات ثابتة، لكن لازم تبقى `classmethod` مع `super()`. وخد بالك إن أي تعديل في الكائنات دي جوه اختبار ممكن يتسرب للاختبار اللي بعده لأنها مش بتتعاد.",
+   "`TransactionTestCase` بيفضي الجداول بعد كل اختبار وبيعيد تشغيل `post_migrate`، وده غالي لما الموديلات كتير. `available_apps` بتقلل التكلفة، و`serialized_rollback = True` بترجع البيانات الأولية بس بتبطّأ المجموعة حوالي التلات أضعاف.",
+   "المشغّل `DiscoverRunner` بيكتشف ملفات `test*.py` في التطبيقات المثبتة، بيبني قاعدة اسمها `test_<اسم القاعدة>`، بيشغّل، وبيمسحها. `--keepdb` بتخليها موجودة، و`--parallel` بتوزع على أنوية، و`--shuffle` بتكشف الاعتماد على الترتيب."
+  ],
+  "usageAdd": [
+   "لو الاختبار بيفشل عندك وبينجح في CI (أو العكس)، أول حاجة تشك فيها هي الترتيب أو بيانات متسربة من `setUpTestData`، مش الكود نفسه."
+  ],
+  "mistakesAdd": [
+   "نسيان `super()` في `setUpTestData` أو `setUpClass`، فتضيع إعدادات الإطار والـoverride.",
+   "استخدام `TestCase` لاختبار `on_commit` والاستغراب إن الكولباك مش بيتنفذ."
+  ]
+ },
+ "django/testing-and-debugging/overview": {
+  "theoryAdd": [
+   "`manage.py test` بتبني قاعدة اختبار منفصلة ومش بتلمس قاعدة التطوير، وبتمسحها في الآخر إلا لو `--keepdb`. لو الاختبارات بدأت تفشل بسبب بيانات قديمة في قاعدة الاختبار، امسحها أو شيل `--keepdb`.",
+   "الاكتشاف بيدور على ملفات اسمها يبدأ بـ`test` جوه التطبيقات المثبتة، وتقدر تحدد مسار زي `manage.py test app.tests.Class.method`. لو الملف اسمه مش كده مش هيتلقط خالص.",
+   "`--shuffle` و`--reverse` بيغيروا ترتيب التنفيذ عشان تكشف اختبارات بتعتمد على غيرها. الاختبار اللي بيعتمد على ترتيب هيفشل عشوائيًا في CI، فالأفضل تكتشفه عندك.",
+   "`setUp`/`tearDown` لكل اختبار، و`setUpClass`/`tearDownClass` لكل كلاس. ولو عملت override لـ`setUpClass` لازم تنادي `super()`، وإلا إعدادات الإطار زي `override_settings` هتبوظ.",
+   "`--failfast` بيوقف عند أول فشل، و`--buffer` بيمنع طباعة stdout للاختبارات الناجحة، و`-v 2` بيدي أسماء الاختبارات. و`Ctrl-C` بيخلص الاختبار الجاري ويطلع تقرير بالفشل اللي حصل بدل ما يقطع كل حاجة.",
+   "البيانات إما `fixtures` من ملفات، أو `setUpTestData`، أو factories. الـfixtures سهلة بس هشة لو المخطط اتغير، و`setUpTestData` أسرع وأوضح للي بيقرأ."
+  ],
+  "mistakesAdd": [
+   "تشغيل الاختبارات على قاعدة التطوير نفسها بالغلط، فبيانات حقيقية بتتمسح.",
+   "اختبار بيعتمد على إن اللي قبله عمل بيانات، فبينجح محليًا وبيفشل في CI."
+  ]
+ },
+ "django/testing-and-debugging/tools": {
+  "theoryAdd": [
+   "`Client` بيمشي على الـURLconf والـmiddleware كامل، فبيختبر الطلب من بره زي المتصفح. `RequestFactory` بيبني `request` وينادي الـview مباشرة من غير routing ولا middleware، فأسرع لكن لازم تحط `request.user` و`request.session` بنفسك.",
+   "`Client` مش بيعمل CSRF checks افتراضيًا؛ لو بتختبر حماية CSRF نفسها اعمل `Client(enforce_csrf_checks=True)`، وإلا الاختبار هيعدي حتى لو الحماية مكسورة.",
+   "`override_settings` بتغيّر إعداد لمدة الاختبار (كديكوريتور أو context manager)، و`modify_settings` بتضيف أو تشيل من قائمة زي `INSTALLED_APPS`. الاتنين مفيدين لتغيير `ROOT_URLCONF` أو `ALLOWED_HOSTS` في اختبار معين.",
+   "`assertNumQueries(n)` بتفشل لو عدد الاستعلامات زاد، وهي أفضل طريقة تمنع مشكلة N+1 من الرجوع بعد ما تصلحها. و`assertHTMLEqual` بتقارن HTML بغض النظر عن الترتيب والمسافات، و`assertContains` بتدور على نص في الاستجابة.",
+   "`assertRedirects` بتتأكد من كود التحويل والمسار النهائي مع بعض، فلو الصفحة اللي بعد التحويل بترجع 500 الاختبار بيفشل. ده مفيد بس لازم تعرف السبب مش تعلّي `fetch_redirect_response=False` عشان تعدّي.",
+   "`captureOnCommitCallbacks(execute=True)` بتخليك تختبر `transaction.on_commit` جوه `TestCase`، و`@tag('slow')` مع `--tag`/`--exclude-tag` بتخليك تشغّل أو تستثني مجموعة كاملة."
+  ],
+  "usageAdd": [
+   "في اختبارات الـview اللي مش محتاجة URLs حقيقية، `RequestFactory` أسرع وأدق، لكن سيب اختبار واحد على الأقل بالـ`Client` على المسار الحقيقي عشان تتأكد إن الـURL والصلاحيات متظبطين."
+  ],
+  "mistakesAdd": [
+   "الاعتماد على `Client` بس وإهمال CSRF، فالاختبارات كلها خضراء والحماية مش موجودة.",
+   "استخدام `assertEqual` على HTML كامل، فأي تغيير مسافة بيكسر الاختبار."
+  ]
+ },
+ "django/testing-and-debugging/advanced": {
+  "theoryAdd": [
+   "`TransactionTestCase` بيفضي الجداول بعد كل اختبار، وبيعيد ترقيم الـid لو `reset_sequences = True`. من غيرها الترقيم بيكمل من آخر قيمة، فاختبار بيعتمد على `id=1` ممكن يفشل حسب ترتيب التشغيل.",
+   "`LiveServerTestCase` بيشغّل سيرفر حقيقي على منفذ متاح ويحط الـURL في `live_server_url`، فتقدر تستخدم Selenium أو `requests`. و`StaticLiveServerTestCase` بيخدم الملفات الساكنة كمان لو بتختبر صفحات فيها CSS أو JS.",
+   "`ALLOWED_HOSTS` بتتحقق أثناء الاختبارات، فلو بتختبر دومين مختلف حطه في القائمة أو استخدم `override_settings(ALLOWED_HOSTS=[...])`. و`ALLOWED_HOSTS = ['*']` في الاختبارات بتخفي رسالة مساعدة مهمة عن التحويل لدومين خارجي.",
+   "لتخصيص المشغّل ورّث `DiscoverRunner` وغيّر `setup_test_environment` أو `get_test_runner_kwargs`، وحطه في `TEST_RUNNER`. ده المكان الصح لأي تهيئة مشتركة بدل ما تكررها في كل ملف اختبار.",
+   "الأدوات المنخفضة المستوى زي `setup_test_environment` و`setup_databases` و`teardown_databases` بتستخدمها لو بتدمج إطار اختبار تاني زي pytest، مش في الاختبارات العادية.",
+   "`RequestFactory` مش بيدعم middleware، فلو الـview محتاج `request.session` أو مستخدم مسجل لازم تجهزهم بنفسك، ولو نسيت هتاخد `AttributeError` مش رسالة واضحة."
+  ],
+  "mistakesAdd": [
+   "اختبارات `LiveServerTestCase` بتفشل في CI لأن `ALLOWED_HOSTS` مش فيها `localhost`.",
+   "الاعتماد على ترقيم id ثابت بعد `TransactionTestCase` من غير `reset_sequences`."
+  ]
+ },
+ "django/testing-and-debugging/topics-logging": {
+  "theoryAdd": [
+   "الـlogger بيبعت الرسالة للـhandlers المتظبطة عليه، وكل handler ليه level وformatter. عشان كده ممكن نفس الرسالة تروح لملف بمستوى DEBUG ولإيميل للأخطاء بس، من غير ما تكرر كود التسجيل.",
+   "الوراثة: `shop.orders` بياخد إعدادات `shop` لو مش متظبط لوحده، و`propagate` بتقرر هل الرسالة تطلع للـlogger الأب. `propagate = False` معناها إنها متطلعش للجذر، وده اللي بيمنع تكرار نفس السطر مرتين.",
+   "سجلات Django المهمة: `django.request` لأخطاء الطلبات (5xx كـERROR و4xx كـWARNING)، و`django.security` لمحاولات مشبوهة زي SuspiciousOperation، و`django.db.backends` لاستعلامات SQL، و`django.server` لـrunserver.",
+   "`LOGGING` قاموس بـ`version: 1` وبيتطبق عبر `LOGGING_CONFIG` (`logging.config.dictConfig`) عند الإقلاع، فالتغيير فيه محتاج إعادة تشغيل العملية، مش كفاية تعدّل الملف.",
+   "الإعداد الافتراضي `DEFAULT_LOGGING` بيطبع في الكونسول بس لما `DEBUG=True`، ففي الإنتاج مش هتشوف سجلات من غير ما تظبط `LOGGING` بنفسك.",
+   "متحطش `disable_existing_loggers: True`؛ القيمة دي هي الافتراضي في `dictConfig` لو المفتاح مش موجود، ومعناها إن loggers المكتبات تتقفل وتسيب رسايلها بدون أي إشارة، فتفضل تدور على مشكلة مش ظاهرة."
+  ],
+  "usageAdd": [
+   "قبل أي نشر، شغّل الموقع بـ`DEBUG=False` وشوف السجلات فعلاً، لأن أغلب مشاكل الـlogging بتظهر ساعتها بس."
+  ],
+  "mistakesAdd": [
+   "تسجيل كلمة المرور أو التوكنات في السجل، فتصبح الأسرار في ملف نصي.",
+   "ضبط logger على `DEBUG` في الإنتاج فالسجل بيكبر بسرعة وبيكشف تفاصيل داخلية."
+  ]
+ },
+ "django/testing-and-debugging/howto-logging": {
+  "theoryAdd": [
+   "أبسط إعداد مفيد: handler للكونسول مع logger لـ`django` بمستوى `INFO` و`propagate: False`. كده تشوف أخطاء Django المهمة من غير ما تغرق في تفاصيل كل استعلام.",
+   "`RequireDebugTrue` و`RequireDebugFalse` من `django.utils.log` بيفلتروا حسب `DEBUG`. النمط الشائع: كونسول مفصل في التطوير، وإيميل للأخطاء في الإنتاج، بنفس قاموس `LOGGING`.",
+   "`AdminEmailHandler` بيبعت على `ADMINS` باستخدام `EMAIL_BACKEND`. ولو شغّلت `include_html` الإيميل بيبقى فيه traceback كامل بقيم المتغيرات وإعدادات المشروع، فمتشغّلهاش لو الإيميل ممكن يتقرأ من ناس مش مصرح لها.",
+   "للمكتبات الخارجية سيب `disable_existing_loggers: False` عشان سجلاتها تفضل شغالة، وبعدها غيّر مستواها لو مزعجة بدل ما تقفلها خالص.",
+   "لو عايز تشوف SQL في التطوير: `logging.getLogger('django.db.backends').setLevel('DEBUG')` مع `DEBUG=True`. متعملش ده في الإنتاج، الحجم والأداء بيتأثروا بسرعة.",
+   "في الإنتاج استخدم `RotatingFileHandler` بحجم وعدد ملفات محدد، أو `WatchedFileHandler` مع أداة تدوير خارجية زي logrotate. من غير كده الملف هيكبر لحد ما يوقف السيرفر."
+  ],
+  "mistakesAdd": [
+   "إرسال كل رسالة `DEBUG` على البريد، فصندوق الفريق بيغرق.",
+   "كتابة السجلات في ملف من غير تدوير، فالقرص بيمتلي في يوم زحمة."
+  ]
  }
 }
