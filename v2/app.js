@@ -11,7 +11,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 // كود داخل الشرح: الرمز القصير يفضل جوه السطر بـLTR معزول، وأي كود فيه مسافات أو أقواس ينزل في سطر لوحده
 const ic = raw => {
   const t = String(raw == null ? '' : raw).trim();
-  const simple = t.length > 0 && t.length <= 32 && !/[\s{}]/.test(t);
+  const simple = t.length > 0 && t.length <= 48 && !/[{}]/.test(t);
   const body = arWrap(t); // النص واصل مُهرَّب من fmt/list، فمفيش تهرير تاني هنا
   return simple
     ? '<code dir="ltr">' + body + '</code>'
