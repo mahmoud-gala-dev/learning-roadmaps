@@ -1070,5 +1070,127 @@
    "البدء بـAgent Kit وتوقع واجهة ومصادقة جاهزة، فهما مش موجودين.",
    "تشغيل agent بدون سقف تكلفة، فالفواتير بتكبر بدون تحكم."
   ]
+ },
+ "laravel/fortify/fortify": {
+  "theoryAdd": [
+   "`composer require laravel/fortify` ثم `php artisan fortify:install` اللي بينشر config وmigrations وprovider. الحزمة بتوفر المنطق، وانت بتوفر الواجهة.",
+   "الميزات في `features` داخل `config/fortify.php`: `registration` و`resetPasswords` و`emailVerification` و`updateProfileInformation` و`updatePasswords` و`twoFactorAuthentication`. كل ميزة بتضيف مسارات ومنطق.",
+   "المسارات: `login` و`logout` و`register` و`forgot-password` و`reset-password` و`user/*`. المسارات جزء من الحزمة، فمتحتاجش تكتبها.",
+   "التخصيص: `Fortify::loginView()` و`Fortify::authenticateUsing()` و`Fortify::redirects()`، وأحداث زي `Login` و`Failed`. الأحداث بتفيد في تحديد المعدل والتسجيل.",
+   "2FA مع `confirm` و`confirmPassword` بيحمي العمليات الحساسة. التفعيل بدون `confirm` بيقلل الأمان.",
+   "الاختبار: طلبات POST للمسارات والتحقق من الجلسة. الحزمة بتسجل المسارات، فتقدر تختبر التدفق كامل.",
+   "في تجربتنا شوفنا حالة التركيب والميزات المفعّلة، ومثلنا تدفق دخول بتحقق، وفحصنا إعادة التوجيه والصلاحيات.",
+   "كل ميزة مفعّلة هي سطح هجوم. عطّل اللي مش محتاجه بدل ما تسيبه شغال بالافتراضي."
+  ],
+  "mistakesAdd": [
+   "تفعيل `registration` بدون حاجة، فبتبقى صفحة تسجيل مفتوحة.",
+   "نسيان `confirmPassword` في العمليات الحساسة، فبتضعف الحماية."
+  ]
+ },
+ "laravel/horizon/horizon": {
+  "theoryAdd": [
+   "المتطلبات: Redis حقيقي شغال، وامتداد `pcntl`، وامتداد `redis` في PHP. بدونهم Horizon مش هيشتغل.",
+   "الإعداد في `config/horizon.php`: `environments` وكل بيئة فيها `supervisor-1` بـ`connection` و`queue` و`balance` و`minProcesses` و`maxProcesses` و`processes`.",
+   "الموازنة: `simple` بتوزّع بالتساوي، و`auto` بتوزّع حسب طول الطابور وزمن الانتظار، و`false` بتدي كل طابور عملياته الثابتة. `auto` أنسب لما الطوابير مختلفة الحمل.",
+   "الأوامر: `horizon` و`horizon:status` و`pause` و`continue` و`terminate` و`clear` و`snapshot`. `terminate` مهم بعد النشر لتطبيق الكود الجديد.",
+   "المراقبة: metrics بتتخزن في Redis، و`Horizon::routeMailNotificationsTo()` للتنبيهات، و`Horizon::night()` للمهام الليلية.",
+   "في تجربتنا Horizon مش مثبت في المشروع ده، فشوفنا حالة التركيب والامتدادات، وحسبنا توزيع العمليات بنفس معادلات `auto`.",
+   "Horizon بيشتغل كخدمة دائمة تحت supervisor. بدون إعادة تشغيل تلقائية، بيقف عند أول خطأ."
+  ],
+  "mistakesAdd": [
+   "نسيان `horizon:terminate` بعد النشر، فالكود القديم بيفضل شغال.",
+   "تشغيل Horizon بدون supervisor، فبيقف بدون ملاحظة."
+  ]
+ },
+ "laravel/octane/octane": {
+  "theoryAdd": [
+   "الفكرة: سيرفر PHP تقليدي بيعمل bootstrap لكل طلب. Octane بيحتفظ بالتطبيق في الذاكرة ويعيد استخدامه، فزمن الاستجابة بيقل بشكل كبير.",
+   "التشغيل: `php artisan octane:start --server=swoole --workers=4 --max-requests=500`، و`octane:reload` بعد النشر، و`octane:stop`.",
+   "الخطر الأساسي: `config()` المعدّل وقت الطلب، والـsingletons، والـstatics، ومتغيرات `$_ENV` كلها بتفضل بين الطلبات. أي حالة بتتسرب من طلب لطلب.",
+   "الحل: `Octane::flush()` أو إعادة الربط في `octane` listeners، واستخدام `Request` من الحاوية مش من متغير عام.",
+   "التزامن: `Octane::concurrently([...])` بينفّذ مهام متوازية، و`Octane::tick()` لمهام دورية. `tick` مفيد للمهام الخفيفة المتكررة.",
+   "الأحداث: `RequestReceived` و`RequestHandled` و`TaskReceived` و`TickReceived`. مفيدة لتصفير الحالة بعد كل طلب.",
+   "في تجربتنا Octane مش مثبت وSwoole مش موجود، فشوفنا الحالة، وحاكينا تسريب حالة بين طلبات، وحسبنا حجم العمال المناسب.",
+   "Octane بيغيّر نموذج التشغيل، فأي كود بيعتمد على حالة مشتركة لازم يتراجع. اختبره تحت حمل قبل الإنتاج."
+  ],
+  "mistakesAdd": [
+   "تعديل `config()` في الطلب، فالقيمة بتتسرب لكل الطلبات.",
+   "نسيان `octane:reload` بعد النشر، فالكود القديم بيفضل في الذاكرة."
+  ]
+ },
+ "laravel/passport/passport": {
+  "theoryAdd": [
+   "الفرق عن Sanctum: Sanctum لرموز API بسيطة لتطبيقاتك، وPassport لـOAuth2 كامل لطرف تالت. اختيار الأداة بيعتمد على وجود طرف تالت.",
+   "التثبيت: `composer require laravel/passport` و`migrate` و`passport:install` و`passport:keys`. المفاتيح هي أساس التوقيع.",
+   "الأنواع: Authorization Code (+PKCE)، وClient Credentials، وPassword (مش مستحسن)، وPersonal Access، وRefresh Token. كل نوع لسيناريو مختلف.",
+   "الـscopes: تعريف في `Passport::tokensCan([...])`، وطلبها في `createToken('name', ['orders:read'])`، وفحصها بـ`tokenCan('orders:read')`. الصلاحيات الأضيق أأمن.",
+   "PKCE: العميل بيولّد `code_verifier`، وبيبعت `code_challenge = BASE64URL(SHA256(verifier))`، والسيرفر بيتحقق عند تبديل الرمز. ده بيحمي التطبيقات العامة.",
+   "في تجربتنا Passport مش مثبت و`config/passport.php` مش موجود، وguard الـAPI مش معرّف. فشوفنا الحالة، ونفّذنا حساب PKCE فعليًا، وفحصنا منطق الـscopes.",
+   "مفاتيح Passport أسرار. متحطهاش في المستودع، واستخدم تخزين آمن في الإنتاج."
+  ],
+  "mistakesAdd": [
+   "استخدام نوع Password grant، فهو غير مستحسن.",
+   "scopes واسعة (`*`) لكل رمز، فالتسريب بيبقى أخطر."
+  ]
+ },
+ "laravel/pulse/pulse": {
+  "theoryAdd": [
+   "Pulse بيخزن قياسات مجمّعة في `pulse_values` و`pulse_entries` و`pulse_aggregates`، مش كل طلب كسجل منفصل. التجميع هو اللي بيخليه خفيف.",
+   "التثبيت: `composer require laravel/pulse`، و`vendor:publish --tag=pulse-config`، و`migrate`.",
+   "الrecorders: `SlowRequests` و`SlowQueries` و`Exceptions` و`Queues` و`CacheInteractions` و`UserRequests`، وبتتضبط في `config/pulse.php`. فعّل اللي يهمك بس.",
+   "الوصول: gate باسم `viewPulse` في `AppServiceProvider`، و`Pulse::routeMiddleware()`. بدون gate، اللوحة مفتوحة.",
+   "الأداء: `sample_rate` بيقلل التكلفة، و`pulse:check` لعمال الطوابير، و`pulse:work` للمعالجة. العمال جزء أساسي، وبدونهم مفيش بيانات.",
+   "في تجربتنا Pulse مش مثبت، فشوفنا الحالة، وحسبنا p95 من عينة أزمنة، وطبقنا منطق البطاقة والعتبة.",
+   "المتوسط بيخفي المشاكل. p95 وp99 بيوضحوا الحالات البطيئة اللي المستخدمين بيحسوا بيها."
+  ],
+  "mistakesAdd": [
+   "لوحة Pulse بدون gate، فأي حد يشوف بيانات التشغيل.",
+   "تشغيل recorders كتير بدون `sample_rate`، فالتكلفة بتزيد."
+  ]
+ },
+ "laravel/sanctum/sanctum": {
+  "theoryAdd": [
+   "التثبيت: `composer require laravel/sanctum`، و`php artisan install:api`، و`migrate`. أمر `install:api` بيظبط الإعداد الأساسي.",
+   "الرموز: `$user->createToken('device', ['orders:read'], expiresAt: now()->addDays(30))`، والرمز النصي بيظهر مرة واحدة بس. لو ضاع، لازم تولّد غيره.",
+   "التخزين: Sanctum بيخزن `hash('sha256', $token)` في `personal_access_tokens`، والمقارنة بتحصل بالهاش. يعني حتى لو الجدول اتسرب، الرموز مش قابلة للاستخدام مباشرة.",
+   "الـabilities: `tokenCan('orders:read')`، و`*` معناها كل شيء، وmiddleware `abilities:` و`ability:`. `abilities` بتشترط كل الصلاحيات، و`ability` واحدة.",
+   "SPA: `EnsureFrontendRequestsAreStateful` مع `SANCTUM_STATEFUL_DOMAINS` و`/sanctum/csrf-cookie`. الإعداد ده مطلوب لطلبات الـSPA بالكوكي.",
+   "في تجربتنا Sanctum مش مثبت وguard الـAPI مش معرّف، فشوفنا الحالة، وطبقنا منطق abilities، وحاكينا تخزين الرمز بالهاش والبحث بيه.",
+   "حدد صلاحيات ضيقة لكل رمز، وحدد تاريخ انتهاء. الرمز اللي مالوش نهاية عمره بيبقى خطر دائم لو اتسرب."
+  ],
+  "mistakesAdd": [
+   "رمز بصلاحيات `*` وبدون انتهاء، فلو اتسرب بيبقى خطر دائم.",
+   "توقّع ظهور الرمز تاني، فهو بيظهر مرة واحدة."
+  ]
+ },
+ "laravel/scout/scout": {
+  "theoryAdd": [
+   "التثبيت: `composer require laravel/scout`، و`config/scout.php`، و`SCOUT_DRIVER`. السواق هو اللي بيحدد القدرات.",
+   "الموديل: `use Searchable;` و`toSearchableArray()` بتحدد الحقول المفهرسة. الحقول دي بتحدد جودة النتائج.",
+   "الأوامر: `scout:import` و`scout:flush` و`scout:queue-import`. الأخير بيفيد في الفهارس الكبيرة.",
+   "البحث: `Model::search('term')->where('status', 'published')->paginate(15)`، و`->raw()` للنتائج الخام. `where` بيفلتر في المحرك، مش بعد الجلب.",
+   "السواق: `database` بيستخدم `where like` مع `whereFullText` لو متاح، و`collection` للتطوير، و`meilisearch` و`algolia` للإنتاج.",
+   "في تجربتنا Scout مش مثبت، فشوفنا الحالة، وبنينا فهرس معكوس بسيط وحسبنا ترتيب بالتكرار، وقارنّا خيارات المحرك.",
+   "الفهرس لازم يتحدث مع تغيير البيانات. لو التحديث مش تلقائي، النتائج القديمة أسوأ من بحث بسيط."
+  ],
+  "mistakesAdd": [
+   "فهرس مش بيتحدث، فالنتائج قديمة.",
+   "استخدام `collection` في الإنتاج، فهو للتطوير."
+  ]
+ },
+ "laravel/telescope/telescope": {
+  "theoryAdd": [
+   "التثبيت: `composer require laravel/telescope --dev`، و`php artisan telescope:install`، و`migrate`. كونه `--dev` معناه إنه مش في الإنتاج.",
+   "التشغيل `TELESCOPE_ENABLED=true` في البيئة المحلية فقط. تشغيله في الإنتاج بيسجل بيانات مستخدمين وبيكبّر القاعدة.",
+   "الwatchers: `RequestWatcher` و`QueryWatcher` و`ExceptionWatcher` و`MailWatcher` و`JobWatcher` و`CacheWatcher` و`EventWatcher`، وبتتضبط في `config/telescope.php`. فعّل اللي تحتاجه.",
+   "التخزين في جداول `telescope_entries` و`telescope_entries_tags` و`telescope_monitoring`، وبيتخزن في قاعدة البيانات أو Redis.",
+   "التنظيف `telescope:prune --hours=48`، و`TELESCOPE_RECORDING` للإيقاف المؤقت. بدون تنضيف، الجداول بتكبر بسرعة.",
+   "في تجربتنا Telescope مش مثبت، فشوفنا الحالة، وحاكينا تخزين سجلات وتنظيفها بالعمر، وفلترنا حسب النوع.",
+   "Telescope أداة تشخيص محلية. في الإنتاج استخدم Pulse أو أداة مراقبة خارجية."
+  ],
+  "mistakesAdd": [
+   "تشغيل Telescope في الإنتاج، فبيتسجل بيانات حساسة.",
+   "نسيان `prune`، فجداول Telescope بتكبر لحد ما تبطّأ القاعدة."
+  ]
  }
 }
