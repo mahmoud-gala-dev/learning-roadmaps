@@ -12790,7 +12790,7 @@
      "tags": [],
      "summary": "النشر = إعدادات إنتاج (`DEBUG=False`, `ALLOWED_HOSTS`, أسرار من البيئة) + سيرفر WSGI/ASGI (gunicorn/uvicorn) + بروكسي HTTPS + `collectstatic` + `migrate` + `check --deploy`.",
      "why": "`runserver` أداة تطوير مش سيرفر إنتاج، وأغلب مشاكل النشر بترجع لإعدادات ناقصة أو ملفات ساكنة مش متجمعة.",
-     "theory": "**الإعدادات**: `DEBUG=False`، `SECRET_KEY` من متغير بيئة، `ALLOWED_HOSTS` محددة، `CSRF_TRUSTED_ORIGINS` لو فيه دومين تاني.\n\n**الأسرار**: كل مفتاح (قاعدة، بريد، دفع) من البيئة أو ملف مش في git.\n\n**السيرفر**: `wsgi.py` لـgunicorn/uWSGI، و`asgi.py` لـuvicorn/daphne (async).\n\n**البروكسي**: nginx بيكمل TLS وبيخدم الملفات الساكنة، و`SECURE_PROXY_SSL_HEADER` بيعرّف Django إن الطلب أصله HTTPS.\n\n**الخطوات**: `pip install` ← `migrate` ← `collectstatic` ← `check --deploy` ← تشغيل السيرفر ← health check.\n\n**المراقبة**: سجلات على stdout، و`/healthz` بيفحص القاعدة والكاش.\n\n**التوسع**: عمليات متعددة بدون حالة، والملفات المرفوعة على تخزين مشترك أو S3.",
+     "theory": "**الإعدادات**: `DEBUG=False`، `SECRET_KEY` من متغير بيئة، `ALLOWED_HOSTS` محددة، `CSRF_TRUSTED_ORIGINS` لو فيه دومين تاني.\n\n**الأسرار**: كل مفتاح (قاعدة، بريد، دفع) من البيئة أو ملف مش في git.\n\n**السيرفر**: `wsgi.py` لـgunicorn/uWSGI، و`asgi.py` لـuvicorn/daphne (async).\n\n**البروكسي**: nginx بيكمل TLS وبيخدم الملفات الساكنة، و`SECURE_PROXY_SSL_HEADER` بيعرّف Django إن الطلب أصله HTTPS.\n\n**الخطوات**: `pip install` ← `migrate` ← `collectstatic` ← `check --deploy` ← تشغيل السيرفر ← health check.\n\n**المراقبة**: سجلات على stdout، و`/healthz` بيفحص القاعدة والكاش.\n\n**التوسع**: عمليات متعددة بدون حالة، والملفات المرفوعة على تخزين مشترك أو S3.\n\nالنشر مش خطوة واحدة: إعدادات آمنة، سيرفر تطبيق (gunicorn/uvicorn)، بروكسي (nginx) بيكمل TLS ويخدم الملفات الساكنة، وقاعدة بيانات، ومكان للأسرار. الوثائق بتقسّمها عشان متنساش جزء منها في الزحمة.\n\n`SECURE_PROXY_SSL_HEADER` مش رفاهية: لو nginx بيفك TLS وبيبعت للـDjango طلب HTTP داخلي، Django هيفتكر إن الطلب مش آمن، فالـredirect لـHTTPS بيلف في حلقة والكوكيز الآمنة مش هتشتغل. حدد الهيدر اللي البروكسي بيحطه بثقة.\n\n`CSRF_TRUSTED_ORIGINS` محتاجة لما الطلبات بتيجي من دومين مختلف (subdomain أو دومين تاني)، والقيمة لازم تكون أصل كامل بـscheme زي `https://app.example.com` مش دومين بس.\n\nالأسرار (مفتاح القاعدة، SMTP، مفاتيح الدفع) من متغيرات بيئة أو ملف مش في git. ولو حصل تسريب مرة، اعتبر المفتاح محروق وغيّره؛ تدويره أرخص من تحقيق في حادثة.\n\nترتيب التشغيل العملي: تثبيت الحزم، `migrate`، `collectstatic`، `check --deploy`، تشغيل العمليات، ثم فحص صحة. وخلّي العمليات بدون حالة (sessions في القاعدة أو الكاش) عشان تقدر تشغّل أكتر من نسخة.",
      "examples": [
       {
        "kind": "simple",
@@ -12856,14 +12856,17 @@
       "`SECRET_KEY` من متغير بيئة",
       "gunicorn/uWSGI على `wsgi.py`",
       "uvicorn/daphne على `asgi.py` للـasync",
-      "`SECURE_PROXY_SSL_HEADER` خلف nginx أو ALB"
+      "`SECURE_PROXY_SSL_HEADER` خلف nginx أو ALB",
+      "اعمل endpoint بسيط `/healthz` بيفحص القاعدة والكاش ويرجع 200 أو 503، واستخدمه في الـload balancer بدل ما تعتمد على إن العملية شغالة."
      ],
      "mistakes": [
       "تشغيل `runserver` في الإنتاج",
       "`DEBUG=True` أو `ALLOWED_HOSTS=['*']`",
       "نسيان `collectstatic` فتظهر صفحات بدون CSS",
       "`SECURE_PROXY_SSL_HEADER` من غير التأكد إن البروكسي بيمسح الهيدر من العميل",
-      "ملفات SQLite أو المرفوعات على قرص مؤقت بيتشال مع إعادة النشر"
+      "ملفات SQLite أو المرفوعات على قرص مؤقت بيتشال مع إعادة النشر",
+      "تشغيل `runserver` في الإنتاج، فهو مش مصمم للأمان ولا للأداء.",
+      "رفع الملفات لمجلد محلي على سيرفر فيه أكتر من نسخة، فالملفات بتضيع حسب أي نسخة خدمت الطلب."
      ],
      "bestPractices": [
       "نشر بخطوات ثابتة (نفسها في كل بيئة)",
@@ -12920,7 +12923,8 @@
       "at": "2026-12-05",
       "samples": 3,
       "of": 3
-     }
+     },
+     "deepened": "2026-12-13"
     },
     {
      "id": "django/deployment-and-ops/static-files",
@@ -12940,7 +12944,7 @@
      "tags": [],
      "summary": "`django.contrib.staticfiles` بيجمع ملفات `static/` من التطبيقات في `STATIC_ROOT` بـ`collectstatic`، و`{% static %}` بتبني الرابط، و`STATICFILES_DIRS` بتضيف مجلدات مشتركة.",
      "why": "من غير جمع الملفات الساكنة، الصفحة بتظهر بدون CSS أو JS في الإنتاج لأن السيرفر مش بيعرف مكانها.",
-     "theory": "**الإعدادات**: `STATIC_URL` (الرابط)، `STATIC_ROOT` (وجهة الجمع)، `STATICFILES_DIRS` (مجلدات إضافية).\n\n**الأمر**: `collectstatic` بينسخ لكل `STATIC_ROOT`، و`--noinput` بيتخطى السؤال، و`--clear` بيفضي الوجهة الأول.\n\n**البحث**: `STATICFILES_FINDERS` — `FileSystemFinder` للمجلدات و`AppDirectoriesFinder` لمجلد `static/` في كل تطبيق.\n\n**القوالب**: `{% load static %}` ثم `{% static 'app/site.css' %}`، وفي Python `django.templatetags.static.static()`.\n\n**الأسماء الفريدة**: حط ملفاتك في `static/<اسم-التطبيق>/...` عشان ما تتصادمش.\n\n**الإنتاج**: السيرفر أو nginx بيخدم `STATIC_ROOT`، وDjango نفسه مش بيخدمها لما `DEBUG=False`.",
+     "theory": "**الإعدادات**: `STATIC_URL` (الرابط)، `STATIC_ROOT` (وجهة الجمع)، `STATICFILES_DIRS` (مجلدات إضافية).\n\n**الأمر**: `collectstatic` بينسخ لكل `STATIC_ROOT`، و`--noinput` بيتخطى السؤال، و`--clear` بيفضي الوجهة الأول.\n\n**البحث**: `STATICFILES_FINDERS` — `FileSystemFinder` للمجلدات و`AppDirectoriesFinder` لمجلد `static/` في كل تطبيق.\n\n**القوالب**: `{% load static %}` ثم `{% static 'app/site.css' %}`، وفي Python `django.templatetags.static.static()`.\n\n**الأسماء الفريدة**: حط ملفاتك في `static/<اسم-التطبيق>/...` عشان ما تتصادمش.\n\n**الإنتاج**: السيرفر أو nginx بيخدم `STATIC_ROOT`، وDjango نفسه مش بيخدمها لما `DEBUG=False`.\n\nتلات إعدادات وخلاص: `STATIC_URL` الرابط اللي المتصفح بيطلب بيه، `STATIC_ROOT` المجلد اللي `collectstatic` بيجمع فيه، و`STATICFILES_DIRS` مجلدات زيادة برة التطبيقات. الخلط بين التلاتة هو أكتر سبب لملفات مش ظاهرة.\n\n`collectstatic` بينسخ من كل المصادر لـ`STATIC_ROOT` مرة واحدة عند النشر، مش مع كل طلب. و`--noinput` بيتخطى سؤال الاستبدال (مهم في السكربتات)، و`--clear` بيفضي الوجهة الأول فتشيل ملفات قديمة سايبة.\n\nمتحطش `STATIC_ROOT` جوه `STATICFILES_DIRS` ولا جوه مجلد تطبيق، لأن `collectstatic` ساعتها بينسخ الملفات على نفسها وبيعمل لوب.\n\n`AppDirectoriesFinder` بيدور على `static/` جوه كل تطبيق مثبت، فحط ملفاتك في `static/<اسم-التطبيق>/...` عشان ما تتصادمش مع ملفات تطبيق تاني بنفس الاسم، و`findstatic` بيوريك الملف اتلاقى منين.\n\nفي الإنتاج Django مش بيخدم الملفات الساكنة لما `DEBUG=False`، فلازم nginx أو WhiteNoise أو CDN يخدم `STATIC_ROOT`. `runserver` بيخدمها بس في التطوير.",
      "examples": [
       {
        "kind": "simple",
@@ -13013,7 +13017,9 @@
       "ملفات في جذر `static/` بدون مجلد تطبيق فتتصادم",
       "وضع `STATIC_ROOT` جوه `STATICFILES_DIRS`",
       "توقّع أن Django بيخدم الملفات مع `DEBUG=False`",
-      "`STATIC_URL` نسبي بدون `/` في الأول"
+      "`STATIC_URL` نسبي بدون `/` في الأول",
+      "نسيان `collectstatic` في النشر، فالملفات القديمة هي اللي بتظهر.",
+      "حط ملف بـ`static/site.css` في أكتر من تطبيق، فأول واحد بيتلاقى بيكسب والتاني بيختفي."
      ],
      "bestPractices": [
       "`collectstatic --clear` عند حذف ملفات",
@@ -13069,7 +13075,8 @@
       "at": "2026-12-05",
       "samples": 3,
       "of": 3
-     }
+     },
+     "deepened": "2026-12-13"
     },
     {
      "id": "django/deployment-and-ops/static-files-deployment",
@@ -13089,7 +13096,7 @@
      "tags": [],
      "summary": "النشر = `collectstatic` بيجمع كل الملفات في `STATIC_ROOT`، والتخزين (`STORAGES`) بيحدد فين تتخزن، والـmanifest بيدّي كل ملف اسم فيه هاش فالكاش يبقى آمن.",
      "why": "لو الملفات الساكنة مش متجمعة أو بتتخدم من Django في الإنتاج، الصفحة بتطلع من غير تنسيق أو السيرفر بيتخنق.",
-     "theory": "**الجمع**: `collectstatic` بينسخ من `STATICFILES_DIRS` ومن `static/` جوه كل تطبيق لـ`STATIC_ROOT`. `--noinput` للسكربتات، و`--clear` بيفضي الوجهة الأول.\n\n**التخزين**: `STORAGES['staticfiles']` بيحدد الـbackend. `StaticFilesStorage` بيحفظ الاسم زي ما هو، و`ManifestStaticFilesStorage` بيضيف هاش للمحتوى (`app.3f2a1b.css`) ويكتب `staticfiles.json` بالخريطة.\n\n**الخدمة**: nginx أو CDN أو WhiteNoise بيخدموا `STATIC_ROOT` مباشرة. `runserver` بيخدم بس في التطوير (`DEBUG=True`).\n\n**الكاش**: الاسم المهشور بيسمح بـ`Cache-Control: max-age=31536000, immutable`، وأي تعديل بيغيّر الاسم فيتجاب من غير مشاكل.\n\n**الضغط**: `CompressedManifestStaticFilesStorage` بيحفظ `.gz` و`.br` جنب الملف.\n\n**الـCDN**: `STATIC_URL='https://cdn.example.com/static/'` كفاية، والملفات تترفع من `STATIC_ROOT`.\n\n**التحقق**: `findstatic` بيقول الملف اتلاقى منين، و`collectstatic --dry-run` بيوري بدون نسخ.",
+     "theory": "**الجمع**: `collectstatic` بينسخ من `STATICFILES_DIRS` ومن `static/` جوه كل تطبيق لـ`STATIC_ROOT`. `--noinput` للسكربتات، و`--clear` بيفضي الوجهة الأول.\n\n**التخزين**: `STORAGES['staticfiles']` بيحدد الـbackend. `StaticFilesStorage` بيحفظ الاسم زي ما هو، و`ManifestStaticFilesStorage` بيضيف هاش للمحتوى (`app.3f2a1b.css`) ويكتب `staticfiles.json` بالخريطة.\n\n**الخدمة**: nginx أو CDN أو WhiteNoise بيخدموا `STATIC_ROOT` مباشرة. `runserver` بيخدم بس في التطوير (`DEBUG=True`).\n\n**الكاش**: الاسم المهشور بيسمح بـ`Cache-Control: max-age=31536000, immutable`، وأي تعديل بيغيّر الاسم فيتجاب من غير مشاكل.\n\n**الضغط**: `CompressedManifestStaticFilesStorage` بيحفظ `.gz` و`.br` جنب الملف.\n\n**الـCDN**: `STATIC_URL='https://cdn.example.com/static/'` كفاية، والملفات تترفع من `STATIC_ROOT`.\n\n**التحقق**: `findstatic` بيقول الملف اتلاقى منين، و`collectstatic --dry-run` بيوري بدون نسخ.\n\n`STORAGES['staticfiles']` بيحدد إزاي الملفات بتتخزن وبتتقدم. `StaticFilesStorage` بيحفظ الاسم زي ما هو، و`ManifestStaticFilesStorage` بيضيف هاش من المحتوى للاسم ويكتب `staticfiles.json` فيه الخريطة.\n\nالفايدة الحقيقية من الاسم المهشور إنك تقدر تحط `Cache-Control: max-age=31536000, immutable` بأمان: أي تعديل بيغيّر الاسم، فالمتصفح بيجيب النسخة الجديدة من غير ما تخاف من كاش قديم.\n\n`CompressedManifestStaticFilesStorage` بيحفظ `.gz` و`.br` جنب الملفات، فالسيرفر بيقدم النسخة المضغوطة من غير ضغط وقت الطلب.\n\n`STATIC_URL='https://cdn.example.com/static/'` كفاية عشان الروابط تطلع للـCDN، لكن رفع الملفات من `STATIC_ROOT` مسؤوليتك أو مسؤولية خط النشر.\n\nقبل النشر: `collectstatic --dry-run` بيوريك إيه اللي هيتنسخ، و`findstatic` بيقولك ملف معين اتلاقى منين، والاتنين بيوفروا وقت تشخيص كبير.",
      "examples": [
       {
        "kind": "simple",
@@ -13158,7 +13165,9 @@
       "نسيان `collectstatic` فالـCSS بيرجع 404",
       "خدمة الملفات بـDjango مع `DEBUG=False`",
       "الاعتماد على `runserver` في الإنتاج",
-      "مسح `STATIC_ROOT` المشترك بين نشرين في نفس الوقت"
+      "مسح `STATIC_ROOT` المشترك بين نشرين في نفس الوقت",
+      "استخدام `ManifestStaticFilesStorage` ونسيان `collectstatic`، فالقالب بيدور على اسم مهشور مش موجود ويرمي خطأ.",
+      "إعداد `immutable` على أسماء مش مهشورة، فالتعديلات مش بتوصل للمستخدمين."
      ],
      "bestPractices": [
       "اسم مهشور + كاش سنة كاملة",
@@ -13216,7 +13225,8 @@
       "at": "2026-12-05",
       "samples": 3,
       "of": 3
-     }
+     },
+     "deepened": "2026-12-13"
     },
     {
      "id": "django/deployment-and-ops/staticfiles",
@@ -13236,7 +13246,7 @@
      "tags": [],
      "summary": "`django.contrib.staticfiles` بيوفر `staticfiles_storage` و`ManifestStaticFilesStorage` اللي بيحط hash في اسم الملف للكاش، و`runserver` بيخدم الملفات تلقائيًا في التطوير.",
      "why": "الـhash في اسم الملف بيخلي المتصفح يكاش الملفات لسنة، وأي تغيير بياخد اسم جديد فيظهر فورًا.",
-     "theory": "**الـstorage**: `staticfiles_storage` بيرجع الروابط، و`STORAGES['staticfiles']` بيحدد التنفيذ.\n\n**الـmanifest**: `ManifestStaticFilesStorage` بيكتب `staticfiles.json` فيه خريطة الاسم الأصلي للمهشور.\n\n**الفائدة**: `Cache-Control: max-age=31536000` آمن مع الأسماء المهشورة.\n\n**التطوير**: `runserver` مع `django.contrib.staticfiles` بيخدم الملفات تلقائيًا.\n\n**الأوامر**: `collectstatic` و`findstatic` للبحث عن ملف.\n\n**القيود**: الملفات المولدة في وقت التشغيل مش بتتحسب، فلازم `collectstatic` في النشر.",
+     "theory": "**الـstorage**: `staticfiles_storage` بيرجع الروابط، و`STORAGES['staticfiles']` بيحدد التنفيذ.\n\n**الـmanifest**: `ManifestStaticFilesStorage` بيكتب `staticfiles.json` فيه خريطة الاسم الأصلي للمهشور.\n\n**الفائدة**: `Cache-Control: max-age=31536000` آمن مع الأسماء المهشورة.\n\n**التطوير**: `runserver` مع `django.contrib.staticfiles` بيخدم الملفات تلقائيًا.\n\n**الأوامر**: `collectstatic` و`findstatic` للبحث عن ملف.\n\n**القيود**: الملفات المولدة في وقت التشغيل مش بتتحسب، فلازم `collectstatic` في النشر.\n\n`django.contrib.staticfiles` هو اللي بيجمع الملفات ويخدمها في التطوير ويوفر `staticfiles_storage` لبناء الروابط. من غيره هتكتب مسارات الملفات بإيدك وده بيغلط.\n\n`runserver` لما التطبيق متثبت بيخدم الملفات الساكنة تلقائيًا، وده للتطوير بس. لو عايز تقفله استخدم `--nostatic`، وده مفيد لما بتختبر إعداد سيرفر حقيقي.\n\nبعد `collectstatic`، `post_process()` بتتنادى على الـbackend المضبوط، وهي اللي بتعمل الهاش والـmanifest في `ManifestStaticFilesStorage`. متندهاش بنفسك في الكود.\n\nالملفات اللي بتتولد وقت التشغيل (تقارير، صور مصغرة) مش بتتحسب في `collectstatic`، فلازم تتخزن في مكان تاني (`MEDIA_ROOT` أو تخزين خارجي) وتتخدم بمسار مختلف.",
      "examples": [
       {
        "kind": "simple",
@@ -13301,7 +13311,9 @@
       "توقّع hash للملفات المولدة وقت التشغيل",
       "`collectstatic` بدون `STATIC_ROOT`",
       "الاعتماد على الاسم الأصلي في الكاش",
-      "نسيان `staticfiles.json` عند النسخ اليدوي"
+      "نسيان `staticfiles.json` عند النسخ اليدوي",
+      "الاعتماد على خدمة `runserver` للملفات في الإنتاج.",
+      "خلط `MEDIA_ROOT` (ملفات المستخدم) مع `STATIC_ROOT` (ملفات المشروع)، فالملفات بتتداخل والصلاحيات بتبوظ."
      ],
      "bestPractices": [
       "hash + كاش طويل",
@@ -13357,7 +13369,8 @@
       "at": "2026-12-05",
       "samples": 3,
       "of": 3
-     }
+     },
+     "deepened": "2026-12-13"
     },
     {
      "id": "django/deployment-and-ops/cache",
@@ -13377,7 +13390,7 @@
      "tags": [],
      "summary": "الكاش بيحفظ نتيجة غالية (استعلام، صفحة، حساب) في مكان سريع: `cache.set/get/delete`، و`caches` للنسخ المتعددة، و`cache_page` لكاش الصفحة كاملة، و`get_or_set` بيجيب أو يحسب.",
      "why": "الصفحة اللي بتاخد 800ms من الاستعلامات بتنزل لـ20ms لو الكاش مضبوط، وده أرخص تحسين أداء.",
-     "theory": "**الإعداد**: `CACHES = {'default': {'BACKEND': ..., 'LOCATION': ...}}`، والـbackends: `LocMemCache` (عملية واحدة)، `DatabaseCache`، `FileBasedCache`، `RedisCache`، `MemcachedCache`.\n\n**العمليات**: `set(key, value, timeout)`, `get(key, default)`, `add` (لو مش موجود), `get_or_set`, `delete`, `clear`, `incr/decr`.\n\n**الصلاحية**: `timeout=None` للأبد، و`TIMEOUT` الافتراضي في الإعدادات.\n\n**الصفحة**: `@cache_page(60)` أو `CacheMiddleware` مع `CACHE_MIDDLEWARE_SECONDS`.\n\n**التنويع**: `Vary: Cookie` أو `@vary_on_cookie` عشان المستخدم المسجل ما يشوفش كاش غيره.\n\n**التحكم**: `key_prefix` و`version` لمنع التصادم بعد تغيير شكل البيانات.",
+     "theory": "**الإعداد**: `CACHES = {'default': {'BACKEND': ..., 'LOCATION': ...}}`، والـbackends: `LocMemCache` (عملية واحدة)، `DatabaseCache`، `FileBasedCache`، `RedisCache`، `PyMemcacheCache`/`PyLibMCCache`.\n\n**العمليات**: `set(key, value, timeout)`, `get(key, default)`, `add` (لو مش موجود), `get_or_set`, `delete`, `clear`, `incr/decr`.\n\n**الصلاحية**: `timeout=None` للأبد، و`TIMEOUT` الافتراضي في الإعدادات.\n\n**الصفحة**: `@cache_page(60)` أو `CacheMiddleware` مع `CACHE_MIDDLEWARE_SECONDS`.\n\n**التنويع**: `Vary: Cookie` أو `@vary_on_cookie` عشان المستخدم المسجل ما يشوفش كاش غيره.\n\n**التحكم**: `key_prefix` و`version` لمنع التصادم بعد تغيير شكل البيانات.\n\nالـbackend بيحدد خصائص الكاش: `LocMemCache` سريع بس لكل عملية لوحدها (فمش مناسب لأكتر من worker)، و`RedisCache`/`PyMemcacheCache` مشتركين بين العمليات، و`DatabaseCache` أبطأ بس مش محتاج خدمة زيادة، و`DummyCache` بيقفل الكاش في التطوير والاختبارات.\n\n`add()` بترجع False لو المفتاح موجود، ودي الطريقة الصح لعمل قفل بسيط (زي «مفتاح ده اتقفل»)، بينما `set()` بتكتب فوق أي قيمة. و`get_or_set` بتحسب القيمة مرة واحدة عند الحاجة.\n\n`timeout=None` معناها للأبد، وده خطر لو المفتاح مرتبط ببيانات بتتغير. حدد مدة معقولة، وخلي عندك طريقة تمسح المفتاح لما البيانات تتغير (signal أو عند الحفظ).\n\n`@cache_page` بتخزن الاستجابة كاملة، ولو الصفحة فيها بيانات مستخدم لازم `vary_on_cookie` أو مفتاح بيعتمد على المستخدم، وإلا مستخدم هيشوف بيانات مستخدم تاني وده أخطر خطأ كاش.\n\n`key_prefix` و`version` بيمنعوا التصادم لما تغيّر شكل البيانات المخزنة؛ من غيرهم ممكن تقرا قيمة بصيغة قديمة بعد نشر جديد وتاخد أخطاء غريبة.",
      "examples": [
       {
        "kind": "simple",
@@ -13443,14 +13456,17 @@
       "`get_or_set` لتعبئة الكاش",
       "`cache_page` للصفحات العامة",
       "`vary_on_cookie` للمحتوى الشخصي",
-      "Redis في الإنتاج لعمليات متعددة"
+      "Redis في الإنتاج لعمليات متعددة",
+      "لو الكاش بيخدم بيانات بتتحدث، امسح المفتاح بعد الحفظ أو استخدم `version` جديد بعد النشر بدل ما تستنى انتهاء المدة."
      ],
      "mistakes": [
       "`LocMemCache` مع أكثر من عملية (كل عملية كاش لوحدها)",
       "كاش صفحة فيها بيانات مستخدم بدون `Vary`",
       "مفتاح ثابت لبيانات مختلفة",
       "`timeout` طويل لبيانات بتتغير كتير",
-      "الاعتماد على الكاش كمصدر حقيقة"
+      "الاعتماد على الكاش كمصدر حقيقة",
+      "كاش لصفحة فيها اسم المستخدم من غير تنويع، فتظهر صفحة حد لحد تاني.",
+      "الاعتماد على `LocMemCache` مع أكتر من worker والاستغراب إن الكاش مش متزامن."
      ],
      "bestPractices": [
       "مفاتيح فيها نسخة (`version`)",
@@ -13507,7 +13523,8 @@
       "at": "2026-12-05",
       "samples": 3,
       "of": 3
-     }
+     },
+     "deepened": "2026-12-13"
     },
     {
      "id": "django/deployment-and-ops/performance",
@@ -13527,7 +13544,7 @@
      "tags": [],
      "summary": "الأداء بيبدأ بالقياس: عدد الاستعلامات، ثم `select_related`/`prefetch_related` لمشكلة N+1، و`only`/`values` للأعمدة، و`bulk_create`/`update` للكتابة، وفهارس على أعمدة البحث.",
      "why": "صفحة بتعمل 200 استعلام بسبب N+1 بتتحسن 10 مرات بمجرد `select_related`، وأغلب بطء Django مش في الإطار نفسه.",
-     "theory": "**القياس**: `CaptureQueriesContext` أو `assertNumQueries` في الاختبارات، و`django-debug-toolbar` في التطوير، و`QuerySet.explain()` لخطة القاعدة.\n\n**N+1**: حلقة على `Product.objects.all()` وقراءة `p.category.name` بتعمل استعلام لكل صف. الحل: `select_related('category')` للـForeignKey/OneToOne، و`prefetch_related('products')` للعلاقة العكسية وManyToMany.\n\n**الأعمدة**: `only('id','name')` و`defer('body')` و`values()`/`values_list(flat=True)` لما تحتاج حقول بس.\n\n**العدّ**: `count()` بدل `len(qs)`، و`exists()` بدل `bool(qs)`.\n\n**الكتابة**: `bulk_create` و`bulk_update` و`update()` بتعمل استعلام واحد، و`save(update_fields=[...])` بيكتب الأعمدة اللي اتغيرت بس.\n\n**الذاكرة**: `iterator(chunk_size=1000)` للجداول الكبيرة بدل تحميل كل الصفوف.\n\n**الفهارس**: `db_index=True` أو `Meta.indexes` على أعمدة `filter`/`order_by`، والـ`unique` بيعمل فهرس.\n\n**التوصيلات**: `CONN_MAX_AGE` لإعادة استخدام الاتصال، و`ATOMIC_REQUESTS` بحذر.",
+     "theory": "**القياس**: `CaptureQueriesContext` أو `assertNumQueries` في الاختبارات، و`django-debug-toolbar` في التطوير، و`QuerySet.explain()` لخطة القاعدة.\n\n**N+1**: حلقة على `Product.objects.all()` وقراءة `p.category.name` بتعمل استعلام لكل صف. الحل: `select_related('category')` للـForeignKey/OneToOne، و`prefetch_related('products')` للعلاقة العكسية وManyToMany.\n\n**الأعمدة**: `only('id','name')` و`defer('body')` و`values()`/`values_list(flat=True)` لما تحتاج حقول بس.\n\n**العدّ**: `count()` بدل `len(qs)`، و`exists()` بدل `bool(qs)`.\n\n**الكتابة**: `bulk_create` و`bulk_update` و`update()` بتعمل استعلام واحد، و`save(update_fields=[...])` بيكتب الأعمدة اللي اتغيرت بس.\n\n**الذاكرة**: `iterator(chunk_size=1000)` للجداول الكبيرة بدل تحميل كل الصفوف.\n\n**الفهارس**: `db_index=True` أو `Meta.indexes` على أعمدة `filter`/`order_by`، والـ`unique` بيعمل فهرس.\n\n**التوصيلات**: `CONN_MAX_AGE` لإعادة استخدام الاتصال، و`ATOMIC_REQUESTS` بحذر.\n\nقيس قبل ما تحسّن. `assertNumQueries` في الاختبارات بيثبت إن عدد الاستعلامات ما زادش، و`QuerySet.explain()` بيوريك خطة القاعدة لو الاستعلام بطيء، والـdebug toolbar بيوريك الاستعلامات في التطوير.\n\nمشكلة N+1 هي الأكثر شيوعًا: حلقة على منتجات وقراءة `p.category.name` بتعمل استعلام لكل صف. `select_related` للـForeignKey/OneToOne (JOIN)، و`prefetch_related` للعلاقة العكسية وManyToMany (استعلام إضافي وربط في بايثون).\n\nلو محتاج حقول قليلة، `only()` و`defer()` بيقللوا البيانات المسحوبة، و`values()`/`values_list()` بيرجعوا قواميس أو tuples بدل كائنات كاملة، وده أسرع بكتير في التقارير.\n\n`count()` بتخلي القاعدة تعد، و`len(qs)` بتحمّل كل الصفوف في الذاكرة. و`exists()` أسرع من `bool(qs)` لأنها بتوقف عند أول صف.\n\nللجداول الكبيرة استخدم `iterator(chunk_size=...)` بدل تحميل كل الصفوف، و`bulk_create`/`bulk_update`/`update()` بتعمل استعلام واحد بدل استعلام لكل كائن. بس خد بالك إن `bulk_*` مش بتشغّل `save()` ولا signals.\n\nالفهارس على أعمدة `filter`/`order_by` بتفرق جدًا، لكن كل فهرس بيبطّأ الكتابة وبياخد مساحة، فمتحطش فهارس على كل حاجة. و`CONN_MAX_AGE` بتقلل تكلفة فتح اتصال جديد، و`ATOMIC_REQUESTS` مريحة بس بتحجز معاملة لكل طلب حتى لو مش محتاج.",
      "examples": [
       {
        "kind": "simple",
@@ -13596,7 +13613,9 @@
       "`len(qs)` بدل `count()`",
       "`save()` لكل صف في ملف كبير",
       "فهارس على كل حاجة (بتبطئ الكتابة)",
-      "`select_related` على ManyToMany (مش مسموح)"
+      "`select_related` على ManyToMany (مش مسموح)",
+      "تحسين الكود من غير قياس، فبتضيف تعقيد من غير فايدة.",
+      "استخدام `bulk_update` وتوقع إن signals الحفظ هتشتغل."
      ],
      "bestPractices": [
       "اختبار بعدد استعلامات ثابت (`assertNumQueries`)",
@@ -13654,7 +13673,8 @@
       "at": "2026-12-05",
       "samples": 3,
       "of": 3
-     }
+     },
+     "deepened": "2026-12-13"
     },
     {
      "id": "django/deployment-and-ops/i18n",
