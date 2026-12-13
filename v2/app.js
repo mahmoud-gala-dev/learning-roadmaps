@@ -581,14 +581,15 @@ function codeBox(ex) {
 /* ---------- برومبت جاهز للموديل (ChatGPT / Claude) ---------- */
 const LESSON_STACK = { django: 'Python', react: 'JavaScript / JSX', next: 'JavaScript أو TypeScript', laravel: 'PHP', wp: 'PHP', node: 'JavaScript', js: 'JavaScript', python: 'Python', php: 'PHP', git: 'أوامر Git في الطرفية' };
 
-function askPrompt(l, tech) {
+function askPrompt(l, tech, roadmapVersion) {
   const L = [];
   L.push('أنت مدرّس برمجة صبور، وبتشرح لمبتدئ تمامًا بالعربي المصري البسيط.');
   L.push('عندي درس من مرجع رسمي وعايز أفهمه من الأول، مش عايز ملخص.');
   L.push('');
   L.push('== بيانات الدرس ==');
   L.push(`التقنية / الفريمورك: ${tech.en}${tech.ar && tech.ar !== tech.en ? ' (' + tech.ar + ')' : ''}`);
-  if (l.version) L.push(`الإصدار: ${l.version}`);
+  const version = l.version || roadmapVersion;
+  if (version) L.push(`الإصدار: ${version}`);
   if (l.source && l.source.section) L.push(`القسم في المرجع: ${l.source.section}`);
   L.push(`عنوان الدرس: ${l.title.en}${l.title.ar ? ' — ' + l.title.ar : ''}`);
   L.push(`لغة البرمجة أو بيئة المثال: ${LESSON_STACK[l.id.split('/')[0]] || tech.en}`);
@@ -607,8 +608,8 @@ function askPrompt(l, tech) {
   return L.join('\n');
 }
 
-function askBlock(l, tech) {
-  const prompt = askPrompt(l, tech);
+function askBlock(l, tech, roadmapVersion) {
+  const prompt = askPrompt(l, tech, roadmapVersion);
   const saved = store.askOf(l.id);
   return `<h4 id="ask">اسأل موديل خارجي (برومبت جاهز)<a class="hanchor" href="#/l/${l.id}#ask" title="لينك للقسم ده" aria-label="لينك للقسم">#</a></h4>
     <p class="ask-lead">لو الشرح هنا مش كفاية، انسخ البرومبت ده وحطه في ChatGPT أو Claude، وبعدين الصق رده هنا عشان يفضل مع الدرس.</p>
@@ -643,7 +644,7 @@ function lessonBody(l) {
   if (l.security && l.security.length) h += `<div class="note secnote"><b>أمان:</b>${list(l.security)}</div>`;
   if (l.summaryPoints && l.summaryPoints.length) h += H('summary', 'ملخص الدرس') + list(l.summaryPoints);
   const techMeta = (INDEX.roadmaps || []).find(x => x.id === l.id.split('/')[0]) || { name: { en: techName(l.id.split('/')[0]) } };
-  h += askBlock(l, techMeta.name || { en: techName(l.id.split('/')[0]) });
+  h += askBlock(l, techMeta.name || { en: techName(l.id.split('/')[0]) }, techMeta.version);
   if (l.quiz && l.quiz.length) {
     h += H('quiz', 'اختبر نفسك') + `<div class="score" data-score hidden></div>` + l.quiz.map((q, i) => `<div class="quiz" data-quiz="${i}">
       <p><b>${esc(q.q)}</b></p>
