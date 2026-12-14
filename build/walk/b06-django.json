@@ -1,0 +1,450 @@
+{
+ "django_roadmap/model_advanced/model_meta": {
+  "l": "py",
+  "n": "إعدادات الموديل العامة: اسم الجدول، الترتيب، الصلاحيات، والقيد المركب.",
+  "c": "class Order(models.Model):\n    code = models.CharField(max_length=12)\n    customer = models.ForeignKey(\"Customer\", on_delete=models.CASCADE)\n\n    class Meta:\n        db_table = \"shop_orders\"\n        ordering = [\"-id\"]\n        verbose_name = \"طلب\"\n        verbose_name_plural = \"الطلبات\"\n        constraints = [\n            models.UniqueConstraint(fields=[\"customer\", \"code\"], name=\"uniq_customer_code\"),\n        ]",
+  "out": "الجدول اسمه shop_orders، والطلبات بتترتب الأحدث الأول، ونفس الكود ممنوع يتكرر لنفس العميل.",
+  "lines": [
+   [
+    "class Meta:",
+    "كلاس جوه الموديل لإعداداته، مش حقول."
+   ],
+   [
+    "db_table = \"shop_orders\"",
+    "اسم الجدول في القاعدة. من غيره بيبقى app_model."
+   ],
+   [
+    "ordering = [\"-id\"]",
+    "الترتيب الافتراضي لكل استعلام."
+   ],
+   [
+    "verbose_name_plural = \"الطلبات\"",
+    "الأسماء اللي بتظهر في لوحة التحكم."
+   ],
+   [
+    "constraints = [models.UniqueConstraint(...)]",
+    "قيد على مستوى القاعدة، مش تحقق في بايثون بس."
+   ]
+  ],
+  "note": "UniqueConstraint أقوى من unique=True لأنه بيقدر يجمع أكتر من عمود في قيد واحد."
+ },
+ "django_roadmap/model_advanced/managers": {
+  "l": "py",
+  "n": "مدير مخصص بيفلتر تلقائيًا، ومدير افتراضي للكل.",
+  "c": "class ActiveManager(models.Manager):\n    def get_queryset(self):\n        return super().get_queryset().filter(is_active=True)\n\nclass Order(models.Model):\n    is_active = models.BooleanField(default=True)\n\n    objects = models.Manager()\n    active = ActiveManager()\n\nprint(Order.active.count())\nprint(Order.objects.count())",
+  "out": "العدّاد الأول للطلبات النشطة بس، والتاني لكل الطلبات.",
+  "lines": [
+   [
+    "class ActiveManager(models.Manager):",
+    "مدير مخصص بيغيّر شكل الاستعلامات الافتراضية."
+   ],
+   [
+    "return super().get_queryset().filter(is_active=True)",
+    "كل استعلام من المدير ده بيتضاف له الشرط ده أوتوماتيك."
+   ],
+   [
+    "objects = models.Manager()",
+    "المدير الافتراضي لازم يتعلن صراحة، وإلا Django هيستخدم الأول."
+   ],
+   [
+    "active = ActiveManager()",
+    "مدير تاني بيتستخدم بـOrder.active."
+   ]
+  ],
+  "note": "لو حطيت مديرين، أول واحد هو الافتراضي اللي بيستخدمه admin والعلاقات. سيبه objects دايمًا."
+ },
+ "django_roadmap/model_advanced/custom_querysets": {
+  "l": "py",
+  "n": "استعلامات جاهزة بأسماء واضحة بدل تكرار الشروط.",
+  "c": "class OrderQuerySet(models.QuerySet):\n    def open(self):\n        return self.filter(status=\"new\")\n\n    def big(self, amount=100):\n        return self.filter(total__gte=amount)\n\nclass Order(models.Model):\n    status = models.CharField(max_length=10, default=\"new\")\n    total = models.DecimalField(max_digits=8, decimal_places=2)\n\n    objects = OrderQuerySet.as_manager()\n\nprint(Order.objects.open().big(500).count())",
+  "out": "عدد الطلبات الجديدة اللي قيمتها 500 أو أكتر.",
+  "lines": [
+   [
+    "class OrderQuerySet(models.QuerySet):",
+    "كلاس بيجمع استعلامات الموديل في مكان واحد."
+   ],
+   [
+    "def open(self):",
+    "ميثود بترجع QuerySet، فتقدر تكمل عليها فلترة."
+   ],
+   [
+    "def big(self, amount=100):",
+    "باراميتر بقيمة افتراضية، والشرط بيتحول لـgte."
+   ],
+   [
+    "objects = OrderQuerySet.as_manager()",
+    "بيحوّل الكلاس لمدير، فيبقى Order.objects بيدعم الميثودات دي."
+   ]
+  ],
+  "note": "الميثودات بترجع QuerySet مش قائمة، عشان تقدر تركّب: open().big().order_by() في استعلام واحد."
+ },
+ "django_roadmap/form_basics/django_forms": {
+  "l": "py",
+  "n": "فورم بيعرض حقول ويتحقق منها ويطلّع أخطاء بالعربي.",
+  "c": "from django import forms\n\nclass ContactForm(forms.Form):\n    name = forms.CharField(max_length=50, label=\"الاسم\")\n    email = forms.EmailField(label=\"البريد\")\n    message = forms.CharField(widget=forms.Textarea, label=\"الرسالة\")\n\ndef contact(request):\n    form = ContactForm(request.POST or None)\n    if request.method == \"POST\" and form.is_valid():\n        return HttpResponse(\"تم الإرسال\")\n    return render(request, \"contact.html\", {\"form\": form})",
+  "out": "لو البيانات ناقصة، الفورم بيرجع للصفحة وفيه رسائل خطأ تحت كل حقل.",
+  "lines": [
+   [
+    "class ContactForm(forms.Form):",
+    "كلاس فورم عادي، مش مرتبط بموديل."
+   ],
+   [
+    "name = forms.CharField(max_length=50, label=\"الاسم\")",
+    "حقل نصي بطول أقصى ولابل عربي."
+   ],
+   [
+    "widget=forms.Textarea",
+    "بيغيّر شكل الحقل في الصفحة لصندوق نص كبير."
+   ],
+   [
+    "form = ContactForm(request.POST or None)",
+    "لو الطلب POST بنمرر البيانات، ولو GET بنمرر None."
+   ],
+   [
+    "if form.is_valid():",
+    "بيتحقق من كل الحقول، وبيرجع True أو False."
+   ],
+   [
+    "return render(request, \"contact.html\", {\"form\": form})",
+    "بنرجّع الفورم للقالب، وهو بيرسمه مع الأخطاء لو فيه."
+   ]
+  ],
+  "note": "لو نسيت request.POST، الفورم هيفضل فاضي بعد الإرسال، وهتفتكر إن التحقق مش شغال."
+ },
+ "django_roadmap/form_basics/form_fields": {
+  "l": "py",
+  "n": "أنواع الحقول في الفورم وخياراتها المهمة.",
+  "c": "class OrderForm(forms.Form):\n    code = forms.CharField(min_length=3, max_length=12)\n    quantity = forms.IntegerField(min_value=1, max_value=99)\n    price = forms.DecimalField(max_digits=8, decimal_places=2)\n    due = forms.DateField(widget=forms.DateInput(attrs={\"type\": \"date\"}))\n    paid = forms.BooleanField(required=False)\n    size = forms.ChoiceField(choices=[(\"s\", \"صغير\"), (\"l\", \"كبير\")])",
+  "out": "كل حقل بيتحقق من نوعه ومداه، والأخطاء بتظهر بلغة الواجهة.",
+  "lines": [
+   [
+    "code = forms.CharField(min_length=3, max_length=12)",
+    "أطوال مسموحة محددة، وأي حاجة بره المدى بترجع خطأ."
+   ],
+   [
+    "quantity = forms.IntegerField(min_value=1, max_value=99)",
+    "أرقام صحيحة بمدى."
+   ],
+   [
+    "price = forms.DecimalField(max_digits=8, decimal_places=2)",
+    "رقم عشري دقيق، مناسب للفلوس."
+   ],
+   [
+    "due = forms.DateField(widget=forms.DateInput(attrs={\"type\": \"date\"}))",
+    "بيخلي المتصفح يعرض منتقي تاريخ بدل نص."
+   ],
+   [
+    "paid = forms.BooleanField(required=False)",
+    "مش إلزامي، فلو ماتحددش بيبقى False."
+   ],
+   [
+    "size = forms.ChoiceField(choices=[...])",
+    "قائمة اختيار، والقيمة المخزنة أول عنصر في كل زوج."
+   ]
+  ],
+  "note": "القيم اللي بترجع من الفورم بعد is_valid هي اللي تستخدمها، مش request.POST، لأنها متحولة ومتحققة."
+ },
+ "django_roadmap/form_basics/form_rendering": {
+  "l": "html",
+  "n": "ثلاث طرق لعرض الفورم، والتحكم اليدوي في كل حقل.",
+  "c": "<!-- الطريقة السريعة -->\n{{ form.as_p }}\n\n<!-- تحكم كامل -->\n<form method=\"post\">\n  {% csrf_token %}\n  <label for=\"{{ form.code.id_for_label }}\">الكود</label>\n  {{ form.code }}\n  {{ form.code.errors }}\n  <button type=\"submit\">حفظ</button>\n</form>",
+  "out": "الفورم بيظهر بحقول ورسائل خطأ، والإرسال بيشتغل لأن csrf_token موجود.",
+  "lines": [
+   [
+    "{{ form.as_p }}",
+    "بيرسم كل الحقول جوه وسوم p، أسرع طريقة للعرض."
+   ],
+   [
+    "<form method=\"post\">",
+    "الفورم لازم POST، والافتراضي GET ومش بيبعت بيانات حساسة صح."
+   ],
+   [
+    "{% csrf_token %}",
+    "توكن الحماية، من غيره Django بيرفض الإرسال بـ403."
+   ],
+   [
+    "{{ form.code.id_for_label }}",
+    "معرّف الحقل، بيربط الlabel بالحقل للوصولية."
+   ],
+   [
+    "{{ form.code }}",
+    "الحقل نفسه بويدجت اللي حددته."
+   ],
+   [
+    "{{ form.code.errors }}",
+    "رسائل الخطأ الخاصة بالحقل ده بس."
+   ]
+  ],
+  "note": "لو الفورم مش بيظهر خالص، اتأكد إنك بتبعته في السياق: render(request, tpl, {\"form\": form})."
+ },
+ "django_roadmap/modelforms/modelform_class": {
+  "l": "py",
+  "n": "فورم من الموديل مباشرة، بحقول وترتيب تختارهم.",
+  "c": "from django import forms\nfrom .models import Order\n\nclass OrderForm(forms.ModelForm):\n    class Meta:\n        model = Order\n        fields = [\"code\", \"quantity\", \"note\"]\n        widgets = {\"note\": forms.Textarea(attrs={\"rows\": 3})}\n        labels = {\"code\": \"كود الطلب\"}",
+  "out": "فورم فيه تلات حقول بس من الموديل، وباقي الحقول مش ظاهرة.",
+  "lines": [
+   [
+    "class OrderForm(forms.ModelForm):",
+    "ModelForm بتبني الحقول من الموديل أوتوماتيك."
+   ],
+   [
+    "model = Order",
+    "الموديل المصدر."
+   ],
+   [
+    "fields = [\"code\", \"quantity\", \"note\"]",
+    "الحقول المسموحة. لو كتبت \"__all__\" بتفتح كل الحقول وده خطر."
+   ],
+   [
+    "widgets = {\"note\": forms.Textarea(attrs={\"rows\": 3})}",
+    "تخصيص شكل حقل معين."
+   ],
+   [
+    "labels = {\"code\": \"كود الطلب\"}",
+    "تغيير اللابل بدون ما تلمس الموديل."
+   ]
+  ],
+  "note": "حقول زي created_at اللي auto_now_add مش لازم تتحط في fields، لأنها مش بتتقري من المستخدم."
+ },
+ "django_roadmap/modelforms/modelform_meta": {
+  "l": "py",
+  "n": "إعدادات Meta اللي بتحدد الحقول والتحقق والرسائل.",
+  "c": "class OrderForm(forms.ModelForm):\n    class Meta:\n        model = Order\n        fields = [\"code\", \"quantity\"]\n        exclude = [\"internal_note\"]\n        help_texts = {\"code\": \"3 حروف على الأقل\"}\n        error_messages = {\"code\": {\"required\": \"اكتب الكود الأول\"}}\n\n    def clean_code(self):\n        code = self.cleaned_data[\"code\"].strip().upper()\n        return code",
+  "out": "الكود بيتنضف ويتحوّل لكابيتال قبل الحفظ، والرسائل بالعربي اللي انت كتبته.",
+  "lines": [
+   [
+    "fields = [\"code\", \"quantity\"]",
+    "قائمة الحقول. متستخدمش fields و exclude مع بعض في نفس الكلاس."
+   ],
+   [
+    "exclude = [\"internal_note\"]",
+    "استبعاد حقل من الفورم، مفيد لو الحقل إداري."
+   ],
+   [
+    "help_texts = {...}",
+    "نص مساعد بيظهر تحت الحقل."
+   ],
+   [
+    "error_messages = {\"code\": {\"required\": ...}}",
+    "رسالة مخصصة بدل رسالة Django الافتراضية."
+   ],
+   [
+    "def clean_code(self):",
+    "دالة تحقق وتنظيف لحقل واحد، لازم تبدأ بـclean_ وباسم الحقل."
+   ],
+   [
+    "return code",
+    "القيمة المرجّعة هي اللي بتتحفظ في cleaned_data."
+   ]
+  ],
+  "note": "clean_<field> بترجع القيمة الجديدة، ولو رميت ValidationError الفورم بيبقى غير صالح."
+ },
+ "django_roadmap/modelforms/modelform_save": {
+  "l": "py",
+  "n": "حفظ الفورم، مع commit=False للتعديل قبل الحفظ.",
+  "c": "def create_order(request):\n    form = OrderForm(request.POST or None)\n    if request.method == \"POST\" and form.is_valid():\n        order = form.save(commit=False)\n        order.customer = request.user\n        order.save()\n        form.save_m2m()\n        return redirect(\"order_detail\", pk=order.pk)\n    return render(request, \"order_form.html\", {\"form\": form})",
+  "out": "الطلب بيتحفظ مربوط بالمستخدم الحالي، والعلاقات ManyToMany بتتحفظ بعده.",
+  "lines": [
+   [
+    "order = form.save(commit=False)",
+    "بيرجع الكائن من غير ما يتحفظ، عشان تعدل عليه."
+   ],
+   [
+    "order.customer = request.user",
+    "بنحط بيانات مش موجودة في الفورم، وده أشهر استخدام لـcommit=False."
+   ],
+   [
+    "order.save()",
+    "دلوقتي بيتحفظ في القاعدة."
+   ],
+   [
+    "form.save_m2m()",
+    "بيحفظ علاقات ManyToMany، ولازم تتنادى بعد save لما تستخدم commit=False."
+   ],
+   [
+    "return redirect(\"order_detail\", pk=order.pk)",
+    "بعد الحفظ بنحوّل لصفحة التفاصيل بـpk الجديد."
+   ]
+  ],
+  "note": "لو نسيت save_m2m، الوسوم أو العلاقات هتضيع بصمت، والصف نفسه هيتحفظ عادي."
+ },
+ "django_roadmap/form_validation/field_validation": {
+  "l": "py",
+  "n": "تحقق على مستوى الحقل: شرط خاص بالكود.",
+  "c": "class OrderForm(forms.ModelForm):\n    class Meta:\n        model = Order\n        fields = [\"code\"]\n\n    def clean_code(self):\n        code = self.cleaned_data[\"code\"]\n        if not code.startswith(\"ORD-\"):\n            raise forms.ValidationError(\"الكود لازم يبدأ بـORD-\")\n        return code",
+  "out": "أي كود مش بادئ بـORD- بيرجع خطأ تحت الحقل، والفورم مش بيتحفظ.",
+  "lines": [
+   [
+    "def clean_code(self):",
+    "اسم الدالة مرتبط باسم الحقل، وDjango بيناديها بعد التحقق الأساسي."
+   ],
+   [
+    "code = self.cleaned_data[\"code\"]",
+    "القيمة بعد التنظيف الأساسي، مش من request.POST."
+   ],
+   [
+    "if not code.startswith(\"ORD-\"):",
+    "شرط العمل الخاص بيك."
+   ],
+   [
+    "raise forms.ValidationError(...)",
+    "بيرفع خطأ مرتبط بالحقل، وبيظهر في {{ form.code.errors }}."
+   ]
+  ],
+  "note": "لو رميت ValidationError من غير رسالة، المستخدم مش هيفهم المشكلة. اكتب رسالة تقولله يعمل إيه."
+ },
+ "django_roadmap/form_validation/form_validation_clean": {
+  "l": "py",
+  "n": "تحقق بين حقلين: تاريخ البداية قبل النهاية.",
+  "c": "class PeriodForm(forms.Form):\n    start = forms.DateField()\n    end = forms.DateField()\n\n    def clean(self):\n        data = super().clean()\n        start, end = data.get(\"start\"), data.get(\"end\")\n        if start and end and start > end:\n            raise forms.ValidationError(\"تاريخ البداية لازم يكون قبل النهاية\")\n        return data",
+  "out": "لو البداية بعد النهاية، خطأ عام بيظهر فوق الفورم مش تحت حقل معين.",
+  "lines": [
+   [
+    "def clean(self):",
+    "دالة التحقق على مستوى الفورم كله."
+   ],
+   [
+    "data = super().clean()",
+    "لازم تنادي الأب الأول، عشان cleaned_data يبقى فيه القيم."
+   ],
+   [
+    "start, end = data.get(\"start\"), data.get(\"end\")",
+    "بنقرا القيم بحذر، لأن ممكن حقل يكون فشل في التحقق."
+   ],
+   [
+    "if start and end and start > end:",
+    "مقارنة بين حقلين."
+   ],
+   [
+    "raise forms.ValidationError(...)",
+    "خطأ عام بيظهر في {{ form.non_field_errors }}."
+   ]
+  ],
+  "note": "لو استخدمت data[\"start\"] مباشرة، هتطلع KeyError لما الحقل يفشل في التحقق الأساسي."
+ },
+ "django_roadmap/form_validation/custom_validators": {
+  "l": "py",
+  "n": "مدقق قابل لإعادة الاستخدام على الموديل والفورم مع بعض.",
+  "c": "from django.core.exceptions import ValidationError\n\ndef validate_even(value):\n    if value % 2 != 0:\n        raise ValidationError(\"الرقم لازم يكون زوجي\", code=\"odd\")\n\nclass Box(models.Model):\n    slots = models.IntegerField(validators=[validate_even])",
+  "out": "أي قيمة فردية بترجع خطأ في الفورم وفي لوحة التحكم كمان.",
+  "lines": [
+   [
+    "def validate_even(value):",
+    "دالة عادية بتاخد القيمة وترمي ValidationError لو مش مقبولة."
+   ],
+   [
+    "if value % 2 != 0:",
+    "الشرط: الباقي من القسمة على 2."
+   ],
+   [
+    "raise ValidationError(\"الرقم لازم يكون زوجي\", code=\"odd\")",
+    "code بيفيدك لو عايز تترجم الرسالة أو تتعامل معاها في الكود."
+   ],
+   [
+    "validators=[validate_even]",
+    "ربط المدقق بالحقل، فيشتغل في الفورم وفي التحقق الكامل للموديل."
+   ]
+  ],
+  "note": "المدقق مش بيشتغل لوحد لما تحفظ بـsave(). للتحقق الكامل استخدم full_clean()."
+ },
+ "django_roadmap/admin_basics/admin_site": {
+  "l": "py",
+  "n": "لوحة التحكم: تفعيلها، وتغيير عنوانها، والدخول عليها.",
+  "c": "# myshop/urls.py\nfrom django.contrib import admin\nfrom django.urls import path\n\nadmin.site.site_header = \"لوحة إدارة المتجر\"\nadmin.site.site_title = \"المتجر\"\n\nurlpatterns = [\n    path(\"admin/\", admin.site.urls),\n]\n\n# بعدها\n# python manage.py createsuperuser",
+  "out": "/admin/ بتفتح صفحة دخول بعنوان «لوحة إدارة المتجر».",
+  "lines": [
+   [
+    "admin.site.site_header = \"لوحة إدارة المتجر\"",
+    "العنوان الكبير في اللوحة."
+   ],
+   [
+    "admin.site.site_title = \"المتجر\"",
+    "نص عنوان التاب."
+   ],
+   [
+    "path(\"admin/\", admin.site.urls),",
+    "ربط اللوحة بمسار. غيّر المسار لو مش عايز /admin/ معروف للكل."
+   ],
+   [
+    "python manage.py createsuperuser",
+    "إنشاء مستخدم أدمن، لازم is_staff و is_superuser."
+   ]
+  ],
+  "note": "متحطش /admin/ على مسار سهل التخمين في الإنتاج من غير حماية إضافية زي تحديد IP أو 2FA."
+ },
+ "django_roadmap/admin_basics/register_models": {
+  "l": "py",
+  "n": "تسجيل موديلين في اللوحة، واحد ببساطة وواحد بكلاس.",
+  "c": "from django.contrib import admin\nfrom .models import Order, Customer\n\n@admin.register(Customer)\nclass CustomerAdmin(admin.ModelAdmin):\n    pass\n\nadmin.site.register(Order)",
+  "out": "الطلبات والعملاء بيظهروا في اللوحة، وكل واحد فيه صفحة إضافة وتعديل.",
+  "lines": [
+   [
+    "@admin.register(Customer)",
+    "ديكوراتور بيسجل الموديل بالكلاس اللي بعده في سطر واحد."
+   ],
+   [
+    "class CustomerAdmin(admin.ModelAdmin):",
+    "كلاس بيحدد شكل الصفحة في اللوحة."
+   ],
+   [
+    "admin.site.register(Order)",
+    "تسجيل مباشر من غير تخصيص."
+   ]
+  ],
+  "note": "التسجيل لازم يكون في admin.py جوه التطبيق، وDjango بيلاقيه أوتوماتيك مع autodiscover."
+ },
+ "django_roadmap/admin_basics/modeladmin": {
+  "l": "py",
+  "n": "تخصيص صفحة الموديل: أعمدة، بحث، وفلتر جانبي.",
+  "c": "@admin.register(Order)\nclass OrderAdmin(admin.ModelAdmin):\n    list_display = (\"code\", \"customer\", \"total\", \"status\")\n    list_filter = (\"status\", \"created\")\n    search_fields = (\"code\", \"customer__name\")\n    ordering = (\"-id\",)\n    readonly_fields = (\"created\",)",
+  "out": "صفحة الطلبات فيها أربع أعمدة، فلتر بالحالة، وبحث بالكود أو اسم العميل.",
+  "lines": [
+   [
+    "list_display = (...)",
+    "الأعمدة اللي بتظهر في جدول القائمة."
+   ],
+   [
+    "list_filter = (\"status\", \"created\")",
+    "فلتر جانبي، والعلاقات بتشتغل كمان."
+   ],
+   [
+    "search_fields = (\"code\", \"customer__name\")",
+    "بحث، و__ بتخليك تبحث جوه علاقة."
+   ],
+   [
+    "ordering = (\"-id\",)",
+    "ترتيب القائمة."
+   ],
+   [
+    "readonly_fields = (\"created\",)",
+    "حقل للعرض بس، مش للتحرير."
+   ]
+  ],
+  "note": "كل عمود في list_display بياخد استعلام لو كان دالة. استخدم list_select_related لتقليل الاستعلامات."
+ },
+ "django_roadmap/admin_customization/list_display": {
+  "l": "py",
+  "n": "أعمدة محسوبة في لوحة التحكم بدالة صغيرة.",
+  "c": "@admin.register(Order)\nclass OrderAdmin(admin.ModelAdmin):\n    list_display = (\"code\", \"total_with_tax\", \"is_big\")\n\n    @admin.display(description=\"بعد الضريبة\")\n    def total_with_tax(self, obj):\n        return round(obj.total * 1.14, 2)\n\n    @admin.display(boolean=True, description=\"كبير؟\")\n    def is_big(self, obj):\n        return obj.total >= 500",
+  "out": "عمود «بعد الضريبة» بالأرقام، وعمود «كبير؟» بعلامة صح أو خطأ.",
+  "lines": [
+   [
+    "list_display = (\"code\", \"total_with_tax\", \"is_big\")",
+    "أسماء الدوال بتتكتب كنصوص في القائمة."
+   ],
+   [
+    "@admin.display(description=\"بعد الضريبة\")",
+    "بيحدد عنوان العمود اللي يظهر."
+   ],
+   [
+    "def total_with_tax(self, obj):",
+    "obj هو الصف الحالي، والدالة بترجع القيمة المعروضة."
+   ],
+   [
+    "@admin.display(boolean=True, ...)",
+    "بيخلي اللوحة تعرض أيقونة صح أو خطأ بدل نص."
+   ]
+  ],
+  "note": "لو الدالة بتعمل استعلام لكل صف، الصفحة هتبقى بطيئة. استخدم get_queryset مع select_related."
+ }
+}
