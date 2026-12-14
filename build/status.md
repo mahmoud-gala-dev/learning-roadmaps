@@ -32,3 +32,10 @@ UI pass 2026-12-14 09:43 (commits 8eb9386, 8580764, 1b0cacf):
 - Notes editor panel: header state chip, toolbar (bold/code/block/list/image), counts, autosave draft in localStorage key lrdraft:<ek>, noteFmt() renders bold + bullets.
 - Prompt strip: official OpenAI + Claude SVG paths inline, copy check pop, idle float, shimmer on first view (scanAsk + IntersectionObserver).
 Beginner layer (BEG + begCard in index.html): prototype on django_roadmap/python_knowledge/python_basics only. Waiting for main's go-ahead before the mass pass over the other 1013 lessons. Shape: {s: بالمصري البسيط, a: تشبيه, steps: [[do, see]...], terms: [[term, meaning]...], try:{t, want}}.
+
+Beginner layer + diagrams (started 2026-12-14 09:46):
+- System in index.html: BEG{} data + begCard() renderer, DIAG{} specs + diagSVG() with 8 types (flow, seq, tree, stack, state, cmp, mem, time). CSS blocks BEG1/DIAG1.
+- Batch pipeline: write build/beg/*.json then `node build/merge-beg.js` (appends BEG["ek"]/DIAG["ek"] lines before try{window.begCard=begCard}, skips existing).
+- Done: 5 lessons (django python_basics, python_oop, middleware_basics, django_overview, model_basics/defining_models).
+- Remaining: 1009 lessons across all 9 roadmaps. Lessons with no meaningful diagram: 0 so far.
+- Also fixed: mobile control bar (#rmBar collapses behind #rmBarTog 'Aa' at <=860px, CSS TOPBAR1).
