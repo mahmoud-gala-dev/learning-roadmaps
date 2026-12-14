@@ -9,7 +9,7 @@
 | nextjs_roadmap | 95 | 95 |
 | nodejs_roadmap | 105 | 105 |
 | php_roadmap | 111 | 111 |
-| react_roadmap | 0 | 97 |
+| react_roadmap | 12 | 97 |
 | wordpress_plugins_roadmap | 0 | 118 |
 
-**total 799 / 1014**
+**total 811 / 1014**
