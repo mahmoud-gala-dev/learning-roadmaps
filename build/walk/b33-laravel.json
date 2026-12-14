@@ -1,0 +1,552 @@
+{
+ "laravel_roadmap/http_testing/testing_json": {
+  "l": "php",
+  "n": "اختبار ردود JSON.",
+  "c": "<?php\n$this->postJson('/api/posts', ['title' => 'جديد', 'body' => 'نص'])\n     ->assertCreated()\n     ->assertJsonStructure(['data' => ['id', 'title', 'created']]);\n\n$this->getJson('/api/posts/1')\n     ->assertJsonPath('data.title', 'أول مقال');\n\n$this->postJson('/api/posts', ['title' => ''])\n     ->assertUnprocessable()\n     ->assertJsonValidationErrors('title');",
+  "out": "إنشاء 201، وقراءة 200، وتحقق فاشل 422 مع خطأ الحقل.",
+  "lines": [
+   [
+    "postJson(...)",
+    "بيرسل الهيدر Accept: application/json."
+   ],
+   [
+    "assertCreated()",
+    "فحص 201."
+   ],
+   [
+    "assertJsonStructure([...])",
+    "فحص وجود المفاتيح، مش قيمها."
+   ],
+   [
+    "assertJsonValidationErrors('title')",
+    "فحص 422 وحقل الخطأ."
+   ]
+  ],
+  "note": "assertJsonStructure بتتأكد من الشكل بس. لو محتاج القيم، استخدم assertJsonPath أو assertJsonFragment."
+ },
+ "laravel_roadmap/http_testing/session_authentication": {
+  "l": "php",
+  "n": "اختبار الدخول والجلسة.",
+  "c": "<?php\n$user = User::factory()->create(['password' => bcrypt('secret')]);\n\n$this->post('/login', ['email' => $user->email, 'password' => 'secret'])\n     ->assertRedirect('/dashboard');\n\n$this->assertAuthenticatedAs($user);\n\n$this->actingAs($user)->get('/dashboard')->assertOk();\n$this->actingAs($user)->post('/logout');\n$this->assertGuest();",
+  "out": "الدخول بينجح، والمستخدم مصادق، والخروج بيرجعه زائر.",
+  "lines": [
+   [
+    "bcrypt('secret')",
+    "كلمة سر مشفرة، لأن المصادقة بتقارن التشفير."
+   ],
+   [
+    "post('/login', [...])",
+    "محاكاة الفورم."
+   ],
+   [
+    "assertAuthenticatedAs($user)",
+    "فحص إن الجلسة للمستخدم ده."
+   ],
+   [
+    "actingAs($user)",
+    "دخول مباشر بدون فورم، أسرع في الاختبارات التانية."
+   ]
+  ],
+  "note": "لو حطيت كلمة السر نص صريح في factory، الدخول هيفشل. لازم bcrypt أو Hash::make."
+ },
+ "laravel_roadmap/database_testing/factories": {
+  "l": "php",
+  "n": "بيانات اختبار واقعية.",
+  "c": "<?php\n// database/factories/PostFactory.php\npublic function definition(): array {\n    return [\n        'title' => fake()->sentence(4),\n        'body'  => fake()->paragraph(),\n        'status' => 'draft',\n        'user_id' => User::factory(),\n    ];\n}\n\n// في الاختبار\n$post = Post::factory()->create(['status' => 'published']);\n$posts = Post::factory()->count(5)->create();",
+  "out": "سجلات حقيقية في قاعدة البيانات بقيم عشوائية معقولة.",
+  "lines": [
+   [
+    "definition(): array",
+    "قالب الحقول."
+   ],
+   [
+    "fake()->sentence(4)",
+    "قيمة عشوائية، والطول بارامتر."
+   ],
+   [
+    "User::factory()",
+    "بيولد مستخدم تلقائيًا للمفتاح."
+   ],
+   [
+    "create(['status' => ...])",
+    "تجاوز قيم محددة."
+   ]
+  ],
+  "note": "متحطش قيم ثابتة زي 'test@test.com' في factory. التكرار بيكسر unique بعد أول سجل."
+ },
+ "laravel_roadmap/database_testing/seeders": {
+  "l": "php",
+  "n": "بيانات أولية للبيئة.",
+  "c": "<?php\nclass DatabaseSeeder extends Seeder {\n    public function run(): void {\n        User::factory()->create([\n            'name' => 'أدمن',\n            'email' => 'admin@example.com',\n        ]);\n\n        Post::factory()->count(20)->create();\n        $this->call([CategorySeeder::class]);\n    }\n}\n\n// php artisan db:seed",
+  "out": "مستخدم أدمن، 20 مقال، وفئات من seeder تاني.",
+  "lines": [
+   [
+    "run()",
+    "نقطة التنفيذ."
+   ],
+   [
+    "factory()->create([...])",
+    "بيانات معروفة للأدمن."
+   ],
+   [
+    "count(20)",
+    "بيانات تجريبية."
+   ],
+   [
+    "$this->call([...])",
+    "تشغيل seeder آخر بالترتيب."
+   ]
+  ],
+  "note": "Seeder بتشتغل في الإنتاج كمان. لو فيها كلمات سر معروفة، خطر أمني. افصل Seeder الإنتاج."
+ },
+ "laravel_roadmap/database_testing/database_migrations_testing": {
+  "l": "php",
+  "n": "اختبار الميجريشنات على قاعدة نظيفة.",
+  "c": "<?php\nuse Illuminate\\Foundation\\Testing\\RefreshDatabase;\n\nclass MigrationTest extends TestCase {\n    use RefreshDatabase;\n\n    public function test_posts_table_has_expected_columns(): void {\n        $this->assertTrue(Schema::hasTable('posts'));\n        $this->assertTrue(Schema::hasColumns('posts', ['title', 'body', 'user_id']));\n    }\n}",
+  "out": "الجدول موجود وفيه الأعمدة المتوقعة.",
+  "lines": [
+   [
+    "use RefreshDatabase",
+    "بيشغل الميجريشنات على قاعدة نظيفة قبل كل اختبار."
+   ],
+   [
+    "Schema::hasTable('posts')",
+    "فحص وجود الجدول."
+   ],
+   [
+    "hasColumns(...)",
+    "فحص الأعمدة."
+   ],
+   [
+    "extends TestCase",
+    "يستخدم إعداد Laravel."
+   ]
+  ],
+  "note": "RefreshDatabase بتشغل الميجريشنات كل مرة، فبتكشف ميجريشن مكسور قبل ما يوصل للإنتاج."
+ },
+ "laravel_roadmap/popular_packages/livewire": {
+  "l": "php",
+  "n": "واجهة تفاعلية بدون JavaScript يدوي.",
+  "c": "<?php\n// php artisan make:livewire Counter\nclass Counter extends Component {\n    public int $count = 0;\n\n    public function increment(): void { $this->count++; }\n\n    public function render() {\n        return view('livewire.counter');\n    }\n}\n\n// livewire/counter.blade.php\n// <div><button wire:click=\"increment\">+</button> {{ $count }}</div>",
+  "out": "الضغط على الزر بيزود الرقم بدون إعادة تحميل الصفحة.",
+  "lines": [
+   [
+    "public int $count = 0;",
+    "خاصية عامة، ومتزامنة مع الواجهة."
+   ],
+   [
+    "increment()",
+    "دالة بتتنادى من الواجهة."
+   ],
+   [
+    "wire:click=\"increment\"",
+    "ربط الحدث بالدالة."
+   ],
+   [
+    "{{ $count }}",
+    "بيتحدث تلقائيًا بعد كل تغيير."
+   ]
+  ],
+  "note": "الخصائص العامة بتتبعت للعميل، فمتحطش فيها بيانات حساسة. استخدم خصائص محمية أو computed."
+ },
+ "laravel_roadmap/popular_packages/inertia": {
+  "l": "php",
+  "n": "جسر بين Laravel وReact أو Vue.",
+  "c": "<?php\n// الكنترولر\nreturn Inertia::render('Posts/Index', [\n    'posts' => PostResource::collection(Post::latest()->paginate(10)),\n]);\n\n// resources/js/Pages/Posts/Index.jsx\nexport default function Index({ posts }) {\n  return (\n    <ul>\n      {posts.data.map(p => <li key={p.id}>{p.title}</li>)}\n    </ul>\n  );\n}",
+  "out": "صفحة React ببيانات جاية من Laravel، بدون API منفصل.",
+  "lines": [
+   [
+    "Inertia::render('Posts/Index', [...])",
+    "اسم المكوّن والبيانات."
+   ],
+   [
+    "PostResource::collection(...)",
+    "بيانات جاهزة للعرض."
+   ],
+   [
+    "export default function Index({ posts })",
+    "المكوّن بيستقبل props."
+   ],
+   [
+    "posts.data.map(...)",
+    "العناصر جوه data من التقسيم."
+   ]
+  ],
+  "note": "Inertia مش API. لو عندك تطبيق موبايل، هتحتاج API حقيقي كمان."
+ },
+ "laravel_roadmap/popular_packages/horizon": {
+  "l": "bash",
+  "n": "مراقبة طوابير Redis.",
+  "c": "composer require laravel/horizon\nphp artisan horizon:install\nphp artisan horizon\nphp artisan horizon:pause\nphp artisan horizon:continue\nphp artisan horizon:terminate",
+  "out": "لوحة على /horizon فيها الطوابير والمهام ومعدل التنفيذ.",
+  "lines": [
+   [
+    "horizon:install",
+    "بيضيف الإعدادات والـassets."
+   ],
+   [
+    "horizon",
+    "بيشغل العمال المُدارين."
+   ],
+   [
+    "horizon:pause / continue",
+    "إيقاف واستئناف المعالجة."
+   ],
+   [
+    "horizon:terminate",
+    "إعادة تحميل الكود بعد النشر."
+   ]
+  ],
+  "note": "Horizon محتاج Redis. ولو استخدمت queue:work معاه، هيبقى عندك عمال مزدوجين."
+ },
+ "laravel_roadmap/popular_packages/telescope": {
+  "l": "bash",
+  "n": "تتبع الطلبات والاستعلامات محليًا.",
+  "c": "composer require laravel/telescope --dev\nphp artisan telescope:install\nphp artisan migrate\nphp artisan telescope:prune --hours=48\n\n# .env\nTELESCOPE_ENABLED=true",
+  "out": "لوحة على /telescope فيها الطلبات والاستعلامات والأخطاء.",
+  "lines": [
+   [
+    "--dev",
+    "تبعية تطوير فقط."
+   ],
+   [
+    "telescope:install",
+    "بيضيف المزود والإعدادات."
+   ],
+   [
+    "telescope:prune",
+    "بيحذف السجلات القديمة."
+   ],
+   [
+    "TELESCOPE_ENABLED",
+    "مفتاح تشغيل واطفاء."
+   ]
+  ],
+  "note": "Telescope بيسجل بيانات حساسة. متفعلهوش في الإنتاج، ولو محتاجه، احميه بميدلوير وحدد التخزين."
+ },
+ "laravel_roadmap/package_development/creating_packages": {
+  "l": "php",
+  "n": "مكتبة قابلة لإعادة الاستخدام.",
+  "c": "mkdir packages/acme/report && cd packages/acme/report\n\n{\n  \"name\": \"acme/report\",\n  \"autoload\": { \"psr-4\": { \"Acme\\\\Report\\\\\": \"src/\" } },\n  \"require\": { \"php\": \"^8.2\" }\n}\n\n// composer.json الرئيسي\n\"repositories\": [{ \"type\": \"path\", \"url\": \"packages/acme/report\" }]\n\ncomposer require acme/report:*",
+  "out": "المكتبة متثبتة محليًا وقابلة للتحميل من مجلدها.",
+  "lines": [
+   [
+    "\"name\": \"acme/report\"",
+    "اسم الحزمة بنمط vendor/package."
+   ],
+   [
+    "psr-4",
+    "ربط الnamespace بالمجلد."
+   ],
+   [
+    "type: path",
+    "بيقول composer إن الحزمة محلية."
+   ],
+   [
+    "composer require acme/report:*",
+    "تثبيت من المسار."
+   ]
+  ],
+  "note": "بعد أي تعديل في autoload، نفّذ composer dump-autoload. من غيره الكلاسات الجديدة مش هتتلقى."
+ },
+ "laravel_roadmap/package_development/package_discovery": {
+  "l": "php",
+  "n": "تسجيل تلقائي لمزود الخدمة.",
+  "c": "{\n  \"extra\": {\n    \"laravel\": {\n      \"providers\": [\"Acme\\\\Report\\\\ReportServiceProvider\"],\n      \"aliases\": { \"Report\": \"Acme\\\\Report\\\\Facades\\\\Report\" }\n    }\n  }\n}",
+  "out": "المزود بيتسجل تلقائيًا من غير ما تضيفه في bootstrap/providers.php.",
+  "lines": [
+   [
+    "extra.laravel",
+    "القسم اللي Laravel بيقرأه."
+   ],
+   [
+    "providers",
+    "قائمة مزودي الخدمة."
+   ],
+   [
+    "aliases",
+    "أسماء مختصرة للFacades."
+   ],
+   [
+    "composer.json",
+    "المكان اللي بيتقرأ منه."
+   ]
+  ],
+  "note": "لو المزود مش بيتسجل، تأكد إن الحزمة في vendor وإن composer install اتنفذ. الكاش ممكن يخفي التغيير، فشغل composer dump-autoload."
+ },
+ "laravel_roadmap/optimization/config_caching": {
+  "l": "bash",
+  "n": "كاش الإعدادات للنشر.",
+  "c": "php artisan config:cache\nphp artisan config:clear\nphp artisan optimize\nphp artisan optimize:clear",
+  "out": "ملف إعدادات مجمّع، وكل config() بيقرأ منه بسرعة.",
+  "lines": [
+   [
+    "config:cache",
+    "بيجمع كل ملفات config في ملف واحد."
+   ],
+   [
+    "config:clear",
+    "بيحذف الكاش."
+   ],
+   [
+    "optimize",
+    "بيجمع الإعدادات والمسارات والأviews مع بعض."
+   ],
+   [
+    "optimize:clear",
+    "بيمسح كل الكاش."
+   ]
+  ],
+  "note": "بعد config:cache، أي env() جوه الكود بترجع null. لازم env() تكون جوه ملفات config بس."
+ },
+ "laravel_roadmap/optimization/route_caching": {
+  "l": "bash",
+  "n": "كاش المسارات.",
+  "c": "php artisan route:cache\nphp artisan route:clear\nphp artisan route:list --except-vendor",
+  "out": "تحميل أسرع للمسارات، وقائمة بدون مسارات الحزم.",
+  "lines": [
+   [
+    "route:cache",
+    "بيجمع كل المسارات في ملف واحد."
+   ],
+   [
+    "route:clear",
+    "بيحذف الكاش."
+   ],
+   [
+    "--except-vendor",
+    "بيخفي مسارات الحزم."
+   ],
+   [
+    "بعد أي تعديل مسار",
+    "لازم route:cache تاني."
+   ]
+  ],
+  "note": "route:cache بيفشل لو فيه مسار بدالة مجهولة (closure). المسارات المسماة بالكنترولر بس هي اللي بتتكاش."
+ },
+ "laravel_roadmap/optimization/view_caching": {
+  "l": "bash",
+  "n": "تجميع قوالب Blade.",
+  "c": "php artisan view:cache\nphp artisan view:clear\nphp artisan view:cache --force",
+  "out": "قوالب Blade متجمعة مسبقًا، وأول طلب مش بيترجم.",
+  "lines": [
+   [
+    "view:cache",
+    "بيترجم كل القوالب."
+   ],
+   [
+    "view:clear",
+    "بيحذف القوالب المترجمة."
+   ],
+   [
+    "--force",
+    "بيجبر التجميع من جديد."
+   ],
+   [
+    "storage/framework/views",
+    "مكان الملفات المترجمة."
+   ]
+  ],
+  "note": "لو التعديل في القالب مش بيبان في الإنتاج، السبب كاش الviews. نفّذ view:clear بعد النشر."
+ },
+ "laravel_roadmap/optimization/query_optimization": {
+  "l": "php",
+  "n": "تقليل الاستعلامات والتحميل الزائد.",
+  "c": "<?php\n// مشكلة N+1\n$posts = Post::all();\nforeach ($posts as $post) { echo $post->user->name; }\n\n// الحل: تحميل مسبق\n$posts = Post::with('user:id,name')->get();\n\n// أعمدة محددة + عدّاد\n$posts = Post::withCount('comments')->select('id', 'title', 'user_id')->get();",
+  "out": "من 101 استعلام لاستعلامين، وبيانات أقل.",
+  "lines": [
+   [
+    "Post::all()",
+    "بيجيب المقالات بس."
+   ],
+   [
+    "$post->user->name",
+    "كل وصول بيعمل استعلام جديد."
+   ],
+   [
+    "with('user:id,name')",
+    "بيجيب العلاقة في استعلام واحد، وبأعمدة محددة."
+   ],
+   [
+    "withCount('comments')",
+    "عدّاد بدون تحميل التعليقات."
+   ]
+  ],
+  "note": "في التطوير، فعّل Model::preventLazyLoading() عشان N+1 تظهر كخطأ بدل ما تعدي بصمت."
+ },
+ "laravel_roadmap/deployment_platforms/laravel_forge": {
+  "l": "bash",
+  "n": "إدارة سيرفرات ونشر.",
+  "c": "# على السيرفر بعد الربط بـ Forge\ncd /home/forge/app.example.com\nphp artisan down\ngit pull origin main\ncomposer install --no-dev --optimize-autoloader\nphp artisan migrate --force\nphp artisan optimize\nphp artisan up",
+  "out": "نشر بدون توقف طويل، مع كاش وترحيل.",
+  "lines": [
+   [
+    "php artisan down",
+    "وضع الصيانة أثناء النشر."
+   ],
+   [
+    "--no-dev --optimize-autoloader",
+    "بدون تبعيات تطوير، وautoload محسّن."
+   ],
+   [
+    "migrate --force",
+    "بيتخطى تأكيد الإنتاج."
+   ],
+   [
+    "php artisan up",
+    "رجوع الخدمة."
+   ]
+  ],
+  "note": "migrate --force خطير لو الميجريشن بيمسح عمود. راجع الميجريشن قبل كل نشر إنتاج."
+ },
+ "laravel_roadmap/deployment_platforms/laravel_vapor": {
+  "l": "bash",
+  "n": "نشر serverless على AWS Lambda.",
+  "c": "composer require laravel/vapor-cli --dev\nvapor login\nvapor init\nvapor deploy production\nvapor logs production",
+  "out": "التطبيق على Lambda مع S3 وRDS، وبدون سيرفر تديره.",
+  "lines": [
+   [
+    "vapor login",
+    "ربط الحساب بـ AWS."
+   ],
+   [
+    "vapor init",
+    "بيولد vapor.yml."
+   ],
+   [
+    "vapor deploy production",
+    "نشر البيئة."
+   ],
+   [
+    "vapor logs",
+    "متابعة السجلات."
+   ]
+  ],
+  "note": "Vapor بيتطلب إعدادات مختلفة: تخزين على S3 وكاش على Redis. الكود اللي بيكتب على القرص المحلي هيفشل."
+ },
+ "laravel_roadmap/deployment_platforms/shared_hosting": {
+  "l": "bash",
+  "n": "نشر على استضافة مشتركة.",
+  "c": "# .htaccess في الجذر\n# RewriteRule ^(.*)$ public/$1 [L]\n\ncomposer install --no-dev\nphp artisan migrate --force\nphp artisan optimize\nchmod -R 775 storage bootstrap/cache",
+  "out": "الموقع بيشتغل من public، والصلاحيات مضبوطة.",
+  "lines": [
+   [
+    "RewriteRule ... public/$1",
+    "بيوجه الطلبات لمجلد public."
+   ],
+   [
+    "--no-dev",
+    "بدون تبعيات تطوير."
+   ],
+   [
+    "migrate --force",
+    "تنفيذ الميجريشنات."
+   ],
+   [
+    "chmod 775 storage",
+    "صلاحيات الكتابة للسجلات والكاش."
+   ]
+  ],
+  "note": "لو الاستضافة مش بتسمح بـ SSH، اعمل الميجريشنات محليًا وارفع قاعدة البيانات. ومتفعّلش APP_DEBUG أبدًا."
+ },
+ "laravel_roadmap/deployment_platforms/vps_deployment": {
+  "l": "bash",
+  "n": "نشر على سيرفر خاص.",
+  "c": "sudo apt install nginx php8.3-fpm php8.3-mysql\nsudo systemctl enable --now nginx php8.3-fpm\n\n# nginx\n# root /var/www/app/public;\n# location ~ \\.php$ { fastcgi_pass unix:/run/php/php8.3-fpm.sock; }\n\nsudo certbot --nginx -d example.com",
+  "out": "الموقع على HTTPS مع PHP-FPM وNginx.",
+  "lines": [
+   [
+    "apt install nginx php-fpm",
+    "تثبيت الخدمات."
+   ],
+   [
+    "enable --now",
+    "تشغيل تلقائي عند الإقلاع."
+   ],
+   [
+    "root .../public",
+    "الجذر لازم يكون public مش جذر المشروع."
+   ],
+   [
+    "certbot --nginx",
+    "شهادة SSL تلقائية."
+   ]
+  ],
+  "note": "لو الجذر هو مجلد المشروع، ملف .env بيبقى قابل للتحميل من الويب. ده أخطر خطأ في النشر."
+ },
+ "laravel_roadmap/monitoring_logging/laravel_logs": {
+  "l": "php",
+  "n": "سجلات مقسمة بالقنوات.",
+  "c": "<?php\n// .env\n// LOG_CHANNEL=stack\n// LOG_LEVEL=warning\n\nLog::info('تم إنشاء الطلب', ['order' => $order->id]);\nLog::warning('مخزون منخفض', ['sku' => 'A-12']);\nLog::error('فشل الدفع', ['error' => $e->getMessage()]);\n\nLog::channel('slack')->critical('السيرفر وقع');",
+  "out": "سطور في storage/logs/laravel.log بمستويات مختلفة.",
+  "lines": [
+   [
+    "LOG_LEVEL=warning",
+    "بيقلل الحجم، فبيتجاهل info."
+   ],
+   [
+    "Log::info(..., [...])",
+    "سياق إضافي كـ JSON."
+   ],
+   [
+    "Log::channel('slack')",
+    "قناة مختلفة، زي Slack."
+   ],
+   [
+    "critical",
+    "أعلى مستوى، للمشاكل الحرجة."
+   ]
+  ],
+  "note": "متحطش كلمات سر أو بيانات بطاقات في السجلات. الملفات بتتقرأ من فريق كامل."
+ },
+ "laravel_roadmap/monitoring_logging/error_tracking": {
+  "l": "bash",
+  "n": "تتبع الأخطاء في الإنتاج.",
+  "c": "composer require sentry/sentry-laravel\nphp artisan sentry:publish --dsn=https://key@sentry.io/123\n\n# .env\nSENTRY_LARAVEL_DSN=https://key@sentry.io/123\nSENTRY_TRACES_SAMPLE_RATE=0.2\nphp artisan sentry:test",
+  "out": "الأخطاء بتظهر في لوحة Sentry مع الstack trace.",
+  "lines": [
+   [
+    "sentry:publish",
+    "بيضيف الإعدادات."
+   ],
+   [
+    "SENTRY_LARAVEL_DSN",
+    "مفتاح المشروع."
+   ],
+   [
+    "TRACES_SAMPLE_RATE=0.2",
+    "بيتتبع 20% من الطلبات، لتقليل التكلفة."
+   ],
+   [
+    "sentry:test",
+    "بيتحقق من الاتصال."
+   ]
+  ],
+  "note": "نسبة تتبع 1.0 على موقع مشغول بتكلفة عالية. ابدأ بـ 0.1 وارفعها لو محتاج."
+ },
+ "laravel_roadmap/monitoring_logging/performance_monitoring": {
+  "l": "php",
+  "n": "قياس الأداء والعمل البطيء.",
+  "c": "<?php\nDB::listen(function ($q) {\n    if ($q->time > 200) {\n        Log::warning('استعلام بطيء', ['sql' => $q->sql, 'ms' => $q->time]);\n    }\n});\n\n// أو داخل مهمة\n$start = microtime(true);\n$rows = Post::with('user')->get();\nLog::info('تحميل المقالات', ['ms' => round((microtime(true) - $start) * 1000)]);",
+  "out": "تحذير في السجلات لكل استعلام ياخد أكتر من 200 مللي ثانية.",
+  "lines": [
+   [
+    "DB::listen(...)",
+    "بيستمع لكل استعلام منفذ."
+   ],
+   [
+    "$q->time",
+    "الزمن بالمللي ثانية."
+   ],
+   [
+    "$q->sql",
+    "نص الاستعلام، للمراجعة."
+   ],
+   [
+    "microtime(true)",
+    "قياس زمن كود معين."
+   ]
+  ],
+  "note": "DB::listen في الإنتاج بيضيف حمل. فعّله لفترة محددة أو في بيئة اختبار."
+ }
+}
