@@ -1,0 +1,402 @@
+{
+ "django_roadmap/deployment_prep/security_settings": {
+  "l": "py",
+  "n": "إعدادات الأمان اللي لازم تتظبط قبل النشر.",
+  "c": "SECURE_SSL_REDIRECT = True\nSESSION_COOKIE_SECURE = True\nCSRF_COOKIE_SECURE = True\nSECURE_HSTS_SECONDS = 31536000\nSECURE_HSTS_INCLUDE_SUBDOMAINS = True\nSECURE_CONTENT_TYPE_NOSNIFF = True\nX_FRAME_OPTIONS = \"DENY\"\nCSRF_TRUSTED_ORIGINS = [\"https://shop.example\"]",
+  "out": "كل الطلبات بتحوّل لـHTTPS، والكوكيز مش بتتبعت على http، والصفحة ممنوع تتحط في iframe.",
+  "lines": [
+   [
+    "SECURE_SSL_REDIRECT = True",
+    "أي طلب http بيتحوّل لـhttps."
+   ],
+   [
+    "SESSION_COOKIE_SECURE = True",
+    "كوكي الجلسة بتروح على https بس."
+   ],
+   [
+    "SECURE_HSTS_SECONDS = 31536000",
+    "المتصفح بيفضل يستخدم https لمدة سنة، ومتحطهاش قبل ما تتأكد إن https شغال."
+   ],
+   [
+    "X_FRAME_OPTIONS = \"DENY\"",
+    "بيمنع تحميل صفحتك جوه iframe، وده يحمي من clickjacking."
+   ],
+   [
+    "CSRF_TRUSTED_ORIGINS",
+    "الدومينات الموثوقة في Django 4+، لازم تتحدد لو بتستخدم دومين مختلف."
+   ]
+  ],
+  "note": "لو شغلت SECURE_SSL_REDIRECT قبل شهادة SSL، الموقع هيبقى مش قابل للفتح خالص."
+ },
+ "django_roadmap/web_servers/gunicorn": {
+  "l": "bash",
+  "n": "تشغيل Django في الإنتاج بعدد عمال ومنافذ.",
+  "c": "pip install gunicorn\ngunicorn myshop.wsgi:application \\\n  --bind 0.0.0.0:8000 \\\n  --workers 3 \\\n  --timeout 60 \\\n  --access-logfile -",
+  "out": "السيرفر بيشتغل بـ3 عمال، وكل طلب بيتسجل في اللوج على الشاشة.",
+  "lines": [
+   [
+    "gunicorn myshop.wsgi:application",
+    "بيحمّل تطبيق WSGI من ملف wsgi.py."
+   ],
+   [
+    "--bind 0.0.0.0:8000",
+    "بيسمع على كل الشبكات، و nginx هو اللي بيعرض للناس."
+   ],
+   [
+    "--workers 3",
+    "عدد العمليات. القاعدة: 2 × أنوية المعالج + 1."
+   ],
+   [
+    "--timeout 60",
+    "لو العامل ماردش في 60 ثانية بيتقتل، وده يحمي من الطلبات المعلقة."
+   ],
+   [
+    "--access-logfile -",
+    "بيطبع سجل الطلبات على المخرجات، مفيد في Docker."
+   ]
+  ],
+  "note": "gunicorn مش بيخدم ملفات static ولا SSL. nginx قدامه هو اللي بيعمل الاتنين."
+ },
+ "django_roadmap/web_servers/uwsgi": {
+  "l": "bash",
+  "n": "بديل gunicorn بإعدادات ملف مستقل.",
+  "c": "pip install uwsgi\n\n# uwsgi.ini\n[uwsgi]\nchdir = /srv/myshop\nmodule = myshop.wsgi:application\nmaster = true\nprocesses = 4\nsocket = /run/uwsgi/myshop.sock\nchmod-socket = 660\nvacuum = true\n\n# التشغيل\nuwsgi --ini uwsgi.ini",
+  "out": "uwsgi بيفتح socket محلي، و nginx بيكلمه من غير منفذ TCP.",
+  "lines": [
+   [
+    "module = myshop.wsgi:application",
+    "نقطة الدخول للتطبيق."
+   ],
+   [
+    "processes = 4",
+    "عدد العمال."
+   ],
+   [
+    "socket = /run/uwsgi/myshop.sock",
+    "ملف socket، أسرع من TCP لما nginx على نفس السيرفر."
+   ],
+   [
+    "vacuum = true",
+    "بيمسح الملفات المؤقتة عند الإيقاف."
+   ]
+  ],
+  "note": "uwsgi قوي لكن إعداداته أكتر. لو مش محتاج ميزاته، gunicorn أبسط وأقل مفاجآت."
+ },
+ "django_roadmap/web_servers/nginx": {
+  "l": "nginx",
+  "n": "السيرفر اللي بيقف قدام Django ويخدم الملفات.",
+  "c": "server {\n    listen 80;\n    server_name shop.example;\n\n    location /static/ { alias /srv/myshop/staticfiles/; }\n    location /media/  { alias /srv/myshop/media/; }\n\n    location / {\n        proxy_pass http://127.0.0.1:8000;\n        proxy_set_header Host $host;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n        proxy_set_header X-Forwarded-Proto $scheme;\n    }\n}",
+  "out": "nginx بيخدم الملفات الثابتة مباشرة، وبيمرر باقي الطلبات لـgunicorn.",
+  "lines": [
+   [
+    "listen 80;",
+    "المنفذ اللي بيسمع عليه، وفي الإنتاج 443 مع شهادة."
+   ],
+   [
+    "location /static/",
+    "الملفات الثابتة بتتخدم من القرص، أسرع بكتير من Django."
+   ],
+   [
+    "proxy_pass http://127.0.0.1:8000;",
+    "تمرير الطلبات للتطبيق."
+   ],
+   [
+    "proxy_set_header Host $host;",
+    "بينقل الدومين الأصلي، مهم لـALLOWED_HOSTS."
+   ],
+   [
+    "X-Forwarded-Proto",
+    "بيقول لـDjango إن الطلب كان https، وده لازم مع SECURE_SSL_REDIRECT."
+   ]
+  ],
+  "note": "من غير X-Forwarded-Proto، Django بيفتكر إن الطلب http ويعمل حلقة تحويل لا نهائية."
+ },
+ "django_roadmap/deployment_platforms/heroku": {
+  "l": "bash",
+  "n": "نشر على منصة جاهزة بملفين.",
+  "c": "# Procfile\n# web: gunicorn myshop.wsgi --log-file -\n\n# requirements.txt\n# Django==5.0\ngunicorn==21.2.0\ndj-database-url==2.1.0\n\nheroku create myshop-prod\nheroku config:set DJANGO_DEBUG=0 SECRET_KEY=xxx\nheroku run python manage.py migrate\ngit push heroku main",
+  "out": "التطبيق بيتبني وينشر، والترحيلات بتتنفذ على قاعدة المنصة.",
+  "lines": [
+   [
+    "web: gunicorn myshop.wsgi --log-file -",
+    "Procfile بيقول للمنصة إزاي تشغّل التطبيق."
+   ],
+   [
+    "requirements.txt",
+    "كل المكتبات المطلوبة، وبتتثبت وقت البناء."
+   ],
+   [
+    "heroku config:set",
+    "متغيرات البيئة، ومنها SECRET_KEY، ومتحطهاش في الكود."
+   ],
+   [
+    "heroku run python manage.py migrate",
+    "تنفيذ الترحيلات مرة على قاعدة المنصة."
+   ]
+  ],
+  "note": "ملفات media مش بتفضل على المنصة لأن نظام الملفات مؤقت. استخدم S3 أو خدمة تخزين."
+ },
+ "django_roadmap/deployment_platforms/aws": {
+  "l": "bash",
+  "n": "نشر على AWS: سيرفر وقاعدة وإعدادات.",
+  "c": "# على EC2\nsudo apt update && sudo apt install -y python3-venv nginx\npython3 -m venv /srv/venv\n/srv/venv/bin/pip install -r requirements.txt\nsudo systemctl restart gunicorn\n\n# قاعدة البيانات\n# RDS PostgreSQL + متغيرات الاتصال في البيئة\nDATABASE_URL=postgres://user:pass@host:5432/myshop",
+  "out": "التطبيق شغال على EC2، وقاعدة البيانات على RDS منفصلة، والإعدادات جاية من البيئة.",
+  "lines": [
+   [
+    "python3 -m venv /srv/venv",
+    "بيئة معزولة على السيرفر."
+   ],
+   [
+    "systemctl restart gunicorn",
+    "إعادة تشغيل التطبيق بعد كل نشر."
+   ],
+   [
+    "RDS PostgreSQL",
+    "قاعدة مُدارة، النسخ الاحتياطي والتحديثات على AWS."
+   ],
+   [
+    "DATABASE_URL",
+    "الاتصال بيتقرا من متغير بيئة، مش مكتوب في settings."
+   ]
+  ],
+  "note": "الأمان في AWS مسؤوليتك: Security Group مقفول، ونسخ احتياطي مجدول، ومفاتيح مش في الكود."
+ },
+ "django_roadmap/deployment_platforms/digitalocean": {
+  "l": "bash",
+  "n": "سيرفر بسيط مع Docker أو مباشرة.",
+  "c": "# Droplet Ubuntu\nadduser deploy\napt install nginx python3-venv postgresql\n\n# أو Docker\n# docker run -d --name shop -p 8000:8000 \\\n#   -e DJANGO_DEBUG=0 shop:latest\n\nufw allow 22\nufw allow 80\nufw allow 443\nufw enable",
+  "out": "سيرفر جاهز بجدار حماية، والمنافذ المسموحة 22 و80 و443 بس.",
+  "lines": [
+   [
+    "adduser deploy",
+    "مستخدم غير root للتشغيل، وده أساسي للأمان."
+   ],
+   [
+    "apt install nginx python3-venv postgresql",
+    "الحاجات الأساسية على السيرفر."
+   ],
+   [
+    "ufw allow 22",
+    "SSH بس، ومتقفلش 22 قبل ما تتأكد من الدخول."
+   ],
+   [
+    "ufw allow 443",
+    "https، والـ80 للتحويل."
+   ]
+  ],
+  "note": "لو قفلت 22 قبل ما تجرب الدخول، هتخسر السيرفر. افتحها وجرب في جلسة تانية الأول."
+ },
+ "django_roadmap/deployment_platforms/docker": {
+  "l": "dockerfile",
+  "n": "صورة فيها التطبيق، وتشغيل متكرر في أي مكان.",
+  "c": "FROM python:3.12-slim\nWORKDIR /app\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nRUN python manage.py collectstatic --noinput\nEXPOSE 8000\nCMD [\"gunicorn\", \"myshop.wsgi:application\", \"--bind\", \"0.0.0.0:8000\"]",
+  "out": "صورة بتتبني مرة، وكل تشغيل بيطلع نفس البيئة بالظبط.",
+  "lines": [
+   [
+    "FROM python:3.12-slim",
+    "صورة أساس خفيفة فيها بايثون."
+   ],
+   [
+    "WORKDIR /app",
+    "مجلد العمل جوه الحاوية."
+   ],
+   [
+    "COPY requirements.txt .",
+    "بننسخ المتطلبات الأول عشان الكاش يشتغل صح."
+   ],
+   [
+    "RUN pip install ...",
+    "تثبيت المكتبات في طبقة منفصلة، بتتعاد بس لما الملف يتغير."
+   ],
+   [
+    "CMD [\"gunicorn\", ...]",
+    "الأمر اللي بيشتغل مع تشغيل الحاوية."
+   ]
+  ],
+  "note": "حط .env و db.sqlite3 في .dockerignore، وإلا بياناتك المحلية هتدخل الصورة."
+ },
+ "django_roadmap/monitoring/logging": {
+  "l": "py",
+  "n": "لوجات منظمة بتروح ملف، وبتظهر في الطرفية.",
+  "c": "LOGGING = {\n    \"version\": 1,\n    \"disable_existing_loggers\": False,\n    \"handlers\": {\n        \"file\": {\n            \"class\": \"logging.FileHandler\",\n            \"filename\": BASE_DIR / \"logs\" / \"app.log\",\n        },\n    },\n    \"loggers\": {\n        \"django\": {\"handlers\": [\"file\"], \"level\": \"INFO\"},\n    },\n}\n\nimport logging\nlog = logging.getLogger(__name__)\nlog.info(\"طلب جديد\", extra={\"order\": 128})",
+  "out": "كل سطر لوج بيتكتب في logs/app.log بمستوى INFO وأعلى.",
+  "lines": [
+   [
+    "disable_existing_loggers: False",
+    "بيمنع تعطيل لوجات Django الداخلية."
+   ],
+   [
+    "\"class\": \"logging.FileHandler\"",
+    "نوع المعالج، وهنا ملف."
+   ],
+   [
+    "\"django\": {\"handlers\": [\"file\"], \"level\": \"INFO\"}",
+    "لوجات Django بتروح للملف من مستوى INFO."
+   ],
+   [
+    "log.info(...)",
+    "تسجيل من الكود بتاعك، و __name__ بيحدد اسم اللوجر."
+   ]
+  ],
+  "note": "متحطش بيانات حساسة في اللوج زي الباسورد أو الكارت. اللوج بيتقرا من ناس كتير."
+ },
+ "django_roadmap/monitoring/sentry": {
+  "l": "py",
+  "n": "تتبع الأخطاء في الإنتاج برسالة واضحة.",
+  "c": "# pip install sentry-sdk\nimport sentry_sdk\nfrom sentry_sdk.integrations.django import DjangoIntegration\n\nsentry_sdk.init(\n    dsn=os.environ[\"SENTRY_DSN\"],\n    integrations=[DjangoIntegration()],\n    traces_sample_rate=0.1,\n    send_default_pii=False,\n)",
+  "out": "أي استثناء غير متوقع بيوصل للوحة Sentry مع الstack trace ورقم الطلب.",
+  "lines": [
+   [
+    "dsn=os.environ[\"SENTRY_DSN\"]",
+    "مفتاح المشروع، وبيجي من البيئة."
+   ],
+   [
+    "DjangoIntegration()",
+    "بيربط Sentry بالطلبات والمستخدم تلقائيًا."
+   ],
+   [
+    "traces_sample_rate=0.1",
+    "بيتابع 10% من الطلبات للأداء، عشان التكلفة."
+   ],
+   [
+    "send_default_pii=False",
+    "مبيبعش بيانات شخصية، وده الأأمن افتراضيًا."
+   ]
+  ],
+  "note": "Sentry مفيد للأخطاء، مش بديل عن لوج. الاتنين بيكملوا بعض."
+ },
+ "django_roadmap/monitoring/new_relic": {
+  "l": "py",
+  "n": "قياس أداء التطبيق: أبطأ الصفحات وأبطأ الاستعلامات.",
+  "c": "# pip install newrelic\n# newrelic-admin generate-config LICENSE_KEY newrelic.ini\n\n# newrelic.ini\n# [newrelic]\n# app_name = myshop\n# monitor_mode = true\n\n# التشغيل\nNEW_RELIC_CONFIG_FILE=newrelic.ini newrelic-admin run-program gunicorn myshop.wsgi",
+  "out": "بيانات الأداء بتظهر في لوحة New Relic، مع أبطأ المسارات والاستعلامات.",
+  "lines": [
+   [
+    "newrelic-admin generate-config",
+    "بيولّد ملف إعدادات جاهز."
+   ],
+   [
+    "app_name = myshop",
+    "اسم التطبيق في اللوحة."
+   ],
+   [
+    "newrelic-admin run-program gunicorn ...",
+    "بيغلّف أمر التشغيل عشان يراقبه."
+   ]
+  ],
+  "note": "المراقبة بتضيف حِمل بسيط. على سيرفر صغير، خد بالك من نسبة الـsampling."
+ },
+ "django_roadmap/database_optimization/select_related": {
+  "l": "py",
+  "n": "جلب العلاقات في نفس الاستعلام بدل استعلام لكل صف.",
+  "c": "orders = Order.objects.select_related(\"customer\", \"customer__city\").filter(status=\"new\")\nfor o in orders:\n    print(o.customer.name, o.customer.city.name)",
+  "out": "استعلام واحد بدل استعلام لكل طلب، فالحلقة بقت أسرع بكتير.",
+  "lines": [
+   [
+    "select_related(\"customer\", \"customer__city\")",
+    "بيعمل JOIN ويجيب البيانات مع الاستعلام الأساسي."
+   ],
+   [
+    "filter(status=\"new\")",
+    "الفلترة بتحصل على نفس الاستعلام."
+   ],
+   [
+    "print(o.customer.name, ...)",
+    "القراءة بقت من الذاكرة، مفيش استعلام إضافي."
+   ]
+  ],
+  "note": "select_related بتشتغل مع ForeignKey و OneToOne بس، مش ManyToMany."
+ },
+ "django_roadmap/database_optimization/prefetch_related": {
+  "l": "py",
+  "n": "جلب علاقات متعدد لمجموعة في استعلامين.",
+  "c": "posts = Post.objects.prefetch_related(\"tags\").all()\nfor p in posts:\n    print(p.title, [t.name for t in p.tags.all()])\n\n# مع فلترة مسبقة\nfrom django.db.models import Prefetch\nposts = Post.objects.prefetch_related(Prefetch(\"tags\", queryset=Tag.objects.filter(active=True)))",
+  "out": "استعلامين بس مهما كان عدد المقالات، بدل استعلام لكل مقال.",
+  "lines": [
+   [
+    "prefetch_related(\"tags\")",
+    "بيجيب المقالات في استعلام، والوسوم في استعلام تاني، ويربطهم في بايثون."
+   ],
+   [
+    "p.tags.all()",
+    "بيرجع من الكاش اللي اتحمّل مسبقًا."
+   ],
+   [
+    "Prefetch(\"tags\", queryset=...)",
+    "بيحدد الاستعلام اللي بيتنفذ للعلاقة، مفيد للفلترة."
+   ]
+  ],
+  "note": "prefetch_related أبطأ من select_related في الاستعلام الواحد، لكنه الطريقة الوحيدة لـManyToMany."
+ },
+ "django_roadmap/database_optimization/database_indexing": {
+  "l": "py",
+  "n": "فهرس على الأعمدة اللي بتفلتر بيها كتير.",
+  "c": "class Order(models.Model):\n    status = models.CharField(max_length=10, db_index=True)\n    created = models.DateTimeField(auto_now_add=True)\n\n    class Meta:\n        indexes = [\n            models.Index(fields=[\"status\", \"created\"], name=\"idx_status_created\"),\n        ]",
+  "out": "الفلترة بالحالة والتاريخ بقت أسرع، والقاعدة مش بتمسح الجدول كله.",
+  "lines": [
+   [
+    "db_index=True",
+    "فهرس على العمود لوحده."
+   ],
+   [
+    "models.Index(fields=[\"status\", \"created\"])",
+    "فهرس مركب، وترتيب الأعمدة مهم: الأكثر انتقاءً الأول."
+   ],
+   [
+    "name=\"idx_status_created\"",
+    "اسم الفهرس، ولازم يكون فريد."
+   ]
+  ],
+  "note": "كل فهرس بيسرّع القراءة ويبطّأ الكتابة شوية. متعملش فهارس على كل حاجة."
+ },
+ "django_roadmap/query_optimization/n_plus_one": {
+  "l": "py",
+  "n": "مشكلة الاستعلامات المتكررة، وشكل الحل.",
+  "c": "# غلط: استعلام لكل عميل\nfor o in Order.objects.all():\n    print(o.customer.name)\n\n# صح: استعلام واحد\nfor o in Order.objects.select_related(\"customer\"):\n    print(o.customer.name)\n\n# وقيس الفرق\nfrom django.db import connection\nprint(len(connection.queries))",
+  "out": "النسخة الأولى بتعمل استعلام لكل صف، والتانية استعلام واحد بس.",
+  "lines": [
+   [
+    "for o in Order.objects.all():",
+    "استعلام واحد لجلب الطلبات."
+   ],
+   [
+    "print(o.customer.name)",
+    "استعلام جديد لكل طلب، وده N+1."
+   ],
+   [
+    "select_related(\"customer\")",
+    "JOIN في نفس الاستعلام، فبقى استعلام واحد."
+   ],
+   [
+    "len(connection.queries)",
+    "عدّاد الاستعلامات، وبيشتغل لما DEBUG=True."
+   ]
+  ],
+  "note": "N+1 مش بتظهر في التطوير ببيانات صغيرة. اختبرها بـ200 صف قبل ما تحكم."
+ },
+ "django_roadmap/query_optimization/django_debug_toolbar": {
+  "l": "py",
+  "n": "شريط بيوريك كل استعلام ووقته في الصفحة.",
+  "c": "# pip install django-debug-toolbar\nINSTALLED_APPS += [\"debug_toolbar\"]\nMIDDLEWARE.insert(0, \"debug_toolbar.middleware.DebugToolbarMiddleware\")\nINTERNAL_IPS = [\"127.0.0.1\"]\n\n# urls.py\nif settings.DEBUG:\n    urlpatterns += [path(\"__debug__/\", include(\"debug_toolbar.urls\"))]",
+  "out": "في كل صفحة شريط بيقول عدد الاستعلامات والوقت الكلي، وتقدر تفتح كل استعلام.",
+  "lines": [
+   [
+    "INSTALLED_APPS += [\"debug_toolbar\"]",
+    "تسجيل التطبيق."
+   ],
+   [
+    "MIDDLEWARE.insert(0, ...)",
+    "الميدلوير لازم يكون الأول عشان يقيس كل حاجة."
+   ],
+   [
+    "INTERNAL_IPS = [\"127.0.0.1\"]",
+    "بيظهر للIPs دي بس، وده مهم للأمان."
+   ],
+   [
+    "if settings.DEBUG:",
+    "المسار بيتضاف في التطوير بس."
+   ]
+  ],
+  "note": "لو سيبته على الإنتاج، أي حد يقدر يشوف استعلاماتك وبياناتك. اقفله مع DEBUG=False."
+ }
+}
