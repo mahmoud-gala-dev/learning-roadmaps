@@ -7,9 +7,9 @@
 | javascript_roadmap | 98 | 98 |
 | laravel_roadmap | 126 | 126 |
 | nextjs_roadmap | 95 | 95 |
-| nodejs_roadmap | 80 | 105 |
+| nodejs_roadmap | 105 | 105 |
 | php_roadmap | 0 | 111 |
 | react_roadmap | 0 | 97 |
 | wordpress_plugins_roadmap | 0 | 118 |
 
-**total 663 / 1014**
+**total 688 / 1014**
