@@ -1,0 +1,502 @@
+{
+ "nextjs_roadmap/caching/data_cache": {
+  "l": "jsx",
+  "n": "كاش نتائج الجلب عبر الطلبات.",
+  "c": "// كاش افتراضي\nconst a = await fetch(\"https://api.example.com/posts\");\n\n// بدون كاش\nconst b = await fetch(\"https://api.example.com/stock\", { cache: \"no-store\" });\n\n// كاش بزمن\nconst c = await fetch(\"https://api.example.com/news\", { next: { revalidate: 120 } });\n\n// وسم لإبطال جماعي\nconst d = await fetch(\"https://api.example.com/tags\", { next: { tags: [\"tags\"] } });",
+  "out": "أول طلب بيتخزن، والتاني بيخدم من الكاش، والثالث بيتحدث كل دقيقتين.",
+  "lines": [
+   [
+    "fetch(url) بدون خيارات",
+    "بيتخزن تلقائيًا في Next.js."
+   ],
+   [
+    "cache: \"no-store\"",
+    "بيتجاهل الكاش تمامًا."
+   ],
+   [
+    "next: { revalidate: 120 }",
+    "كاش لمدة 120 ثانية."
+   ],
+   [
+    "next: { tags: [...] }",
+    "وسم للإبطال بـrevalidateTag."
+   ]
+  ],
+  "note": "الكاش الافتراضي مفيد للمحتوى الثابت ومضر للبيانات الحسابية. حدد كل fetch بنفسك بدل الاعتماد على الافتراضي."
+ },
+ "nextjs_roadmap/caching/full_route_cache": {
+  "l": "jsx",
+  "n": "كاش الصفحة كاملة كHTML.",
+  "c": "// app/posts/page.js\nexport const dynamic = \"force-static\";\nexport const revalidate = 60;\n\nexport default async function Page() {\n  const posts = await fetch(\"https://api.example.com/posts\").then(r => r.json());\n  return <ul>{posts.map(p => <li key={p.id}>{p.title}</li>)}</ul>;\n}",
+  "out": "HTML الصفحة بيتخزن ويخدم من الCDN بدون تشغيل الكود.",
+  "lines": [
+   [
+    "dynamic = \"force-static\"",
+    "بيجبر الصفحة تكون ثابتة."
+   ],
+   [
+    "revalidate = 60",
+    "إعادة توليد كل دقيقة."
+   ],
+   [
+    "fetch(...)",
+    "بيتنفذ وقت التوليد بس."
+   ],
+   [
+    "بيتخدم من CDN",
+    "أسرع استجابة ممكنة."
+   ]
+  ],
+  "note": "لو الصفحة بتقرأ cookies أو headers، مش هتتكاش. أي اعتماد على بيانات الطلب بيلغي الكاش الكامل."
+ },
+ "nextjs_roadmap/api_basics/creating_apis": {
+  "l": "jsx",
+  "n": "مسارات API جوه المشروع.",
+  "c": "// app/api/posts/route.js\nexport async function GET() {\n  const posts = await db.post.findMany();\n  return Response.json(posts);\n}\n\nexport async function POST(request) {\n  const body = await request.json();\n  const post = await db.post.create({ data: body });\n  return Response.json(post, { status: 201 });\n}",
+  "out": "GET /api/posts بيرجع القائمة، وPOST بينشئ ويرجع 201.",
+  "lines": [
+   [
+    "app/api/posts/route.js",
+    "المسار من المجلدات."
+   ],
+   [
+    "export async function GET()",
+    "دالة بنفس اسم فعل HTTP."
+   ],
+   [
+    "Response.json(posts)",
+    "رد JSON جاهز."
+   ],
+   [
+    "{ status: 201 }",
+    "كود الحالة للإنشاء."
+   ]
+  ],
+  "note": "لو الملف اسمه route.js في app/api، المسار بيبقى /api. اسم الملف route إلزامي، وأي اسم تاني مش هيشتغل."
+ },
+ "nextjs_roadmap/api_basics/request_response": {
+  "l": "jsx",
+  "n": "قراءة الطلب وبناء الرد.",
+  "c": "export async function POST(request) {\n  const { searchParams } = new URL(request.url);\n  const body = await request.json();\n  const auth = request.headers.get(\"authorization\");\n\n  return Response.json(\n    { ok: true, query: searchParams.get(\"q\"), got: body },\n    { status: 200, headers: { \"Cache-Control\": \"no-store\" } }\n  );\n}",
+  "out": "الرد فيه البارامتر والجسم، وبيدهيدر يمنع الكاش.",
+  "lines": [
+   [
+    "new URL(request.url)",
+    "للوصول لبارامترات الرابط."
+   ],
+   [
+    "await request.json()",
+    "قراءة الجسم كـJSON."
+   ],
+   [
+    "request.headers.get(...)",
+    "قراءة هيدر."
+   ],
+   [
+    "{ status, headers }",
+    "إعدادات الرد."
+   ]
+  ],
+  "note": "request.json() بتقرأ الجسم مرة واحدة. لو ناديتها مرتين، المرة التانية بترمي خطأ جسم مستهلك."
+ },
+ "nextjs_roadmap/api_basics/http_methods": {
+  "l": "jsx",
+  "n": "كل فعل في دالة.",
+  "c": "// app/api/posts/route.js\nexport async function GET() { return Response.json({ method: \"GET\" }); }\nexport async function POST() { return Response.json({ method: \"POST\" }, { status: 201 }); }\n\n// app/api/posts/[id]/route.js\nexport async function PUT(req, { params }) { return Response.json({ id: params.id }); }\nexport async function DELETE(req, { params }) { return new Response(null, { status: 204 }); }",
+  "out": "كل فعل بيتنفذ بدالته، والفعل غير المعرّف بيرجع 405.",
+  "lines": [
+   [
+    "GET / POST",
+    "دوال منفصلة بنفس الملف."
+   ],
+   [
+    "[id]/route.js",
+    "مسار ديناميكي."
+   ],
+   [
+    "{ params }",
+    "الوسيط التاني فيه المتغيرات."
+   ],
+   [
+    "new Response(null, { status: 204 })",
+    "رد بدون جسم."
+   ]
+  ],
+  "note": "204 معناه نجاح بدون محتوى، وهو الصح للحذف. إرجاع 200 مع جسم فاضي مربك للعميل."
+ },
+ "nextjs_roadmap/route_handlers/route_js": {
+  "l": "jsx",
+  "n": "ملف route لمعالجة الطلبات.",
+  "c": "// app/api/health/route.js\nexport const dynamic = \"force-dynamic\";\n\nexport async function GET() {\n  const started = Date.now();\n  return Response.json({\n    ok: true,\n    ms: Date.now() - started,\n    time: new Date().toISOString(),\n  });\n}",
+  "out": "{\"ok\":true,\"ms\":0,\"time\":\"2026-12-14T...\"}",
+  "lines": [
+   [
+    "dynamic = \"force-dynamic\"",
+    "بيمنع الكاش، وده مهم لفحص الصحة."
+   ],
+   [
+    "export async function GET()",
+    "المعالج."
+   ],
+   [
+    "Date.now()",
+    "قياس بسيط للزمن."
+   ],
+   [
+    "Response.json(...)",
+    "رد JSON."
+   ]
+  ],
+  "note": "route.js مش بيقدر يكون في نفس مجلد page.js. لو حطيت الاتنين في نفس المسار، البناء هيفشل."
+ },
+ "nextjs_roadmap/route_handlers/dynamic_route_handlers": {
+  "l": "jsx",
+  "n": "معالج مسار بمتغير.",
+  "c": "// app/api/posts/[id]/route.js\nexport async function GET(request, { params }) {\n  const post = await db.post.findUnique({ where: { id: Number(params.id) } });\n  if (!post) return Response.json({ error: \"غير موجود\" }, { status: 404 });\n  return Response.json(post);\n}",
+  "out": "/api/posts/3 بيرجع المقال، و/api/posts/999 بيرجع 404.",
+  "lines": [
+   [
+    "[id]/route.js",
+    "مجلد ديناميكي."
+   ],
+   [
+    "{ params }",
+    "الوسيط التاني، وفيه id."
+   ],
+   [
+    "Number(params.id)",
+    "تحويل لنوع الرقم قبل الاستعلام."
+   ],
+   [
+    "{ status: 404 }",
+    "رد واضح لو مش موجود."
+   ]
+  ],
+  "note": "params في Next.js 15 بتبقى Promise في بعض الحالات. لو ظهر خطأ، استخدم await params."
+ },
+ "nextjs_roadmap/middleware_api/authentication_api": {
+  "l": "jsx",
+  "n": "حماية مسارات API.",
+  "c": "// app/api/admin/route.js\nimport { cookies } from \"next/headers\";\n\nexport async function GET() {\n  const token = (await cookies()).get(\"token\")?.value;\n  if (!token || token !== process.env.ADMIN_TOKEN) {\n    return Response.json({ error: \"غير مصرح\" }, { status: 401 });\n  }\n  return Response.json({ ok: true });\n}",
+  "out": "من غير توكن صحيح بيرجع 401، ومعه بيرجع ok.",
+  "lines": [
+   [
+    "cookies()",
+    "قراءة الكوكيز في السيرفر."
+   ],
+   [
+    "?.value",
+    "قيمة الكوكي أو undefined."
+   ],
+   [
+    "process.env.ADMIN_TOKEN",
+    "سر من البيئة، مش في الكود."
+   ],
+   [
+    "{ status: 401 }",
+    "كود غير مصرح."
+   ]
+  ],
+  "note": "متحطش التوكن في كود العميل. أي قيمة في NEXT_PUBLIC_ بتظهر للمستخدم."
+ },
+ "nextjs_roadmap/middleware_api/error_handling_api": {
+  "l": "jsx",
+  "n": "معالجة أخطاء API.",
+  "c": "// app/api/posts/route.js\nexport async function POST(request) {\n  try {\n    const body = await request.json();\n    if (!body.title) {\n      return Response.json({ error: \"العنوان مطلوب\" }, { status: 422 });\n    }\n    const post = await db.post.create({ data: body });\n    return Response.json(post, { status: 201 });\n  } catch (e) {\n    console.error(e);\n    return Response.json({ error: \"خطأ داخلي\" }, { status: 500 });\n  }\n}",
+  "out": "422 للتحقق، و500 للخطأ غير المتوقع، بدون كشف التفاصيل.",
+  "lines": [
+   [
+    "try / catch",
+    "بيغطي كل الشغل."
+   ],
+   [
+    "if (!body.title)",
+    "تحقق قبل الوصول لقاعدة البيانات."
+   ],
+   [
+    "422",
+    "كيان غير قابل للمعالجة، مناسب لأخطاء التحقق."
+   ],
+   [
+    "console.error(e)",
+    "التفاصيل في السجلات، والرد رسالة عامة."
+   ]
+  ],
+  "note": "مترجعش e.message للعميل في الإنتاج. بيكشف أسماء الجداول والأعمدة وأحيانًا مسارات الملفات."
+ },
+ "nextjs_roadmap/css_methods/css_modules": {
+  "l": "css",
+  "n": "أنماط محلية لكل مكوّن.",
+  "c": "/* app/components/Card.module.css */\n.card { padding: 16px; border: 1px solid #ddd; }\n.title { font-size: 20px; font-weight: 700; }\n\n// app/components/Card.jsx\nimport styles from \"./Card.module.css\";\n\nexport default function Card() {\n  return (\n    <div className={styles.card}>\n      <h3 className={styles.title}>عنوان</h3>\n    </div>\n  );\n}",
+  "out": "أسماء الكلاسات بتتحول لأسماء فريدة، فمفيش تعارض بين المكونات.",
+  "lines": [
+   [
+    "Card.module.css",
+    "امتداد module هو اللي بيفعّل العزل."
+   ],
+   [
+    "import styles from ...",
+    "بيستورد خريطة الأسماء."
+   ],
+   [
+    "className={styles.card}",
+    "استخدام الاسم المحلي."
+   ],
+   [
+    "الأسماء الفعلية بتتولد",
+    "زي Card_card__a1b2."
+   ]
+  ],
+  "note": "لو استخدمت className=\"card\" نص، الكلاس مش هيشتغل. لازم تمر على styles."
+ },
+ "nextjs_roadmap/css_methods/global_css": {
+  "l": "css",
+  "n": "أنماط عامة للتطبيق.",
+  "c": "/* app/globals.css */\n:root { --brand: #0a7; }\nbody { margin: 0; font-family: system-ui, sans-serif; }\n.btn { background: var(--brand); color: #fff; padding: 8px 16px; }\n\n/* app/layout.js */\nimport \"./globals.css\";\n\nexport default function RootLayout({ children }) {\n  return <html lang=\"ar\" dir=\"rtl\"><body>{children}</body></html>;\n}",
+  "out": "الأنماط بتتطبق على كل الصفحات، والمتغير --brand متاح في أي مكان.",
+  "lines": [
+   [
+    "import \"./globals.css\"",
+    "بيتم في الlayout الجذر."
+   ],
+   [
+    ":root { --brand: ... }",
+    "متغير CSS عام."
+   ],
+   [
+    "var(--brand)",
+    "استخدام المتغير."
+   ],
+   [
+    "<html lang=\"ar\" dir=\"rtl\">",
+    "إعداد اللغة والاتجاه."
+   ]
+  ],
+  "note": "global CSS بيتستورد في layout الجذر فقط. استيراده في مكوّن بيكرر الأنماط وبيبطئ."
+ },
+ "nextjs_roadmap/css_methods/sass_scss": {
+  "l": "css",
+  "n": "CSS بمتغيرات وتداخل.",
+  "c": "/* app/styles/card.scss */\n$radius: 8px;\n\n.card {\n  border-radius: $radius;\n  padding: 16px;\n\n  &:hover { box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }\n  .title { font-weight: 700; }\n}\n\n// npm install sass\n// import \"./styles/card.scss\";",
+  "out": "CSS ناتج فيه .card .title و.card:hover، والمتغير اتستبدل.",
+  "lines": [
+   [
+    "$radius: 8px",
+    "متغير في وقت البناء."
+   ],
+   [
+    "&:hover",
+    "& بيمثل الكلاس الأب."
+   ],
+   [
+    ".title جوه .card",
+    "تداخل، بينتج .card .title."
+   ],
+   [
+    "npm install sass",
+    "Next.js بيدعمه بعد التثبيت بس."
+   ]
+  ],
+  "note": "التداخل الزيادة بتعمل محددات طويلة وصعبة التجاوز. متعمّقش أكتر من مستويين."
+ },
+ "nextjs_roadmap/css_in_js/styled_components": {
+  "l": "jsx",
+  "n": "أنماط جوه المكوّن.",
+  "c": "\"use client\";\nimport styled from \"styled-components\";\n\nconst Card = styled.div`\n  padding: 16px;\n  border-radius: 8px;\n  background: ${(p) => (p.active ? \"#0a7\" : \"#fff\")};\n`;\n\nexport default function Box() {\n  return <Card active>محتوى</Card>;\n}",
+  "out": "كارت بخلفية خضراء لأن active ممرر، والأنماط مقصورة على المكوّن.",
+  "lines": [
+   [
+    "styled.div`...`",
+    "قالب نصي بيعمل مكوّن بأنماط."
+   ],
+   [
+    "${(p) => ...}",
+    "دالة بتقرأ الخصائص."
+   ],
+   [
+    "active",
+    "خاصية بتبقى true لما تتكتب بدون قيمة."
+   ],
+   [
+    "\"use client\"",
+    "styled-components محتاج مكوّن عميل."
+   ]
+  ],
+  "note": "styled-components محتاج مزود تسجيل في app router. من غيره الأنماط مش بتظهر في SSR."
+ },
+ "nextjs_roadmap/css_in_js/emotion": {
+  "l": "jsx",
+  "n": "أنماط JS بـEmotion.",
+  "c": "\"use client\";\nimport { css } from \"@emotion/css\";\n\nconst box = css`\n  padding: 16px;\n  border: 1px solid #ddd;\n  border-radius: 8px;\n`;\n\nexport default function Box() {\n  return <div className={box}>محتوى</div>;\n}",
+  "out": "كلاس مولّد فريد، ومفيش تعارض مع أنماط تانية.",
+  "lines": [
+   [
+    "css`...`",
+    "دالة بترجع اسم كلاس."
+   ],
+   [
+    "className={box}",
+    "استخدام الكلاس المولد."
+   ],
+   [
+    "@emotion/css",
+    "النسخة اللي مش محتاجة مزود."
+   ],
+   [
+    "مفيش تعارض",
+    "الأسماء مولدة وفريدة."
+   ]
+  ],
+  "note": "الأنماط في JS بتزيد حجم الJS. لو الأنماط ثابتة، CSS Modules أخف وأسرع في التحميل الأول."
+ },
+ "nextjs_roadmap/tailwind/tailwind_setup": {
+  "l": "bash",
+  "n": "تركيب Tailwind في Next.js.",
+  "c": "npm install -D tailwindcss @tailwindcss/postcss postcss\nnpx tailwindcss init -p\n\n/* app/globals.css */\n@import \"tailwindcss\";\n\n// app/layout.js\nimport \"./globals.css\";",
+  "out": "كلاسات Tailwind شغالة في كل المكونات.",
+  "lines": [
+   [
+    "npm install -D",
+    "تبعيات بناء."
+   ],
+   [
+    "init -p",
+    "بيولد ملفات الإعداد وpostcss."
+   ],
+   [
+    "@import \"tailwindcss\"",
+    "بيجيب الطبقات الأساسية."
+   ],
+   [
+    "import في layout",
+    "مرة واحدة للأنماط العامة."
+   ]
+  ],
+  "note": "لو استوردت globals.css في أكتر من مكان، الأنماط بتتكرر. استوردها في layout الجذر بس."
+ },
+ "nextjs_roadmap/tailwind/tailwind_optimization": {
+  "l": "css",
+  "n": "تقليل حجم Tailwind.",
+  "c": "/* app/globals.css */\n@import \"tailwindcss\";\n\n/* ملفات المصدر اللي بيتفحصها */\n@source \"../app\";\n@source \"../components\";\n\n/* كلاس مخصص */\n@utility btn-brand {\n  background: #0a7;\n  color: #fff;\n}",
+  "out": "CSS نهائي فيه الكلاسات المستخدمة بس، وأصغر بكتير من المكتبة كاملة.",
+  "lines": [
+   [
+    "@source",
+    "بيحدد مجلدات الفحص عن أسماء الكلاسات."
+   ],
+   [
+    "@utility",
+    "كلاس مخصص جوه طبقة الأدوات."
+   ],
+   [
+    "الكشف التلقائي",
+    "بيشيل الكلاسات غير المستخدمة."
+   ],
+   [
+    "حجم أصغر",
+    "تحميل أسرع."
+   ]
+  ],
+  "note": "لو الكلاس متبني في نص جوه متغير، Tailwind مش هيلاقيه. اكتب أسماء الكلاسات كاملة وواضحة."
+ },
+ "nextjs_roadmap/image_optimization/next_image": {
+  "l": "jsx",
+  "n": "صور محسّنة تلقائيًا.",
+  "c": "import Image from \"next/image\";\n\nexport default function Hero() {\n  return (\n    <Image\n      src=\"/hero.jpg\"\n      width={1200}\n      height={600}\n      alt=\"صورة رئيسية\"\n      priority\n      sizes=\"(max-width: 768px) 100vw, 1200px\"\n    />\n  );\n}",
+  "out": "الصورة بتتحول لأحجام متعددة ونوع حديث حسب الشاشة.",
+  "lines": [
+   [
+    "width / height",
+    "إلزامية لمنع القفز أثناء التحميل."
+   ],
+   [
+    "priority",
+    "تحميل بدري للصور الظاهرة فوق."
+   ],
+   [
+    "sizes",
+    "بيقول للمتصفح حجم الصورة المتوقع لكل شاشة."
+   ],
+   [
+    "next/image",
+    "بيولد srcset تلقائيًا."
+   ]
+  ],
+  "note": "من غير sizes، المتصفح بيحمّل صورة أكبر من اللازم على الموبايل. ده أكبر سبب لبطء صفحات الصور."
+ },
+ "nextjs_roadmap/image_optimization/image_formats": {
+  "l": "jsx",
+  "n": "اختيار الصيغة المناسبة.",
+  "c": "// next.config.js\nmodule.exports = {\n  images: {\n    formats: [\"image/avif\", \"image/webp\"],\n    remotePatterns: [{ protocol: \"https\", hostname: \"images.example.com\" }],\n    deviceSizes: [360, 640, 768, 1024, 1280, 1920],\n  },\n};",
+  "out": "الصور بتتقدم بصيغة AVIF أو WebP حسب دعم المتصفح.",
+  "lines": [
+   [
+    "formats: [\"image/avif\", \"image/webp\"]",
+    "الترتيب بيتحدد بالأفضل."
+   ],
+   [
+    "remotePatterns",
+    "المواقع الخارجية المسموح تحسين صورها."
+   ],
+   [
+    "deviceSizes",
+    "الأحجام المولدة للشاشات."
+   ],
+   [
+    "بدون الصيغة القديمة",
+    "التحسين بيختار الأنسب تلقائيًا."
+   ]
+  ],
+  "note": "لو نسيت remotePatterns، أي صورة خارجية بترمي خطأ في البناء. ضيف النطاقات قبل الاستخدام."
+ },
+ "nextjs_roadmap/image_optimization/lazy_loading_images": {
+  "l": "jsx",
+  "n": "تحميل الصور عند الحاجة.",
+  "c": "import Image from \"next/image\";\n\n<Image src=\"/a.jpg\" width={800} height={400} alt=\"أ\" />\n<Image src=\"/b.jpg\" width={800} height={400} alt=\"ب\" loading=\"eager\" priority />\n<img src=\"/c.jpg\" loading=\"lazy\" alt=\"ج\" width={800} height={400} />",
+  "out": "الصور تحت الشاشة بتتحمل عند الاقتراب، وصور فوق بتتحمل فورًا.",
+  "lines": [
+   [
+    "Image افتراضيًا",
+    "lazy تلقائيًا."
+   ],
+   [
+    "loading=\"eager\" + priority",
+    "تحميل فوري للصور فوق."
+   ],
+   [
+    "<img loading=\"lazy\">",
+    "الطريقة اليدوية، وبتشتغل في أي مكان."
+   ],
+   [
+    "width / height",
+    "بيمنع القفز في التخطيط."
+   ]
+  ],
+  "note": "لو حطيت priority على كل الصور، ضيعت فايدة التحسين. خليها للصورة أو اتنين فوق الشاشة بس."
+ },
+ "nextjs_roadmap/font_optimization/next_font": {
+  "l": "jsx",
+  "n": "خطوط محلية بدون طلب خارجي.",
+  "c": "// app/layout.js\nimport { Cairo } from \"next/font/google\";\nimport localFont from \"next/font/local\";\n\nconst cairo = Cairo({ subsets: [\"arabic\"], display: \"swap\" });\nconst mono = localFont({ src: \"./fonts/mono.woff2\" });\n\nexport default function RootLayout({ children }) {\n  return (\n    <html lang=\"ar\" dir=\"rtl\" className={cairo.className}>\n      <body className={mono.className}>{children}</body>\n    </html>\n  );\n}",
+  "out": "الخط بيتحمل من نفس الموقع، ومفيش طلب لخدمة خارجية.",
+  "lines": [
+   [
+    "next/font/google",
+    "بينزل الخط وقت البناء ويستضيفه محليًا."
+   ],
+   [
+    "subsets: [\"arabic\"]",
+    "بيحمل الحروف العربية بس."
+   ],
+   [
+    "display: \"swap\"",
+    "بيظهر بخط بديل لحد ما يحمل."
+   ],
+   [
+    "localFont",
+    "خط من ملف محلي."
+   ]
+  ],
+  "note": "من غير subsets، ممكن ينزل ملف خط ضخم بكل اللغات. للعربية، subset arabic بيوفر حجم كبير."
+ }
+}
