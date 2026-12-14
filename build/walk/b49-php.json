@@ -1,0 +1,177 @@
+{
+ "php_roadmap/php8_features/union_types": {
+  "l": "php",
+  "n": "أكتر من نوع للمعامل.",
+  "c": "<?php\nfunction formatId(int|string $id): string {\n    return is_int($id) ? \"#\" . $id : strtoupper($id);\n}\n\nclass Cache {\n    public function get(string $k): string|array|null { return null; }\n}\n\necho formatId(7), PHP_EOL;\necho formatId(\"ab\"), PHP_EOL;\nvar_dump((new Cache())->get(\"x\"));",
+  "out": "#7\nAB\nNULL",
+  "lines": [
+   [
+    "int|string $id",
+    "اتحاد أنواع."
+   ],
+   [
+    "is_int($id)",
+    "فحص النوع داخل الدالة."
+   ],
+   [
+    "string|array|null",
+    "إرجاع بأكتر من شكل."
+   ],
+   [
+    "var_dump",
+    "النوع الفعلي."
+   ]
+  ],
+  "note": "الاتحاد بيوسع المدخلات لكنه بينقل التحقق لداخل الدالة. لو الشكلين بيتعاملوا مختلف، فكر في دالتين."
+ },
+ "php_roadmap/mvc_pattern/mvc_concept": {
+  "l": "php",
+  "n": "فصل البيانات عن العرض.",
+  "c": "<?php\nclass PostModel {\n    public function all(): array { return [[\"id\" => 1, \"title\" => \"مقال\"]]; }\n}\n\nclass PostController {\n    public function __construct(private PostModel $m) {}\n    public function index(): void {\n        $posts = $this->m->all();\n        require __DIR__ . \"/views/posts.php\";\n    }\n}\n\n(new PostController(new PostModel()))->index();",
+  "out": "صفحة فيها قائمة المقالات.",
+  "lines": [
+   [
+    "PostModel",
+    "البيانات والاستعلامات."
+   ],
+   [
+    "PostController",
+    "التحكم والتمرير."
+   ],
+   [
+    "require views/posts.php",
+    "العرض في ملف منفصل."
+   ],
+   [
+    "الحقن في المشيد",
+    "بيسمح بتبديل الموديل في الاختبار."
+   ]
+  ],
+  "note": "لو الاستعلامات دخلت في ملف العرض، الفصل بيضيع. الview بيستقبل بيانات جاهزة ويعرضها بس."
+ },
+ "php_roadmap/mvc_pattern/routing": {
+  "l": "php",
+  "n": "توجيه الطلبات.",
+  "c": "<?php\n$routes = [\n    \"GET /\" => fn() => \"الرئيسية\",\n    \"GET /posts\" => fn() => \"قائمة\",\n    \"POST /posts\" => fn() => \"إنشاء\",\n];\n\n$path = parse_url($_SERVER[\"REQUEST_URI\"], PHP_URL_PATH);\n$key = $_SERVER[\"REQUEST_METHOD\"] . \" \" . rtrim($path, \"/\");\n$key = $key === \"GET \" ? \"GET /\" : $key;\n\n$handler = $routes[$key] ?? null;\nhttp_response_code($handler ? 200 : 404);\necho $handler ? $handler() : \"غير موجود\";",
+  "out": "الرئيسية أو قائمة أو 404 حسب الطلب.",
+  "lines": [
+   [
+    "parse_url(..., PHP_URL_PATH)",
+    "المسار بدون البارامترات."
+   ],
+   [
+    "REQUEST_METHOD . \" \" . path",
+    "مفتاح يجمع الفعل والمسار."
+   ],
+   [
+    "rtrim($path, \"/\")",
+    "توحيد المسار بدون سلاش نهائي."
+   ],
+   [
+    "?? null",
+    "مفيش معالج."
+   ]
+  ],
+  "note": "لو بتبني راوتر بنفسك، وحّد شكل المسارات. اختلاف السلاش النهائي بيكسر المطابقة."
+ },
+ "php_roadmap/mvc_pattern/controllers": {
+  "l": "php",
+  "n": "كنترولر بيتحقق ويرد.",
+  "c": "<?php\nclass PostController {\n    public function store(array $input): array {\n        $errors = [];\n        $title = trim($input[\"title\"] ?? \"\");\n\n        if ($title === \"\") $errors[] = \"العنوان مطلوب\";\n        if (mb_strlen($title) > 120) $errors[] = \"العنوان طويل\";\n\n        if ($errors) {\n            http_response_code(422);\n            return [\"errors\" => $errors];\n        }\n\n        http_response_code(201);\n        return [\"id\" => 1, \"title\" => $title];\n    }\n}\n\nheader(\"Content-Type: application/json; charset=utf-8\");\necho json_encode((new PostController())->store([\"title\" => \"مقال\"]), JSON_UNESCAPED_UNICODE);",
+  "out": "{\"id\":1,\"title\":\"مقال\"}",
+  "lines": [
+   [
+    "store(array $input)",
+    "بياخد البيانات ويتحقق."
+   ],
+   [
+    "http_response_code(422)",
+    "كود خطأ التحقق."
+   ],
+   [
+    "201",
+    "كود الإنشاء."
+   ],
+   [
+    "JSON_UNESCAPED_UNICODE",
+    "حروف عربية مقروءة بدون \\u."
+   ]
+  ],
+  "note": "الكنترولر مش مكان الاستعلامات. خليه ينسق بين الموديل والعرض بس."
+ },
+ "php_roadmap/rest_api/api_basics": {
+  "l": "php",
+  "n": "واجهة REST صغيرة.",
+  "c": "<?php\nheader(\"Content-Type: application/json; charset=utf-8\");\n\n$method = $_SERVER[\"REQUEST_METHOD\"];\n$path = parse_url($_SERVER[\"REQUEST_URI\"], PHP_URL_PATH);\n\nif ($method === \"GET\" && $path === \"/api/posts\") {\n    echo json_encode([\"data\" => []]);\n} elseif ($method === \"POST\" && $path === \"/api/posts\") {\n    $body = json_decode(file_get_contents(\"php://input\"), true) ?? [];\n    http_response_code(201);\n    echo json_encode([\"id\" => 1] + $body);\n} else {\n    http_response_code(404);\n    echo json_encode([\"error\" => \"غير موجود\"]);\n}",
+  "out": "قائمة فاضية لGET، و201 مع الكائن لPOST.",
+  "lines": [
+   [
+    "php://input",
+    "جسم الطلب الخام."
+   ],
+   [
+    "json_decode(..., true)",
+    "تحويل لمصفوفة ترابطية."
+   ],
+   [
+    "?? []",
+    "بديل لو الجسم غير صالح."
+   ],
+   [
+    "http_response_code",
+    "كود الحالة."
+   ]
+  ],
+  "note": "في طلبات JSON، $_POST فاضية دايمًا. لازم تقرأ php://input وتفك الترميز بنفسك."
+ },
+ "php_roadmap/rest_api/json_response": {
+  "l": "php",
+  "n": "ردود JSON موحدة.",
+  "c": "<?php\nfunction json(array $data, int $status = 200): never {\n    http_response_code($status);\n    header(\"Content-Type: application/json; charset=utf-8\");\n    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);\n    exit;\n}\n\njson([\"data\" => [\"id\" => 1]], 201);\n// json([\"error\" => \"غير موجود\"], 404);",
+  "out": "{\"data\":{\"id\":1}} بكود 201.",
+  "lines": [
+   [
+    "never",
+    "الدالة مبتنتهيش عادي، وبتموت بعد الرد."
+   ],
+   [
+    "JSON_THROW_ON_ERROR",
+    "فشل الترميز بيطلع استثناء."
+   ],
+   [
+    "JSON_UNESCAPED_UNICODE",
+    "عربي مقروء."
+   ],
+   [
+    "exit",
+    "بيمنع أي إخراج بعد الرد."
+   ]
+  ],
+  "note": "من غير exit، كود بعده ممكن يطبع ويفسد الJSON. أي رد لازم يوقف التنفيذ."
+ },
+ "php_roadmap/rest_api/authentication": {
+  "l": "php",
+  "n": "مصادقة API.",
+  "c": "<?php\n// إصدار توكن\n$payload = base64_encode(json_encode([\"sub\" => 7, \"exp\" => time() + 3600]));\n$sig = hash_hmac(\"sha256\", $payload, $_ENV[\"JWT_SECRET\"], true);\n$token = \"$payload.\" . base64_encode($sig);\n\n// التحقق\n[$p, $s] = explode(\".\", $token) + [1 => \"\"];\n$expected = base64_encode(hash_hmac(\"sha256\", $p, $_ENV[\"JWT_SECRET\"], true));\n\necho hash_equals($expected, $s) ? \"توقيع صالح\" : \"مرفوض\", PHP_EOL;\n$data = json_decode(base64_decode($p), true);\necho $data[\"sub\"];",
+  "out": "توقيع صالح، ثم 7.",
+  "lines": [
+   [
+    "hash_hmac(\"sha256\", ...)",
+    "توقيع بمفتاح سري."
+   ],
+   [
+    "$payload . \".\" . $sig",
+    "شكل التوكن."
+   ],
+   [
+    "hash_equals",
+    "مقارنة زمنية ثابتة."
+   ],
+   [
+    "exp",
+    "وقت الانتهاء، لازم يتحقق."
+   ]
+  ],
+  "note": "لازم تتحقق من exp قبل الثقة بالتوكن. توقيع صالح على توكن منتهي مش إذن دخول."
+ }
+}
