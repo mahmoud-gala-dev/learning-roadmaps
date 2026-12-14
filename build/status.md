@@ -26,3 +26,9 @@ JavaScript depth pass complete (js-deep-01..07, 98 lessons). Laravel #31-126 sti
 Laravel depth pass complete 2026-12-14 03:34 (laravel-deep-01..09, 126 lessons), commit 8b4789a.
 All 1014 lessons across 9 roadmaps now at standard B (Next.js #1-12 added 2026-12-14 03:35, commit 6a77122).
 Open item: per-lesson deep links (?lesson=...) not implemented. Main offered it to the user; do not start without his word.
+
+UI pass 2026-12-14 09:43 (commits 8eb9386, 8580764, 1b0cacf):
+- Scroll polish: themed scrollbars everywhere, smooth scroll + single offset (html scroll-padding-top 84/64, .lsec scroll-margin 0), code wraps (.ncode pre, .ln, pre code).
+- Notes editor panel: header state chip, toolbar (bold/code/block/list/image), counts, autosave draft in localStorage key lrdraft:<ek>, noteFmt() renders bold + bullets.
+- Prompt strip: official OpenAI + Claude SVG paths inline, copy check pop, idle float, shimmer on first view (scanAsk + IntersectionObserver).
+Beginner layer (BEG + begCard in index.html): prototype on django_roadmap/python_knowledge/python_basics only. Waiting for main's go-ahead before the mass pass over the other 1013 lessons. Shape: {s: بالمصري البسيط, a: تشبيه, steps: [[do, see]...], terms: [[term, meaning]...], try:{t, want}}.
