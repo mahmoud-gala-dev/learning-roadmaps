@@ -4,7 +4,7 @@
 |---|---|---|
 | django_roadmap | 134 | 134 |
 | git_roadmap | 130 | 130 |
-| javascript_roadmap | 84 | 98 |
+| javascript_roadmap | 98 | 98 |
 | laravel_roadmap | 0 | 126 |
 | nextjs_roadmap | 0 | 95 |
 | nodejs_roadmap | 0 | 105 |
@@ -12,4 +12,4 @@
 | react_roadmap | 0 | 97 |
 | wordpress_plugins_roadmap | 0 | 118 |
 
-**total 348 / 1014**
+**total 362 / 1014**
