@@ -1,0 +1,414 @@
+{
+ "laravel_roadmap/basic_routing/route_methods": {
+  "l": "php",
+  "n": "أفعال HTTP في المسارات.",
+  "c": "<?php\nuse Illuminate\\Support\\Facades\\Route;\n\nRoute::get('/posts', fn () => 'قائمة');\nRoute::post('/posts', fn () => 'إنشاء');\nRoute::put('/posts/{id}', fn ($id) => \"استبدال $id\");\nRoute::patch('/posts/{id}', fn ($id) => \"تعديل $id\");\nRoute::delete('/posts/{id}', fn ($id) => \"حذف $id\");\nRoute::match(['get','post'], '/ping', fn () => 'pong');\nRoute::any('/health', fn () => 'ok');",
+  "out": "كل فعل بيروح للدالة الخاصة بيه، و/ping بيقبل GET وPOST.",
+  "lines": [
+   [
+    "Route::get",
+    "قراءة، بدون تعديل بيانات."
+   ],
+   [
+    "Route::post",
+    "إنشاء مورد جديد."
+   ],
+   [
+    "Route::put / patch",
+    "استبدال كامل أو تعديل جزئي."
+   ],
+   [
+    "Route::match([...])",
+    "أكتر من فعل لنفس الرابط."
+   ],
+   [
+    "Route::any",
+    "كل الأفعال، وبتستخدم بحذر."
+   ]
+  ],
+  "note": "لو صفحة تعديل محتاجة PUT من فورم HTML، استخدم @method('PUT') جوه الفورم، لأن الفورم بيدعم GET وPOST بس."
+ },
+ "laravel_roadmap/basic_routing/route_parameters": {
+  "l": "php",
+  "n": "متغيرات في الرابط مع قيود.",
+  "c": "<?php\nRoute::get('/posts/{post}', fn (string $post) => \"مقال $post\");\nRoute::get('/posts/{post}/comments/{comment?}', function (string $post, ?string $comment = null) {\n    return \"$post / \" . ($comment ?? 'كل التعليقات');\n});\nRoute::get('/user/{id}', fn ($id) => $id)->whereNumber('id');",
+  "out": "/posts/3/comments/12 بيرجع \"3 / 12\"، و/user/abc بيرجع 404.",
+  "lines": [
+   [
+    "{post}",
+    "متغير إلزامي، وبيتمرر كوسيط بنفس الاسم."
+   ],
+   [
+    "{comment?}",
+    "علامة الاستفهام بتخليه اختياري."
+   ],
+   [
+    "?string $comment = null",
+    "لازم قيمة افتراضية للاختياري، وإلا خطأ."
+   ],
+   [
+    "whereNumber('id')",
+    "قيد: أرقام بس."
+   ]
+  ],
+  "note": "أسماء المتغيرات في المسار لازم تطابق أسماء وسائط الدالة. عدم التطابق بيسبب خطأ غامض."
+ },
+ "laravel_roadmap/advanced_routing/named_routes": {
+  "l": "php",
+  "n": "أسماء للمسارات بدل الروابط الثابتة.",
+  "c": "<?php\nRoute::get('/posts/{post}', [PostController::class, 'show'])->name('posts.show');\n\n// في Blade\n// <a href=\"{{ route('posts.show', ['post' => $post->id]) }}\">اقرأ</a>\n\n// في الكود\n$url = route('posts.show', ['post' => 3]);\n$url2 = to_route('posts.show', ['post' => 3]);",
+  "out": "الرابط /posts/3، ومن غير ما تكتب المسار بنفسك.",
+  "lines": [
+   [
+    "->name('posts.show')",
+    "اسم للمسار، مرة واحدة."
+   ],
+   [
+    "route('posts.show', [...])",
+    "بيولد الرابط من الاسم والمعاملات."
+   ],
+   [
+    "['post' => $post->id]",
+    "بيملا المتغير {post}."
+   ],
+   [
+    "to_route(...)",
+    "اختصار للتحويل في الكنترولر."
+   ]
+  ],
+  "note": "لو غيّرت شكل الرابط بعدين، الاسم بيفضل زي ما هو وكل الروابط بتتحدث لوحدها. ده أهم سبب لاستخدام named routes."
+ },
+ "laravel_roadmap/advanced_routing/route_groups": {
+  "l": "php",
+  "n": "تجميع مسارات ببادئة وميدلوير.",
+  "c": "<?php\nRoute::prefix('admin')->middleware(['auth','verified'])->group(function () {\n    Route::get('/dashboard', fn () => 'لوحة');\n    Route::get('/users', fn () => 'مستخدمين');\n});\n\nRoute::name('admin.')->group(function () {\n    Route::get('/admin/reports', fn () => 'تقارير')->name('reports');\n});",
+  "out": "/admin/dashboard و/admin/users محتاجين تسجيل دخول، واسم المسار admin.reports.",
+  "lines": [
+   [
+    "Route::prefix('admin')",
+    "بادئة بتتضاف لكل مسار جوه المجموعة."
+   ],
+   [
+    "->middleware([...])",
+    "ميدلوير مشترك، فمش بتتكرر في كل مسار."
+   ],
+   [
+    "->group(function () {",
+    "كل المسارات جوه الدالة."
+   ],
+   [
+    "Route::name('admin.')",
+    "بادئة للأسماء، فالاسم النهائي admin.reports."
+   ]
+  ],
+  "note": "المجموعات بتقلل التكرار، بس متعمّقش أكتر من مستويين، وإلا صعب تتبع المسار."
+ },
+ "laravel_roadmap/advanced_routing/route_middleware": {
+  "l": "php",
+  "n": "فحص الطلب قبل ما يوصل للكنترولر.",
+  "c": "<?php\n// app/Http/Middleware/EnsureToken.php\nclass EnsureToken {\n    public function handle($request, Closure $next) {\n        if ($request->header('X-Token') !== 'secret') {\n            return response()->json(['error' => 'غير مصرح'], 401);\n        }\n        return $next($request);\n    }\n}\n\n// routes/web.php\nRoute::get('/secure', fn () => 'سري')->middleware(EnsureToken::class);",
+  "out": "من غير الهيدر الصح بيرجع 401، ومعه بيرجع \"سري\".",
+  "lines": [
+   [
+    "handle($request, $next)",
+    "الدالة اللي بتتنفذ لكل طلب."
+   ],
+   [
+    "if (... !== 'secret')",
+    "الشرط اللي بيوقف الطلب."
+   ],
+   [
+    "return response()->json(..., 401)",
+    "رفض الطلب برسالة وكود حالة."
+   ],
+   [
+    "return $next($request)",
+    "السماح بالمرور للخطوة التالية."
+   ]
+  ],
+  "note": "انسَ $next يعني الطلب بيتوقف. ده أشهر خطأ في الميدلوير، والصفحة بتفضل فاضية."
+ },
+ "laravel_roadmap/advanced_routing/resource_routes": {
+  "l": "php",
+  "n": "سبع مسارات CRUD بسطر واحد.",
+  "c": "<?php\nuse App\\Http\\Controllers\\PostController;\n\nRoute::resource('posts', PostController::class);\nRoute::apiResource('posts', PostController::class);\nRoute::resource('posts', PostController::class)->only(['index','show']);",
+  "out": "GET /posts وPOST /posts وGET /posts/1 وPUT /posts/1 وDELETE /posts/1 …",
+  "lines": [
+   [
+    "Route::resource",
+    "بيولّد 7 مسارات CRUD كاملة."
+   ],
+   [
+    "apiResource",
+    "بدون create وedit، لأن الAPI مش محتاج صفحات فورم."
+   ],
+   [
+    "->only([...])",
+    "تقييد المسارات المولدة."
+   ],
+   [
+    "posts",
+    "اسم المورد، ومنه بيتبني أسماء المسارات posts.index وهكذا."
+   ]
+  ],
+  "note": "افحص route:list بعد إضافة مورد. أحيانًا بتظهر مسارات مش محتاجها، والأفضل only أو except."
+ },
+ "laravel_roadmap/basic_controllers/creating_controllers": {
+  "l": "bash",
+  "n": "توليد كنترولر بأمر artisan.",
+  "c": "php artisan make:controller PostController\nphp artisan make:controller Admin/PostController\nphp artisan make:controller PostController --resource\nphp artisan make:controller HealthController --invokable",
+  "out": "ملفات في app/Http/Controllers، والـresource فيه سبع دوال جاهزة.",
+  "lines": [
+   [
+    "make:controller PostController",
+    "كنترولر فارغ."
+   ],
+   [
+    "Admin/PostController",
+    "بيحطه في مجلد فرعي بنفس الnamespace."
+   ],
+   [
+    "--resource",
+    "بيولّد index وcreate وstore وshow وedit وupdate وdestroy."
+   ],
+   [
+    "--invokable",
+    "دالة __invoke واحدة، مناسبة للمعالج المفرد."
+   ]
+  ],
+  "note": "الكنترولر لازم يكون في app/Http/Controllers، وأي مجلد فرعي لازم يطابق الnamespace وإلا الautoload هيفشل."
+ },
+ "laravel_roadmap/basic_controllers/controller_methods": {
+  "l": "php",
+  "n": "دوال الكنترولر بتستقبل الطلب وترجع رد.",
+  "c": "<?php\nnamespace App\\Http\\Controllers;\n\nuse App\\Models\\Post;\nuse Illuminate\\Http\\Request;\n\nclass PostController extends Controller {\n    public function index() {\n        return view('posts.index', ['posts' => Post::latest()->paginate(10)]);\n    }\n\n    public function store(Request $request) {\n        $data = $request->validate(['title' => 'required|max:120']);\n        return redirect()->route('posts.index')->with('ok', 'تم');\n    }\n}",
+  "out": "index بيرجع صفحة ب10 مقالات، وstore بيتحقق وينشئ ويحوّل.",
+  "lines": [
+   [
+    "public function index()",
+    "دالة بدون مدخلات، بترجع رد."
+   ],
+   [
+    "Post::latest()->paginate(10)",
+    "استعلام بترتيب تنازلي وتقسيم صفحات."
+   ],
+   [
+    "$request->validate([...])",
+    "تحقق من المدخلات، وبيرمي استثناء لو فشل."
+   ],
+   [
+    "redirect()->route(...)->with('ok', ...)",
+    "تحويل مع رسالة مؤقتة في الجلسة."
+   ]
+  ],
+  "note": "لو التحقق فشل، Laravel بيرجع تلقائيًا للصفحة السابقة مع الأخطاء. متعملش تحقق يدوي وتنسى الرد."
+ },
+ "laravel_roadmap/basic_controllers/single_action_controllers": {
+  "l": "php",
+  "n": "كنترولر بدالة واحدة __invoke.",
+  "c": "<?php\nnamespace App\\Http\\Controllers;\n\nclass SendReport extends Controller {\n    public function __invoke(Request $request) {\n        $month = $request->query('month', now()->format('Y-m'));\n        return response()->json(['month' => $month, 'sent' => true]);\n    }\n}\n\n// Route::post('/reports/send', SendReport::class);",
+  "out": "{\"month\":\"2026-12\",\"sent\":true}",
+  "lines": [
+   [
+    "public function __invoke(...)",
+    "PHP بتستدعيها لما الكائن يتنادى كدالة."
+   ],
+   [
+    "$request->query('month', ...)",
+    "قراءة من الquery string مع قيمة افتراضية."
+   ],
+   [
+    "now()->format('Y-m')",
+    "الشهر الحالي كقيمة افتراضية."
+   ],
+   [
+    "Route::post('/reports/send', SendReport::class)",
+    "بتمرير الكلاس مباشرة، بدون اسم دالة."
+   ]
+  ],
+  "note": "الكنترولر المفرد أوضح لما العملية واحدة. لو الكلاس بدأ يجمع دوال، ارجع للكنترولر العادي."
+ },
+ "laravel_roadmap/resource_controllers/restful_resources": {
+  "l": "bash",
+  "n": "مورد كامل: مسارات وكنترولر.",
+  "c": "php artisan make:controller PostController --resource --model=Post\nphp artisan route:list --path=posts\nphp artisan route:list --path=posts --columns=method,uri,name,action",
+  "out": "سبع مسارات، كل واحد مربوط بدالة في الكنترولر.",
+  "lines": [
+   [
+    "--resource",
+    "بيولّد الدوال السبع."
+   ],
+   [
+    "--model=Post",
+    "بيضيف type-hint للموديل في الدوال اللي بتحتاجه."
+   ],
+   [
+    "route:list --path=posts",
+    "بيفلتر المسارات بالمورد."
+   ],
+   [
+    "--columns",
+    "بيوضح الأعمدة اللي تهمك بس."
+   ]
+  ],
+  "note": "الترتيب المهم: show بياخد {post}، فلو حطيت مسار ثابت بعده مش هيوصل. route:list بيكشف ده بسرعة."
+ },
+ "laravel_roadmap/resource_controllers/resource_methods": {
+  "l": "php",
+  "n": "سبع دوال ولكل واحدة دور.",
+  "c": "<?php\npublic function index()  { /* قائمة */ }\npublic function create() { /* فورم إنشاء */ }\npublic function store(Request $r) { /* حفظ */ }\npublic function show(Post $post) { /* عرض */ }\npublic function edit(Post $post) { /* فورم تعديل */ }\npublic function update(Request $r, Post $post) { /* تحديث */ }\npublic function destroy(Post $post) { /* حذف */ }",
+  "out": "index وcreate وedit بيرجعوا صفحات، وstore وupdate وdestroy بيعدلوا ويحولوا.",
+  "lines": [
+   [
+    "index",
+    "قائمة الموارد."
+   ],
+   [
+    "create",
+    "فورم الإنشاء، ومالهاش مقابل في apiResource."
+   ],
+   [
+    "store",
+    "استقبال POST والحفظ."
+   ],
+   [
+    "update",
+    "استقبال PUT/PATCH."
+   ],
+   [
+    "destroy",
+    "حذف المورد."
+   ]
+  ],
+  "note": "create وedit مالهمش لازمة في الAPI. استخدم apiResource في الAPI وresource في الويب."
+ },
+ "laravel_roadmap/resource_controllers/api_resources": {
+  "l": "php",
+  "n": "كنترولر API بدون صفحات فورم.",
+  "c": "<?php\n// routes/api.php\nRoute::apiResource('posts', PostController::class);\n\n// app/Http/Controllers/Api/PostController.php\npublic function index() {\n    return PostResource::collection(Post::latest()->paginate(10));\n}\n\npublic function store(Request $request) {\n    $post = Post::create($request->validated());\n    return (new PostResource($post))->response()->setStatusCode(201);\n}",
+  "out": "GET /api/posts بيرجع JSON مع data وmeta، وPOST بيرجع 201.",
+  "lines": [
+   [
+    "routes/api.php",
+    "بادئة api تلقائية على كل المسارات."
+   ],
+   [
+    "PostResource::collection(...)",
+    "تحويل المجموعة لشكل JSON محدد."
+   ],
+   [
+    "paginate(10)",
+    "بيضيف meta وlinks للتقسيم."
+   ],
+   [
+    "setStatusCode(201)",
+    "كود الإنشاء الصح."
+   ]
+  ],
+  "note": "الAPI resources بتخليك تتحكم في الحقول الظاهرة. ده بيمنع تسريب أعمدة داخلية زي password."
+ },
+ "laravel_roadmap/dependency_injection/constructor_injection": {
+  "l": "php",
+  "n": "التبعيات بتوصل من الحاوية في المشيد.",
+  "c": "<?php\nnamespace App\\Http\\Controllers;\n\nuse App\\Services\\ReportService;\n\nclass ReportController extends Controller {\n    public function __construct(private ReportService $reports) {}\n\n    public function index() {\n        return response()->json($this->reports->monthly());\n    }\n}",
+  "out": "Laravel بيحل ReportService تلقائيًا وبيتمرره للمشيد.",
+  "lines": [
+   [
+    "private ReportService $reports",
+    "خاصية معرّفة في المشيد، جاهزة في كل الدوال."
+   ],
+   [
+    "public function __construct(...)",
+    "الحاوية بتقرأ التايب وتنشئ الاعتماد."
+   ],
+   [
+    "$this->reports->monthly()",
+    "الاستخدام مباشر، بدون new."
+   ],
+   [
+    "class ReportController",
+    "بيورث Controller عشان ياخد مساعدات الرد."
+   ]
+  ],
+  "note": "لو الخدمة محتاجة إعداد أو واجهة، اربطها في AppServiceProvider. الحاوية مش هتعرف الواجهة من غير ربط."
+ },
+ "laravel_roadmap/dependency_injection/method_injection": {
+  "l": "php",
+  "n": "التبعية بتوصل كوسيط في الدالة.",
+  "c": "<?php\nuse App\\Services\\ReportService;\n\nRoute::get('/report', function (ReportService $reports) {\n    return $reports->monthly();\n});\n\nclass ReportController extends Controller {\n    public function show(ReportService $reports, int $id) {\n        return $reports->forId($id);\n    }\n}",
+  "out": "الخدمة بتتحقن في الدالة، والمعاملات العادية بتتمرر من الرابط.",
+  "lines": [
+   [
+    "function (ReportService $reports)",
+    "الحاوية بتحل الكلاس تلقائيًا."
+   ],
+   [
+    "public function show(ReportService $reports, int $id)",
+    "ترتيب الوسائط مهم."
+   ],
+   [
+    "int $id",
+    "بيتمرر من متغير المسار، وليس من الحاوية."
+   ],
+   [
+    "$reports->forId($id)",
+    "استخدام الخدمة."
+   ]
+  ],
+  "note": "لو حطيت $id قبل الخدمة، Laravel مش هيعرف يمرر الرقم. الوسائط من الحاوية بتيجي في أي مكان، بس الأفضل الأول."
+ },
+ "laravel_roadmap/blade_basics/blade_syntax": {
+  "l": "blade",
+  "n": "أوامر Blade الأساسية.",
+  "c": "{{-- تعليق --}}\n@if ($posts->isEmpty())\n    <p>لا مقالات</p>\n@else\n    <ul>\n        @foreach ($posts as $post)\n            <li>{{ $post->title }}</li>\n        @endforeach\n    </ul>\n@endif\n@include('partials.footer')",
+  "out": "قائمة مقالات، أو رسالة إن مفيش مقالات.",
+  "lines": [
+   [
+    "{{-- ... --}}",
+    "تعليق Blade، مش بيوصل للHTML."
+   ],
+   [
+    "@if / @else / @endif",
+    "شرط."
+   ],
+   [
+    "@foreach / @endforeach",
+    "تكرار."
+   ],
+   [
+    "{{ $post->title }}",
+    "طباعة مع تهريب HTML تلقائي."
+   ],
+   [
+    "@include(...)",
+    "إدراج قالب تاني."
+   ]
+  ],
+  "note": "{{ }} بتهرّب HTML، و{!! !!} بتطبع خام. استخدم الخام بس مع محتوى موثوق، وإلا فيه ثغرة XSS."
+ },
+ "laravel_roadmap/blade_basics/displaying_data": {
+  "l": "blade",
+  "n": "طباعة البيانات والتحقق من وجودها.",
+  "c": "<h1>{{ $post->title }}</h1>\n<p>{{ $post->body }}</p>\n<p>{{ $post->author?->name ?? 'غير معروف' }}</p>\n<p>{{ now()->format('Y-m-d') }}</p>\n<p>{{ $count }} مقال</p>",
+  "out": "العنوان والنص، واسم الكاتب أو \"غير معروف\"، والتاريخ الحالي.",
+  "lines": [
+   [
+    "{{ $post->title }}",
+    "طباعة مع تهريب."
+   ],
+   [
+    "$post->author?->name",
+    "nullsafe، فلو author فاضي مفيش خطأ."
+   ],
+   [
+    "?? 'غير معروف'",
+    "قيمة بديلة لو النتيجة null."
+   ],
+   [
+    "{{ $count }} مقال",
+    "الأرقام بتطبع عادي."
+   ]
+  ],
+  "note": "في Blade، استخدم ?? أو optional بدل ما تعمل if لكل حاجة. بيمنع أخطاء null اللي بتكسر الصفحة."
+ }
+}
