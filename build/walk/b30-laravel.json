@@ -1,0 +1,456 @@
+{
+ "laravel_roadmap/eloquent_relationships/one_to_many": {
+  "l": "php",
+  "n": "مستخدم عنده مقالات كتير.",
+  "c": "<?php\n// User.php\npublic function posts() {\n    return $this->hasMany(Post::class);\n}\n\n// Post.php\npublic function user() {\n    return $this->belongsTo(User::class);\n}\n\n$user = User::with('posts')->find(1);\nforeach ($user->posts as $post) {\n    echo $post->title;\n}\n\n$user->posts()->create(['title' => 'مقال', 'body' => 'نص']);",
+  "out": "كل مقالات المستخدم، وإنشاء مقال جديد مرتبط بيه تلقائيًا.",
+  "lines": [
+   [
+    "hasMany(Post::class)",
+    "علاقة واحد لكثير، والمفتاح user_id في posts."
+   ],
+   [
+    "belongsTo(User::class)",
+    "الجهة العكسية على المقال."
+   ],
+   [
+    "with('posts')",
+    "eager loading، فبيجيب الكل باستعلامين."
+   ],
+   [
+    "posts()->create([...])",
+    "بيضيف user_id تلقائيًا، من غير ما تكتبه."
+   ]
+  ],
+  "note": "استخدم posts()->create مش Post::create مع user_id يدوي، عشان العلاقة تتحفظ صح حتى لو المفتاح اتغير."
+ },
+ "laravel_roadmap/eloquent_relationships/many_to_many": {
+  "l": "php",
+  "n": "علاقة كثير لكثير عبر جدول وسيط.",
+  "c": "<?php\n// Post.php\npublic function tags() {\n    return $this->belongsToMany(Tag::class);\n}\n\n$post = Post::find(1);\n$post->tags()->attach([2, 3]);\n$post->tags()->sync([3, 4]);\n$post->tags()->detach(2);\n\nforeach ($post->tags as $tag) {\n    echo $tag->pivot->created_at;\n}",
+  "out": "المقال مرتبط بوسوم 3 و4، والوسم 2 اتشال.",
+  "lines": [
+   [
+    "belongsToMany(Tag::class)",
+    "بيستخدم جدول وسيط post_tag بالترتيب الأبجدي."
+   ],
+   [
+    "attach([2,3])",
+    "إضافة ارتباطات، وبتكرر لو موجود."
+   ],
+   [
+    "sync([3,4])",
+    "بيخلي المجموعة بالظبط دي، ويشيل الباقي."
+   ],
+   [
+    "$tag->pivot",
+    "بيانات الجدول الوسيط."
+   ]
+  ],
+  "note": "sync أنضف من detach ثم attach. ومتنساش unique على العمودين في الجدول الوسيط لمنع التكرار."
+ },
+ "laravel_roadmap/eloquent_relationships/polymorphic": {
+  "l": "php",
+  "n": "علاقة لموديلات مختلفة بنفس الجدول.",
+  "c": "<?php\n// Comment.php\npublic function commentable() {\n    return $this->morphTo();\n}\n\n// Post.php\npublic function comments() {\n    return $this->morphMany(Comment::class, 'commentable');\n}\n\n// Video.php\npublic function comments() {\n    return $this->morphMany(Comment::class, 'commentable');\n}\n\n$post->comments()->create(['body' => 'تعليق']);",
+  "out": "تعليق واحد على مقال، وتعليق تاني على فيديو، في نفس الجدول.",
+  "lines": [
+   [
+    "morphTo()",
+    "بيحدد النوع من عمودين: commentable_type وcommentable_id."
+   ],
+   [
+    "morphMany(Comment::class, 'commentable')",
+    "الطرف الآخر، والاسم لازم يطابق البادئة."
+   ],
+   [
+    "commentable_type",
+    "بيخزن اسم الكلاس الكامل."
+   ],
+   [
+    "$post->comments()->create([...])",
+    "بيحدد النوع والمعرف تلقائيًا."
+   ]
+  ],
+  "note": "الpolymorphic مفيدة للتعليقات والإعجابات. لكنها بتكسر قيود المفاتيح الأجنبية، فمحتاج تعامل حذف يدوي أو observer."
+ },
+ "laravel_roadmap/eloquent_advanced/accessors_mutators": {
+  "l": "php",
+  "n": "تحويل القيم عند القراءة والكتابة.",
+  "c": "<?php\nuse Illuminate\\Database\\Eloquent\\Casts\\Attribute;\n\nclass User extends Model {\n    protected function name(): Attribute {\n        return Attribute::make(\n            get: fn (string $v) => ucfirst($v),\n            set: fn (string $v) => strtolower($v),\n        );\n    }\n}\n\n$u = new User(['name' => 'MAHMOUD']);\necho $u->name;",
+  "out": "بيخزن \"mahmoud\" وبيقرأ \"Mahmoud\".",
+  "lines": [
+   [
+    "protected function name(): Attribute",
+    "اسم الدالة = اسم الخاصية."
+   ],
+   [
+    "get: fn (...) => ...",
+    "بتتنفذ عند القراءة."
+   ],
+   [
+    "set: fn (...) => ...",
+    "بتتنفذ قبل الحفظ."
+   ],
+   [
+    "echo $u->name",
+    "بيطبع القيمة بعد التحويل."
+   ]
+  ],
+  "note": "الـmutator بيأثر على أي كتابة، فلو بتستخدم where على نفس العمود، القيمة المخزنة هي اللي بتتقارن."
+ },
+ "laravel_roadmap/eloquent_advanced/scopes": {
+  "l": "php",
+  "n": "استعلامات جاهزة قابلة لإعادة الاستخدام.",
+  "c": "<?php\n// Post.php\npublic function scopePublished($q) {\n    return $q->where('status', 'published');\n}\npublic function scopePopular($q, int $min = 100) {\n    return $q->where('views', '>=', $min);\n}\n\n// الاستخدام\nPost::published()->popular(500)->latest()->get();\nPost::popular()->count();",
+  "out": "المقالات المنشورة بأكتر من 500 مشاهدة.",
+  "lines": [
+   [
+    "scopePublished($q)",
+    "بادئة scope، والاستخدام بدونها."
+   ],
+   [
+    "scopePopular($q, int $min = 100)",
+    "بتاخد بارامتر مع قيمة افتراضية."
+   ],
+   [
+    "Post::published()",
+    "استدعاء كأنه دالة على الموديل."
+   ],
+   [
+    "->latest()->get()",
+    "بتكمل استعلام عادي بعد النطاق."
+   ]
+  ],
+  "note": "النطاقات بتنظف الكنترولر وتوحد الشروط. لو الشرط بيتكرر في أكتر من مكان، خليه scope."
+ },
+ "laravel_roadmap/eloquent_advanced/events": {
+  "l": "php",
+  "n": "نقاط تنفيذ تلقائية مع دورة حياة الموديل.",
+  "c": "<?php\n// Post.php\nprotected static function booted(): void {\n    static::creating(function (Post $post) {\n        $post->slug = str()->slug($post->title);\n    });\n\n    static::deleting(function (Post $post) {\n        $post->comments()->delete();\n    });\n}\n\n$post = Post::create(['title' => 'مقال جديد', 'body' => 'نص']);\necho $post->slug;",
+  "out": "مقال-جديد",
+  "lines": [
+   [
+    "booted()",
+    "مكان تسجيل الأحداث في الموديل."
+   ],
+   [
+    "static::creating(...)",
+    "بتتنفذ قبل الحفظ، فبتقدر تعدل الحقول."
+   ],
+   [
+    "static::deleting(...)",
+    "بتتنفذ عند الحذف، وهنا بتحذف التعليقات."
+   ],
+   [
+    "$post->slug",
+    "اتولد تلقائيًا من العنوان."
+   ]
+  ],
+  "note": "الأحداث مش بتشتغل مع التحديث الجماعي (->update) ولا الحذف الجماعي. ده بيخلي تنظيف التعليقات ينفذ في المسار العادي بس."
+ },
+ "laravel_roadmap/eloquent_advanced/collections": {
+  "l": "php",
+  "n": "طرق للتعامل مع مجموعات الموديلات.",
+  "c": "<?php\n$posts = Post::all();\n\n$titles = $posts->pluck('title');\n$pub    = $posts->where('status', 'published');\n$first  = $posts->firstWhere('views', '>', 100);\n$total  = $posts->sum('views');\n\n$posts->each(fn ($p) => $p->increment('views'));\n\n$grouped = $posts->groupBy('status');",
+  "out": "عناوين المقالات، والمنشور بس، وأول مقال مشهور، ومجموع المشاهدات.",
+  "lines": [
+   [
+    "pluck('title')",
+    "بيستخرج عمود كمجموعة."
+   ],
+   [
+    "where('status', ...)",
+    "فلتر في الذاكرة، مش في قاعدة البيانات."
+   ],
+   [
+    "firstWhere('views', '>', 100)",
+    "أول عنصر مطابق."
+   ],
+   [
+    "groupBy('status')",
+    "تجميع في الذاكرة حسب العمود."
+   ]
+  ],
+  "note": "$posts->where بيفلتر في الذاكرة بعد ما كل البيانات اتحملت. لو محتاج فلتر حقيقي، اعمله في الاستعلام نفسه."
+ },
+ "laravel_roadmap/request_handling/accessing_input": {
+  "l": "php",
+  "n": "قراءة المدخلات بأمان.",
+  "c": "<?php\npublic function store(Request $request) {\n    $title = $request->input('title', 'بدون عنوان');\n    $tags  = $request->input('tags', []);\n    $only  = $request->only(['title', 'body']);\n\n    $safe = $request->validate([\n        'title' => 'required|string|max:120',\n        'body'  => 'nullable|string',\n    ]);\n\n    Post::create($safe);\n}",
+  "out": "المقال بيتحفظ بالحقول المتحققة بس.",
+  "lines": [
+   [
+    "input('title', 'بدون عنوان')",
+    "قيمة افتراضية لو المفتاح مش موجود."
+   ],
+   [
+    "only([...])",
+    "بياخد حقول محددة بس."
+   ],
+   [
+    "$request->validate([...])",
+    "بيرجع البيانات المتحققة بس."
+   ],
+   [
+    "Post::create($safe)",
+    "من غير حقول زايدة."
+   ]
+  ],
+  "note": "متستخدمش $request->all() مع create. ده بيسرب حقول زي is_admin. خد نتيجة validate دائمًا."
+ },
+ "laravel_roadmap/request_handling/request_methods": {
+  "l": "php",
+  "n": "فحص الطلب وهيدرزه.",
+  "c": "<?php\npublic function index(Request $request) {\n    if ($request->isMethod('post')) { /* ... */ }\n    if ($request->is('admin/*')) { /* ... */ }\n    if ($request->expectsJson()) { /* رد JSON */ }\n\n    $agent = $request->userAgent();\n    $ip    = $request->ip();\n    $url   = $request->fullUrl();\n    $token = $request->bearerToken();\n}",
+  "out": "معرفة الفعل والمسار والمستخدم والـIP والتوكن.",
+  "lines": [
+   [
+    "isMethod('post')",
+    "فحص فعل HTTP."
+   ],
+   [
+    "is('admin/*')",
+    "فحص المسار بنمط."
+   ],
+   [
+    "expectsJson()",
+    "صح لو العميل طالب JSON."
+   ],
+   [
+    "bearerToken()",
+    "بيقرأ التوكن من الهيدر."
+   ]
+  ],
+  "note": "الرد المختلط (HTML أو JSON) بيعتمد على expectsJson. استخدمه عشان تخدم الويب والAPI من نفس الكنترولر."
+ },
+ "laravel_roadmap/request_handling/file_uploads": {
+  "l": "php",
+  "n": "رفع الملفات وتخزينها.",
+  "c": "<?php\npublic function store(Request $request) {\n    $request->validate([\n        'photo' => 'required|image|max:2048',\n    ]);\n\n    $path = $request->file('photo')->store('photos', 'public');\n\n    return back()->with('path', $path);\n}",
+  "out": "الصورة بتتحفظ في storage/app/public/photos، والمسار بيرجع للصفحة.",
+  "lines": [
+   [
+    "image|max:2048",
+    "لازم صورة، والحد 2048 كيلوبايت."
+   ],
+   [
+    "file('photo')",
+    "كائن الملف المرفوع."
+   ],
+   [
+    "store('photos', 'public')",
+    "بيحفظ باسم عشوائي في القرص public."
+   ],
+   [
+    "back()",
+    "رجوع للصفحة السابقة مع رسالة."
+   ]
+  ],
+  "note": "ملفات القرص public مش متاحة على الويب غير بعد php artisan storage:link. من غيره الصور هتظهر مكسورة."
+ },
+ "laravel_roadmap/validation/validation_basics": {
+  "l": "php",
+  "n": "تحقق أساسي مع رسائل أخطاء.",
+  "c": "<?php\n$data = $request->validate([\n    'title' => ['required', 'string', 'max:120'],\n    'email' => ['required', 'email'],\n    'age'   => ['nullable', 'integer', 'min:18'],\n]);\n\n// في Blade\n// @error('title') <p>{{ $message }}</p> @enderror",
+  "out": "لو التحقق فشل، رجوع للصفحة السابقة مع الأخطاء في الجلسة.",
+  "lines": [
+   [
+    "['required', 'string', 'max:120']",
+    "قواعد ك مصفوفة، أوضح من النص المدمج."
+   ],
+   [
+    "'email'",
+    "قاعدة تحقق من صيغة البريد."
+   ],
+   [
+    "'nullable'",
+    "بتسمح بالقيمة الفارغة، وبعدها باقي القواعد بتتخطى."
+   ],
+   [
+    "@error('title')",
+    "بيطبع رسالة الخطأ للحقل."
+   ]
+  ],
+  "note": "ترتيب nullable مهم. لو حطيتها بعد قاعدة تانية، التحقق ممكن يفشل على قيمة فاضية."
+ },
+ "laravel_roadmap/validation/validation_rules": {
+  "l": "php",
+  "n": "قواعد شائعة ومتى تستخدمها.",
+  "c": "<?php\n$request->validate([\n    'slug'   => ['required', 'alpha_dash', 'unique:posts,slug'],\n    'price'  => ['required', 'numeric', 'gte:0'],\n    'status' => ['required', 'in:draft,published'],\n    'cover'  => ['nullable', 'image', 'dimensions:min_width=600'],\n    'tags'   => ['array', 'max:5'],\n    'tags.*' => ['integer', 'exists:tags,id'],\n]);",
+  "out": "قواعد مطبقة على الحقول وعلى عناصر المصفوفة كمان.",
+  "lines": [
+   [
+    "unique:posts,slug",
+    "بيتحقق من عدم التكرار في الجدول والعمود."
+   ],
+   [
+    "gte:0",
+    "أكبر من أو يساوي صفر."
+   ],
+   [
+    "in:draft,published",
+    "قيمة من قائمة محددة."
+   ],
+   [
+    "dimensions:min_width=600",
+    "أبعاد الصورة."
+   ],
+   [
+    "tags.*",
+    "القاعدة بتتطبق على كل عنصر في المصفوفة."
+   ]
+  ],
+  "note": "في التحديث، unique بيفشل على السجل نفسه. استخدم Rule::unique('posts')->ignore($post->id)."
+ },
+ "laravel_roadmap/validation/form_requests": {
+  "l": "php",
+  "n": "التحقق في كلاس منفصل.",
+  "c": "<?php\n// php artisan make:request StorePostRequest\nclass StorePostRequest extends FormRequest {\n    public function authorize(): bool {\n        return $this->user() !== null;\n    }\n\n    public function rules(): array {\n        return [\n            'title' => ['required', 'max:120'],\n            'body'  => ['required'],\n        ];\n    }\n}\n\n// الكنترولر\npublic function store(StorePostRequest $request) {\n    Post::create($request->validated());\n}",
+  "out": "الكنترولر بينفذ بس لو التحقق نجح، وياخد validated.",
+  "lines": [
+   [
+    "authorize(): bool",
+    "صلاحية المستخدم، ولو false بيرجع 403."
+   ],
+   [
+    "rules(): array",
+    "القواعد في مكان واحد."
+   ],
+   [
+    "StorePostRequest $request",
+    "الحقن بيشغل التحقق تلقائيًا."
+   ],
+   [
+    "$request->validated()",
+    "البيانات المتحققة بس."
+   ]
+  ],
+  "note": "authorize بترجع false افتراضيًا في الكلاس المولّد. لو نسيتها، كل طلب بيرجع 403 ومش هتعرف السبب."
+ },
+ "laravel_roadmap/validation/custom_validation": {
+  "l": "php",
+  "n": "قاعدة تحقق خاصة.",
+  "c": "<?php\n// php artisan make:rule EvenNumber\nclass EvenNumber implements ValidationRule {\n    public function validate(string $attribute, mixed $value, Closure $fail): void {\n        if ((int) $value % 2 !== 0) {\n            $fail('العدد :attribute لازم يكون زوجي');\n        }\n    }\n}\n\n$request->validate([\n    'seats' => ['required', new EvenNumber],\n]);",
+  "out": "لو العدد فردي، رسالة الخطأ بتظهر على الحقل seats.",
+  "lines": [
+   [
+    "implements ValidationRule",
+    "الواجهة الحديثة للقواعد."
+   ],
+   [
+    "validate($attribute, $value, $fail)",
+    "بتتنفذ لكل قيمة."
+   ],
+   [
+    "$fail('...')",
+    "تسجيل الخطأ، و:attribute بيتحول لاسم الحقل."
+   ],
+   [
+    "new EvenNumber",
+    "استخدام القاعدة ككائن."
+   ]
+  ],
+  "note": "الرسالة في $fail بتظهر مرة واحدة لكل حقل. لو محتاج تفاصيل أكتر، اكتبها في الرسالة نفسها."
+ },
+ "laravel_roadmap/authentication/laravel_breeze": {
+  "l": "bash",
+  "n": "بداية مصادقة جاهزة بـ Blade.",
+  "c": "composer require laravel/breeze --dev\nphp artisan breeze:install blade\nnpm install && npm run dev\nphp artisan migrate\nphp artisan route:list --path=auth",
+  "out": "صفحات تسجيل دخول وتسجيل حساب واستعادة كلمة سر، وشغالة.",
+  "lines": [
+   [
+    "require laravel/breeze --dev",
+    "أداة تركيب، مش تبعية إنتاج."
+   ],
+   [
+    "breeze:install blade",
+    "بيضيف المسارات والكنترولرات والقوالب."
+   ],
+   [
+    "migrate",
+    "جداول المستخدمين وكلمات السر."
+   ],
+   [
+    "route:list --path=auth",
+    "بيعرض مسارات المصادقة الجاهزة."
+   ]
+  ],
+  "note": "Breeze بتستخدم Tailwind. لو مشروعك بBootstrap، الستايل هيحتاج تعديل، أو استخدم laravel/ui بدل."
+ },
+ "laravel_roadmap/authentication/laravel_jetstream": {
+  "l": "bash",
+  "n": "مصادقة أوسع مع Livewire أو Inertia.",
+  "c": "composer require laravel/jetstream\nphp artisan jetstream:install livewire\nnpm install && npm run build\nphp artisan migrate\nphp artisan route:list --path=user",
+  "out": "تسجيل دخول، تحقق بخطوتين، إدارة فريق، ورموز API.",
+  "lines": [
+   [
+    "jetstream:install livewire",
+    "الاختيار بين livewire وinertia."
+   ],
+   [
+    "npm run build",
+    "بيبني الأصول للإنتاج."
+   ],
+   [
+    "migrate",
+    "بيضيف جداول الفرق والتحقق بخطوتين."
+   ],
+   [
+    "route:list --path=user",
+    "مسارات الحساب."
+   ]
+  ],
+  "note": "Jetstream أكبر من Breeze ومحتاج فهم Livewire أو Vue. لو محتاج مصادقة بسيطة، Breeze أخف."
+ },
+ "laravel_roadmap/authentication/manual_auth": {
+  "l": "php",
+  "n": "تسجيل دخول يدوي بجلسة.",
+  "c": "<?php\nuse Illuminate\\Support\\Facades\\Auth;\n\n$credentials = $request->validate([\n    'email' => ['required', 'email'],\n    'password' => ['required'],\n]);\n\nif (Auth::attempt($credentials, $request->boolean('remember'))) {\n    $request->session()->regenerate();\n    return redirect()->intended('/dashboard');\n}\n\nreturn back()->withErrors(['email' => 'بيانات غير صحيحة']);",
+  "out": "دخول ناجح مع تجديد الجلسة، أو رجوع برسالة خطأ.",
+  "lines": [
+   [
+    "Auth::attempt($credentials, ...)",
+    "بيتحقق من البريد وكلمة السر المشفرة."
+   ],
+   [
+    "$request->boolean('remember')",
+    "خيار تذكرني."
+   ],
+   [
+    "session()->regenerate()",
+    "بيجدد معرّف الجلسة، وده حماية من session fixation."
+   ],
+   [
+    "intended('/dashboard')",
+    "بيرجع للصفحة اللي كان بيحاول يفتحها."
+   ]
+  ],
+  "note": "من غير session regenerate بعد الدخول، فيه ثغرة session fixation. وده سطر بيتنسى كتير."
+ },
+ "laravel_roadmap/authentication/password_reset": {
+  "l": "php",
+  "n": "استعادة كلمة السر بالتوكن.",
+  "c": "<?php\n// طلب الرابط\n$request->validate(['email' => ['required', 'email']]);\n$status = Password::sendResetLink($request->only('email'));\n\n// تعيين كلمة سر جديدة\n$status = Password::reset($request->only('email','password','password_confirmation','token'),\n    function ($user, $password) {\n        $user->forceFill(['password' => Hash::make($password)])->save();\n    }\n);\n\nreturn $status === Password::PASSWORD_RESET\n    ? redirect('/login')->with('ok', 'تم')\n    : back()->withErrors(['email' => __($status)]);",
+  "out": "إيميل فيه رابط، وكلمة السر بتتغير بعد الضغط عليه.",
+  "lines": [
+   [
+    "Password::sendResetLink(...)",
+    "بيولد توكن ويبعت الإيميل."
+   ],
+   [
+    "Password::reset(..., function ...)",
+    "بيتحقق من التوكن وينفذ التغيير."
+   ],
+   [
+    "forceFill(['password' => ...])",
+    "بيتخطى الحماية لأن الحقل مش في fillable."
+   ],
+   [
+    "$status === Password::PASSWORD_RESET",
+    "فحص النجاح قبل الرد."
+   ]
+  ],
+  "note": "محتاج جدول password_reset_tokens وإعداد البريد. والتوكن صالح لمدة محددة (60 دقيقة افتراضيًا)."
+ }
+}
