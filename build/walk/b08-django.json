@@ -1,0 +1,418 @@
+{
+ "django_roadmap/media_files/image_field": {
+  "l": "py",
+  "n": "صورة منتج بحجم أقصى، ومقاسات محسوبة تلقائيًا.",
+  "c": "from django.db import models\n\nclass Product(models.Model):\n    name = models.CharField(max_length=80)\n    image = models.ImageField(upload_to=\"products/\", height_field=\"h\", width_field=\"w\")\n    h = models.IntegerField(null=True, blank=True)\n    w = models.IntegerField(null=True, blank=True)\n\n# pip install pillow",
+  "out": "الصورة بتتخزن في media/products/، وطولها وعرضها بيتسجلوا في القاعدة أوتوماتيك.",
+  "lines": [
+   [
+    "image = models.ImageField(upload_to=\"products/\", ...)",
+    "ImageField محتاج مكتبة Pillow، وإلا بيرمي خطأ عند الترحيل."
+   ],
+   [
+    "height_field=\"h\", width_field=\"w\"",
+    "بيخلي Django يقرا أبعاد الصورة ويحفظها في الحقلين دول."
+   ],
+   [
+    "h = models.IntegerField(null=True, blank=True)",
+    "الحقل اللي بيستقبل الطول، لازم يكون موجود في الموديل."
+   ]
+  ],
+  "note": "الملف اللي اترفع مش بيتحذف لما الصف يتحذف. امسحه يدويًا أو بsignal على post_delete."
+ },
+ "django_roadmap/middleware/middleware_basics": {
+  "l": "py",
+  "n": "طبقة بتعدي عليها كل طلب قبل ما يوصل للview.",
+  "c": "class TimingMiddleware:\n    def __init__(self, get_response):\n        self.get_response = get_response\n\n    def __call__(self, request):\n        request.started = time.time()\n        response = self.get_response(request)\n        response[\"X-Time\"] = f\"{time.time() - request.started:.3f}s\"\n        return response",
+  "out": "كل رد بقى فيه هيدر X-Time فيه زمن التنفيذ بالثواني.",
+  "lines": [
+   [
+    "def __init__(self, get_response):",
+    "بيتنفذ مرة واحدة عند تشغيل السيرفر، وبياخد الدالة اللي بعديه."
+   ],
+   [
+    "self.get_response = get_response",
+    "بنحفظها عشان ننادي الطبقة اللي بعدنا."
+   ],
+   [
+    "def __call__(self, request):",
+    "بتتنفذ مع كل طلب."
+   ],
+   [
+    "request.started = time.time()",
+    "الكود اللي قبل get_response بيشتغل والطلب رايح."
+   ],
+   [
+    "response = self.get_response(request)",
+    "بنمرر الطلب لباقي الطبقات لحد الview."
+   ],
+   [
+    "response[\"X-Time\"] = ...",
+    "الكود اللي بعدها بيشتغل والرد راجع، وهنا بنقدر نعدل الرد."
+   ]
+  ],
+  "note": "الترتيب في MIDDLEWARE مهم: الطبقة اللي فوق بتشتغل الأول في الطلب، والأخير في الرد."
+ },
+ "django_roadmap/middleware/custom_middleware": {
+  "l": "py",
+  "n": "ميدلوير بيقفل صفحات معينة لغير المسجلين.",
+  "c": "from django.shortcuts import redirect\n\nclass LoginGate:\n    def __init__(self, get_response):\n        self.get_response = get_response\n\n    def __call__(self, request):\n        if request.path.startswith(\"/orders/\") and not request.user.is_authenticated:\n            return redirect(\"/accounts/login/?next=\" + request.path)\n        return self.get_response(request)\n\n# settings.py\n# MIDDLEWARE = [..., \"orders.middleware.LoginGate\"]",
+  "out": "أي زائر يفتح /orders/ بيتحوّل لصفحة الدخول، وباقي الصفحات عادي.",
+  "lines": [
+   [
+    "class LoginGate:",
+    "كلاس ميدلوير، مش لازم يورث من حاجة."
+   ],
+   [
+    "if request.path.startswith(\"/orders/\")",
+    "شرط على المسار، وممكن تستخدم request.resolver_match.url_name بدل المسار."
+   ],
+   [
+    "not request.user.is_authenticated",
+    "فحص تسجيل الدخول."
+   ],
+   [
+    "return redirect(...)",
+    "لو الشرط اتحقق، بنرجّع رد بدل ما نكمل، والview مش هتتنفذ."
+   ],
+   [
+    "return self.get_response(request)",
+    "الحالة العادية: نكمل لباقي الطبقات."
+   ]
+  ],
+  "note": "الميدلوير بيتنفذ على كل طلب، فمتحطش فيه استعلام قاعدة بيانات تقيل."
+ },
+ "django_roadmap/signals/signal_basics": {
+  "l": "py",
+  "n": "إشعار بيتنفذ لما حاجة تحصل، من غير ما تنادي عليه.",
+  "c": "from django.db.models.signals import post_save\nfrom django.dispatch import receiver\nfrom .models import Order\n\n@receiver(post_save, sender=Order)\ndef order_saved(sender, instance, created, **kwargs):\n    if created:\n        print(f\"طلب جديد رقم {instance.pk}\")\n\nOrder.objects.create(code=\"A1\")",
+  "out": "بمجرد إنشاء الطلب، السطر بيطبع «طلب جديد رقم 1».",
+  "lines": [
+   [
+    "@receiver(post_save, sender=Order)",
+    "بيربط الدالة بإشارة post_save لموديل Order."
+   ],
+   [
+    "def order_saved(sender, instance, created, **kwargs):",
+    "instance هو الصف، و created True لو الصف جديد."
+   ],
+   [
+    "if created:",
+    "بنتأكد إن ده إنشاء مش تعديل، لأن post_save بتتنادى في الحالتين."
+   ],
+   [
+    "Order.objects.create(code=\"A1\")",
+    "عملية إنشاء عادية، والدالة اتنفذت لوحدها."
+   ]
+  ],
+  "note": "الإشارات بتشتغل جوه نفس الـtransaction. لو حصل خطأ بعدها، ممكن تتنده مرة والمشروع يتراجع."
+ },
+ "django_roadmap/signals/built_in_signals": {
+  "l": "py",
+  "n": "الإشارات الجاهزة وأشهر استخدام ليها.",
+  "c": "from django.db.models.signals import pre_save, post_delete\nfrom django.dispatch import receiver\nfrom .models import Order\n\n@receiver(pre_save, sender=Order)\ndef fill_code(sender, instance, **kwargs):\n    if not instance.code:\n        instance.code = \"ORD-\" + str(instance.pk or 0)\n\n@receiver(post_delete, sender=Order)\ndef clean_files(sender, instance, **kwargs):\n    if instance.receipt:\n        instance.receipt.delete(save=False)",
+  "out": "الكود بيتعبى قبل الحفظ، والملف بيتمسح من القرص بعد حذف الصف.",
+  "lines": [
+   [
+    "@receiver(pre_save, sender=Order)",
+    "pre_save بتتنفذ قبل ما الصف يتحفظ، وده مكان تعديل القيم."
+   ],
+   [
+    "if not instance.code:",
+    "لو الكود فاضي، بنولّد واحد."
+   ],
+   [
+    "@receiver(post_delete, sender=Order)",
+    "post_delete بعد الحذف، وده المكان الصح لتنظيف الملفات."
+   ],
+   [
+    "instance.receipt.delete(save=False)",
+    "بيمسح الملف من التخزين، و save=False عشان مش محتاجين حفظ تاني."
+   ]
+  ],
+  "note": "متحفظش جوه pre_save بنفسك، ده يعمل حلقة. عدّل instance وسيبه لـDjango يحفظ."
+ },
+ "django_roadmap/signals/custom_signals": {
+  "l": "py",
+  "n": "إشارة خاصة بتطبيقك، عشان أجزاء مستقلة تتكلم من غير import مباشر.",
+  "c": "from django.dispatch import Signal, receiver\n\norder_paid = Signal()\n\n@receiver(order_paid)\ndef send_receipt(sender, order_id, **kwargs):\n    print(f\"إرسال إيصال للطلب {order_id}\")\n\norder_paid.send(sender=None, order_id=128)",
+  "out": "عند إرسال الإشارة، كل مستقبل مسجل بيتنفذ ويطبع رسالته.",
+  "lines": [
+   [
+    "order_paid = Signal()",
+    "تعريف إشارة جديدة، زي أي كائن."
+   ],
+   [
+    "@receiver(order_paid)",
+    "تسجيل مستقبل للإشارة دي."
+   ],
+   [
+    "def send_receipt(sender, order_id, **kwargs):",
+    "باراميترات الإشارة بتيجي كـkwargs، لازم تستقبل **kwargs."
+   ],
+   [
+    "order_paid.send(sender=None, order_id=128)",
+    "إطلاق الإشارة، وكل المستقبلين بيتنفذوا بالترتيب."
+   ]
+  ],
+  "note": "send بترجع قائمة tuples (receiver, response)، تقدر تتأكد إن فيه حد سمع فعلًا."
+ },
+ "django_roadmap/caching/cache_framework": {
+  "l": "py",
+  "n": "تخزين نتيجة تقيلة في الكاش بدل حسابها كل مرة.",
+  "c": "from django.core.cache import cache\n\ndef expensive_stats():\n    data = cache.get(\"stats\")\n    if data is None:\n        data = {\"orders\": 1240, \"open\": 37}\n        cache.set(\"stats\", data, timeout=300)\n    return data\n\nprint(expensive_stats())",
+  "out": "أول نداء بيحسب ويخزن، والنداءات الجاية بترجع من الكاش لخمس دقايق.",
+  "lines": [
+   [
+    "data = cache.get(\"stats\")",
+    "بيقرا من الكاش، وبيرجع None لو المفتاح مش موجود أو انتهت مدته."
+   ],
+   [
+    "if data is None:",
+    "الحالة الوحيدة اللي بنحسب فيها."
+   ],
+   [
+    "cache.set(\"stats\", data, timeout=300)",
+    "بيخزن لمدة 300 ثانية، وبعدها المفتاح بيتشال لوحده."
+   ],
+   [
+    "return data",
+    "نفس الشكل في الحالتين، فالكود اللي بيستخدمها مش بيفرق."
+   ]
+  ],
+  "note": "خزّن في الكاش بيانات صغيرة وقابلة لإعادة البناء. أي حاجة عليها فلوس أو صلاحيات، فكر مرتين."
+ },
+ "django_roadmap/caching/cache_backends": {
+  "l": "py",
+  "n": "اختيار مكان الكاش: الذاكرة، ملفات، أو Redis.",
+  "c": "CACHES = {\n    \"default\": {\n        \"BACKEND\": \"django.core.cache.backends.redis.RedisCache\",\n        \"LOCATION\": \"redis://127.0.0.1:6379/1\",\n        \"TIMEOUT\": 300,\n    }\n}\n\n# للتطوير السريع\n# \"BACKEND\": \"django.core.cache.backends.locmem.LocMemCache\"",
+  "out": "الكاش بيتخزن في Redis، ومتاح لكل عمليات السيرفر مش لكل عملية لوحدها.",
+  "lines": [
+   [
+    "\"BACKEND\": \"...RedisCache\"",
+    "نوع الكاش. locmem للذاكرة المحلية، و filebased للملفات، و redis/db للأنظمة."
+   ],
+   [
+    "\"LOCATION\": \"redis://127.0.0.1:6379/1\"",
+    "عنوان السيرفر وقاعدة الأرقام جوه Redis."
+   ],
+   [
+    "\"TIMEOUT\": 300",
+    "المدة الافتراضية بالثواني لكل مفتاح."
+   ],
+   [
+    "locmem.LocMemCache",
+    "كاش في ذاكرة كل عملية، سريع جدًا لكن مش مشترك بين السيرفرات."
+   ]
+  ],
+  "note": "locmem معناه كل عملية عندها كاش مختلف. على أكتر من سيرفر استخدم Redis."
+ },
+ "django_roadmap/caching/cache_decorators": {
+  "l": "py",
+  "n": "كاش على view كاملة أو على جزء من القالب.",
+  "c": "from django.views.decorators.cache import cache_page\nfrom django.core.cache import cache\n\n@cache_page(60 * 5)\ndef home(request):\n    return render(request, \"home.html\")\n\ndef stats(request):\n    data = cache.get_or_set(\"stats\", {\"open\": 37}, 120)\n    return JsonResponse(data)",
+  "out": "الصفحة الرئيسية بتتخزن 5 دقايق، والإحصائيات بتتحسب مرة كل دقيقتين.",
+  "lines": [
+   [
+    "@cache_page(60 * 5)",
+    "بيخزن الرد كامل لمدة 300 ثانية لكل رابط على حدة."
+   ],
+   [
+    "def home(request):",
+    "الدالة نفسها مش هتتنفذ طول مدة الكاش."
+   ],
+   [
+    "cache.get_or_set(\"stats\", {\"open\": 37}, 120)",
+    "بيقرا أو يحسب ويخزن في خطوة واحدة."
+   ]
+  ],
+  "note": "cache_page على صفحة فيها بيانات مستخدم مسجل معناها إن الصفحة دي هتتشارك بين الناس. خد بالك."
+ },
+ "django_roadmap/sessions/session_framework": {
+  "l": "py",
+  "n": "تخزين بيانات المستخدم بين الطلبات من غير كوكي كبيرة.",
+  "c": "def add_to_cart(request, product_id):\n    cart = request.session.get(\"cart\", [])\n    cart.append(product_id)\n    request.session[\"cart\"] = cart\n    request.session.modified = True\n    return JsonResponse({\"items\": len(cart)})\n\nrequest.session.flush()",
+  "out": "السلة بتفضل موجودة مع المستخدم، وبعد flush بتبقى فاضية.",
+  "lines": [
+   [
+    "cart = request.session.get(\"cart\", [])",
+    "بنقرا من الجلسة بقيمة افتراضية لو مش موجودة."
+   ],
+   [
+    "request.session[\"cart\"] = cart",
+    "التعديل بيتحفظ في آخر الطلب."
+   ],
+   [
+    "request.session.modified = True",
+    "لازم لما تعدل قائمة جوه الجلسة، لأن Django مش بيلاحظ التغيير في المكونات."
+   ],
+   [
+    "request.session.flush()",
+    "بيمسح كل بيانات الجلسة ويعمل مفتاح جديد."
+   ]
+  ],
+  "note": "الجلسة بتتخزن في القاعدة افتراضيًا. لو عندك ضغط عالي، جرب cached_db أو Redis."
+ },
+ "django_roadmap/sessions/session_backends": {
+  "l": "py",
+  "n": "مكان تخزين الجلسات وإعداداته.",
+  "c": "SESSION_ENGINE = \"django.contrib.sessions.backends.cached_db\"\nSESSION_COOKIE_AGE = 60 * 60 * 24 * 14\nSESSION_COOKIE_SECURE = True\nSESSION_COOKIE_HTTPONLY = True\nSESSION_EXPIRE_AT_BROWSER_CLOSE = False",
+  "out": "الجلسة بتتخزن في القاعدة وفي الكاش، وبتفضل أسبوعين، والكوكي مش متاح للجافاسكريبت.",
+  "lines": [
+   [
+    "SESSION_ENGINE = \"...cached_db\"",
+    "بيقرا من الكاش ويكتب في القاعدة، توازن بين السرعة والأمان."
+   ],
+   [
+    "SESSION_COOKIE_AGE = 60 * 60 * 24 * 14",
+    "مدة الجلسة بالثواني، هنا أسبوعين."
+   ],
+   [
+    "SESSION_COOKIE_SECURE = True",
+    "الكوكي بتروح على HTTPS بس، مهم في الإنتاج."
+   ],
+   [
+    "SESSION_COOKIE_HTTPONLY = True",
+    "بيمنع الجافاسكريبت من قراءة الكوكي، وده يحمي من XSS."
+   ]
+  ],
+  "note": "لو خليت SESSION_COOKIE_SECURE على True وانت شغال على http محلي، مش هتقدر تسجل دخول."
+ },
+ "django_roadmap/drf_basics/drf_installation": {
+  "l": "bash",
+  "n": "تثبيت DRF وتسجيله وأول إعداد أساسي.",
+  "c": "pip install djangorestframework\n\n# settings.py\nINSTALLED_APPS = [\n    ...,\n    \"rest_framework\",\n]\n\nREST_FRAMEWORK = {\n    \"DEFAULT_PERMISSION_CLASSES\": [\"rest_framework.permissions.IsAuthenticated\"],\n}",
+  "out": "DRF متاح، وأي API جديد محتاج مستخدم مسجل إلا لو غيّرت الصلاحية.",
+  "lines": [
+   [
+    "pip install djangorestframework",
+    "تنزيل المكتبة."
+   ],
+   [
+    "\"rest_framework\",",
+    "لازم تضيفها في INSTALLED_APPS عشان القوالب والصفحات الجاهزة تشتغل."
+   ],
+   [
+    "DEFAULT_PERMISSION_CLASSES",
+    "الصلاحية الافتراضية لكل الـAPI."
+   ],
+   [
+    "IsAuthenticated",
+    "يعني ممنوع الدخول من غير تسجيل، وده الأأمن كافتراضي."
+   ]
+  ],
+  "note": "الافتراضي في DRF هو AllowAny. تغييره لـIsAuthenticated من الأول بيوفر عليك ثغرات منسية."
+ },
+ "django_roadmap/drf_basics/serializers": {
+  "l": "py",
+  "n": "تحويل موديل لـJSON والعكس، مع تحقق من البيانات.",
+  "c": "from rest_framework import serializers\nfrom .models import Order\n\nclass OrderSerializer(serializers.ModelSerializer):\n    total_with_tax = serializers.SerializerMethodField()\n\n    class Meta:\n        model = Order\n        fields = [\"id\", \"code\", \"total\", \"status\", \"total_with_tax\"]\n        read_only_fields = [\"id\"]\n\n    def get_total_with_tax(self, obj):\n        return round(obj.total * 1.14, 2)",
+  "out": "الرد فيه الحقول الخمسة، و total_with_tax محسوب مش مخزّن.",
+  "lines": [
+   [
+    "class OrderSerializer(serializers.ModelSerializer):",
+    "سيريالايزر مبني على الموديل."
+   ],
+   [
+    "total_with_tax = serializers.SerializerMethodField()",
+    "حقل محسوب من دالة، مش من القاعدة."
+   ],
+   [
+    "fields = [\"id\", \"code\", ...]",
+    "الحقول اللي بتظهر في الـJSON."
+   ],
+   [
+    "read_only_fields = [\"id\"]",
+    "حقل للقراءة بس، مش بيتقبل في الإدخال."
+   ],
+   [
+    "def get_total_with_tax(self, obj):",
+    "اسم الدالة get_ + اسم الحقل، وبترجع القيمة."
+   ]
+  ],
+  "note": "لو نسيت حقل في fields، مش هيظهر في الرد خالص، وده أشهر سبب لـ«الحقل مش راجع»."
+ },
+ "django_roadmap/drf_basics/api_views": {
+  "l": "py",
+  "n": "API بترد JSON لقائمة وإضافة.",
+  "c": "from rest_framework.decorators import api_view\nfrom rest_framework.response import Response\nfrom rest_framework import status\nfrom .models import Order\nfrom .serializers import OrderSerializer\n\n@api_view([\"GET\", \"POST\"])\ndef orders(request):\n    if request.method == \"GET\":\n        data = OrderSerializer(Order.objects.all()[:20], many=True).data\n        return Response(data)\n    ser = OrderSerializer(data=request.data)\n    if ser.is_valid():\n        ser.save()\n        return Response(ser.data, status=status.HTTP_201_CREATED)\n    return Response(ser.errors, status=status.HTTP_400_BAD_REQUEST)",
+  "out": "GET بترجع قائمة JSON، وPOST صح بترجع 201، وPOST غلط بترجع 400 بأخطاء الحقول.",
+  "lines": [
+   [
+    "@api_view([\"GET\", \"POST\"])",
+    "بيحدد الميثودات المسموحة، وأي ميثود تانية بترجع 405."
+   ],
+   [
+    "OrderSerializer(..., many=True).data",
+    "many=True للقوائم، و data هي الـJSON الجاهز."
+   ],
+   [
+    "ser = OrderSerializer(data=request.data)",
+    "request.data بتشتغل مع JSON والفورم."
+   ],
+   [
+    "if ser.is_valid():",
+    "تحقق، ولو فيه أخطاء بنرجّعها."
+   ],
+   [
+    "status=status.HTTP_201_CREATED",
+    "201 يعني اتعمل مورد جديد، مش 200."
+   ]
+  ],
+  "note": "رجّع ser.errors بكود 400، مش 500. العميل محتاج يعرف أنهي حقل غلط."
+ },
+ "django_roadmap/drf_viewsets/viewsets": {
+  "l": "py",
+  "n": "viewset واحد بيغطي القائمة والتفاصيل وكل العمليات.",
+  "c": "from rest_framework import viewsets\nfrom .models import Order\nfrom .serializers import OrderSerializer\n\nclass OrderViewSet(viewsets.ModelViewSet):\n    queryset = Order.objects.all()\n    serializer_class = OrderSerializer\n    filterset_fields = [\"status\"]\n    ordering_fields = [\"total\", \"id\"]",
+  "out": "نفس الكلاس بيخدم GET و POST و PUT و PATCH و DELETE على مسارين.",
+  "lines": [
+   [
+    "class OrderViewSet(viewsets.ModelViewSet):",
+    "ModelViewSet بيجمع list و create و retrieve و update و destroy."
+   ],
+   [
+    "queryset = Order.objects.all()",
+    "المصدر الأساسي، والأفضل تحدد select_related هنا لو محتاج."
+   ],
+   [
+    "serializer_class = OrderSerializer",
+    "السيريالايزر اللي بيستخدمه."
+   ],
+   [
+    "filterset_fields = [\"status\"]",
+    "بيسمح بـ?status=new، ومحتاج django-filter في الإعدادات."
+   ],
+   [
+    "ordering_fields = [\"total\", \"id\"]",
+    "بيسمح بـ?ordering=-total."
+   ]
+  ],
+  "note": "queryset ثابت بيتقيّم مرة واحدة، فمتحطش فيه فلترة على request.user. استخدم get_queryset."
+ },
+ "django_roadmap/drf_viewsets/routers": {
+  "l": "py",
+  "n": "راوتر بيولّد مسارات الـviewset لوحده.",
+  "c": "from rest_framework.routers import DefaultRouter\nfrom .views import OrderViewSet\n\nrouter = DefaultRouter()\nrouter.register(\"orders\", OrderViewSet, basename=\"order\")\n\nurlpatterns = [\n    path(\"api/\", include(router.urls)),\n]\n\n# /api/orders/        GET, POST\n# /api/orders/7/      GET, PUT, PATCH, DELETE",
+  "out": "كل مسارات الـAPI بتتولد تلقائيًا تحت /api/orders/.",
+  "lines": [
+   [
+    "router = DefaultRouter()",
+    "الراوتر بيعرف المسارات القياسية."
+   ],
+   [
+    "router.register(\"orders\", OrderViewSet, basename=\"order\")",
+    "البادئة والviewset، و basename بيلزم لو مفيش queryset."
+   ],
+   [
+    "path(\"api/\", include(router.urls))",
+    "بيدخل كل المسارات المولدة تحت /api/."
+   ],
+   [
+    "# /api/orders/7/",
+    "المسار الناتج عن retrieve، وبيتولد لوحده من register."
+   ]
+  ],
+  "note": "DefaultRouter بيضيف صفحة جذر للـAPI بتعرض كل المسارات، SimpleRouter مش بيضيفها."
+ }
+}
