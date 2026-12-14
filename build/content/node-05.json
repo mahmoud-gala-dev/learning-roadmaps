@@ -1,0 +1,164 @@
+{
+"nodejs_roadmap/api_features/pagination": {
+ "b": "الترقيم بيقسم النتائج لصفحات، وبيتم بـ`page/limit` أو cursor، مع `meta` فيها الإجمالي.",
+ "w": "`LIMIT/OFFSET` للصفحات المرقمة، وcursor (`WHERE created_at < ?`) للأداء الأفضل، و`total` في الرد.",
+ "y": "إرجاع كل الصفوف بيبطأ الاستجابة وبيستهلك ذاكرة، والترقيم بيخلي التطبيق يحمّل بالتدريج.",
+ "h": "```js\nconst limit = Math.min(100, Number(req.query.limit) || 20);\nconst page = Math.max(1, Number(req.query.page) || 1);\nconst rows = await pool.query('SELECT * FROM orders ORDER BY created_at DESC LIMIT $1 OFFSET $2', [limit, (page-1)*limit]);\nres.json({ data: rows.rows, meta: { page, limit } });\n```",
+ "e": "قائمة منتجات: 20 في الصفحة، والتطبيق بيجيب الباقي وانت بتنزل، فالصفحة بتفتح بسرعة.",
+ "m": "- OFFSET كبير جدًا على ملايين الصفوف (بطيء).\n- limit بدون حد أقصى.\n- ترتيب غير ثابت فالصفوف بتتكرر بين الصفحات.",
+ "o": "صفحة نتائج مع meta"
+},
+"nodejs_roadmap/api_features/filtering_sorting": {
+ "b": "الفلترة والترتيب من العميل عبر الاستعلام، والسيرفر بيطبقهم بأمان على أعمدة مسموحة.",
+ "w": "`req.query`، قائمة بيضاء للأعمدة، `WHERE` و`ORDER BY` مع parameters.",
+ "y": "الفلترة في التطبيق بتخلي التطبيق يحمّل كل البيانات، والفلترة في السيرفر بتقلل النقل وتستفيد من الفهارس.",
+ "h": "```js\nconst allowed = ['created_at','total','status'];\nconst col = allowed.includes(req.query.sort) ? req.query.sort : 'created_at';\nconst dir = req.query.dir === 'asc' ? 'ASC' : 'DESC';\nconst q = 'SELECT * FROM orders WHERE ($1::text IS NULL OR status = $1) ORDER BY ' + col + ' ' + dir + ' LIMIT 20';\n```\n`col` و`dir` من قائمة بيضاء فقط، مش من المستخدم مباشرة.",
+ "e": "لوحة طلبات: فلترة بالحالة وترتيب بالإجمالي من نفس الـendpoint، بدون endpoints إضافية.",
+ "m": "- استخدام اسم عمود من المستخدم في `ORDER BY` (حقن).\n- فلاتر على أعمدة بدون فهارس.\n- تجاهل الفلاتر الفاضية فبترجع نتائج غلط.",
+ "o": "نتائج مفلترة ومرتبة"
+},
+"nodejs_roadmap/api_features/api_versioning": {
+ "b": "الإصدارات بتخليك تطور الـAPI بدون كسر العملاء القدام، عن طريق المسار أو الترويسة.",
+ "w": "`/api/v1/...` أو `Accept: application/vnd.app.v2+json`، مع راوتر منفصل لكل إصدار.",
+ "y": "تطبيقات الموبايل عند المستخدمين مش بتتحدث فورًا، فالإصدار القديم لازم يفضل شغال فترة.",
+ "h": "```js\napp.use('/api/v1', v1Router);\napp.use('/api/v2', v2Router);\n```\nكل إصدار بيستخدم خدمات مشتركة، والاختلاف في طبقة العرض بس.",
+ "e": "تغيير شكل رد الطلبات: v2 اتنشر، وv1 فضل شغال 6 شهور مع إعلان موعد الإيقاف.",
+ "m": "- تغيير الرد في نفس الإصدار.\n- نسخ كل الكود لكل إصدار.\n- عدم توثيق إصدار ولا موعد إيقافه.",
+ "o": "إصدارين شغالين معًا"
+},
+"nodejs_roadmap/api_documentation/swagger": {
+ "b": "OpenAPI/Swagger وصف رسمي للـAPI، ومنه بتتولد صفحة توثيق تفاعلية وSDK.",
+ "w": "ملف `openapi.yaml` أو JSDoc، و`swagger-ui-express` لعرض الصفحة.",
+ "y": "التوثيق المكتوب بيتوه، والملف الرسمي بيبقى مصدر واحد بيستخدمه الفريق والعملاء والاختبارات.",
+ "h": "```js\nimport swaggerUi from 'swagger-ui-express';\nimport spec from './openapi.json' assert { type: 'json' };\napp.use('/docs', swaggerUi.serve, swaggerUi.setup(spec));\n```",
+ "e": "API عام: صفحة `/docs` فيها كل المسارات مع أمثلة، فالتكامل بيتم بدون أسئلة.",
+ "m": "- توثيق متأخر عن الكود.\n- فتح صفحة التوثيق في الإنتاج بدون حماية.\n- أمثلة ردود غير مطابقة للواقع.",
+ "o": "صفحة توثيق شغالة"
+},
+"nodejs_roadmap/api_documentation/postman": {
+ "b": "Postman مجموعة طلبات محفوظة لاختبار الـAPI يدويًا وأتمتته.",
+ "w": "collection، environments للمتغيرات، tests بـJavaScript، وnewman للتشغيل في CI.",
+ "y": "بها بتشارك سيناريوهات الاختبار مع الفريق، وبتكتشف كسر الـAPI قبل النشر.",
+ "h": "```bash\nnewman run collection.json -e prod.postman_environment.json --reporters cli\n```\nفي الاختبار: `pm.test('status 200', () => pm.response.to.have.status(200))`.",
+ "e": "فريق QA: مجموعة فيها 40 طلب بتشتغل تلقائيًا بعد كل نشر، وأي كسر بيظهر فورًا.",
+ "m": "- تخزين توكنات حقيقية في الcollection.\n- اختبارات بدون تحقق من الجسم.\n- الاعتماد على اختبار يدوي فقط.",
+ "o": "مجموعة اختبارات تشتغل"
+},
+"nodejs_roadmap/testing_basics/jest_mocha": {
+ "b": "Jest وMocha أدوات اختبار لـNode: Jest كامل بمockers وcoverage، وMocha مرن مع مكتبات إضافية.",
+ "w": "Jest: `test/expect`, `jest.mock`. Mocha: `describe/it` مع Chai وSinon.",
+ "y": "الاختبارات بتمنع رجوع الأخطاء وبتخلي إعادة الهيكلة آمنة، والاختيار بينهم بيرجع لفريقك.",
+ "h": "```js\n// jest\ntest('sum', () => { expect(sum(2,3)).toBe(5); });\n// mocha\nit('sum', () => { expect(sum(2,3)).to.equal(5); });\n```",
+ "e": "خدمة API: 60 اختبار بيشتغلوا في 8 ثواني قبل كل نشر.",
+ "m": "- اختبارات بتعتمد على شبكة أو قاعدة حقيقية.\n- نسيان `await` فبيعدي بدون تحقق.\n- اختبارات بطيئة جدًا فبيتم تجاهلها.",
+ "o": "اختبارات عدت"
+},
+"nodejs_roadmap/testing_basics/unit_testing": {
+ "b": "اختبار الوحدة بيختبر دالة أو خدمة بمعزل عن قاعدة البيانات والشبكة.",
+ "w": "استيراد الدالة مباشرة، mocks للاعتماديات، وحالات حدية (صفر، سالب، كبير، فاضي).",
+ "y": "منطق الأعمال (حساب سعر، خصم، صلاحية) هو أهم حاجة تُختبر بسرعة وبتكرار.",
+ "h": "```js\ntest('discount never below zero', () => {\n  expect(applyDiscount(10, 20)).toBe(0);\n});\n```",
+ "e": "حساب الشحن: 12 حالة (وزن، دولة، حد مجاني) مغطاة في أجزاء من الثانية.",
+ "m": "- اختبار التفاصيل الداخلية بدل السلوك.\n- تغطية الحالة السعيدة فقط.\n- اختبارات بتعتمد على الوقت الحقيقي.",
+ "o": "منطق متحقق منه"
+},
+"nodejs_roadmap/testing_basics/integration_testing": {
+ "b": "اختبار التكامل بيشغّل عدة أجزاء معًا: مسار + خدمة + قاعدة بيانات اختبار.",
+ "w": "قاعدة بيانات اختبار تُنشأ وتُمسح، supertest للطلبات، وتشغيل السيرفر في الاختبار.",
+ "y": "بيكتشف مشاكل التكامل: استعلام غلط، ترويسات ناقصة، تحويل بيانات، أو صلاحيات مش شغالة.",
+ "h": "```js\nbeforeAll(async () => { await db.migrate(); });\nafterEach(async () => { await db.truncate('orders'); });\ntest('POST /orders creates', async () => {\n  const res = await request(app).post('/orders').send({ total: 100 });\n  expect(res.status).toBe(201);\n});\n```",
+ "e": "نظام طلبات: اختبار التكامل كشف إن الاستعلام بيرجع صفوف مكررة بسبب join ناقص.",
+ "m": "- قاعدة بيانات إنتاج في الاختبار.\n- بيانات متبقية بين الاختبارات.\n- اختبارات تعتمد على ترتيب التنفيذ.",
+ "o": "مسار كامل متحقق"
+},
+"nodejs_roadmap/api_testing/supertest": {
+ "b": "Supertest بيعمل طلبات HTTP على تطبيق Express بدون تشغيل سيرفر على منفذ.",
+ "w": "`request(app).get('/orders').set('Authorization', t).expect(200)`.",
+ "y": "بها بتختبر الـAPI من الخارج زي العميل، بدون شبكة حقيقية، فسريع وموثوق.",
+ "h": "```js\nimport request from 'supertest';\nconst res = await request(app).post('/api/orders').set('authorization', `Bearer ${token}`).send({ total: 100 });\nexpect(res.body).toMatchObject({ total: 100 });\n```",
+ "e": "اختبار الحماية: طلب بدون توكن بيرجع 401، ومع توكن صالح 200.",
+ "m": "- نسيان إغلاق الاتصالات فبيعلق الاختبار.\n- عدم اختبار حالات 401/403/422.\n- الاعتماد على بيانات ثابتة في قاعدة التطوير.",
+ "o": "طلب API متحقق"
+},
+"nodejs_roadmap/api_testing/mocking": {
+ "b": "الـMock بيستبدل اعتمادية خارجية (بريد، دفع، API) بنسخة متحكم فيها.",
+ "w": "`jest.mock`, `vi.mock`, `sinon.stub`، وفحص الاستدعاءات بـ`toHaveBeenCalledWith`.",
+ "y": "من غيره الاختبارات بتعتمد على خدمات خارجية بطيئة وغير متاحة، وبتفشل لأسباب مش من كودك.",
+ "h": "```js\njest.mock('../mailer');\nimport { sendReceipt } from '../mailer';\ntest('sends receipt on paid', async () => {\n  await payOrder(1);\n  expect(sendReceipt).toHaveBeenCalledTimes(1);\n});\n```",
+ "e": "اختبار الدفع: بوابة الدفع متستبدلة برد ناجح، فالاختبار بيشتغل بدون إنترنت ولا فلوس.",
+ "m": "- mocks كثيرة بتخلي الاختبار يعدي والكود مكسور.\n- عدم إعادة تعيين الmocks بين الاختبارات.\n- الاعتماد على تفاصيل التنفيذ.",
+ "o": "اعتمادية مستبدلة"
+},
+"nodejs_roadmap/api_testing/test_coverage": {
+ "b": "تغطية الاختبارات بتقيس نسبة الكود اللي اتنفذ في الاختبارات، مش جودتها.",
+ "w": "`jest --coverage`, `nyc` لـMocha، وعتبة دنيا (`coverageThreshold`).",
+ "y": "التغطية بتكشف الأجزاء اللي مفيش عليها اختبار، لكن 100% تغطية معناها كود اتنفذ مش بالضرورة متحقق منه.",
+ "h": "```json\n\"jest\": { \"coverageThreshold\": { \"global\": { \"lines\": 70, \"branches\": 60 } } }\n```",
+ "e": "خدمة API: التغطية رفعت من 34% لـ72% بعد إضافة اختبارات لمسارات الأخطاء.",
+ "m": "- مطاردة النسبة بأسماء اختبارات بدون تحقق.\n- تجاهل الفروع (`branches`) والتركيز على السطور.\n- تغطية ملفات مش مهمة (config) فبتضلل الرقم.",
+ "o": "تقرير تغطية مفهوم"
+},
+"nodejs_roadmap/async_patterns/streams": {
+ "b": "Streams بتمرر البيانات على أجزاء، فبتعالج ملفات ضخمة بذاكرة صغيرة.",
+ "w": "`createReadStream`, `createWriteStream`, `pipeline`, `Transform`، وأوضاع `flowing` و`paused`.",
+ "y": "قراءة ملف 2GB في الذاكرة بتوقع السيرفر، والstream بيعالجه على أجزاء ثابتة.",
+ "h": "```js\nimport { createReadStream, createWriteStream } from 'node:fs';\nimport { pipeline } from 'node:stream/promises';\nimport { createGzip } from 'node:zlib';\nawait pipeline(createReadStream('big.log'), createGzip(), createWriteStream('big.log.gz'));\n```",
+ "e": "نسخ احتياطي يومي: ملف 3GB بيتضغط ويتحول لـS3 بـstream، والذاكرة المستخدمة أقل من 100MB.",
+ "m": "- عدم معالجة حدث `error` فبيقع التطبيق.\n- قراءة الملف كامل قبل الرد.\n- عدم إغلاق الstreams.",
+ "o": "بيانات اتعالجت على أجزاء"
+},
+"nodejs_roadmap/async_patterns/buffers": {
+ "b": "الBuffer تمثيل ثنائي للبيانات (بايتات)، وده اللي بيوصل من الملفات والشبكة.",
+ "w": "`Buffer.from`, `Buffer.alloc`, `toString('utf8')`, `Buffer.concat`, و`byteLength`.",
+ "y": "التعامل مع الصور والملفات والتشفير بيتم على بايتات، وفهم التحويلات بيمنع تلف البيانات.",
+ "h": "```js\nconst buf = Buffer.from('أهلاً', 'utf8');\nconsole.log(buf.length, buf.toString('utf8'));   // 10 بايت\nconst merged = Buffer.concat([Buffer.from('a'), Buffer.from('b')]);\n```\nلاحظ: النص العربي بياخد أكثر من بايت لكل حرف.",
+ "e": "رفع صورة: الحجم بالبايت هو اللي بيتحفظ ويتحقق منه، مش عدد الحروف.",
+ "m": "- تحويل Buffer لنص وتوقّع نفس البايتات.\n- `Buffer.alloc` بدون تحديد الحجم.\n- استخدام `toString()` على بيانات ثنائية (بتتلف).",
+ "o": "بايتات مقروءة ومحولة"
+},
+"nodejs_roadmap/async_patterns/worker_threads": {
+ "b": "Worker Threads بتشغل JavaScript على thread منفصل، فبتنفذ عمليات CPU ثقيلة بدون تعطيل السيرفر.",
+ "w": "`new Worker(file)`، `parentPort.postMessage`، و`workerData`، و`MessageChannel`.",
+ "y": "Node thread واحد للحسابات، فأي عملية CPU ثقيلة (تشفير، معالجة صور) بتوقف كل الطلبات.",
+ "h": "```js\n// worker.js\nimport { parentPort, workerData } from 'node:worker_threads';\nparentPort.postMessage(heavyHash(workerData.input));\n// main.js\nconst w = new Worker(new URL('./worker.js', import.meta.url), { workerData: { input } });\nw.on('message', r => console.log(r));\n```",
+ "e": "توليد تقرير PDF: العملية اتنقلت لـworker، وزمن استجابة باقي الـAPI فضل ثابت.",
+ "m": "- مشاركة كائنات كبيرة بين threads (بتتنسخ).\n- فتح worker لكل طلب (تكلفة عالية).\n- استخدامه لعمليات I/O (مش محتاج).",
+ "o": "عملية ثقيلة في الخلفية"
+},
+"nodejs_roadmap/async_patterns/cluster": {
+ "b": "Cluster بيشغل عدة نسخ من التطبيق على أنوية المعالج، وكلهم بيشاركوا نفس المنفذ.",
+ "w": "`cluster.fork()` أو `pm2 -i max`، مع تحميل موزع بين النسخ.",
+ "y": "سيرفر 8 أنوية بيستخدم نواة واحدة بدون cluster، فالقدرة بتضيع.",
+ "h": "```js\nimport cluster from 'node:cluster';\nimport os from 'node:os';\nif (cluster.isPrimary) {\n  for (let i = 0; i < os.cpus().length; i++) cluster.fork();\n  cluster.on('exit', () => cluster.fork());\n} else {\n  startServer();\n}\n```",
+ "e": "API على 4 أنوية: 4 نسخ بتخدم الطلبات، والـthroughput اتضاعف تقريبًا.",
+ "m": "- الاعتماد على الذاكرة المشتركة بين النسخ (مفيش).\n- تشغيل cluster مع حاويات بتوسع أفقي.\n- نسيان إعادة تشغيل النسخة اللي بتقع.",
+ "o": "نسخ متعددة بتخدم الطلبات"
+},
+"nodejs_roadmap/graphql/graphql_basics": {
+ "b": "GraphQL لغة استعلام للـAPI: العميل بيطلب الحقول اللي محتاجها بس من endpoint واحد.",
+ "w": "schema فيه types وqueries وmutations، والعميل بيبعت استعلام وياخد شكل مطابق.",
+ "y": "بها بتقلل الطلبات الزيادة ونقص البيانات، لكن بتضيف تعقيد في الكاش والاستعلامات الثقيلة.",
+ "h": "```graphql\nquery { order(id: 42) { id total user { name } items { sku qty } } }\n```\nالرد بيحتوي الحقول المطلوبة فقط، مش الكائن كامل.",
+ "e": "تطبيق موبايل: صفحة الطلب بتطلب 4 حقول، وصفحة التفاصيل بتطلب 12 من نفس الـendpoint.",
+ "m": "- استعلامات عميقة بدون حد (DoS).\n- N+1 في الresolvers.\n- استخدامه بدل REST بدون سبب واضح.",
+ "o": "استعلام رجع الشكل المطلوب"
+},
+"nodejs_roadmap/graphql/apollo_server": {
+ "b": "Apollo Server بيشغل GraphQL في Node: schema وresolvers وcontext وplayground.",
+ "w": "`new ApolloServer({ typeDefs, resolvers, context })`، ثم `startStandaloneServer` أو مع Express.",
+ "y": "بها بتوصل لـGraphQL بسرعة مع أدوات تطوير قوية، وبتدعم التخزين المؤقت والتحقق.",
+ "h": "```js\nconst server = new ApolloServer({ typeDefs, resolvers });\nconst { url } = await server.listen({ port: 4000 });\n```\n`context` بيوفر المستخدم واتصالات القاعدة لكل resolver.",
+ "e": "واجهة موبايل: الـplayground بيستخدمه الفريق لتجربة الاستعلامات قبل كتابة الكود.",
+ "m": "- تفعيل introspection في الإنتاج بدون داعي.\n- استعلامات بدون حد للعمق.\n- عدم حماية الـendpoint بـrate limit.",
+ "o": "سيرفر GraphQL شغال"
+},
+"nodejs_roadmap/graphql/resolvers": {
+ "b": "الResolver دالة بترجع بيانات حقل معين في الschema، وبتاخد `(parent, args, context)`.",
+ "w": "resolvers لكل type، مع DataLoader لتفادي N+1.",
+ "y": "جودة الـAPI بتعتمد على الresolvers: بدون تجميع، الاستعلام الواحد بيولّد مئات الاستعلامات.",
+ "h": "```js\nconst resolvers = {\n  Query: { order: (_, { id }, ctx) => ctx.db.order(id) },\n  Order: { user: (parent, _, ctx) => ctx.loaders.user.load(parent.userId) },\n};\n```",
+ "e": "قائمة 50 طلب مع المستخدم: DataLoader جمّع الطلبات في استعلام واحد بدل 50.",
+ "m": "- استعلام داخل resolver لكل عنصر (N+1).\n- الاعتماد على `parent` بدون تحقق.\n- أخطاء بتكشف تفاصيل داخلية.",
+ "o": "resolvers بترجع بيانات صحيحة"
+}
+}

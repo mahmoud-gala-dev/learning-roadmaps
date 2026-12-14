@@ -1,0 +1,164 @@
+{
+"wordpress_plugins_roadmap/capabilities/custom_roles": {
+ "b": "الدور المخصص مجموعة صلاحيات بتتضاف بـ`add_role`، وبتتشال بـ`remove_role`.",
+ "w": "`add_role('wpp_manager', 'مدير إضافتي', ['read' => true, 'wpp_manage' => true])`.",
+ "y": "بها بتدي مستخدمين صلاحيات محددة بدون ما تديهم `manage_options` الكاملة، وده مبدأ أقل صلاحية.",
+ "h": "```php\nregister_activation_hook(__FILE__, function () {\n    add_role('wpp_manager', 'مدير إضافتي', ['read' => true, 'edit_posts' => true, 'wpp_manage' => true]);\n});\nregister_deactivation_hook(__FILE__, function () { remove_role('wpp_manager'); });\n```\nملاحظة: الدور بيتخزن في القاعدة، فلازم إضافته مرة واحدة مش في كل تحميل.",
+ "e": "موقع فيه فريق محتوى: دور «مدير إضافتي» بيدير الإضافة بس، ومش قادر يغير إعدادات الموقع.",
+ "m": "- `add_role` في كل تحميل (بيكتب في القاعدة كل مرة).\n- إعطاء `manage_options` للدور.\n- عدم إزالة الدور عند التعطيل.",
+ "o": "دور جديد بصلاحياته"
+},
+"wordpress_plugins_roadmap/security_best_practices/sql_injection": {
+ "b": "منع حقن SQL في ووردبريس بيتم بـ`$wpdb->prepare` مع placeholders، أو دوال insert/update/delete.",
+ "w": "`prepare($sql, ...$args)` مع `%d/%s/%f`، وقائمة بيضاء لأسماء الجداول والأعمدة.",
+ "y": "دمج النصوص في الاستعلام هو أشهر سبب لتسريب قاعدة الموقع بالكامل.",
+ "h": "```php\n$rows = $wpdb->get_results($wpdb->prepare(\n  \"SELECT * FROM {$wpdb->prefix}wpp_items WHERE status = %s AND user_id = %d\",\n  $status, $uid\n));\n```\nأسماء الجداول/الأعمدة مش بتتحط كplaceholders؛ تحقق منها بـ`in_array`.",
+ "e": "بحث في العناصر: الحالة والID مربوطين بأنواعهم، فأي محاولة حقن بتتعامل كنص عادي.",
+ "m": "- دمج `$_GET` في الاستعلام.\n- `esc_sql` بدل `prepare`.\n- تمرير اسم عمود من المستخدم.",
+ "o": "استعلام آمن ضد الحقن"
+},
+"wordpress_plugins_roadmap/security_best_practices/xss_prevention": {
+ "b": "منع XSS بيتم بالتهريب عند العرض حسب السياق، مع تنقية عند الحفظ للمحتوى المسموح.",
+ "w": "`esc_html`, `esc_attr`, `esc_url`, `wp_kses_post`, و`wp_json_encode` للنقل لـJS.",
+ "y": "البيانات في القاعدة مش موثوقة؛ أي إضافة أو تعليق ممكن يحتوي سكربت، والتهريب هو خط الدفاع الأخير.",
+ "h": "```php\n<div data-id=\"<?php echo esc_attr($id); ?>\">\n  <a href=\"<?php echo esc_url($url); ?>\"><?php echo esc_html($label); ?></a>\n</div>\n<script>const items = <?php echo wp_json_encode($items); ?>;</script>\n```",
+ "e": "قائمة عناصر: القيم مهرّبة بسياقها، فلو حد كتب `<script>` بيظهر كنص.",
+ "m": "- طباعة مباشرة.\n- `esc_html` في سمة أو JS.\n- الاعتماد على تنقية عند الحفظ فقط.",
+ "o": "مخرجات آمنة"
+},
+"wordpress_plugins_roadmap/security_best_practices/csrf_protection": {
+ "b": "حماية CSRF في ووردبريس بnonce لكل عملية تعديل، مع فحص الصلاحية.",
+ "w": "`wp_nonce_field` في الفورم، `check_admin_referer` في معالجات الإدارة، و`check_ajax_referer` في AJAX.",
+ "y": "بدون nonce، موقع خارجي يقدر يخلي المستخدم ينفذ عملية بدون علمه (حذف، تعديل، شراء).",
+ "h": "```php\nif (!isset($_POST['_wpnonce']) || !wp_verify_nonce($_POST['_wpnonce'], 'wpp_save')) {\n    wp_die('توكن غير صالح', 403);\n}\nif (!current_user_can('wpp_manage')) { wp_die('غير مصرح', 403); }\n```",
+ "e": "حفظ إعدادات: الطلب لازم nonce صالح وصلاحية، فأي طلب من موقع تاني بيترفض.",
+ "m": "- الاعتماد على nonce فقط.\n- التحقق بعد الحفظ.\n- nonce مشترك بين عمليات مختلفة.",
+ "o": "عملية محمية من CSRF"
+},
+"wordpress_plugins_roadmap/metaboxes/add_meta_box": {
+ "b": "الMeta Box بضيف صندوق في شاشة التحرير لحقول إضافية (سعر، رابط، إعدادات).",
+ "w": "`add_meta_box($id, $title, $callback, $screen, $context, $priority)` في `add_meta_boxes`.",
+ "y": "بها بتمكن المحرر من إدخال بيانات إضافية، والقيم بتتحفظ في post meta.",
+ "h": "```php\nadd_action('add_meta_boxes', function () {\n    add_meta_box('wpp_price', 'السعر', 'wpp_price_box', 'product', 'side', 'default');\n});\nfunction wpp_price_box($post): void {\n    $v = get_post_meta($post->ID, '_wpp_price', true);\n    wp_nonce_field('wpp_price_save', 'wpp_price_nonce');\n    printf('<input type=\"number\" step=\"0.01\" name=\"wpp_price\" value=\"%s\" class=\"widefat\">', esc_attr($v));\n}\n```",
+ "e": "منتج: صندوق سعر في الجانب، والقيمة بتظهر بعد الحفظ في القالب.",
+ "m": "- عدم إضافة nonce.\n- `add_meta_box` خارج `add_meta_boxes`.\n- شاشة غلط فالصندوق مش بيظهر.",
+ "o": "صندوق بيظهر في التحرير"
+},
+"wordpress_plugins_roadmap/metaboxes/save_post_meta": {
+ "b": "حفظ قيم الMeta Box بيتم في `save_post`، مع فحص nonce والصلاحية وتجاهل الحفظ التلقائي.",
+ "w": "`DOING_AUTOSAVE`, `wp_verify_nonce`, `current_user_can('edit_post', $post_id)`, و`update_post_meta`.",
+ "y": "بدون الفحوصات دي القيم بتتمسح في الحفظ التلقائي، أو بتتحفظ من مستخدم مش مصرح له.",
+ "h": "```php\nadd_action('save_post_product', function ($post_id) {\n    if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) { return; }\n    if (!isset($_POST['wpp_price_nonce']) || !wp_verify_nonce($_POST['wpp_price_nonce'], 'wpp_price_save')) { return; }\n    if (!current_user_can('edit_post', $post_id)) { return; }\n    $price = isset($_POST['wpp_price']) ? (float) $_POST['wpp_price'] : 0;\n    update_post_meta($post_id, '_wpp_price', $price);\n});\n```",
+ "e": "سعر منتج: الحفظ بيتم مرة واحدة، والقيمة بتتحول لرقم، والحفظ التلقائي مش بيمسحها.",
+ "m": "- نسيان فحص `DOING_AUTOSAVE`.\n- الحفظ بدون nonce.\n- `update_post_meta` في `save_post` لكل الأنواع.",
+ "o": "قيمة meta محفوظة"
+},
+"wordpress_plugins_roadmap/metaboxes/get_post_meta": {
+ "b": "`get_post_meta($id, $key, true)` بترجع قيمة واحدة، و`update_post_meta` بتحفظها.",
+ "w": "`get_post_meta`, `update_post_meta`, `delete_post_meta`, و`metadata_exists`، مع قيمة افتراضية.",
+ "y": "القيمة الافتراضية بتمنع تحذيرات وبتخلي القالب يتعامل مع بيانات ناقصة بأمان.",
+ "h": "```php\n$price = get_post_meta(get_the_ID(), '_wpp_price', true);\n$price = $price === '' ? 0.0 : (float) $price;\necho esc_html(number_format_i18n($price, 2));\n```",
+ "e": "عرض سعر: القيمة بتقرأ كرقم مع افتراضي صفر، وبتطبع بتنسيق محلي مهرّب.",
+ "m": "- نسيان `true` فبترجع مصفوفة.\n- الطباعة بدون تهريب.\n- استخدام مفتاح بدون `_` فبيظهر في الحقول الافتراضية.",
+ "o": "قيمة meta معروضة"
+},
+"wordpress_plugins_roadmap/cron/wp_schedule_event": {
+ "b": "`wp_schedule_event` بتجدول مهمة متكررة (تنظيف، مزامنة، إرسال) بموعد وrecurrence.",
+ "w": "`wp_schedule_event($timestamp, 'hourly', 'wpp_hook')`، مع `wp_next_scheduled` لمنع التكرار و`wp_clear_scheduled_hook` للتنظيف.",
+ "y": "الجدولة في كل تحميل بتضيف مهام مكررة بتتكدس، والمهمة من غير فحص `wp_next_scheduled` بتتنفذ آلاف المرات.",
+ "h": "```php\nadd_action('init', function () {\n    if (!wp_next_scheduled('wpp_sync')) {\n        wp_schedule_event(time() + 300, 'hourly', 'wpp_sync');\n    }\n});\nadd_action('wpp_sync', 'wpp_do_sync');\nregister_deactivation_hook(__FILE__, fn() => wp_clear_scheduled_hook('wpp_sync'));\n```",
+ "e": "مزامنة مخزون: مهمة كل ساعة، بتتسجل مرة واحدة، وبتتشال عند التعطيل.",
+ "m": "- الجدولة في كل طلب.\n- نسيان إلغاء المهمة عند التعطيل.\n- مهمة طويلة بتتقطع بسبب حد تنفيذ PHP.",
+ "o": "مهمة مجدولة شغالة"
+},
+"wordpress_plugins_roadmap/cron/custom_cron": {
+ "b": "الجداول المخصصة بتعرّف فترات غير الافتراضية (كل 5 دقايق، كل أسبوعين) بفلتر `cron_schedules`.",
+ "w": "`add_filter('cron_schedules', fn($s) => $s + ['wpp_5min' => ['interval' => 300, 'display' => 'كل 5 دقائق']])`.",
+ "y": "بدونها بتستخدم `hourly` أو `daily` بس، وده ممكن يكون أبطأ أو أسرع من احتياجك.",
+ "h": "```php\nadd_filter('cron_schedules', function (array $s): array {\n    $s['wpp_5min'] = ['interval' => 300, 'display' => __('كل 5 دقائق', 'wpp-box')];\n    return $s;\n});\nwp_schedule_event(time() + 60, 'wpp_5min', 'wpp_poll');\n```",
+ "e": "مزامنة سريعة: كل 5 دقايق بدل كل ساعة، فالحالة بتتحدث بسرعة معقولة.",
+ "m": "- فترة أقل من دقيقة (بتضغط السيرفر).\n- اسم فترة متعارض مع إضافة تانية.\n- الاعتماد على cron لجداول دقيقة جدًا.",
+ "o": "فترة مخصصة مسجلة"
+},
+"wordpress_plugins_roadmap/cron/cron_management": {
+ "b": "إدارة المهام: مراجعة المجدول، تشغيل يدوي، وإلغاء المهام المعلقة.",
+ "w": "`wp_get_scheduled_event`, `wp_unschedule_event`, `wp_clear_scheduled_hook`, و`wp cron event list` في WP-CLI.",
+ "y": "المهام المتراكمة أو المعلقة بتسبب تنفيذ متكرر وبطء، ومراجعتها جزء من صيانة الإضافة.",
+ "h": "```bash\nwp cron event list\nwp cron event run wpp_sync\nwp cron event delete wpp_sync\n```\nفي الكود: `wp_unschedule_event(wp_next_scheduled('wpp_sync'), 'wpp_sync')`.",
+ "e": "بعد تعديل جدولة: المهمة القديمة اتشالت والجديدة اتسجلت، فمفيش تنفيذ مزدوج.",
+ "m": "- تكرار المهمة في أكثر من هوك.\n- الاعتماد على cron ووردبريس للمواعيد الحرجة (بيشتغل مع الزوار).\n- عدم مراجعة المهام المعلقة.",
+ "o": "جدول مهام نظيف"
+},
+"wordpress_plugins_roadmap/transients/set_transient": {
+ "b": "الTransient كاش مؤقت بانتهاء صلاحية: `set_transient($key, $value, $ttl)` و`get_transient($key)`.",
+ "w": "`set_transient`, `get_transient`, `delete_transient`، والـTTL بالثواني، ومع object cache بيتخزن في الذاكرة.",
+ "y": "بها بتقلل الاستعلامات والطلبات الخارجية المتكررة، ونتيجة `false` معناها «مش موجود» فبتعيد الحساب.",
+ "h": "```php\n$items = get_transient('wpp_items');\nif ($items === false) {\n    $items = wpp_fetch_items();\n    set_transient('wpp_items', $items, 10 * MINUTE_IN_SECONDS);\n}\n```",
+ "e": "قائمة منتجات من API خارجي: بتتخزن 10 دقايق، فمفيش طلب لكل زائر.",
+ "m": "- الاعتماد على `false` كقيمة مخزنة (بتتلخبط مع «مش موجود»).\n- TTL طويل جدًا على بيانات متغيرة.\n- مفاتيح بدون بادئة.",
+ "o": "قيمة مخزنة ومقروءة"
+},
+"wordpress_plugins_roadmap/transients/delete_transient": {
+ "b": "`delete_transient` بتمسح الكاش فورًا، وده مطلوب بعد أي تعديل على البيانات المصدر.",
+ "w": "`delete_transient($key)` في `save_post` أو بعد تحديث الخيارات، مع مفاتيح متعددة للمسح.",
+ "y": "بدون إبطال، المستخدم بيفضل يشوف بيانات قديمة لحد انتهاء المدة، وده بيبان كأن الحفظ مش شغال.",
+ "h": "```php\nadd_action('save_post_product', function () {\n    delete_transient('wpp_items');\n    delete_transient('wpp_count');\n});\n```",
+ "e": "إضافة منتج: الكاش اتمسح فورًا، والمنتج الجديد ظهر في القائمة بدون انتظار.",
+ "m": "- الاعتماد على انتهاء المدة بدل الإبطال.\n- نسيان مسح كاش مرتبط.\n- مسح كل الtransients في كل حفظ.",
+ "o": "كاش ممسوح بعد التعديل"
+},
+"wordpress_plugins_roadmap/transients/caching_strategies": {
+ "b": "استراتيجيات الكاش: transients للبيانات المحسوبة، object cache للاستعلامات، وpage cache للصفحات.",
+ "w": "`wp_cache_get/set` مع groups، transients للنتائج، و`WP_OBJECT_CACHE` مع Redis/Memcached.",
+ "y": "الكاش الغلط بيعرض بيانات قديمة أو بيانات مستخدم تاني، والصح بيقلل الحمل بنسبة كبيرة.",
+ "h": "```php\n$key = 'wpp_user_' . $uid;\n$data = wp_cache_get($key, 'wpp');\nif ($data === false) {\n    $data = wpp_heavy_query($uid);\n    wp_cache_set($key, $data, 'wpp', 300);\n}\n```",
+ "e": "لوحة تحكم: كاش لكل مستخدم بمفتاح فيه ID، فمفيش بيانات مستخدم تظهر لغيره.",
+ "m": "- كاش مشترك لبيانات شخصية.\n- عدم إبطال الكاش بعد التعديل.\n- الاعتماد على object cache في بيئة بدونها.",
+ "o": "كاش فعّال وآمن"
+},
+"wordpress_plugins_roadmap/email/wp_mail": {
+ "b": "`wp_mail` بتبعت بريد من ووردبريس باستخدام SMTP أو mail()، مع ترويسات ومرفقات.",
+ "w": "`wp_mail($to, $subject, $message, $headers, $attachments)`، وفلتر `wp_mail_from`، مع `Content-Type: text/html`.",
+ "y": "البريد الافتراضي كتير بيوصل للسبام أو بيفشل، والحل SMTP موثوق مع دومين مهيأ (SPF/DKIM).",
+ "h": "```php\n$sent = wp_mail('user@example.com', 'فاتورتك', '<p>شكرًا</p>', ['Content-Type: text/html; charset=UTF-8']);\nif (!$sent) { error_log('mail failed'); }\n```",
+ "e": "إرسال فاتورة: رسالة HTML بترويسة صحيحة، والفشل بيتسجل بدل ما يعدي بصمت.",
+ "m": "- إرسال بدون تحقق من النتيجة.\n- رسائل HTML بدون ترويسة `Content-Type`.\n- إرسال كميات كبيرة بدون طابور.",
+ "o": "بريد اتبعت أو فشل مسجل"
+},
+"wordpress_plugins_roadmap/email/email_filters": {
+ "b": "فلاتر البريد بتعدل المرسل والاسم والمحتوى: `wp_mail_from`, `wp_mail_from_name`, `wp_mail_content_type`.",
+ "w": "`add_filter('wp_mail_from', fn() => 'no-reply@site.com')`، و`wp_mail_failed` لمعالجة الفشل.",
+ "y": "بها بتضمن إن المرسل من دومينك (SPF/DKIM) فالرسائل مش بتترفض، وبتسجل أخطاء الإرسال.",
+ "h": "```php\nadd_filter('wp_mail_from', fn() => 'no-reply@example.com');\nadd_filter('wp_mail_from_name', fn() => 'متجري');\nadd_action('wp_mail_failed', function ($err) { error_log('mail: ' . $err->get_error_message()); });\n```",
+ "e": "رسائل الموقع: المرسل من دومين الموقع، وأي فشل بيتسجل للمراجعة.",
+ "m": "- مرسل من دومين مجاني (بيترفض).\n- تعديل الترويسات عالميًا بدون شرط.\n- تجاهل `wp_mail_failed`.",
+ "o": "بريد بمرسل صحيح"
+},
+"wordpress_plugins_roadmap/email/phpmailer": {
+ "b": "ووردبريس بيستخدم PHPMailer داخليًا، وتقدر تعدل إعداداته بهوك `phpmailer_init` (SMTP).",
+ "w": "`add_action('phpmailer_init', fn($ph) => $ph->isSMTP() ...)` مع المضيف والمنفذ والتشفير.",
+ "y": "بها بتخلي البريد يتبعت عبر SMTP موثوق بدون إضافة خارجية، وده بيحل مشاكل الوصول للإنبوكس.",
+ "h": "```php\nadd_action('phpmailer_init', function ($ph) {\n    $ph->isSMTP();\n    $ph->Host = 'smtp.example.com';\n    $ph->SMTPAuth = true;\n    $ph->Username = 'user';\n    $ph->Password = defined('WPP_SMTP_PASS') ? WPP_SMTP_PASS : '';\n    $ph->SMTPSecure = 'tls';\n    $ph->Port = 587;\n});\n```\nالأسرار في `wp-config.php` أو متغيرات بيئة، مش في الكود.",
+ "e": "موقع: البريد بيتبعت عبر SMTP المزود، والرسائل بتوصل للإنبوكس مش للسبام.",
+ "m": "- كلمة السر في الكود أو في القاعدة كنص.\n- منفذ/تشفير غلط فالإرسال بيفشل.\n- تعديل الإعدادات لكل رسالة بدون داعي.",
+ "o": "SMTP مضبوط وبريد بيوصل"
+},
+"wordpress_plugins_roadmap/block_basics/what_is_gutenberg": {
+ "b": "Gutenberg محرر البلوكات في ووردبريس، وكل جزء من المحتوى بلوك ليه إعداداته.",
+ "w": "بلوكات أساسية ومخصصة، `block.json`, `register_block_type`، وتحرير بـReact في اللوحة.",
+ "y": "البلوكات بقت طريقة بناء المحتوى، والإضافة الحديثة بتوفر بلوك بدل shortcode.",
+ "h": "```bash\nnpx @wordpress/create-block wpp-box --namespace=wpp\n```\nبينشئ هيكل بلوك جاهز: `block.json`, `src/`, `build/`.",
+ "e": "إضافة صندوق: بقت بلوك بيتسحب في المحرر مع إعدادات في الشريط الجانبي.",
+ "m": "- الاعتماد على shortcodes بس في محرر بلوكات.\n- نسيان `block.json` فمفيش تسجيل.\n- بناء بلوك بدون دعم RTL.",
+ "o": "بلوك ظاهر في المحرر"
+},
+"wordpress_plugins_roadmap/block_basics/block_anatomy": {
+ "b": "تشريح البلوك: `block.json` (بيانات)، `edit` (واجهة التحرير)، `save` (الناتج)، و`attributes` (البيانات).",
+ "w": "`registerBlockType('wpp/box', { edit, save })`، مع `useBlockProps` و`InspectorControls`.",
+ "y": "الفصل بين `edit` و`save` بيمنع اختلاف الناتج عن التحرير، وتغيير `save` بيكسر البلوكات المحفوظة.",
+ "h": "```jsx\nregisterBlockType('wpp/box', {\n  edit: ({ attributes, setAttributes }) => (\n    <div {...useBlockProps()}>\n      <InspectorControls><PanelBody title=\"الإعدادات\">...</PanelBody></InspectorControls>\n      <p>{attributes.title}</p>\n    </div>\n  ),\n  save: ({ attributes }) => <div {...useBlockProps.save()}><p>{attributes.title}</p></div>,\n});\n```",
+ "e": "بلوك صندوق: إعدادات في الشريط الجانبي، والناتج المحفوظ مطابق للمعروض.",
+ "m": "- تغيير `save` بدون `deprecated` فبيطلع خطأ في البلوكات القديمة.\n- استخدام `useBlockProps` في واحد بس.\n- تخزين بيانات في مكان غير `attributes`.",
+ "o": "بلوك بتحرير وحفظ متطابقين"
+}
+}

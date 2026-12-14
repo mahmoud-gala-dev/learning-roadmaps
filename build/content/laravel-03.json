@@ -1,0 +1,308 @@
+{
+"laravel_roadmap/authentication/manual_auth": {
+ "b": "المصادقة اليدوية: تتحقق من الإيميل والباسورد بنفسك، وبعدها تسجل الدخول بالجلسة.",
+ "w": "`Auth::attempt(['email'=>$e,'password'=>$p])` بترجع true/false وبتعمل جلسة، مع `Auth::logout()` و`Auth::user()`.",
+ "y": "بها بتتحكم في كل تفاصيل الدخول (شروط إضافية، تسجيل المحاولات)، لكن لازم تتقن حماية الجلسة.",
+ "h": "`if (Auth::attempt($credentials, $remember)) { $request->session()->regenerate(); return redirect()->intended('/dashboard'); }`. `regenerate()` ضروري لمنع session fixation. `logout()` مع `invalidate()` و`regenerateToken()`.",
+ "e": "لوحة تحكم: الدخول بيتحقق كمان من `is_active`، والمستخدم المعطل مش بيقدر يدخل حتى لو الباسورد صح.",
+ "m": "- نسيان `session()->regenerate()` بعد الدخول.\n- رسائل خطأ تفصح إن الإيميل موجود.\n- تخزين الباسورد بدون hash.",
+ "o": "دخول ناجح أو رسالة خطأ عامة"
+},
+"laravel_roadmap/authentication/password_reset": {
+ "b": "استعادة الباسورد: المستخدم بيدخل إيميله، بيجيله رابط فيه توكن، بيغير الباسورد، والتوكن بيتمسح.",
+ "w": "جداول `password_reset_tokens`، مسارات `password.request` و`password.reset`، و`Password::sendResetLink` و`Password::reset`.",
+ "y": "أي تطبيق فيه حسابات محتاج المسار ده، وإعداده الغلط بيقفل الباب على المستخدمين.",
+ "h": "في Breeze/Jetstream المسار جاهز. يدويًا: `Password::sendResetLink($request->only('email'))`، وفي صفحة التوكن `Password::reset($creds, fn($user,$pass) => ...)`. الإيميل محتاج إعداد `MAIL_*`.",
+ "e": "مستخدم نسي الباسورد: الرابط بيوصله على الإيميل، وصالح مرة واحدة ولمدة محدودة، وبعد التغيير الجلسات القديمة بتتلغي.",
+ "m": "- إعداد بريد غير شغال في الإنتاج فالرسالة مش بتوصل.\n- إظهار إن الإيميل غير موجود (تسريب معلومات).\n- توكن بدون انتهاء صلاحية.",
+ "o": "إيميل استعادة ورابط صالح"
+},
+"laravel_roadmap/authorization/gates": {
+ "b": "الـGate قرار صلاحية بسيط: هل المستخدم ده يقدر يعمل العملية دي؟",
+ "w": "`Gate::define('publish-post', fn($user,$post) => ...)`، والفحص `Gate::allows`, `$user->can()`, `@can` في Blade.",
+ "y": "بها بتجمع قواعد الصلاحيات في مكان واحد بدل شروط متفرقة في الكنترولر والقوالب.",
+ "h": "التعريف في `AppServiceProvider::boot()`. `Gate::allows('publish-post',$post)`. في الكنترولر: `$this->authorize('publish-post',$post)`. في القالب: `@can('publish-post',$post)`. `Gate::before` للمشرف العام.",
+ "e": "نشر مقال: المحرر يقدر ينشر مقاله بس، والمشرف ينشر أي مقال — القاعدة في gate واحد بيستخدمه الموقع والـAPI.",
+ "m": "- فحص الصلاحية في القالب بس.\n- شروط متكررة في كل كنترولر.\n- نسيان تمرير الموديل فالقاعدة بتفحص غلط.",
+ "o": "سماح أو 403"
+},
+"laravel_roadmap/authorization/policies": {
+ "b": "الـPolicy كلاس بصلاحيات موديل واحد: إنشاء، عرض، تعديل، حذف، وكل واحدة دالة.",
+ "w": "`php artisan make:policy OrderPolicy --model=Order` مع دوال `viewAny`, `create`, `update`, `delete`، وبتتسجل تلقائي أو في `AuthServiceProvider`.",
+ "y": "لما الصلاحيات بتزيد، الـpolicy بتنظمها لكل موديل، والفحص بيبقى موحد في كل مكان.",
+ "h": "`public function update(User $u, Order $o): bool { return $u->id === $o->user_id || $u->is_admin; }`. الاستخدام `$this->authorize('update',$order)` أو `@can('update',$order)`. `Order::findOrFail` + `authorize` بيحمي الصف.",
+ "e": "لوحة طلبات: العميل يعدل طلبه بس، والموظف يعدل الكل — دالة واحدة `update` بتفرض ده في كل نقطة وصول.",
+ "m": "- حماية القائمة (index) بس ونسيان الصف الواحد.\n- استخدام `id` بدل `$this->authorize` فبيتخطى القواعد.\n- تعريف السياسة في أكثر من مكان.",
+ "o": "تعديل مسموح أو ممنوع"
+},
+"laravel_roadmap/authorization/middleware_auth": {
+ "b": "الـMiddleware بيحمي المسارات كلها: `auth` للمسجلين، `can:` لصلاحية معينة، و`guest` للزوار.",
+ "w": "`middleware('auth')`, `->can('update','order')`, `middleware('guest')`, `auth:sanctum` للـAPI.",
+ "y": "بها بتمنع الوصول قبل ما يوصل للكنترولر، وبتضمن إن كل مسار محمي بشكل صريح.",
+ "h": "`Route::middleware(['auth','can:viewAny,App\\Models\\Order'])->group(...)`. `Route::middleware('guest')->group(...)` لصفحات الدخول. في الـAPI: `auth:sanctum` + `ability:` للتوكنات.",
+ "e": "لوحة إدارة: كل المسارات تحت middleware `auth` و`can:admin`، فالزائر بيتم تحويله والمستخدم العادي بياخد 403.",
+ "m": "- مسار واحد خارج الgroup بدون حماية.\n- استخدام `auth` بدون فحص ملكية الصف.\n- الاعتماد على حماية القالب.",
+ "o": "منع الوصول لغير المسجلين"
+},
+"laravel_roadmap/api_auth/sanctum": {
+ "b": "Sanctum بيوفر مصادقة بسيطة للـAPI: توكنات لكل جهاز، ومصادقة SPA بالكوكي.",
+ "w": "`HasApiTokens` trait في الموديل، `createToken()`, `auth:sanctum` middleware، وجدول `personal_access_tokens`.",
+ "y": "أبسط من Passport ومناسب للتطبيقات والموبايل، وبيسمح بتوكنات بصلاحيات محددة.",
+ "h": "`$token = $user->createToken('mobile', ['orders:read'])->plainTextToken`. العميل بيبعته `Authorization: Bearer ...`. المسار: `Route::middleware('auth:sanctum')->get('/user', fn($r)=>$r->user())`. `tokens()->delete()` لإلغاء الجلسات.",
+ "e": "تطبيق موبايل: توكن لكل جهاز، ولو المستخدم عمل خروج من جهاز معين، التوكن بتاعه بس بيتلغي.",
+ "m": "- طباعة التوكن في اللوج.\n- توكن بصلاحيات `*` لكل حاجة.\n- عدم إتاحة إلغاء التوكنات.",
+ "o": "توكن يعمل معه الطلب"
+},
+"laravel_roadmap/api_auth/passport": {
+ "b": "Passport تنفيذ كامل لـOAuth2 في Laravel: عملاء، سكوبات، وتوكنات refresh.",
+ "w": "حزمة بتضيف جداول OAuth ومسارات `/oauth/token`، وبتدعم authorization code وclient credentials.",
+ "y": "مناسب لما تحتاج OAuth2 حقيقي (تطبيقات تالتة تدخل بحساب المستخدم) مش مجرد توكن شخصي.",
+ "h": "`composer require laravel/passport`, `php artisan passport:install`, `Passport::routes()`، واستخدام `auth:api` middleware. `Passport::tokensCan([...])` للسكوبات.",
+ "e": "منصة بتسمح لتطبيقات خارجية بالوصول لبيانات المستخدم بإذنه، مع سكوبات واضحة (قراءة فقط مثلًا).",
+ "m": "- استخدامه لمشروع محتاج توكنات بسيطة (Sanctum أخف).\n- مفاتيح التشفير بدون نسخ احتياطي.\n- سكوبات مفتوحة بدون تحديد.",
+ "o": "توكن OAuth وسكوباته"
+},
+"laravel_roadmap/api_routes/api_routing": {
+ "b": "مسارات الـAPI في `routes/api.php` ببادئة `/api`، وبدون CSRF ولا session (افتراضيًا stateless).",
+ "w": "ملف مسارات منفصل بيتسجل في `bootstrap/app.php`، ومجموعة middleware `api`، و`apiResource` للموارد.",
+ "y": "فصل مسارات الـAPI عن الويب بيمنع الخلط ويخلي الحماية (توكنات) واضحة.",
+ "h": "`Route::get('/orders', [OrderController::class,'index'])` في `api.php` بيبقى `/api/orders`. `Route::apiResource('orders', ...)`. للـversioning: `Route::prefix('v1')->group(...)`.",
+ "e": "تطبيق موبايل وواجهة React: الاتنين بيستخدموا `/api/...` بنفس التوكنات، والموقع بيستخدم `web.php` بالجلسات.",
+ "m": "- وضع مسارات API في `web.php` فبتاخد CSRF وسلوك جلسة.\n- نسيان middleware `auth:sanctum`.\n- خلط الردود HTML وJSON في نفس المسار.",
+ "o": "مسار API تحت /api"
+},
+"laravel_roadmap/api_routes/route_versioning": {
+ "b": "Versioning بيخليك تطور الـAPI بدون كسر التطبيقات القديمة: `v1` و`v2` شغالين مع بعض.",
+ "w": "بادئة إصدار في المسار (`/api/v1/...`) أو ترويسة، وكل إصدار بكنترولراته أو موارده.",
+ "y": "التطبيق القديم على موبايلات المستخدمين مش بيتحدث فورًا، فالإصدار القديم لازم يفضل شغال فترة.",
+ "h": "`Route::prefix('v1')->group(base_path('routes/api_v1.php'))`. مجلد كنترولر لكل إصدار أو نفس الكنترولر بموارد مختلفة. توثيق كل إصدار ومدة دعمه.",
+ "e": "تغيير شكل رد الطلبات: v2 اتضاف بالشكل الجديد، وv1 فضل شغال 6 شهور لحد ما التطبيقات اتحدثت.",
+ "m": "- تغيير الرد في نفس الإصدار (كسر فوري).\n- نسخ الكود كله لكل إصدار بدون مشترك.\n- عدم توثيق إصدارات ولا مواعيد إيقاف.",
+ "o": "إصدارين شغالين بالتوازي"
+},
+"laravel_roadmap/api_resources/resource_classes": {
+ "b": "API Resource بيحول الموديل لشكل JSON محدد، فتقدر تتحكم في الأعمدة والأسماء والقيم المحسوبة.",
+ "w": "`php artisan make:resource OrderResource` فيه `toArray()`، والاستخدام `new OrderResource($order)`.",
+ "y": "من غيره بترجع الموديل كامل (بكل الأعمدة الداخلية)، والتغيير في القاعدة بيكسر العميل.",
+ "h": "`return ['id'=>$this->id,'total'=>(float)$this->total,'user'=>new UserResource($this->whenLoaded('user'))]`. `whenLoaded` بتمنع استعلام إضافي. `->additional([...])` لإضافة بيانات للرد.",
+ "e": "تطبيق موبايل: الرد فيه الحقول اللي التطبيق محتاجها بس، والأسعار كأرقام مش نصوص.",
+ "m": "- إرجاع الموديل مباشرة.\n- `whenLoaded` مع علاقة مش محملة فبتحصل استعلامات مخفية.\n- تحويل التواريخ بشكل غير متسق.",
+ "o": "JSON بشكل محدد"
+},
+"laravel_roadmap/api_resources/resource_collections": {
+ "b": "Resource Collection بتغلف قائمة موديلات مع بيانات وصفية (pagination) وشكل موحد للعناصر.",
+ "w": "`OrderResource::collection($orders)` أو كلاس collection مخصص فيه `toArray()` و`with()`.",
+ "y": "بها بتضمن إن كل القوائم ليها نفس الشكل، وبتضيف meta (صفحات، إجمالي) بشكل موحد.",
+ "h": "`return OrderResource::collection(Order::paginate(15));`. كلاس collection: `class OrderCollection extends ResourceCollection { public function toArray($r){ return ['data'=>$this->collection, 'meta'=>['count'=>$this->count()]]; } }`.",
+ "e": "قائمة طلبات: نفس الشكل مع `links` و`meta` للترقيم، فالتطبيق بيعرف يعرض «صفحة 2 من 5».",
+ "m": "- تحويل Collection لـarray قبل التغليف فبتضيع الmeta.\n- ترقيم في القالب بدل الـAPI.\n- أشكال مختلفة بين القوائم.",
+ "o": "قائمة مع meta وlinks"
+},
+"laravel_roadmap/api_resources/conditional_attributes": {
+ "b": "الخصائص الشرطية بتظهر في الرد حسب الحالة: لما العلاقة محملة، أو لما المستخدم مشرف، أو حسب صلاحية.",
+ "w": "`when()`, `whenHas()`, `whenLoaded()`, `whenNotNull()`, و`mergeWhen()` في الResource.",
+ "y": "بها بتقلل حجم الرد وتخفي بيانات حساسة عن غير المخولين، وبتضيف تفاصيل لما تُطلب بس.",
+ "h": "`'email' => $this->when($request->user()?->is_admin, $this->email)`, `'items' => ItemResource::collection($this->whenLoaded('items'))`, `$this->mergeWhen($cond, [...])`.",
+ "e": "بروفايل مستخدم: أي حد يشوف الاسم والصورة، والإيميل بيظهر للمستخدم نفسه أو المشرف بس.",
+ "m": "- الاعتماد على `when` للصلاحيات بدل سياسات.\n- نسيان `whenLoaded` فبيحصل استعلامات إضافية.\n- شروط متداخلة معقدة في `toArray`.",
+ "o": "رد بحقول حسب الحالة"
+},
+"laravel_roadmap/api_best_practices/pagination": {
+ "b": "الترقيم في الـAPI بيقسم النتائج لصفحات، وLaravel بيولّد روابط `next/prev` وmeta.",
+ "w": "`paginate($perPage)`, `simplePaginate()`, `cursorPaginate()` مع meta وlinks في الرد.",
+ "y": "إرجاع كل الصفوف بيبطأ الرد وبيستهلك ذاكرة، والترقيم بيخلي التطبيق يحمّل بالتدريج.",
+ "h": "`Order::paginate(15)` بيرجع `data`, `current_page`, `last_page`, `total`. `cursorPaginate` أسرع للبيانات الكبيرة بس بدون `total`. حدد `per_page` بحد أقصى.",
+ "e": "قائمة منتجات: 15 في الصفحة مع روابط، والتطبيق بيحمّل الباقي وانت بتنزل.",
+ "m": "- ترقيم بدون حد أقصى للحجم.\n- `get()` كامل بدل paginate.\n- استخدام offset على بيانات كبيرة (بطيء) بدل cursor.",
+ "o": "صفحة نتائج مع meta"
+},
+"laravel_roadmap/api_best_practices/filtering_sorting": {
+ "b": "الفلترة والترتيب من العميل: `?status=paid&sort=-created_at`، والسيرفر يطبقها بأمان.",
+ "w": "قراءة الباراميترات من `$request` وتطبيقها على الاستعلام، مع قائمة بيضاء للحقول المسموحة.",
+ "y": "بها بيقل حجم الرد ويقل الشغل في التطبيق، لكن بدون قائمة بيضاء بيبقى فيه ثغرات (فلترة على أعمدة حساسة).",
+ "h": "`$q = Order::query(); if($s=$request->query('status')) $q->where('status',$s); $sort = in_array($request->query('sort'), ['created_at','total']) ? ... ; ->orderBy($col,$dir)`. `->when()` بتختصر.",
+ "e": "لوحة طلبات: فلترة بالحالة والتاريخ وترتيب بالإجمالي — كلها من نفس الـendpoint.",
+ "m": "- استخدام اسم عمود من المستخدم مباشرة في orderBy.\n- فلترة بدون فهارس.\n- قيم غير متوقعة بترجع كل البيانات.",
+ "o": "نتائج مفلترة ومرتبة"
+},
+"laravel_roadmap/api_best_practices/rate_limiting": {
+ "b": "Rate Limiting بيحدد عدد الطلبات في الدقيقة لكل مستخدم أو IP.",
+ "w": "`RateLimiter::for('api', fn($r) => Limit::perMinute(60)->by($r->user()?->id ?: $r->ip()))` في `AppServiceProvider`.",
+ "y": "بيمنع سحب البيانات وهجمات التخمين وإغراق السيرفر، وبيحمي التكلفة والخدمات الخارجية.",
+ "h": "تعريف limiter في `boot()`، وتطبيقه بـ`middleware('throttle:api')` على مجموعة المسارات. الرد 429 مع `Retry-After`. حدود مختلفة للمصادقين وغيرهم.",
+ "e": "API عام: 60 طلب في الدقيقة للمستخدم المسجل و20 للزائر، فمحاولات السحب بتفشل بسرعة.",
+ "m": "- حدود واسعة جدًا فمفيش حماية.\n- حد ضيق على تطبيق شرعي فبيقطع الشغل.\n- تخزين العدادات في ذاكرة محلية مع أكثر من سيرفر.",
+ "o": "429 بعد تجاوز الحد"
+},
+"laravel_roadmap/middleware/creating_middleware": {
+ "b": "Middleware مخصص بيفحص الطلب قبل الكنترولر: يضيف ترويسة، يتحقق من اشتراك، أو يحدد اللغة.",
+ "w": "`php artisan make:middleware EnsureSubscribed`، والكلاس فيه `handle($request, $next)`.",
+ "y": "بها بتفرض قواعد عابرة للتطبيق في مكان واحد، بدل تكرار شروط في كل كنترولر.",
+ "h": "`public function handle($request, Closure $next){ if(!$request->user()?->subscribed()) return redirect('billing'); return $next($request); }`. التسجيل في `bootstrap/app.php` (Laravel 11+) أو `Kernel.php`.",
+ "e": "تطبيق SaaS: middleware بيتأكد من الاشتراك قبل أي صفحة مدفوعة، ولو منتهي بيتم تحويله لصفحة الدفع.",
+ "m": "- نسيان التسجيل فالmiddleware مش بيشتغل.\n- عمل استعلام تقيل في كل طلب.\n- الاعتماد عليه لحماية الصفوف (مكانها السياسات).",
+ "o": "طلب اتحول أو كمل"
+},
+"laravel_roadmap/middleware/middleware_groups": {
+ "b": "مجموعات Middleware بتتجمع في اسم واحد: `web` للجلسات والCSRF، و`api` للتوكنات.",
+ "w": "المجموعات معرّفة في `bootstrap/app.php` (أو Kernel)، وبتتطبق على ملفات المسارات.",
+ "y": "بها بتضمن إن كل مسارات الويب ليها نفس الحماية، والـAPI بتبقى stateless بدون CSRF.",
+ "h": "`->withMiddleware(function(Middleware $m){ $m->group('admin', ['auth','can:admin']); })`. الاستخدام `middleware('admin')`. مجموعات بتتقبل ترتيب مهم (الجلسة قبل المصادقة).",
+ "e": "لوحة إدارة: مجموعة `admin` فيها auth وrole وthrottle، وأي مسار جديد تحتاج تضيفه للgroup بس.",
+ "m": "- ترتيب middleware غلط فالمصادقة مش بتلاقي الجلسة.\n- وضع CSRF على مسارات API.\n- مجموعات متداخلة بترتيب غير واضح.",
+ "o": "مجموعة middleware متطبقة"
+},
+"laravel_roadmap/middleware/middleware_parameters": {
+ "b": "Middleware بيقبل باراميترات، زي `role:admin` أو `throttle:60,1`.",
+ "w": "باراميترات بعد النقطتين في المسار، وبتوصل لدالة `handle` بعد `$next`.",
+ "y": "بها بتعيد استخدام نفس الmiddleware بإعدادات مختلفة بدل كتابة نسخة لكل حالة.",
+ "h": "`->middleware('role:admin,editor')`، والتوقيع `handle($request, Closure $next, ...$roles)`. الفحص `in_array($request->user()->role, $roles)`.",
+ "e": "نفس middleware الأدوار بيستخدم `role:admin` في الإدارة و`role:editor` في المحتوى.",
+ "m": "- ترتيب الباراميترات غلط.\n- قيم غير محققة.\n- استخدامه لمكان سياسة أنسب.",
+ "o": "middleware بإعداد مختلف"
+},
+"laravel_roadmap/service_container/binding": {
+ "b": "الـContainer خريطة بتقول: لما حد يطلب الواجهة دي، ابعتله الكلاس ده.",
+ "w": "`app()->bind()`, `singleton()`, `instance()` في service provider، مع `app()->make()` للحل.",
+ "y": "بها بتفصل الكود عن تفاصيل الإنشاء، وبتسمح بتبديل التنفيذ (mock في الاختبار، API تاني في الإنتاج).",
+ "h": "`$this->app->singleton(PaymentGateway::class, fn($app) => new StripeGateway(config('services.stripe')));`. `bind` بينشئ نسخة جديدة كل مرة، `singleton` نسخة واحدة. `instance` لتسجيل كائن جاهز.",
+ "e": "بوابة دفع: الواجهة `PaymentGateway` مربوطة بـStripe، ولو المشروع اتوسع لـPaymob، الربط بيتغير في مكان واحد.",
+ "m": "- استخدام `new` جوه الكنترولر فبيتلغي الحقن.\n- singleton لكائن فيه حالة متغيرة.\n- ربط في أكثر من مكان بنفس الواجهة.",
+ "o": "واجهة بترجع التنفيذ الصح"
+},
+"laravel_roadmap/service_container/resolving": {
+ "b": "Resolving هو إن الContainer يجيب نسخة من الكلاس، بحقن اعتمادياته تلقائيًا.",
+ "w": "`app(OrderService::class)`, `resolve()`, والحقن في الكنترولر والدوال بيستخدم نفس الآلية.",
+ "y": "بها بتشتغل الحقن بدون إعداد لكل كلاس (auto-wiring)، وبتعرف تفهم أخطاء «Target not instantiable».",
+ "h": "`$service = app(OrderService::class);`. لو الكلاس له باراميترات غير قابلة للإنشاء (زي سعر)، لازم `bind` مع closure. `app()->makeWith(Class::class, ['price'=>10])` لتمرير قيم.",
+ "e": "خدمة تقارير محتاجة إعداد من config: مربوطة في provider، والكنترولر بياخدها جاهزة بدون معرفة تفاصيلها.",
+ "m": "- الاعتماد على `app()` في كل مكان بدل الحقن.\n- نسيان `bind` للباراميترات البدائية.\n- استخدامه كـservice locator عشوائي.",
+ "o": "نسخة من الكلاس باعتمادياتها"
+},
+"laravel_roadmap/service_container/service_providers": {
+ "b": "Service Provider مكان تسجيل الخدمات: فيه `register()` للربط و`boot()` للتشغيل.",
+ "w": "كلاسات في `app/Providers` بتتسجل في `bootstrap/providers.php`، وبتشتغل مع إقلاع التطبيق.",
+ "y": "بها بتجمع إعداد الخدمات في مكان واحد، وهي اللي بيتم فيها ربط الواجهات وتحميل الأحداث.",
+ "h": "`public function register(){ $this->app->singleton(Foo::class, ...); }` و`public function boot(){ Gate::define(...); }`. متستخدمش `$this->app` في boot للخدمات المؤجلة.",
+ "e": "مشروع بيستخدم بوابة دفع وإشعارات: كل واحد في provider، والإعداد واضح ومكانه معروف.",
+ "m": "- حط منطق أعمال في provider.\n- عمل استعلامات في `register()`.\n- provider واحد ضخم لكل شيء.",
+ "o": "خدمات مسجلة عند الإقلاع"
+},
+"laravel_roadmap/events_listeners/defining_events": {
+ "b": "الـEvent إعلان «حصل كذا»، وبيتحمل بيانات الحدث عشان الlisteners تستخدمها.",
+ "w": "`php artisan make:event OrderPlaced` كلاس فيه خصائص، وبيتبعت بـ`event(new OrderPlaced($order))`.",
+ "y": "بها بتفصل العملية الأساسية عن ردود الفعل (إشعار، فاتورة، مخزون)، فإضافة رد جديد مش بتلمس الكود الأصلي.",
+ "h": "`class OrderPlaced { use Dispatchable; public function __construct(public Order $order) {} }`. الإرسال: `OrderPlaced::dispatch($order)`. `ShouldDispatchAfterCommit` للأحداث المرتبطة بمعاملة.",
+ "e": "الطلب اتدفع: الحدث بيتفرع لإرسال إيصال وتحديث مخزون وإشعار فريق — كل واحد listener مستقل.",
+ "m": "- إرسال الحدث قبل حفظ البيانات.\n- حط منطق حرج في event بدون معالجة فشل.\n- أحداث كثيرة بدون توثيق.",
+ "o": "حدث اتبعت ببياناته"
+},
+"laravel_roadmap/events_listeners/event_listeners": {
+ "b": "الـListener بيسمع الحدث وينفذ رد الفعل، وممكن يكون متزامن أو في طابور.",
+ "w": "`php artisan make:listener SendReceipt --event=OrderPlaced`، والتسجيل في `EventServiceProvider` أو auto-discovery.",
+ "y": "بها بتنظم ردود الفعل وتخليها قابلة للاختبار والتشغيل في الخلفية.",
+ "h": "`public function handle(OrderPlaced $e){ Mail::to($e->order->user)->send(new Receipt($e->order)); }`. `implements ShouldQueue` لتشغيله في طابور. listener فاشل بيتسجل في `failed_jobs`.",
+ "e": "إرسال فاتورة: listener في الطابور بيعالج الإرسال، والطلب بيتم حفظه فورًا بدون انتظار البريد.",
+ "m": "- listener بطيء متزامن فبيبطأ الاستجابة.\n- نسيان تشغيل queue worker فالlistener مش بيتنفذ.\n- listener بيعتمد على بيانات مش محفوظة.",
+ "o": "رد الفعل اتنفذ"
+},
+"laravel_roadmap/events_listeners/queued_listeners": {
+ "b": "الـListener في الطابور بيتنفذ في الخلفية بعد الرد، فالمستخدم مش بيستنى.",
+ "w": "`implements ShouldQueue` مع `$tries` و`$timeout` و`$backoff` و`failed()`.",
+ "y": "الإيميلات والإشعارات والعمليات الخارجية مش لازم تعطل الطلب، والطابور بيدي إعادة محاولة.",
+ "h": "`class SendReceipt implements ShouldQueue { public $tries=3; public $backoff=10; public function handle(...){} public function failed(Throwable $e){} }`. محتاج queue driver (database/redis) و`queue:work`.",
+ "e": "إرسال 500 إيميل بعد إعلان: الطلبات بترد فورًا والإيميلات بتتبعت في الخلفية مع إعادة محاولة للفاشل.",
+ "m": "- تشغيل `queue:sync` في الإنتاج فبيبقى متزامن.\n- عدم تشغيل worker أو إعادة تشغيله بعد النشر.\n- عدم تحديد `tries` فالوظيفة بتفضل تعيد للأبد.",
+ "o": "الوظيفة اتنفذت في الخلفية"
+},
+"laravel_roadmap/queues/creating_jobs": {
+ "b": "الـJob وحدة شغل بتتنفذ في الخلفية، زي تصدير تقرير أو معالجة صورة.",
+ "w": "`php artisan make:job ExportOrders` كلاس فيه `handle()`، وبيتحط في الطابور.",
+ "y": "بها بتخرج العمليات البطيئة من دورة الطلب، فالموقع بيفضل سريع حتى مع شغل تقيل.",
+ "h": "`class ExportOrders implements ShouldQueue { public function handle(){ ... } }`. بيانات الjob بتتسلسل (serialize) فخليها IDs مش كائنات كبيرة. `$tries`, `$timeout`, `$queue`.",
+ "e": "تصدير 50 ألف طلب: بيتبعت job، والواجهة بتقول «هيوصلك إيميل لما يخلص»، والسيرفر بيعالج في الخلفية.",
+ "m": "- تمرير كائنات كبيرة في الjob.\n- job طويل بدون timeout.\n- عمل شغل حرج بدون مراقبة الفشل.",
+ "o": "job في الطابور"
+},
+"laravel_roadmap/queues/dispatching_jobs": {
+ "b": "إرسال الjob للطابور بيتم بـ`dispatch()` أو `dispatch()->onQueue()` أو بعد الرد.",
+ "w": "`ExportOrders::dispatch($id)`, `dispatchAfterResponse()`, `Bus::batch([...])`, `->delay()`, `->onConnection()`.",
+ "y": "بها بتتحكم في التوقيت والأولوية والتوازي، وبتضمن إن الشغل مش بيتم قبل حفظ البيانات.",
+ "h": "`ExportOrders::dispatch($id)->onQueue('exports')->delay(now()->addMinutes(5))`. `Bus::batch([...])->then(...)->catch(...)` لمجموعة. `dispatchAfterResponse` للعمل الخفيف بعد الرد.",
+ "e": "معالجة صور: كل صورة job في طابور منفصل، والbatch بيبلغ لما الكل يخلص.",
+ "m": "- إرسال الjob قبل حفظ البيانات فبيقرأ صف مش موجود.\n- عدم تحديد طابور فالكل بيتزاحم.\n- batch بدون معالجة فشل.",
+ "o": "job مضاف للطابور بالتوقيت"
+},
+"laravel_roadmap/queues/queue_workers": {
+ "b": "الـWorker هو العملية اللي بتسحب الjobs من الطابور وتنفذها، لازم يبقى شغال دايمًا.",
+ "w": "`php artisan queue:work` (طويل العمر) أو `queue:listen`، مع supervisor لإعادة التشغيل.",
+ "y": "من غيره الjobs بتتراكم ومفيش حاجة بتتنفذ. وإدارة الworkers بتحدد الأداء والاستقرار.",
+ "h": "`php artisan queue:work --queue=high,default --tries=3 --timeout=90`. `queue:restart` بعد كل نشر لتحديث الكود. Supervisor أو systemd بيعيد التشغيل عند الوقوع.",
+ "e": "سيرفر إنتاج: worker تحت supervisor بـ4 عمليات، وأي نشر بيعمل `queue:restart` فالكود الجديد بيشتغل.",
+ "m": "- تشغيل worker في التيرمنال يدويًا.\n- نسيان `queue:restart` بعد النشر فبيشتغل كود قديم.\n- عدد workers أكبر من الموارد.",
+ "o": "jobs بتتنفذ باستمرار"
+},
+"laravel_roadmap/queues/failed_jobs": {
+ "b": "الـJob الفاشل بيتسجل في جدول `failed_jobs` مع الخطأ، وتقدر تعيد تشغيله.",
+ "w": "`queue:failed`, `queue:retry`, `queue:forget`, `queue:flush`، و`failed()` في الكلاس.",
+ "y": "الفشل الصامت معناه بيانات مش متزامنة ومستخدمين مش واصلهم حاجة. المراجعة الدورية بتمنع تراكم المشاكل.",
+ "h": "`php artisan queue:failed` بيعرض، `queue:retry all` بيعيد، `queue:flush` بيمسح. `public function failed(Throwable $e)` للإشعار. `$tries` و`$backoff` لتقليل الفشل.",
+ "e": "فشل إرسال إيميلات لساعات: الفريق شاف `failed_jobs`، صلّح إعداد البريد، وأعاد التشغيل فالإيميلات وصلت.",
+ "m": "- عدم مراجعة `failed_jobs`.\n- `queue:flush` بدون تحليل السبب.\n- إعادة محاولة وظيفة بتفشل دايمًا بدون إصلاح.",
+ "o": "وظائف فاشلة معروضة ومعاد تشغيلها"
+},
+"laravel_roadmap/notifications/creating_notifications": {
+ "b": "الـNotification رسالة واحدة بتتبعت على قنوات مختلفة (إيميل، SMS، قاعدة بيانات) بنفس المحتوى.",
+ "w": "`php artisan make:notification OrderPaid` فيه `via()` و`toMail()` و`toArray()`، وبيتبعت بـ`$user->notify(new OrderPaid($order))`.",
+ "y": "بها بتوحد الإشعارات وتقلل تكرار المحتوى، وبتسمح للمستخدم يختار القنوات.",
+ "h": "`public function via($notifiable){ return ['mail','database']; }` و`toMail()` بترجع MailMessage. `Notifiable` trait في الموديل. `Notification::send($users, ...)` لمجموعة.",
+ "e": "طلب مدفوع: إشعار واحد بيبعت إيميل ويسجل في قاعدة البيانات ليظهر جوه التطبيق، من نفس الكلاس.",
+ "m": "- كتابة الإشعار في أكثر من مكان بصيغ مختلفة.\n- نسيان `Notifiable` في الموديل.\n- محتوى غير مترجم أو غير واضح.",
+ "o": "إشعار اتبعت على القنوات"
+},
+"laravel_roadmap/notifications/notification_channels": {
+ "b": "القنوات هي وسايل الإرسال: `mail`, `database`, `broadcast`, `vonage` (SMS)، وSlack.",
+ "w": "كل قناة ليها دالة `to<Channel>()`، وبتتحدد في `via()` حسب تفضيلات المستخدم.",
+ "y": "بها بتوصل المستخدم في المكان اللي بيفتحه، والاختيار الصح بيقلل التكلفة (SMS أغلى من إيميل).",
+ "h": "`toDatabase($n){ return ['order_id'=>$this->order->id]; }` مع جدول `notifications`. SMS عبر Vonage محتاج مفاتيح. `via()` ممكن تقرأ تفضيلات المستخدم من قاعدة البيانات.",
+ "e": "تطبيق حجوزات: تأكيد فوري بـSMS (تكلفة مقبولة للحجز)، وتفاصيل على الإيميل، وإشعار داخلي في التطبيق.",
+ "m": "- استخدام SMS لكل حاجة فالتكلفة بتزيد.\n- نسيان إعداد القناة فالإرسال بيفشل بصمت.\n- إرسال بدون مراعاة تفضيلات المستخدم.",
+ "o": "إشعار على القناة المطلوبة"
+},
+"laravel_roadmap/notifications/queued_notifications": {
+ "b": "الإشعارات تقدر تتبعت في الخلفية بـ`ShouldQueue`، فالطلب مش بيستنى الإرسال.",
+ "w": "`implements ShouldQueue` في كلاس الإشعار، أو `->notify()` بعد الرد، مع إعداد الطابور.",
+ "y": "إرسال البريد بطيء (شبكة)، وطابور الإشعارات بيخلي الاستجابة أسرع وبيدعم إعادة المحاولة.",
+ "h": "`class OrderPaid extends Notification implements ShouldQueue { public $tries=3; }`. `Notification::route('mail',$email)->notify(...)`. مع `afterCommit` لضمان إرسال بعد حفظ البيانات.",
+ "e": "إشعار جماعي لـ2000 مستخدم: بيتنفذ في الخلفية على دفعات، والموقع مش بيتأثر.",
+ "m": "- نسيان تشغيل worker فالإشعارات مش بتوصل.\n- إرسال قبل commit فبيوصل إشعار لطلب مش موجود.\n- عدم مراقبة الفشل.",
+ "o": "إشعار في الطابور اتبعت"
+},
+"laravel_roadmap/storage_filesystem/local_storage": {
+ "b": "التخزين المحلي في `storage/app`: ملفات خاصة، ومنها `public` للملفات اللي ليها روابط.",
+ "w": "قرص `local` (خاص) و`public` (مرتبط بـ`storage:link`)، والاستخدام بـ`Storage::disk('public')`.",
+ "y": "تخزين الملفات بره `public_html` بيمنع تنفيذها كسكربت، وبيحمي الملفات الخاصة (فواتير، هويات).",
+ "h": "`Storage::put('invoices/x.pdf', $content)`, `Storage::disk('public')->url($path)`, `Storage::download($path)`. `php artisan storage:link` بيوصل `public/storage` بـ`storage/app/public`.",
+ "e": "فواتير العملاء: بتتخزن في القرص الخاص وبتتقدم برابط موقّع مؤقت، مش متاحة للعامة.",
+ "m": "- تخزين في `public` مباشرة.\n- نسيان `storage:link` فالصور مش بتظهر.\n- أسماء ملفات قابلة للتخمين للملفات الحساسة.",
+ "o": "ملف محفوظ ورابطه"
+},
+"laravel_roadmap/storage_filesystem/cloud_storage": {
+ "b": "التخزين السحابي (S3 أو متوافق) بيخلي الملفات مستقلة عن السيرفر، فتستحمل النشر والتوسع.",
+ "w": "قرص `s3` في `config/filesystems.php` مع `FILESYSTEM_DISK=s3` وحزمة `league/flysystem-aws-s3-v3`.",
+ "y": "الملفات على قرص السيرفر بتضيع مع النشر أو تغيير الحاوية، والسحابة بتوفر نسخ وتوزيع وروابط موقعة.",
+ "h": "`Storage::disk('s3')->put($path,$file,'public')`, `->temporaryUrl($path, now()->addMinutes(10))` للملفات الخاصة. الإعدادات: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_BUCKET`, `AWS_DEFAULT_REGION`.",
+ "e": "متجر بصور منتجات: الصور على S3/CDN، والسيرفر بيخدم بس، فالنشر مبيأثرش على الصور.",
+ "m": "- مفاتيح AWS بصلاحيات كاملة.\n- جعل كل الملفات عامة.\n- نسيان إعداد CORS للتحميل المباشر.",
+ "o": "ملف على السحابة ورابطه"
+},
+"laravel_roadmap/storage_filesystem/file_operations": {
+ "b": "عمليات الملفات في Laravel موحدة عبر `Storage`: قراءة، كتابة، نسخ، حذف، وقوائم.",
+ "w": "`exists`, `get`, `put`, `delete`, `copy`, `move`, `files`, `allFiles`, `size`, `lastModified`, `download`.",
+ "y": "بها بتشتغل بنفس الكود على القرص المحلي أو السحابة، وبتنظم عمليات الملفات في مكان واحد.",
+ "h": "`Storage::disk('public')->exists($p)`, `->put($p,$content)`, `->delete($p)`, `->files('products')`, `->size($p)`. `->download($p,'name.pdf')` للتنزيل.",
+ "e": "تنظيف ملفات قديمة: أمر مجدول بيلف على مجلد ويحذف اللي أقدم من 30 يوم باستخدام نفس الواجهة.",
+ "m": "- مسارات مبنية من مدخلات المستخدم (خطر path traversal).\n- نسيان معالجة فشل العملية.\n- حذف بدون نسخ احتياطي.",
+ "o": "عمليات ملفات ناجحة"
+}
+}

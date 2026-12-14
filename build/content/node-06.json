@@ -1,0 +1,155 @@
+{
+"nodejs_roadmap/websockets/socketio": {
+ "b": "Socket.io بيوفر اتصال ثنائي الاتجاه بين السيرفر والعميل، مع إعادة اتصال وغرف وأحداث مسماة.",
+ "w": "`io.on('connection')`, `socket.emit`, `socket.on`, `socket.join(room)`, و`io.to(room).emit`.",
+ "y": "HTTP بيبدأ من العميل فقط، والدردشة والإشعارات الفورية محتاجة السيرفر يبعت من نفسه.",
+ "h": "```js\nimport { Server } from 'socket.io';\nconst io = new Server(httpServer, { cors: { origin: 'https://app.example.com' } });\nio.on('connection', s => {\n  s.join('order:42');\n  s.on('message', m => io.to('order:42').emit('message', m));\n});\n```",
+ "e": "دعم فني مباشر: رسالة العميل بتوصل للموظف في الغرفة فورًا، والحالة بتظهر للطرفين.",
+ "m": "- غرف بدون تحقق من الصلاحية.\n- عدم تحديد CORS فبيترفض الاتصال.\n- الاعتماد على `emit` للبيانات الحرجة بدون تأكيد.",
+ "o": "رسالة وصلت فورًا"
+},
+"nodejs_roadmap/websockets/realtime_apps": {
+ "b": "تطبيقات الوقت الحقيقي بتوصل التحديث للسيرفر والعميل لحظيًا: دردشة، إشعارات، لوحات مباشرة.",
+ "w": "WebSocket أو Socket.io أو SSE، مع حالة مركزية (Redis) وعدد اتصالات كبير.",
+ "y": "الـpolling كل ثانية بيكلف طلبات كثيرة، والاتصال المفتوح بيوصل التحديث بدون طلب.",
+ "h": "اختيار: WebSocket للاتصال ثنائي الاتجاه، SSE لبث اتجاه واحد. في التوسع الأفقي: `@socket.io/redis-adapter` لمشاركة الغرف بين السيرفرات.",
+ "e": "لوحة طلبات مباشرة: طلب جديد بيظهر على شاشة الفريق في أقل من ثانية بدون ريفريش.",
+ "m": "- حالة الاتصالات في ذاكرة سيرفر واحد (بتضيع مع التوسع).\n- عدم معالجة انقطاع الاتصال وإعادة المزامنة.\n- بث لكل العملاء بدل الغرف.",
+ "o": "تحديث لحظي عند العميل"
+},
+"nodejs_roadmap/caching/redis": {
+ "b": "Redis مخزن مفتاح-قيمة في الذاكرة، سريع جدًا، وبيستخدم للكاش والجلسات والطوابير والعدادات.",
+ "w": "`ioredis` أو `redis`، `get/set` مع `EX`, `hset`, `incr`, `lpush`، و`expire`.",
+ "y": "استعلام قاعدة بيانات متكرر كل طلب بيستهلك وقت وموارد؛ Redis بيرجع النتيجة في أقل من مللي ثانية.",
+ "h": "```js\nimport Redis from 'ioredis';\nconst r = new Redis(process.env.REDIS_URL);\nconst cached = await r.get(`order:${id}`);\nif (cached) return JSON.parse(cached);\nconst order = await db.order(id);\nawait r.set(`order:${id}`, JSON.stringify(order), 'EX', 300);\n```",
+ "e": "صفحة منتج: الكاش 5 دقايق خفف الحمل على القاعدة 90%، والزمن نزل من 120ms لـ8ms.",
+ "m": "- كاش بدون TTL فبيبقى قديم للأبد.\n- تخزين بيانات ضخمة في Redis (ذاكرة غالية).\n- نسيان إبطال الكاش بعد التعديل.",
+ "o": "قيمة مقروءة من الكاش"
+},
+"nodejs_roadmap/caching/cache_strategies": {
+ "b": "استراتيجيات الكاش: cache-aside، write-through، write-behind، وTTL وسياسات إبطال.",
+ "w": "cache-aside الأكثر شيوعًا: اقرأ من الكاش، ولو مش موجود اقرأ من المصدر واكتب في الكاش.",
+ "y": "الكاش بدون استراتيجية إبطال بيعرض بيانات قديمة أو بيانات مستخدم تاني — وده خطر أمني مش مجرد بطء.",
+ "h": "```js\n// cache-aside + إبطال بعد الكتابة\nawait r.del(`order:${id}`);\nawait db.update(id, patch);\n// كاش قوائم بوسوم\nawait r.del('orders:list:page1');\n```",
+ "e": "قائمة منتجات: إبطال القائمة عند إضافة منتج جديد بيمنع ظهور بيانات قديمة للزوار.",
+ "m": "- تخزين بيانات مستخدم في كاش مشترك.\n- إبطال ناقص بعد التعديل.\n- TTL طويل على بيانات سريعة التغير.",
+ "o": "كاش متسق مع المصدر"
+},
+"nodejs_roadmap/process_management/pm2": {
+ "b": "PM2 بيدير عمليات Node في الإنتاج: إعادة تشغيل عند الوقوع، cluster، ومراقبة.",
+ "w": "`pm2 start app.js -i max`, `pm2 logs`, `pm2 restart`, `pm2 save`, و`ecosystem.config.js`.",
+ "y": "تشغيل `node app.js` في تيرمنال بيتوقف مع أول خطأ أو خروج من الجلسة، والسيرفر بيفضل واقع.",
+ "h": "```js\nmodule.exports = { apps: [{ name:'api', script:'src/index.js', instances:'max', exec_mode:'cluster',\n  env: { NODE_ENV:'production' }, max_memory_restart:'500M' }] };\n```\n`pm2 startup` + `pm2 save` لتشغيل تلقائي بعد إعادة تشغيل السيرفر.",
+ "e": "سيرفر إنتاج: العملية بتترجع تلقائيًا بعد أي crash، والسجلات متجمعة في مكان واحد.",
+ "m": "- نسيان `pm2 save` فبعد الريبوت مفيش حاجة شغالة.\n- `max_memory_restart` صغير فبيعيد التشغيل باستمرار.\n- الاعتماد على PM2 جوه حاوية (الأفضل إدارة الحاوية).",
+ "o": "عملية مراقبة وتعمل باستمرار"
+},
+"nodejs_roadmap/process_management/docker": {
+ "b": "Docker بيغلف التطبيق واعتمادياته في صورة، فبيشتغل بنفس الشكل في أي بيئة.",
+ "w": "`Dockerfile` متعدد المراحل، `.dockerignore`، و`docker compose` للخدمات (app, db, redis).",
+ "y": "بيلغي مشاكل «بيشتغل على جهازي»، وبيخلي النشر والتوسع متكرر وموثوق.",
+ "h": "```dockerfile\nFROM node:20-alpine AS deps\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci --omit=dev\nFROM node:20-alpine\nWORKDIR /app\nCOPY --from=deps /app/node_modules ./node_modules\nCOPY . .\nUSER node\nCMD [\"node\",\"src/index.js\"]\n```",
+ "e": "3 بيئات: نفس الصورة بتشتغل في التطوير والاختبار والإنتاج، فمفيش اختلاف في الإصدارات.",
+ "m": "- نسخ `.env` في الصورة.\n- تشغيل كـroot.\n- صورة ضخمة بدون multi-stage.",
+ "o": "صورة بتشتغل بنفس السلوك"
+},
+"nodejs_roadmap/process_management/kubernetes": {
+ "b": "Kubernetes بيدير حاويات على مستوى عنقود: نشر، توسع تلقائي، إعادة تشغيل، وتوزيع حمل.",
+ "w": "Deployment, Service, Ingress, ConfigMap, Secret، و`kubectl apply -f`.",
+ "y": "مناسب لما يكون عندك خدمات كثيرة ومحتاج توسع تلقائي وتعافي من الأعطال.",
+ "h": "```yaml\napiVersion: apps/v1\nkind: Deployment\nmetadata: { name: api }\nspec:\n  replicas: 3\n  template:\n    spec:\n      containers:\n        - name: api\n          image: registry/api:1.2.0\n          envFrom: [{ secretRef: { name: api-secrets } }]\n```\n`readinessProbe` ضروري، وإلا الترافيك بيوصل قبل ما التطبيق جاهز.",
+ "e": "متجر بحمل متغير: 3 نسخ في الهدوء و12 وقت العروض، والتوسع بيحصل تلقائي.",
+ "m": "- عدم تعريف probes.\n- أسرار في الصورة.\n- تشغيله لمشروع صغير بدون حاجة.",
+ "o": "نشر على عنقود"
+},
+"nodejs_roadmap/logging_monitoring/winston": {
+ "b": "Winston مكتبة تسجيل بيدعم مستويات وقنوات متعددة (ملف، console، خدمة خارجية) وتنسيق JSON.",
+ "w": "`createLogger({ level, format, transports })`، و`logger.info/warn/error` مع بيانات وصفية.",
+ "y": "السجلات المنظمة (JSON) بتخلي البحث والتحليل ممكن، وبتوضح إيه حصل في الإنتاج بدون تخمين.",
+ "h": "```js\nimport winston from 'winston';\nconst log = winston.createLogger({\n  level: 'info',\n  format: winston.format.json(),\n  transports: [new winston.transports.File({ filename:'error.log', level:'error' }), new winston.transports.Console()],\n});\nlog.error('payment failed', { orderId: 42, code: 'card_declined' });\n```",
+ "e": "فشل دفع متكرر: السجلات أظهرت نفس رمز الخطأ من البوابة، فالفريق راجع المفاتيح.",
+ "m": "- تسجيل كلمات سر أو توكنات.\n- سجلات بدون سياق (مفيش IDs).\n- ملف واحد بيكبر بدون تدوير.",
+ "o": "سجل منظم فيه سياق"
+},
+"nodejs_roadmap/logging_monitoring/morgan": {
+ "b": "Morgan بيسجل طلبات HTTP تلقائيًا: المسار، الحالة، الزمن، والحجم.",
+ "w": "`app.use(morgan('combined'))` أو صيغة مخصصة، مع دمجها مع Winston.",
+ "y": "بها بتشوف الطلبات البطيئة والأخطاء المتكررة بسرعة، وبتتابع الحمل على الـAPI.",
+ "h": "```js\napp.use(morgan(':method :url :status :response-time ms - :res[content-length]'));\n// دمج مع winston\napp.use(morgan('combined', { stream: { write: m => log.info(m.trim()) } }));\n```",
+ "e": "تحقيق في بطء: سجلات Morgan أظهرت أن `/api/reports` بياخد 4 ثواني، فاتحسّن.",
+ "m": "- تسجيل الترويسات الحساسة.\n- تسجيل كل طلب على الخدمات الصاخبة (health checks).\n- تنسيق غير قابل للتحليل.",
+ "o": "سجل طلبات مفيد"
+},
+"nodejs_roadmap/logging_monitoring/monitoring_tools": {
+ "b": "أدوات المراقبة (Prometheus/Grafana، Sentry، Datadog) بتقيس الأداء وتنبّه عند المشاكل.",
+ "w": "مقاييس (latency, error rate, throughput, saturation)، تتبع أخطاء، ولوحات وتنبيهات.",
+ "y": "بدون مراقبة أول من يعرف بالعطل هو المستخدم، والتحقيق بيبقى تخمين.",
+ "h": "```js\nimport client from 'prom-client';\nclient.collectDefaultMetrics();\nconst h = new client.Histogram({ name:'http_request_duration_seconds', labelNames:['route','method'] });\napp.get('/metrics', async (req,res) => res.end(await client.register.metrics()));\n```\nراقب p95 وليس المتوسط فقط.",
+ "e": "بطء مسائي: لوحة Grafana أظهرت استعلام بطيء على جدول تقارير، والفهرس حل المشكلة.",
+ "m": "- مراقبة بدون تنبيهات.\n- قياس المتوسط فقط.\n- `/metrics` مفتوح للعامة.",
+ "o": "مقاييس وتنبيهات مضبوطة"
+},
+"nodejs_roadmap/deployment_platforms/heroku": {
+ "b": "Heroku منصة PaaS: بتبني وتشغل التطبيق من Git، وبتوفر إضافات لقواعد البيانات وRedis.",
+ "w": "`Procfile` و`app.json`، متغيرات بيئة في اللوحة، و`heroku logs --tail`.",
+ "y": "بها بتوفر إدارة سيرفرات، لكن التكلفة بترتفع مع الاستخدام وبتحتاج ضبط للـdynos.",
+ "h": "```\nweb: node src/index.js\nworker: node src/worker.js\n```\n`heroku config:set JWT_SECRET=...`، و`heroku ps:scale web=2`.",
+ "e": "منتج جديد: النشر بقى push، والـworker على dyno منفصل بيعالج الطابور.",
+ "m": "- نظام ملفات مؤقت (بيضيع مع كل نشر).\n- الاعتماد على dyno واحد بدون توسع.\n- نسيان `PORT` من البيئة.",
+ "o": "تطبيق شغال على Heroku"
+},
+"nodejs_roadmap/deployment_platforms/aws": {
+ "b": "AWS بتوفر EC2 (سيرفر) وLambda (دوال serverless) وخيارات كثيرة بينهم.",
+ "w": "EC2 مع nginx وpm2/systemd، أو Lambda مع API Gateway، وIAM للأذونات.",
+ "y": "الاختيار بيعتمد على التحكم المطلوب، نمط الحمل، والتكلفة على المدى الطويل.",
+ "h": "EC2: مجموعة أمان تسمح بـ80/443، `systemd` لتشغيل التطبيق، وRDS للقاعدة. Lambda: `handler` بيستقبل `event` و`context`، وحد زمني 15 دقيقة.",
+ "e": "شركة: الـAPI على EC2 خلف ALB، والمهام المجدولة على Lambda، وقاعدة البيانات على RDS.",
+ "m": "- فتح كل المنافذ في security group.\n- استخدام مفتاح root للوصول اليومي.\n- Lambda لعملية أطول من الحد الزمني.",
+ "o": "تطبيق منشور على AWS"
+},
+"nodejs_roadmap/deployment_platforms/digitalocean": {
+ "b": "DigitalOcean بيوفر Droplets (سيرفرات) وApp Platform (PaaS) ومساحات تخزين وقواعد مُدارة.",
+ "w": "Droplet مع Ubuntu وnginx وpm2، أو App Platform مع ربط المستودع تلقائيًا.",
+ "y": "بديل أبسط وأرخص من AWS لمشاريع متوسطة، مع تحكم كامل في الDroplet.",
+ "h": "على Droplet: `ufw allow 'Nginx Full'`، `certbot --nginx` للSSL، و`systemctl enable` للتطبيق. على App Platform: تحديد أمر البناء والتشغيل ومتغيرات البيئة.",
+ "e": "شركة صغيرة: 3 تطبيقات على Droplet واحد بـnginx وSSL مجاني، والتكلفة ثابتة شهريًا.",
+ "m": "- عدم تفعيل الجدار الناري.\n- نسخ احتياطي غير مُختبر.\n- تحديثات أمنية مؤجلة.",
+ "o": "تطبيق شغال على DigitalOcean"
+},
+"nodejs_roadmap/deployment_platforms/vercel_netlify": {
+ "b": "Vercel وNetlify منصات نشر تركز على الواجهات والدوال، وبتدعم Node في وظائف serverless.",
+ "w": "`api/` للدوال في Vercel، `netlify/functions/` في Netlify، مع متغيرات بيئة وبناء تلقائي.",
+ "y": "مناسبان للـAPI الخفيف والواجهة معًا، لكن غير مناسبين لعمليات طويلة أو WebSocket مستمر.",
+ "h": "```js\n// api/hello.js (Vercel)\nexport default function handler(req, res) { res.status(200).json({ ok: true }); }\n```\nالحد الزمني للدالة قصير، والاتصالات المستمرة للقاعدة لازم pool مناسب.",
+ "e": "واجهة + API خفيف: نفس المستودع اتنشر، والدوال بتتعامل مع الطلبات القصيرة.",
+ "m": "- عمليات طويلة داخل الدالة.\n- فتح اتصال قاعدة لكل طلب بدون pool.\n- الاعتماد على نظام ملفات محلي.",
+ "o": "نشر منصة serverless"
+},
+"nodejs_roadmap/performance/profiling": {
+ "b": "Profiling بيقيس فين بيضيع الوقت في التطبيق: دوال بطيئة، عمليات CPU، أو تسريب ذاكرة.",
+ "w": "`node --prof` و`--cpu-prof`، `clinic`, `0x`، و`--inspect` مع Chrome DevTools.",
+ "y": "التحسين بدون قياس بيضيع وقت في أماكن مش مهمة، والقياس بيحدد السبب الحقيقي.",
+ "h": "```bash\nnode --cpu-prof --cpu-prof-dir=./prof app.js\n# أو\nnpx clinic doctor -- node app.js\n```\nافتح ملف الـprofile في Chrome DevTools → Performance.",
+ "e": "API بطيء: البروفايل أظهر أن 60% من الوقت في تحويل JSON متكرر لبيانات ضخمة، فاتحسّن.",
+ "m": "- تحسين بدون قياس.\n- الاعتماد على متوسط الزمن بدل p95.\n- تشغيل profiler في الإنتاج لفترة طويلة.",
+ "o": "تقرير أداء يحدد السبب"
+},
+"nodejs_roadmap/performance/load_balancing": {
+ "b": "موازنة الحمل بتوزع الطلبات على عدة نسخ/سيرفرات، مع فحص صحة وإعادة محاولة.",
+ "w": "nginx أو ALB أو Ingress، مع `sticky sessions` عند الحاجة وhealth checks.",
+ "y": "نسخة واحدة بتبقى نقطة فشل واحدة، والموازنة بتوفر تعافيًا وتوسعًا أفقيًا.",
+ "h": "```nginx\nupstream api { server 10.0.0.2:3000; server 10.0.0.3:3000; }\nserver { location / { proxy_pass http://api; proxy_set_header X-Forwarded-For $remote_addr; } }\n```\nلازم `trust proxy` في Express لقراءة IP الحقيقي.",
+ "e": "موقع بحمل عالي: 4 نسخ خلف موازن، وسقوط نسخة مش بيوقف الخدمة.",
+ "m": "- جلسات في ذاكرة نسخة واحدة بدون sticky.\n- عدم ضبط `trust proxy` فحدود المعدل بتتحسب غلط.\n- health check بيعدي والتطبيق مش جاهز.",
+ "o": "طلبات موزعة على نسخ"
+},
+"nodejs_roadmap/performance/compression": {
+ "b": "الضغط (gzip/brotli) بيقلل حجم الردود النصية بشكل كبير قبل ما تتبعت.",
+ "w": "`compression` middleware، أو ضغط على مستوى nginx/CDN، مع `Accept-Encoding`.",
+ "y": "رد JSON 200KB بيصغر لـ25KB، وده بيفرق كثير على شبكة الموبايل.",
+ "h": "```js\nimport compression from 'compression';\napp.use(compression({ threshold: 1024 }));   // ضغط أكبر من 1KB\n```\nالضغط على مستوى nginx/CDN أفضل للأداء، وضغط الصور مش مفيد (مضغوطة أصلاً).",
+ "e": "API قوائم كبيرة: الضغط نزّل البيانات المنقولة 78%، ووقت التحميل على 3G قل للنص.",
+ "m": "- ضغط الصور والفيديو (بلا فايدة).\n- ضغط مع `no-transform` أو بيانات مشفرة.\n- ضغط كل رد صغير فبيزيد الحمل بدون فايدة.",
+ "o": "ردود أصغر حجمًا"
+}
+}

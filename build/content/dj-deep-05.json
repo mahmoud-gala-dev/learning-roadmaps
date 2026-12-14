@@ -1,0 +1,128 @@
+{
+"django_roadmap/model_advanced/model_meta": {
+ "b": "`class Meta` جوه الموديل بيحدد سلوك الجدول: الاسم، الترتيب، القيود، والصلاحيات.",
+ "w": "`db_table`, `ordering`, `verbose_name`, `unique_together`/`constraints`, `indexes`, و`permissions`.",
+ "y": "بها بتمنع تكرار مسجّل من مستوى القاعدة (مش من الكود بس)، وبتحدد ترتيب افتراضي بيوفر `order_by` في كل استعلام.",
+ "h": "```python\nclass Order(models.Model):\n    class Meta:\n        ordering = ['-created_at']\n        verbose_name = 'طلب'\n        constraints = [\n            models.UniqueConstraint(fields=['user', 'reference'], name='uniq_user_ref'),\n        ]\n        indexes = [models.Index(fields=['status', 'created_at'])]\n```",
+ "e": "طلبات: قيد فريد على (مستخدم، مرجع) بيمنع تكرار الطلب حتى لو الكود أخطأ، وفهرس مركب بيسرّع تقارير الحالة.",
+ "m": "- `unique_together` بدل `constraints` (الأحدث أوضح).\n- ترتيب افتراضي على عمود بدون فهرس.\n- `db_table` باسم متعارض مع جدول موجود.",
+ "o": "قيود وترتيب مطبقين"
+},
+"django_roadmap/model_advanced/managers": {
+ "b": "الManager واجهة الاستعلام للموديل (`objects`)، وبتقدر تعرّف manager مخصص بدوال جاهزة.",
+ "w": "`models.Manager()`, `class OrderManager(models.Manager)` مع دوال، و`get_queryset()` للتخصيص.",
+ "y": "بها الاستعلامات المتكررة بتتحول لدوال مسماة (`Order.paid.all()`)، فالكود بيبقى مقروء وأقل تكرار.",
+ "h": "```python\nclass OrderQuerySet(models.QuerySet):\n    def paid(self):\n        return self.filter(status='paid')\n\nclass Order(models.Model):\n    objects = OrderQuerySet.as_manager()\n\nOrder.objects.paid().count()\n```",
+ "e": "تقارير: `Order.objects.paid().this_month()` بقت استعلامات مسماة تستخدمها كل الشاشات.",
+ "m": "- manager باسم غير `objects` بدون تعريف `objects` فالكود القديم بيتكسر.\n- منطق أعمال في الmanager بدل خدمة.\n- manager بيرجع قائمة بدل QuerySet.",
+ "o": "manager مخصص شغال"
+},
+"django_roadmap/model_advanced/custom_querysets": {
+ "b": "الQuerySet المخصص بيضيف دوال قابلة للتسلسل على الاستعلامات: `Order.objects.filter(...).paid()`.",
+ "w": "`class QuerySet(models.QuerySet)` بدوال ترجع `self.filter(...)`، ثم `as_manager()` أو `objects = QuerySet.as_manager()`.",
+ "y": "بها بتجمع شروطك المتكررة في دوال قصيرة قابلة للتركيب، وبتقلل نسخ الشروط في الviews.",
+ "h": "```python\nclass OrderQuerySet(models.QuerySet):\n    def paid(self): return self.filter(status='paid')\n    def for_user(self, user): return self.filter(user=user)\n    def recent(self, days=30):\n        from django.utils import timezone\n        return self.filter(created_at__gte=timezone.now() - timezone.timedelta(days=days))\n\nclass Order(models.Model):\n    objects = OrderQuerySet.as_manager()\n\nOrder.objects.for_user(u).paid().recent(7)\n```",
+ "e": "لوحة مستخدم: طلبات المستخدم المدفوعة في آخر أسبوع بسطر واحد، ونفس الشروط مستخدمة في 5 شاشات.",
+ "m": "- دوال بترجع list فبتقطع التسلسل.\n- شروط مكررة في الدوال.\n- تعريف queryset على مدير غير افتراضي بدون `objects`.",
+ "o": "queryset متسلسل يعمل"
+},
+"django_roadmap/form_basics/django_forms": {
+ "b": "Django Form كلاس بيعرّف الحقول والتحقق، وبيتحول لـHTML آمن وبيتحقق من البيانات في السيرفر.",
+ "w": "`class OrderForm(forms.Form)` مع `CharField`, `DecimalField`, و`is_valid()`, `cleaned_data`, `errors`.",
+ "y": "بها بتلغي التحقق اليدوي المتكرر، وبتوفر حماية من XSS في العرض وتحقق موحد في السيرفر.",
+ "h": "```python\nfrom django import forms\n\nclass OrderForm(forms.Form):\n    total = forms.DecimalField(min_value=0, max_digits=10, decimal_places=2)\n    note = forms.CharField(required=False, max_length=200)\n\ndef create(request):\n    form = OrderForm(request.POST or None)\n    if request.method == 'POST' and form.is_valid():\n        Order.objects.create(**form.cleaned_data)\n        return redirect('orders:list')\n    return render(request, 'orders/form.html', {'form': form})\n```",
+ "e": "فورم طلب: التحقق بيتم في السيرفر، والقيم النظيفة في `cleaned_data`، والأخطاء بتظهر في القالب.",
+ "m": "- قراءة `request.POST` بدل `cleaned_data`.\n- `is_valid()` بدون فحص `request.method`.\n- عرض الفورم بـ`{{ form.as_p }}` بدون تنسيق مناسب.",
+ "o": "فورم بيتحقق ويحفظ"
+},
+"django_roadmap/form_basics/form_fields": {
+ "b": "حقول الفورم بتحدد النوع والتحقق والودجت: نص، رقم، اختيار، تاريخ، ملف.",
+ "w": "`CharField`, `IntegerField`, `DecimalField`, `EmailField`, `ChoiceField`, `BooleanField`, `DateField`, `FileField`، مع `widget=`.",
+ "y": "اختيار الحقل الصح بيدي تحقق تلقائي وودجت مناسب، وبيقلل كود التحقق اليدوي.",
+ "h": "```python\nclass CheckoutForm(forms.Form):\n    email = forms.EmailField()\n    qty = forms.IntegerField(min_value=1, max_value=99)\n    size = forms.ChoiceField(choices=[('s','صغير'),('m','وسط')])\n    note = forms.CharField(required=False, widget=forms.Textarea(attrs={'rows': 3}))\n```",
+ "e": "فورم دفع: إيميل متحقق، كمية بحدود، مقاس من قائمة، وملاحظة بمساحة أكبر.",
+ "m": "- استخدام `CharField` للأرقام فبيتحقق نصيًا فقط.\n- `ChoiceField` بقيم غير ثابتة.\n- نسيان `required=False` فبيبقى إلزامي.",
+ "o": "حقول فورم بتحققها"
+},
+"django_roadmap/form_basics/form_rendering": {
+ "b": "عرض الفورم في القالب بـ`{{ form }}` أو حقل حقل، مع عرض الأخطاء يدويًا للتحكم في الشكل.",
+ "w": "`{{ form.as_p }}`, `{{ form.as_div }}`, `{% for field in form %}`, `{{ field.errors }}`, و`{{ field.label_tag }}`.",
+ "y": "العرض اليدوي بيدي تحكم كامل في التصميم وإمكانية الوصول، والعرض التلقائي أسرع للبداية.",
+ "h": "```django\n<form method=\"post\" novalidate>\n  {% csrf_token %}\n  {{ form.non_field_errors }}\n  {% for field in form %}\n    <div class=\"field{% if field.errors %} has-error{% endif %}\">\n      {{ field.label_tag }}\n      {{ field }}\n      {% for e in field.errors %}<p class=\"err\">{{ e }}</p>{% endfor %}\n      {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}\n    </div>\n  {% endfor %}\n  <button>حفظ</button>\n</form>\n```",
+ "e": "فورم تسجيل: كل حقل بعنوانه ومساعدته وخطأه، فالمستخدم بيعرف يصلح إيه بالظبط.",
+ "m": "- نسيان `{% csrf_token %}`.\n- إخفاء الأخطاء فالمستخدم مش عارف السبب.\n- `novalidate` بدون تحقق سيرفر (بيخلي التحقق في المتصفح بس).",
+ "o": "فورم معروض بأخطائه"
+},
+"django_roadmap/modelforms/modelform_class": {
+ "b": "`ModelForm` بيبني فورم من الموديل تلقائيًا، فالتحقق والحفظ بيتموا على نفس تعريف الحقول.",
+ "w": "`class Meta: model = Order; fields = [...]`، والاستخدام `form.save()`.",
+ "y": "بها بتلغي تكرار تعريف الحقول، وبتضمن إن التحقق مطابق لقيود الموديل.",
+ "h": "```python\nclass OrderForm(forms.ModelForm):\n    class Meta:\n        model = Order\n        fields = ['total', 'note']\n        widgets = {'note': forms.Textarea(attrs={'rows': 3})}\n```",
+ "e": "إنشاء طلب: الفورم مبني من الموديل، فأي حقل جديد يضاف في مكان واحد.",
+ "m": "- `fields = '__all__'` فبيسمح بتعديل حقول المالك أو الحالة.\n- نسيان `fields` فبيرمي خطأ.\n- استخدام `form.save()` بدون `commit=False` لما تحتاج تعديل قبل الحفظ.",
+ "o": "فورم مبني من الموديل"
+},
+"django_roadmap/modelforms/modelform_meta": {
+ "b": "`Meta` في ModelForm بيحدد الموديل والحقول والودجت والتسميات والرسائل.",
+ "w": "`model`, `fields`/`exclude`, `widgets`, `labels`, `help_texts`, `error_messages`.",
+ "y": "بها بتتحكم في الشكل والرسائل من مكان واحد، و`exclude` أخطر من `fields` لأن أي حقل جديد بيتضمن تلقائيًا.",
+ "h": "```python\nclass Meta:\n    model = Order\n    fields = ['total', 'note', 'status']\n    labels = {'total': 'الإجمالي (ج.م)'}\n    help_texts = {'note': 'اختياري'}\n    error_messages = {'total': {'required': 'الإجمالي مطلوب'}}\n```",
+ "e": "فورم إدارة: تسميات ورسائل عربية، والحقول محددة صريحًا فحقل «المالك» مش قابل للتعديل.",
+ "m": "- `exclude` بدل `fields`.\n- `fields` غير موجود.\n- رسائل إنجليزية في موقع عربي.",
+ "o": "فورم مخصص الشكل"
+},
+"django_roadmap/modelforms/modelform_save": {
+ "b": "`form.save()` بيحفظ الكائن ويرجعه، و`commit=False` بيرجعه قبل الحفظ للتعديل.",
+ "w": "`obj = form.save(commit=False); obj.user = request.user; obj.save(); form.save_m2m()`.",
+ "y": "بها بتربط الكائن بالمستخدم الحالي أو بتحسب قيمة مشتقة قبل الحفظ، ونسيان `save_m2m` بيضيع علاقات many-to-many.",
+ "h": "```python\ndef form_valid(self, form):\n    obj = form.save(commit=False)\n    obj.user = self.request.user\n    obj.reference = f'ORD-{timezone.now():%Y%m%d%H%M%S}'\n    obj.save()\n    form.save_m2m()\n    return super().form_valid(form)\n```",
+ "e": "طلب جديد: المالك والمرجع بيتحددوا من السيرفر، والعلاقات بتتحفظ بعد الحفظ الأساسي.",
+ "m": "- نسيان `save_m2m` مع `commit=False` فالعلاقات بتضيع.\n- حفظ الكائن مرتين بدون سبب.\n- تعديل حقل مش موجود في `fields` فبيتم تجاهله بصمت.",
+ "o": "كائن محفوظ بالقيم المحسوبة"
+},
+"django_roadmap/form_validation/field_validation": {
+ "b": "التحقق على مستوى الحقل بيتم في `clean_<field>()` أو بالـvalidators، وبيتحقق من قيمة واحدة.",
+ "w": "`def clean_total(self)`, `validators=[MinValueValidator(0)]`, و`self.add_error()`.",
+ "y": "بها القاعدة بتتنفذ في كل مكان (فورم، إدارة، API)، والخطأ بيظهر تحت الحقل المناسب.",
+ "h": "```python\nclass OrderForm(forms.ModelForm):\n    def clean_total(self):\n        total = self.cleaned_data['total']\n        if total <= 0:\n            raise forms.ValidationError('الإجمالي لازم يكون أكبر من صفر')\n        return total\n```",
+ "e": "طلب: إجمالي صفر بيترفض برسالة تحت الحقل، والقيمة النظيفة بترجع للاستخدام.",
+ "m": "- استخدام `self.cleaned_data['x']` لحقل فشل تحققه فبيطلع `KeyError`.\n- `add_error` بدون `raise` فبيكمل التحقق.\n- التحقق في الview بدل الفورم.",
+ "o": "خطأ حقل بيظهر"
+},
+"django_roadmap/form_validation/form_validation_clean": {
+ "b": "`clean()` بيتحقق من عدة حقول معًا (زي تطابق كلمة السر، أو تاريخين متوافقين).",
+ "w": "`def clean(self)` مع `cleaned_data = super().clean()`، و`self.add_error('field', ...)` للأخطاء الحقلية.",
+ "y": "بعض القواعد مش بتخص حقل واحد، ومكانها `clean()`، و`ValidationError` هنا بيظهر كخطأ عام (non-field).",
+ "h": "```python\ndef clean(self):\n    data = super().clean()\n    start, end = data.get('start'), data.get('end')\n    if start and end and end <= start:\n        self.add_error('end', 'النهاية لازم تكون بعد البداية')\n    return data\n```",
+ "e": "حجز موعد: نهاية قبل البداية بترفض برسالة على حقل النهاية، والباقي بيتحقق عادي.",
+ "m": "- رفع `ValidationError` بدون `add_error` فبيطلع خطأ عام غير واضح.\n- نسيان `super().clean()` فبتحقق الحقول بيضيع.\n- الوصول لحقل بدون `.get()`.",
+ "o": "قاعدة متعددة الحقول مطبقة"
+},
+"django_roadmap/form_validation/custom_validators": {
+ "b": "الValidator دالة أو كلاس بيتحقق من قيمة، وبيتستخدم في الفورم والموديل معًا.",
+ "w": "`def validate_even(value)` مع `raise ValidationError`، والاستخدام `validators=[validate_even]`.",
+ "y": "بها القاعدة بتتطبق على الموديل والفورم والإدارة والـAPI، فمفيش طريق يتحاوزها.",
+ "h": "```python\nfrom django.core.exceptions import ValidationError\n\ndef validate_phone(value):\n    digits = ''.join(ch for ch in value if ch.isdigit())\n    if not (10 <= len(digits) <= 15):\n        raise ValidationError('رقم الهاتف غير صالح', code='invalid_phone')\n\nclass Profile(models.Model):\n    phone = models.CharField(max_length=20, validators=[validate_phone])\n```",
+ "e": "رقم هاتف: القاعدة مطبقة على الموديل، فأي إدخال من الإدارة أو الفورم بيترفض لو مش صالح.",
+ "m": "- validator بيرجع bool بدل ما يرمي استثناء.\n- validator بيعتمد على قاعدة البيانات (بيشتغل في الفورم بس).\n- رسالة خطأ بدون `code` فبتصعّب الترجمة.",
+ "o": "قيمة غير صالحة بترفض"
+},
+"django_roadmap/admin_basics/admin_site": {
+ "b": "لوحة الإدارة واجهة جاهزة لإدارة البيانات، متاحة على `/admin` بعد `migrate` وإنشاء مستخدم.",
+ "w": "`admin.site`, `createsuperuser`, `admin.site.site_header`, و`admin.site.register`.",
+ "y": "بها بتدير المحتوى في دقائق بدل بناء لوحة كاملة، وهي أداة تشغيل داخلية وليست واجهة للعملاء.",
+ "h": "```bash\npython manage.py createsuperuser\npython manage.py runserver\n# http://localhost:8000/admin\n```\n```python\nadmin.site.site_header = 'إدارة متجري'\nadmin.site.site_title = 'متجري'\n```",
+ "e": "متجر جديد: الفريق بيدير المنتجات والطلبات من اللوحة من أول يوم، والواجهة للعملاء بتتبني بعدين.",
+ "m": "- فتح اللوحة للعملاء.\n- إنشاء مستخدم باسم `admin` وكلمة سر ضعيفة.\n- الاعتماد على اللوحة في عمليات محتاجة منطق أعمال معقد.",
+ "o": "لوحة إدارة تعمل"
+},
+"django_roadmap/admin_basics/register_models": {
+ "b": "`admin.site.register` أو `@admin.register` بيظهر الموديل في اللوحة، و`ModelAdmin` بيتحكم في العرض.",
+ "w": "`list_display`, `list_filter`, `search_fields`, `ordering`, `readonly_fields`, و`inlines`.",
+ "y": "بها بتخلي الإدارة قابلة للاستخدام مع بيانات كثيرة، وبتمنع تعديل حقول محسوبة زي تاريخ الإنشاء.",
+ "h": "```python\n@admin.register(Order)\nclass OrderAdmin(admin.ModelAdmin):\n    list_display = ('id', 'user', 'total', 'status', 'created_at')\n    list_filter = ('status', 'created_at')\n    search_fields = ('user__email', 'reference')\n    readonly_fields = ('created_at',)\n    date_hierarchy = 'created_at'\n```",
+ "e": "إدارة طلبات: فلترة بالحالة، بحث بالإيميل، وتاريخ للتنقل السريع، وتاريخ الإنشاء للقراءة فقط.",
+ "m": "- `list_display` بأعمدة علاقة تقيلة فبيبطأ الصفحة (استخدم `select_related`).\n- عرض كل الحقول فبيسمح بتعديل المالك.\n- `search_fields` على عمود بدون فهرس.",
+ "o": "موديل مسجل بواجهة مفيدة"
+}
+}

@@ -1,0 +1,164 @@
+{
+"php_roadmap/file_upload/file_validation": {
+ "b": "التحقق من الملف المرفوع بيعتمد على المحتوى الفعلي (MIME) والحجم والامتداد، مش على ما يقوله العميل.",
+ "w": "`mime_content_type()`, `getimagesize()`, `$_FILES['x']['error']`, `['size']`، وحدود `php.ini`.",
+ "y": "الملف المرفوع هو أسهل طريق لتنفيذ كود على السيرفر لو التحقق ضعيف، والتحقق من المحتوى هو الفرق.",
+ "h": "```php\nif ($_FILES['photo']['error'] !== UPLOAD_ERR_OK) { exit('فشل الرفع'); }\nif ($_FILES['photo']['size'] > 2*1024*1024) { exit('أكبر من 2MB'); }\n$info = @getimagesize($_FILES['photo']['tmp_name']);\nif (!$info || !in_array($info['mime'], ['image/jpeg','image/png'], true)) { exit('صورة غير صالحة'); }\n```",
+ "e": "رفع شعار: التحقق من `getimagesize` بيمنع ملف PHP مموّه بامتداد `.jpg`.",
+ "m": "- الاعتماد على `$_FILES['type']`.\n- السماح بكل الأنواع «لأن المستخدم محتاج».\n- عدم التحقق من `UPLOAD_ERR` فبيتحفظ ملف ناقص.",
+ "o": "ملف متحقق قبل الحفظ"
+},
+"php_roadmap/file_upload/multiple_uploads": {
+ "b": "رفع عدة ملفات بيتم بحقل `name=\"files[]\"` و`multiple`، والبيانات بتوصل كمصفوفات متوازية.",
+ "w": "`$_FILES['files']['name'][0]`, `['tmp_name'][0]`، ولف بـ`foreach` على `['tmp_name']`.",
+ "y": "الشكل المتداخل لـ`$_FILES` بيحيّر، واللف الغلط بيخلط الملفات أو يرفع واحد بس.",
+ "h": "```php\n$count = count($_FILES['files']['name']);\nfor ($i = 0; $i < $count; $i++) {\n  if ($_FILES['files']['error'][$i] !== UPLOAD_ERR_OK) continue;\n  $tmp = $_FILES['files']['tmp_name'][$i];\n  $mime = mime_content_type($tmp);\n  if (!in_array($mime, ['image/jpeg','image/png'], true)) continue;\n  move_uploaded_file($tmp, __DIR__.'/uploads/'.bin2hex(random_bytes(8)).'.jpg');\n}\n```",
+ "e": "رفع صور منتج: 5 صور بتترفع مرة واحدة، وكل واحدة بتتحقق لوحدها قبل الحفظ.",
+ "m": "- نسيان `[]` في اسم الحقل فبيوصل ملف واحد.\n- عدم التحقق من كل ملف على حدة.\n- حدود PHP (`max_file_uploads`) بتقطع العدد.",
+ "o": "عدة ملفات محفوظة"
+},
+"php_roadmap/oop_basics/classes_objects": {
+ "b": "الكلاس قالب بيحدد خصائص ودوال، والكائن نسخة منه بتنشأ بـ`new`.",
+ "w": "`class Order { }`, `$o = new Order();`, و`$this` للوصول لخصائص الكائن.",
+ "y": "التغليف بيخلي البيانات والمنطق مع بعض، فبتقلل المصفوفات المتشابهة والدوال المتناثرة.",
+ "h": "```php\nclass Order {\n    public function __construct(public int $id, public float $total) {}\n    public function withVat(): float { return $this->total * 1.14; }\n}\n$o = new Order(1, 100.0);\necho $o->withVat();   // 114\n```",
+ "e": "متجر: كل طلب كائن فيه بياناته ودواله (إجمالي، هل مدفوع)، بدل مصفوفة فيها 12 مفتاح.",
+ "m": "- كلاس بيعمل كل حاجة (God class).\n- خصائص عامة بتتعدل من أي مكان.\n- `new` جوه كلاس تاني بدون حقن (بيصعّب الاختبار).",
+ "o": "كائن بيستخدم دواله"
+},
+"php_roadmap/oop_basics/properties_methods": {
+ "b": "الخصائص بيانات الكلاس، والدوال سلوكه، ومستوى الوصول بيحدد مين يشوفهم.",
+ "w": "`public $x`, `private $y`, `protected $z`, و`function name(): type`، مع typed properties في PHP 7.4+.",
+ "y": "إخفاء الخصائص (`private`) بيمنع تعديلها من خارج الكلاس، وده بيحفظ قواعد الكلاس.",
+ "h": "```php\nclass Cart {\n    private array $items = [];\n    public function add(string $sku, int $qty): void { $this->items[$sku] = ($this->items[$sku] ?? 0) + $qty; }\n    public function count(): int { return array_sum($this->items); }\n}\n```",
+ "e": "سلة مشتريات: الإضافة بتتم بدوال بس، فمستحيل تدخل كمية سالبة من خارج الكلاس.",
+ "m": "- خصائص `public` قابلة للتعديل بدون تحقق.\n- دوال طويلة بتعمل أكثر من حاجة.\n- الاعتماد على `static` لحالة الكلاس.",
+ "o": "خصائص ودوال مستخدمة"
+},
+"php_roadmap/oop_basics/constructor_destructor": {
+ "b": "الـ`__construct` بيتنفذ عند إنشاء الكائن، والـ`__destruct` عند تحريره.",
+ "w": "`__construct(...)` لتهيئة الخصائص، وconstructor promotion في PHP 8، و`__destruct` لإغلاق موارد.",
+ "y": "بها بتضمن إن الكائن دائمًا في حالة صحيحة، وبتلغي الحاجة لإعداد يدوي بعد الإنشاء.",
+ "h": "```php\nclass Db {\n    private PDO $pdo;\n    public function __construct(string $dsn, string $user, string $pass) {\n        $this->pdo = new PDO($dsn, $user, $pass, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);\n    }\n    public function __destruct() { /* إغلاق موارد لو لزم */ }\n}\n```",
+ "e": "اتصال قاعدة بيانات: بيتفتح مرة في الconstructor، فأي دالة في الكلاس بتلاقيه جاهز.",
+ "m": "- عمل شغل ثقيل في الconstructor (استعلامات شبكة).\n- الاعتماد على `__destruct` في منطق حرج (مش مضمون التوقيت).\n- نسيان تهيئة خاصية فبتبقى `null`.",
+ "o": "كائن مهيأ من أول لحظة"
+},
+"php_roadmap/inheritance/extends": {
+ "b": "الوراثة بتخلي كلاس يورث خصائص ودوال كلاس تاني: `class B extends A`.",
+ "w": "`extends`, `final` لمنع الوراثة، و`instanceof` للفحص.",
+ "y": "بها بتشارك سلوك مشترك بدون تكرار، لكن الوراثة العميقة بتخلي الكود هش.",
+ "h": "```php\nclass Payment { public function pay(float $a): string { return 'paid'; } }\nclass CardPayment extends Payment {\n    public function pay(float $a): string { return 'card:'.$a; }\n}\n```",
+ "e": "طرق دفع: كلاس أساسي فيه المنطق المشترك، وكل طريقة بتورث وبتعدل السلوك المختلف.",
+ "m": "- وراثة 3 مستويات بتصعّب التتبع.\n- استخدام الوراثة لمجرد إعادة استخدام كود (الأفضل composition).\n- نسيان أن الكلاس الأب بيتنفذ مع كل نسخة.",
+ "o": "كلاس وارث بسلوك معدل"
+},
+"php_roadmap/inheritance/parent_keyword": {
+ "b": "`parent::` بينادي دالة الكلاس الأب من داخل الكلاس الوارث.",
+ "w": "`parent::__construct(...)` في الconstructor، و`parent::method()` للدوال.",
+ "y": "الconstructor الأب بيعمل تهيئة أساسية، ونسيانه بيسيب الكائن ناقص.",
+ "h": "```php\nclass CardPayment extends Payment {\n    public function __construct(private string $last4) {\n        parent::__construct();   // تهيئة الأب\n    }\n}\n```",
+ "e": "طرق دفع: الابن بيكمل تهيئة الأب ويضيف بيانات الكارت، فالسلوك المشترك مش مكرر.",
+ "m": "- نسيان `parent::__construct` فالخصائص مش مهيأة.\n- نداء `parent` من كلاس مش وارث.\n- تكرار منطق الأب داخل الابن.",
+ "o": "دالة الأب اتنادت"
+},
+"php_roadmap/inheritance/method_overriding": {
+ "b": "إعادة تعريف دالة الأب في الابن بنفس الاسم والتوقيع (متوافق) لتغيير السلوك.",
+ "w": "نفس الاسم مع توافق النوع، و`#[\\Override]` في PHP 8.3 للتحقق، و`final` لمنع التعديل.",
+ "y": "التوقيع غير المتوافق بيكسر الاستدعاءات، وتغيير السلوك الصامت بيسبب أخطاء غير مفهومة.",
+ "h": "```php\nclass Payment { public function pay(float $amount): string { return 'base'; } }\nclass CardPayment extends Payment {\n    #[\\Override]\n    public function pay(float $amount): string { return 'card'; }\n}\n```",
+ "e": "بوابات دفع: كل بوابة بتعدل `pay`، والكود المستدعي بيتعامل مع الكلاس الأساسي.",
+ "m": "- تغيير نوع الإرجاع بما يخالف الأب.\n- إعادة تعريف دالة `final`.\n- إعادة تعريف بدون نية واضحة (زي debug).",
+ "o": "سلوك معدل في الابن"
+},
+"php_roadmap/access_modifiers/public": {
+ "b": "`public` معناها الوصول متاح من أي مكان: من داخل الكلاس، من الأبناء، ومن الخارج.",
+ "w": "خصائص ودوال `public`، والوصول بـ`$obj->prop` و`$obj->method()`.",
+ "y": "المفيد للحاجات اللي هي جزء من واجهة الكلاس فعلاً، والمضر لما تكون تفاصيل داخلية.",
+ "h": "```php\nclass Order {\n    public function __construct(public int $id) {}   // مقروء من أي مكان\n}\n$o = new Order(5);\necho $o->id;\n```",
+ "e": "كيان بيانات بسيط (DTO): خصائص عامة مقروءة، والتحقق بيتم قبل الإنشاء.",
+ "m": "- خصائص عامة بتتعدل بدون تحقق، فالقواعد بتتكسر من أي مكان.\n- جعل كل شيء عام لتفادي الحماية.\n- الاعتماد على الخصائص العامة كواجهة للكلاس بدل دوال.",
+ "o": "وصول متاح"
+},
+"php_roadmap/access_modifiers/private": {
+ "b": "`private` بيقفل الوصول على الكلاس نفسه بس، مش على الأبناء.",
+ "w": "خصائص ودوال `private`، والوصول من خلال دوال عامة (getters/setters) أو دوال منطق.",
+ "y": "بها بتحمي القواعد: الكمية متبقاش سالبة، والحالة متتغيرش بدون سجل.",
+ "h": "```php\nclass Wallet {\n    private int $balance = 0;\n    public function deposit(int $amount): void {\n        if ($amount <= 0) throw new InvalidArgumentException('مبلغ غير صالح');\n        $this->balance += $amount;\n    }\n    public function balance(): int { return $this->balance; }\n}\n```",
+ "e": "محفظة: الرصيد بيتعدل بدوال بس، فمستحيل يدخل مبلغ سالب من خارج الكلاس.",
+ "m": "- getters/setters لكل خاصية بدون منطق.\n- الوصول لخاصية private من الابن فبيطلع خطأ.\n- كسر التغليف بـreflection.",
+ "o": "خاصية محمية"
+},
+"php_roadmap/access_modifiers/protected": {
+ "b": "`protected` متاح للكلاس نفسه وللأبناء، ومقفول على الخارج.",
+ "w": "خصائص ودوال `protected`، ومفيدة للسلوك المشترك اللي الأبناء بيعدلوه.",
+ "y": "الفرق بين `private` و`protected` بيحدد هل الابن يقدر يوسّع السلوك ولا لأ.",
+ "h": "```php\nabstract class Repository {\n    protected PDO $pdo;\n    protected function table(): string { return ''; }\n    public function all(): array { return $this->pdo->query('SELECT * FROM '.$this->table())->fetchAll(); }\n}\n```",
+ "e": "مستودعات: الكلاس الأساسي بيدير الاتصال، وكل مستودع بيحدد جدوله.",
+ "m": "- جعل كل شيء `protected` فبيتلغي التغليف.\n- الاعتماد على خصائص `protected` من كود خارجي (مش ممكن).\n- خلط `protected` مع `private` بدون سبب.",
+ "o": "وصول للأبناء فقط"
+},
+"php_roadmap/advanced_oop/interfaces": {
+ "b": "الInterface عقد بيحدد دوال لازم الكلاس ينفذها، بدون تنفيذ.",
+ "w": "`interface Payable { public function pay(float $a): string; }` و`implements Payable`.",
+ "y": "بها بتفصل الكود عن التنفيذ: الخدمة بتتعامل مع الواجهة، والتبديل بين بوابات الدفع بيبقى سهل.",
+ "h": "```php\ninterface Payable { public function pay(float $amount): string; }\nclass Stripe implements Payable { public function pay(float $a): string { return 'stripe'; } }\nfunction checkout(Payable $g, float $a): string { return $g->pay($a); }\n```",
+ "e": "متجر: `checkout` بتشتغل مع أي بوابة بتنفذ `Payable`، والاختبار بيستخدم بديل وهمي.",
+ "m": "- واجهة بدالة واحدة لمجرد «أفضل ممارسة».\n- تغيير الواجهة بعد استخدامها في أماكن كثيرة.\n- نسيان تنفيذ كل الدوال فبيطلع خطأ.",
+ "o": "كلاس ينفذ العقد"
+},
+"php_roadmap/advanced_oop/abstract_classes": {
+ "b": "الكلاس المجرد مينفعش يتعمل منه كائن، وبيحدد دوال منفذة ودوال مجردة لازم الأبناء ينفذوها.",
+ "w": "`abstract class`, `abstract public function x(): void;`، و`extends`.",
+ "y": "مناسب لما يكون فيه سلوك مشترك + خطوات لازم كل ابن يحددها (قالب للتنفيذ).",
+ "h": "```php\nabstract class Exporter {\n    public function export(array $rows): string { return $this->format($rows); }\n    abstract protected function format(array $rows): string;\n}\nclass CsvExporter extends Exporter { protected function format(array $r): string { return implode(',', $r[0]); } }\n```",
+ "e": "تصدير تقارير: الشكل العام واحد (تنزيل الملف)، والتنسيق (CSV/PDF) بيحدده كل ابن.",
+ "m": "- كلاس مجرد بدون دوال مجردة (استخدم interface أو كلاس عادي).\n- وراثة عميقة من كلاس مجرد.\n- نسيان تنفيذ الدالة المجردة.",
+ "o": "كلاس مجرد وابن بينفذه"
+},
+"php_roadmap/advanced_oop/traits": {
+ "b": "الTrait مجموعة دوال بتتنسخ جوه الكلاس، لحل مشكلة عدم تعدد الوراثة.",
+ "w": "`trait Loggable { }` و`use Loggable;`، مع `insteadof` و`as` لحل التعارض.",
+ "y": "بها بتشارك سلوك بين كلاسات مش مترابطة (تسجيل، طوابع زمنية) بدون وراثة.",
+ "h": "```php\ntrait Timestamps {\n    public function touch(): void { $this->updatedAt = new DateTimeImmutable(); }\n}\nclass Order { use Timestamps; public ?DateTimeImmutable $updatedAt = null; }\n```",
+ "e": "تسجيل وتواريخ: trait للطوابع الزمنية مستخدم في 6 كلاسات بدون وراثة مشتركة.",
+ "m": "- trait بيعتمد على خصائص مش موجودة في الكلاس.\n- trait ضخم بيعمل منطق أعمال.\n- تعارض دوال بدون `insteadof`.",
+ "o": "سلوك مشترك بين كلاسات"
+},
+"php_roadmap/advanced_oop/namespaces": {
+ "b": "الNamespaces بتنظم الأسماء وتمنع التعارض بين كلاسات بنفس الاسم.",
+ "w": "`namespace App\\Models;`, `use App\\Models\\Order;`، و`\\` للجذر، مع autoload (Composer PSR-4).",
+ "y": "من غيرها مشروع كبير بيتعارض فيه `Order` في مكانين، والـautoloading بيمنع `require` لكل ملف.",
+ "h": "```php\nnamespace App\\Services;\nuse App\\Models\\Order;\nclass Checkout { public function run(Order $o): void { /* ... */ } }\n```\nفي `composer.json`: `\"autoload\": { \"psr-4\": { \"App\\\\\": \"src/\" } }` ثم `composer dump-autoload`.",
+ "e": "مشروع Laravel: كل الكلاسات تحت `App\\`، والتحميل تلقائي بدون `require`.",
+ "m": "- نسيان `use` فبيبحث في نفس الnamespace.\n- مسار ملف مخالف لـPSR-4 فبيطلع class not found.\n- `require` يدوي مع autoload.",
+ "o": "كلاس محمل من namespace"
+},
+"php_roadmap/mysql_basics/sql_basics": {
+ "b": "SQL لغة التعامل مع قواعد البيانات: `SELECT`, `INSERT`, `UPDATE`, `DELETE` مع شروط.",
+ "w": "`SELECT cols FROM t WHERE cond ORDER BY x LIMIT n`، و`JOIN` للربط، و`GROUP BY` للتجميع.",
+ "y": "كل تطبيق PHP تقريبًا بيتعامل مع MySQL، وكتابة استعلام صح بتمنع بطء وبيانات غلط.",
+ "h": "```sql\nSELECT status, COUNT(*) AS cnt, SUM(total) AS sum_total\nFROM orders\nWHERE created_at >= '2026-01-01'\nGROUP BY status\nORDER BY sum_total DESC;\n```",
+ "e": "تقرير مبيعات: إجمالي وعدد الطلبات لكل حالة في الشهر، في استعلام واحد.",
+ "m": "- `SELECT *` على جداول كبيرة.\n- `UPDATE` بدون `WHERE`.\n- مقارنة تواريخ كنصوص.",
+ "o": "نتيجة استعلام صحيحة"
+},
+"php_roadmap/mysql_basics/crud_operations": {
+ "b": "CRUD في PHP مع PDO: `prepare` و`execute` بباراميترات، ونتائج بـ`fetch`.",
+ "w": "`$pdo->prepare()`, `execute([...])`, `fetchAll(PDO::FETCH_ASSOC)`, `lastInsertId()`, و`rowCount()`.",
+ "y": "الاستعلامات المجهزة بتمنع SQL injection وبتسرّع التنفيذ المتكرر.",
+ "h": "```php\n$stmt = $pdo->prepare('INSERT INTO orders (user_id, total) VALUES (?, ?)');\n$stmt->execute([$userId, $total]);\n$id = $pdo->lastInsertId();\n\n$stmt = $pdo->prepare('SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC LIMIT 20');\n$stmt->execute([$userId]);\n$rows = $stmt->fetchAll(PDO::FETCH_ASSOC);\n```",
+ "e": "لوحة طلبات: الإضافة والقراءة بـPDO، فمفيش دمج نصوص ولا ثغرة حقن.",
+ "m": "- دمج المتغيرات في نص الاستعلام.\n- عدم ضبط `ERRMODE_EXCEPTION` فالأخطاء بتمر بصمت.\n- عدم التحقق من `rowCount` بعد التعديل.",
+ "o": "صف مضاف ومقروء"
+},
+"php_roadmap/mysql_basics/joins": {
+ "b": "الـJOIN بيربط جدولين على عمود مشترك: `INNER`, `LEFT`, `RIGHT`.",
+ "w": "`JOIN ... ON`, `LEFT JOIN` للصفوف اللي ملهاش تطابق، و`GROUP BY` بعد الربط.",
+ "y": "بدون join بتعمل استعلام لكل صف (N+1)، وده بيضاعف الحمل على القاعدة.",
+ "h": "```sql\nSELECT o.id, o.total, u.name\nFROM orders o\nJOIN users u ON u.id = o.user_id\nWHERE o.status = 'paid';\n\nSELECT u.id, COUNT(o.id) AS orders_count\nFROM users u LEFT JOIN orders o ON o.user_id = u.id\nGROUP BY u.id;\n```",
+ "e": "قائمة طلبات مع أسماء العملاء: join واحد بدل 20 استعلام، والصفحة أسرع 10 مرات.",
+ "m": "- نسيان شرط `ON` فبيطلع ضرب ديكارتي.\n- استخدام `INNER` بدل `LEFT` فبيختفي المستخدمين بدون طلبات.\n- `GROUP BY` ناقص أعمدة فبيطلع نتايج عشوائية.",
+ "o": "بيانات مربوطة من جدولين"
+}
+}

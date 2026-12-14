@@ -1,0 +1,18 @@
+# Content standard tracking (not part of the site)
+
+Standard A (old, thinner): 1-2 sentences per section, no code fences.
+Standard B (new, from 2026-12-14 02:30): 2-4 sentences per section, code fences where they help, inline code for commands, no filler, no repeated sentences.
+
+| roadmap | lessons | done | standard |
+|---|---|---|---|
+| django_roadmap | 134 | 134 | B for #1-70, A for the rest |
+| git_roadmap | 130 | 130 | A |
+| javascript_roadmap | 98 | 98 | A |
+| laravel_roadmap | 126 | 126 | A (first 30 A, rest B) |
+| nextjs_roadmap | 95 | 95 | B from #13 onward |
+| nodejs_roadmap | 105 | 105 | B |
+| php_roadmap | 111 | 111 | B |
+| react_roadmap | 97 | 97 | B |
+| wordpress_plugins_roadmap | 118 | 118 | B |
+
+Depth pass (redo A -> B) pending for: git, javascript, laravel (django in progress, #1-28 done).

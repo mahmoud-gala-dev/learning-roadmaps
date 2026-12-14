@@ -1,0 +1,155 @@
+{
+"php_roadmap/security_practices/output_escaping": {
+ "b": "التهريب عند العرض بيحول الرموز الخطيرة لنص عادي، وبيتم حسب السياق (HTML، سمة، JS، URL).",
+ "w": "`htmlspecialchars($x, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')` لـHTML، و`rawurlencode` للروابط، و`json_encode` مع `JSON_HEX_TAG` لـJS.",
+ "y": "البيانات المخزنة لازم تفضل خام، والتهريب بيحصل في لحظة العرض، وإلا النص بيتشوه.",
+ "h": "```php\nfunction e(?string $v): string { return htmlspecialchars($v ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }\n?>\n<h1><?= e($title) ?></h1>\n<a href=\"/search?q=<?= rawurlencode($q) ?>\">بحث</a>\n<script>const q = <?= json_encode($q, JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>\n```",
+ "e": "صفحة بحث: الكلمة بتظهر في العنوان والرابط والسكربت، وكل سياق بيتهرب بطريقته.",
+ "m": "- الاعتماد على `strip_tags` كتهريب.\n- تهريب مرة عند التخزين فبيظهر `&amp;`.\n- وضع نص في JS بدون `json_encode`.",
+ "o": "قيم معروضة بدون تنفيذ"
+},
+"php_roadmap/security_practices/https": {
+ "b": "HTTPS بيشفر الاتصال بـTLS، فالكوكيز والباسوردات مش بتتبعت كنص مقروء.",
+ "w": "شهادة SSL (Let's Encrypt)، تحويل دائم من HTTP، و`secure` على الكوكيز، وHSTS.",
+ "y": "بدون HTTPS أي شبكة وسيطة تقدر تقرأ الجلسة وتسجل الدخول بدل المستخدم.",
+ "h": "```php\n// إجبار HTTPS\nif (empty($_SERVER['HTTPS']) || $_SERVER['HTTPS'] === 'off') {\n  header('Location: https://' . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'], true, 301);\n  exit;\n}\n```\nفي nginx: `add_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\" always;`.",
+ "e": "متجر: HTTPS مع HSTS وredirect دائم، فمفيش طلب واحد بيتنفذ على HTTP.",
+ "m": "- تحويل من HTTP بدون `exit`.\n- شهادة منتهية بدون تجديد تلقائي.\n- كوكي جلسة بدون `secure`.",
+ "o": "طلبات كلها على HTTPS"
+},
+"php_roadmap/error_handling/try_catch": {
+ "b": "`try/catch/finally` بيمسك الاستثناءات، و`finally` بيتنفذ في كل الحالات.",
+ "w": "`try { } catch (SpecificException $e) { } finally { }`، و`throw` لرمي استثناء.",
+ "y": "معالجة الأخطاء بشكل منظم بتمنع ظهور تفاصيل داخلية للمستخدم، وبتضمن تنظيف الموارد.",
+ "h": "```php\n$pdo->beginTransaction();\ntry {\n    saveOrder($pdo, $data);\n    $pdo->commit();\n} catch (PDOException $e) {\n    $pdo->rollBack();\n    error_log($e->getMessage());\n    http_response_code(500);\n    echo 'تعذر حفظ الطلب';\n} finally {\n    // تنظيف دائمًا\n}\n```",
+ "e": "حفظ طلب: أي فشل بيرجع المعاملة ويسجل الخطأ، والمستخدم بيشوف رسالة واضحة بدون تفاصيل.",
+ "m": "- `catch (Exception $e) {}` فاضي.\n- طباعة `$e->getMessage()` للمستخدم.\n- التقاط `Throwable` في كل مكان بدون سبب.",
+ "o": "خطأ اتمسك واتعالج"
+},
+"php_roadmap/error_handling/custom_exceptions": {
+ "b": "استثناءات مخصصة بتحمل رمز وحالة، فبتفرق بين أخطاء المستخدم وأخطاء النظام.",
+ "w": "`class ValidationException extends RuntimeException { public array $errors = []; }`، و`catch` من النوع المحدد.",
+ "y": "بها الردود بتتوحد، والسجلات بتميز المتوقع من الحقيقي، والكود المستدعي بيتعامل بدقة.",
+ "h": "```php\nclass ValidationException extends RuntimeException {\n    public function __construct(public array $errors) { parent::__construct('validation failed'); }\n}\ntry { validate($data); } catch (ValidationException $e) {\n    http_response_code(422);\n    echo json_encode(['errors' => $e->errors]);\n}\n```",
+ "e": "فورم: خطأ تحقق بيرجع 422 برسائل الحقول، وأي خطأ تاني بيرجع 500 بدون تفاصيل.",
+ "m": "- استثناء لكل حالة صغيرة.\n- وراثة من `Exception` بدون سبب.\n- استخدام الاستثناءات للتحكم في التدفق العادي.",
+ "o": "استثناء مخصص اتمسك"
+},
+"php_roadmap/error_handling/error_reporting": {
+ "b": "`error_reporting` و`display_errors` و`log_errors` بتحدد الأخطاء اللي تتسجل وتظهر.",
+ "w": "في التطوير: `E_ALL` مع `display_errors=On`. في الإنتاج: `display_errors=Off` مع `log_errors=On`.",
+ "y": "إظهار الأخطاء في الإنتاج بيكشف المسارات واستعلامات القاعدة للمستخدمين.",
+ "h": "```php\n// تطوير\nini_set('display_errors', '1');\nerror_reporting(E_ALL);\n// إنتاج\nini_set('display_errors', '0');\nini_set('log_errors', '1');\nini_set('error_log', __DIR__ . '/logs/php-error.log');\n```\nكمان `set_error_handler` لتحويل التحذيرات لاستثناءات في التطوير.",
+ "e": "موقع إنتاج: الأخطاء بتتسجل في ملف بس، والمستخدم بيشوف صفحة خطأ عامة.",
+ "m": "- `display_errors=On` في الإنتاج.\n- `@` لكتم كل الأخطاء.\n- ملف سجلات قابل للقراءة من الويب.",
+ "o": "أخطاء مسجلة ومخفية"
+},
+"php_roadmap/file_handling/reading_files": {
+ "b": "قراءة الملفات في PHP: `file_get_contents` للملفات الصغيرة، و`fopen/fgets` أو `SplFileObject` للكبيرة.",
+ "w": "`file_get_contents`, `file()`, `fopen`+`fgets`, `SplFileObject`، مع فحص `file_exists` والصلاحيات.",
+ "y": "تحميل ملف 500MB في الذاكرة بيوقع السكربت، والقراءة سطر سطر بتشتغل بذاكرة ثابتة.",
+ "h": "```php\n$fh = fopen(__DIR__.'/data.csv', 'r');\nif (!$fh) { throw new RuntimeException('تعذر فتح الملف'); }\nwhile (($line = fgets($fh)) !== false) {\n    $cols = str_getcsv($line);\n}\nfclose($fh);\n```",
+ "e": "استيراد CSV: قراءة سطر سطر مع `str_getcsv`، فالملف الكبير بيتعالج بدون استهلاك ذاكرة.",
+ "m": "- `file_get_contents` على ملف ضخم.\n- عدم فحص نتيجة `fopen`.\n- مسار مبني من مدخلات المستخدم بدون `basename`.",
+ "o": "محتوى ملف مقروء"
+},
+"php_roadmap/file_handling/writing_files": {
+ "b": "الكتابة في الملفات بـ`file_put_contents` أو `fwrite` مع أوضاع `w`, `a`, `x`.",
+ "w": "`file_put_contents($f, $data, LOCK_EX)`, `fopen($f,'a')`, `fwrite`, `fclose`.",
+ "y": "الوضع `w` بيمسح المحتوى، والكتابة المتزامنة بدون قفل بتخلط البيانات.",
+ "h": "```php\nfile_put_contents(__DIR__.'/out.json', json_encode($data, JSON_PRETTY_PRINT), LOCK_EX);\n$fh = fopen(__DIR__.'/app.log', 'a');\nfwrite($fh, date('c') . \" job done\\n\");\nfclose($fh);\n```",
+ "e": "سجل تطبيق: إضافة بـ`a` مع قفل، فالسجل بيكبر بدون ضياع سطور.",
+ "m": "- استخدام `w` على ملف مهم.\n- كتابة بدون `LOCK_EX` مع عمليات متزامنة.\n- صلاحيات مجلد غير قابلة للكتابة.",
+ "o": "ملف مكتوب أو محدث"
+},
+"php_roadmap/file_handling/file_operations": {
+ "b": "عمليات الملفات: نسخ، نقل، حذف، فحص الوجود، والمعلومات (`filesize`, `filemtime`).",
+ "w": "`copy`, `rename`, `unlink`, `file_exists`, `is_file`, `is_dir`, `mkdir`, `scandir`, `glob`.",
+ "y": "العمليات دي بتستخدم في التنظيف والنسخ الاحتياطي والرفع، وأي مسار من المستخدم فيها خطر.",
+ "h": "```php\nif (!is_dir($dir)) { mkdir($dir, 0755, true); }\nforeach (glob($dir . '/*.tmp') as $f) {\n    if (filemtime($f) < time() - 86400) { unlink($f); }\n}\nrename($tmp, $final);\n```",
+ "e": "تنظيف ملفات مؤقتة: حذف الأقدم من يوم، فالمجلد مش بيكبر بلا حدود.",
+ "m": "- `unlink` على مسار من المستخدم (حذف ملفات النظام).\n- الاعتماد على `file_exists` قبل الحذف فقط (سباق).\n- نسخ بدون فحص مساحة القرص.",
+ "o": "عمليات ملفات نُفذت"
+},
+"php_roadmap/regex/regex_basics": {
+ "b": "Regex نمط لوصف نص: محارف، مجموعات، تكرار، ومراسي.",
+ "w": "`^` بداية، `$` نهاية، `\\d` رقم، `\\w` حرف/رقم، `[]` مجموعة، `+`/`*`/`?` تكرار، و`()` التقاط.",
+ "y": "بها بتتحقق من الشكل والبحث والاستبدال، لكن نمط غلط بيقبل أو يرفض بيانات صح.",
+ "h": "```php\n$pattern = '/^\\+?[0-9]{10,15}$/';        // رقم هاتف دولي\nif (!preg_match($pattern, $phone)) { echo 'رقم غير صالح'; }\n$slug = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';\n```\nاستخدم `^` و`$` وإلا النمط بيطابق جزء من النص.",
+ "e": "تحقق من رقم هاتف: نمط واضح بيقبل 10-15 رقم مع `+` اختياري.",
+ "m": "- نسيان المراسي فبيطابق جزئيًا.\n- استخدام regex لتحليل HTML (استخدم DOM).\n- أنماط معقدة بدون اختبارات.",
+ "o": "نمط طابق كما هو متوقع"
+},
+"php_roadmap/regex/preg_functions": {
+ "b": "دوال PCRE في PHP: `preg_match`, `preg_match_all`, `preg_replace`, `preg_split`.",
+ "w": "`preg_match($p, $s, $m)`, `preg_replace($p, $r, $s)`, `preg_quote($s)`, و`preg_last_error()`.",
+ "y": "بها بتستخرج أجزاء من نص وتستبدل أنماط، والأخطاء فيها بترجع `false` مش استثناء.",
+ "h": "```php\nif (preg_match('/^(\\d{4})-(\\d{2})-(\\d{2})$/', $date, $m)) {\n    [$all, $y, $mo, $d] = $m;\n}\n$clean = preg_replace('/[^\\p{L}\\p{N} ]/u', '', $input);   // حروف وأرقام فقط\n```\nالعلامة `u` ضرورية للنصوص العربية.",
+ "e": "تنظيف نص: إزالة الرموز مع الحفاظ على الحروف العربية باستخدام `\\p{L}` و`u`.",
+ "m": "- نسيان `u` فالعربي بيتعامل بايت بايت.\n- عدم فحص `preg_last_error`.\n- استخدام مدخلات المستخدم كـpattern بدون `preg_quote`.",
+ "o": "نتيجة تطابق أو استبدال"
+},
+"php_roadmap/composer/composer_setup": {
+ "b": "Composer مدير حزم PHP: بيثبت المكتبات وبيولد autoloader ويدير الإصدارات.",
+ "w": "`composer init`, `composer require vendor/pkg`, `composer install`, `composer.lock`.",
+ "y": "بدون Composer هتنسخ مكتبات يدويًا، وده بيسبب تعارض نسخ وأخطاء تحميل.",
+ "h": "```bash\ncomposer init --name=app/shop --type=project\ncomposer require monolog/monolog\ncomposer install --no-dev --optimize-autoloader   # إنتاج\ncomposer validate\n```\n`composer.lock` لازم يتحفظ في Git لتثبيت نفس النسخ.",
+ "e": "مشروع جديد: `composer install` بيجيب نفس النسخ من الlock، فالبناء متطابق في كل بيئة.",
+ "m": "- حذف `composer.lock`.\n- `composer update` في الإنتاج.\n- رفع مجلد `vendor` في Git.",
+ "o": "حزم مثبتة وautoload شغال"
+},
+"php_roadmap/composer/autoloading": {
+ "b": "الـAutoloading بيحمّل الكلاسات عند الحاجة، مع PSR-4 لربط الnamespace بالمسار.",
+ "w": "`\"autoload\": {\"psr-4\": {\"App\\\\\": \"src/\"}}`, `composer dump-autoload -o`, و`files` للدوال العامة.",
+ "y": "بدون autoload هتكتب `require` لكل ملف، والنسيان بيسبب `class not found` في الإنتاج.",
+ "h": "```json\n{ \"autoload\": { \"psr-4\": { \"App\\\\\": \"src/\" }, \"files\": [\"src/helpers.php\"] } }\n```\n```bash\ncomposer dump-autoload -o\n```\nاسم الملف لازم يطابق اسم الكلاس، والمسار يطابق الnamespace.",
+ "e": "مشروع متوسط: 60 كلاس بيتحملوا تلقائيًا، ومفيش `require` في الكود.",
+ "m": "- اسم ملف مختلف عن اسم الكلاس.\n- نسيان `dump-autoload` بعد إضافة namespace.\n- استخدام `files` لملفات كثيرة فبيتحمل الكل دائمًا.",
+ "o": "كلاسات بتتحمل تلقائيًا"
+},
+"php_roadmap/composer/packages": {
+ "b": "إدارة الحزم: `require` للإضافة، `remove` للحذف، و`outdated` و`audit` للمتابعة.",
+ "w": "`composer require`, `composer remove`, `composer outdated`, `composer audit`, وقيود الإصدار `^`.",
+ "y": "الاعتماديات القديمة فيها ثغرات معروفة، و`composer audit` بيكشفها قبل النشر.",
+ "h": "```bash\ncomposer require guzzlehttp/guzzle:^7.8\ncomposer outdated --direct\ncomposer audit\ncomposer update --dry-run\n```",
+ "e": "مراجعة أمنية: `composer audit` أظهر حزمة فيها ثغرة، فاتحدثت قبل النشر.",
+ "m": "- تثبيت حزمة بإصدار `dev-master`.\n- تحديث كل الحزم دفعة واحدة في الإنتاج.\n- تجاهل تحذيرات `audit`.",
+ "o": "حزم محدثة وآمنة"
+},
+"php_roadmap/php8_features/named_arguments": {
+ "b": "الوسائط المسماة بتخليك تمرر القيم بأسماء الباراميترات، بأي ترتيب.",
+ "w": "`f(html: true, to: 'a@b.com')`، وبتشتغل مع القيم الافتراضية فتتخطى اللي مش محتاجه.",
+ "y": "بها بتقلل أخطاء الترتيب في الدوال اللي فيها باراميترات متشابهة أو اختيارية كثيرة.",
+ "h": "```php\nfunction send(string $to, string $subject, bool $html = false, ?string $cc = null): bool { return true; }\n\nsend(to: 'a@b.com', subject: 'فاتورة', html: true);\n```\nملاحظة: أسماء الباراميترات بتبقى جزء من الواجهة، فتغيير الاسم تغيير كاسر.",
+ "e": "دوال إعداد كثيرة الخيارات: الاستدعاء بيحدد المطلوب بس، فالكود بيبقى مقروء.",
+ "m": "- تغيير اسم باراميتر في مكتبة بتكسر مستخدميها.\n- خلط وسائط مسماة وموضعية بترتيب غلط.\n- استخدامها مع `...$args` بدون وعي.",
+ "o": "دالة اتنادت بأسماء"
+},
+"php_roadmap/php8_features/attributes": {
+ "b": "الAttributes بيانات وصفية بتتحط فوق الكلاسات والدوال، وبتُقرأ بـReflection.",
+ "w": "`#[Route('/orders')]`, `#[\\Override]`، وقراءتها بـ`ReflectionClass::getAttributes()`.",
+ "y": "بها بتستبدل التعليقات الوصفية القديمة (docblocks) بكود مفهوم ومتحقق منه.",
+ "h": "```php\n#[Attribute]\nclass Route { public function __construct(public string $path) {} }\n\n#[Route('/orders')]\nclass OrdersController {}\n\n$attrs = (new ReflectionClass(OrdersController::class))->getAttributes(Route::class);\n$path = $attrs[0]->newInstance()->path;   // /orders\n```",
+ "e": "راوتر بسيط: المسارات معرّفة كـattributes فوق الكنترولرات، والراوتر بيقرأها تلقائيًا.",
+ "m": "- الاعتماد على attributes بدون مكتبة تقرأها.\n- كتابة منطق داخل الattribute نفسه.\n- نسيان `#[Attribute]` على كلاس الattribute.",
+ "o": "attribute مقروء بالانعكاس"
+},
+"php_roadmap/php8_features/match_expression": {
+ "b": "`match` بديل `switch` بيرجع قيمة، بيقارن بـ`===`، وبدون `break`.",
+ "w": "`match($x) { 'a' => 1, 'b', 'c' => 2, default => 0 }`، وبيرمي `UnhandledMatchError` بدون `default`.",
+ "y": "بها بتقلل الأخطاء الناتجة عن نسيان `break`، وبتخلي التحويل لقيمة واحدة تعبيرًا واضحًا.",
+ "h": "```php\n$label = match (true) {\n    $total > 1000 => 'طلب كبير',\n    $total > 100 => 'طلب متوسط',\n    default => 'طلب صغير',\n};\n```\n`match(true)` نمط شائع لسلسلة شروط.",
+ "e": "تصنيف طلبات: تحويل الإجمالي لفئة في تعبير واحد بدون `if` متداخلة.",
+ "m": "- الاعتماد على المقارنة المرنة (match صارم).\n- عدم وجود `default` فبيرمي خطأ.\n- استخدامه في تنفيذ أكواد جانبية معقدة.",
+ "o": "قيمة مختارة بـmatch"
+},
+"php_roadmap/php8_features/union_types": {
+ "b": "أنواع الاتحاد بتسمح بأكثر من نوع للباراميتر أو الإرجاع: `int|string`.",
+ "w": "`function f(int|string $id): int|false`، و`?int` تعني `int|null`.",
+ "y": "بها بتوثق الأنواع المقبولة بدقة، وبتقلل التحويلات الدفاعية، وبتظهر الأخطاء بدري.",
+ "h": "```php\ndeclare(strict_types=1);\nfunction find(int|string $key): array|false\n{\n    $id = is_int($key) ? $key : (int) $key;\n    return $id > 0 ? ['id' => $id] : false;\n}\n```",
+ "e": "دالة بحث: بتقبل ID رقم أو نص من الرابط، وبترجع مصفوفة أو false بوضوح.",
+ "m": "- استخدام اتحاد واسع (`int|string|array|bool`) فبيضيع المعنى.\n- نسيان معالجة كل نوع.\n- الاعتماد على الاتحاد بدل تصميم أفضل.",
+ "o": "دالة تقبل أكثر من نوع"
+}
+}

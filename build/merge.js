@@ -26,7 +26,7 @@ function entrySpan(a,b,ek){
     else if(c==='}'){depth--; if(depth===0){return [k,j+1];}}}
   return null;
 }
-const files=fs.readdirSync('/tmp/lr/build/content').filter(f=>f.endsWith('.json')).sort();
+const files=fs.readdirSync('/tmp/lr/build/content').filter(f=>f.endsWith('.json')).sort((a,b)=>{const da=a.includes('-deep-')?1:0, db=b.includes('-deep-')?1:0; return da-db || (a<b?-1:a>b?1:0);});
 const all={};
 for(const f of files) Object.assign(all,JSON.parse(fs.readFileSync('/tmp/lr/build/content/'+f,'utf8')));
 let applied=0,missing=[];

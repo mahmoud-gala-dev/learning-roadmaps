@@ -1,0 +1,173 @@
+{
+"nodejs_roadmap/fs_module/reading_files": {
+ "b": "قراءة الملفات في Node بتتم بـ`fs`: نسخة متزامنة، ونسخة بالcallbacks، ونسخة promises.",
+ "w": "`fs.readFileSync`, `fs.readFile(path,'utf8',cb)`, `fs.promises.readFile`، و`fs.createReadStream` للملفات الكبيرة.",
+ "y": "النسخة المتزامنة بتوقف الevent loop، فالملفات الكبيرة أو الطلبات المتكررة لازم تستخدم promises أو streams.",
+ "h": "```js\nimport { readFile } from 'node:fs/promises';\nconst text = await readFile('data.json', 'utf8');\nconst data = JSON.parse(text);\n\n// ملف ضخم سطر سطر\nimport { createReadStream } from 'node:fs';\nimport readline from 'node:readline';\nfor await (const line of readline.createInterface({ input: createReadStream('big.csv') })) {\n  // معالجة السطر\n}\n```",
+ "e": "استيراد ملف CSV فيه 2 مليون صف: القراءة بـstream وreadline بتشتغل بذاكرة ثابتة بدل تحميل الملف كله.",
+ "m": "- `readFileSync` جوه معالج طلب.\n- نسيان `'utf8'` فبيرجع Buffer.\n- تحميل ملف 500MB في الذاكرة.",
+ "o": "محتوى الملف مقروء"
+},
+"nodejs_roadmap/fs_module/writing_files": {
+ "b": "الكتابة في الملفات: إنشاء، إضافة، أو استبدال، مع خيارات مهمة زي `flag` و`encoding`.",
+ "w": "`writeFile`, `appendFile`, `fs.promises.writeFile`، و`flag:'a'` للإضافة بدل الاستبدال.",
+ "y": "الكتابة الغلط بتضيع بيانات (استبدال بدل إضافة) أو بتكسر الملف لو العملية اتقطعت.",
+ "h": "```js\nimport { writeFile, appendFile } from 'node:fs/promises';\nawait writeFile('out.json', JSON.stringify(data, null, 2));\nawait appendFile('log.txt', `${new Date().toISOString()} job done\\n`);\n```\nللكتابة الآمنة: اكتب في ملف مؤقت ثم `rename` — الرينيم عملية ذرية.",
+ "e": "سجل تشغيل: الإضافة بـ`appendFile` بتحافظ على السجل القديم، والملف المؤقت بيمنع ملف نصه ناقص.",
+ "m": "- `writeFile` على ملف فيه بيانات مهمة بدون نسخة.\n- كتابة متوازية لنفس الملف بدون تنسيق.\n- نسيان `\\n` فكل السطور بتلزق.",
+ "o": "ملف مكتوب أو محدث"
+},
+"nodejs_roadmap/fs_module/fs_promises": {
+ "b": "`fs/promises` بتوفر نفس عمليات الملفات بشكل Promise، فتشتغل مع `async/await` بشكل طبيعي.",
+ "w": "`import { readFile, writeFile, readdir, stat } from 'node:fs/promises'`.",
+ "y": "بها بتلغي callbacks المتداخلة، وبتخلي معالجة الأخطاء بـ`try/catch` واضحة.",
+ "h": "```js\nimport { readdir, stat } from 'node:fs/promises';\nconst files = await readdir('logs');\nconst sizes = await Promise.all(files.map(async f => (await stat(`logs/${f}`)).size));\n```",
+ "e": "تنظيف مجلد سجلات: قراءة القائمة وحذف الأقدم من 30 يوم في دالة واحدة مقروءة.",
+ "m": "- استخدام `fs.promises` و`fs` معًا بالخلط.\n- `Promise.all` على 10 آلاف ملف فبيفتح ملفات كثيرة.\n- نسيان معالجة `ENOENT` للملف غير الموجود.",
+ "o": "عمليات ملفات بـawait"
+},
+"nodejs_roadmap/fs_module/directories": {
+ "b": "التعامل مع المجلدات: إنشاء، قراءة المحتوى، حذف، وفحص الوجود.",
+ "w": "`mkdir(path,{recursive:true})`, `readdir(path,{withFileTypes:true})`, `rm(path,{recursive:true,force:true})`, `stat`.",
+ "y": "السكربتات بتحتاج تنشئ مجلدات مؤقتة وتنظفها، والعمليات دي لازم تكون آمنة ومتكررة بدون أخطاء.",
+ "h": "```js\nimport { mkdir, readdir, rm } from 'node:fs/promises';\nawait mkdir('tmp/exports', { recursive: true });\nconst entries = await readdir('tmp', { withFileTypes: true });\nconst dirs = entries.filter(e => e.isDirectory()).map(e => e.name);\nawait rm('tmp/exports', { recursive: true, force: true });\n```",
+ "e": "سكربت تصدير: بينشئ مجلد لكل شهر ويحذف المؤقت بعد الرفع، والـ`recursive` بيمنع خطأ لو موجود.",
+ "m": "- `rm -rf` على مسار مبني من مدخلات مستخدم.\n- الاعتماد على ترتيب `readdir`.\n- نسيان `force` فالسكربت بيفشل في التشغيل الثاني.",
+ "o": "مجلدات اتعملت واتقرأت"
+},
+"nodejs_roadmap/path_module/path_methods": {
+ "b": "`path` بيتعامل مع مسارات الملفات بشكل آمن ومتوافق مع نظام التشغيل.",
+ "w": "`path.join`, `path.resolve`, `path.basename`, `path.dirname`, `path.extname`, و`path.sep`.",
+ "y": "بناء المسارات بجمع النصوص بيكسر على ويندوز (`\\` مقابل `/`) وبيسمح بـpath traversal.",
+ "h": "```js\nimport path from 'node:path';\nconst file = path.join('uploads', 'reports', 'jan.pdf');\nconst ext = path.extname(file);              // .pdf\nconst abs = path.resolve('uploads');         // مسار مطلق\n// حماية من traversal:\nconst safe = path.join('uploads', path.basename(userInput));\n```",
+ "e": "خدمة رفع ملفات: `path.basename` على اسم الملف المرفوع بيمنع `../../etc/passwd`.",
+ "m": "- جمع المسارات بـ`+`.\n- استخدام مدخلات المستخدم في `path.join` بدون `basename`.\n- افتراض إن الفاصل `/` على كل الأنظمة.",
+ "o": "مسارات مبنية صح"
+},
+"nodejs_roadmap/path_module/dirname_filename": {
+ "b": "`__dirname` و`__filename` بيقولوا مكان الملف الحالي، لكنهم مش موجودين في ES Modules.",
+ "w": "في CommonJS متاحين مباشرة. في ESM: `import.meta.url` + `fileURLToPath`.",
+ "y": "بناء مسار مطلق لملف جانبي (قالب، إعداد) لازم يكون نسبة لمكان الملف، مش لمكان التشغيل.",
+ "h": "```js\nimport { fileURLToPath } from 'node:url';\nimport path from 'node:path';\nconst __filename = fileURLToPath(import.meta.url);\nconst __dirname = path.dirname(__filename);\nconst tpl = path.join(__dirname, 'templates', 'mail.html');\n```",
+ "e": "قالب إيميل: المسار بيشتغل من أي مجلد بيتشغل منه السكربت، وده اللي بيكسر في cron.",
+ "m": "- الاعتماد على `process.cwd()` لملفات المشروع (بيتغير حسب مكان التشغيل).\n- استخدام `__dirname` في ESM فبيطلع undefined.\n- مسارات نسبية لملفات القوالب.",
+ "o": "مسار مطلق صحيح للملف"
+},
+"nodejs_roadmap/os_module/system_info": {
+ "b": "`os` بيعطي معلومات عن النظام: المعالج، الذاكرة، المنصة، والuptime.",
+ "w": "`os.cpus()`, `os.totalmem()`, `os.freemem()`, `os.platform()`, `os.hostname()`, `os.loadavg()`.",
+ "y": "مفيد في endpoints الصحة والمراقبة، وفي تحديد عدد العمليات المناسب للطوابير.",
+ "h": "```js\nimport os from 'node:os';\napp.get('/health', (req,res) => res.json({\n  platform: os.platform(), cpus: os.cpus().length,\n  memFreeMB: Math.round(os.freemem()/1048576), uptime: Math.round(process.uptime()),\n}));\n```",
+ "e": "خدمة على سيرفر 4 أنوية: عدد workers للطابور اتحدد من `os.cpus().length` بدل رقم ثابت.",
+ "m": "- إرجاع كل تفاصيل النظام للعامة.\n- الاعتماد على `freemem` كمؤشر دقيق للاستخدام.\n- افتراض إن `loadavg` متاح على ويندوز.",
+ "o": "معلومات نظام معروضة"
+},
+"nodejs_roadmap/os_module/os_methods": {
+ "b": "دوال `os` بتغطي تفاصيل إضافية: الشبكة، المستخدم، نهاية السطر، ومنطقة زمنية.",
+ "w": "`os.networkInterfaces()`, `os.userInfo()`, `os.EOL`, `os.tmpdir()`, `os.arch()`.",
+ "y": "بها بتكتب ملفات بفواصل أسطر صحيحة، وبتستخدم مجلد مؤقت مناسب، وبتعرض IP السيرفر للتشخيص.",
+ "h": "```js\nimport os from 'node:os';\nconst ip = Object.values(os.networkInterfaces()).flat().find(i => i.family === 'IPv4' && !i.internal)?.address;\nconst tmp = os.tmpdir();\nconst line = 'row1' + os.EOL + 'row2';\n```",
+ "e": "خدمة داخلية: بتطبع IP المحلي عند الإقلاع، فالفريق بيعرف يوصل لها بدون البحث في السيرفر.",
+ "m": "- افتراض `\\n` على ويندوز في ملفات CSV.\n- الكتابة في مجلد غير مؤقت بدون صلاحية.\n- الاعتماد على `userInfo` في بيئة حاويات.",
+ "o": "بيانات نظام مستخدمة صح"
+},
+"nodejs_roadmap/events_module/event_emitter": {
+ "b": "EventEmitter نظام أحداث: كائن بيبعت حدث، ومستمعين بيتنفذوا عند وقوعه.",
+ "w": "`emitter.on(event, fn)`, `emit(event, ...args)`, `once`, `off`، و`emitter.listenerCount`.",
+ "y": "أساس كثير من Node (`http`, `stream`, `process`)، وفهمه بيفسر تسريب الذاكرة من مستمعين متراكمين.",
+ "h": "```js\nimport { EventEmitter } from 'node:events';\nconst bus = new EventEmitter();\nbus.on('order:paid', ({ id }) => console.log('إيصال للطلب', id));\nbus.emit('order:paid', { id: 42 });\n```\n`setMaxListeners` لو محتاج أكثر من 10، و`removeListener` للتنظيف.",
+ "e": "خدمة طلبات: عند الدفع بيتبعت حدث، والوحدات (إشعار، فاتورة، مخزون) بتسمع بدون ترابط مباشر.",
+ "m": "- إضافة مستمعين في كل طلب بدون إزالة فبيتراكم.\n- حدث `error` بدون مستمع فبيرمي استثناء.\n- الاعتماد على الأحداث لعمليات لازم تكون موثوقة (محتاجة طابور).",
+ "o": "حدث اتنفذ لمستمعيه"
+},
+"nodejs_roadmap/events_module/custom_events": {
+ "b": "تقدر تعمل كلاس بيرث من EventEmitter وتبني عليه أحداث خاصة بمجالك.",
+ "w": "`class OrderService extends EventEmitter`، ثم `this.emit('created', order)`، والمستهلك `service.on('created', fn)`.",
+ "y": "بها بتفصل منطق الأعمال عن ردود الفعل، وبتخلي الإضافة سهلة بدون تعديل الكلاس الأساسي.",
+ "h": "```js\nimport { EventEmitter } from 'node:events';\nclass OrderService extends EventEmitter {\n  async create(data) {\n    const order = await db.orders.create(data);\n    this.emit('created', order);\n    return order;\n  }\n}\nconst svc = new OrderService();\nsvc.on('created', o => mailer.sendReceipt(o));\n```",
+ "e": "متجر: خدمة الطلبات بتبعت `created`، والفاتورة والمخزون والإشعار بيسمعوا، كل واحد في ملفه.",
+ "m": "- أحداث بدون توثيق لأسمائها.\n- منطق حرج في مستمع بدون معالجة خطأ.\n- `emit` قبل حفظ البيانات.",
+ "o": "حدث مخصص اشتغل"
+},
+"nodejs_roadmap/http_module/create_server": {
+ "b": "`http.createServer` بيعمل سيرفر HTTP بدون أي إطار عمل، وده أساس Express وأمثاله.",
+ "w": "`createServer(handler)`, `listen(port, cb)`, `server.close()`، و`req`/`res` كائنات stream.",
+ "y": "فهمه بيفسر سلوك الأطر: middleware هو سلسلة معالجات، والرد stream ممكن يتكتب على أجزاء.",
+ "h": "```js\nimport http from 'node:http';\nconst server = http.createServer((req,res) => {\n  res.setHeader('content-type','application/json; charset=utf-8');\n  res.end(JSON.stringify({ method: req.method, url: req.url }));\n});\nserver.listen(process.env.PORT || 3000);\nprocess.on('SIGTERM', () => server.close(() => process.exit(0)));\n```",
+ "e": "خدمة صغيرة: endpoint صحة وwebhook في 60 سطر بدون إطار، وخفيفة جدًا في الذاكرة.",
+ "m": "- نسيان إغلاق السيرفر عند SIGTERM فبيقطع الطلبات.\n- عدم تحديد `content-type`.\n- قراءة الجسم بدون حد أقصى للحجم.",
+ "o": "سيرفر HTTP شغال"
+},
+"nodejs_roadmap/http_module/request_response": {
+ "b": "`req` stream للبيانات القادمة، و`res` stream للرد، والاثنين ليهم ترويسات وحالة.",
+ "w": "`req.on('data')`, `req.on('end')`, `res.writeHead(status, headers)`, `res.write`, `res.end`.",
+ "y": "قراءة الجسم لازم تتم على أجزاء (chunks)، وده اللي بيمنع تحميل ملف 1GB في الذاكرة.",
+ "h": "```js\nlet body = '';\nreq.on('data', c => { body += c; if (body.length > 1e6) req.destroy(); });\nreq.on('end', () => {\n  const data = JSON.parse(body || '{}');\n  res.writeHead(201, {'content-type':'application/json'});\n  res.end(JSON.stringify({ ok: true, data }));\n});\n```",
+ "e": "webhook من بوابة دفع: قراءة الجسم بحد أقصى، والرد 200 بسرعة قبل أي معالجة تقيلة.",
+ "m": "- تحميل الجسم كامل بدون حد.\n- الرد قبل قراءة الجسم فبيقطع الاتصال.\n- نسيان `charset` فالعربي بيتلخبط.",
+ "o": "طلب مقروء ورد مكتوب"
+},
+"nodejs_roadmap/http_module/routing_basic": {
+ "b": "التوجيه اليدوي: مقارنة `req.method` و`req.url` لتحديد المعالج.",
+ "w": "`new URL(req.url, 'http://x')` لقراءة المسار والباراميترات، و`switch` على المسار.",
+ "y": "قبل استخدام إطار، فهم التوجيه بيمنع أخطاء شائعة زي مسارات متشابهة وترتيب غير صحيح.",
+ "h": "```js\nconst url = new URL(req.url, 'http://localhost');\nif (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { ok:true });\nif (req.method === 'GET' && /^\\/orders\\/\\d+$/.test(url.pathname)) {\n  const id = Number(url.pathname.split('/')[2]);\n  return json(res, 200, { id });\n}\njson(res, 404, { error: 'not found' });\n```",
+ "e": "خدمة ويب هوكس: مسارات قليلة معروفة، والتوجيه اليدوي أبسط من إطار كامل.",
+ "m": "- مقارنة `req.url` كامل مع الاستعلام.\n- عدم التحقق من `method`.\n- ترتيب مسارات متعارضة.",
+ "o": "مسار بيوصل لمعالجه"
+},
+"nodejs_roadmap/npm_advanced/install_packages": {
+ "b": "تثبيت الحزم بيضيفها لـ`package.json` و`package-lock.json`، والنسخة المثبتة بتتحفظ بدقة.",
+ "w": "`npm install pkg`, `npm install pkg@1.2.3`, `npm update`, `npm uninstall pkg`, و`npm ci`.",
+ "y": "النسخ الدقيقة هي الفرق بين بناء يعمل وبناء يفشل بعد أسبوع. الlock file هو المرجع.",
+ "h": "```bash\nnpm install express@4.19.2\nnpm ls express          # إيه المثبت فعلاً\nnpm audit               # ثغرات معروفة\nnpm ci                  # بناء مطابق للـlock\n```",
+ "e": "خطأ في الإنتاج بعد نشر: النسخة اتحدثت تلقائيًا؛ التثبيت بـ`npm ci` منع تكراره.",
+ "m": "- `npm install` في CI بدل `npm ci`.\n- تجاهل `npm audit` تمامًا.\n- حذف الlock file لحل تعارض.",
+ "o": "حزمة بنسخة محددة"
+},
+"nodejs_roadmap/npm_advanced/dev_dependencies": {
+ "b": "`dependencies` بتشتغل في الإنتاج، و`devDependencies` أدوات تطوير بس (اختبار، lint، بناء).",
+ "w": "`npm i pkg` و`npm i -D pkg`، و`npm ci --omit=dev` في صورة الإنتاج.",
+ "y": "حزم التطوير بتضخم صورة الإنتاج وبتزود سطح الهجوم لو اتحطت في dependencies.",
+ "h": "```bash\nnpm i -D jest eslint nodemon\nnpm ci --omit=dev    # صورة الإنتاج\n```",
+ "e": "صورة Docker: التثبيت بـ`--omit=dev` نزّل الحجم من 420MB لـ180MB.",
+ "m": "- أداة بناء في dependencies.\n- مكتبة مطلوبة في التشغيل في devDependencies فبتفشل في الإنتاج.\n- تثبيت كل شيء في dependencies «للاحتياط».",
+ "o": "تقسيم صحيح للحزم"
+},
+"nodejs_roadmap/npm_advanced/npm_scripts": {
+ "b": "السكربتات أوامر مسماة بتتنفذ بـ`npm run name`، وبتشمل أوامر pre/post تلقائية.",
+ "w": "`scripts` في `package.json`، و`pre<script>`/`post<script>`، و`npm run` لعرض القائمة.",
+ "y": "بها بتوحد أوامر الفريق وCI، فالأمر واحد في كل بيئة.",
+ "h": "```json\n\"scripts\": {\n  \"dev\": \"node --watch src/index.js\",\n  \"test\": \"node --test\",\n  \"lint\": \"eslint .\",\n  \"predeploy\": \"npm run lint && npm test\",\n  \"deploy\": \"node scripts/deploy.js\"\n}\n```",
+ "e": "فريق: `npm run check` بيشغل lint وtest معًا، وCI بينادي نفس الأمر بدون تكرار الإعداد.",
+ "m": "- سكربتات بأوامر طويلة غير مقروءة.\n- الاعتماد على `pre` بأوامر مخفية.\n- استخدام `&&` كثير بدون رسائل واضحة عند الفشل.",
+ "o": "سكربتات تعمل بأسماء واضحة"
+},
+"nodejs_roadmap/npm_advanced/semantic_versioning": {
+ "b": "الإصدار الدلالي: `MAJOR.MINOR.PATCH`، والرموز `^` و`~` بتحدد مدى التحديث المسموح.",
+ "w": "`1.4.2`، `^1.4.2` = أي 1.x، `~1.4.2` = 1.4.x، و`1.4.2` = بالضبط.",
+ "y": "اختيار الرمز الغلط بيجيب تحديثات كاسرة أو يمنع إصلاحات أمنية. ده أهم قرار في إدارة الاعتماديات.",
+ "h": "```json\n\"dependencies\": { \"express\": \"^4.19.2\", \"sharp\": \"0.33.4\" }\n```\n`npm version patch|minor|major` بيرفع الإصدار ويعمل tag. `npm outdated` بيوضح الفرق.",
+ "e": "مكتبة داخلية: الإصدار 2.0.0 لأن فيه تغيير كاسر، والفريق عرف يخطط للترقية.",
+ "m": "- `^0.x` فبيجيب تغييرات كاسرة (0.x مش مستقر).\n- `*` أو `latest` في الإنتاج.\n- رفع MAJOR لتغيير بسيط فبيقلق المستخدمين.",
+ "o": "نسخ مضبوطة دلاليًا"
+},
+"nodejs_roadmap/package_managers/yarn": {
+ "b": "Yarn مدير حزم بديل لـnpm، بيستخدم `yarn.lock` وسكربتات مشابهة، وYarn Berry بيغير طريقة التثبيت.",
+ "w": "`yarn`, `yarn add pkg`, `yarn add -D pkg`, `yarn install --immutable`، و`.yarnrc.yml`.",
+ "y": "مناسب لو الفريق بيستخدمه بالفعل، لكن خلط مديرين في مشروع واحد بيكسر الlock files.",
+ "h": "```bash\nyarn add express\nyarn add -D typescript\nyarn install --immutable   # CI\n```",
+ "e": "مشروع قديم على Yarn: الـCI بيستخدم `--immutable` فمش بيتعدل الlock بالغلط.",
+ "m": "- وجود `package-lock.json` و`yarn.lock` معًا.\n- استخدام `yarn` و`npm` بالتناوب.\n- تجاهل اختلاف سلوك Yarn Berry.",
+ "o": "تثبيت عبر Yarn"
+},
+"nodejs_roadmap/package_managers/pnpm": {
+ "b": "pnpm بيثبت الحزم في مخزن مركزي ويربطها، فبيوفر مساحة كبيرة ويمنع الاعتماد على حزم غير معلنة.",
+ "w": "`pnpm install`, `pnpm add`, `pnpm dlx`, و`pnpm-workspace.yaml` للمشاريع المتعددة.",
+ "y": "في monorepo، pnpm بيقلل حجم `node_modules` بشكل كبير وبيخلي الحدود بين الحزم واضحة.",
+ "h": "```bash\npnpm add express\npnpm add -D vitest\npnpm -r run build     # كل الحزم\npnpm --filter web dev # حزمة واحدة\n```",
+ "e": "monorepo فيه 6 حزم: pnpm نزّل حجم التثبيت من 1.4GB لـ300MB، والبناء أسرع.",
+ "m": "- استخدام حزمة غير معلنة في `package.json` (pnpm بيرفضها، وده مقصود).\n- خلط pnpm مع npm في نفس المشروع.\n- عدم تثبيت `packageManager` في `package.json`.",
+ "o": "تثبيت سريع وموفر"
+}
+}

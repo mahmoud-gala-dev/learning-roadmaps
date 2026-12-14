@@ -1,0 +1,164 @@
+{
+"nodejs_roadmap/sql_databases/mysql_postgres": {
+ "b": "قواعد SQL بتخزن البيانات في جداول بعلاقات، وMySQL وPostgreSQL أشهر خيارين في Node.",
+ "w": "حزمة `mysql2` أو `pg`، pool للاتصالات، واستعلامات مع parameters بدل دمج النصوص.",
+ "y": "المعاملات (transactions) والقيود (constraints) بتحمي صحة البيانات، وده اللي NoSQL مش بيضمنه افتراضيًا.",
+ "h": "```js\nimport pg from 'pg';\nconst pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 10 });\nconst { rows } = await pool.query('SELECT * FROM orders WHERE user_id = $1', [userId]);\nawait pool.query('INSERT INTO orders (total) VALUES ($1)', [100]);\n```",
+ "e": "متجر: الطلب وعناصره بيتحفظوا في transaction واحدة، فمستحيل يتحفظ طلب بدون عناصره.",
+ "m": "- دمج مدخلات المستخدم في نص الاستعلام (SQL injection).\n- فتح اتصال جديد لكل طلب بدون pool.\n- نسيان `rollback` عند الخطأ.",
+ "o": "استعلام آمن بيرجع بيانات"
+},
+"nodejs_roadmap/sql_databases/sequelize": {
+ "b": "Sequelize ORM بيحوّل الجداول لموديلات JavaScript، مع migrations وassociations وvalidation.",
+ "w": "`sequelize.define` أو `Model.init`، `sequelize.sync` للتطوير، و`sequelize-cli` للـmigrations.",
+ "y": "بها بتكتب استعلامات معقدة بأسلوب موحد، وبتدير العلاقات والترحيلات بشكل منظم.",
+ "h": "```js\nconst Order = sequelize.define('Order', { total: { type: DataTypes.DECIMAL(10,2), allowNull: false } });\nOrder.belongsTo(User);\nconst list = await Order.findAll({ where: { status:'paid' }, include: [User], limit: 20 });\n```",
+ "e": "لوحة إدارة: طلبات مع بيانات المستخدم في استعلام واحد عبر `include`، بدون كتابة joins يدويًا.",
+ "m": "- `sync({force:true})` في الإنتاج (بيمسح البيانات).\n- N+1 من `include` بدون تخطيط.\n- منطق أعمال في الhooks بدل الخدمات.",
+ "o": "موديلات وعلاقات تعمل"
+},
+"nodejs_roadmap/sql_databases/prisma": {
+ "b": "Prisma بيولّد عميل typesafe من schema واحد، وبيعطي migrations وأدوات فحص.",
+ "w": "`schema.prisma`، `npx prisma migrate dev`، و`prisma generate`، والاستخدام `prisma.order.findMany()`.",
+ "y": "بها الأخطاء بتظهر وقت الكتابة (أنواع)، والschema بيبقى مصدر واحد للحقيقة للفريق.",
+ "h": "```prisma\nmodel Order {\n  id    Int    @id @default(autoincrement())\n  total Decimal\n  userId Int\n  user   User  @relation(fields: [userId], references: [id])\n  @@index([userId, createdAt])\n}\n```\n```js\nconst orders = await prisma.order.findMany({ where: { userId }, include: { user: true }, take: 20 });\n```",
+ "e": "فريق TypeScript: تغيير حقل في schema بيطلع أخطاء في كل مكان مستخدم، قبل النشر.",
+ "m": "- `migrate reset` على قاعدة فيها بيانات.\n- استعلامات متداخلة كثيرة بدون `select`.\n- عدم نسخ احتياطي قبل الترحيل.",
+ "o": "عميل Prisma شغال"
+},
+"nodejs_roadmap/database_design/relationships": {
+ "b": "العلاقات: واحد لواحد، واحد لمتعدد، ومتعدد لمتعدد عبر جدول ربط.",
+ "w": "مفاتيح خارجية، و`hasMany`/`belongsTo`/`belongsToMany`، و`onDelete` للسلوك عند الحذف.",
+ "y": "التصميم الصح بيمنع تكرار البيانات وبيضمن الاتساق، والتصميم الغلط بيخلق بيانات يتيمة.",
+ "h": "```sql\nCREATE TABLE orders (id serial PRIMARY KEY, user_id int REFERENCES users(id) ON DELETE CASCADE);\nCREATE TABLE order_items (\n  order_id int REFERENCES orders(id) ON DELETE CASCADE,\n  product_id int REFERENCES products(id),\n  qty int NOT NULL CHECK (qty > 0),\n  PRIMARY KEY (order_id, product_id)\n);\n```",
+ "e": "متجر: حذف طلب بيحذف عناصره تلقائيًا بـCASCADE، فمفيش عناصر بدون طلب.",
+ "m": "- تخزين مصفوفة IDs في عمود بدل جدول ربط.\n- عدم وجود مفاتيح خارجية.\n- `CASCADE` على بيانات مالية مهمة.",
+ "o": "علاقات مضبوطة"
+},
+"nodejs_roadmap/database_design/indexing": {
+ "b": "الفهرس بيخلي البحث في عمود أسرع، زي فهرس الكتاب، لكن بيبطأ الكتابة شوية.",
+ "w": "`CREATE INDEX`، فهارس مركبة، `EXPLAIN` لمعرفة هل الفهرس مستخدم.",
+ "y": "جدول فيه مليون صف: استعلام بدون فهرس بيمر على الكل (بطيء جدًا)، ومع فهرس بيوصل في أجزاء من الثانية.",
+ "h": "```sql\nCREATE INDEX idx_orders_user_created ON orders (user_id, created_at DESC);\nEXPLAIN ANALYZE SELECT * FROM orders WHERE user_id = 42 ORDER BY created_at DESC LIMIT 20;\n```\nترتيب الأعمدة في الفهرس مهم: الأكثر تحديدًا أولاً للاستعلامات المركبة.",
+ "e": "قائمة طلبات المستخدم: فهرس مركب نزّل الزمن من 900ms لـ8ms.",
+ "m": "- فهارس على كل عمود فبتضخم الحجم وتبطأ الكتابة.\n- فهرس على عمود بدالة (`lower(email)`) بدون فهرس تعبيري.\n- الاعتماد على `LIKE '%x%'` مع فهرس عادي.",
+ "o": "استعلام أسرع بفهرس"
+},
+"nodejs_roadmap/database_design/migrations": {
+ "b": "الترحيلات ملفات تغيّر بنية القاعدة بإصدارات، فتقدر تطبق وترجع بأمان.",
+ "w": "`up` و`down` في كل ملف، جدول تتبع للترحيلات المطبقة، وأوامر migrate/rollback.",
+ "y": "تعديل القاعدة يدويًا بيخلي بيئات مختلفة عن بعض، والترحيلات بتضمن نفس البنية في كل مكان.",
+ "h": "```js\n// migrations/20241214_add_status_to_orders.js\nexports.up = async (q) => { await q('ALTER TABLE orders ADD COLUMN status text DEFAULT \\'pending\\''); };\nexports.down = async (q) => { await q('ALTER TABLE orders DROP COLUMN status'); };\n```\nقبل ترحيل على الإنتاج: نسخة احتياطية + تجربة على نسخة مطابقة.",
+ "e": "إضافة حالة للطلب: الترحيل اتطبق في التطوير والاختبار والإنتاج بنفس الشكل، و`down` رجّع الحالة.",
+ "m": "- ترحيل بدون `down` فمفيش رجوع.\n- تعديل ترحيل مطبق بالفعل.\n- حذف عمود قبل التأكد إن مفيش كود بيستخدمه.",
+ "o": "ترحيل مطبق وقابل للرجوع"
+},
+"nodejs_roadmap/authentication/jwt": {
+ "b": "JWT توكن موقّع فيه بيانات الجلسة، والسيرفر بيتحقق من التوقيع بدون تخزين حالة.",
+ "w": "`jsonwebtoken` أو `jose`، `HS256` أو `RS256`، و`exp`/`iat`/`sub`.",
+ "y": "مناسب للـAPI والخدمات الموزعة، لكنه مش بيتلغي قبل انتهاء صلاحيته بدون قائمة إلغاء.",
+ "h": "```js\nimport jwt from 'jsonwebtoken';\nconst token = jwt.sign({ sub: user.id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '15m' });\nconst payload = jwt.verify(token, process.env.JWT_SECRET);\n```\nخزّنه في cookie `httpOnly`، وليس في `localStorage`.",
+ "e": "تطبيق موبايل: توكن 15 دقيقة مع refresh token أسبوع، فالسرقة بتبقى محدودة الأثر.",
+ "m": "- مدة صلاحية طويلة.\n- سر ضعيف أو في الكود.\n- تخزين التوكن في مكان مقروء بـJS.",
+ "o": "توكن صادر ومتحقق"
+},
+"nodejs_roadmap/authentication/sessions": {
+ "b": "الجلسة بتخزن حالة الدخول على السيرفر، والمتصفح بياخد معرّف في cookie.",
+ "w": "`express-session` مع مخزن (Redis)، و`cookie` بـ`httpOnly`, `secure`, `sameSite`.",
+ "y": "بها تقدر تلغي الدخول فورًا، وده مطلوب في الحسابات الحساسة.",
+ "h": "```js\napp.use(session({\n  secret: process.env.SESSION_SECRET,\n  resave: false, saveUninitialized: false,\n  store: new RedisStore({ client }),\n  cookie: { httpOnly:true, secure:true, sameSite:'lax', maxAge: 604800000 },\n}));\n```",
+ "e": "لوحة إدارة: تعطيل موظف بيلغي جلسته فورًا من المخزن.",
+ "m": "- المخزن الافتراضي في الذاكرة (بيضيع مع إعادة التشغيل).\n- `secret` ثابت وضعيف.\n- عدم تجديد الجلسة بعد تغيير الباسورد.",
+ "o": "جلسة مخزنة وملغاة"
+},
+"nodejs_roadmap/authentication/passport": {
+ "b": "Passport.js وسيط مصادقة بstrategies جاهزة (محلي، Google، JWT، OAuth).",
+ "w": "`passport.use(strategy)`، `passport.authenticate('jwt', {session:false})`، و`serializeUser`.",
+ "y": "بها بتوحد طرق الدخول المتعددة في واجهة واحدة، بدل كود مخصص لكل مزود.",
+ "h": "```js\npassport.use(new JwtStrategy({ jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(), secretOrKey: process.env.JWT_SECRET },\n  async (payload, done) => done(null, await User.findById(payload.sub))));\napp.get('/me', passport.authenticate('jwt', { session:false }), (req,res) => res.json(req.user));\n```",
+ "e": "تطبيق فيه دخول محلي وجوجل: نفس `req.user` بعد أي strategy، فالمسارات مش بتتغير.",
+ "m": "- نسيان `{session:false}` مع JWT فبيحاول يعمل جلسة.\n- عدم معالجة `done(null,false)`.\n- تخزين المستخدم كامل في الجلسة.",
+ "o": "دخول عبر strategy"
+},
+"nodejs_roadmap/authentication/oauth": {
+ "b": "OAuth 2.0 تفويض: تطبيق بياخد إذن المستخدم للوصول لبياناته في خدمة تانية بدون باسورد.",
+ "w": "authorization code flow، `client_id`, `redirect_uri`, `scope`, وتبديل الكود بـaccess token.",
+ "y": "بها بتدخل بحساب جوجل أو جيت هاب بأمان، والمستخدم مش بيدي باسوره لتطبيقك.",
+ "h": "```js\n// 1) تحويل المستخدم\nres.redirect(`https://accounts.google.com/o/oauth2/v2/auth?client_id=${id}&redirect_uri=${uri}&response_type=code&scope=openid%20email`);\n// 2) في callback\nconst token = await exchangeCodeForToken(code);\nconst profile = await fetchUserInfo(token.access_token);\n```\nتحقق من `state` لمنع CSRF.",
+ "e": "تسجيل بحساب جوجل: المستخدم بيدوس زرار، بيوافق، وبيرجع للتطبيق مسجل بدون باسورد جديد.",
+ "m": "- عدم التحقق من `state`.\n- `redirect_uri` مفتوح.\n- تخزين access token بدون تشفير.",
+ "o": "دخول عبر مزود OAuth"
+},
+"nodejs_roadmap/security/hashing": {
+ "b": "تخزين الباسورد كـhash بقيمة ملح (salt) بطيء عمدًا (bcrypt/argon2)، مش كنص ولا MD5.",
+ "w": "`bcrypt.hash(password, 12)` و`bcrypt.compare(password, hash)`، أو `argon2` الأحدث.",
+ "y": "لو القاعدة اتسربت، الهاش البطيء بيصعّب كسر الباسوردات جدًا، والMD5 بيتكسر في ثواني.",
+ "h": "```js\nimport bcrypt from 'bcrypt';\nconst hash = await bcrypt.hash(password, 12);\nconst ok = await bcrypt.compare(input, user.passwordHash);\n```\nالcost 12 مناسب؛ زوّده لو العتاد سريع، وقلله لو السيرفر بطيء جدًا.",
+ "e": "تسريب قاعدة: الباسوردات كانت bcrypt cost 12، فمحاولات الكسر كانت مكلفة عمليًا.",
+ "m": "- MD5 أو SHA1 للباسوردات.\n- hash بدون salt.\n- مقارنة نصية بدل `compare` (تسريب توقيت).",
+ "o": "باسورد مخزن كهاش"
+},
+"nodejs_roadmap/security/helmet": {
+ "b": "Helmet بيضبط ترويسات أمان في Express: CSP، HSTS، منع framing، ومنع sniffing.",
+ "w": "`app.use(helmet())` مع إعدادات مخصصة لـCSP عند الحاجة.",
+ "y": "بها بتغلق ثغرات شائعة (clickjacking، XSS عبر snapshots) بسطر واحد.",
+ "h": "```js\nimport helmet from 'helmet';\napp.use(helmet({\n  contentSecurityPolicy: { directives: { defaultSrc: [\"'self'\"], imgSrc: [\"'self'\", 'data:'] } },\n}));\n```",
+ "e": "موقع دفع: CSP مضبوط بيمنع تحميل سكربتات من دومينات غريبة، وHSTS بيجبر HTTPS.",
+ "m": "- CSP صارم بدون اختبار فبيكسر السكربتات.\n- تعطيل helmet لتفادي مشاكل.\n- توقّع إنه يحل ثغرات منطق الأعمال.",
+ "o": "ترويسات أمان مفعلة"
+},
+"nodejs_roadmap/security/cors": {
+ "b": "CORS سياسة المتصفح للسماح بطلبات من دومين تاني، وبتتضبط في السيرفر بترويسات.",
+ "w": "`cors({ origin, methods, credentials, allowedHeaders })`، ومعالجة `OPTIONS` preflight.",
+ "y": "الإعداد الغلط إما بيمنع التطبيق من الاتصال، أو بيفتح الـAPI لأي موقع.",
+ "h": "```js\napp.use(cors({\n  origin: ['https://app.example.com', 'http://localhost:3000'],\n  credentials: true,\n  methods: ['GET','POST','PATCH','DELETE'],\n}));\n```",
+ "e": "SPA على دومين مختلف: مسموح له فقط، والمواقع التانية بتترفض من المتصفح.",
+ "m": "- `origin:'*'` مع `credentials:true`.\n- الاعتماد على CORS كحماية (هو حماية متصفح مش سيرفر).\n- نسيان السماح للترويسة `authorization`.",
+ "o": "طلبات من دومين مسموح"
+},
+"nodejs_roadmap/security/rate_limiting": {
+ "b": "تحديد معدل الطلبات بيمنع التخمين والسحب والإغراق، وبيتم بعداد لكل IP أو مستخدم.",
+ "w": "`express-rate-limit`، أو مخزن Redis موزع، مع رد 429 و`Retry-After`.",
+ "y": "endpoint تسجيل دخول بدون حد هو دعوة لتخمين الباسوردات، وendpoint عام بدون حد بيتسحب منه البيانات.",
+ "h": "```js\nconst loginLimiter = rateLimit({ windowMs: 15*60*1000, max: 10, standardHeaders: true });\napp.post('/login', loginLimiter, loginHandler);\n```\nمع Redis: `rate-limit-redis` لمشاركة العداد بين السيرفرات.",
+ "e": "تسجيل دخول: 10 محاولات كل 15 دقيقة لكل IP، فالهجوم بيبقى غير عملي.",
+ "m": "- عداد في ذاكرة كل سيرفر (بيتخطى بالتوزيع).\n- حد واحد لكل المسارات بما فيها الملفات الثابتة.\n- عدم ضبط `trust proxy` فكل الطلبات بتاخد IP السيرفر.",
+ "o": "429 بعد تجاوز الحد"
+},
+"nodejs_roadmap/security/validation": {
+ "b": "التحقق من المدخلات بيمنع بيانات غلط وحقن وأخطاء غير متوقعة، وبيتم في السيرفر دائمًا.",
+ "w": "Zod أو Joi أو express-validator، مع schema لكل جسم/استعلام، ورد 422 بالأخطاء.",
+ "y": "أي مدخل من الشبكة غير موثوق، والتحقق في الواجهة تجربة استخدام مش حماية.",
+ "h": "```js\nimport { z } from 'zod';\nconst Body = z.object({ email: z.string().email(), qty: z.number().int().positive().max(50) });\nconst r = Body.safeParse(req.body);\nif (!r.success) return res.status(422).json({ errors: r.error.flatten() });\n```",
+ "e": "فورم طلب: الكمية محدودة بـ50، والإيميل متحقق، فأي مدخل غريب بيترفض قبل القاعدة.",
+ "m": "- التحقق في الواجهة بس.\n- قبول أي كائن بدون schema.\n- رسائل خطأ بتكشف بنية القاعدة.",
+ "o": "مدخلات متحققة"
+},
+"nodejs_roadmap/rest_principles/http_methods": {
+ "b": "أفعال HTTP بتوصف نية الطلب: قراءة، إنشاء، تعديل كامل، تعديل جزئي، حذف.",
+ "w": "`GET` آمن وقابل للكاش، `POST` غير آمن وغير idempotent، `PUT` idempotent، `PATCH` جزئي، `DELETE` idempotent.",
+ "y": "الاختيار الصح بيمنع تنفيذ عمليات بالغلط (زي حذف من رابط) وبيخلي الكاش والوسطاء يتصرفوا صح.",
+ "h": "```js\nrouter.get('/orders/:id', getOrder);      // قراءة\nrouter.post('/orders', createOrder);      // إنشاء\nrouter.put('/orders/:id', replaceOrder);  // استبدال كامل\nrouter.patch('/orders/:id', updateOrder); // تعديل جزئي\nrouter.delete('/orders/:id', deleteOrder);\n```",
+ "e": "إدارة طلب: القراءة GET، تغيير الحالة PATCH، والإلغاء DELETE — كل واحد بصلاحية مختلفة.",
+ "m": "- `GET` بيعمل تعديل.\n- `POST` لكل حاجة.\n- `DELETE` بدون تأكيد أو صلاحية.",
+ "o": "أفعال مطابقة للمعنى"
+},
+"nodejs_roadmap/rest_principles/status_codes": {
+ "b": "كود الحالة بيقول نتيجة الطلب: نجاح، خطأ عميل، أو خطأ سيرفر.",
+ "w": "200, 201, 204, 301, 304, 400, 401, 403, 404, 409, 422, 429, 500, 503.",
+ "y": "العميل بيعتمد على الكود في التصرف: إعادة تسجيل دخول عند 401، وإظهار أخطاء عند 422، وإعادة محاولة عند 503.",
+ "h": "```js\nres.status(201).json(order);              // إنشاء\nres.status(204).end();                    // حذف بدون جسم\nres.status(401).json({error:'unauthorized'});\nres.status(403).json({error:'forbidden'});\nres.status(422).json({errors});\n```",
+ "e": "تطبيق موبايل: بيفتح صفحة الدخول عند 401، ويعرض رسائل الحقول عند 422، وبيعيد المحاولة عند 503.",
+ "m": "- 200 مع خطأ في الجسم.\n- استخدام 403 بدل 401 أو العكس.\n- 500 لأخطاء المستخدم.",
+ "o": "أكواد حالة صحيحة"
+},
+"nodejs_roadmap/rest_principles/rest_best_practices": {
+ "b": "أفضل ممارسات REST: أسماء جمع، نسخ API، ترقيم، ردود موحدة، وتوثيق.",
+ "w": "`/api/v1/orders`, `?page=&limit=`, `{data, meta}`، أخطاء `{error, code}`, وتوثيق OpenAPI.",
+ "y": "الالتزام بالقواعد بيخلي الـAPI قابل للتطور بدون كسر العملاء، وسهل لأي مطور جديد.",
+ "h": "```js\n// رد ناجح\n{ \"data\": [...], \"meta\": { \"page\": 1, \"total\": 240 } }\n// رد خطأ\n{ \"error\": \"الطلب مش موجود\", \"code\": \"not_found\" }\n```",
+ "e": "API عام: v1 شغال، وv2 اتضاف للشكل الجديد، والعملاء القدام محدش اتكسر.",
+ "m": "- تغيير شكل الرد في نفس الإصدار.\n- أشكال مختلفة للردود المتشابهة.\n- توثيق متأخر أو غير موجود.",
+ "o": "API متسق وموثق"
+}
+}

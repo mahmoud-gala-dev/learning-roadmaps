@@ -1,0 +1,161 @@
+{
+"wordpress_plugins_roadmap/ajax_basics/ajax_nonce": {
+ "b": "الnonce توكن مؤقت بيتحقق منه السيرفر عشان يتأكد إن الطلب جاي من موقعك ومن مستخدم حقيقي.",
+ "w": "`wp_create_nonce('action')` لتوليده، `check_ajax_referer('action','nonce')` في AJAX، و`wp_verify_nonce` للتحقق اليدوي.",
+ "y": "بدونه أي موقع يقدر يبعت طلب AJAX باسم المستخدم (CSRF)، وووردبريس بيرفض الطلب لو التوكن غلط.",
+ "h": "```php\nadd_action('wp_ajax_wpp_del', function () {\n    if (!check_ajax_referer('wpp_del', 'nonce', false)) { wp_send_json_error(['message' => 'توكن غير صالح'], 403); }\n    if (!current_user_can('delete_posts')) { wp_send_json_error(['message' => 'غير مصرح'], 403); }\n    wp_send_json_success();\n});\n```\nالnonce بيتجدد كل 12-24 ساعة، فمش بديل عن فحص الصلاحية.",
+ "e": "حذف عنصر: الطلب بيتحقق من nonce وصلاحية الحذف، فأي طلب خارجي بيترفض.",
+ "m": "- الاعتماد على nonce كتحقق صلاحية.\n- تخزين nonce ثابت في مكان عام.\n- نسيان تمرير اسم الaction الصح.",
+ "o": "طلب AJAX متحقق من nonce"
+},
+"wordpress_plugins_roadmap/ajax_frontend/wp_localize_script": {
+ "b": "`wp_localize_script` بتمرر بيانات من PHP لسكربت JS ككائن عام.",
+ "w": "`wp_localize_script($handle, 'OBJ', ['ajaxUrl' => ..., 'nonce' => ...])` بعد `wp_enqueue_script`.",
+ "y": "بها بتوصل رابط AJAX والnonce والترجمات للسكربت، وبدونها السكربت بيستخدم روابط ثابتة بتكسر على أي موقع.",
+ "h": "```php\nwp_enqueue_script('wpp-app', plugins_url('assets/app.js', __FILE__), [], '1.0.0', true);\nwp_localize_script('wpp-app', 'WPP', [\n  'ajaxUrl' => admin_url('admin-ajax.php'),\n  'nonce' => wp_create_nonce('wpp'),\n  'i18n' => ['saved' => __('تم الحفظ', 'wpp-box')],\n]);\n```",
+ "e": "سكربت الإضافة: بياخد الرابط والتوكن والنصوص المترجمة من PHP بدون تعديل.",
+ "m": "- الاستدعاء قبل `wp_enqueue_script` فمش بيشتغل.\n- تمرير بيانات حساسة (مفاتيح).\n- اسم الكائن متعارض مع سكربت تاني.",
+ "o": "بيانات متاحة لسكربت JS"
+},
+"wordpress_plugins_roadmap/ajax_frontend/ajax_requests": {
+ "b": "طلبات AJAX من الواجهة بتتبعت لـ`admin-ajax.php` أو REST، مع `action` و`nonce`.",
+ "w": "`fetch(ajaxUrl, {method:'POST', body: new URLSearchParams({...}), credentials:'same-origin'})`.",
+ "y": "الطلب الصح بيضمن الجلسة والتحقق، والغلط بيرجع `0` أو `-1` بدون تفسير.",
+ "h": "```js\nasync function save(title) {\n  const body = new URLSearchParams({ action: 'wpp_save', nonce: WPP.nonce, title });\n  const res = await fetch(WPP.ajaxUrl, { method: 'POST', body, credentials: 'same-origin' });\n  const json = await res.json();\n  if (!json.success) throw new Error(json.data?.message || 'فشل');\n  return json.data;\n}\n```",
+ "e": "زر حفظ: الطلب بياخد الجلسة والتوكن، والخطأ بيظهر برسالة مفهومة بدل صفر.",
+ "m": "- `action` ناقص فالرد `0`.\n- نسيان `credentials` فالجلسة مش بتتبعت.\n- عدم معالجة `json.success`.",
+ "o": "طلب AJAX اتبعت"
+},
+"wordpress_plugins_roadmap/ajax_frontend/ajax_responses": {
+ "b": "الرد من AJAX في ووردبريس لازم يكون JSON موحد: `success` مع `data` أو رسالة خطأ.",
+ "w": "`wp_send_json_success($data)` و`wp_send_json_error($data, $status)`، والمفتاح `data` بيتقرأ في JS.",
+ "y": "الرد الموحد بيمنع الكود الهش اللي بيفترض شكل معين، وبيوفر حالة نجاح/فشل واضحة.",
+ "h": "```php\nwp_send_json_success(['items' => $items, 'total' => $total]);\nwp_send_json_error(['message' => 'غير مصرح'], 403);\n```\n```js\nconst { success, data } = await res.json();\nif (!success) showError(data.message);\n```",
+ "e": "تحميل المزيد: الرد بيحمل العناصر والإجمالي، والتطبيق بيعرف يكمل الترقيم.",
+ "m": "- `echo json_encode` ثم `die` (بدون ترويسات صح).\n- خلط HTML مع JSON.\n- إرجاع تفاصيل الخطأ الداخلية للمستخدم.",
+ "o": "رد JSON موحد"
+},
+"wordpress_plugins_roadmap/rest_basics/rest_routes": {
+ "b": "الREST API في ووردبريس بيعرض مسارات تحت `/wp-json/`، والإضافة بتضيف مساراتها.",
+ "w": "`register_rest_route('wpp/v1', '/items', [...])` في `rest_api_init`، مع `methods`, `callback`, `permission_callback`.",
+ "y": "بها بتوفر API قياسي للموبايل والبلوكات، و`permission_callback` إلزامي وإلا المسار مكشوف.",
+ "h": "```php\nadd_action('rest_api_init', function () {\n    register_rest_route('wpp/v1', '/items', [\n        'methods' => 'GET',\n        'callback' => 'wpp_rest_items',\n        'permission_callback' => '__return_true',\n    ]);\n});\n```",
+ "e": "تطبيق موبايل: بيقرأ عناصر الإضافة من `/wp-json/wpp/v1/items` بنفس المصادقة.",
+ "m": "- نسيان `permission_callback` فبيطلع تحذير أمني والمسار ممكن يبقى مكشوف.\n- تسجيل المسار خارج `rest_api_init`.\n- رد غير موحد فبيكسر العميل.",
+ "o": "مسار REST مسجل"
+},
+"wordpress_plugins_roadmap/rest_basics/rest_endpoints": {
+ "b": "الEndpoints بتحدد الأفعال والباراميترات والرد، مع تحقق (`args`) لكل باراميتر.",
+ "w": "`'args' => ['id' => ['required' => true, 'validate_callback' => 'is_numeric', 'sanitize_callback' => 'absint']]`.",
+ "y": "بدون args، الباراميترات بتوصل بأي شكل وبتسبب أخطاء أو حقن، والرد غير المتسق بيكسر العميل.",
+ "h": "```php\nregister_rest_route('wpp/v1', '/items/(?P<id>\\d+)', [\n  'methods' => 'GET',\n  'callback' => fn($r) => rest_ensure_response(wpp_item((int) $r['id'])),\n  'permission_callback' => fn() => current_user_can('read'),\n  'args' => ['id' => ['sanitize_callback' => 'absint', 'validate_callback' => fn($v) => is_numeric($v)]],\n]);\n```",
+ "e": "قراءة عنصر: الID بيتحقق ويتحول لرقم، والرد موحد عبر `rest_ensure_response`.",
+ "m": "- args ناقصة.\n- إرجاع مصفوفة خام بدل `WP_REST_Response`.\n- regex بدون أقواس تسمية.",
+ "o": "endpoint بيرد بشكل موحد"
+},
+"wordpress_plugins_roadmap/rest_basics/rest_requests": {
+ "b": "طلبات REST من JS بتستخدم `apiFetch` من `@wordpress/api-fetch` أو `fetch` مع nonce.",
+ "w": "`apiFetch({ path: '/wpp/v1/items' })` مع `createNonceMiddleware`، أو `X-WP-Nonce` في الترويسة.",
+ "y": "الnonce في الترويسة بيحمي الطلبات المعدلة، و`apiFetch` بيضيفه تلقائيًا لما يتهيأ.",
+ "h": "```js\nimport apiFetch from '@wordpress/api-fetch';\napiFetch.use(apiFetch.createNonceMiddleware(WP_API_SETTINGS.nonce));\nconst items = await apiFetch({ path: '/wpp/v1/items' });\nawait apiFetch({ path: '/wpp/v1/items', method: 'POST', data: { title } });\n```",
+ "e": "بلوك Gutenberg: بيقرأ ويكتب عبر REST بالnonce، فالبيانات بتتحفظ بشكل آمن.",
+ "m": "- عدم إرسال nonce في الطلبات المعدلة.\n- بناء الرابط يدويًا بدون `rest_url`.\n- عدم معالجة أخطاء الرد.",
+ "o": "طلب REST ناجح"
+},
+"wordpress_plugins_roadmap/custom_endpoints/register_rest_route": {
+ "b": "`register_rest_route` بتضيف مسار REST مخصص بـnamespace وإصدار.",
+ "w": "`register_rest_route('wpp/v1', '/items', [...])` داخل `rest_api_init`، وممكن عدة أفعال في مصفوفة.",
+ "y": "بها بتوفر API منظم لإضافتك، والـnamespace بيمنع التعارض مع إضافات تانية.",
+ "h": "```php\nregister_rest_route('wpp/v1', '/items', [\n  [ 'methods' => 'GET', 'callback' => 'wpp_list', 'permission_callback' => '__return_true' ],\n  [ 'methods' => 'POST', 'callback' => 'wpp_create', 'permission_callback' => fn() => current_user_can('edit_posts') ],\n]);\n```",
+ "e": "إضافة: مسار واحد بيقرأ ويكتب، والكتابة محمية بصلاحية.",
+ "m": "- التسجيل خارج `rest_api_init`.\n- namespace عام بدون اسم الإضافة.\n- نفس المسار بأفعال متعارضة.",
+ "o": "مسار مخصص يعمل"
+},
+"wordpress_plugins_roadmap/custom_endpoints/rest_callbacks": {
+ "b": "الCallback بيستقبل `WP_REST_Request` وبيرجع `WP_REST_Response` أو `WP_Error`.",
+ "w": "`$request->get_param()`, `rest_ensure_response($data)`, `new WP_Error('code','msg',['status'=>400])`.",
+ "y": "الرد الصح بيحدد الحالة والبيانات، و`WP_Error` بيدي العميل رمزًا يعالجه بدل نص غامض.",
+ "h": "```php\nfunction wpp_create(WP_REST_Request $req) {\n    $title = sanitize_text_field($req->get_param('title') ?? '');\n    if ($title === '') { return new WP_Error('wpp_invalid', 'العنوان مطلوب', ['status' => 400]); }\n    global $wpdb;\n    $wpdb->insert(\"{$wpdb->prefix}wpp_items\", ['title' => $title], ['%s']);\n    return rest_ensure_response(['id' => $wpdb->insert_id]);\n}\n```",
+ "e": "إنشاء عنصر: رد 201 بالID، ورد 400 برمز واضح عند عنوان ناقص.",
+ "m": "- إرجاع نص بدل رد.\n- عدم التحقق من الباراميترات.\n- استخدام `die` داخل callback.",
+ "o": "callback رد ردًا صحيحًا"
+},
+"wordpress_plugins_roadmap/custom_endpoints/rest_authentication": {
+ "b": "مصادقة REST في ووردبريس: كوكي + nonce للوحة، وApplication Passwords أو OAuth للتطبيقات الخارجية.",
+ "w": "`is_user_logged_in()` مع `X-WP-Nonce`، أو `Authorization: Basic` مع Application Password.",
+ "y": "بدون مصادقة صحيحة المسار إما مفتوح للجميع أو مقفول على تطبيقك، والاثنين مشكلة.",
+ "h": "```php\n'permission_callback' => function () {\n    return current_user_can('edit_posts');\n},\n```\nمن خارج الموقع: أنشئ Application Password في ملف المستخدم واستخدمه مع Basic Auth.",
+ "m": "- `__return_true` على مسار بيكتب بيانات.\n- الاعتماد على nonce للتطبيقات الخارجية (مش بيشتغل).\n- تخزين كلمات المرور في كود التطبيق.",
+ "o": "مسار محمي بمصادقة مناسبة"
+},
+"wordpress_plugins_roadmap/nonces/wp_nonce_field": {
+ "b": "`wp_nonce_field` بتضيف حقل مخفي بالnonce في الفورم، وبتتحقق منه عند الاستقبال.",
+ "w": "`wp_nonce_field('wpp_save', 'wpp_nonce')` داخل `<form>`، و`wp_verify_nonce($_POST['wpp_nonce'], 'wpp_save')`.",
+ "y": "بدون الحقل، أي فورم خارجي يقدر يبعت بيانات باسم المستخدم، وووردبريس بيحمي بيه عمليات الحفظ.",
+ "h": "```php\n<form method=\"post\">\n  <?php wp_nonce_field('wpp_save', 'wpp_nonce'); ?>\n  <input name=\"title\">\n  <button>حفظ</button>\n</form>\n<?php\nif (!isset($_POST['wpp_nonce']) || !wp_verify_nonce($_POST['wpp_nonce'], 'wpp_save')) { wp_die('توكن غير صالح'); }\n```",
+ "e": "فورم إعدادات مخصص: الحفظ بيترفض لو الnonce غلط أو ناقص.",
+ "m": "- نسيان الحقل.\n- اسم action مختلف بين التوليد والتحقق.\n- الاعتماد عليه بدل فحص الصلاحية.",
+ "o": "فورم محمي بـnonce"
+},
+"wordpress_plugins_roadmap/nonces/wp_verify_nonce": {
+ "b": "`wp_verify_nonce` بتتحقق من التوكن وترجع رقم الإصدار أو `false`.",
+ "w": "`wp_verify_nonce($nonce, $action)`، مع مقارنة `!== false` بدل `== true`.",
+ "y": "المقارنة الغلط بتخلي التوكن المنتهي يعدي، والتوكن مرتبط بالمستخدم والوقت.",
+ "h": "```php\nif (!wp_verify_nonce($nonce, 'wpp_save')) { wp_die('توكن غير صالح', 403); }\n```\nللطلبات الآلية: `wp_verify_nonce` مش مناسب، استخدم Application Password.",
+ "m": "- استخدام `== true` فبترجع 1 أو 2 ومش بتتأثر.\n- التحقق بعد تنفيذ العملية.\n- استخدامه لمصادقة API خارجي.",
+ "o": "توكن متحقق"
+},
+"wordpress_plugins_roadmap/nonces/wp_create_nonce": {
+ "b": "`wp_create_nonce` بتولد توكن مرتبط بالمستخدم والaction ووقت محدد.",
+ "w": "`wp_create_nonce('wpp_save')`، وبيتبعت في الفورم أو عبر `wp_localize_script`.",
+ "y": "التوكن بيتجدد تلقائيًا، فلو اتخزن في مكان ثابت بيموت والطلبات بتبدأ تفشل بصمت.",
+ "h": "```php\n$nonce = wp_create_nonce('wpp_save');\necho '<button data-nonce=\"' . esc_attr($nonce) . '\">حفظ</button>';\n```\nللزوار (غير المسجلين) التوكن بيتولد بمعرّف مجهول وبيتعامل معه ووردبريس.",
+ "m": "- تخزين nonce في ملف ثابت.\n- توليده في كل طلب بدون استخدام.\n- مشاركته بين مستخدمين مختلفين.",
+ "o": "توكن مولّد وصالح"
+},
+"wordpress_plugins_roadmap/data_validation/sanitize_text": {
+ "b": "`sanitize_text_field` بتشيل الوسوم والمسافات الزائدة، و`sanitize_email` بتتحقق من شكل الإيميل.",
+ "w": "`sanitize_text_field`, `sanitize_email`, `sanitize_textarea_field`, `sanitize_key`، و`is_email` للتحقق.",
+ "y": "بها بتمنع تخزين HTML ضار في حقول نصية، وبتضمن إن الإيميل صالح قبل الإرسال.",
+ "h": "```php\n$title = sanitize_text_field(wp_unslash($_POST['title'] ?? ''));\n$email = sanitize_email($_POST['email'] ?? '');\nif (!is_email($email)) { $errors[] = 'إيميل غير صالح'; }\n```\n`wp_unslash` قبل التنقية لأن ووردبريس بيضيف slashes للبيانات.",
+ "e": "فورم اشتراك: الاسم والإيميل بيتنضفوا ويتحققوا قبل الحفظ.",
+ "m": "- نسيان `wp_unslash` فالشرطة العكسية بتظهر في النص.\n- استخدام `sanitize_text_field` على محتوى HTML مسموح.\n- الاعتماد على التنقية بدون تحقق.",
+ "o": "قيمة نصية نظيفة"
+},
+"wordpress_plugins_roadmap/data_validation/esc_functions": {
+ "b": "دوال التهريب بتأمن العرض حسب المكان: HTML، سمة، رابط، أو JS.",
+ "w": "`esc_html`, `esc_attr`, `esc_url`, `esc_js`, `esc_textarea`, `wp_kses_post`.",
+ "y": "استخدام دالة سياق غلط بيسيب ثغرة، والتهريب عند العرض هو الطبقة الأخيرة للحماية.",
+ "h": "```php\n<h2><?php echo esc_html($title); ?></h2>\n<input value=\"<?php echo esc_attr($value); ?>\">\n<a href=\"<?php echo esc_url($url); ?>\"><?php echo esc_html($label); ?></a>\n<textarea><?php echo esc_textarea($body); ?></textarea>\n```",
+ "e": "صفحة عرض: كل قيمة مهرّبة بسياقها، فأي بيانات مشبوهة بتظهر كنص.",
+ "m": "- `esc_html` في سمة.\n- طباعة بدون تهريب.\n- `wp_kses_post` على نص عادي (زيادة بدون فايدة).",
+ "o": "عرض آمن"
+},
+"wordpress_plugins_roadmap/data_validation/validation_functions": {
+ "b": "التحقق بيتأكد إن القيمة مقبولة: رقم، إيميل، تاريخ، أو ضمن قائمة، قبل أي استخدام.",
+ "w": "`is_email`, `is_numeric`, `absint`, `in_array` مع قائمة بيضاء، و`rest_validate_request_arg` في REST.",
+ "y": "التنقية بتشيل الخطير، لكن التحقق بيرفض القيمة الغلط كلها، والاتنين مطلوبين.",
+ "h": "```php\n$status = $_POST['status'] ?? '';\nif (!in_array($status, ['new','paid','cancelled'], true)) { $errors[] = 'حالة غير صالحة'; }\n$qty = filter_input(INPUT_POST, 'qty', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);\n```",
+ "e": "تعديل حالة طلب: الحالة لازم تكون من القائمة، والكمية رقم موجب.",
+ "m": "- الاعتماد على التنقية كتحقق.\n- `in_array` بدون `true`.\n- التحقق بعد الحفظ.",
+ "o": "قيمة متحققة قبل الاستخدام"
+},
+"wordpress_plugins_roadmap/capabilities/current_user_can": {
+ "b": "`current_user_can` بتتحقق من صلاحية المستخدم قبل تنفيذ عملية أو عرض عنصر.",
+ "w": "`current_user_can('manage_options')`, `edit_posts`, `delete_post`, `upload_files`، مع تمرير ID للعمليات على محتوى معين.",
+ "y": "إخفاء زر مش حماية؛ الفحص في السيرفر هو اللي بيمنع التنفيذ.",
+ "h": "```php\nif (!current_user_can('edit_post', $post_id)) {\n    wp_die('غير مصرح', 403);\n}\nif (current_user_can('manage_options')) { add_options_page(...); }\n```",
+ "e": "حذف مقال: الفحص على المقال نفسه بيمنع محرر من حذف مقال غيره.",
+ "m": "- الاعتماد على إخفاء الأزرار.\n- `current_user_can` بدون تمرير ID للعمليات على المحتوى.\n- استخدام `is_admin()` كبديل للصلاحيات.",
+ "o": "صلاحية متحققة"
+},
+"wordpress_plugins_roadmap/capabilities/custom_capabilities": {
+ "b": "الصلاحيات المخصصة بتتعريف قدرات جديدة وتوزيعها على الأدوار.",
+ "w": "`add_cap` على الدور عند التفعيل، و`current_user_can('wpp_manage')` في الكود.",
+ "y": "بها بتتحكم في مين يدير إضافتك بدقة، بدل الاعتماد على `manage_options` الواسعة.",
+ "h": "```php\nregister_activation_hook(__FILE__, function () {\n    $role = get_role('editor');\n    $role->add_cap('wpp_manage');\n});\n// في الكود\nif (!current_user_can('wpp_manage')) { return; }\n```\nأو استخدم `map_meta_cap` لربط الصلاحية بمالك المحتوى.",
+ "e": "إضافة محتوى: المحررين بس اللي بيديروها، والمدير العام مش محتاج تدخل.",
+ "m": "- منح الصلاحية للمشرف العام فقط.\n- عدم إزالة الصلاحية عند التعطيل.\n- استخدام صلاحيات عامة لعملية خاصة.",
+ "o": "صلاحية مخصصة مطبقة"
+}
+}
