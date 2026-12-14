@@ -1,0 +1,327 @@
+{
+ "wordpress_plugins_roadmap/data_sanitization/escape_functions": {
+  "l": "php",
+  "n": "تهريب الإخراج.",
+  "c": "<?php\n$title = get_the_title(5);\n$url = get_permalink(5);\n\n?>\n<a href=\"<?php echo esc_url($url); ?>\"><?php echo esc_html($title); ?></a>\n<input value=\"<?php echo esc_attr($title); ?>\">\n<p><?php echo wp_kses_post(get_the_content()); ?></p>\n<script>const t = <?php echo wp_json_encode($title); ?>;</script>",
+  "out": "عنوان ورابط مهربين، ومحتوى بوسوم مسموحة.",
+  "lines": [
+   [
+    "esc_url",
+    "لسياق الروابط."
+   ],
+   [
+    "esc_html",
+    "لمحتوى HTML."
+   ],
+   [
+    "esc_attr",
+    "لسمات العناصر."
+   ],
+   [
+    "wp_json_encode",
+    "لسياق JavaScript."
+   ]
+  ],
+  "note": "كل سياق له تهريب مختلف. esc_html في سمة href مش كفاية، وده مدخل شائع لثغرات XSS."
+ },
+ "wordpress_plugins_roadmap/ajax_basics/wp_ajax": {
+  "l": "php",
+  "n": "أحداث AJAX.",
+  "c": "<?php\nadd_action(\"wp_ajax_myplugin_save\", \"myplugin_save\");\nadd_action(\"wp_ajax_nopriv_myplugin_save\", \"myplugin_save\");\n\nfunction myplugin_save(): void {\n    check_ajax_referer(\"myplugin_nonce\", \"nonce\");\n    $title = sanitize_text_field($_POST[\"title\"] ?? \"\");\n    wp_send_json_success([\"title\" => $title]);\n}",
+  "out": "رد JSON فيه success وdata.",
+  "lines": [
+   [
+    "wp_ajax_",
+    "للمستخدمين المسجلين."
+   ],
+   [
+    "wp_ajax_nopriv_",
+    "للزوار."
+   ],
+   [
+    "check_ajax_referer",
+    "فحص nonce."
+   ],
+   [
+    "wp_send_json_success",
+    "رد موحد وإنهاء."
+   ]
+  ],
+  "note": "نسيان nopriv معناها الزوار بياخدوا رد 0 صامت. لو الإجراء للجميع، لازم التسجيلين."
+ },
+ "wordpress_plugins_roadmap/ajax_basics/admin_ajax": {
+  "l": "js",
+  "n": "عنوان admin-ajax.",
+  "c": "jQuery.ajax({\n  url: myPlugin.ajaxUrl,\n  type: 'POST',\n  data: {\n    action: 'myplugin_save',\n    title: 'مقال',\n    nonce: myPlugin.nonce,\n  },\n  success: function (res) {\n    if (res.success) console.log(res.data);\n  },\n});",
+  "out": "الطلب بيوصل للدالة المسجلة، والرد بيتعالج.",
+  "lines": [
+   [
+    "ajaxUrl",
+    "من wp_localize_script."
+   ],
+   [
+    "action",
+    "اسم الدالة بدون البادئة."
+   ],
+   [
+    "nonce",
+    "تحقق أمني."
+   ],
+   [
+    "res.success",
+    "فحص النتيجة."
+   ]
+  ],
+  "note": "قيمة action لازم تطابق اسم الدالة بعد wp_ajax_. أي اختلاف بيرجع رد 0 بدون رسالة خطأ."
+ },
+ "wordpress_plugins_roadmap/ajax_basics/ajax_nonce": {
+  "l": "php",
+  "n": "تحقق nonce.",
+  "c": "<?php\n$nonce = wp_create_nonce(\"myplugin_action\");\n\nif (!isset($_POST[\"nonce\"]) || !wp_verify_nonce($_POST[\"nonce\"], \"myplugin_action\")) {\n    wp_send_json_error([\"message\" => \"طلب غير صالح\"], 403);\n}\n\necho $nonce;",
+  "out": "التوكن بيتولد، والطلب بدونه بيترفض بـ403.",
+  "lines": [
+   [
+    "wp_create_nonce",
+    "توليد توكن مرتبط بالمستخدم."
+   ],
+   [
+    "wp_verify_nonce",
+    "فحص الصلاحية."
+   ],
+   [
+    "wp_send_json_error",
+    "رد خطأ موحد."
+   ],
+   [
+    "403",
+    "كود رفض."
+   ]
+  ],
+  "note": "الnonce بيقفل بعد 12 إلى 24 ساعة. في صفحات مفتوحة طويلًا، الطلبات بتبدأ تفشل، فمحتاج تجديد."
+ },
+ "wordpress_plugins_roadmap/ajax_frontend/wp_localize_script": {
+  "l": "php",
+  "n": "تمرير بيانات لسكربت.",
+  "c": "<?php\nadd_action(\"wp_enqueue_scripts\", function () {\n    wp_enqueue_script(\"myplugin\", plugins_url(\"assets/app.js\", __FILE__), [\"jquery\"], \"1.0.0\", true);\n    wp_localize_script(\"myplugin\", \"myPlugin\", [\n        \"ajaxUrl\" => admin_url(\"admin-ajax.php\"),\n        \"nonce\" => wp_create_nonce(\"myplugin_action\"),\n        \"strings\" => [\"error\" => \"حدث خطأ\"],\n    ]);\n});",
+  "out": "متغير myPlugin متاح في السكربت بالبيانات.",
+  "lines": [
+   [
+    "wp_enqueue_script",
+    "تسجيل السكربت وترتيبه."
+   ],
+   [
+    "true",
+    "تحميل في الفوتر."
+   ],
+   [
+    "wp_localize_script",
+    "تمرير بيانات من PHP لJS."
+   ],
+   [
+    "wp_create_nonce",
+    "توكن لكل مستخدم."
+   ]
+  ],
+  "note": "wp_localize_script لازم يكون بعد wp_enqueue_script بنفس المعرّف. الترتيب العكسي بيدي تحذير ومفيش بيانات."
+ },
+ "wordpress_plugins_roadmap/ajax_frontend/ajax_requests": {
+  "l": "js",
+  "n": "طلب من الواجهة.",
+  "c": "fetch(myPlugin.ajaxUrl, {\n  method: 'POST',\n  credentials: 'same-origin',\n  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },\n  body: new URLSearchParams({\n    action: 'myplugin_save',\n    nonce: myPlugin.nonce,\n    title: 'مقال',\n  }),\n})",
+  "out": "طلب POST للـadmin-ajax بالبيانات المطلوبة.",
+  "lines": [
+   [
+    "credentials: same-origin",
+    "بيبعث كوكيز الجلسة."
+   ],
+   [
+    "x-www-form-urlencoded",
+    "الصيغة اللي admin-ajax بيفهمها."
+   ],
+   [
+    "URLSearchParams",
+    "بناء الجسم بأمان."
+   ],
+   [
+    "action",
+    "اسم الإجراء."
+   ]
+  ],
+  "note": "من غير credentials، الطلب بيوصل كزائر، والرد بيرجع 0 لأن المستخدم مش معروف."
+ },
+ "wordpress_plugins_roadmap/ajax_frontend/ajax_responses": {
+  "l": "js",
+  "n": "معالجة رد AJAX.",
+  "c": "const res = await fetch(myPlugin.ajaxUrl, { method: 'POST', body: new URLSearchParams({ action: 'myplugin_save' }) });\nconst data = await res.json();\n\nif (data.success) {\n  console.log(data.data);\n} else {\n  console.log(data.data?.message ?? myPlugin.strings.error);\n}",
+  "out": "بيانات عند النجاح، أو رسالة خطأ.",
+  "lines": [
+   [
+    "res.json()",
+    "تحويل الرد."
+   ],
+   [
+    "data.success",
+    "حقل الحالة."
+   ],
+   [
+    "data.data",
+    "البيانات الفعلية."
+   ],
+   [
+    "?? myPlugin.strings.error",
+    "رسالة بديلة."
+   ]
+  ],
+  "note": "رد admin-ajax ممكن يكون 0 نصًا لو في خطأ. json() هترمي استثناء، فمحتاج try/catch."
+ },
+ "wordpress_plugins_roadmap/rest_basics/rest_routes": {
+  "l": "php",
+  "n": "مسارات REST.",
+  "c": "<?php\nadd_action(\"rest_api_init\", function () {\n    register_rest_route(\"myplugin/v1\", \"/posts\", [\n        \"methods\" => \"GET\",\n        \"callback\" => \"myplugin_list_posts\",\n        \"permission_callback\" => \"__return_true\",\n    ]);\n});",
+  "out": "المسار متاح على /wp-json/myplugin/v1/posts.",
+  "lines": [
+   [
+    "rest_api_init",
+    "الحدث الصح للتسجيل."
+   ],
+   [
+    "myplugin/v1",
+    "النطاق والنسخة."
+   ],
+   [
+    "methods",
+    "فعل HTTP."
+   ],
+   [
+    "permission_callback",
+    "صلاحية الوصول."
+   ]
+  ],
+  "note": "permission_callback إلزامي. من غيره ووردبريس بيطلع تحذير، والنهاية بتبقى مفتوحة بدون تحكم."
+ },
+ "wordpress_plugins_roadmap/rest_basics/rest_endpoints": {
+  "l": "php",
+  "n": "نهايات REST.",
+  "c": "<?php\nregister_rest_route(\"myplugin/v1\", \"/posts/(?P<id>\\d+)\", [\n    \"methods\" => \"GET\",\n    \"callback\" => function (WP_REST_Request $req) {\n        $post = get_post((int) $req[\"id\"]);\n        if (!$post) return new WP_Error(\"not_found\", \"غير موجود\", [\"status\" => 404]);\n        return new WP_REST_Response([\"id\" => $post->ID, \"title\" => $post->post_title], 200);\n    },\n    \"permission_callback\" => \"__return_true\",\n    \"args\" => [\"id\" => [\"validate_callback\" => \"is_numeric\"]],\n]);",
+  "out": "مسار ديناميكي بيرجع بيانات المقال أو 404.",
+  "lines": [
+   [
+    "(?P<id>\\d+)",
+    "نمط المتغير مع تحقق."
+   ],
+   [
+    "$req[\"id\"]",
+    "قراءة المتغير."
+   ],
+   [
+    "WP_Error مع status",
+    "خطأ بكود حالة."
+   ],
+   [
+    "args",
+    "تحقق من المتغيرات."
+   ]
+  ],
+  "note": "WP_REST_Response للنجاح وWP_Error للفشل. إرجاع مصفوفة عادية بيشتغل، لكنه مش بيدي كود حالة."
+ },
+ "wordpress_plugins_roadmap/rest_basics/rest_requests": {
+  "l": "js",
+  "n": "طلب من REST API.",
+  "c": "const res = await fetch('/wp-json/myplugin/v1/posts/5', {\n  headers: { 'X-WP-Nonce': wpApiSettings.nonce },\n});\n\nif (!res.ok) throw new Error('فشل: ' + res.status);\nconst post = await res.json();\nconsole.log(post.title);",
+  "out": "بيانات المقال، أو خطأ بكود الحالة.",
+  "lines": [
+   [
+    "/wp-json/",
+    "بادئة REST."
+   ],
+   [
+    "X-WP-Nonce",
+    "توكن للمستخدم المسجل."
+   ],
+   [
+    "res.ok",
+    "فحص الحالة."
+   ],
+   [
+    "res.json()",
+    "تحليل الرد."
+   ]
+  ],
+  "note": "X-WP-Nonce مطلوب للطلبات اللي بتعدل بيانات. بدونه بيرجع 403 حتى لو المستخدم مسجل دخول."
+ },
+ "wordpress_plugins_roadmap/custom_endpoints/register_rest_route": {
+  "l": "php",
+  "n": "نهاية مخصصة.",
+  "c": "<?php\nregister_rest_route(\"myplugin/v1\", \"/subscribe\", [\n    \"methods\" => \"POST\",\n    \"callback\" => \"myplugin_subscribe\",\n    \"permission_callback\" => function () {\n        return current_user_can(\"read\");\n    },\n    \"args\" => [\n        \"email\" => [\n            \"required\" => true,\n            \"validate_callback\" => fn($v) => is_email($v) !== false,\n            \"sanitize_callback\" => \"sanitize_email\",\n        ],\n    ],\n]);",
+  "out": "نهاية POST محمية، وبتتحقق من البريد.",
+  "lines": [
+   [
+    "methods: POST",
+    "فعل الكتابة."
+   ],
+   [
+    "permission_callback",
+    "صلاحية."
+   ],
+   [
+    "required",
+    "إلزامي."
+   ],
+   [
+    "validate / sanitize",
+    "تحقق وتنظيف."
+   ]
+  ],
+  "note": "validate_callback بترجع boolean. إرجاع رسالة نصية بيدي نتيجة غريبة، فاستخدم WP_Error للرسائل."
+ },
+ "wordpress_plugins_roadmap/custom_endpoints/rest_callbacks": {
+  "l": "php",
+  "n": "دالة معالجة النهاية.",
+  "c": "<?php\nfunction myplugin_subscribe(WP_REST_Request $req) {\n    $email = $req->get_param(\"email\");\n\n    if (email_exists($email)) {\n        return new WP_Error(\"exists\", \"البريد مسجل\", [\"status\" => 409]);\n    }\n\n    update_option(\"myplugin_subscriber_\" . md5($email), $email);\n    return new WP_REST_Response([\"ok\" => true], 201);\n}",
+  "out": "201 عند النجاح، و409 لو البريد مسجل.",
+  "lines": [
+   [
+    "WP_REST_Request",
+    "كائن الطلب."
+   ],
+   [
+    "get_param",
+    "قراءة بارامتر."
+   ],
+   [
+    "WP_Error مع status",
+    "خطأ بكود حالة."
+   ],
+   [
+    "201",
+    "كود الإنشاء."
+   ]
+  ],
+  "note": "الدالة لازم ترجع WP_REST_Response أو WP_Error أو بيانات. الطباعة المباشرة بتفسد استجابة JSON."
+ },
+ "wordpress_plugins_roadmap/custom_endpoints/rest_authentication": {
+  "l": "php",
+  "n": "مصادقة REST.",
+  "c": "<?php\nadd_filter(\"rest_authentication_errors\", function ($result) {\n    if (true === $result || is_wp_error($result)) return $result;\n    if (!is_user_logged_in()) {\n        return new WP_Error(\"rest_forbidden\", \"لازم تسجيل دخول\", [\"status\" => 401]);\n    }\n    return $result;\n});",
+  "out": "الطلبات غير المسجلة بترجع 401 لكل النهايات.",
+  "lines": [
+   [
+    "rest_authentication_errors",
+    "فلتر المصادقة."
+   ],
+   [
+    "is_wp_error($result)",
+    "بيحترم أخطاء سابقة."
+   ],
+   [
+    "is_user_logged_in",
+    "فحص الجلسة."
+   ],
+   [
+    "401",
+    "غير مصرح."
+   ]
+  ],
+  "note": "الفلتر ده بيأثر على كل النهايات، بما فيها نهايات ووردبريس الأساسية. اختبر الموقع كله بعده."
+ }
+}
