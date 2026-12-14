@@ -74,7 +74,7 @@ def translate(label):
                     out.append('`%s`'%words[0])
             else:
                 outs=phrases_for(words)
-                if outs and all(x and not x.startswith('`') for x in outs):
+                if len(outs)>1 and all(x and not x.startswith('`') for x in outs):
                     outs=list(reversed(outs))
                     if outs and outs[0].startswith('ال'): outs[0]=outs[0][2:]
                 out.extend(outs)
