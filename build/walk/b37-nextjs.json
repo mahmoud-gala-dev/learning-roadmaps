@@ -1,0 +1,502 @@
+{
+ "nextjs_roadmap/font_optimization/google_fonts": {
+  "l": "jsx",
+  "n": "خطوط Google بدون طلب خارجي.",
+  "c": "import { Cairo, Tajawal } from \"next/font/google\";\n\nconst cairo = Cairo({\n  subsets: [\"arabic\", \"latin\"],\n  weight: [\"400\", \"700\"],\n  variable: \"--font-cairo\",\n});\n\nconst tajawal = Tajawal({ subsets: [\"arabic\"], weight: [\"500\"] });\n\nexport default function RootLayout({ children }) {\n  return <html className={cairo.variable}><body>{children}</body></html>;\n}",
+  "out": "الخطين بيتحملوا من نفس الموقع، ومتغير CSS --font-cairo متاح.",
+  "lines": [
+   [
+    "subsets: [\"arabic\", \"latin\"]",
+    "بيحدد اللغات المطلوبة."
+   ],
+   [
+    "weight: [...]",
+    "بيحدد الأوزان، وكل وزن بيضيف حجم."
+   ],
+   [
+    "variable: \"--font-cairo\"",
+    "متغير CSS للاستخدام في Tailwind."
+   ],
+   [
+    "className",
+    "بيطبق عائلة الخط."
+   ]
+  ],
+  "note": "كل وزن إضافي ملف بحجمه. حدد الأوزان اللي بتستخدمها فعليًا بس."
+ },
+ "nextjs_roadmap/code_optimization/code_splitting": {
+  "l": "jsx",
+  "n": "تقسيم الحزمة حسب المسار.",
+  "c": "// app/dashboard/page.js\nimport dynamic from \"next/dynamic\";\n\nconst Chart = dynamic(() => import(\"@/components/Chart\"), {\n  ssr: false,\n  loading: () => <p>جارٍ تحميل الرسم...</p>,\n});\n\nexport default function Page() {\n  return <Chart data={[1, 2, 3]} />;\n}",
+  "out": "كود الرسم بيتحمل عند فتح الصفحة فقط، ومش جزء من الحزمة الأساسية.",
+  "lines": [
+   [
+    "dynamic(() => import(...))",
+    "بيحول المكوّن لحزمة منفصلة."
+   ],
+   [
+    "ssr: false",
+    "مش بيتنفذ على السيرفر، مناسب للمكتبات اللي بتستخدم window."
+   ],
+   [
+    "loading: () => ...",
+    "بديل أثناء التحميل."
+   ],
+   [
+    "<Chart data={...} />",
+    "الاستخدام عادي."
+   ]
+  ],
+  "note": "ssr: false على محتوى مهم للسيو بيمنع ظهوره في HTML. استخدمها للمكونات التفاعلية فقط."
+ },
+ "nextjs_roadmap/code_optimization/dynamic_imports": {
+  "l": "jsx",
+  "n": "تحميل مكتبة عند الحاجة.",
+  "c": "async function exportPdf() {\n  const { jsPDF } = await import(\"jspdf\");\n  const doc = new jsPDF();\n  doc.text(\"تقرير\", 10, 10);\n  doc.save(\"report.pdf\");\n}\n\n<button onClick={exportPdf}>تنزيل PDF</button>",
+  "out": "مكتبة jsPDF بتتحمل عند الضغط على الزر فقط.",
+  "lines": [
+   [
+    "await import(\"jspdf\")",
+    "تحميل ديناميكي داخل دالة."
+   ],
+   [
+    "const { jsPDF } = ...",
+    "تفكيك التصدير."
+   ],
+   [
+    "doc.save(...)",
+    "تنزيل الملف."
+   ],
+   [
+    "onClick={exportPdf}",
+    "بدون أقواس، عشان تتنفذ عند الضغط مش أثناء الرسم."
+   ]
+  ],
+  "note": "onClick={exportPdf()} بتنفذ الدالة أثناء الرسم. ده خطأ شائع بيحمّل المكتبة لكل زائر."
+ },
+ "nextjs_roadmap/code_optimization/bundle_analyzer": {
+  "l": "bash",
+  "n": "تحليل حجم الحزمة.",
+  "c": "npm install -D @next/bundle-analyzer\n\n// next.config.js\nconst withBundleAnalyzer = require(\"@next/bundle-analyzer\")({\n  enabled: process.env.ANALYZE === \"true\",\n});\nmodule.exports = withBundleAnalyzer({});\n\nANALYZE=true npm run build",
+  "out": "خريطة تفاعلية لحجم كل حزمة ومحتواها.",
+  "lines": [
+   [
+    "@next/bundle-analyzer",
+    "أداة تحليل."
+   ],
+   [
+    "enabled: process.env.ANALYZE === \"true\"",
+    "بتشتغل عند الطلب بس."
+   ],
+   [
+    "withBundleAnalyzer({})",
+    "بتلف الإعدادات."
+   ],
+   [
+    "ANALYZE=true npm run build",
+    "تشغيل التحليل."
+   ]
+  ],
+  "note": "دور على المكتبات الكبيرة المكررة. استبدال مكتبة تاريخ بـdayjs أو date-fns بيوفر عشرات الكيلوبايت."
+ },
+ "nextjs_roadmap/auth_strategies/jwt_auth": {
+  "l": "jsx",
+  "n": "توكن موقّع بدون حالة سيرفر.",
+  "c": "// app/api/login/route.js\nimport { SignJWT } from \"jose\";\n\nexport async function POST(request) {\n  const { email, password } = await request.json();\n  const user = await verifyUser(email, password);\n  if (!user) return Response.json({ error: \"بيانات غير صحيحة\" }, { status: 401 });\n\n  const token = await new SignJWT({ sub: String(user.id) })\n    .setProtectedHeader({ alg: \"HS256\" })\n    .setExpirationTime(\"7d\")\n    .sign(new TextEncoder().encode(process.env.JWT_SECRET));\n\n  return Response.json({ token });\n}",
+  "out": "توكن صالح 7 أيام، والعميل بيبعته في الهيدر.",
+  "lines": [
+   [
+    "SignJWT({ sub: ... })",
+    "الحمولة، والمعرّف في sub."
+   ],
+   [
+    "HS256",
+    "خوارزمية التوقيع."
+   ],
+   [
+    "setExpirationTime(\"7d\")",
+    "مدة الصلاحية."
+   ],
+   [
+    "JWT_SECRET",
+    "سر التوقيع، ومش بيتحط في العميل أبدًا."
+   ]
+  ],
+  "note": "JWT مش بيتلغي بسهولة. لو المستخدم خرج، التوكن بيفضل صالح لحد انتهاء مدته، فخليها قصيرة."
+ },
+ "nextjs_roadmap/auth_strategies/session_auth": {
+  "l": "jsx",
+  "n": "جلسة في كوكي محمي.",
+  "c": "// app/api/login/route.js\nimport { cookies } from \"next/headers\";\n\nexport async function POST(request) {\n  const { email, password } = await request.json();\n  const user = await verifyUser(email, password);\n  if (!user) return Response.json({ error: \"غير مصرح\" }, { status: 401 });\n\n  (await cookies()).set(\"session\", user.sessionId, {\n    httpOnly: true,\n    secure: true,\n    sameSite: \"lax\",\n    maxAge: 60 * 60 * 24 * 7,\n    path: \"/\",\n  });\n\n  return Response.json({ ok: true });\n}",
+  "out": "كوكي جلسة غير مقروء من JavaScript، صالح أسبوع.",
+  "lines": [
+   [
+    "httpOnly: true",
+    "بيمنع قراءة الكوكي من JS، حماية من XSS."
+   ],
+   [
+    "secure: true",
+    "بيتبعت على HTTPS بس."
+   ],
+   [
+    "sameSite: \"lax\"",
+    "حماية جزئية من CSRF."
+   ],
+   [
+    "maxAge",
+    "مدة الصلاحية بالثواني."
+   ]
+  ],
+  "note": "من غير httpOnly، أي ثغرة XSS بتسرق الجلسة. وده أخطر إعداد في المصادقة."
+ },
+ "nextjs_roadmap/auth_libraries/nextauth": {
+  "l": "jsx",
+  "n": "مصادقة جاهزة بمزودين.",
+  "c": "// auth.js\nimport NextAuth from \"next-auth\";\nimport GitHub from \"next-auth/providers/github\";\n\nexport const { handlers, auth, signIn, signOut } = NextAuth({\n  providers: [GitHub],\n  pages: { signIn: \"/login\" },\n});\n\n// app/api/auth/[...nextauth]/route.js\nexport const { GET, POST } = handlers;",
+  "out": "تسجيل دخول بـGitHub على /api/auth، وجلسة متاحة في السيرفر.",
+  "lines": [
+   [
+    "providers: [GitHub]",
+    "المزودين المتاحين."
+   ],
+   [
+    "pages: { signIn: \"/login\" }",
+    "صفحة الدخول المخصصة."
+   ],
+   [
+    "[...nextauth]/route.js",
+    "مسار شامل لكل عمليات المصادقة."
+   ],
+   [
+    "auth()",
+    "دالة بتقرأ الجلسة في السيرفر."
+   ]
+  ],
+  "note": "محتاج AUTH_SECRET في .env. من غيره الجلسات بتفشل في الإنتاج برسالة غامضة."
+ },
+ "nextjs_roadmap/auth_libraries/auth0": {
+  "l": "jsx",
+  "n": "مزود هوية خارجي.",
+  "c": "// app/api/auth/[auth0]/route.js\nimport { handleAuth } from \"@auth0/nextjs-auth0\";\n\nexport const GET = handleAuth();\n\n// استخدام الجلسة\nimport { getSession } from \"@auth0/nextjs-auth0\";\n\nexport default async function Page() {\n  const session = await getSession();\n  return <p>{session?.user?.name ?? \"زائر\"}</p>;\n}",
+  "out": "مسارات الدخول والخروج جاهزة، والجلسة متاحة في السيرفر.",
+  "lines": [
+   [
+    "handleAuth()",
+    "بيوفر login وlogout وcallback."
+   ],
+   [
+    "getSession()",
+    "بيقرأ جلسة المستخدم."
+   ],
+   [
+    "session?.user?.name",
+    "nullsafe للزائر."
+   ],
+   [
+    "إعدادات في .env",
+    "الدومين والعميل والسر."
+   ]
+  ],
+  "note": "لازم تضيف رابط callback في لوحة Auth0 يطابق النطاق. عدم التطابق بيرجع redirect_uri_mismatch."
+ },
+ "nextjs_roadmap/auth_libraries/clerk": {
+  "l": "jsx",
+  "n": "مصادقة بواجهة جاهزة.",
+  "c": "// app/layout.js\nimport { ClerkProvider } from \"@clerk/nextjs\";\n\nexport default function RootLayout({ children }) {\n  return (\n    <ClerkProvider>\n      <html lang=\"ar\" dir=\"rtl\"><body>{children}</body></html>\n    </ClerkProvider>\n  );\n}\n\n// app/dashboard/page.js\nimport { auth } from \"@clerk/nextjs/server\";\n\nconst { userId } = await auth();",
+  "out": "واجهة دخول جاهزة، والمعرّف متاح في السيرفر.",
+  "lines": [
+   [
+    "ClerkProvider",
+    "بيغلف التطبيق، ولازم يكون بره html."
+   ],
+   [
+    "await auth()",
+    "بيقرأ الجلسة في السيرفر."
+   ],
+   [
+    "userId",
+    "معرّف المستخدم أو null."
+   ],
+   [
+    "مفاتيح في .env",
+    "المفتاح العام والسري."
+   ]
+  ],
+  "note": "ClerkProvider لازم يكون أب لـhtml. لو حطيته جوه body، بيظهر خطأ في الترطيب."
+ },
+ "nextjs_roadmap/protected_routes/middleware_auth": {
+  "l": "jsx",
+  "n": "حماية المسارات قبل الوصول.",
+  "c": "// middleware.js\nimport { NextResponse } from \"next/server\";\n\nexport function middleware(request) {\n  const token = request.cookies.get(\"session\")?.value;\n  if (!token) {\n    const url = new URL(\"/login\", request.url);\n    url.searchParams.set(\"next\", request.nextUrl.pathname);\n    return NextResponse.redirect(url);\n  }\n  return NextResponse.next();\n}\n\nexport const config = { matcher: [\"/dashboard/:path*\"] };",
+  "out": "الزائر بيتحول لـ/login مع حفظ الصفحة المطلوبة.",
+  "lines": [
+   [
+    "request.cookies.get(...)",
+    "قراءة الكوكي في الميدلوير."
+   ],
+   [
+    "new URL(\"/login\", request.url)",
+    "بناء رابط مطلق."
+   ],
+   [
+    "searchParams.set(\"next\", ...)",
+    "حفظ المسار للرجوع بعد الدخول."
+   ],
+   [
+    "matcher",
+    "تحديد المسارات المحمية."
+   ]
+  ],
+  "note": "الميدلوير بيفحص وجود الكوكي بس، مش صلاحيتها. لازم تتحقق من الجلسة في الصفحة أو الAPI كمان."
+ },
+ "nextjs_roadmap/protected_routes/role_based_access": {
+  "l": "jsx",
+  "n": "صلاحيات حسب الدور.",
+  "c": "// middleware.js\nimport { NextResponse } from \"next/server\";\n\nexport function middleware(request) {\n  const role = request.cookies.get(\"role\")?.value;\n  if (request.nextUrl.pathname.startsWith(\"/admin\") && role !== \"admin\") {\n    return NextResponse.redirect(new URL(\"/403\", request.url));\n  }\n  return NextResponse.next();\n}\n\nexport const config = { matcher: [\"/admin/:path*\"] };",
+  "out": "غير الأدمن بيتحول لصفحة 403.",
+  "lines": [
+   [
+    "startsWith(\"/admin\")",
+    "فحص المسار."
+   ],
+   [
+    "role !== \"admin\"",
+    "فحص الدور."
+   ],
+   [
+    "redirect(new URL(...))",
+    "تحويل لصفحة الرفض."
+   ],
+   [
+    "matcher",
+    "تطبيق على مسارات الأدمن بس."
+   ]
+  ],
+  "note": "كوكي الدور قابل للتعديل من المستخدم لو مش موقّع. لازم التحقق من الدور في السيرفر من مصدر موثوق."
+ },
+ "nextjs_roadmap/middleware_basics/middleware_file": {
+  "l": "jsx",
+  "n": "ملف الميدلوير في الجذر.",
+  "c": "// middleware.js (بجانب app)\nimport { NextResponse } from \"next/server\";\n\nexport function middleware(request) {\n  const response = NextResponse.next();\n  response.headers.set(\"x-frame-options\", \"DENY\");\n  return response;\n}\n\nexport const config = { matcher: [\"/((?!_next|favicon.ico).*)\"] };",
+  "out": "كل الردود فيها هيدر x-frame-options، فالصفحة مش بتتحمل في iframe.",
+  "lines": [
+   [
+    "middleware.js في الجذر",
+    "المكان الصح للملف."
+   ],
+   [
+    "NextResponse.next()",
+    "بيكمل الطلب."
+   ],
+   [
+    "headers.set(...)",
+    "تعديل هيدر الرد."
+   ],
+   [
+    "matcher",
+    "بيستثني ملفات Next الداخلية."
+   ]
+  ],
+  "note": "الميدلوير بيشتغل على حافة الشبكة، فمش بيقدر يستخدم قاعدة بيانات مباشرة. خليه فحوصات خفيفة."
+ },
+ "nextjs_roadmap/middleware_basics/middleware_matchers": {
+  "l": "jsx",
+  "n": "تحديد المسارات الخاضعة للميدلوير.",
+  "c": "export const config = {\n  matcher: [\n    \"/dashboard/:path*\",\n    \"/admin/:path*\",\n    \"/((?!api|_next/static|_next/image|favicon.ico).*)\",\n  ],\n};",
+  "out": "الميدلوير بيشتغل على dashboard وadmin، ومش على الملفات الثابتة.",
+  "lines": [
+   [
+    ":path*",
+    "كل المسارات تحت البادئة."
+   ],
+   [
+    "(?!api|_next|...)",
+    "استثناء بنمط سلبي."
+   ],
+   [
+    "favicon.ico",
+    "ملف ثابت، مش محتاج فحص."
+   ],
+   [
+    "مصفوفة matcher",
+    "أكتر من نمط."
+   ]
+  ],
+  "note": "لو الميدلوير شغال على الملفات الثابتة، كل صورة وملف CSS بيعدي عليه، وده بيبطئ الموقع."
+ },
+ "nextjs_roadmap/middleware_use_cases/redirects": {
+  "l": "jsx",
+  "n": "تحويلات مركزية.",
+  "c": "// next.config.js\nmodule.exports = {\n  async redirects() {\n    return [\n      { source: \"/old-blog\", destination: \"/posts\", permanent: true },\n      { source: \"/p/:slug\", destination: \"/posts/:slug\", permanent: false },\n    ];\n  },\n};",
+  "out": "/old-blog بيتحول دائمًا لـ/posts، و/p/xyz لـ/posts/xyz مؤقتًا.",
+  "lines": [
+   [
+    "redirects()",
+    "دالة بترجع قائمة."
+   ],
+   [
+    "permanent: true",
+    "308، ومحركات البحث بتنقل الترتيب."
+   ],
+   [
+    "permanent: false",
+    "307، مؤقت."
+   ],
+   [
+    ":slug",
+    "بيتنقل من المصدر للهدف."
+   ]
+  ],
+  "note": "التحويل الدائم بيتخزن في المتصفح. لو غلطت فيه، المستخدم مش هيشوف التصحيح إلا بعد مسح الكاش."
+ },
+ "nextjs_roadmap/middleware_use_cases/rewrites": {
+  "l": "jsx",
+  "n": "عرض مسار مختلف بدون تغيير الرابط.",
+  "c": "// next.config.js\nmodule.exports = {\n  async rewrites() {\n    return [\n      { source: \"/blog/:slug\", destination: \"/posts/:slug\" },\n      { source: \"/api/:path*\", destination: \"https://backend.example.com/api/:path*\" },\n    ];\n  },\n};",
+  "out": "/blog/x بيعرض /posts/x، والرابط في المتصفح بيفضل /blog/x.",
+  "lines": [
+   [
+    "rewrites()",
+    "تحويل داخلي بدون تغيير الرابط الظاهر."
+   ],
+   [
+    ":slug",
+    "بيتنقل بين المسارين."
+   ],
+   [
+    "destination خارجي",
+    "بروكسي لسيرفر تاني."
+   ],
+   [
+    "الرابط ثابت",
+    "المستخدم مش شايف الفرق."
+   ]
+  ],
+  "note": "rewrites مفيدة للـproxy، لكن بتخفي مصدر البيانات. وثّقها، وإلا حد هيعدل الوجهة ويبوظ كل حاجة."
+ },
+ "nextjs_roadmap/middleware_use_cases/headers_manipulation": {
+  "l": "jsx",
+  "n": "إضافة هيدرات أمان.",
+  "c": "// next.config.js\nmodule.exports = {\n  async headers() {\n    return [{\n      source: \"/(.*)\",\n      headers: [\n        { key: \"X-Content-Type-Options\", value: \"nosniff\" },\n        { key: \"Referrer-Policy\", value: \"strict-origin-when-cross-origin\" },\n        { key: \"Strict-Transport-Security\", value: \"max-age=63072000\" },\n      ],\n    }];\n  },\n};",
+  "out": "كل الردود فيها هيدرات حماية أساسية.",
+  "lines": [
+   [
+    "headers()",
+    "قائمة قواعد."
+   ],
+   [
+    "nosniff",
+    "بيمنع المتصفح يخمن نوع الملف."
+   ],
+   [
+    "Referrer-Policy",
+    "بيحدد معلومات الإحالة المرسلة."
+   ],
+   [
+    "HSTS",
+    "بيجبر HTTPS لمدة سنتين."
+   ]
+  ],
+  "note": "HSTS بيقفل HTTP على النطاق بالكامل. متفعلهوش قبل ما تتأكد إن HTTPS شغال على كل المسارات."
+ },
+ "nextjs_roadmap/vercel_deployment/vercel_setup": {
+  "l": "bash",
+  "n": "نشر على Vercel.",
+  "c": "npm i -g vercel\nvercel login\nvercel\nvercel --prod\nvercel env add DATABASE_URL production\nvercel logs",
+  "out": "رابط معاينة لكل نشر، ورابط إنتاج ثابت.",
+  "lines": [
+   [
+    "vercel login",
+    "ربط الحساب."
+   ],
+   [
+    "vercel",
+    "نشر معاينة."
+   ],
+   [
+    "vercel --prod",
+    "نشر إنتاج."
+   ],
+   [
+    "vercel env add",
+    "إضافة متغير بيئة."
+   ]
+  ],
+  "note": "المتغيرات لازم تتضاف لكل بيئة على حدة. متغير في المعاينة بس مش موجود في الإنتاج، وده سبب شائع لفشل النشر."
+ },
+ "nextjs_roadmap/vercel_deployment/vercel_features": {
+  "l": "bash",
+  "n": "مميزات منصة Vercel.",
+  "c": "# ISR وImage Optimization شغالين تلقائيًا\n# Edge Functions\n# vercel.json\n{\n  \"regions\": [\"fra1\"],\n  \"functions\": { \"app/api/**\": { \"maxDuration\": 30 } }\n}",
+  "out": "دوال بحد 30 ثانية، ومنطقة frankfurt، وصور محسّنة.",
+  "lines": [
+   [
+    "regions",
+    "منطقة التشغيل، أقرب للمستخدمين."
+   ],
+   [
+    "maxDuration",
+    "حد زمن الدالة بالثواني."
+   ],
+   [
+    "app/api/**",
+    "النمط المطبق."
+   ],
+   [
+    "تحسين الصور",
+    "تلقائي بدون إعداد."
+   ]
+  ],
+  "note": "منطقة واحدة بعيدة عن مستخدميك بتزود زمن الاستجابة. اختار الأقرب لجمهورك الفعلي."
+ },
+ "nextjs_roadmap/vercel_deployment/preview_deployments": {
+  "l": "bash",
+  "n": "نشر معاينة لكل تغيير.",
+  "c": "git checkout -b feature/x\ngit push origin feature/x\n# Vercel بينشر تلقائيًا وبيضيف تعليق في الPR\nvercel ls\nvercel inspect <url>",
+  "out": "رابط معاينة فريد لكل فرع، وبيتحدث مع كل push.",
+  "lines": [
+   [
+    "push فرع جديد",
+    "بيطلق نشر معاينة."
+   ],
+   [
+    "رابط فريد",
+    "بيشارك مع المراجعين."
+   ],
+   [
+    "vercel ls",
+    "قائمة النشرات."
+   ],
+   [
+    "vercel inspect",
+    "تفاصيل نشر محدد."
+   ]
+  ],
+  "note": "المعاينة بتستخدم متغيرات بيئة المعاينة. لو قاعدة البيانات مشتركة مع الإنتاج، أي اختبار بيكتب بيانات حقيقية."
+ },
+ "nextjs_roadmap/other_platforms/netlify": {
+  "l": "bash",
+  "n": "نشر على Netlify.",
+  "c": "npm i -g netlify-cli\nnetlify login\nnetlify init\nnetlify build\nnetlify deploy\nnetlify deploy --prod\nnetlify env:set API_URL https://api.example.com",
+  "out": "رابط معاينة، ثم رابط إنتاج بعد --prod.",
+  "lines": [
+   [
+    "netlify init",
+    "ربط المستودع."
+   ],
+   [
+    "netlify build",
+    "بناء محلي بنفس إعدادات المنصة."
+   ],
+   [
+    "deploy",
+    "نشر معاينة."
+   ],
+   [
+    "--prod",
+    "نشر الإنتاج."
+   ]
+  ],
+  "note": "Netlify محتاج إضافة Next.js runtime لدعم SSR وISR. بدونها، الصفحات الديناميكية بتتحول لثابتة."
+ }
+}
