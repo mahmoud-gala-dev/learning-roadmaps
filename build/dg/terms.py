@@ -333,3 +333,10 @@ MORE4 = {"total":"الإجمالي","unique":"الفريد","count":"العدد"
  "navigate":"التنقل","paths":"المسارات","scoped":"المعزول","refetch":"إعادة الجلب",
  "deps":"الاعتماديات","int":"الرقم الصحيح","this":"هذا","ali":"علي","deps list":"قايمة الاعتماديات"}
 WORDS.update(MORE4)
+
+MORE5 = {"slow":"البطيء","smaller":"الأصغر","arrays":"المصفوفات","latency":"زمن الاستجابة",
+ "compress":"الضغط","validator":"المدقق","validators":"المدققات","async":"غير متزامنة",
+ "re-render":"إعادة الرسم","rerender":"إعادة الرسم","time":"الوقت","sql":"إس كيو إل",
+ "templates":"القوالب","apm":"مراقبة الأداء","nx":"إن إكس","turborepo":"تيربوريبو",
+ "monorepo":"المستودع الموحد","packages":"الحزم","apps":"التطبيقات"}
+WORDS.update(MORE5)
