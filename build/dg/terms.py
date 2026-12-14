@@ -340,3 +340,8 @@ MORE5 = {"slow":"البطيء","smaller":"الأصغر","arrays":"المصفوف
  "templates":"القوالب","apm":"مراقبة الأداء","nx":"إن إكس","turborepo":"تيربوريبو",
  "monorepo":"المستودع الموحد","packages":"الحزم","apps":"التطبيقات"}
 WORDS.update(MORE5)
+
+PHRASES.update({
+ "slow queries":"الاستعلامات البطيئة","smaller body":"جسم أصغر","file: restore":"استرجاع الملف",
+ "slow query":"الاستعلام البطيء","memory boxes":"خانات الذاكرة","data boxes":"خانات البيانات",
+})
