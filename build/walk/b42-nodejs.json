@@ -1,0 +1,506 @@
+{
+ "nodejs_roadmap/authentication/passport": {
+  "l": "js",
+  "n": "مصادقة باستراتيجيات جاهزة.",
+  "c": "import passport from \"passport\";\nimport { Strategy as LocalStrategy } from \"passport-local\";\nimport bcrypt from \"bcrypt\";\n\npassport.use(new LocalStrategy({ usernameField: \"email\" }, async (email, password, done) => {\n  const user = await db.findUserByEmail(email);\n  if (!user) return done(null, false);\n  const ok = await bcrypt.compare(password, user.passwordHash);\n  return ok ? done(null, user) : done(null, false);\n}));\n\npassport.serializeUser((u, done) => done(null, u.id));\npassport.deserializeUser(async (id, done) => done(null, await db.findUser(id)));",
+  "out": "دخول ناجح بيحفظ معرّف المستخدم في الجلسة، والفشل بيرجع false.",
+  "lines": [
+   [
+    "new LocalStrategy({ usernameField: \"email\" }, ...)",
+    "اسم حقل الدخول."
+   ],
+   [
+    "done(null, false)",
+    "فشل بدون خطأ، وبيتحول لرسالة دخول غلط."
+   ],
+   [
+    "serializeUser",
+    "اللي بيتخزن في الجلسة، وهو المعرف بس."
+   ],
+   [
+    "deserializeUser",
+    "بيرجع المستخدم من المعرف في كل طلب."
+   ]
+  ],
+  "note": "serializeUser لازم تخزن معرف صغير، مش كائن المستخدم كامل. الكائن بيتخزن في الجلسة وبيبطئها."
+ },
+ "nodejs_roadmap/authentication/oauth": {
+  "l": "js",
+  "n": "دخول عبر مزود خارجي.",
+  "c": "app.get(\"/auth/google\", (req, res) => {\n  const url = \"https://accounts.google.com/o/oauth2/v2/auth\" +\n    `?client_id=${process.env.GOOGLE_ID}` +\n    `&redirect_uri=${encodeURIComponent(process.env.GOOGLE_REDIRECT)}` +\n    \"&response_type=code&scope=openid%20email&state=\" + req.session.state;\n  res.redirect(url);\n});\n\napp.get(\"/auth/google/callback\", async (req, res) => {\n  if (req.query.state !== req.session.state) return res.status(400).end();\n  const r = await fetch(\"https://oauth2.googleapis.com/token\", { method: \"POST\", body: new URLSearchParams({\n    code: req.query.code, client_id: process.env.GOOGLE_ID,\n    client_secret: process.env.GOOGLE_SECRET, grant_type: \"authorization_code\",\n    redirect_uri: process.env.GOOGLE_REDIRECT }) });\n  const { access_token } = await r.json();\n  res.json({ ok: Boolean(access_token) });\n});",
+  "out": "الزائر بيتحول لجوجل، وبعد الموافقة بيرجع بcode بيتحول لتوكن.",
+  "lines": [
+   [
+    "scope=openid%20email",
+    "الأذونات المطلوبة."
+   ],
+   [
+    "state",
+    "قيمة عشوائية، حماية من CSRF."
+   ],
+   [
+    "req.query.state !== req.session.state",
+    "فحص المطابقة قبل أي شيء."
+   ],
+   [
+    "client_secret",
+    "سري، وبيستخدم في السيرفر بس."
+   ],
+   [
+    "grant_type: authorization_code",
+    "تبديل الcode بتوكن."
+   ]
+  ],
+  "note": "من غير state، المهاجم يقدر يخلي المستخدم يسجل دخول بحسابه. الفحص ده إلزامي مش اختياري."
+ },
+ "nodejs_roadmap/security/hashing": {
+  "l": "js",
+  "n": "تشفير كلمات السر.",
+  "c": "import bcrypt from \"bcrypt\";\n\nconst hash = await bcrypt.hash(\"secret123\", 12);\nconsole.log(hash.slice(0, 7));\n\nconst ok = await bcrypt.compare(\"secret123\", hash);\nconst bad = await bcrypt.compare(\"wrong\", hash);\nconsole.log(ok, bad);",
+  "out": "$2b$12$\ntrue false",
+  "lines": [
+   [
+    "bcrypt.hash(pw, 12)",
+    "عدد اللفات، وكل زيادة بتضاعف الزمن."
+   ],
+   [
+    "hash.slice(0, 7)",
+    "بداية الصيغة، فيها الخوارزمية وعدد اللفات."
+   ],
+   [
+    "bcrypt.compare",
+    "مقارنة آمنة بدون كشف الكلمة."
+   ],
+   [
+    "true false",
+    "النتيجة للتطابق وعدمه."
+   ]
+  ],
+  "note": "متستخدمش md5 أو sha1 لكلمات السر. bcrypt أو argon2 هما الخيار الصح، والفرق في الزمن لكل محاولة."
+ },
+ "nodejs_roadmap/security/helmet": {
+  "l": "js",
+  "n": "هيدرات أمان جاهزة.",
+  "c": "import helmet from \"helmet\";\n\napp.use(helmet({\n  contentSecurityPolicy: {\n    directives: {\n      defaultSrc: [\"'self'\"],\n      imgSrc: [\"'self'\", \"data:\", \"https://images.example.com\"],\n      scriptSrc: [\"'self'\"],\n    },\n  },\n  crossOriginEmbedderPolicy: false,\n}));",
+  "out": "هيدرات تحدد مصادر السكربت والصور، وتمنع التضمين الخارجي.",
+  "lines": [
+   [
+    "defaultSrc: [\"'self'\"]",
+    "المصدر الافتراضي هو نفس الموقع."
+   ],
+   [
+    "imgSrc",
+    "مصادر الصور المسموحة."
+   ],
+   [
+    "scriptSrc: [\"'self'\"]",
+    "بيمنع سكربت من نطاق خارجي."
+   ],
+   [
+    "crossOriginEmbedderPolicy: false",
+    "بيوقف سياسة بتكسر الصور الخارجية أحيانًا."
+   ]
+  ],
+  "note": "CSP صارمة ممكن تكسر مكتبات بتحقن سكربتات. ابدأ بوضع التقرير فقط، وراقب، ثم امنع."
+ },
+ "nodejs_roadmap/security/cors": {
+  "l": "js",
+  "n": "التحكم في مصادر الطلبات.",
+  "c": "import cors from \"cors\";\n\nconst allowed = [\"https://app.example.com\", \"https://admin.example.com\"];\n\napp.use(cors({\n  origin: (origin, cb) => cb(null, !origin || allowed.includes(origin)),\n  methods: [\"GET\", \"POST\", \"PUT\", \"DELETE\"],\n  credentials: true,\n  maxAge: 86400,\n}));",
+  "out": "الطلبات من النطاقات المسموحة بس بتنجح، والباقي بيترفض.",
+  "lines": [
+   [
+    "origin: (origin, cb) => ...",
+    "دالة بتقرر السماح."
+   ],
+   [
+    "!origin",
+    "السماح لطلبات بدون origin زي curl وأدوات السيرفر."
+   ],
+   [
+    "credentials: true",
+    "بيسمح بإرسال الكوكيز."
+   ],
+   [
+    "maxAge",
+    "مدة كاش نتيجة الفحص المسبق."
+   ]
+  ],
+  "note": "credentials: true مع origin: \"*\" غير مسموح. لازم تحدد النطاقات بالاسم."
+ },
+ "nodejs_roadmap/security/rate_limiting": {
+  "l": "js",
+  "n": "حد الطلبات لكل عميل.",
+  "c": "import rateLimit from \"express-rate-limit\";\n\nconst limiter = rateLimit({\n  windowMs: 60 * 1000,\n  max: 100,\n  standardHeaders: true,\n  keyGenerator: (req) => req.ip,\n});\n\napp.use(\"/api\", limiter);\napp.use(\"/api/login\", rateLimit({ windowMs: 60000, max: 5 }));",
+  "out": "100 طلب في الدقيقة لكل IP، و5 محاولات دخول بس.",
+  "lines": [
+   [
+    "windowMs",
+    "النافذة الزمنية بالمللي ثانية."
+   ],
+   [
+    "max",
+    "عدد الطلبات المسموح في النافذة."
+   ],
+   [
+    "standardHeaders",
+    "بيضيف هيدرات الحالة للعميل."
+   ],
+   [
+    "حد أضيق لـ/api/login",
+    "حماية من تخمين كلمة السر."
+   ]
+  ],
+  "note": "لو الموقع خلف proxy، req.ip بيرجع IP الproxy. اضبط trust proxy، وإلا الحد بيتطبق على كل المستخدمين مع بعض."
+ },
+ "nodejs_roadmap/security/validation": {
+  "l": "js",
+  "n": "التحقق من المدخلات.",
+  "c": "import { z } from \"zod\";\n\nconst schema = z.object({\n  title: z.string().min(3).max(120),\n  email: z.string().email(),\n  age: z.number().int().min(18).optional(),\n});\n\nconst result = schema.safeParse(req.body);\nif (!result.success) {\n  return res.status(422).json({ errors: result.error.issues });\n}\nconst data = result.data;",
+  "out": "بيانات متحققة أو قائمة أخطاء بحقولها.",
+  "lines": [
+   [
+    "z.object({...})",
+    "مخطط الحقول."
+   ],
+   [
+    "min(3).max(120)",
+    "حدود الطول."
+   ],
+   [
+    "optional()",
+    "حقل غير إلزامي."
+   ],
+   [
+    "safeParse",
+    "بيرجع نجاح أو خطأ بدون استثناء."
+   ]
+  ],
+  "note": "التحقق في الواجهة مش كفاية. أي حد يقدر يرسل طلب مباشر للسيرفر، فالتحقق لازم في السيرفر دايمًا."
+ },
+ "nodejs_roadmap/rest_principles/http_methods": {
+  "l": "js",
+  "n": "الأفعال ودلالتها في API.",
+  "c": "app.get(\"/posts\", (req, res) => res.json([]));\napp.post(\"/posts\", (req, res) => res.status(201).json({ id: 1 }));\napp.put(\"/posts/:id\", (req, res) => res.json({ id: req.params.id }));\napp.patch(\"/posts/:id\", (req, res) => res.json({ id: req.params.id }));\napp.delete(\"/posts/:id\", (req, res) => res.status(204).end());",
+  "out": "قراءة وإنشاء واستبدال وتعديل جزئي وحذف.",
+  "lines": [
+   [
+    "GET",
+    "قراءة، بدون تغيير."
+   ],
+   [
+    "POST",
+    "إنشاء، بيرجع 201."
+   ],
+   [
+    "PUT / PATCH",
+    "استبدال كامل أو تعديل جزئي."
+   ],
+   [
+    "DELETE",
+    "بيرجع 204 بدون جسم."
+   ]
+  ],
+  "note": "PUT بيستبدل المورد بالكامل. لو بعت حقل واحد بس، الباقي بيضيع. PATCH للتعديل الجزئي."
+ },
+ "nodejs_roadmap/rest_principles/status_codes": {
+  "l": "js",
+  "n": "أكواد الحالة الصحيحة.",
+  "c": "res.status(200).json(data);        // نجاح\nres.status(201).json(created);     // إنشاء\nres.status(204).end();             // حذف\nres.status(400).json({ error: \"طلب غير صالح\" });\nres.status(401).json({ error: \"محتاج تسجيل دخول\" });\nres.status(403).json({ error: \"مش مسموح\" });\nres.status(404).json({ error: \"غير موجود\" });\nres.status(422).json({ errors });\nres.status(429).json({ error: \"طلبات كتير\" });\nres.status(500).json({ error: \"خطأ داخلي\" });",
+  "out": "كل حالة ليها كودها، والعميل بيفهم النتيجة من الكود.",
+  "lines": [
+   [
+    "201 / 204",
+    "إنشاء ناجح وحذف ناجح."
+   ],
+   [
+    "401 مقابل 403",
+    "الأول مش مسجل دخول، والتاني مسجل بس مش مسموح."
+   ],
+   [
+    "422",
+    "الطلب صحيح الشكل لكن البيانات غلط."
+   ],
+   [
+    "429",
+    "تجاوز حد الطلبات."
+   ]
+  ],
+  "note": "إرجاع 200 مع { success: false } بيكسر كل أدوات المراقبة. استخدم كود الحالة الصح."
+ },
+ "nodejs_roadmap/rest_principles/rest_best_practices": {
+  "l": "js",
+  "n": "قواعد تصميم REST.",
+  "c": "app.get(\"/api/v1/posts\", (req, res) => {\n  const page = Number(req.query.page ?? 1);\n  const perPage = Math.min(Number(req.query.per_page ?? 20), 100);\n  res.json({\n    data: [],\n    meta: { page, per_page: perPage, total: 0 },\n    links: { self: `/api/v1/posts?page=${page}` },\n  });\n});",
+  "out": "شكل رد موحد: data وmeta وlinks.",
+  "lines": [
+   [
+    "/api/v1/posts",
+    "نسخة صريحة في المسار."
+   ],
+   [
+    "per_page مع حد أقصى",
+    "تحكم في حجم الرد."
+   ],
+   [
+    "data + meta",
+    "فصل البيانات عن الميتاداتا."
+   ],
+   [
+    "links.self",
+    "رابط المرجع نفسه."
+   ]
+  ],
+  "note": "أسماء الموارد جمع دايمًا (/posts مش /post). والرد الموحد بيخلي العميل يتعامل مع كل النهايات بنفس الكود."
+ },
+ "nodejs_roadmap/api_features/pagination": {
+  "l": "js",
+  "n": "تقسيم النتائج.",
+  "c": "app.get(\"/posts\", async (req, res) => {\n  const page = Math.max(Number(req.query.page ?? 1), 1);\n  const perPage = Math.min(Number(req.query.per_page ?? 20), 100);\n  const offset = (page - 1) * perPage;\n\n  const [rows, total] = await Promise.all([\n    db.query(\"SELECT * FROM posts ORDER BY id LIMIT $1 OFFSET $2\", [perPage, offset]),\n    db.query(\"SELECT count(*) FROM posts\"),\n  ]);\n\n  res.json({ data: rows.rows, meta: { page, perPage, total: Number(total.rows[0].count) } });\n});",
+  "out": "20 سجل للصفحة الأولى، مع العدد الكلي.",
+  "lines": [
+   [
+    "Math.max(..., 1)",
+    "بيمنع صفحة صفر أو سالبة."
+   ],
+   [
+    "offset = (page - 1) * perPage",
+    "حساب نقطة البداية."
+   ],
+   [
+    "Promise.all([...])",
+    "الاستعلامين في وقت واحد."
+   ],
+   [
+    "meta.total",
+    "العدد الكلي للعميل."
+   ]
+  ],
+  "note": "OFFSET الكبير بيبطئ على الجداول الضخمة. استخدم cursor pagination لو الصفحات كتير."
+ },
+ "nodejs_roadmap/api_features/filtering_sorting": {
+  "l": "js",
+  "n": "فلترة وترتيب آمن.",
+  "c": "const allowedSort = [\"created_at\", \"title\", \"views\"];\n\napp.get(\"/posts\", async (req, res) => {\n  const where = [];\n  const params = [];\n\n  if (req.query.status) { params.push(req.query.status); where.push(`status = $${params.length}`); }\n  if (req.query.q) { params.push(`%${req.query.q}%`); where.push(`title ILIKE $${params.length}`); }\n\n  const sort = allowedSort.includes(req.query.sort) ? req.query.sort : \"created_at\";\n  const dir = req.query.dir === \"asc\" ? \"ASC\" : \"DESC\";\n\n  const sql = `SELECT * FROM posts ${where.length ? \"WHERE \" + where.join(\" AND \") : \"\"} ORDER BY ${sort} ${dir} LIMIT 20`;\n  const { rows } = await db.query(sql, params);\n  res.json({ data: rows });\n});",
+  "out": "?status=published&q=laravel&sort=views&dir=desc بيرجع النتائج مرتبة.",
+  "lines": [
+   [
+    "params.push + $n",
+    "ربط آمن للقيم."
+   ],
+   [
+    "allowedSort.includes(...)",
+    "قائمة بيضاء لأسماء الأعمدة."
+   ],
+   [
+    "where.join(\" AND \")",
+    "بناء شروط متعددة."
+   ],
+   [
+    "dir محدود بقيمتين",
+    "مش من مدخلات المستخدم مباشرة."
+   ]
+  ],
+  "note": "أسماء الأعمدة مش بتقبل ربط بارامترات. القائمة البيضاء هي الحماية الوحيدة من الحقن هناك."
+ },
+ "nodejs_roadmap/api_features/api_versioning": {
+  "l": "js",
+  "n": "نسخ الAPI.",
+  "c": "import v1 from \"./routes/v1.js\";\nimport v2 from \"./routes/v2.js\";\n\napp.use(\"/api/v1\", v1);\napp.use(\"/api/v2\", v2);\n\napp.use(\"/api\", (req, res) => res.status(400).json({\n  error: \"حدد النسخة\", versions: [\"v1\", \"v2\"],\n}));",
+  "out": "/api/v1/posts و/api/v2/posts شغالين، و/api لوحدها بتوضح النسخ المتاحة.",
+  "lines": [
+   [
+    "app.use(\"/api/v1\", v1)",
+    "كل نسخة راوتر مستقل."
+   ],
+   [
+    "app.use(\"/api/v2\", v2)",
+    "النسخ بتشتغل بالتوازي."
+   ],
+   [
+    "رسالة واضحة على /api",
+    "بتوجه العميل للنسخة الصح."
+   ],
+   [
+    "راوترات منفصلة",
+    "تغيير نسخة مش بيأثر على التانية."
+   ]
+  ],
+  "note": "النسخة القديمة بتفضل شغالة لحد ما العملاء يترحلوا. حذفها المفاجئ بيكسر تطبيقات من غير سابق إنذار."
+ },
+ "nodejs_roadmap/api_documentation/swagger": {
+  "l": "js",
+  "n": "توثيق API بـOpenAPI.",
+  "c": "import swaggerUi from \"swagger-ui-express\";\n\nconst spec = {\n  openapi: \"3.0.0\",\n  info: { title: \"Blog API\", version: \"1.0.0\" },\n  paths: {\n    \"/posts\": {\n      get: {\n        summary: \"قائمة المقالات\",\n        responses: { 200: { description: \"نجاح\" } },\n      },\n    },\n  },\n};\n\napp.use(\"/docs\", swaggerUi.serve, swaggerUi.setup(spec));",
+  "out": "صفحة تفاعلية على /docs فيها كل النهايات.",
+  "lines": [
+   [
+    "openapi: \"3.0.0\"",
+    "إصدار المواصفة."
+   ],
+   [
+    "paths",
+    "تعريف كل نهاية."
+   ],
+   [
+    "responses",
+    "الأكواد المحتملة."
+   ],
+   [
+    "swaggerUi.setup(spec)",
+    "بيوفر الواجهة التفاعلية."
+   ]
+  ],
+  "note": "لو التوثيق مكتوب يدوي، بيقدم ويبقى مضلل. الأفضل توليده من الكود أو من ملف يتراجع مع التغييرات."
+ },
+ "nodejs_roadmap/api_documentation/postman": {
+  "l": "json",
+  "n": "مجموعة طلبات للاختبار.",
+  "c": "{\n  \"info\": { \"name\": \"Blog API\", \"schema\": \"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\" },\n  \"variable\": [{ \"key\": \"baseUrl\", \"value\": \"http://localhost:3000\" }],\n  \"item\": [{\n    \"name\": \"List posts\",\n    \"request\": { \"method\": \"GET\", \"url\": \"{{baseUrl}}/posts\" }\n  }]\n}",
+  "out": "مجموعة قابلة للمشاركة، والمتغير baseUrl بيتغير لكل بيئة.",
+  "lines": [
+   [
+    "variable: baseUrl",
+    "متغير مشترك لكل الطلبات."
+   ],
+   [
+    "{{baseUrl}}",
+    "استخدام المتغير في الرابط."
+   ],
+   [
+    "item",
+    "قائمة الطلبات."
+   ],
+   [
+    "schema",
+    "إصدار صيغة المجموعة."
+   ]
+  ],
+  "note": "متخزنش توكنات حقيقية في المجموعة المرفوعة للمستودع. استخدم متغيرات بيئة في Postman."
+ },
+ "nodejs_roadmap/testing_basics/jest_mocha": {
+  "l": "js",
+  "n": "أطر الاختبار.",
+  "c": "// Jest\nimport { sum } from \"../src/math.js\";\n\ntest(\"sum\", () => {\n  expect(sum(2, 3)).toBe(5);\n});\n\n// Mocha + Chai\nimport { expect } from \"chai\";\n\ndescribe(\"sum\", () => {\n  it(\"بيجمع\", () => {\n    expect(sum(2, 3)).to.equal(5);\n  });\n});",
+  "out": "الاختبار بينجح في الإطارين، والنتيجة واحدة.",
+  "lines": [
+   [
+    "test(\"sum\", ...)",
+    "Jest، بيوفر كل حاجة."
+   ],
+   [
+    "expect(...).toBe(5)",
+    "مقارنة في Jest."
+   ],
+   [
+    "describe / it",
+    "Mocha، تنظيم مختلف."
+   ],
+   [
+    "chai",
+    "مكتبة التوقعات مع Mocha."
+   ]
+  ],
+  "note": "Jest بيشتغل من غير إعداد تقريبًا. Mocha محتاج تختار مكتبة توقعات ومكتبة mock بنفسك."
+ },
+ "nodejs_roadmap/testing_basics/unit_testing": {
+  "l": "js",
+  "n": "اختبار دوال معزولة.",
+  "c": "export function withTax(price, rate = 0.14) {\n  return Math.round(price * (1 + rate) * 100) / 100;\n}\n\ntest(\"ضريبة افتراضية\", () => {\n  expect(withTax(100)).toBe(114);\n});\n\ntest(\"نسبة صفر\", () => {\n  expect(withTax(100, 0)).toBe(100);\n});\n\ntest(\"تقريب لخانتين\", () => {\n  expect(withTax(99.99)).toBe(113.99);\n});",
+  "out": "ثلاث اختبارات ناجحة تغطي العادي والحدّي والتقريب.",
+  "lines": [
+   [
+    "withTax(100)",
+    "الحالة العادية."
+   ],
+   [
+    "withTax(100, 0)",
+    "حالة حدّية."
+   ],
+   [
+    "withTax(99.99)",
+    "حالة التقريب، وهي اللي بتكشف أخطاء الفواصل العشرية."
+   ],
+   [
+    "Math.round(... * 100) / 100",
+    "التقريب لخانتين."
+   ]
+  ],
+  "note": "اختبارات التقريب مهمة في الأسعار. أخطاء الفاصلة العائمة بتظهر بعد الجمع أو الضرب، مش في القيمة البسيطة."
+ },
+ "nodejs_roadmap/testing_basics/integration_testing": {
+  "l": "js",
+  "n": "اختبار طبقات مع بعض.",
+  "c": "import request from \"supertest\";\nimport app from \"../src/app.js\";\n\ntest(\"POST /posts ينشئ\", async () => {\n  const res = await request(app)\n    .post(\"/posts\")\n    .send({ title: \"مقال جديد\" })\n    .expect(201);\n\n  expect(res.body).toHaveProperty(\"id\");\n});\n\ntest(\"POST بدون عنوان بيرجع 422\", async () => {\n  await request(app).post(\"/posts\").send({}).expect(422);\n});",
+  "out": "اختبار ناجح للإنشاء، واختبار ناجح للتحقق الفاشل.",
+  "lines": [
+   [
+    "request(app)",
+    "بيشتغل على التطبيق بدون فتح منفذ."
+   ],
+   [
+    ".send({...})",
+    "بيبعث جسم JSON."
+   ],
+   [
+    ".expect(201)",
+    "فحص كود الحالة."
+   ],
+   [
+    "toHaveProperty(\"id\")",
+    "فحص وجود حقل في الرد."
+   ]
+  ],
+  "note": "الاختبار لازم يستخدم قاعدة بيانات اختبار منفصلة. لو استخدم الإنتاج، هتكسر بيانات حقيقية."
+ },
+ "nodejs_roadmap/api_testing/supertest": {
+  "l": "js",
+  "n": "اختبار HTTP بدون سيرفر حقيقي.",
+  "c": "import request from \"supertest\";\nimport app from \"../src/app.js\";\n\nconst res = await request(app)\n  .get(\"/posts\")\n  .set(\"Authorization\", \"Bearer token123\")\n  .query({ page: 2, per_page: 5 });\n\nexpect(res.status).toBe(200);\nconsole.log(res.body.meta.page);",
+  "out": "2",
+  "lines": [
+   [
+    "request(app)",
+    "بيغلف التطبيق."
+   ],
+   [
+    ".set(\"Authorization\", ...)",
+    "إضافة هيدر."
+   ],
+   [
+    ".query({...})",
+    "بارامترات الرابط."
+   ],
+   [
+    "res.body",
+    "الجسم محلل تلقائيًا لو JSON."
+   ]
+  ],
+  "note": "من غير await، res هي كائن الطلب مش الرد، والاختبار بيفشل برسالة مربكة."
+ },
+ "nodejs_roadmap/api_testing/mocking": {
+  "l": "js",
+  "n": "استبدال التبعيات في الاختبار.",
+  "c": "import { jest } from \"@jest/globals\";\nimport * as db from \"../src/db.js\";\n\njest.spyOn(db, \"findPost\").mockResolvedValue({ id: 1, title: \"مقال\" });\n\nconst post = await db.findPost(1);\nconsole.log(post.title);\n\nexpect(db.findPost).toHaveBeenCalledWith(1);",
+  "out": "مقال، والاختبار بيتأكد إن الدالة اتنادت بالمعامل الصح.",
+  "lines": [
+   [
+    "jest.spyOn(obj, \"fn\")",
+    "بيراقب ويستبدل الدالة."
+   ],
+   [
+    "mockResolvedValue(...)",
+    "قيمة ثابتة بدل الاستدعاء الحقيقي."
+   ],
+   [
+    "toHaveBeenCalledWith(1)",
+    "فحص المعاملات."
+   ],
+   [
+    "بدون قاعدة بيانات",
+    "الاختبار سريع ومستقل."
+   ]
+  ],
+  "note": "الـmock الزيادة بيخلي الاختبار ينجح على كود مكسور. اختبر السلوك الحقيقي لما يكون ممكن."
+ }
+}
