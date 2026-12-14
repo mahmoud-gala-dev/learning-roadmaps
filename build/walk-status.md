@@ -10,6 +10,6 @@
 | nodejs_roadmap | 105 | 105 |
 | php_roadmap | 111 | 111 |
 | react_roadmap | 97 | 97 |
-| wordpress_plugins_roadmap | 23 | 118 |
+| wordpress_plugins_roadmap | 36 | 118 |
 
-**total 919 / 1014**
+**total 932 / 1014**
