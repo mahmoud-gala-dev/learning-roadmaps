@@ -1,0 +1,352 @@
+{
+ "wordpress_plugins_roadmap/metaboxes/save_post_meta": {
+  "l": "php",
+  "n": "حفظ الحقول المخصصة.",
+  "c": "<?php\nadd_action(\"save_post\", function ($post_id) {\n    if (defined(\"DOING_AUTOSAVE\") && DOING_AUTOSAVE) return;\n    if (wp_is_post_revision($post_id)) return;\n    if (!current_user_can(\"edit_post\", $post_id)) return;\n    if (!isset($_POST[\"myplugin_nonce\"]) || !wp_verify_nonce($_POST[\"myplugin_nonce\"], \"myplugin_save\")) return;\n\n    $value = sanitize_text_field(wp_unslash($_POST[\"myplugin_subtitle\"] ?? \"\"));\n    update_post_meta($post_id, \"myplugin_subtitle\", $value);\n});",
+  "out": "الحقل بيتحفظ بعد كل الفحوص الأربعة.",
+  "lines": [
+   [
+    "DOING_AUTOSAVE",
+    "منع الحفظ التلقائي."
+   ],
+   [
+    "wp_is_post_revision",
+    "تجاهل النسخ المراجعة."
+   ],
+   [
+    "current_user_can",
+    "فحص الصلاحية."
+   ],
+   [
+    "wp_unslash + sanitize",
+    "تنظيف قبل الحفظ."
+   ]
+  ],
+  "note": "كل الفحوص الأربعة ضرورية. نسيان واحد منهم بيدي إما بيانات فاضية أو ثغرة حفظ غير مصرح."
+ },
+ "wordpress_plugins_roadmap/metaboxes/get_post_meta": {
+  "l": "php",
+  "n": "قراءة وتحديث الحقول.",
+  "c": "<?php\n$sub = get_post_meta(12, \"myplugin_subtitle\", true);\n$all = get_post_meta(12);\n\nif ($sub === \"\") {\n    update_post_meta(12, \"myplugin_subtitle\", \"بدون عنوان فرعي\");\n}\n\n$views = (int) get_post_meta(12, \"views\", true);\nupdate_post_meta(12, \"views\", $views + 1);",
+  "out": "قيمة الحقل، وتحديث القيمة الفاضية، وزيادة العداد.",
+  "lines": [
+   [
+    "get_post_meta(id, key, true)",
+    "قيمة واحدة."
+   ],
+   [
+    "get_post_meta(id)",
+    "كل الحقول."
+   ],
+   [
+    "update_post_meta",
+    "إضافة أو تحديث."
+   ],
+   [
+    "(int)",
+    "تحويل قبل الحساب."
+   ]
+  ],
+  "note": "get_post_meta بترجع نصًا فاضيًا لو المفتاح مش موجود. المقارنة بـ=== \"\" أدق من empty لو الصفر قيمة صحيحة."
+ },
+ "wordpress_plugins_roadmap/cron/wp_schedule_event": {
+  "l": "php",
+  "n": "مهام مجدولة.",
+  "c": "<?php\nregister_activation_hook(__FILE__, function () {\n    if (!wp_next_scheduled(\"myplugin_daily\")) {\n        wp_schedule_event(time() + 60, \"daily\", \"myplugin_daily\");\n    }\n});\n\nadd_action(\"myplugin_daily\", function () {\n    update_option(\"myplugin_last_run\", current_time(\"mysql\"));\n});",
+  "out": "المهمة بتشتغل يوميًا، والوقت بيتسجل.",
+  "lines": [
+   [
+    "wp_next_scheduled",
+    "فحص وجود جدولة."
+   ],
+   [
+    "wp_schedule_event",
+    "جدولة متكررة."
+   ],
+   [
+    "daily",
+    "تكرار مدمج."
+   ],
+   [
+    "add_action بنفس الاسم",
+    "الدالة اللي بتتنفذ."
+   ]
+  ],
+  "note": "الجدولة من غير فحص wp_next_scheduled بتضيف مهام مكررة مع كل تفعيل، والتنفيذ بيتكرر."
+ },
+ "wordpress_plugins_roadmap/cron/custom_cron": {
+  "l": "php",
+  "n": "تكرار مخصص.",
+  "c": "<?php\nadd_filter(\"cron_schedules\", function ($s) {\n    $s[\"myplugin_15min\"] = [\"interval\" => 900, \"display\" => \"كل 15 دقيقة\"];\n    return $s;\n});\n\nadd_action(\"init\", function () {\n    if (!wp_next_scheduled(\"myplugin_check\")) {\n        wp_schedule_event(time(), \"myplugin_15min\", \"myplugin_check\");\n    }\n});",
+  "out": "مهمة بتتنفذ كل 15 دقيقة.",
+  "lines": [
+   [
+    "cron_schedules",
+    "فلتر التكرارات."
+   ],
+   [
+    "interval: 900",
+    "بالثواني."
+   ],
+   [
+    "display",
+    "الوصف."
+   ],
+   [
+    "wp_schedule_event",
+    "الجدولة بالاسم المخصص."
+   ]
+  ],
+  "note": "الفلتر لازم يكون مسجل قبل الجدولة. لو الجدولة حصلت الأول، ووردبريس مش هيعرف التكرار."
+ },
+ "wordpress_plugins_roadmap/cron/cron_management": {
+  "l": "bash",
+  "n": "إدارة المهام المجدولة.",
+  "c": "wp cron event list\nwp cron event run myplugin_daily\nwp cron event delete myplugin_daily\n\n# تعطيل cron الداخلي واستخدام cron السيرفر\n# define('DISABLE_WP_CRON', true);\n# */5 * * * * curl -s https://example.com/wp-cron.php > /dev/null",
+  "out": "قائمة المهام، وتشغيل يدوي، وجدولة أدق من السيرفر.",
+  "lines": [
+   [
+    "wp cron event list",
+    "مراجعة المهام."
+   ],
+   [
+    "event run",
+    "تشغيل فوري للاختبار."
+   ],
+   [
+    "DISABLE_WP_CRON",
+    "إيقاف الاعتماد على الزوار."
+   ],
+   [
+    "cron السيرفر",
+    "تنفيذ منتظم مستقل."
+   ]
+  ],
+  "note": "cron ووردبريس بيشتغل مع الزيارات. موقع قليل الزيارات بيأخر المهام، فالسيرفر cron أفضل للإنتاج."
+ },
+ "wordpress_plugins_roadmap/transients/set_transient": {
+  "l": "php",
+  "n": "كاش مؤقت.",
+  "c": "<?php\n$data = get_transient(\"myplugin_posts\");\n\nif (false === $data) {\n    $data = get_posts([\"numberposts\" => 5]);\n    set_transient(\"myplugin_posts\", $data, HOUR_IN_SECONDS);\n}\n\necho count($data);",
+  "out": "البيانات من الكاش لمدة ساعة، وبعدها بتتجلب من جديد.",
+  "lines": [
+   [
+    "get_transient",
+    "قراءة، وبترجع false لو منتهي."
+   ],
+   [
+    "=== false",
+    "مقارنة صارمة، لأن القيمة ممكن تكون فاضية."
+   ],
+   [
+    "set_transient(key, value, ttl)",
+    "تخزين بمدة."
+   ],
+   [
+    "HOUR_IN_SECONDS",
+    "ثابت للمدة."
+   ]
+  ],
+  "note": "الكاش في جدول options، فمتخزنش فيه بيانات ضخمة. للكائنات الكبيرة، استخدم object cache."
+ },
+ "wordpress_plugins_roadmap/transients/delete_transient": {
+  "l": "php",
+  "n": "إبطال الكاش.",
+  "c": "<?php\ndelete_transient(\"myplugin_posts\");\n\nadd_action(\"save_post\", function ($id) {\n    if (wp_is_post_revision($id)) return;\n    delete_transient(\"myplugin_posts\");\n});",
+  "out": "الكاش بيتشال عند أي حفظ، فالبيانات بتتحدث فورًا.",
+  "lines": [
+   [
+    "delete_transient",
+    "حذف فوري."
+   ],
+   [
+    "save_post",
+    "حدث الحفظ."
+   ],
+   [
+    "wp_is_post_revision",
+    "تجاهل المراجعات."
+   ],
+   [
+    "الإبطال",
+    "أهم من مدة الكاش."
+   ]
+  ],
+  "note": "من غير إبطال عند التعديل، المستخدم بيشوف بيانات قديمة لحد انتهاء المدة. ده بيبان كأنه عطل."
+ },
+ "wordpress_plugins_roadmap/transients/caching_strategies": {
+  "l": "php",
+  "n": "استراتيجية كاش.",
+  "c": "<?php\nfunction myplugin_top_posts(): array {\n    $key = \"myplugin_top_\" . get_locale();\n    $cached = get_transient($key);\n    if (is_array($cached)) return $cached;\n\n    $posts = get_posts([\"numberposts\" => 5, \"meta_key\" => \"views\", \"orderby\" => \"meta_value_num\"]);\n    set_transient($key, $posts, 10 * MINUTE_IN_SECONDS);\n    return $posts;\n}\n\nadd_action(\"save_post\", fn() => delete_transient(\"myplugin_top_\" . get_locale()));",
+  "out": "كاش منفصل لكل لغة، وبيتبطل عند الحفظ.",
+  "lines": [
+   [
+    "get_locale() في المفتاح",
+    "كاش منفصل لكل لغة."
+   ],
+   [
+    "is_array($cached)",
+    "فحص النوع قبل الاستخدام."
+   ],
+   [
+    "10 * MINUTE_IN_SECONDS",
+    "مدة قصيرة للبيانات المتغيرة."
+   ],
+   [
+    "الإبطال في save_post",
+    "تحديث فوري."
+   ]
+  ],
+  "note": "مفتاح بدون اللغة بيدي محتوى بلغة واحدة لكل الزوار. ده خطأ شائع في المواقع متعددة اللغات."
+ },
+ "wordpress_plugins_roadmap/email/wp_mail": {
+  "l": "php",
+  "n": "إرسال بريد.",
+  "c": "<?php\n$sent = wp_mail(\n    \"user@example.com\",\n    \"موضوع الرسالة\",\n    \"<p>محتوى <strong>مهم</strong></p>\",\n    [\"Content-Type: text/html; charset=UTF-8\"]\n);\n\nvar_dump($sent);\n\nwp_mail(\"a@b.com\", \"موضوع\", \"نص\", [], [\"bcc@example.com\"]);",
+  "out": "true لو الإرسال اتقبل، والرسالة بتوصل.",
+  "lines": [
+   [
+    "wp_mail(to, subject, message)",
+    "الواجهة الأساسية."
+   ],
+   [
+    "Content-Type",
+    "لتفعيل HTML."
+   ],
+   [
+    "القيمة المرجعة",
+    "اتقبل الإرسال، مش وصل."
+   ],
+   [
+    "الوسيط الخامس",
+    "نسخ مخفية."
+   ]
+  ],
+  "note": "wp_mail بترجع true معناها اتسلمت لخادم البريد. الوصول الفعلي بيعتمد على SMTP والإعدادات."
+ },
+ "wordpress_plugins_roadmap/email/email_filters": {
+  "l": "php",
+  "n": "فلاتر البريد.",
+  "c": "<?php\nadd_filter(\"wp_mail_from\", fn() => \"no-reply@example.com\");\nadd_filter(\"wp_mail_from_name\", fn() => \"موقعي\");\n\nadd_action(\"wp_mail_failed\", function ($error) {\n    error_log(\"فشل بريد: \" . $error->get_error_message());\n});",
+  "out": "المرسل موحد، والفشل بيتسجل.",
+  "lines": [
+   [
+    "wp_mail_from",
+    "عنوان المرسل."
+   ],
+   [
+    "wp_mail_from_name",
+    "اسم المرسل."
+   ],
+   [
+    "wp_mail_failed",
+    "حدث الفشل."
+   ],
+   [
+    "error_log",
+    "التسجيل للمراجعة."
+   ]
+  ],
+  "note": "العنوان لازم يكون على نفس نطاق الموقع، وإلا الرسائل بتتصنف كبريد مزعج أو بتترفض."
+ },
+ "wordpress_plugins_roadmap/email/phpmailer": {
+  "l": "php",
+  "n": "SMTP عبر PHPMailer.",
+  "c": "<?php\nadd_action(\"phpmailer_init\", function ($phpmailer) {\n    $phpmailer->isSMTP();\n    $phpmailer->Host = \"smtp.example.com\";\n    $phpmailer->Port = 587;\n    $phpmailer->SMTPAuth = true;\n    $phpmailer->Username = \"user@example.com\";\n    $phpmailer->Password = defined(\"SMTP_PASS\") ? SMTP_PASS : \"\";\n    $phpmailer->SMTPSecure = \"tls\";\n});",
+  "out": "البريد بيتبعت عبر SMTP بدل mail المحلي.",
+  "lines": [
+   [
+    "phpmailer_init",
+    "حدث تهيئة."
+   ],
+   [
+    "isSMTP",
+    "تفعيل SMTP."
+   ],
+   [
+    "SMTPSecure = tls",
+    "تشفير الاتصال."
+   ],
+   [
+    "بيانات الاعتماد",
+    "من ثابت في wp-config، مش في الكود."
+   ]
+  ],
+  "note": "متحطش كلمة سر SMTP في كود الإضافة. لو حطيتها، أي حد يقرأ الملف بيشوفها."
+ },
+ "wordpress_plugins_roadmap/block_basics/what_is_gutenberg": {
+  "l": "js",
+  "n": "محرر الكتل.",
+  "c": "// block.json\n{\n  \"$schema\": \"https://schemas.wp.org/trunk/block.json\",\n  \"apiVersion\": 3,\n  \"name\": \"myplugin/note\",\n  \"title\": \"ملاحظة\",\n  \"category\": \"text\",\n  \"icon\": \"info\",\n  \"editorScript\": \"file:./index.js\"\n}",
+  "out": "كتلة \"ملاحظة\" بتظهر في قائمة الكتل.",
+  "lines": [
+   [
+    "apiVersion: 3",
+    "إصدار الواجهة."
+   ],
+   [
+    "name",
+    "بصيغة نطاق/اسم."
+   ],
+   [
+    "category",
+    "مكان الكتلة في القائمة."
+   ],
+   [
+    "editorScript",
+    "ملف كود المحرر."
+   ]
+  ],
+  "note": "block.json هو المصدر الوحيد للحقيقة. تسجيل الكتلة من PHP بخصائص مختلفة بيسبب تعارضًا."
+ },
+ "wordpress_plugins_roadmap/block_basics/block_anatomy": {
+  "l": "js",
+  "n": "أجزاء الكتلة.",
+  "c": "import { registerBlockType } from \"@wordpress/blocks\";\nimport { useBlockProps, RichText } from \"@wordpress/block-editor\";\n\nregisterBlockType(\"myplugin/note\", {\n  edit: ({ attributes, setAttributes }) => (\n    <div {...useBlockProps()}>\n      <RichText tagName=\"p\" value={attributes.text} onChange={(text) => setAttributes({ text })} />\n    </div>\n  ),\n  save: ({ attributes }) => (\n    <div {...useBlockProps.save()}><RichText.Content tagName=\"p\" value={attributes.text} /></div>\n  ),\n});",
+  "out": "كتلة قابلة للتحرير في المحرر، وبتتحفظ كنص.",
+  "lines": [
+   [
+    "edit",
+    "واجهة المحرر."
+   ],
+   [
+    "save",
+    "الHTML المحفوظ."
+   ],
+   [
+    "useBlockProps",
+    "خصائص ضرورية للتنسيق."
+   ],
+   [
+    "RichText",
+    "حقل نصي غني."
+   ]
+  ],
+  "note": "تغيير مخرجات save بيكسر الكتل المحفوظة مسبقًا. لو محتاج تعدل، استخدم deprecations."
+ },
+ "wordpress_plugins_roadmap/custom_blocks/register_block_type": {
+  "l": "php",
+  "n": "تسجيل كتلة من PHP.",
+  "c": "<?php\nadd_action(\"init\", function () {\n    register_block_type(__DIR__ . \"/blocks/note\", [\n        \"render_callback\" => function ($attrs, $content) {\n            return '<div class=\"myplugin-note\">' . wp_kses_post($content) . '</div>';\n        },\n    ]);\n});",
+  "out": "الكتلة مسجلة، والقالب بيتحكم في العرض على السيرفر.",
+  "lines": [
+   [
+    "register_block_type",
+    "تسجيل بمجلد block.json."
+   ],
+   [
+    "render_callback",
+    "عرض ديناميكي."
+   ],
+   [
+    "wp_kses_post",
+    "تنظيف المحتوى."
+   ],
+   [
+    "class",
+    "كلاس للستايل."
+   ]
+  ],
+  "note": "الكتلة الديناميكية مفيدة لما المحتوى بيتغير مع الوقت، زي قائمة أحدث المقالات."
+ }
+}
