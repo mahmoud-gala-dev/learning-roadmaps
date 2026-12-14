@@ -1,0 +1,456 @@
+{
+ "laravel_roadmap/service_container/service_providers": {
+  "l": "php",
+  "n": "مكان تسجيل الربط والأحداث.",
+  "c": "<?php\nclass AppServiceProvider extends ServiceProvider {\n    public function register(): void {\n        $this->app->singleton(PaymentGateway::class, StripeGateway::class);\n    }\n\n    public function boot(): void {\n        Gate::define('edit-post', fn (User $u, Post $p) => $u->id === $p->user_id);\n        Model::preventLazyLoading(! $this->app->isProduction());\n    }\n}",
+  "out": "الربط بيتم في register، والصلاحيات والأحداث في boot.",
+  "lines": [
+   [
+    "register()",
+    "للربط فقط، وبيتنفذ قبل boot."
+   ],
+   [
+    "$this->app->singleton(...)",
+    "نسخة واحدة من الخدمة."
+   ],
+   [
+    "boot()",
+    "بعد تسجيل كل المزودين، وبيتنفذ مرة لكل طلب."
+   ],
+   [
+    "preventLazyLoading(...)",
+    "بيمنع استعلامات N+1 في التطوير."
+   ]
+  ],
+  "note": "لو ربطت خدمة في boot، ممكن خدمة تانية تحتاجها تكون لسه مش مسجلة. الربط دايمًا في register."
+ },
+ "laravel_roadmap/events_listeners/defining_events": {
+  "l": "bash",
+  "n": "حدث يحمل بيانات الحدوث.",
+  "c": "php artisan make:event OrderPlaced\n\n<?php\nclass OrderPlaced {\n    use Dispatchable, InteractsWithSockets, SerializesModels;\n\n    public function __construct(public Order $order) {}\n}\n\nOrderPlaced::dispatch($order);",
+  "out": "الحدث بيتبعت مع كائن الطلب، وأي مستمع بيه بيشتغل.",
+  "lines": [
+   [
+    "make:event OrderPlaced",
+    "بيولد كلاس الحدث."
+   ],
+   [
+    "public Order $order",
+    "البيانات جوه الحدث."
+   ],
+   [
+    "SerializesModels",
+    "بيخزن معرف الموديل ويرجعه عند التشغيل من طابور."
+   ],
+   [
+    "OrderPlaced::dispatch($order)",
+    "إطلاق الحدث."
+   ]
+  ],
+  "note": "اسم الحدث بصيغة الماضي (OrderPlaced) لأنه بيوصف حاجة حصلت، مش أمر."
+ },
+ "laravel_roadmap/events_listeners/event_listeners": {
+  "l": "php",
+  "n": "كود بيتنفذ عند الحدث.",
+  "c": "<?php\n// php artisan make:listener SendOrderEmail --event=OrderPlaced\nclass SendOrderEmail {\n    public function handle(OrderPlaced $event): void {\n        Mail::to($event->order->email)->send(new OrderConfirmation($event->order));\n    }\n}\n\n// EventServiceProvider أو التلقائي\n// OrderPlaced::class => [SendOrderEmail::class],",
+  "out": "إيميل التأكيد بيتبعت بعد كل طلب.",
+  "lines": [
+   [
+    "make:listener --event=OrderPlaced",
+    "بيولد المستمع مربوط بالحدث."
+   ],
+   [
+    "handle(OrderPlaced $event)",
+    "بيستقبل الحدث."
+   ],
+   [
+    "Mail::to(...)->send(...)",
+    "الإرسال الفعلي."
+   ],
+   [
+    "=> [SendOrderEmail::class]",
+    "التسجيل، أو الاكتشاف التلقائي بالتايب."
+   ]
+  ],
+  "note": "المستمع المتزامن بيبطئ الطلب. الإيميل لازم يكون queued listener."
+ },
+ "laravel_roadmap/events_listeners/queued_listeners": {
+  "l": "php",
+  "n": "مستمع بيشتغل في الخلفية.",
+  "c": "<?php\nclass SendOrderEmail implements ShouldQueue {\n    public $tries = 3;\n    public $timeout = 30;\n\n    public function handle(OrderPlaced $event): void {\n        Mail::to($event->order->email)->send(new OrderConfirmation($event->order));\n    }\n\n    public function failed(OrderPlaced $event, Throwable $e): void {\n        Log::error('فشل إرسال إيميل الطلب', ['order' => $event->order->id]);\n    }\n}",
+  "out": "الطلب بيرجع فورًا، والإيميل بيتبعت في الخلفية مع 3 محاولات.",
+  "lines": [
+   [
+    "implements ShouldQueue",
+    "بيخلي المستمع يشتغل من الطابور."
+   ],
+   [
+    "$tries = 3",
+    "عدد المحاولات."
+   ],
+   [
+    "$timeout = 30",
+    "حد زمني بالثواني."
+   ],
+   [
+    "failed(...)",
+    "بيتنفذ بعد استنفاد المحاولات."
+   ]
+  ],
+  "note": "لو المستمع بياخد أكتر من timeout، بيتقتل ويتكرر، وممكن يبعت الإيميل مرتين. خلي الشغل سريع أو idempotent."
+ },
+ "laravel_roadmap/queues/creating_jobs": {
+  "l": "bash",
+  "n": "مهمة خلفية قابلة للتكرار.",
+  "c": "php artisan make:job ProcessPodcast\n\n<?php\nclass ProcessPodcast implements ShouldQueue {\n    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;\n\n    public function __construct(public int $podcastId) {}\n\n    public function handle(): void {\n        $podcast = Podcast::findOrFail($this->podcastId);\n        $podcast->process();\n    }\n}",
+  "out": "المهمة بتتسجل في الطابور، والworker بينفذها.",
+  "lines": [
+   [
+    "make:job ProcessPodcast",
+    "بيولد الكلاس."
+   ],
+   [
+    "implements ShouldQueue",
+    "بيخليها تتdispatch للطابور."
+   ],
+   [
+    "public int $podcastId",
+    "معرف بسيط، مش الموديل كامل."
+   ],
+   [
+    "handle()",
+    "الشغل الفعلي."
+   ]
+  ],
+  "note": "مرر معرفات مش موديلات كاملة، لأن الموديل ممكن يتغير قبل التنفيذ. ده سبب أخطاء غامضة في الطوابير."
+ },
+ "laravel_roadmap/queues/dispatching_jobs": {
+  "l": "php",
+  "n": "إرسال المهمة للطابور.",
+  "c": "<?php\nProcessPodcast::dispatch($podcast->id);\nProcessPodcast::dispatch($id)->onQueue('audio');\nProcessPodcast::dispatch($id)->delay(now()->addMinutes(10));\nProcessPodcast::dispatchSync($id);",
+  "out": "المهمة في الطابور، أو في طابور audio، أو مؤجلة 10 دقايق.",
+  "lines": [
+   [
+    "dispatch(...)",
+    "إرسال للطابور الافتراضي."
+   ],
+   [
+    "onQueue('audio')",
+    "طابور مخصص، وبيحتاج worker عليه."
+   ],
+   [
+    "delay(...)",
+    "تنفيذ مؤجل."
+   ],
+   [
+    "dispatchSync(...)",
+    "تنفيذ فوري بدون طابور، مفيد للاختبار."
+   ]
+  ],
+  "note": "لو مفيش worker على الطابور المخصص، المهمة بتفضل مستنية للأبد بدون أي خطأ. راجع الطوابير بعد أي تغيير."
+ },
+ "laravel_roadmap/queues/queue_workers": {
+  "l": "bash",
+  "n": "تشغيل عمال الطابور.",
+  "c": "php artisan queue:work\nphp artisan queue:work --queue=high,default --tries=3\nphp artisan queue:restart\nphp artisan queue:work --once",
+  "out": "العامل بيعالج المهام باستمرار، وrestart بيوقفهم بعد المهمة الحالية.",
+  "lines": [
+   [
+    "queue:work",
+    "عامل مستمر."
+   ],
+   [
+    "--queue=high,default",
+    "الأولوية: high الأول ثم default."
+   ],
+   [
+    "--tries=3",
+    "عدد المحاولات."
+   ],
+   [
+    "queue:restart",
+    "إعادة تحميل الكود بعد النشر، بدون قتل مهمة جارية."
+   ]
+  ],
+  "note": "لازم queue:restart بعد كل نشر. من غيره العامل بيفضل شغال بالكود القديم، وأخطاء غريبة بتظهر."
+ },
+ "laravel_roadmap/queues/failed_jobs": {
+  "l": "bash",
+  "n": "مراجعة وإعادة المهام الفاشلة.",
+  "c": "php artisan queue:failed\nphp artisan queue:retry 5\nphp artisan queue:retry all\nphp artisan queue:forget 5\nphp artisan queue:flush\nphp artisan queue:failed-table",
+  "out": "قائمة المهام الفاشلة، وإعادة محاولة أو حذف.",
+  "lines": [
+   [
+    "queue:failed",
+    "بيوضح المهام الفاشلة وأسبابها."
+   ],
+   [
+    "queue:retry 5",
+    "إعادة محاولة مهمة بالمعرف."
+   ],
+   [
+    "queue:forget 5",
+    "حذف مهمة فاشلة."
+   ],
+   [
+    "queue:flush",
+    "حذف الكل، بحذر."
+   ]
+  ],
+  "note": "راجع failed_jobs أسبوعيًا. مهمة فاشلة صامتة معناها شغل مش اتعمل ومحدش عرف."
+ },
+ "laravel_roadmap/notifications/creating_notifications": {
+  "l": "bash",
+  "n": "إشعار بقنوات متعددة.",
+  "c": "php artisan make:notification OrderShipped\n\n<?php\nclass OrderShipped extends Notification {\n    public function __construct(public Order $order) {}\n\n    public function via(object $notifiable): array {\n        return ['mail', 'database'];\n    }\n\n    public function toMail(object $notifiable): MailMessage {\n        return (new MailMessage)\n            ->subject('تم شحن طلبك')\n            ->line('طلبك رقم ' . $this->order->id . ' في الطريق.');\n    }\n}",
+  "out": "إيميل + سجل في قاعدة البيانات، من نفس الكلاس.",
+  "lines": [
+   [
+    "via(...)",
+    "القنوات المطلوبة."
+   ],
+   [
+    "toMail(...)",
+    "شكل الإيميل."
+   ],
+   [
+    "'database'",
+    "بيخزن في جدول notifications."
+   ],
+   [
+    "$notifiable",
+    "المستقبل، وغالبًا موديل User."
+   ]
+  ],
+  "note": "قناة database محتاجة php artisan notifications:table وmigrate. من غيرها الإشعار بيفشل بصمت."
+ },
+ "laravel_roadmap/notifications/notification_channels": {
+  "l": "php",
+  "n": "اختيار القناة حسب المستخدم.",
+  "c": "<?php\npublic function via(object $notifiable): array {\n    return $notifiable->wantsSms() ? ['mail', 'vonage'] : ['mail'];\n}\n\npublic function toVonage(object $notifiable) {\n    return (new VonageMessage)->content('طلبك في الطريق');\n}\n\npublic function toDatabase(object $notifiable): array {\n    return ['order_id' => $this->order->id, 'status' => 'shipped'];\n}",
+  "out": "المستخدم اللي عايز SMS بياخد رسالة، والباقي إيميل بس.",
+  "lines": [
+   [
+    "via(...)",
+    "القرار حسب تفضيل المستخدم."
+   ],
+   [
+    "toVonage(...)",
+    "طريقة القناة لازم تكون to + اسم القناة."
+   ],
+   [
+    "toDatabase(): array",
+    "المصفوفة اللي بتتخزن في JSON."
+   ],
+   [
+    "wantsSms()",
+    "طريقة على الموديل."
+   ]
+  ],
+  "note": "لو حطيت قناة في via بدون دالة toXxx، الإشعار بيرمي خطأ. اسم الدالة لازم يطابق القناة."
+ },
+ "laravel_roadmap/notifications/queued_notifications": {
+  "l": "php",
+  "n": "إشعار في الخلفية.",
+  "c": "<?php\nclass OrderShipped extends Notification implements ShouldQueue {\n    public $tries = 3;\n    public $delay = 30;\n\n    public function via(object $notifiable): array {\n        return ['mail'];\n    }\n}\n\n$user->notify(new OrderShipped($order));\nNotification::send($users, new OrderShipped($order));",
+  "out": "الإشعارات بتتبعت في الخلفية لعدد كبير من المستخدمين.",
+  "lines": [
+   [
+    "implements ShouldQueue",
+    "الإشعار كله يروح الطابور."
+   ],
+   [
+    "$delay = 30",
+    "تأخير بالثواني."
+   ],
+   [
+    "notify(...)",
+    "إشعار لمستخدم واحد."
+   ],
+   [
+    "Notification::send($users, ...)",
+    "إشعار لمجموعة."
+   ]
+  ],
+  "note": "الإشعار المتزامن جوه حلقة على ألف مستخدم بيوقف الطلب دقايق. الqueue ضرورية هنا."
+ },
+ "laravel_roadmap/storage_filesystem/local_storage": {
+  "l": "php",
+  "n": "تخزين محلي على السيرفر.",
+  "c": "<?php\nuse Illuminate\\Support\\Facades\\Storage;\n\nStorage::disk('local')->put('reports/2026.csv', $csv);\n$exists = Storage::disk('local')->exists('reports/2026.csv');\n$content = Storage::disk('local')->get('reports/2026.csv');\nStorage::disk('local')->delete('reports/2026.csv');\n\n$url = Storage::disk('public')->url('photos/a.jpg');",
+  "out": "الملف بيتحفظ في storage/app/private، والناتج بيتقرأ ويتحذف.",
+  "lines": [
+   [
+    "disk('local')",
+    "قرص خاص، مش متاح على الويب."
+   ],
+   [
+    "put(...)",
+    "بيحفظ المحتوى."
+   ],
+   [
+    "exists / get / delete",
+    "فحص وقراءة وحذف."
+   ],
+   [
+    "disk('public')->url(...)",
+    "رابط عام، وبيحتاج storage:link."
+   ]
+  ],
+  "note": "القرص local خاص ومش متاح للتحميل المباشر. لو محتاج رابط عام، استخدم public أو signed URL."
+ },
+ "laravel_roadmap/storage_filesystem/cloud_storage": {
+  "l": "php",
+  "n": "تخزين على S3 أو ما شابه.",
+  "c": "<?php\n// .env\n// AWS_ACCESS_KEY_ID=...\n// AWS_SECRET_ACCESS_KEY=...\n// AWS_BUCKET=my-bucket\n// AWS_DEFAULT_REGION=eu-central-1\n\nStorage::disk('s3')->put('backups/db.zip', $data, 'private');\n$url = Storage::disk('s3')->temporaryUrl('backups/db.zip', now()->addMinutes(10));\n$all = Storage::disk('s3')->files('backups');",
+  "out": "الملف على S3 برابط مؤقت صالح 10 دقايق.",
+  "lines": [
+   [
+    "disk('s3')",
+    "القرص المُعرّف في config/filesystems.php."
+   ],
+   [
+    "put(..., 'private')",
+    "صلاحية خاصة."
+   ],
+   [
+    "temporaryUrl(...)",
+    "رابط موقّع بمدة محددة."
+   ],
+   [
+    "files('backups')",
+    "قائمة الملفات في المجلد."
+   ]
+  ],
+  "note": "الملفات الخاصة مش بتفتح برابط مباشر. temporaryUrl هي الطريقة الصح، ومتشاركهاش بعد انتهاء صلاحيتها."
+ },
+ "laravel_roadmap/storage_filesystem/file_operations": {
+  "l": "php",
+  "n": "عمليات شائعة على الملفات.",
+  "c": "<?php\nStorage::makeDirectory('reports/2026');\nStorage::copy('a.txt', 'b.txt');\nStorage::move('b.txt', 'archive/b.txt');\nStorage::append('log.txt', 'سطر جديد');\n$size = Storage::size('a.txt');\n$files = Storage::allFiles('reports');\nStorage::deleteDirectory('tmp');",
+  "out": "مجلد جديد، نسخة، نقل، إضافة سطر، وحجم الملف.",
+  "lines": [
+   [
+    "makeDirectory(...)",
+    "بينشئ المجلد بما فيه الأب."
+   ],
+   [
+    "copy / move",
+    "نسخ ونقل."
+   ],
+   [
+    "append(...)",
+    "إضافة في آخر الملف."
+   ],
+   [
+    "allFiles(...)",
+    "كل الملفات بما فيها المجلدات الفرعية."
+   ],
+   [
+    "deleteDirectory(...)",
+    "حذف مجلد بكل محتواه، بحذر."
+   ]
+  ],
+  "note": "deleteDirectory مش بترجع الملفات. لو المحتوى مهم، خد نسخة قبل الحذف."
+ },
+ "laravel_roadmap/testing_basics/phpunit": {
+  "l": "bash",
+  "n": "تشغيل اختبارات PHPUnit.",
+  "c": "php artisan test\nphp artisan test --filter=PostTest\nphp artisan test --testsuite=Feature\nphp artisan test --parallel\n./vendor/bin/phpunit --coverage-text",
+  "out": "نتائج الاختبارات، وملخص بالنجاح والفشل، والتغطية.",
+  "lines": [
+   [
+    "artisan test",
+    "غلاف أوضح من phpunit المباشر."
+   ],
+   [
+    "--filter",
+    "تشغيل اختبار أو كلاس بالاسم."
+   ],
+   [
+    "--testsuite",
+    "تشغيل مجموعة كاملة."
+   ],
+   [
+    "--parallel",
+    "تشغيل متوازي، أسرع في المشاريع الكبيرة."
+   ]
+  ],
+  "note": "--parallel محتاج قاعدة بيانات منفصلة لكل عملية. من غيرها الاختبارات بتتصادم."
+ },
+ "laravel_roadmap/testing_basics/feature_tests": {
+  "l": "php",
+  "n": "اختبار مسار كامل من الطلب للرد.",
+  "c": "<?php\nclass PostTest extends TestCase {\n    public function test_index_shows_posts(): void {\n        $user = User::factory()->create();\n        Post::factory()->count(3)->create(['user_id' => $user->id]);\n\n        $this->actingAs($user)\n             ->get('/posts')\n             ->assertOk()\n             ->assertSee('مقالات');\n    }\n}",
+  "out": "الاختبار بيمر لو الصفحة رجعت 200 وفيها كلمة مقالات.",
+  "lines": [
+   [
+    "extends TestCase",
+    "بيوفر أدوات Laravel للاختبار."
+   ],
+   [
+    "User::factory()->create()",
+    "بيانات اختبار واقعية."
+   ],
+   [
+    "actingAs($user)",
+    "تسجيل دخول داخل الاختبار."
+   ],
+   [
+    "assertOk / assertSee",
+    "فحص كود الحالة والمحتوى."
+   ]
+  ],
+  "note": "الfeature test بيختبر الطبقات مع بعض. لو فشل، مش بيقولك فين المشكلة بالظبط، فمحتاج unit tests معاه."
+ },
+ "laravel_roadmap/testing_basics/unit_tests": {
+  "l": "php",
+  "n": "اختبار كلاس معزول.",
+  "c": "<?php\nclass PriceTest extends TestCase {\n    public function test_tax_is_added(): void {\n        $calc = new PriceCalculator();\n        $this->assertSame(114.0, $calc->withTax(100.0));\n    }\n\n    public function test_zero_stays_zero(): void {\n        $this->assertSame(0.0, (new PriceCalculator())->withTax(0.0));\n    }\n}",
+  "out": "اختبارين، واحد للسلوك العادي وواحد للحالة الحدّية.",
+  "lines": [
+   [
+    "new PriceCalculator()",
+    "كلاس بسيط بدون قاعدة بيانات."
+   ],
+   [
+    "assertSame",
+    "مقارنة صارمة للنوع والقيمة."
+   ],
+   [
+    "withTax(100.0)",
+    "الحالة العادية."
+   ],
+   [
+    "withTax(0.0)",
+    "الحالة الحدّية."
+   ]
+  ],
+  "note": "assertSame بيفرق بين 114 و\"114\". للأسعار استخدم أرقام دائمًا، وإلا الاختبار بيفشل بشكل غامض."
+ },
+ "laravel_roadmap/http_testing/testing_routes": {
+  "l": "php",
+  "n": "اختبار المسارات والردود.",
+  "c": "<?php\n$this->get('/posts')->assertStatus(200);\n$this->post('/posts', ['title' => 'جديد'])\n     ->assertRedirect('/posts')\n     ->assertSessionHas('ok');\n\n$this->get('/api/posts')\n     ->assertJsonCount(3, 'data')\n     ->assertJsonPath('data.0.title', 'أول مقال');\n\n$this->get('/missing')->assertNotFound();",
+  "out": "كل توقع بيتحقق، وأي انحراف بيفشل الاختبار برسالة واضحة.",
+  "lines": [
+   [
+    "$this->get('/posts')",
+    "طلب GET داخل الاختبار."
+   ],
+   [
+    "assertRedirect / assertSessionHas",
+    "فحص التحويل والرسالة."
+   ],
+   [
+    "assertJsonCount(3, 'data')",
+    "عدد العناصر في المسار data."
+   ],
+   [
+    "assertJsonPath('data.0.title', ...)",
+    "قيمة محددة في الJSON."
+   ]
+  ],
+  "note": "اختبر كود الحالة والتحويل، مش نص الرد كامل. النصوص بتتغير والاختبار بيتكسر بدون سبب حقيقي."
+ }
+}
