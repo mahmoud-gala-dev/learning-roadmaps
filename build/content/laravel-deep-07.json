@@ -1,0 +1,128 @@
+{
+"laravel_roadmap/service_container/binding": {
+ "b": "الحاوية بتربط اسمًا (واجهة أو نص) بتطبيق، وبتعرف إزاي تنشئه عند الطلب.",
+ "w": "`$this->app->bind()`, `singleton()`, `instance()`, `scoped()`، وحقن الواجهات تلقائيًا.",
+ "y": "بها بتستبدل التطبيقات بسهولة (اختبارات، بيئات)، وبتقل الاعتماد المباشر على كلاسات محددة.",
+ "h": "```php\n// AppServiceProvider\n$this->app->singleton(PaymentGateway::class, fn ($app) => new StripeGateway(config('services.stripe.key')));\n$this->app->bind(ReportBuilder::class, PdfReportBuilder::class);\n```\n`singleton` بيستخدم نفس النسخة، و`bind` بينشئ نسخة جديدة كل مرة.",
+ "e": "بوابات دفع: ربط `PaymentGateway` بـStripe، فتبديلها لمزود آخر أو fake في الاختبار تعديل سطر واحد.",
+ "m": "- `new` مباشرة فبتضيع فايدة الحاوية.\n- `singleton` لحالة لازم تكون مستقلة لكل طلب.\n- ربط داخل `register` بمنطق بيعتمد على الطلب.",
+ "o": "ربط صحيح في الحاوية"
+},
+"laravel_roadmap/service_container/resolving": {
+ "b": "الحل (resolving) هو إنشاء الكائن من الحاوية: تلقائيًا بالحقن، أو بـ`app()`/`resolve()`.",
+ "w": "`app(Foo::class)`, `$this->app->make()`, و`app()->call()` للدوال.",
+ "y": "بها بتوصل للتطبيقات المرتبطة بدون معرفة تفاصيل إنشائها، وبتستخدم نفس التبعيات في كل مكان.",
+ "h": "```php\n$gateway = app(PaymentGateway::class);\n$result = app()->call([$this, 'charge'], ['amount' => 100]);\n```",
+ "e": "خدمة: `app(PaymentGateway::class)` جوه مهمة طابور رجّعت نفس التطبيق المرتبط بدون إعداد إضافي.",
+ "m": "- استخدام `app()` كـservice locator في كل مكان (تبعيات مخفية).\n- حل كلاس له تبعيات غير مربوطة.\n- الاعتماد على `app()` في الكنترولر بدل الحقن.",
+ "o": "كائنات محلولة من الحاوية"
+},
+"laravel_roadmap/service_container/service_providers": {
+ "b": "Service Provider مكان تسجيل الربط والأحداث والإعدادات عند إقلاع التطبيق.",
+ "w": "`register()` للربط فقط، `boot()` لما بعد تسجيل كل المزودين، و`php artisan make:provider`.",
+ "y": "بها التطبيق بيتنظم في وحدات قابلة للإضافة، وأي حزمة بتسجل خدماتها بنفس الطريقة.",
+ "h": "```php\nclass PaymentServiceProvider extends ServiceProvider\n{\n    public function register(): void { $this->app->singleton(PaymentGateway::class, StripeGateway::class); }\n    public function boot(): void { Gate::define('refund', fn ($u) => $u->is_admin); }\n}\n```",
+ "e": "وحدة دفع: مزود واحد سجل الربط والبوابات، فإزالة الوحدة بقت حذف ملف واحد وسطر في الإعدادات.",
+ "m": "- استعلامات قاعدة بيانات في `register`.\n- منطق تقيل في `boot` بيأثر على كل طلب.\n- نسيان تسجيل المزود في `providers`.",
+ "o": "مزود خدمة منظم"
+},
+"laravel_roadmap/events_listeners/defining_events": {
+ "b": "الحدث كلاس بيحمل بيانات ما حدث (`OrderPlaced`), وبيتنشر من مكان واحد في الكود.",
+ "w": "`php artisan make:event OrderPlaced`, خصائص `public`, و`event(new OrderPlaced($order))`.",
+ "y": "بها الكود اللي بيحدث والكود اللي بيتفاعل بيبقوا مستقلين، فإضافة تفاعل جديد مش بتلمس الأصل.",
+ "h": "```php\nclass OrderPlaced\n{\n    use Dispatchable;\n    public function __construct(public Order $order) {}\n}\n\nevent(new OrderPlaced($order));\n```",
+ "e": "طلب: حدث `OrderPlaced` اتنشر بعد الحفظ، و3 مستمعين (إيميل، مخزون، تحليلات) اتفعلوا بدون تعديل كود الطلب.",
+ "m": "- حدث بيحمل الموديل كاملًا لبيانات حساسة.\n- نشر الحدث قبل الcommit.\n- أحداث كثيرة لنفس المعنى.",
+ "o": "حدث معرّف ومنشور"
+},
+"laravel_roadmap/events_listeners/event_listeners": {
+ "b": "المستمع كلاس بيستقبل الحدث وينفذ إجراءً، وبيتسجل في `EventServiceProvider` أو بالاكتشاف التلقائي.",
+ "w": "`php artisan make:listener SendOrderEmail --event=OrderPlaced`, `handle()`, و`Event::listen`.",
+ "y": "بها كل مستمع بيعمل حاجة واحدة، فسهل اختباره وتعطيله وتتبعه.",
+ "h": "```php\nclass SendOrderEmail\n{\n    public function handle(OrderPlaced $event): void\n    {\n        Mail::to($event->order->user)->queue(new OrderConfirmation($event->order));\n    }\n}\n```",
+ "e": "إشعار: مستمع مستقل لإيميل التأكيد، فتعطيله في بيئة الاختبار حصل بدون لمس باقي النظام.",
+ "m": "- مستمع بيعمل 5 حاجات.\n- استثناء غير معالج بيوقف باقي المستمعين.\n- منطق متزامن تقيل جوه المستمع.",
+ "o": "مستمع بيعمل إجراءه"
+},
+"laravel_roadmap/events_listeners/queued_listeners": {
+ "b": "المستمع في الطابور بيتنفذ في الخلفية بعد الرد، فالمستخدم مش بيستنى.",
+ "w": "`implements ShouldQueue` مع `$tries`, `$timeout`, `$backoff`, و`failed()`.",
+ "y": "بها الإيميلات والإشعارات والعمليات الخارجية مش بتعطل الطلب، والطابور بيدي إعادة محاولة.",
+ "h": "```php\nclass SendReceipt implements ShouldQueue\n{\n    public $tries = 3;\n    public $backoff = 10;\n    public function handle(OrderPaid $e): void { /* ... */ }\n    public function failed(Throwable $e): void { Log::error($e->getMessage()); }\n}\n```",
+ "e": "إعلان: 500 إيميل اتبعتوا في الخلفية مع إعادة محاولة للفاشل، والطلبات ردّت فورًا.",
+ "m": "- استخدام `queue:sync` في الإنتاج.\n- عدم تشغيل worker بعد النشر.\n- عدم تحديد `tries` فالوظيفة بتعيد للأبد.",
+ "o": "مستمع في الخلفية"
+},
+"laravel_roadmap/queues/creating_jobs": {
+ "b": "الJob كلاس بيغلف مهمة تتنفذ في الخلفية، وبيتحفظ في الطابور لحد ما worker ياخده.",
+ "w": "`php artisan make:job ProcessInvoice`, `handle()`, `$tries`, `$timeout`, و`ShouldQueue`.",
+ "y": "بها العمليات الطويلة (تصدير، معالجة صور) بتخرج من دورة الطلب، فالتجربة بتفضل سريعة.",
+ "h": "```php\nclass ProcessInvoice implements ShouldQueue\n{\n    public function __construct(public int $invoiceId) {}\n    public function handle(): void { Invoice::findOrFail($this->invoiceId)->process(); }\n}\n```\nمرر معرّفات بدل موديلات كاملة لتقليل حجم الحمولة.",
+ "e": "فواتير: معالجة 2000 فاتورة بقت في الطابور، والصفحة ردّت في 200ms بدل دقيقة.",
+ "m": "- تمرير كائنات ضخمة للJob.\n- عدم تحديد timeout فبيعلق.\n- منطق يعتمد على الطلب الحالي (`auth()->user()`) جوه الJob.",
+ "o": "مهمة في الطابور"
+},
+"laravel_roadmap/queues/dispatching_jobs": {
+ "b": "إرسال الJob بيتم بـ`dispatch()` أو `Job::dispatch()`, مع تأخير أو طابور محدد.",
+ "w": "`dispatch(new Job(...))`, `->delay(now()->addMinutes(5))`, `->onQueue('exports')`, و`dispatchAfterResponse`.",
+ "y": "بها بتتحكم في توقيت التنفيذ والأولوية، فالمهام التقيلة مش بتزاحم المهام السريعة.",
+ "h": "```php\nProcessInvoice::dispatch($id)->onQueue('exports')->delay(now()->addMinute());\n```",
+ "e": "تصدير: التقارير على طابور `exports`، فمهام الإيميل السريعة فضلت مستقلة وسريعة.",
+ "m": "- إرسال الJob قبل الcommit فبيشتغل على بيانات غير محفوظة.\n- تأخير طويل بدون مراقبة.\n- إرسال نفس الJob مرتين.",
+ "o": "مهمة مرسلة للطابور"
+},
+"laravel_roadmap/queues/queue_workers": {
+ "b": "الworker عملية دائمة بتاخد الJobs وتنفذها، وبيتشغل بـ`queue:work` أو `queue:listen`.",
+ "w": "`php artisan queue:work --queue=high,default --tries=3`, Supervisor للإدارة، و`queue:restart` بعد النشر.",
+ "y": "بها المهام بتتنفذ فعليًا، والـSupervisor بيضمن إن الworker بيرجع بعد أي توقف.",
+ "h": "```bash\nphp artisan queue:work --queue=high,default --tries=3 --timeout=120\nphp artisan queue:restart   # بعد كل نشر\n```\nفي الإنتاج شغل Supervisor على `queue:work`.",
+ "e": "إنتاج: Supervisor أعاد تشغيل الworker بعد سقوط السيرفر، فالمهام المعلقة اتنفذت بعد دقايق.",
+ "m": "- تشغيل `queue:listen` في الإنتاج (أبطأ).\n- عدم `queue:restart` بعد النشر فالworker شغال بكود قديم.\n- `--timeout` أطول من `retry_after`.",
+ "o": "workers شغالة بانتظام"
+},
+"laravel_roadmap/queues/failed_jobs": {
+ "b": "الJobs الفاشلة بتتسجل في جدول `failed_jobs`، وبتتراجع أو تعاد بأوامر مخصصة.",
+ "w": "`queue:failed`, `queue:retry`, `queue:forget`, `queue:flush`, و`failed_jobs` table.",
+ "y": "بها بتعرف المهام اللي فشلت وليه، وبتعيدها بعد إصلاح السبب بدل ما تضيع.",
+ "h": "```bash\nphp artisan queue:failed\nphp artisan queue:retry 5\nphp artisan queue:retry all\n```\n`failed()` في الJob بيدي تحكمًا في الإبلاغ والتنظيف.",
+ "e": "فشل: 12 مهمة فشلت بسبب انتهاء صلاحية مفتاح API، واتعادوا كلهم بعد تحديث المفتاح.",
+ "m": "- `queue:flush` بدون مراجعة.\n- عدم مراقبة `failed_jobs` فبتتراكم.\n- إعادة محاولة بلا حد.",
+ "o": "مهام فاشلة متعالجة"
+},
+"laravel_roadmap/notifications/creating_notifications": {
+ "b": "الNotification كلاس بيوصف رسالة واحدة تتبعت على قنوات متعددة (بريد، SMS، قاعدة بيانات).",
+ "w": "`php artisan make:notification OrderShipped`, `via()`, `toMail()`, `toArray()`.",
+ "y": "بها بتكتب الرسالة مرة وتختار القنوات، فالمنطق مش بيتكرر لكل قناة.",
+ "h": "```php\nclass OrderShipped extends Notification\n{\n    public function via($notifiable) { return ['mail', 'database']; }\n    public function toMail($notifiable) { return (new MailMessage)->subject('تم الشحن')->line('طلبك في الطريق'); }\n    public function toArray($notifiable) { return ['order_id' => $this->order->id]; }\n}\n$user->notify(new OrderShipped($order));\n```",
+ "e": "شحن: نفس الإشعار اتبعت بريد واتسجل في التطبيق، فالمستخدم شافه في المكانين.",
+ "m": "- قناة غير مهيأة (SMS بدون مزود).\n- إرسال متزامن بدون طابور.\n- بيانات حساسة في `toArray`.",
+ "o": "إشعار متعدد القنوات"
+},
+"laravel_roadmap/notifications/notification_channels": {
+ "b": "القنوات: `mail`, `database`, `broadcast`, SMS عبر Vonage أو مخصص، وقنوات مخصصة.",
+ "w": "`via()`, `toVonage()`, `toDatabase()`, وdriver للإشعارات في `config/services.php`.",
+ "y": "بها بتوصل للمستخدم في القناة المناسبة له، وبتسجل الإشعارات داخل التطبيق للرجوع لها.",
+ "h": "```php\npublic function via($notifiable) { return $notifiable->prefers_sms ? ['vonage'] : ['mail', 'database']; }\n```\nقناة مخصصة: كلاس فيه `send($notifiable, $notification)`.",
+ "e": "تنبيهات: المستخدمين اللي فضلوا SMS أخدوا رسالة، والباقي بريد وإشعار داخل التطبيق.",
+ "m": "- قناة واحدة لكل المستخدمين.\n- عدم احترام تفضيلات المستخدم.\n- تكلفة SMS بدون حد.",
+ "o": "قنوات إشعار مضبوطة"
+},
+"laravel_roadmap/notifications/queued_notifications": {
+ "b": "الإشعار في الطابور بيتبعت في الخلفية بـ`ShouldQueue` أو `Notification::route` مع queue.",
+ "w": "`implements ShouldQueue`, `$afterCommit`, و`->onQueue('notifications')`.",
+ "y": "بها إرسال البريد/SMS مش بيبطأ الطلب، و`afterCommit` بيمنع إشعارًا لبيانات لم تُحفظ.",
+ "h": "```php\nclass OrderShipped extends Notification implements ShouldQueue\n{\n    public $afterCommit = true;\n    public $tries = 3;\n}\n$user->notify((new OrderShipped($order))->onQueue('notifications'));\n```",
+ "e": "إشعارات: `afterCommit` منع إشعارًا اتبعت لطلب انتهى الtransaction بالتراجع.",
+ "m": "- إشعار متزامن في مسار بطيء.\n- عدم `afterCommit` فبيتبعت قبل الحفظ.\n- طابور واحد لكل شيء.",
+ "o": "إشعارات في الخلفية"
+},
+"laravel_roadmap/storage_filesystem/local_storage": {
+ "b": "التخزين المحلي بيحفظ الملفات في `storage/app`، وبيتنظم بأقراص في `config/filesystems.php`.",
+ "w": "`Storage::disk('local')->put/get/delete`, `storage:link`, وقرص `public` للملفات المتاحة.",
+ "y": "بها بتخزن ملفات خارج الجذر العام بأمان، وبتستخدم واجهة موحدة مع الأقراص السحابية.",
+ "h": "```php\nStorage::disk('local')->put('reports/2026.csv', $csv);\n$exists = Storage::disk('local')->exists('reports/2026.csv');\nStorage::disk('public')->put('avatars/'.$user->id.'.jpg', $bytes);\n```",
+ "e": "تقارير: ملفات CSV بتتحفظ محليًا وتتنضف دوريًا، والصور في قرص `public` للعرض.",
+ "m": "- تخزين ملفات المستخدمين في مجلد الكود.\n- نسيان `storage:link`.\n- عدم تنضيف الملفات القديمة فالمساحة بتتمتلي.",
+ "o": "ملفات محفوظة محليًا"
+}
+}

@@ -7,7 +7,7 @@ Standard B (new, from 2026-12-14 02:30): 2-4 sentences per section, code fences 
 |---|---|---|---|
 | django_roadmap | 134 | 134 | B (all 134) |
 | git_roadmap | 130 | 130 | B (all 130) |
-| javascript_roadmap | 98 | 98 | B for #1-63, A for #64-98 |
+| javascript_roadmap | 98 | 98 | B (all 98) |
 | laravel_roadmap | 126 | 126 | A (first 30 A, rest B) |
 | nextjs_roadmap | 95 | 95 | B from #13 onward |
 | nodejs_roadmap | 105 | 105 | B |
@@ -21,4 +21,4 @@ Note: merge.js now applies *-deep-*.json files last, so deep content wins over t
 
 Git depth pass complete 2026-12-14 03:22 (git-deep-01..08, 130 lessons), commit a2084b3.
 
-JavaScript depth pass: #1-63 done (js-deep-01..04), remaining #64-98. Laravel #31-126 still to do.
+JavaScript depth pass complete (js-deep-01..07, 98 lessons). Laravel #31-126 still to do.
