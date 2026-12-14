@@ -198,6 +198,93 @@ function icWrap(h){const urls=[];let t=String(h).replace(/https?:\/\/[^\s<>"']+/
    return '<code class="ic">'+core+'</code>'+tail});
  }
  return o.replace(/\u0001(\d+)\u0001/g,function(m,i){return urls[+i]})}
+/* ===== Event loop animated demo (canvas, click to play) ===== */
+var ELD={};
+var ELDS=[
+ {c:"السكربت كله بيدخل المكدس كأول إطار",s:["script"]},
+ {c:"console.log('1') بيتضاف فوق المكدس",s:["script","log 1"]},
+ {c:"بيطبع 1 ويخرج من المكدس",s:["script"],o:["1"]},
+ {c:"setTimeout بيسجل الكولباك في Web APIs، حتى لو الوقت 0",s:["script"],a:["timer 0"]},
+ {c:"Promise.then بيرمي الكولباك في طابور المهام الدقيقة",s:["script"],m:["then → 3"]},
+ {c:"console.log('2') بيتنفذ",s:["script","log 2"]},
+ {c:"بيطبع 2",s:["script"],o:["1","2"]},
+ {c:"السكربت خلص، المكدس بقى فاضي",s:[]},
+ {c:"الـ event loop بيسحب من المهام الدقيقة الأول",s:["then → 3"]},
+ {c:"بيطبع 3",s:[],o:["1","2","3"]},
+ {c:"المهام الدقيقة خلصت، فبياخد من المهام العادية",s:["timer → 4"],a:[]},
+ {c:"بيطبع 4. الترتيب النهائي: 1 2 3 4",s:[],o:["1","2","3","4"]}
+];
+function loopDemoHTML(id){return '<div class="ldw"><canvas id="'+id+'" class="ldc" width="760" height="380" aria-label="شرح متحرك للـ Event Loop"></canvas>'
+ +'<div class="ldbar"><button class="btn on" onclick="ldGo(\''+id+'\',1)">▶ شغّل</button>'
+ +'<button class="btn" onclick="ldGo(\''+id+'\',0)">⏸ وقف</button>'
+ +'<button class="btn" onclick="ldGo(\''+id+'\',-1)">↺ إعادة</button>'
+ +'<span class="ldcap" id="'+id+'c">اضغط شغّل، وشوف المكدس والطوابير بيتنقلوا إزاي</span></div></div>'}
+function loopDemoCard(x){return x&&x.ek==='nodejs_roadmap/what_is_nodejs/event_loop'
+ ?'<div class="lcard c-loop"><div class="lh">🎬 الـ Event Loop بيتحرك</div><div class="lb">'+loopDemoHTML('ldA')+'</div></div>':''}
+function ldCap(id,t){var e=document.getElementById(id+'c');if(e)e.textContent=t}
+function ldGo(id,act){
+ var cv=document.getElementById(id);if(!cv)return;
+ var st=ELD[id]||(ELD[id]={i:0,p:1,raf:0});
+ if(act===0){if(st.raf)cancelAnimationFrame(st.raf);st.raf=0;return}
+ if(act===-1){if(st.raf)cancelAnimationFrame(st.raf);st.raf=0;st.i=0;st.p=1;ldDraw(id);ldCap(id,ELDS[0].c);return}
+ if(st.raf)return;
+ var DUR=950,t0=performance.now();st.i=0;st.p=1;ldDraw(id);ldCap(id,ELDS[0].c);
+ var tick=function(now){
+  var el=now-t0,i=Math.floor(el/DUR);
+  if(i>=ELDS.length){st.i=ELDS.length-1;st.p=1;st.raf=0;ldDraw(id);ldCap(id,"خلص: 1 ثم 2 ثم 3 ثم 4، والمهام الدقيقة دايمًا قبل العادية");return}
+  st.i=i;st.p=Math.min(1,(el-i*DUR)/260);ldDraw(id);ldCap(id,ELDS[i].c);st.raf=requestAnimationFrame(tick)};
+ st.raf=requestAnimationFrame(tick);
+}
+function ldDraw(id){
+ var cv=document.getElementById(id);if(!cv)return;
+ var st=ELD[id]||{i:0,p:1},sc=ELDS[st.i]||ELDS[0];
+ var dpr=Math.min(window.devicePixelRatio||1,2),W=760,H=380;
+ if(cv.width!==W*dpr||cv.height!==H*dpr){cv.width=W*dpr;cv.height=H*dpr}
+ var g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+ var fg=getComputedStyle(cv).color||'#1b2430';
+ var line='rgba(128,128,128,.38)',fill='rgba(128,128,128,.07)';
+ var P=function(x,y,w,h,label,sub){
+  g.save();g.beginPath();
+  var r=12;g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();
+  g.fillStyle=fill;g.fill();g.strokeStyle=line;g.lineWidth=1.2;g.stroke();
+  g.direction='rtl';g.textAlign='center';g.fillStyle=fg;g.globalAlpha=.78;
+  g.font='600 13px system-ui,-apple-system,Segoe UI,sans-serif';g.fillText(label,x+w/2,y+20);
+  g.globalAlpha=1;g.restore();
+  if(sub){g.save();g.direction='rtl';g.textAlign='center';g.fillStyle=fg;g.globalAlpha=.45;g.font='400 11px system-ui,sans-serif';g.fillText(sub,x+w/2,y+36);g.restore()}
+ };
+ P(430,26,300,168,'مكدس الاستدعاء (Call Stack)','اللي بيتنفذ دلوقتي');
+ P(30,26,380,88,'Web APIs (المؤقت)','شغل بره الجافاسكريبت');
+ P(30,132,182,64,'مهام دقيقة (Microtasks)');
+ P(228,132,182,64,'مهام عادية (Macrotasks)');
+ P(30,212,700,142,'الإخراج (Console)');
+ var pill=function(x,y,txt,col,alpha,scale){
+  g.save();g.globalAlpha=alpha;g.translate(x,y);g.scale(scale,scale);
+  g.font='600 12px ui-monospace,SFMono-Regular,Menlo,monospace';g.direction='ltr';g.textAlign='center';
+  var w=Math.max(56,g.measureText(txt).width+22),h=24;
+  g.beginPath();var r=8;g.moveTo(-w/2+r,-h/2);g.arcTo(w/2,-h/2,w/2,h/2,r);g.arcTo(w/2,h/2,-w/2,h/2,r);g.arcTo(-w/2,h/2,-w/2,-h/2,r);g.arcTo(-w/2,-h/2,w/2,-h/2,r);g.closePath();
+  g.fillStyle=col;g.fill();g.fillStyle='#fff';g.fillText(txt,0,4);g.restore()};
+ var list=function(arr,x,y,pw,cols,col){
+  (arr||[]).forEach(function(t,i){
+   var cw=pw/cols,cxx=x+((i%cols)+.5)*cw,cyy=y+52+Math.floor(i/cols)*30;
+   var isNew=(i===arr.length-1);
+   pill(cxx,cyy,t,col,isNew?st.p:1,isNew?(0.7+0.3*st.p):1)});
+ };
+ var lastNew=function(a,b){return (a||[]).length>(b||[]).length};
+ var prev=ELDS[st.i-1]||{};
+ list(sc.s,430,26,300,3,'#3b82f6');
+ list(sc.a,30,26,380,3,'#f59e0b');
+ list(sc.m,30,132,182,2,'#10b981');
+ list(sc.ma,228,132,182,2,'#8b5cf6');
+ (sc.o||[]).forEach(function(t,i){
+  var pop=(i===(sc.o.length-1)&&lastNew(sc.o,prev.o))?(0.7+0.3*st.p):1;
+  var al=(i===(sc.o.length-1)&&lastNew(sc.o,prev.o))?st.p:1;
+  pill(700-((i%7)+.5)*96,212+52+Math.floor(i/7)*32,'log '+t,'#0ea5e9',al,pop)});
+ if(!(sc.s||[]).length){g.save();g.direction='rtl';g.textAlign='center';g.fillStyle=fg;g.globalAlpha=.35;g.font='400 12px system-ui,sans-serif';g.fillText('فاضي',580,110);g.restore()}
+ if(!(sc.o||[]).length){g.save();g.direction='rtl';g.textAlign='center';g.fillStyle=fg;g.globalAlpha=.3;g.font='400 12px system-ui,sans-serif';g.fillText('لسه مفيش إخراج',380,300);g.restore()}
+ g.save();g.direction='rtl';g.textAlign='left';g.fillStyle=fg;g.globalAlpha=.5;g.font='400 11px system-ui,sans-serif';
+ g.fillText('الـ event loop بيدور: المكدس فاضي؟ خد من المهام الدقيقة، وبعدين من العادية',730,368);g.restore();
+}
+
 function walkCard(x){const w=WALK[x.ek];if(!w)return '';
  const lines=(w.lines||[]).map(function(p){return '<li><code dir="ltr">'+begEsc(p[0])+'</code><span>'+icWrap(begEsc(p[1]))+'</span></li>'}).join('');
  return '<div class="lcard c-walk"><div class="lh">🧑‍💻 مثال كامل، وشرحه سطر بسطر</div><div class="lb">'
@@ -230,7 +317,7 @@ let timers=[];
 function pipeline(steps,labels){const w=steps.length,W=Math.max(640,w*150);let s=`<svg viewBox="0 0 ${W} 150" width="100%">`;steps.forEach((x,i)=>{const cx=70+i*((W-140)/(w-1));s+=`<rect class="box" id="b${i}" x="${cx-60}" y="45" width="120" height="50"/><text x="${cx}" y="76" text-anchor="middle">${x}</text>`;if(i<w-1){const nx=70+(i+1)*((W-140)/(w-1));s+=`<path class="flow" d="M${cx+60} 70 L${nx-60} 70"/>`}});s+=`<circle id="dot" r="9" fill="var(--ok)" cx="70" cy="20"/></svg>`;return s}
 function animTab(r){timers.forEach(clearInterval);timers=[];const k=MAP[r.id],a=ANIM[k];let h=`<div class="stage"><h3>${a.t}</h3><p>${a.p}</p>`;
 if(k==='git'){h+=`<svg viewBox="0 0 700 200" width="100%" id="gsvg"><line x1="30" y1="60" x2="670" y2="60" stroke="var(--bd)" stroke-width="3"/><line x1="30" y1="140" x2="670" y2="140" stroke="var(--bd)" stroke-width="3"/><text x="40" y="35">main</text><text x="40" y="115">feature</text><g id="gc"></g></svg><div class="gs"><button class="btn" onclick="gc('main')">commit على main</button><button class="btn" onclick="gc('feat')">commit على feature</button><button class="btn" onclick="gm()">merge</button><button class="btn" onclick="gr()">إعادة</button></div>`;$('#tabbody').innerHTML=h+'</div>'+gitCmds();gr();return}
-if(k==='loop'){h+=`<div class="gs"><button class="btn on" onclick="loopRun()">▶ شغّل المثال</button></div><pre style="margin:10px 0;border-radius:10px"><code>${hl("console.log('1 sync');\nsetTimeout(() => console.log('4 macro'), 0);\nPromise.resolve().then(() => console.log('3 micro'));\nconsole.log('2 sync');","js")}</code></pre><div class="gs" style="gap:20px"><div><b>Call Stack</b><div id="lst" class="topic" style="min-width:150px;min-height:40px"></div></div><div><b>Microtasks</b><div id="lmi" class="topic" style="min-width:150px;min-height:40px"></div></div><div><b>Macrotasks</b><div id="lma" class="topic" style="min-width:150px;min-height:40px"></div></div><div><b>Output</b><div id="lout" class="topic" style="min-width:150px;min-height:40px"></div></div></div></div>`;$('#tabbody').innerHTML=h;return}
+if(k==='loop'){h+=loopDemoHTML('ldB');$('#tabbody').innerHTML=h;try{requestAnimationFrame(function(){ldDraw('ldB')})}catch(e){};return}
 h+=pipeline(a.steps)+`<div class="gs"><button class="btn on" onclick="play(${a.steps.length})">▶ شغّل</button></div></div>`;
 if(k==='next')h+=`<div class="stage"><h3>متى أستخدم أيه؟</h3><p>SSG للمحتوى الثابت (مدونة)، ISR لو بيتحدث كل فترة (revalidate)، SSR للبيانات الشخصية أو اللحظية، CSR للتفاعل داخل الصفحة.</p></div>`;
 $('#tabbody').innerHTML=h;play(a.steps.length)}
@@ -3650,7 +3737,7 @@ function lessonTab(r,dir){
  <div class="lprog2"><div class="segs">${r.sections.map((sc,si)=>{const ix=secRanges(r)[si],f=i>ix[ix.length-1]?100:i<ix[0]?0:Math.round((i-ix[0]+1)/ix.length*100);return `<div class="sg ${si===x.si?'cur':''}" style="flex:${ix.length}" title="${esc(sc.title)}"><i style="width:${f}%"><\/i><\/div>`}).join('')}<\/div><div class="pinfo"><span>القسم <b>${x.si+1}<\/b> من ${r.sections.length}<\/span><span>الدرس <b>${i+1}<\/b> من ${L.length}<\/span><span class="pp">${pr}%<\/span><span>✅ ${doneN}<\/span><button class="btn" onclick="document.body.classList.toggle('idx')">📑 الفهرس<\/button><\/div><\/div>
  <div class="crumb"><span class="cn">${x.si+1}<\/span> ${esc(x.sec)} <em>›<\/em> ${esc(x.topic||x.title)} <small>(${secDone}/${rg.length} في القسم)<\/small><\/div>
  <h2 class="ltitle ${st[x.sk]?'isdone':''}">${esc(x.title)}${st[x.sk]?' <span class="tick">✓<\/span>':''}<\/h2>
- ${begCard(x)}${walkCard(x)}
+ ${begCard(x)}${walkCard(x)}${loopDemoCard(x)}
  <div class="lcard c-doc"><div class="lh">📘 من التوثيق الرسمي<\/div><div class="lb">${tEx?esc(tEx):''}${doc?`<a class="docbtn" href="${doc}" target="_blank" rel="noopener"><span>📚<\/span><div><b>افتح الصفحة الرسمية<\/b><small>${esc(new URL(doc).hostname)}<\/small><\/div><span>↗<\/span><\/a>`:''}<\/div><\/div>
  ${ex&&!(LONG[x.ek]&&LONG[x.ek].beg)?`<div class="lcard c-ex"><div class="lh">🧑‍🏫 الشرح المبسط<\/div><div class="lb">${icWrap(esc(ex))}<\/div><\/div>`:''}
  ${promptCard(x,r)}
@@ -3660,7 +3747,7 @@ function lessonTab(r,dir){
  <button class="btn nb nx" ${next?'':'disabled'} onclick="goL(${i+1},'n')">التالي ←<small>${next?esc(next.title):''}<\/small><\/button><\/div>
  <div class="hint">اختصارات: ← التالي · → السابق · <code class="ic">Enter</code> يعلّم الدرس خلصان<\/div><\/section>
  <aside class="outline" onclick="if(event.target===this)document.body.classList.remove('idx')"><button class="btn xb" onclick="document.body.classList.remove('idx')">✕<\/button><div class="oh">📑 فهرس المسار<\/div>${outline}<\/aside><\/div>`;
- savePos();try{scanAsk()}catch(e){}const lc=$('#lc');let tx=null;lc.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});lc.addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>70){dx<0?goL(i+1,'n'):goL(i-1,'p')}},{passive:true});
+ savePos();try{scanAsk()}catch(e){}try{requestAnimationFrame(function(){ldDraw('ldA')})}catch(e){}const lc=$('#lc');let tx=null;lc.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});lc.addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>70){dx<0?goL(i+1,'n'):goL(i-1,'p')}},{passive:true});
  const cu=document.querySelector('.oi.cur');if(cu&&innerWidth>860){const o=cu.closest('.outline');o.scrollTop=cu.offsetTop-o.clientHeight/2}}
 function goL(i,dir){const r=curR(),L=lessons(r);if(i<0||i>=L.length)return;POS[r.id]=i;savePos();tab='lesson';lessonTab(r,dir||(i>(POS._p||0)?'n':'p'));if(innerWidth<860)$('#tabbody').scrollIntoView({behavior:'smooth',block:'start'});else scrollTo({top:0,behavior:'smooth'});history.replaceState(null,'','#'+r.id+'/L'+i)}
 function jump(rid,i){cur=rid;tab='lesson';POS[rid]=i;savePos();renderNav();roadmap(DATA.find(r=>r.id===rid));scrollTo(0,0)}
@@ -4285,4 +4372,12 @@ pre{white-space:pre-wrap;overflow-wrap:break-word}
 .dg-life{stroke:var(--bd);stroke-width:1.5;stroke-dasharray:4 4;fill:none}
 .dg-c{fill:var(--ac2);font-size:12.5px;font-family:ui-monospace,Consolas,monospace;text-anchor:middle;dominant-baseline:middle;direction:ltr}
 <style>.c-beg .lb{font-size:15px;line-height:1.95}.c-beg .bsec p{font-size:15px;line-height:1.95}.c-beg .bsteps li span,.c-beg .bterms dd{font-size:14.5px;line-height:1.85}.c-beg .bterms dt{font-size:14.5px}</style></style>
-<style>.crumb,.crumb>*{font-size:15px!important}nav .pct,.pct{font-size:13.5px!important}.hint,.hint *{font-size:13.5px!important}.onum{font-size:13.5px!important}.bbar small,.nb small,.ln::before,#rmBar .rml,#rmBar{font-size:13px!important}.dg-s,.dg-c,.dg-code{font-size:13px}.bdg figcaption{font-size:13.5px!important}.doc{font-size:13.5px!important}.c-note .nt-state,.c-note .nt-count,.c-note .nt-hint,.c-note .nt .nh,.c-note .nt-del,.c-note .nempty small,.c-ask .asktx span,.c-long .ncode .nch,.nch .btn,.snip header em,.cpb,.exout b{font-size:13px!important}pre,.exout pre{font-size:13px!important}.ltitle,.lnav,.lnav>*,.lnav small,.si,.si>*,.bsec h4{unicode-bidi:plaintext}</style><style>.c-walk .wn{margin:0 0 10px;font-size:14.5px;line-height:1.9}.c-walk pre{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;overflow:auto;font-size:13px;line-height:1.75;margin:0 0 12px;max-height:none}.c-walk .wout{margin:0 0 14px;padding:10px 12px;border:1px dashed var(--bd);border-radius:12px}.c-walk .wout b{display:block;font-size:13.5px;color:var(--ac2);margin-bottom:6px}.c-walk .wout pre{margin:0;border:0;padding:0;background:none;font-size:13px}.c-walk .wlines{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}.c-walk .wlines li{display:flex;flex-direction:column;gap:5px;padding:10px 12px;border:1px solid var(--bd);border-radius:12px;background:var(--bg)}.c-walk .wlines li code{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Consolas,monospace;font-size:13px;color:#1d4ed8;white-space:pre-wrap}.c-walk .wlines li span{font-size:14.5px;line-height:1.9}.c-walk .wnote{margin:14px 0 0;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--bd);font-size:14px;line-height:1.85}</style></body></html>
+<style>.crumb,.crumb>*{font-size:15px!important}nav .pct,.pct{font-size:13.5px!important}.hint,.hint *{font-size:13.5px!important}.onum{font-size:13.5px!important}.bbar small,.nb small,.ln::before,#rmBar .rml,#rmBar{font-size:13px!important}.dg-s,.dg-c,.dg-code{font-size:13px}.bdg figcaption{font-size:13.5px!important}.doc{font-size:13.5px!important}.c-note .nt-state,.c-note .nt-count,.c-note .nt-hint,.c-note .nt .nh,.c-note .nt-del,.c-note .nempty small,.c-ask .asktx span,.c-long .ncode .nch,.nch .btn,.snip header em,.cpb,.exout b{font-size:13px!important}pre,.exout pre{font-size:13px!important}.ltitle,.lnav,.lnav>*,.lnav small,.si,.si>*,.bsec h4{unicode-bidi:plaintext}</style><style>.c-walk .wn{margin:0 0 10px;font-size:14.5px;line-height:1.9}.c-walk pre{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;overflow:auto;font-size:13px;line-height:1.75;margin:0 0 12px;max-height:none}.c-walk .wout{margin:0 0 14px;padding:10px 12px;border:1px dashed var(--bd);border-radius:12px}.c-walk .wout b{display:block;font-size:13.5px;color:var(--ac2);margin-bottom:6px}.c-walk .wout pre{margin:0;border:0;padding:0;background:none;font-size:13px}.c-walk .wlines{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}.c-walk .wlines li{display:flex;flex-direction:column;gap:5px;padding:10px 12px;border:1px solid var(--bd);border-radius:12px;background:var(--bg)}.c-walk .wlines li code{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Consolas,monospace;font-size:13px;color:#1d4ed8;white-space:pre-wrap}.c-walk .wlines li span{font-size:14.5px;line-height:1.9}.c-walk .wnote{margin:14px 0 0;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--bd);font-size:14px;line-height:1.85}</style><style>
+.ldw{margin:0}
+.ldc{width:100%;height:auto;display:block;border-radius:12px;background:rgba(128,128,128,.05);border:1px solid rgba(128,128,128,.2)}
+.ldbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.ldcap{font-size:13px;opacity:.82;line-height:1.5}
+.lcard.c-loop{border-color:#10b98166}
+@media(max-width:600px){.ldcap{font-size:12px}}
+</style>
+</body></html>
