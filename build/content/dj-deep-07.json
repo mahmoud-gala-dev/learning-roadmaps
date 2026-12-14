@@ -1,0 +1,128 @@
+{
+"django_roadmap/static_files/static_tag": {
+ "b": "`{% static %}` بيبني الرابط الكامل للملف الثابت من `STATIC_URL`، بدل ما تكتب المسار بإيدك.",
+ "w": "`{% load static %}` في أول القالب ثم `{% static 'app/file.css' %}`.",
+ "y": "بها الروابط بتفضل صح لو غيّرت `STATIC_URL` أو حطيت الملفات على CDN، وبتتجنب مسارات مكسورة.",
+ "h": "```django\n{% load static %}\n<link rel=\"stylesheet\" href=\"{% static 'orders/app.css' %}\">\n<img src=\"{% static 'img/logo.svg' %}\" alt=\"الشعار\">\n```\nفي الكود: `from django.templatetags.static import static` ثم `static('img/logo.svg')`.",
+ "e": "قالب فاتورة: رابط CSS بيتولد من الإعدادات، فلما الملفات انتقلت لـCDN الرابط اتغير تلقائيًا.",
+ "m": "- كتابة `/static/...` يدويًا.\n- نسيان `{% load static %}` فبيطلع خطأ TemplateSyntaxError.\n- استخدام `{% static %}` لملف مرفوع من المستخدم (ده `MEDIA_URL`).",
+ "o": "رابط ملف ثابت صحيح"
+},
+"django_roadmap/static_files/collectstatic": {
+ "b": "`collectstatic` بيجمع كل الملفات الثابتة من التطبيقات و`STATICFILES_DIRS` في مجلد واحد `STATIC_ROOT`.",
+ "w": "`python manage.py collectstatic --noinput`, `--clear`, و`STATICFILES_STORAGE`/`STORAGES` للضغط والتجزئة.",
+ "y": "في الإنتاج السيرفر (nginx/WhiteNoise) بيخدم مجلد واحد، فتجميع الملفات خطوة نشر إلزامية.",
+ "h": "```bash\npython manage.py collectstatic --noinput\n```\n```python\n# WhiteNoise بدون nginx\nMIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')\nSTORAGES = {'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'}}\n```\n`--clear` بيمسح القديم قبل الجمع، مفيد لو ملفات اتشالت.",
+ "e": "نشر: سكربت النشر بينفذ `collectstatic` قبل restart، فالمستخدمين مش بيشوفوا تصميم قديم أو مكسور.",
+ "m": "- نسيان الخطوة فبيطلع 404 على CSS.\n- `--clear` على مجلد فيه ملفات مرفوعة بالغلط.\n- `STATIC_ROOT` مش في `.gitignore`.",
+ "o": "ملفات مجمّعة للنشر"
+},
+"django_roadmap/media_files/media_settings": {
+ "b": "`MEDIA_URL` و`MEDIA_ROOT` للملفات اللي بيرفعها المستخدم (صور، PDF)، عكس الملفات الثابتة.",
+ "w": "`MEDIA_URL='/media/'`, `MEDIA_ROOT=BASE_DIR/'media'`, و`static(settings.MEDIA_URL, document_root=...)` في التطوير فقط.",
+ "y": "بها الرفع بيتخزن في مكان معروف وبيتحول لرابط، وفي الإنتاج السيرفر أو التخزين السحابي بيخدمه.",
+ "h": "```python\nMEDIA_URL = '/media/'\nMEDIA_ROOT = BASE_DIR / 'media'\n```\n```python\n# urls.py — تطوير فقط\nif settings.DEBUG:\n    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)\n```",
+ "e": "متجر: صور المنتجات بترفع لـ`media/products/`، والقالب بيعرضها من `obj.image.url`.",
+ "m": "- خدمة الملفات المرفوعة بـDjango في الإنتاج (بطء وأمان).\n- وضع `MEDIA_ROOT` جوه مجلد يخدمه nginx بصلاحيات تنفيذ.\n- الاعتماد على اسم الملف الأصلي بدون تعقيم.",
+ "o": "رفع وخدمة ملفات المستخدم"
+},
+"django_roadmap/media_files/file_upload": {
+ "b": "الرفع في Django بيتم عبر `request.FILES`، و`FileField`/`ImageField` في الموديل أو الفورم.",
+ "w": "`<form enctype=\"multipart/form-data\">`, `FileField(upload_to='...')`, `ModelForm` مع `request.FILES`.",
+ "y": "بها بتستقبل الملفات بأمان نسبي، و`upload_to` بينظم التخزين ويمنع تعارض الأسماء.",
+ "h": "```python\nclass Document(models.Model):\n    file = models.FileField(upload_to='docs/%Y/%m/')\n```\n```python\ndef upload(request):\n    form = DocForm(request.POST, request.FILES)\n    if form.is_valid():\n        form.save()\n        return redirect('docs')\n    return render(request, 'upload.html', {'form': form})\n```",
+ "e": "بوابة توظيف: المستخدم بيرفع السيرة الذاتية PDF، والملف بيتخزن في `docs/2026/12/`.",
+ "m": "- نسيان `enctype` فالملف مش بيوصل.\n- قبول أي امتداد أو حجم بدون تحقق.\n- الاعتماد على الامتداد فقط لتحديد النوع.",
+ "o": "ملف مرفوع ومخزّن"
+},
+"django_roadmap/media_files/image_field": {
+ "b": "`ImageField` زي `FileField` لكن بيتحقق إن الملف صورة صحيحة، وبيحتاج Pillow.",
+ "w": "`models.ImageField(upload_to='products/')`, `width_field`/`height_field`, و`Pillow` في المتطلبات.",
+ "y": "بها بتضمن إن اللي اترفع صورة فعلية، وبتحصل على الأبعاد لتحسين العرض والأداء.",
+ "h": "```python\nclass Product(models.Model):\n    image = models.ImageField(upload_to='products/', width_field='w', height_field='h')\n    w = models.IntegerField(null=True, blank=True)\n    h = models.IntegerField(null=True, blank=True)\n```\nفي الفورم لازم `<input type=\"file\">` مع `enctype`.",
+ "e": "كتالوج: كل منتج بصورة، والأبعاد محفوظة فالصفحة بتحجز المساحة الصح بدون قفز في التصميم.",
+ "m": "- عدم تثبيت Pillow فبيرفع `ImproperlyConfigured`.\n- صور 8 ميجا بدون تصغير.\n- `blank=False` بدون قيمة افتراضية فالفورم بيفشل.",
+ "o": "صورة مرفوعة بأبعادها"
+},
+"django_roadmap/middleware/middleware_basics": {
+ "b": "الميدلوير طبقة بتعدي عليها كل request قبل الview وكل response بعده.",
+ "w": "`MIDDLEWARE` في الإعدادات، `__init__(get_response)`, `__call__`، والترتيب مهم.",
+ "y": "بها بتنفذ أشياء عرضية مرة واحدة (جلسة، مصادقة، CSRF، أمان، تسجيل) بدل تكرارها في كل view.",
+ "h": "```python\nMIDDLEWARE = [\n    'django.middleware.security.SecurityMiddleware',\n    'django.contrib.sessions.middleware.SessionMiddleware',\n    'django.middleware.common.CommonMiddleware',\n    'django.middleware.csrf.CsrfViewMiddleware',\n    'django.contrib.auth.middleware.AuthenticationMiddleware',\n]\n```\nالترتيب من الخارج للداخل: الأول في القائمة بيلف الآخر.",
+ "e": "موقع: `SecurityMiddleware` بيضيف هيدرات الأمان لكل رد تلقائيًا، و`AuthenticationMiddleware` بيجهز `request.user`.",
+ "m": "- ترتيب غلط فـ`request.user` مش موجود في ميدلوير سابق.\n- ميدلوير تقيل بيعمل استعلام DB لكل request.\n- تعديل `response.content` بعد ما اتبعت.",
+ "o": "ميدلوير شغال في الطلب"
+},
+"django_roadmap/middleware/custom_middleware": {
+ "b": "الميدلوير المخصص كلاس (أو دالة) بتستقبل `get_response` وبترجع response.",
+ "w": "`def __init__(self, get_response)`, `def __call__(self, request)`, و`process_view`/`process_exception` لو محتاج.",
+ "y": "بها بتنفذ منطق خاص بالموقع: قياس زمن الرد، حجب IP، إضافة هيدر، أو صيانة.",
+ "h": "```python\nclass TimingMiddleware:\n    def __init__(self, get_response):\n        self.get_response = get_response\n    def __call__(self, request):\n        start = time.monotonic()\n        response = self.get_response(request)\n        response['X-Duration-ms'] = str(int((time.monotonic() - start) * 1000))\n        return response\n```\nتضيفه في `MIDDLEWARE` بالمسار الكامل.",
+ "e": "تشغيل: ميدلوير بيقيس زمن كل رد ويضيفه كـهيدر، فتقدر تراقب البطء من الـlogs.",
+ "m": "- استثناء داخل الميدلوير بدون معالجة فبيوقع كل الطلبات.\n- تعديل الطلب بعد الview.\n- إضافة ميدلوير في مكان غلط في القائمة.",
+ "o": "ميدلوير مخصص بيعمل شغله"
+},
+"django_roadmap/signals/signal_basics": {
+ "b": "الإشارة (signal) إشعار بيتبعت عند حدوث شيء، وأي كود مستمع (receiver) بيتنفذ.",
+ "w": "`Signal()`, `@receiver`, `signal.send`/`send_robust`, و`django.dispatch`.",
+ "y": "بها بتفصل المنطق الجانبي عن الموديل، فإرسال إيميل ترحيب مش جوه `save()`.",
+ "h": "```python\nfrom django.db.models.signals import post_save\nfrom django.dispatch import receiver\n\n@receiver(post_save, sender=Order)\ndef notify(request=None, instance=None, created=False, **kw):\n    if created:\n        send_confirmation(instance)\n```\nتسجيل المستقبلات في `apps.py` داخل `ready()`.",
+ "e": "متجر: عند إنشاء طلب جديد إشارة بتبعت إيميل تأكيد، بدون ما `Order.save()` يعرف حاجة عن الإيميل.",
+ "m": "- إشارة ثقيلة (إيميل/API) جوه الطلب فبتبطأ الحفظ.\n- `ready()` مش مسجل فالإشارة مش بتشتغل.\n- اعتماد على إشارة في الtests بدون `send_robust`.",
+ "o": "إشارة بتتنفذ عند الحدث"
+},
+"django_roadmap/signals/built_in_signals": {
+ "b": "Django فيه إشارات جاهزة: `pre_save`, `post_save`, `pre_delete`, `post_delete`, `m2m_changed`, وإشارات المصادقة.",
+ "w": "`post_save(sender=..., created=...)`, `pre_delete`, `user_logged_in`, و`request_started`.",
+ "y": "بها بتضيف سلوك تلقائي لكل حفظ أو حذف، و`created` بيفرق بين الإنشاء والتحديث.",
+ "h": "```python\n@receiver(post_save, sender=Product)\ndef clear_cache(sender, instance, **kw):\n    cache.delete(f'product:{instance.pk}')\n\n@receiver(pre_delete, sender=Order)\ndef log_delete(sender, instance, **kw):\n    AuditLog.objects.create(action='delete', ref=instance.pk)\n```",
+ "e": "كتالوج: أي تعديل على منتج بيمسح الكاش الخاص به، فالصفحة بتعرض السعر الجديد فورًا.",
+ "m": "- `post_save` على كل موديل بدون شرط فبيبطأ الحفظ.\n- الاعتماد على `created` في `pre_save` (مش موجود).\n- حلقات: الإشارة بتحفظ نفس الموديل فبتنادي نفسها.",
+ "o": "إشارة جاهزة بتحقق هدف"
+},
+"django_roadmap/signals/custom_signals": {
+ "b": "الإشارة المخصصة بتعرّف حدث في مجال تطبيقك (مثل «تم الدفع») وتخلي أجزاء تانية تتفاعل معاه.",
+ "w": "`Signal()` في `signals.py`, `signal.send(sender=..., **kwargs)`, و`@receiver(signal)`.",
+ "y": "بها بتفصل دومين الطلبات عن الإشعارات والمحاسبة، فأي جزء جديد بيستمع بدون تعديل كود الدفع.",
+ "h": "```python\n# orders/signals.py\nfrom django.dispatch import Signal, receiver\norder_paid = Signal()\n\n@receiver(order_paid)\ndef send_receipt(sender, order, **kw):\n    ...\n```\n```python\n# orders/services.py\nfrom .signals import order_paid\norder_paid.send(sender=Order, order=order)\n```",
+ "e": "مدفوعات: خدمة الدفع بتبعت `order_paid`، والإشعارات والمحاسبة بيستمعوا لها في تطبيقات منفصلة.",
+ "m": "- `send` بدون `sender` فمش هيتحط في الـkwargs المتوقعة.\n- مستقبل بيرمي استثناء فبيعطل عملية الدفع.\n- إشارة بتتبعت في transaction قبل الcommit.",
+ "o": "إشارة مخصصة مربوطة"
+},
+"django_roadmap/caching/cache_framework": {
+ "b": "إطار الكاش في Django بيخزن نتائج غالية الحساب مؤقتًا لتفادي تكرارها.",
+ "w": "`cache.set/get/delete`, `cache.get_or_set`, `timeout`, و`CACHES` في الإعدادات.",
+ "y": "بها صفحات وتقارير بتترد من الذاكرة بدل الاستعلامات، وده أكبر مكسب أداء في الغالب.",
+ "h": "```python\nfrom django.core.cache import cache\n\ndef stats(request):\n    data = cache.get('stats')\n    if data is None:\n        data = compute_stats()\n        cache.set('stats', data, 60 * 5)   # 5 دقائق\n    return JsonResponse(data)\n```\n`cache.get_or_set('k', fn, 300)` بيختصر النمط ده.",
+ "e": "لوحة تقارير: الإحصاءات بتتحسب مرة كل 5 دقائق، والزمن نزل من 900ms لـ15ms.",
+ "m": "- كاش بدون timeout فبيبقى بيانات قديمة للأبد.\n- كاش لبيانات خاصة بمستخدم تحت مفتاح عام (تسريب).\n- نسيان مسح الكاش عند التعديل.",
+ "o": "قيمة مخزنة في الكاش"
+},
+"django_roadmap/caching/cache_backends": {
+ "b": "الـbackend بيحدد فين الكاش بيتخزن: الذاكرة المحلية، ملفات، قاعدة البيانات، Memcached، أو Redis.",
+ "w": "`CACHES = {'default': {'BACKEND': ..., 'LOCATION': ...}}` مع `django-redis` أو `pymemcache`.",
+ "y": "الاختيار بيحدد السرعة والمشاركة بين السيرفرات: الذاكرة المحلية سريعة لكن مش مشتركة، Redis مشترك ودائم نسبيًا.",
+ "h": "```python\nCACHES = {\n  'default': {\n    'BACKEND': 'django.core.cache.backends.redis.RedisCache',\n    'LOCATION': 'redis://127.0.0.1:6379/1',\n    'TIMEOUT': 300,\n  }\n}\n```\nفي التطوير: `django.core.cache.backends.locmem.LocMemCache`.",
+ "e": "نشر على 3 سيرفرات: Redis مشترك، فأي سيرفر بياخد نفس الكاش بدل 3 نسخ مختلفة.",
+ "m": "- `LocMemCache` في الإنتاج على عدة سيرفرات (تناقض بيانات).\n- Redis بدون auth أو على شبكة مفتوحة.\n- تخزين كائنات كبيرة في Memcached (حد 1MB).",
+ "o": "كاش على backend صحيح"
+},
+"django_roadmap/caching/cache_decorators": {
+ "b": "الديكوريتورز `cache_page` و`cache_control` بيخزنوا رد الview أو يحددوا سياسة الكاش.",
+ "w": "`@cache_page(60*15)`, `@vary_on_cookie`, `@never_cache`, و`cache_page` مع `key_prefix`.",
+ "y": "بها بتكاش صفحة كاملة بسطر واحد، وبتتحكم في مدة الصلاحية ومن يراها.",
+ "h": "```python\nfrom django.views.decorators.cache import cache_page, never_cache\n\n@cache_page(60 * 10)\ndef catalog(request):\n    ...\n\n@never_cache\ndef account(request):   # صفحات المستخدم ما تتكاشش\n    ...\n```\nلو الصفحة بتعرض بيانات مستخدم، استخدم `@vary_on_cookie` أو `@never_cache`.",
+ "e": "كتالوج: صفحة المنتجات بتتكاش 10 دقايق، وصفحة الحساب `never_cache` فمفيش بيانات مستخدم مسربة.",
+ "m": "- كاش صفحة فيها اسم المستخدم.\n- كاش بعد تعديل بدون مسح.\n- `cache_page` مع CSRF في فورم.",
+ "o": "صفحة مكاشة بأمان"
+},
+"django_roadmap/sessions/session_framework": {
+ "b": "الجلسة بتخزن بيانات مؤقتة للمستخدم بين الطلبات، مربوطة بكوكي `sessionid`.",
+ "w": "`request.session['k']=v`, `.get()`, `.pop()`, `.flush()`, `SESSION_ENGINE`, و`SESSION_COOKIE_AGE`.",
+ "y": "بها بتفضل تعرف المستخدم مين وتخزن سياقه (سلة، خطوات فورم) بدون ما تحط بيانات في الكوكي نفسه.",
+ "h": "```python\ndef add(request, pk):\n    cart = request.session.setdefault('cart', [])\n    cart.append(pk)\n    request.session.modified = True\n```\n```python\nSESSION_ENGINE = 'django.contrib.sessions.backends.cached_db'\nSESSION_COOKIE_AGE = 60 * 60 * 24 * 14\n```",
+ "e": "سلة مشتريات: العناصر في الجلسة، والزائر بيضيف بدون تسجيل دخول، والسلة بتفضل بعد إعادة التحميل.",
+ "m": "- تخزين كائنات ضخمة في الجلسة.\n- نسيان `flush()` بعد تسجيل الدخول (session fixation).\n- `SESSION_COOKIE_SECURE=False` على HTTPS.",
+ "o": "بيانات محفوظة في الجلسة"
+}
+}

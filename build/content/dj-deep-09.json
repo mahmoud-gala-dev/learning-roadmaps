@@ -1,0 +1,119 @@
+{
+"django_roadmap/testing_advanced/test_client": {
+ "b": "`self.client` بيحاكي متصفح: بيبعت طلبات لمساراتك ويستقبل الرد بدون سيرفر حقيقي.",
+ "w": "`client.get/post/login/force_login/logout`, `follow=True`, و`response.context`.",
+ "y": "بها بتختبر الview والقالب والصلاحيات كوحدة، وده أقرب للسلوك الحقيقي من استدعاء الدالة مباشرة.",
+ "h": "```python\nclass DashboardTest(TestCase):\n    def test_redirects_anonymous(self):\n        r = self.client.get('/dashboard/')\n        self.assertEqual(r.status_code, 302)\n    def test_logged_in(self):\n        self.client.force_login(self.user)\n        r = self.client.get('/dashboard/')\n        self.assertContains(r, 'لوحة التحكم')\n```\n`force_login` أسرع من `login` لأنه بيتخطى المصادقة.",
+ "e": "اختبار لوحة: زائر بيتحول للدخول، ومستخدم مسجل بيشوف اسمه في الصفحة.",
+ "m": "- اختبارات بتعتمد على `ALLOWED_HOSTS` غير مضبوط.\n- تجاهل `status_code` فاختبار بيفضل ناجح بعد خطأ.\n- اختبارات بتفترض ترتيب `response.context`.",
+ "o": "طلب محاكى بنتيجة متوقعة"
+},
+"django_roadmap/testing_advanced/fixtures": {
+ "b": "الـfixtures ملفات بيانات جاهزة (JSON/YAML) بتحمل في قاعدة الاختبار قبل التشغيل.",
+ "w": "`fixtures = ['users.json']`, `call_command('loaddata', ...)`, و`setUpTestData` كبديل أنسب.",
+ "y": "بها بتجهز بيانات معقدة بسرعة، لكنها هشة لو المخطط اتغير، فالأفضل factories للبيانات الحساسة.",
+ "h": "```python\nclass ProductTest(TestCase):\n    fixtures = ['products.json']\n    def test_count(self):\n        self.assertEqual(Product.objects.count(), 3)\n```\n```bash\npython manage.py dumpdata shop.Product --indent 2 > shop/fixtures/products.json\n```",
+ "e": "كتالوج: 3 منتجات جاهزة من fixture، والاختبار بيركز على الفلترة مش على إنشاء البيانات.",
+ "m": "- fixtures فيها `pk` ثابتة بتتعارض مع بيانات جديدة.\n- fixtures ضخمة فبتخلي الاختبارات بطيئة.\n- الاعتماد عليها بعد تغيير الموديل بدون تحديثها.",
+ "o": "بيانات محملة من fixture"
+},
+"django_roadmap/testing_advanced/pytest": {
+ "b": "pytest مع `pytest-django` بيدي صيغة أقصر (assert عادي، fixtures بالديكوريتور) وتشغيل أسرع.",
+ "w": "`pytest.ini` مع `DJANGO_SETTINGS_MODULE`, `@pytest.mark.django_db`, و`client`/`db` fixtures.",
+ "y": "بها الاختبارات بتبقى أوضح وأقل كودًا، مع تقارير أفضل وتوازي أسهل.",
+ "h": "```python\n# pytest.ini\n[pytest]\nDJANGO_SETTINGS_MODULE = config.settings\npython_files = tests.py test_*.py\n```\n```python\nimport pytest\n@pytest.mark.django_db\ndef test_create(client, django_user_model):\n    u = django_user_model.objects.create_user('ali', password='x')\n    client.force_login(u)\n    assert client.get('/dashboard/').status_code == 200\n```",
+ "e": "فريق: نقل الاختبارات لـpytest، والملفات بقت أقصر بـ40% والتشغيل أسرع بالتوازي.",
+ "m": "- نسيان `django_db` فالاختبار بيفشل في الوصول للقاعدة.\n- خلط `TestCase` وpytest fixtures.\n- عدم ضبط `DJANGO_SETTINGS_MODULE`.",
+ "o": "اختبارات pytest شغالة"
+},
+"django_roadmap/deployment_prep/debug_false": {
+ "b": "`DEBUG = False` في الإنتاج بيوقف صفحات الأخطاء التفصيلية اللي بتكشف الكود والإعدادات.",
+ "w": "`DEBUG` من متغير بيئة، `ALLOWED_HOSTS` مطلوب معه، و`logging` بديل لتتبع الأخطاء.",
+ "y": "بها بتمنع تسريب المسارات والاستعلامات وأسماء الملفات، وبتخلي الأخطاء تروح للسيرفر مش للمستخدم.",
+ "h": "```python\nimport os\nDEBUG = os.environ.get('DJANGO_DEBUG') == '1'\nALLOWED_HOSTS = os.environ.get('DJANGO_HOSTS', '').split(',')\n```",
+ "e": "نشر: `DEBUG=False` في الإنتاج، وصفحة الخطأ بقت 500 عامة، والتفاصيل في الـlogs.",
+ "m": "- `DEBUG=True` في الإنتاج (تسريب كامل).\n- `DEBUG=False` بدون `ALLOWED_HOSTS` فالموقع بيرجع 400.\n- الاعتماد على `DEBUG` لإخفاء أسرار بدل متغيرات بيئة.",
+ "o": "إنتاج بدون debug"
+},
+"django_roadmap/deployment_prep/allowed_hosts": {
+ "b": "`ALLOWED_HOSTS` قائمة الدومينات اللي Django بيقبل يخدمها، وبيحمي من هجمات Host header.",
+ "w": "`ALLOWED_HOSTS = ['example.com', 'www.example.com']` من متغير بيئة، و`*` في التطوير فقط.",
+ "y": "بدونها الطلبات بترجع 400، ومع `*` الحماية بتختفي تمامًا.",
+ "h": "```python\nALLOWED_HOSTS = [h.strip() for h in os.environ.get('DJANGO_HOSTS', 'localhost').split(',') if h.strip()]\n```\nلو ورا proxy: `USE_X_FORWARDED_HOST = True` مع ضبط nginx على تمرير `Host`.",
+ "e": "نشر: الدومين والإصدار `www` في القائمة، وأي دومين تاني بيترفض بـ400.",
+ "m": "- `ALLOWED_HOSTS = ['*']` في الإنتاج.\n- نسيان إضافة دومين الـstaging.\n- `USE_X_FORWARDED_HOST` بدون proxy موثوق (تزوير Host).",
+ "o": "دومينات مسموحة فقط"
+},
+"django_roadmap/deployment_prep/security_settings": {
+ "b": "إعدادات الأمان في Django بتشمل HTTPS، الكوكيز الآمنة، HSTS، وحماية المحتوى.",
+ "w": "`SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, `SECURE_HSTS_SECONDS`, `X_FRAME_OPTIONS`.",
+ "y": "بها الاتصال بيتشفر، والكوكيز مش بتتسرب على HTTP، والمتصفح بيمنع تضمين الموقع في iframe.",
+ "h": "```python\nSECURE_SSL_REDIRECT = True\nSESSION_COOKIE_SECURE = True\nCSRF_COOKIE_SECURE = True\nSECURE_HSTS_SECONDS = 31536000\nSECURE_HSTS_INCLUDE_SUBDOMAINS = True\nSECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')\nX_FRAME_OPTIONS = 'DENY'\nSECURE_CONTENT_TYPE_NOSNIFF = True\n```\n`python manage.py check --deploy` بيقولك الناقص.",
+ "e": "بنك: HTTPS إجباري، كوكيز secure، وHSTS سنة، فالاتصال مش بيتنزل لـHTTP.",
+ "m": "- `SECURE_SSL_REDIRECT` بدون شهادة صحيحة (loop).\n- HSTS طويل قبل التأكد من كل النطاقات الفرعية.\n- `SECURE_PROXY_SSL_HEADER` بدون proxy يضبط الهيدر.",
+ "o": "إعدادات أمان مطبقة"
+},
+"django_roadmap/web_servers/gunicorn": {
+ "b": "Gunicorn سيرفر تطبيقات WSGI بيشغل Django في الإنتاج بعدة عمليات عاملة (workers).",
+ "w": "`gunicorn config.wsgi:application --workers 4 --bind 127.0.0.1:8000`, `--timeout`, و`--access-logfile`.",
+ "y": "بها بتستقبل الطلبات بكفاءة وتوزعها على عمليات، وبتشتغل ورا nginx اللي بيخدم الملفات الثابتة.",
+ "h": "```bash\ngunicorn config.wsgi:application \\\n  --workers $((2 * $(nproc) + 1)) \\\n  --bind 127.0.0.1:8000 --timeout 60 \\\n  --access-logfile - --error-logfile -\n```\nعدد العمال المناسب غالبًا 2×الأنوية+1، والـworkers المتزامنة محتاجة `--threads` لو فيه I/O.",
+ "e": "نشر: 5 عمال على سيرفر 2 أنوية، وnginx بيبعت للـsocket المحلي، والموقع استحمل 300 طلب/ثانية.",
+ "m": "- `--bind 0.0.0.0` بدون firewall.\n- `--timeout` قصير فطلبات التقارير بتتقطع.\n- تشغيله كمستخدم root.",
+ "o": "تطبيق شغال على gunicorn"
+},
+"django_roadmap/web_servers/uwsgi": {
+ "b": "uWSGI سيرفر تطبيقات بديل، أسرع في بعض الحالات وأغنى في الإعدادات لكن أعقد.",
+ "w": "`uwsgi --http :8000 --module config.wsgi`, ملف `.ini`, و`socket` مع nginx.",
+ "y": "بها بتقدر تضبط العمليات والخيوط والـharakiri بدقة، وبتناسب أحمال معينة، لكن gunicorn أبسط للبداية.",
+ "h": "```ini\n[uwsgi]\nmodule = config.wsgi:application\nmaster = true\nprocesses = 4\nthreads = 2\nsocket = /run/uwsgi/app.sock\nchmod-socket = 660\nvacuum = true\nharakiri = 60\n```",
+ "e": "نشر: uwsgi على socket مع nginx، والـharakiri 60 ثانية بيمنع طلبات معلقة تستهلك العمال.",
+ "m": "- `harakiri` قصير فبيقتل طلبات مشروعة.\n- صلاحيات socket غلط فـ502.\n- إعدادات معقدة بدون توثيق للفريق.",
+ "o": "تطبيق شغال على uwsgi"
+},
+"django_roadmap/web_servers/nginx": {
+ "b": "nginx بيقف قدام التطبيق: بيخدم الملفات الثابتة، بيعمل proxy، وبيتعامل مع HTTPS.",
+ "w": "`server` block, `location /static/`, `proxy_pass`, `client_max_body_size`, و`gzip`.",
+ "y": "بها الملفات الثابتة بتتخدم أسرع بكثير من Django، والتطبيق بيتفرغ للكود فقط.",
+ "h": "```nginx\nserver {\n  listen 443 ssl http2;\n  server_name example.com;\n  location /static/ { alias /srv/app/staticfiles/; expires 30d; }\n  location /media/  { alias /srv/app/media/; }\n  location / {\n    proxy_pass http://127.0.0.1:8000;\n    proxy_set_header Host $host;\n    proxy_set_header X-Forwarded-Proto $scheme;\n    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n  }\n  client_max_body_size 20m;\n}\n```",
+ "e": "موقع: الصور والـCSS من nginx، والطلبات الديناميكية لـgunicorn، و`client_max_body_size` رفع لـ20 ميجا للـPDF.",
+ "m": "- نسيان `X-Forwarded-Proto` فـDjango بيعمل redirect loop.\n- `client_max_body_size` صغير فالرفع بيرجع 413.\n- خدمة `/media/` كملفات تنفيذية.",
+ "o": "nginx بيوزع الطلبات"
+},
+"django_roadmap/deployment_platforms/heroku": {
+ "b": "Heroku منصة PaaS: بتدفع الكود وبتشغل التطبيق بـProcfile وbuildpack، بدون إدارة سيرفرات.",
+ "w": "`Procfile: web: gunicorn config.wsgi`, `runtime.txt`, `requirements.txt`, و`heroku config:set`.",
+ "y": "بها النشر بيبقى أسرع للفرق الصغيرة، لكن الملفات المرفوعة مؤقتة والخدمات بتتكلف حسب الاستخدام.",
+ "h": "```text\nweb: gunicorn config.wsgi --log-file -\nrelease: python manage.py migrate --noinput\n```\n```bash\nheroku config:set DJANGO_DEBUG=0 DJANGO_HOSTS=app.herokuapp.com SECRET_KEY=...\nheroku run python manage.py createsuperuser\n```",
+ "e": "إطلاق أول نسخة: قاعدة بيانات Postgres مضافة، `migrate` تلقائي في release، والدومين جاهز في دقايق.",
+ "m": "- رفع ملفات على dyno (بتضيع مع restart).\n- `SECRET_KEY` في الكود.\n- `collectstatic` مش في build فالتصميم مش بيظهر.",
+ "o": "تطبيق منشور على Heroku"
+},
+"django_roadmap/deployment_platforms/aws": {
+ "b": "على AWS بتجمع EC2 أو ECS/RDS/S3/CloudFront حسب الحاجة، والتحكم كامل مقابل إدارة أكبر.",
+ "w": "`EC2 + gunicorn + nginx`, `RDS` لقاعدة البيانات، `S3` للملفات عبر `django-storages`, و`CloudFront`.",
+ "y": "بها بتقدر تظبط الشبكة والتكلفة والأداء بدقة، وده مناسب للأنظمة اللي بتكبر.",
+ "h": "```python\n# S3 للملفات المرفوعة\nSTORAGES = {\n  'default': {'BACKEND': 'storages.backends.s3.S3Storage'},\n  'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},\n}\nAWS_STORAGE_BUCKET_NAME = os.environ['S3_BUCKET']\nAWS_S3_REGION_NAME = 'eu-west-1'\n```",
+ "e": "شركة: التطبيق على EC2، الداتابيز RDS بـbackup يومي، والصور على S3، والـCDN قدام الموقع.",
+ "m": "- bucket عام فالملفات مكشوفة.\n- مفاتيح IAM بصلاحيات كاملة على الـinstance.\n- عدم ضبط `AWS_S3_FILE_OVERWRITE` فملفات بتتبدل بالغلط.",
+ "o": "تطبيق على AWS"
+},
+"django_roadmap/deployment_platforms/digitalocean": {
+ "b": "DigitalOcean بيدي droplets (سيرفرات) أو App Platform، أرخص وأبسط من AWS للبداية.",
+ "w": "droplet + nginx + gunicorn + managed database, أو `App Platform` بمواصفات من الريبو.",
+ "y": "بها بتوازن بين التحكم والتكلفة، وبتناسب المشاريع المتوسطة اللي مش محتاجة تعقيد سحابي كامل.",
+ "h": "```yaml\n# App Platform spec (مختصر)\nname: shop\nservices:\n  - name: web\n    github:\n      repo: user/shop\n      branch: main\n    run_command: gunicorn config.wsgi --bind 0.0.0.0:8080\n    envs:\n      - key: DJANGO_DEBUG\n        value: \"0\"\n```",
+ "e": "مشروع متوسط: droplet 4GB مع Postgres مُدار، والتكلفة ثلث AWS لنفس الحمل.",
+ "m": "- droplet بدون firewall أو snapshot.\n- قاعدة البيانات على نفس الـdroplet بدون backup.\n- ترقية النظام مؤجلة فبتتوقف الحزم الأمنية.",
+ "o": "تطبيق على DigitalOcean"
+},
+"django_roadmap/deployment_platforms/docker": {
+ "b": "Docker بيلف التطبيق واعتمادياته في صورة واحدة بتشتغل بنفس الشكل في أي مكان.",
+ "w": "`Dockerfile`, `docker-compose.yml`, `entrypoint`, و`gunicorn` كأمر تشغيل.",
+ "y": "بها بيئة التطوير والنشر بتبقى متطابقة، وده بيلغي مشاكل «شغال عندي».",
+ "h": "```dockerfile\nFROM python:3.12-slim\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nRUN python manage.py collectstatic --noinput\nCMD [\"gunicorn\", \"config.wsgi\", \"--bind\", \"0.0.0.0:8000\", \"--workers\", \"3\"]\n```\n```yaml\nservices:\n  web:\n    build: .\n    env_file: .env\n    depends_on: [db]\n  db:\n    image: postgres:16\n    volumes: [pgdata:/var/lib/postgresql/data]\nvolumes: {pgdata: {}}\n```",
+ "e": "فريق: نفس الصورة على لابتوب المطور وعلى السيرفر، والمشاكل بقت تظهر بدري مش في الإنتاج.",
+ "m": "- تشغيل migrations في `CMD` مع عدة نسخ (تعارض).\n- صورة كبيرة بدون multi-stage.\n- أسرار في الـDockerfile.\n- `DEBUG` مفعّل في الصورة.",
+ "o": "تطبيق في حاوية"
+}
+}

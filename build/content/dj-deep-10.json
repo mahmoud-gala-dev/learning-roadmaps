@@ -1,0 +1,74 @@
+{
+"django_roadmap/monitoring/logging": {
+ "b": "نظام الlogging في Django مبني على `dictConfig` بيوزع الرسائل على handlers حسب المستوى والاسم.",
+ "w": "`LOGGING` في الإعدادات, `loggers`, `handlers`, `formatters`, `filters`, و`logging.getLogger(__name__)`.",
+ "y": "بها بتشوف الأخطاء الحقيقية في الإنتاج، والأهم: بتتخلص من `print` اللي بيضيع في الـconsole.",
+ "h": "```python\nLOGGING = {\n  'version': 1,\n  'disable_existing_loggers': False,\n  'formatters': {'v': {'format': '{levelname} {asctime} {name} {message}', 'style': '{'}},\n  'handlers': {'console': {'class': 'logging.StreamHandler', 'formatter': 'v'}},\n  'loggers': {\n    'django.request': {'handlers': ['console'], 'level': 'ERROR', 'propagate': False},\n    'apps': {'handlers': ['console'], 'level': 'INFO'},\n  },\n}\n```\n```python\nimport logging\nlog = logging.getLogger('apps.orders')\nlog.info('order created', extra={'order_id': o.pk})\n```",
+ "e": "إنتاج: أخطاء 500 بتظهر في الـlogs بمستوى ERROR مع المسار، والـINFO بيتفلتر في الإنتاج.",
+ "m": "- `DEBUG=True` مع logging للإنتاج.\n- تسجيل بيانات حساسة (باسورد، توكن، كارت).\n- logger اسمه غير متسق فمفيش رسائل بتظهر.",
+ "o": "لوجات بتتكتب بمستويات"
+},
+"django_roadmap/monitoring/sentry": {
+ "b": "Sentry بيجمع الأخطاء من الإنتاج مع stack trace والسياق وبيجمع المتشابه في issue واحدة.",
+ "w": "`sentry-sdk`, `sentry_sdk.init(dsn=..., traces_sample_rate=...)`, و`DjangoIntegration`.",
+ "y": "بها بتعرف الخطأ قبل ما المستخدم يشتكي، ومعاه رقم الطلب والمتصفح وإصدار الكود.",
+ "h": "```python\nimport sentry_sdk\nfrom sentry_sdk.integrations.django import DjangoIntegration\n\nsentry_sdk.init(\n    dsn=os.environ['SENTRY_DSN'],\n    integrations=[DjangoIntegration()],\n    traces_sample_rate=0.1,\n    send_default_pii=False,\n)\n```\n`traces_sample_rate` نسبة تتبع الأداء، و`send_default_pii=False` بيمنع تسريب بيانات المستخدم.",
+ "e": "متجر: خطأ في الدفع وصل التنبيه في دقيقة، وبـrelease tag عرفنا إنه من آخر نشر ورجعناه.",
+ "m": "- `send_default_pii=True` بدون مراجعة.\n- `traces_sample_rate=1.0` في موقع بحمل عالي (تكلفة).\n- رفع `dsn` في الريبو العام.",
+ "o": "أخطاء متجمعة في Sentry"
+},
+"django_roadmap/monitoring/new_relic": {
+ "b": "New Relic بيراقب أداء التطبيق: زمن الرد، الاستعلامات البطيئة، ومعدل الأخطاء عبر الزمن.",
+ "w": "`newrelic` agent, `newrelic.ini`, و`NEW_RELIC_CONFIG_FILE` مع تشغيل `newrelic-admin run-program`.",
+ "y": "بها بتعرف أي endpoint أو استعلام هو سبب البطء، وبتقارن الأداء قبل وبعد كل نشر.",
+ "h": "```bash\nNEW_RELIC_CONFIG_FILE=newrelic.ini newrelic-admin run-program gunicorn config.wsgi\n```\n```ini\n[newrelic]\nlicense_key = ***\napp_name = shop-prod\nmonitor_mode = true\n```",
+ "e": "تحسين أداء: التقرير وضّح إن `/orders/` بياخد 1.8 ثانية بسبب استعلام واحد، فاتصلح بـ`select_related`.",
+ "m": "- agent على كل العمال فبيضاعف التكلفة.\n- `monitor_mode` في التطوير فبيضيع الحصة.\n- تسجيل معاملات حساسة في الـtraces.",
+ "o": "أداء متتبع بـNew Relic"
+},
+"django_roadmap/database_optimization/select_related": {
+ "b": "`select_related` بيعمل JOIN ويجيب العلاقات ForeignKey/OneToOne في نفس الاستعلام.",
+ "w": "`.select_related('user', 'user__profile')` على queryset، و`list_select_related` في الأدمن.",
+ "y": "بها بتقتل N+1 في العلاقات الفردية، فالاستعلامات بتنزل من 101 لـ1.",
+ "h": "```python\norders = Order.objects.select_related('user', 'user__profile').all()\nfor o in orders:\n    print(o.user.email)   # بدون استعلام إضافي\n```",
+ "e": "قائمة طلبات 100 صف: من 101 استعلام لاستعلام واحد، والزمن من 1.2s لـ80ms.",
+ "m": "- استخدامه مع ManyToMany (غير مدعوم، بيبطأ أو يرمي خطأ).\n- `select_related` بدون تحديد الحقول في جدول عريض.\n- نسخه على علاقة مش مستخدمة فبيزود الحجم.",
+ "o": "استعلام واحد بعلاقاته"
+},
+"django_roadmap/database_optimization/prefetch_related": {
+ "b": "`prefetch_related` بيجيب العلاقات المتعددة (ManyToMany/عكسي) في استعلام منفصل ويجمعهم في بايثون.",
+ "w": "`.prefetch_related('items', Prefetch('items', queryset=...))` و`to_attr`.",
+ "y": "بها بتقتل N+1 في العلاقات المتعددة، وبتسمح بتخصيص الاستعلام الفرعي بـ`Prefetch`.",
+ "h": "```python\norders = Order.objects.prefetch_related(\n    Prefetch('items', queryset=OrderItem.objects.select_related('product'))\n).all()\n```\nالنتيجة: استعلامان أو ثلاثة بدل مئات.",
+ "e": "فواتير: 50 طلب وكل طلب فيه عناصر ومنتجات، والاستعلامات نزلت من 250 لـ3.",
+ "m": "- `prefetch_related` مع `filter()` بعدها فبيجيب الكل في الذاكرة.\n- استخدامه للـForeignKey بدل `select_related`.\n- `Prefetch` بدون `to_attr` وبيتصادم مع نفس الاسم.",
+ "o": "علاقات متعددة بلا تكرار"
+},
+"django_roadmap/database_optimization/database_indexing": {
+ "b": "الفهرس بيخلي البحث والترتيب على عمود أسرع بكتير مقابل مساحة وكتابة أبطأ.",
+ "w": "`db_index=True`, `Meta.indexes`, `UniqueConstraint`, و`class Meta: indexes = [models.Index(fields=['status','created_at'])]`.",
+ "y": "بها الاستعلامات المتكررة بتنزل من مسح كامل للجدول لبحث مباشر، وده أهم مكسب في القواعد الكبيرة.",
+ "h": "```python\nclass Order(models.Model):\n    status = models.CharField(max_length=20, db_index=True)\n    created_at = models.DateTimeField(auto_now_add=True)\n    class Meta:\n        indexes = [models.Index(fields=['status', 'created_at'], name='order_status_created_idx')]\n```\nالفهرس المركب مفيد لو الاستعلام بيفلتر بالعمودين بنفس الترتيب.",
+ "e": "تقارير: `filter(status='paid').order_by('-created_at')` على 2 مليون صف نزل من 3s لـ40ms.",
+ "m": "- فهرسة كل عمود فبتضخم الكتابة.\n- فهرس على عمود منخفض التنوع (boolean).\n- تجاهل `EXPLAIN ANALYZE` قبل وبعد.",
+ "o": "استعلام أسرع بفهرس"
+},
+"django_roadmap/query_optimization/n_plus_one": {
+ "b": "مشكلة N+1 بتحصل لما الكود بيعمل استعلام للقائمة واستعلام لكل عنصر جواها.",
+ "w": "تشخيص بـ`django-debug-toolbar`, `connection.queries`, أو `assertNumQueries`، وحل بـ`select_related`/`prefetch_related`.",
+ "y": "بها بتبان الأعراض (صفحة بطيئة مع بيانات قليلة) وبتتصلح في سطر واحد بدل إعادة هيكلة.",
+ "h": "```python\n# N+1\nfor p in Product.objects.all():\n    print(p.category.name)\n\n# حل\nfor p in Product.objects.select_related('category'):\n    print(p.category.name)\n```\n```python\nfrom django.test.utils import CaptureQueriesContext\nwith CaptureQueriesContext(connection) as c:\n    list(Product.objects.select_related('category'))\nassert len(c.captured_queries) == 1\n```",
+ "e": "صفحة منتجات: 200 منتج = 201 استعلام، وبعد الإصلاح استعلام واحد، والزمن من 2.5s لـ120ms.",
+ "m": "- الاعتماد على الكاش لإخفاء المشكلة.\n- حل N+1 في القالب بدل الview.\n- إضافة `select_related` لكل شيء بدون قياس.",
+ "o": "عدد استعلامات ثابت"
+},
+"django_roadmap/query_optimization/django_debug_toolbar": {
+ "b": "Django Debug Toolbar بيعرض في المتصفح كل استعلام، زمنه، والـstack اللي ناداه، وحجم الرد.",
+ "w": "`django-debug-toolbar`, `INTERNAL_IPS`, و`DEBUG_TOOLBAR_PANELS`، و`debug=True` في `connection`.",
+ "y": "بها بتشوف N+1 والاستعلامات المكررة فورًا، وده أسرع طريقة لتشخيص البطء في التطوير.",
+ "h": "```python\nINSTALLED_APPS += ['debug_toolbar']\nMIDDLEWARE.insert(0, 'debug_toolbar.middleware.DebugToolbarMiddleware')\nINTERNAL_IPS = ['127.0.0.1']\n```\n```python\n# urls.py (تطوير فقط)\nif settings.DEBUG:\n    import debug_toolbar\n    urlpatterns += [path('__debug__/', include(debug_toolbar.urls))]\n```",
+ "e": "تطوير: الأداة وضّحت 47 استعلام مكرر في صفحة واحدة، واتصلحوا بـ`prefetch_related`.",
+ "m": "- تشغيله في الإنتاج (بطء وتسريب معلومات).\n- `INTERNAL_IPS` مفتوح لكل العناوين.\n- الاعتماد على الـpanel بدل اختبارات `assertNumQueries`.",
+ "o": "استعلامات مرئية أثناء التطوير"
+}
+}
