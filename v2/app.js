@@ -1,5 +1,5 @@
 import { store } from './lib/store.js';
-import { highlight, copyButton, arWrap } from './lib/code.js';
+import { highlight, copyButton, arWrap, isoRuns } from './lib/code.js';
 import { search, quickSearch, loadIndex, loadTech } from './lib/search.js';
 import { emptyArt, sectionArt, conceptOf } from './lib/art.js';
 import { lessonArt, heroArt, buildArtPlan } from './lib/scene.js';
@@ -560,12 +560,12 @@ function statusAr(s) {
 function fmt(t) {
   if (!t) return '';
   return String(t).split(/\n{2,}/).map(p =>
-    '<p>' + esc(p).replace(/`([^`]+)`/g, (m, c) => ic(c)).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>') + '</p>'
+    '<p>' + isoRuns(esc(p).replace(/`([^`]+)`/g, (m, c) => ic(c)).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>')) + '</p>'
   ).join('');
 }
 
 function list(items) {
-  return '<ul>' + items.map(x => '<li>' + esc(x).replace(/`([^`]+)`/g, (m, c) => ic(c)) + '</li>').join('') + '</ul>';
+  return '<ul>' + items.map(x => '<li>' + isoRuns(esc(x).replace(/`([^`]+)`/g, (m, c) => ic(c))) + '</li>').join('') + '</ul>';
 }
 
 function codeBox(ex) {
@@ -574,7 +574,7 @@ function codeBox(ex) {
     <header><b>${esc(ex.title ? (ex.title.ar || ex.title.en) : 'كود')}</b><span class="sp"></span><span class="badge">${esc(ex.lang)}</span><span data-copy="${id}"></span></header>
     <pre><code id="${id}">${highlight(ex.code, ex.lang)}</code></pre>
     ${ex.out ? `<div class="runout"><span class="lbl">الناتج الفعلي</span><pre>${arWrap(esc(ex.out))}</pre></div>` : ''}
-    ${ex.notes && ex.notes.length ? `<div class="note">${ex.notes.map(n => `<div class="codeline"><b>${esc(n.line)}</b><span>${esc(n.text)}</span></div>`).join('')}</div>` : ''}
+    ${ex.notes && ex.notes.length ? `<div class="note">${ex.notes.map(n => `<div class="codeline"><b dir="ltr">${arWrap(esc(n.line))}</b><span>${isoRuns(esc(n.text))}</span></div>`).join('')}</div>` : ''}
   </div>`;
 }
 
@@ -648,14 +648,14 @@ function lessonBody(l) {
   if (l.quiz && l.quiz.length) {
     h += H('quiz', 'اختبر نفسك') + `<div class="score" data-score hidden></div>` + l.quiz.map((q, i) => `<div class="quiz" data-quiz="${i}">
       <p><b>${esc(q.q)}</b></p>
-      ${q.options.map((o, oi) => `<button class="qopt" data-o="${oi}">${esc(o)}</button>`).join('')}
+      ${q.options.map((o, oi) => `<button class="qopt" data-o="${oi}">${isoRuns(esc(o))}</button>`).join('')}
       <div class="qexp" hidden></div></div>`).join('');
   }
   if (l.challenge) {
     h += H('challenge', 'تحدي عملي') + `
-      <details class="sec"><summary>${esc(l.challenge.brief)}<span class="cnt">افتح</span></summary>
+      <details class="sec"><summary>${isoRuns(esc(l.challenge.brief))}<span class="cnt">افتح</span></summary>
         <div style="padding:0 16px 16px">
-          ${l.challenge.hint ? `<div class="note">تلميح: ${esc(l.challenge.hint)}</div>` : ''}
+          ${l.challenge.hint ? `<div class="note">تلميح: ${isoRuns(esc(l.challenge.hint))}</div>` : ''}
           ${l.challenge.solution ? codeBox({ title: { ar: 'حل مقترح' }, code: l.challenge.solution, lang: (l.examples && l.examples[0] && l.examples[0].lang) || 'php', out: l.challenge.out }) : ''}
         </div></details>`;
   }
@@ -687,7 +687,7 @@ function wireQuiz(l) {
         if (!ok) btn.classList.add('no');
         store.setQuizQ(l.id, qi, ok);
         exp.hidden = false;
-        exp.innerHTML = (ok ? 'صح. ' : 'لأ. ') + esc(q.explain || '');
+        exp.innerHTML = (ok ? 'صح. ' : 'لأ. ') + isoRuns(esc(q.explain || ''));
         showScore(l);
       });
     });
