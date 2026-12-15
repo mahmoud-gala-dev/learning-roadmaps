@@ -573,7 +573,7 @@ function codeBox(ex) {
   return `<div class="codebox">
     <header><b>${esc(ex.title ? (ex.title.ar || ex.title.en) : 'كود')}</b><span class="sp"></span><span class="badge">${esc(ex.lang)}</span><span data-copy="${id}"></span></header>
     <pre><code id="${id}">${highlight(ex.code, ex.lang)}</code></pre>
-    ${ex.out ? `<div class="runout"><span class="lbl">الناتج الفعلي</span><pre>${arWrap(esc(ex.out))}</pre></div>` : ''}
+    ${ex.out ? `<div class="runout"><span class="lbl">الناتج الفعلي</span><pre dir="ltr">${arWrap(esc(ex.out))}</pre></div>` : ''}
     ${ex.notes && ex.notes.length ? `<div class="note">${ex.notes.map(n => `<div class="codeline"><b dir="ltr">${arWrap(esc(n.line))}</b><span>${isoRuns(esc(n.text))}</span></div>`).join('')}</div>` : ''}
   </div>`;
 }
