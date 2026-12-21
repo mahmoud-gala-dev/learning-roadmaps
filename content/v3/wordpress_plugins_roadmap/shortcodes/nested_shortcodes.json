@@ -1,0 +1,449 @@
+{
+  "id": "wordpress_plugins_roadmap/shortcodes/nested_shortcodes",
+  "lessonId": "nested_shortcodes",
+  "slug": "nested_shortcodes",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "shortcodes",
+  "topicId": "shortcodes",
+  "titleAr": "الشورت كودز المتداخلة",
+  "titleEn": "Nested Shortcodes",
+  "termEn": "nested shortcode",
+  "level": 4,
+  "difficulty": "advanced",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/shortcodes/shortcode_attributes"
+  ],
+  "objectives": [
+    "تفهم ترتيب تنفيذ الشورت كودز المتداخلة.",
+    "تتعامل مع الوسوم غير المغلقة.",
+    "تمنع التكرار اللانهائي.",
+    "تحسب عمق التداخل.",
+    "تقرر إمتى تمنع التداخل أصلًا."
+  ],
+  "terms": [
+    {
+      "ar": "متداخل",
+      "en": "nested",
+      "meaning": "وسم جوه وسم."
+    },
+    {
+      "ar": "عمق",
+      "en": "depth",
+      "meaning": "عدد مستويات التداخل."
+    },
+    {
+      "ar": "تكرار لانهائي",
+      "en": "infinite recursion",
+      "meaning": "تنفيذ بلا نهاية."
+    },
+    {
+      "ar": "وسم غير مغلق",
+      "en": "unclosed tag",
+      "meaning": "وسم فتح بدون إغلاق."
+    }
+  ],
+  "analogy": {
+    "text": "التداخل زي صناديق جوه بعض: لازم تفتح الصندوق الصغير الأول قبل ما تقفل الكبير.\n\nولو الصندوق الكبير محتاج الصندوق الصغير يقفل نفسه، وده محتاج الكبير، بتدخل في حلقة مقفولة — وده التكرار اللانهائي.",
+    "examples": [
+      {
+        "scene": "صناديق جوه بعض",
+        "maps": "nesting"
+      },
+      {
+        "scene": "فتح الداخلي أولًا",
+        "maps": "inner first"
+      },
+      {
+        "scene": "حلقة مقفولة",
+        "maps": "recursion guard"
+      }
+    ],
+    "diagram": "[box][bold]x[/bold][/box] → تنفيذ bold → ثم box → الناتج النهائي.",
+    "limits": "التشبيه مش بيوضح إن WordPress بينفذ الشورت كودز بترتيب معين وبعمق محدود، وسلوك الوسوم غير المغلقة مش دايمًا واضح للمستخدم."
+  },
+  "what": "التداخل في الشورت كودز:\n\n- التنفيذ من الداخل للخارج: الوسم الداخلي بيتنفذ أولًا.\n- do_shortcode بتنفذ الوسوم في المحتوى.\n- الوسم غير المغلق بيتعامل معاه حسب التسجيل.\n- نفس الوسم جوه نفسه ممكن يسبب مشاكل.\n- WordPress عنده حماية من التكرار اللانهائي، لكن الأفضل تمنعه في تصميمك.\n\nقاعدة: لو الشورت كود بيرجع نص فيه نفس الوسم، لازم تتحكم في التنفيذ.",
+  "why": "التداخل بيخلي المحتوى مرن (صندوق جواه نص عريض). لكنه بيفتح باب لمشاكل: نص مش ظاهر، تكرار، أو محتوى مكسور.\n\nوالفهم الصح بيوفر ساعات تصحيح.",
+  "introduction": "الدرس ده عن الحالة اللي بتلخبط كتير من المطورين: شورت كود جوه شورت كود. إزاي بيتنفذ، إمتى بيتكسر، وإزاي تحمي الكود من التكرار اللانهائي والوسوم الناقصة.",
+  "syntax": {
+    "code": "<?php\n// الشورت كود بيستقبل محتواه الداخلي كامل\nfunction kotobi_box_sc(array $atts = [], string $content = ''): string\n{\n    // تنفيذ الشورت كودز الداخلية أولًا\n    $inner = do_shortcode($content);\n\n    return '<div class=\"kotobi-box\">' . wp_kses_post($inner) . '</div>';\n}\n\n// في المحتوى:\n// [kotobi_box]نص [kotobi_bold]مهم[/kotobi_bold][/kotobi_box]",
+    "lang": "php",
+    "notes": [
+      "do_shortcode للداخلي.",
+      "wp_kses_post للتنظيف.",
+      "ترتيب من الداخل للخارج.",
+      "احترس من نفس الوسم.",
+      "اختبر وسوم غير مغلقة."
+    ]
+  },
+  "examples": [
+    {
+      "title": "تنفيذ متداخل",
+      "difficulty": "hard",
+      "objective": "تنفذ وسوم متداخلة بعمق آمن.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// محاكاة do_shortcode مع دعم التداخل\nfunction doShortcode(string $content, array $handlers, int $depth = 0): string\n{\n    if ($depth > 5) {\n        return $content; // حماية من التكرار اللانهائي\n    }\n\n    return preg_replace_callback(\n        '/\\[([a-z0-9_]+)((?:\\s+[a-z0-9_-]+=\"[^\"]*\")*)\\s*\\](.*?)\\[\\/\\1\\]|\\[([a-z0-9_]+)((?:\\s+[a-z0-9_-]+=\"[^\"]*\")*)\\s*\\]/is',\n        function (array $m) use ($handlers, $depth): string {\n            $tag = $m[1] !== '' ? $m[1] : ($m[4] ?? '');\n            $inner = $m[3] ?? '';\n            $inner = doShortcode($inner, $handlers, $depth + 1);\n\n            if (!isset($handlers[$tag])) {\n                return $m[0];\n            }\n\n            return (string) $handlers[$tag]($inner);\n        },\n        $content\n    );\n}\n\n$handlers = [\n    'kotobi_box' => fn (string $inner): string => '<div class=\"box\">' . $inner . '</div>',\n    'kotobi_bold' => fn (string $inner): string => '<strong>' . $inner . '</strong>',\n];\n\n$input = '[kotobi_box]نص [kotobi_bold]مهم[/kotobi_bold] جوه الصندوق[/kotobi_box]';\necho doShortcode($input, $handlers) . PHP_EOL;\n\n$open = '[kotobi_box]بدون إغلاق';\necho doShortcode($open, $handlers) . PHP_EOL;",
+      "lines": [
+        [
+          "نمط",
+          "مغلق أو مفتوح."
+        ],
+        [
+          "inner",
+          "المحتوى الداخلي."
+        ],
+        [
+          "عمق",
+          "حماية 5 مستويات."
+        ],
+        [
+          "غير مسجل",
+          "كما هو."
+        ]
+      ],
+      "output": "<div class=\"box\">نص <strong>مهم</strong> جوه الصندوق</div>\n<div class=\"box\"></div>بدون إغلاق",
+      "experiments": [
+        {
+          "change": "شيل حماية العمق",
+          "result": "خطر تكرار."
+        },
+        {
+          "change": "استخدم وسم غير مغلق",
+          "result": "الوسم المفتوح بيتطابق مع آخر جزء، فالمحتوى بيتحط جوه الصندوق والنص الباقي بيطلع بره."
+        }
+      ]
+    },
+    {
+      "title": "ترتيب وعمق",
+      "difficulty": "medium",
+      "objective": "تحسب العمق وترتيب التنفيذ.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// ترتيب التنفيذ: الداخلي قبل الخارجي\nfunction runNested(string $input, array $order): array\n{\n    $steps = [];\n\n    if (str_contains($input, '[/kotobi_bold]')) {\n        $steps[] = 'تنفيذ kotobi_bold';\n    }\n    if (str_contains($input, '[/kotobi_box]')) {\n        $steps[] = 'تنفيذ kotobi_box';\n    }\n\n    return $steps;\n}\n\necho implode(' → ', runNested('[kotobi_box][kotobi_bold]x[/kotobi_bold][/kotobi_box]', [])) . PHP_EOL;\n\n// حساب العمق\nfunction nestingDepth(string $input): int\n{\n    $depth = 0;\n    $max = 0;\n\n    preg_match_all('/\\[(\\/)?([a-z0-9_]+)\\]/i', $input, $m, PREG_SET_ORDER);\n\n    foreach ($m as $match) {\n        if ($match[1] === '/') {\n            $depth = max(0, $depth - 1);\n        } else {\n            $depth++;\n            $max = max($max, $depth);\n        }\n    }\n\n    return $max;\n}\n\nforeach ([\n    '[a]x[/a]',\n    '[a][b]x[/b][/a]',\n    '[a][b][c]x[/c][/b][/a]',\n    'بدون وسوم',\n] as $case) {\n    echo $case . ' → عمق ' . nestingDepth($case) . PHP_EOL;\n}",
+      "lines": [
+        [
+          "داخلي أولًا",
+          "bold قبل box."
+        ],
+        [
+          "عمق",
+          "حساب."
+        ],
+        [
+          "إغلاق",
+          "تقليل."
+        ]
+      ],
+      "output": "تنفيذ kotobi_bold → تنفيذ kotobi_box\n[a]x[/a] → عمق 1\n[a][b]x[/b][/a] → عمق 2\n[a][b][c]x[/c][/b][/a] → عمق 3\nبدون وسوم → عمق 0",
+      "experiments": [
+        {
+          "change": "شيل الإغلاق",
+          "result": "العمق بيفضل عالي."
+        },
+        {
+          "change": "أضف مستوى رابع",
+          "result": "العمق 4."
+        }
+      ]
+    },
+    {
+      "title": "منع نفس الوسم",
+      "difficulty": "medium",
+      "objective": "ترفض التداخل غير المنطقي.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// مشكلة الشورت كود المتداخل بنفس الوسم\nfunction safeNest(string $input): string\n{\n    // منع تكرار نفس الوسم جوه نفسه\n    if (preg_match('/\\[kotobi_box\\][^\\[]*\\[kotobi_box\\]/', $input)) {\n        return 'مرفوض: صندوق جوه صندوق';\n    }\n    return 'مقبول';\n}\n\nforeach ([\n    '[kotobi_box]نص[/kotobi_box]',\n    '[kotobi_box][kotobi_box]x[/kotobi_box][/kotobi_box]',\n    '[kotobi_box][kotobi_bold]x[/kotobi_bold][/kotobi_box]',\n] as $case) {\n    echo safeNest($case) . PHP_EOL;\n}",
+      "lines": [
+        [
+          "نمط",
+          "وسم جوه نفسه."
+        ],
+        [
+          "قرار",
+          "رفض."
+        ],
+        [
+          "بديل",
+          "وسوم مختلفة مسموحة."
+        ]
+      ],
+      "output": "مقبول\nمرفوض: صندوق جوه صندوق\nمقبول",
+      "experiments": [
+        {
+          "change": "اسمح بنفس الوسم",
+          "result": "نتائج غير متوقعة."
+        },
+        {
+          "change": "أضف عمق أقصى",
+          "result": "حماية إضافية."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "استخدام do_shortcode على مخرجاتك",
+      "lang": "php",
+      "wrong": "return do_shortcode('<div>' . $content . '</div>');",
+      "whyWrong": "ممكن يعيد تنفيذ نفس الوسم.",
+      "error": "تكرار لانهائي",
+      "right": "$inner = do_shortcode($content);\nreturn '<div>' . $inner . '</div>';",
+      "prevent": "نفّذ الداخلي بس."
+    },
+    {
+      "title": "وسم غير مغلق",
+      "lang": "php",
+      "wrong": "[kotobi_box]نص بدون إغلاق",
+      "whyWrong": "النتيجة غير متوقعة.",
+      "error": "محتوى مفقود",
+      "right": "استخدم الوسم المغلق دائمًا.",
+      "prevent": "توثيق الصيغة."
+    },
+    {
+      "title": "بدون تنظيف",
+      "lang": "php",
+      "wrong": "return '<div>' . $content . '</div>';",
+      "whyWrong": "محتوى خام.",
+      "error": "XSS",
+      "right": "wp_kses_post($inner)",
+      "prevent": "تنظيف مناسب."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "الوسم الداخلي بيظهر كنص",
+      "meaning": "مفيش do_shortcode للمحتوى.",
+      "fix": "نفّذ الداخلي."
+    },
+    {
+      "error": "الصفحة بتعلّق",
+      "meaning": "تكرار.",
+      "fix": "حماية عمق."
+    },
+    {
+      "error": "محتوى ناقص",
+      "meaning": "وسم غير مغلق.",
+      "fix": "صحّح الصيغة."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "تنفيذ الداخلي أولًا.",
+      "حماية عمق.",
+      "تنظيف.",
+      "توثيق الصيغة."
+    ],
+    "should": [
+      "منع نفس الوسم.",
+      "رسائل واضحة.",
+      "اختبارات تداخل."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "do_shortcode",
+      "b": "apply_filters('the_content')",
+      "when": "الأول للوسوم فقط؛ التاني لكل الفلاتر."
+    },
+    {
+      "a": "تداخل مسموح",
+      "b": "ممنوع",
+      "when": "الأول للمرونة؛ التاني للأمان."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "داخلي",
+      "level": "easy",
+      "task": "نفّذ المحتوى الداخلي في شورت كود.",
+      "hint": "do_shortcode($content).",
+      "solution": "<?php\n$inner = do_shortcode($content);\nreturn '<div>' . wp_kses_post($inner) . '</div>';",
+      "tests": [
+        "do_shortcode",
+        "تنظيف"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "عمق",
+      "level": "medium",
+      "task": "احسب أقصى عمق تداخل.",
+      "hint": "حلقة على الوسوم.",
+      "solution": "<?php\nfunction depth(string $s): int {\n    preg_match_all('/\\[(\\/)?[a-z0-9_]+\\]/i', $s, $m, PREG_SET_ORDER);\n    $d = 0; $max = 0;\n    foreach ($m as $x) {\n        if ($x[1] === '/') $d = max(0, $d - 1);\n        else { $d++; $max = max($max, $d); }\n    }\n    return $max;\n}",
+      "tests": [
+        "حساب",
+        "حد أقصى"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "حماية",
+      "level": "hard",
+      "task": "اكتب دالة تمنع تجاوز عمق 3.",
+      "hint": "فحص قبل التنفيذ.",
+      "solution": "<?php\nfunction allow(string $s): bool {\n    return depth($s) <= 3;\n}",
+      "tests": [
+        "حد",
+        "قرار"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه ترتيب تنفيذ الوسوم المتداخلة؟",
+      "options": [
+        "الخارجي أولًا",
+        "الداخلي أولًا",
+        "عشوائي",
+        "معًا"
+      ],
+      "answer": 1,
+      "whyRight": "الداخلي أولًا.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إيه اللي بيمنع التكرار اللانهائي؟",
+      "options": [
+        "نسخة أعلى",
+        "حد للعمق",
+        "كاش",
+        "nonce"
+      ],
+      "answer": 1,
+      "whyRight": "حد العمق.",
+      "whyWrong": [
+        "مش علاقة.",
+        "الإجابة الصحيحة.",
+        "مش علاقة.",
+        "للأمان."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "do_shortcode على المخرجات النهائية آمن دايمًا.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "ممكن يسبب تكرار.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيظهر لوسم غير مغلق؟",
+      "options": [
+        "محتوى كامل",
+        "سلوك غير متوقع",
+        "خطأ فادح",
+        "فراغ"
+      ],
+      "answer": 1,
+      "whyRight": "غير محدد.",
+      "whyWrong": [
+        "مش مضمون.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "مش بالضرورة."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لتنفيذ الشورت كودز في نص نستخدم do____.",
+      "answer": "_shortcode",
+      "whyRight": "do_shortcode."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: return do_shortcode('<div>' . $content . '</div>');",
+      "answer": "$inner = do_shortcode($content);\nreturn '<div>' . wp_kses_post($inner) . '</div>';",
+      "whyRight": "الداخلي بس."
+    }
+  ],
+  "miniProject": {
+    "title": "صناديق متداخلة",
+    "goal": "شورت كود صندوق يدعم التداخل بعمق آمن.",
+    "lang": "php",
+    "deliverable": "includes/nested.php.",
+    "requirements": [
+      "تنفيذ المحتوى الداخلي.",
+      "حد أقصى للعمق.",
+      "تنظيف بـwp_kses_post.",
+      "منع نفس الوسم.",
+      "رسالة عند التجاوز."
+    ],
+    "steps": [
+      "سجّل الوسم.",
+      "نفّذ الداخلي.",
+      "أضف الحد.",
+      "أضف التنظيف.",
+      "اختبر."
+    ],
+    "starter": "<?php\nadd_shortcode('kotobi_box', 'kotobi_box_nested');\n",
+    "solution": "<?php\nadd_shortcode('kotobi_box', 'kotobi_box_nested');\n\ndefine('KOTOBI_MAX_DEPTH', 3);\n\nfunction kotobi_box_nested(array $atts = [], string $content = '', string $tag = ''): string\n{\n    static $depth = 0;\n\n    if ($depth >= KOTOBI_MAX_DEPTH) {\n        return esc_html__('تم تجاوز حد التداخل المسموح.', 'kotobi');\n    }\n\n    $depth++;\n    $inner = do_shortcode($content);\n    $depth--;\n\n    return '<div class=\"kotobi-box\">' . wp_kses_post($inner) . '</div>';\n}",
+    "solutionNotes": "عدّاد ثابت بيمنع التجاوز، والتنفيذ الداخلي قبل اللف، والتنظيف بـwp_kses_post.",
+    "improvements": [
+      "أضف وسيط type.",
+      "أضف أنماط.",
+      "أضف تحقق من المحتوى الفاضي."
+    ]
+  },
+  "summary": [
+    "الداخلي أولًا.",
+    "حد للعمق.",
+    "do_shortcode للداخلي.",
+    "تنظيف.",
+    "توثيق الصيغة."
+  ],
+  "checklist": [
+    "أنفذ الداخلي.",
+    "أحدد العمق.",
+    "أنظف.",
+    "أختبر التداخل."
+  ],
+  "glossary": [
+    {
+      "ar": "متداخل",
+      "en": "nested",
+      "meaning": "جوه بعض."
+    },
+    {
+      "ar": "عمق",
+      "en": "depth",
+      "meaning": "مستويات."
+    },
+    {
+      "ar": "تكرار",
+      "en": "recursion",
+      "meaning": "استدعاء ذاتي."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — do_shortcode",
+      "url": "https://developer.wordpress.org/reference/functions/do_shortcode/"
+    },
+    {
+      "title": "WordPress — Shortcode API",
+      "url": "https://developer.wordpress.org/apis/shortcode/"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/widgets/widget_class",
+  "nextNote": "الدرس الجاي عن الودجات: صنف WP_Widget.",
+  "contentVersion": "3.0"
+}
