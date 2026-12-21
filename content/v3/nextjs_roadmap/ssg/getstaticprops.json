@@ -1,0 +1,457 @@
+{
+ "id": "nextjs_roadmap/ssg/getstaticprops",
+ "roadmapId": "nextjs_roadmap",
+ "sectionId": "ssg",
+ "topicId": "ssg",
+ "lessonId": "getstaticprops",
+ "slug": "getstaticprops",
+ "titleAr": "getStaticProps: توليد الصفحة وقت البناء",
+ "titleEn": "getStaticProps",
+ "difficulty": "intermediate",
+ "level": 2,
+ "estimatedMinutes": 25,
+ "prerequisites": [
+  "nextjs_roadmap/ssr/ssr_use_cases"
+ ],
+ "objectives": [
+  "تكتب getStaticProps وتفهم إنها بتتنفّذ وقت البناء مش مع كل طلب.",
+  "تستخدم revalidate لتحديث المحتوى بدون إعادة بناء كاملة.",
+  "تتعامل مع الأخطاء وnotFound وredirect من الدالة.",
+  "تعرف الحدود: بيانات المستخدم والبيانات اللحظية مش مناسبتها."
+ ],
+ "introduction": "لو صفحة المحتوى بتاعها بيتغير مرة في اليوم، مفيش سبب إن السيرفر يشتغل عليها مع كل زائر. الأفضل إنك تجهّزها مرة واحدة وقت البناء، وتقدّمها جاهزة لكل الزوار من كاش. النتيجة إن الصفحة بترجع في أجزاء من الثانية، والسيرفر بيشتغل على حاجة واحدة بس. الدالة اللي بتعمل ده اسمها getStaticProps.",
+ "what": "getStaticProps بتتصدّر من صفحة في Pages Router، وبتتنفّذ وقت البناء (next build) أو عند إعادة التوليد، مش مع كل طلب. بترجّع props أو notFound أو redirect، وممكن تضيف revalidate بعدد ثواني عشان الصفحة تتحدث تلقائيًا بعد الفترة دي.\n\nلأنها بتشتغل وقت البناء، مش متاح فيها req أو res، فمفيش كوكيز ولا هيدرز. ده مقصود: الصفحة الناتجة مشتركة بين كل الزوار، فأي حاجة بتخص مستخدم مش مكانها هنا.\n\nفي App Router، البديل إنك تجلب البيانات في مكوّن سيرفر مع سياسة كاش واضحة (مثلًا next: { revalidate: 60 } أو use cache مع cacheLife)، والنتيجة نفس الفكرة: صفحة متولدة مسبقًا وبتتحدث بفترة.",
+ "termEn": "getStaticProps",
+ "why": "التوليد الثابت أسرع طريقة لتقديم محتوى: الرد جاهز ومش محتاج تنفيذ. وده بيقلل تكلفة السيرفر بشكل كبير في المواقع اللي عندها محتوى كتير وزيارات عالية.\n\nلكن من غير revalidate، المحتوى بيفضل زي وقت البناء، فأي تعديل مش بيظهر إلا ببناء جديد. وده اللي بيخلي ISR (التوليد الثابت مع إعادة التحقق) الخيار الافتراضي الذكي: سرعة الثابت مع تحديث دوري بدون إعادة نشر كاملة.",
+ "analogy": {
+  "text": "فكّر في مطعم بيحضّر وجبة الغداء مرة واحدة قبل وقت الزحمة ويقدّمها من البوفيه. التقديم سريع جدًا، لكن لو الأكل خلص أو تغيّر السعر، لازم تحضّر من جديد. revalidate هو إنك تجدد البوفيه كل فترة محددة بدل ما تسيبه طول اليوم.",
+  "examples": [
+   {
+    "scene": "بوفيه بيتجهز قبل الزحمة.",
+    "maps": "getStaticProps وقت البناء."
+   },
+   {
+    "scene": "تجديد البوفيه كل ساعة.",
+    "maps": "revalidate: 3600."
+   },
+   {
+    "scene": "طبق خاص لزبون معيّن مش موجود في البوفيه.",
+    "maps": "بيانات المستخدم مش مكانها getStaticProps."
+   }
+  ],
+  "diagram": "next build → getStaticProps لكل صفحة → HTML جاهز → تقديم من كاش → بعد revalidate ثانية، أول طلب بيجدد النسخة في الخلفية.",
+  "limits": "التشبيه بالبوفيه مفيد، لكنه مش دقيق في نقطة: إعادة التحقق مش بتحصل مع كل طلب. الصفحة القديمة بتتقدم لحد ما الفترة تخلص، وبعدها التجديد بيحصل في الخلفية."
+ },
+ "terms": [
+  {
+   "ar": "توليد ثابت",
+   "en": "Static generation",
+   "meaning": "إنتاج HTML للصفحة وقت البناء."
+  },
+  {
+   "ar": "إعادة تحقق",
+   "en": "revalidate",
+   "meaning": "عدد ثواني بعدها الصفحة بتتحدث تلقائيًا."
+  },
+  {
+   "ar": "بناء",
+   "en": "Build",
+   "meaning": "عملية تحويل المشروع لملفات جاهزة للنشر."
+  },
+  {
+   "ar": "غير موجود",
+   "en": "notFound",
+   "meaning": "خيار بيرجّع 404 من الدالة."
+  }
+ ],
+ "syntax": {
+  "code": "export default function Post({ post }) {\n  return <article><h1>{post.title}</h1></article>;\n}\n\nexport async function getStaticProps() {\n  const res = await fetch('https://api.example.com/posts');\n  if (!res.ok) return { notFound: true };\n  const posts = await res.json();\n  return {\n    props: { post: posts[0] },\n    revalidate: 60\n  };\n}",
+  "lang": "jsx",
+  "notes": [
+   "الدالة بتتنفّذ وقت البناء، فمفيش req ولا كوكيز.",
+   "revalidate: 60 معناها الصفحة بتتحدث كل دقيقة.",
+   "notFound: true بيرجّع 404 لو البيانات مش موجودة.",
+   "الدالة بتشتغل على السيرفر، فتقدر تستخدم مكتبات وبيانات مباشرة."
+  ]
+ },
+ "examples": [
+  {
+   "title": "وقت التنفيذ: بناء مقابل طلب",
+   "difficulty": "easy",
+   "objective": "تشوف فرق عدد مرات التنفيذ بين الثابت واللحظي.",
+   "lang": "js",
+   "code": "let builds = 0;\nlet requests = 0;\nconst staticPage = () => { builds++; return 'HTML جاهز'; };\nconst dynamicPage = () => { requests++; return 'HTML جديد'; };\nconst html = staticPage();\n// الصفحة الثابتة بتتنفّذ مرة واحدة بس مهما كان عدد الزوار\nfor (let i = 0; i < 3; i++) dynamicPage();\nconsole.log('مرات بناء الصفحة الثابتة:', builds);\nconsole.log('مرات تنفيذ الصفحة اللحظية (لـ 3 طلبات):', requests);\nconsole.log('المحتوى المقدّم:', html);",
+   "lines": [
+    [
+     "let builds = 0;",
+     "عدّاد لبناء الصفحة الثابتة."
+    ],
+    [
+     "let requests = 0;",
+     "عدّاد لتنفيذ الصفحة اللحظية."
+    ],
+    [
+     "const staticPage = () => { builds++; return 'HTML جاهز'; };",
+     "دالة بتحاكي getStaticProps: بتنفّذ مرة."
+    ],
+    [
+     "const dynamicPage = () => { requests++; return 'HTML جديد'; };",
+     "دالة بتحاكي SSR: بتنفّذ مع كل طلب."
+    ],
+    [
+     "const html = staticPage();",
+     "بنبني مرة واحدة."
+    ],
+    [
+     "// الصفحة الثابتة بتتنفّذ مرة واحدة بس مهما كان عدد الزوار",
+     "التعليق بيوضّح إن التنفيذ مرة واحدة مهما زاد الزوار."
+    ],
+    [
+     "for (let i = 0; i < 3; i++) dynamicPage();",
+     "تلات طلبات = تلات تنفيذات."
+    ],
+    [
+     "console.log('مرات بناء الصفحة الثابتة:', builds);",
+     "النتيجة: 1."
+    ],
+    [
+     "console.log('مرات تنفيذ الصفحة اللحظية (لـ 3 طلبات):', requests);",
+     "النتيجة: 3."
+    ],
+    [
+     "console.log('المحتوى المقدّم:', html);",
+     "نفس المحتوى بيتقدّم لكل الطلبات."
+    ]
+   ],
+   "output": "مرات بناء الصفحة الثابتة: 1\nمرات تنفيذ الصفحة اللحظية (لـ 3 طلبات): 3\nالمحتوى المقدّم: HTML جاهز",
+   "experiments": [
+    {
+     "change": "زوّد الطلبات لـ 100",
+     "result": "الثابت بيفضل 1، واللحظي بيبقى 100 — وده فرق التكلفة الحقيقي."
+    },
+    {
+     "change": "ضيف revalidate بعد 60 ثانية",
+     "result": "الثابت بيتنفّذ تاني بعد الفترة، فعدد التنفيذات بيزيد ببطء شديد."
+    }
+   ],
+   "related": [],
+   "run": true,
+   "runtime": "node"
+  },
+  {
+   "title": "صفحة مقال مع تحديث كل ساعة",
+   "difficulty": "medium",
+   "objective": "تولّد الصفحة وقت البناء وتحدّثها كل ساعة، مع معالجة فشل الطلب.",
+   "lang": "jsx",
+   "setup": "مشروع Pages Router، صفحة pages/blog/index.jsx، ومصدر بيانات بيرجّع مقالات.",
+   "code": "export default function Blog({ posts }) {\n  return <ul>{posts.map((p) => <li key={p.id}>{p.title}</li>)}</ul>;\n}\n\nexport async function getStaticProps() {\n  const res = await fetch('https://api.example.com/posts');\n  if (!res.ok) return { notFound: true };\n  const posts = await res.json();\n  return { props: { posts }, revalidate: 3600 };\n}",
+   "lines": [
+    [
+     "export default function Blog({ posts }) {",
+     "الصفحة بتستقبل المقالات جاهزة."
+    ],
+    [
+     "return <ul>{posts.map((p) => <li key={p.id}>{p.title}</li>)}</ul>;",
+     "بترسم القائمة بدون حالة تحميل."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "export async function getStaticProps() {",
+     "بتتنفّذ وقت البناء ووقت التجديد."
+    ],
+    [
+     "const res = await fetch('https://api.example.com/posts');",
+     "بنطلب البيانات من المصدر."
+    ],
+    [
+     "if (!res.ok) return { notFound: true };",
+     "لو الرد مش ناجح، بنرجّع 404 بدل صفحة ناقصة."
+    ],
+    [
+     "const posts = await res.json();",
+     "بنقرا البيانات."
+    ],
+    [
+     "return { props: { posts }, revalidate: 3600 };",
+     "بنمرّر البيانات ونحدّث كل ساعة."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ]
+   ],
+   "output": "بعد build، صفحة المدونة موجودة كملف HTML جاهز. أول زيارة بعد ساعة بتقدّم النسخة القديمة وبتجدد في الخلفية، فالزائر التالي بيشوف النسخة الجديدة.",
+   "experiments": [
+    {
+     "change": "غيّر revalidate لـ 60",
+     "result": "التحديث بيحصل كل دقيقة، فالمحتوى أقرب للحظي بتكلفة بناء أقل."
+    },
+    {
+     "change": "شيل revalidate",
+     "result": "المحتوى ثابت لحد البناء الجاي، فأي مقال جديد مش هيظهر."
+    }
+   ],
+   "related": []
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "استخدام req في getStaticProps",
+   "lang": "jsx",
+   "wrong": "export async function getStaticProps({ req }) {\n  const user = await getUser(req);\n  return { props: { user } };\n}",
+   "whyWrong": "الدالة بتشتغل وقت البناء، فمفيش طلب مستخدم ولا كوكيز. النتيجة undefined أو بيانات مشتركة.",
+   "error": "req بيبقى undefined وقت البناء.",
+   "right": "export async function getServerSideProps({ req }) {\n  return { props: { user: await getUser(req) } };\n}",
+   "prevent": "بيانات المستخدم في getServerSideProps، أو في العميل مع حماية."
+  },
+  {
+   "title": "نسیان revalidate لمحتوى متغير",
+   "lang": "jsx",
+   "wrong": "return { props: { posts } }; // محتوى بيتحدث كل يوم",
+   "whyWrong": "من غير revalidate، الصفحة بتفضل زي وقت البناء، فأي تحديث مش بيظهر إلا بإعادة نشر.",
+   "error": "مفيش خطأ: المحتوى قديم.",
+   "right": "return { props: { posts }, revalidate: 3600 };",
+   "prevent": "أي محتوى مش ثابت تمامًا لازم revalidate مناسب لمعدل تغيّره."
+  },
+  {
+   "title": "نسیان معالجة فشل الطلب",
+   "lang": "jsx",
+   "wrong": "const data = await fetch(url).then((r) => r.json());",
+   "whyWrong": "لو المصدر رجّع خطأ، البناء ممكن يفشل أو الصفحة تتولد ببيانات ناقصة.",
+   "error": "Build error أو SyntaxError في تحليل JSON.",
+   "right": "const res = await fetch(url);\nif (!res.ok) return { notFound: true };",
+   "prevent": "تحقق من res.ok، وقرّر سلوك واضح عند الفشل."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "Error: getStaticProps is not supported in app directory",
+   "meaning": "بتحاول تستخدمها في App Router.",
+   "fix": "اجلب البيانات جوه مكوّن سيرفر مع سياسة كاش."
+  },
+  {
+   "error": "المحتوى مش بيتحدث بعد تعديل البيانات",
+   "meaning": "مفيش revalidate أو البناء مش بيعيد التوليد.",
+   "fix": "ضيف revalidate أو استخدم إعادة تحقق عند الطلب."
+  },
+  {
+   "error": "Error: Response is not valid JSON",
+   "meaning": "المصدر رجّع HTML (صفحة خطأ) بدل JSON.",
+   "fix": "تحقق من res.ok وContent-Type قبل التحليل."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "استخدم getStaticProps للمحتوى المشترك اللي مش بيخص مستخدم.",
+   "ضيف revalidate مناسب لمعدل تغيّر المحتوى.",
+   "تحقق من نتيجة الطلب وارجع notFound عند الفشل."
+  ],
+  "should": [
+   "ولّد أشهر الصفحات مسبقًا وسيب الباقي لإعادة التحقق.",
+   "خفّف حجم البيانات المرسلة في props.",
+   "قيس زمن البناء، لأن صفحات كتير بتطوّل البناء."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "getStaticProps",
+   "b": "getServerSideProps",
+   "when": "الثابت وقت البناء مع revalidate، واللحظي مع كل طلب لبيانات المستخدم أو المتغيرة بسرعة."
+  },
+  {
+   "a": "revalidate: 60",
+   "b": "no-store",
+   "when": "الأول تحديث دوري بتكلفة أقل. التاني بيانات لحظية بتكلفة تنفيذ مع كل طلب."
+  },
+  {
+   "a": "getStaticProps",
+   "b": "جلب في مكوّن سيرفر",
+   "when": "نفس الهدف في نظامين مختلفين: Pages Router وApp Router."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اعمل صفحة /about بمحتوى من ملف محلي باستخدام getStaticProps.",
+   "hint": "اقرا الملف أو استورد بيانات.",
+   "lang": "jsx",
+   "solution": "import { about } from \"@/data/about\";\n\nexport default function About({ about }) {\n  return <article><h1>{about.title}</h1><p>{about.body}</p></article>;\n}\n\nexport async function getStaticProps() {\n  return { props: { about } };\n}"
+  },
+  {
+   "level": "medium",
+   "task": "اعمل صفحة مقالات بتتحدث كل 10 دقايق، وترجّع 404 لو المصدر فشل.",
+   "hint": "revalidate: 600 مع تحقق res.ok.",
+   "lang": "jsx",
+   "solution": "export async function getStaticProps() {\n  const res = await fetch(\"https://api.example.com/posts\");\n  if (!res.ok) return { notFound: true };\n  return { props: { posts: await res.json() }, revalidate: 600 };\n}"
+  },
+  {
+   "level": "hard",
+   "task": "قارن زمن الرد بين صفحة getStaticProps وصفحة getServerSideProps بنفس البيانات، وسجّل الفرق.",
+   "hint": "استخدم next build ثم next start وقيس TTFB.",
+   "lang": "http",
+   "solution": "قيس TTFB للاتنين: الثابت غالبًا أقل بكثير لأن الرد جاهز من الكاش؛ والفرق بيكبر مع الحمل."
+  },
+  {
+   "level": "real",
+   "task": "راجع مشروعك وحدد أي صفحة بتستخدم getServerSideProps ومحتواها مش بيتغير، وحوّلها.",
+   "hint": "اسأل: هل المحتوى بيتغير مع المستخدم؟",
+   "lang": "bash",
+   "solution": "حوّل getServerSideProps إلى getStaticProps مع revalidate، وقارن الزمن قبل وبعد."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إمتى بتتنفّذ getStaticProps؟",
+   "options": [
+    "مع كل طلب",
+    "وقت البناء ووقت إعادة التحقق",
+    "في المتصفح",
+    "عند كل ضغطة"
+   ],
+   "answer": 1,
+   "whyRight": "بتتنفّذ وقت البناء، وبعدين عند إعادة التحقق لو فيه revalidate.",
+   "whyWrong": [
+    "ده SSR.",
+    "صح.",
+    "على السيرفر.",
+    "مفيش علاقة بالضغط."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "ممكن تقرا الكوكيز في getStaticProps.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "مفيش req في التوليد الثابت، والنتيجة مشتركة بين الزوار.",
+   "whyWrong": [
+    "غلط.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه اللي بيحصل لو شلت revalidate من صفحة محتواها بيتحدث يوميًا؟",
+   "options": [
+    "بتتحدث تلقائيًا",
+    "المحتوى يفضل زي وقت البناء",
+    "الصفحة بتطلع 404",
+    "البناء بيفشل"
+   ],
+   "answer": 1,
+   "whyRight": "بدون revalidate مفيش تحديث إلا ببناء جديد.",
+   "whyWrong": [
+    "مفيش تحديث تلقائي.",
+    "صح.",
+    "مش 404.",
+    "البناء مش بيفشل."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه البديل في App Router؟",
+   "options": [
+    "getStaticProps زي ما هو",
+    "جلب في مكوّن سيرفر مع سياسة كاش",
+    "useEffect",
+    "React Router"
+   ],
+   "answer": 1,
+   "whyRight": "App Router بيجلب البيانات جوه مكوّن السيرفر مع revalidate أو no-store.",
+   "whyWrong": [
+    "مش مدعومة.",
+    "صح.",
+    "ده للعميل.",
+    "مش للتوجيه."
+   ]
+  },
+  {
+   "type": "fill",
+   "q": "أكمل: لتحديث الصفحة كل 60 ثانية بنكتب revalidate: ___.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "60.",
+   "modelAnswer": "60"
+  }
+ ],
+ "miniProject": {
+  "title": "مدونة بمحتوى متولد مسبقًا",
+  "goal": "تبني صفحة مدونة بتتولد وقت البناء وبتتحدث كل 15 دقيقة، وتتعامل مع فشل المصدر.",
+  "requirements": [
+   "الصفحة بتستقبل المقالات من getStaticProps.",
+   "revalidate مضبوط على 900 ثانية.",
+   "فشل المصدر بيرجّع 404، والبناء بيفشل لو فيه خطأ حقيقي في الكود."
+  ],
+  "steps": [
+   "اعمل pages/blog/index.jsx.",
+   "اكتب getStaticProps بجلب المقالات.",
+   "تحقق من res.ok وارجع notFound عند الفشل.",
+   "ضيف revalidate: 900.",
+   "شغّل build وسجّل عدد الصفحات المتولدة.",
+   "شغّل start واختبر التحديث بعد الفترة."
+  ],
+  "lang": "jsx",
+  "starter": "export default function Blog({ posts = [] }) {\n  return <ul>{posts.map((p) => <li key={p.id}>{p.title}</li>)}</ul>;\n}",
+  "solution": "export default function Blog({ posts }) {\n  return <ul>{posts.map((p) => <li key={p.id}>{p.title}</li>)}</ul>;\n}\n\nexport async function getStaticProps() {\n  const res = await fetch(\"https://api.example.com/posts\");\n  if (!res.ok) return { notFound: true };\n  const posts = await res.json();\n  return { props: { posts }, revalidate: 900 };\n}",
+  "solutionNotes": "الصفحة بتتولد مرة وقت البناء وبتتحدث كل 15 دقيقة، فالزوار بياخدوا رد سريع والمحتوى مش قديم.",
+  "improvements": [
+   "أضف صفحة مقال لكل slug بـ getStaticPaths.",
+   "أضف إعادة تحقق عند الطلب بعد نشر مقال جديد.",
+   "أضف بيانات وصفية لكل مقال."
+  ],
+  "deliverable": "صفحة مدونة شغالة، وتقرير build فيه عدد الصفحات المتولدة، واختبار تحديث بعد الفترة."
+ },
+ "summary": [
+  "getStaticProps بتتنفّذ وقت البناء، وبتقدّم HTML جاهز بسرعة عالية.",
+  "revalidate بيحدّث الصفحة دوريًا بدون بناء كامل.",
+  "مفيش req ولا كوكيز، فبيانات المستخدم مش مكانها هنا.",
+  "تحقق من نتيجة الطلب وارجع notFound عند الفشل.",
+  "في App Router البديل جلب في مكوّن سيرفر مع سياسة كاش واضحة."
+ ],
+ "glossary": [
+  {
+   "ar": "بناء",
+   "en": "Build",
+   "meaning": "إنتاج ملفات جاهزة للنشر، وفيها الصفحات المتولدة."
+  },
+  {
+   "ar": "إعادة تحقق",
+   "en": "Revalidate",
+   "meaning": "تحديث صفحة متولدة بعد فترة."
+  },
+  {
+   "ar": "كاش",
+   "en": "Cache",
+   "meaning": "نسخة محفوظة بتقدّم بسرعة."
+  },
+  {
+   "ar": "مشترك",
+   "en": "Shared",
+   "meaning": "نفس المحتوى لكل الزوار."
+  }
+ ],
+ "references": [
+  {
+   "title": "Next.js — getStaticProps",
+   "url": "https://nextjs.org/docs/pages/building-your-application/data-fetching/get-static-props"
+  },
+  {
+   "title": "Next.js — Revalidating",
+   "url": "https://nextjs.org/docs/app/getting-started/revalidating"
+  }
+ ],
+ "nextLessonId": "nextjs_roadmap/ssg/getstaticpaths",
+ "contentVersion": "3.0",
+ "checklist": [
+  "تكتب getStaticProps وتفهم إنها بتتنفّذ وقت البناء مش مع كل طلب.",
+  "تستخدم revalidate لتحديث المحتوى بدون إعادة بناء كاملة.",
+  "تتعامل مع الأخطاء وnotFound وredirect من الدالة.",
+  "تعرف الحدود: بيانات المستخدم والبيانات اللحظية مش مناسبتها."
+ ]
+}

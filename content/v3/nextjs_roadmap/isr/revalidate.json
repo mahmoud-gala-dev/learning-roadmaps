@@ -1,0 +1,444 @@
+{
+ "id": "nextjs_roadmap/isr/revalidate",
+ "roadmapId": "nextjs_roadmap",
+ "sectionId": "isr",
+ "topicId": "isr",
+ "lessonId": "revalidate",
+ "slug": "revalidate",
+ "titleAr": "إعداد revalidate: اختيار الفترة الصح",
+ "titleEn": "Configuring revalidate",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 20,
+ "prerequisites": [
+  "nextjs_roadmap/isr/isr_concept"
+ ],
+ "objectives": [
+  "تعرف كل الأماكن اللي بتتحدد فيها فترة إعادة التحقق.",
+  "تختار الفترة حسب معدل تغيّر المحتوى.",
+  "تفهم علاقة revalidate بالكاش على مستوى الطلب والمسار.",
+  "تتجنّب الفترات الصغيرة اللي بتحوّل ISR لـ SSR."
+ ],
+ "introduction": "السؤال العملي في ISR مش «إزاي أفعّله» لكن «كل قد إيه أجدده». الفترة غلط في الاتجاه ده أو ده بتضر: صغيرة جدًا فبتضيّع فايدة الكاش وتزوّد الحمل، كبيرة جدًا فالمحتوى بيبقى قديم. الدرس ده بيتعامل مع الرقم نفسه.",
+ "what": "فترة إعادة التحقق بتتحدد في أكتر من مكان حسب إصدارك:\n\n• App Router مع fetch: next: { revalidate: 60 } على الطلب نفسه.\n• App Router مع Cache Components: use cache مع cacheLife('minutes') أو مدة مخصصة.\n• Pages Router: export const revalidate = 60 في الصفحة أو revalidate في getStaticProps.\n• على مستوى المسار في App Router: export const revalidate = 60 كإعداد صفحة.\n\nفيه كمان إعادة تحقق يدوية: revalidatePath وrevalidateTag، ودي بتتجاوز الفترة وتشتغل فورًا.",
+ "termEn": "revalidate",
+ "why": "الفترة بتحدد التوازن بين التكلفة والحظية. لو كل صفحاتك revalidate: 5، السيرفر هيولّد نسخ كتير وبتقرب من تكلفة SSR. ولو كلها 86400، هتحتاج ساعات عشان أي تعديل يظهر.\n\nالتحديد الصح بيتعمل لكل نوع محتوى لوحده: المقالات ممكن ساعة، صفحات السياسات يوم، وقوائم المنتجات دقايق مع إعادة تحقق عند التعديل.",
+ "analogy": {
+  "text": "زي مواعيد صيانة مختلفة في نفس المبنى: المصعد بيتفحص كل شهر، ومطافي الحريق كل ست شهور، واللمبات المحروقة بتتغير لما حد يبلّغ. مفيش جدول واحد مناسب لكل حاجة، وكل حاجة ليها معدل اهتراء مختلف.",
+  "examples": [
+   {
+    "scene": "فحص المصعد كل شهر.",
+    "maps": "revalidate قصير لمحتوى بيتغير كتير."
+   },
+   {
+    "scene": "فحص المطافي كل ست شهور.",
+    "maps": "revalidate طويل لمحتوى ثابت."
+   },
+   {
+    "scene": "تبليغ عن لمبة محروقة.",
+    "maps": "إعادة تحقق عند الطلب."
+   }
+  ],
+  "diagram": "محتوى → معدل تغيّر → فترة إعادة تحقق → + إعادة تحقق عند الطلب للأحداث المهمة.",
+  "limits": "التشبيه مفيد، لكن الفترة في الكود مش ضمانة زمنية دقيقة: التحديث بيحصل مع أول طلب بعد انتهاء الفترة، فممكن يتأخر أكتر لو الصفحة مش بتتزار."
+ },
+ "terms": [
+  {
+   "ar": "فترة إعادة التحقق",
+   "en": "revalidate interval",
+   "meaning": "المدة بعدها الصفحة بتتحسب قديمة."
+  },
+  {
+   "ar": "إعداد المسار",
+   "en": "Route segment config",
+   "meaning": "تصدير revalidate من ملف الصفحة."
+  },
+  {
+   "ar": "مدة الكاش",
+   "en": "cacheLife",
+   "meaning": "تحديد مدة الكاش في Cache Components."
+  }
+ ],
+ "syntax": {
+  "code": "// 1) على طلب fetch\nconst res = await fetch('https://api.example.com/posts', { next: { revalidate: 60 } });\n\n// 2) إعداد المسار في App Router\nexport const revalidate = 60;\n\n// 3) Pages Router\nexport async function getStaticProps() {\n  return { props: { posts }, revalidate: 60 };\n}\n\n// 4) Cache Components\nimport { cacheLife } from 'next/cache';\nasync function getPosts() {\n  'use cache';\n  cacheLife('minutes');\n  return db.posts.findMany();\n}",
+  "lang": "jsx",
+  "notes": [
+   "الفترة بالثواني.",
+   "أدق تحديد بيكون على مستوى الطلب نفسه.",
+   "export const revalidate = 0 معناها بدون كاش.",
+   "الإعداد على المسار بيأثر على كل الطلبات جواه."
+  ]
+ },
+ "examples": [
+  {
+   "title": "حساب عدد التوليدات المتوقعة",
+   "difficulty": "easy",
+   "objective": "تقارن تكلفة فترتين مختلفتين على نفس عدد الزيارات.",
+   "lang": "js",
+   "code": "const visitsPerDay = 86400;\nconst intervals = [10, 60, 600, 3600];\nfor (const interval of intervals) {\n  const generations = Math.ceil(visitsPerDay / interval);\n  console.log(`فترة ${interval}s: ${generations} توليد في اليوم`);\n}\nconst best = intervals.find((i) => Math.ceil(visitsPerDay / i) <= 1440);\nconsole.log('أقل فترة بتحافظ على أقل من 1440 توليد:', best + 's');",
+   "lines": [
+    [
+     "const visitsPerDay = 86400;",
+     "عدد الزيارات اليومي المفترض."
+    ],
+    [
+     "const intervals = [10, 60, 600, 3600];",
+     "فترات إعادة تحقق مختلفة."
+    ],
+    [
+     "for (const interval of intervals) {",
+     "بنلف على الفترات."
+    ],
+    [
+     "const generations = Math.ceil(visitsPerDay / interval);",
+     "عدد التوليدات = الزيارات ÷ الفترة."
+    ],
+    [
+     "console.log(`فترة ${interval}s: ${generations} توليد في اليوم`);",
+     "بنطبع تكلفة كل فترة."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "const best = intervals.find((i) => Math.ceil(visitsPerDay / i) <= 1440);",
+     "بنختار أقل فترة تحقق شرط التكلفة."
+    ],
+    [
+     "console.log('أقل فترة بتحافظ على أقل من 1440 توليد:', best + 's');",
+     "بنطبع الاختيار."
+    ]
+   ],
+   "output": "فترة 10s: 8640 توليد في اليوم\nفترة 60s: 1440 توليد في اليوم\nفترة 600s: 144 توليد في اليوم\nفترة 3600s: 24 توليد في اليوم\nأقل فترة بتحافظ على أقل من 1440 توليد: 60s",
+   "experiments": [
+    {
+     "change": "قلل الزيارات لـ 3600",
+     "result": "كل الفترات بتنتج توليدات أقل، والفترة المختارة بتتغير."
+    },
+    {
+     "change": "غيّر الشرط لـ 100",
+     "result": "الفترة المختارة تبقى أكبر."
+    }
+   ],
+   "related": [],
+   "run": true,
+   "runtime": "node"
+  },
+  {
+   "title": "فترات مختلفة لصفحات مختلفة",
+   "difficulty": "medium",
+   "objective": "تحدد فترة إعادة تحقق مناسبة لكل صفحة بسبب واضح.",
+   "lang": "jsx",
+   "setup": "مشروع Next.js App Router، صفحات /blog و/about و/products.",
+   "code": "// app/blog/page.jsx\nexport const revalidate = 300;\n\nexport default async function Blog() {\n  const posts = await fetch('https://api.example.com/posts').then((r) => r.json());\n  return <ul>{posts.map((p) => <li key={p.id}>{p.title}</li>)}</ul>;\n}\n\n// app/about/page.jsx\nexport const revalidate = 86400;\n\n// app/products/page.jsx\nexport const revalidate = 60;",
+   "lines": [
+    [
+     "// app/blog/page.jsx",
+     "ملف صفحة المدونة."
+    ],
+    [
+     "export const revalidate = 300;",
+     "المدونة بتتحدث كل 5 دقايق."
+    ],
+    [
+     "export default async function Blog() {",
+     "صفحة المدونة."
+    ],
+    [
+     "const posts = await fetch('https://api.example.com/posts').then((r) => r.json());",
+     "بنقرا المقالات."
+    ],
+    [
+     "return <ul>{posts.map((p) => <li key={p.id}>{p.title}</li>)}</ul>;",
+     "بنرسم القائمة."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "// app/about/page.jsx",
+     "ملف صفحة «عننا»."
+    ],
+    [
+     "export const revalidate = 86400;",
+     "صفحة «عننا» بتتحدث يوميًا لأنها نادرًا ما تتغير."
+    ],
+    [
+     "// app/products/page.jsx",
+     "ملف صفحة المنتجات."
+    ],
+    [
+     "export const revalidate = 60;",
+     "المنتجات كل دقيقة لأنها بتتغير أكتر."
+    ]
+   ],
+   "output": "كل صفحة ليها فترة مناسبة لمعدل تغيّرها: المدونة 5 دقايق، عننا يوم، المنتجات دقيقة.",
+   "experiments": [
+    {
+     "change": "خلي المنتجات 3600",
+     "result": "تكلفة أقل، لكن تعديل منتج ممكن يتأخر ساعة من غير إعادة تحقق عند الطلب."
+    },
+    {
+     "change": "شيل export const revalidate من about",
+     "result": "الصفحة بتترجع للسلوك الافتراضي (بدون إعادة تحقق دورية)."
+    }
+   ],
+   "related": []
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "فترة صغيرة جدًا لكل الصفحات",
+   "lang": "jsx",
+   "wrong": "export const revalidate = 1;",
+   "whyWrong": "كل ثانية الصفحة قديمة، فالتوليد بيقرب من SSR بدون فايدة الكاش.",
+   "error": "مفيش خطأ: تكلفة عالية وصفحة مش أسرع.",
+   "right": "فترة تعكس معدل التغيّر الفعلي",
+   "prevent": "ابدأ بفترة كبيرة نسبيًا وقللها لو المحتوى اتأخر."
+  },
+  {
+   "title": "فترة على المسار بتأثر على كل شيء",
+   "lang": "jsx",
+   "wrong": "export const revalidate = 60 في layout الجذر",
+   "whyWrong": "الإعداد بيتطبق على كل المسارات تحته، فصفحات ثابتة بقت بتتولد كل دقيقة.",
+   "error": "مفيش خطأ: تكلفة زايدة.",
+   "right": "حدد الإعداد في كل صفحة تحتاجه",
+   "prevent": "راجع إعدادات المسارات الأب قبل إضافة فترة."
+  },
+  {
+   "title": "الاعتماد على الفترة لتحديث فوري",
+   "lang": "jsx",
+   "wrong": "revalidate: 60 كحل لنشر مقال لازم يظهر حالًا",
+   "whyWrong": "الفترة مش ضمانة؛ ممكن الصفحة متتزارش فتتأخر.",
+   "error": "مفيش خطأ: المقال مش ظاهر.",
+   "right": "revalidatePath أو revalidateTag بعد النشر",
+   "prevent": "العمليات اللي بيتولد عنها تغيير مهم بيتبعها إعادة تحقق."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الفترة مش بتتنفذ زي المتوقع",
+   "meaning": "إعداد على مستوى المسار أو الطلب بيطغى على التاني.",
+   "fix": "راجع ترتيب الأولويات: الطلب أدق من المسار."
+  },
+  {
+   "error": "revalidate: 0 بيحوّل كل الطلبات للسيرفر",
+   "meaning": "الصفر معناه بدون كاش.",
+   "fix": "لو عايز كاش، استخدم رقم أكبر من صفر."
+  },
+  {
+   "error": "الصفحة بتتولد أكتر من المتوقع",
+   "meaning": "أسباب كتير بتعيد التوليد: تعديل كود، أو طلبات متزامنة.",
+   "fix": "راقب سجلات التوليد وحدد السبب."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "حدد الفترة لكل صفحة حسب معدل تغيّرها.",
+   "متستخدمش فترة صغيرة جدًا بشكل عام.",
+   "أضف إعادة تحقق عند الطلب للأحداث المهمة.",
+   "راجع إعدادات المسارات الأب قبل إضافة revalidate."
+  ],
+  "should": [
+   "ابدأ بفترة كبيرة وقللها عند الحاجة.",
+   "سجّل عدد التوليدات وراقبه.",
+   "وثّق سبب كل فترة في تعليق قصير."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "revalidate على الطلب",
+   "b": "revalidate على المسار",
+   "when": "الطلب أدق ويخص بيانات واحدة. المسار أسرع تطبيقًا وأوسع تأثيرًا."
+  },
+  {
+   "a": "فترة قصيرة",
+   "b": "فترة طويلة",
+   "when": "القصيرة لحظية أكتر وتكلفتها أعلى. الطويلة أوفر وممكن تبقى قديمة."
+  },
+  {
+   "a": "revalidate: 0",
+   "b": "no-store",
+   "when": "الاتنين بيمنعوا الكاش، لكن الأول بيخص المسار والتاني بيخص الطلب."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "حدد فترة 10 دقايق لصفحة منتجات في App Router.",
+   "hint": "export const revalidate = 600.",
+   "lang": "jsx",
+   "solution": "export const revalidate = 600;"
+  },
+  {
+   "level": "medium",
+   "task": "حدد فترات لثلاث صفحات (مقالات، سياسات، منتجات) مع سبب لكل واحدة.",
+   "hint": "معدل التغيّر.",
+   "lang": "jsx",
+   "solution": "// app/posts/page.jsx\nexport const revalidate = 300;\n// app/policy/page.jsx\nexport const revalidate = 86400;\n// app/products/page.jsx\nexport const revalidate = 60;"
+  },
+  {
+   "level": "hard",
+   "task": "قيس عدد التوليدات اليومي قبل وبعد تغيير الفترة من 60 لـ 600.",
+   "hint": "سجّل التوليدات من اللوج.",
+   "lang": "bash",
+   "solution": "استخدم لوج التوليد أو عدّاد في الكاش، وقارن الأرقام في نافذة يوم كامل."
+  },
+  {
+   "level": "real",
+   "task": "اكتب جدول بكل صفحات الموقع وفترة إعادة التحقق وسببها.",
+   "hint": "راجع كل صفحة مرة واحدة.",
+   "lang": "bash",
+   "solution": "الجدول بيبقى مرجع الفريق ويقلل النقاش المتكرر."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "فين ممكن نحدد revalidate؟",
+   "options": [
+    "على طلب fetch فقط",
+    "على الطلب أو المسار أو getStaticProps",
+    "في CSS",
+    "في package.json"
+   ],
+   "answer": 1,
+   "whyRight": "فيه أكتر من مكان حسب إصدارك ونوع صفحتك.",
+   "whyWrong": [
+    "مش بس.",
+    "صح.",
+    "مش في CSS.",
+    "مش في package.json."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "revalidate: 1 مناسب لكل الصفحات.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "بيحوّل النظام لتقريب SSR بتكلفة عالية.",
+   "whyWrong": [
+    "غلط.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه أثر export const revalidate = 60 في layout الجذر؟",
+   "options": [
+    "صفحة واحدة بس",
+    "كل المسارات تحته",
+    "مفيش أثر",
+    "بيمنع الكاش"
+   ],
+   "answer": 1,
+   "whyRight": "إعداد المسار بيطبق على كل ما تحته.",
+   "whyWrong": [
+    "مش صفحة واحدة.",
+    "صح.",
+    "ليه أثر.",
+    "مش بيمنع الكاش."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه الأفضل لمحتوى بيتغير كل دقيقة ومهم يظهر فورًا بعد التعديل؟",
+   "options": [
+    "فترة كبيرة بس",
+    "فترة متوسطة + revalidateTag",
+    "no-store لكل شيء",
+    "بدون كاش وبدون إعادة تحقق"
+   ],
+   "answer": 1,
+   "whyRight": "الفترة بتغطي التغيّر الطبيعي وإعادة التحقق بتغطي التعديل اليدوي.",
+   "whyWrong": [
+    "هيتأخر.",
+    "صح.",
+    "غالي على كل الصفحات.",
+    "مش حل."
+   ]
+  },
+  {
+   "type": "fill",
+   "q": "أكمل: revalidate: ___ معناها بدون كاش.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "صفر.",
+   "modelAnswer": "0"
+  }
+ ],
+ "miniProject": {
+  "title": "جدول فترات للموقع",
+  "goal": "تحسب فترات إعادة تحقق لكل نوع صفحة وتطبقها وتقيس الأثر.",
+  "requirements": [
+   "جدول بكل أنواع الصفحات والفترة والسبب.",
+   "تطبيق الفترات في الكود.",
+   "قياس عدد التوليدات في اليوم."
+  ],
+  "steps": [
+   "احصر أنواع الصفحات.",
+   "حدد معدل التغيّر لكل نوع.",
+   "احسب التكلفة المتوقعة.",
+   "طبق الفترات.",
+   "قيس بعد يوم.",
+   "عدّل اللي محتاج تعديل."
+  ],
+  "lang": "jsx",
+  "starter": "export const revalidate = 60;",
+  "solution": "// app/blog/page.jsx\nexport const revalidate = 300;\n// app/about/page.jsx\nexport const revalidate = 86400;\n// app/products/page.jsx\nexport const revalidate = 60;\n// app/actions.js\n\"use server\";\nimport { revalidateTag } from \"next/cache\";\nexport async function updateProduct() {\n  await saveProduct();\n  revalidateTag(\"products\");\n}",
+  "solutionNotes": "الفترات اتعملت حسب معدل التغيّر، وإعادة التحقق عند الطلب بتغطي التعديلات اليدوية اللي لازم تظهر فورًا.",
+  "improvements": [
+   "أضف revalidateTag لكل مجموعة بيانات.",
+   "راقب عدد التوليدات أسبوعيًا.",
+   "قلل الفترة في الصفحات اللي بتتغير كتير فعلًا."
+  ],
+  "deliverable": "جدول فترات موثّق، وكود مطبق، وأرقام توليد قبل وبعد."
+ },
+ "summary": [
+  "فترة إعادة التحقق بتتحدد على الطلب أو المسار أو في getStaticProps.",
+  "الفترة القصيرة جدًا بتقرّبك من SSR بتكلفة أعلى.",
+  "كل صفحة ليها فترة تناسب معدل تغيّرها.",
+  "الإعداد على المسار بيأثر على كل ما تحته.",
+  "إعادة التحقق عند الطلب بتغطي التعديلات اللي لازم تظهر فورًا."
+ ],
+ "glossary": [
+  {
+   "ar": "إعداد المسار",
+   "en": "Segment config",
+   "meaning": "تصدير إعدادات من ملف الصفحة."
+  },
+  {
+   "ar": "مدة",
+   "en": "Duration",
+   "meaning": "الفترة الزمنية للكاش."
+  },
+  {
+   "ar": "بدون كاش",
+   "en": "No cache",
+   "meaning": "كل طلب بيروح للسيرفر."
+  }
+ ],
+ "references": [
+  {
+   "title": "Next.js — Revalidating",
+   "url": "https://nextjs.org/docs/app/getting-started/revalidating"
+  },
+  {
+   "title": "Next.js — Incremental Static Regeneration",
+   "url": "https://nextjs.org/docs/pages/building-your-application/data-fetching/incremental-static-regeneration"
+  }
+ ],
+ "nextLessonId": "nextjs_roadmap/isr/on_demand_revalidation",
+ "contentVersion": "3.0",
+ "checklist": [
+  "تعرف كل الأماكن اللي بتتحدد فيها فترة إعادة التحقق.",
+  "تختار الفترة حسب معدل تغيّر المحتوى.",
+  "تفهم علاقة revalidate بالكاش على مستوى الطلب والمسار.",
+  "تتجنّب الفترات الصغيرة اللي بتحوّل ISR لـ SSR."
+ ]
+}
