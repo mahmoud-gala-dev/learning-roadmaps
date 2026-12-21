@@ -1,0 +1,461 @@
+{
+  "id": "wordpress_plugins_roadmap/cron/cron_management",
+  "lessonId": "cron_management",
+  "slug": "cron_management",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "cron",
+  "topicId": "cron",
+  "titleAr": "إدارة المهام المجدولة",
+  "titleEn": "Cron Management",
+  "termEn": "cron management",
+  "level": 5,
+  "difficulty": "advanced",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/cron/custom_cron"
+  ],
+  "objectives": [
+    "تجرد المهام المجدولة وتفحصها.",
+    "تشغل المهام بأمان مع تسجيل.",
+    "تنظف المهام اليتيمة.",
+    "تتعامل مع المهام المتأخرة.",
+    "تراقب التنفيذ بدون تعطيل الموقع."
+  ],
+  "terms": [
+    {
+      "ar": "جرد",
+      "en": "audit",
+      "meaning": "فحص كل المهام المجدولة."
+    },
+    {
+      "ar": "يتيم",
+      "en": "orphan",
+      "meaning": "مهمة لهوك مش مسجل."
+    },
+    {
+      "ar": "تنفيذ",
+      "en": "run",
+      "meaning": "تشغيل المهمة."
+    },
+    {
+      "ar": "تسجيل",
+      "en": "logging",
+      "meaning": "تسجيل النتيجة للأخطاء."
+    }
+  ],
+  "analogy": {
+    "text": "إدارة المهام زي جدول صيانة مبنى: لازم تعرف كل المواعيد، مين المسؤول، وإيه اللي اتأخر.\n\nولو سبت مواعيد قديمة لمقاولين مش موجودين، الجدول بيبقى مليان حاجات مش هتحصل.",
+    "examples": [
+      {
+        "scene": "جدول الصيانة",
+        "maps": "cron events"
+      },
+      {
+        "scene": "مقاول مش موجود",
+        "maps": "orphan hook"
+      },
+      {
+        "scene": "تقرير التأخير",
+        "maps": "audit"
+      }
+    ],
+    "diagram": "جرد → فحص تكرار/يتيم/متأخر → تشغيل مسجل → تنظيف.",
+    "limits": "التشبيه مش بيوضح إن المهام بتتنفذ جوه طلبات المستخدم، فمهمة بطيئة بتأخر استجابة الصفحة اللي شغلتها."
+  },
+  "what": "إدارة المهام:\n\n- _get_cron_array() للجرد الكامل.\n- wp_next_scheduled وwp_get_schedule لفحص مهمة.\n- سجل نتائج التنفيذ في خيار أو ملف.\n- نظّف الهوكس اليتيمة عند التحديث.\n- راقب المهام اللي بتتأخر أو بتفشل.\n- افصل الشغل الثقيل لدفعات.\n\nقاعدة: كل مهمة لازم تسجل آخر تشغيل ونتيجته.",
+  "why": "مع الوقت الإضافات بتتغير والهوكس بتفضل مجدولة، فبيبقى فيه مهام يتيمة بتضيع وقت السيرفر. والمراقبة بتكشف الفشل قبل ما يتحول لمشكلة بيانات.\n\nوالإدارة الجيدة بتخلي التشخيص أسرع.",
+  "introduction": "الدرس ده عن إدارة المهام بعد ما بقت شغالة: إزاي تجردها وتفحصها، تشغلها بأمان مع تسجيل، تنظف اليتيمة، وتكتشف المتأخرة قبل ما تضر الموقع.",
+  "syntax": {
+    "code": "<?php\nfunction kotobi_cron_audit(): array\n{\n    $crons = _get_cron_array();\n    $hooks = [];\n\n    if (!is_array($crons)) {\n        return $hooks;\n    }\n\n    foreach ($crons as $timestamp => $entries) {\n        foreach ($entries as $hook => $data) {\n            $hooks[$hook] = [\n                'next' => (int) $timestamp,\n                'recurrence' => is_array($data) ? array_key_first($data) : '',\n            ];\n        }\n    }\n\n    return $hooks;\n}\n\n// تنظيف مهمة يتيمة\nadd_action('init', function (): void {\n    if (!wp_next_scheduled('old_plugin_sync')) {\n        return;\n    }\n\n    if (!has_action('old_plugin_sync')) {\n        wp_clear_scheduled_hook('old_plugin_sync');\n    }\n});",
+    "lang": "php",
+    "notes": [
+      "_get_cron_array للجرد.",
+      "has_action لكشف اليتيم.",
+      "تسجيل النتائج.",
+      "دفعات للشغل الثقيل.",
+      "مراقبة التأخير."
+    ]
+  },
+  "examples": [
+    {
+      "title": "جرد المهام",
+      "difficulty": "medium",
+      "objective": "تفحص المهام وتكشف الشاذة.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// جرد المهام المجدولة وفحص التكرار\nfunction auditEvents(array $events): array\n{\n    $report = ['total' => count($events), 'duplicates' => [], 'far_future' => [], 'hooks' => []];\n\n    $seen = [];\n\n    foreach ($events as $hook => $data) {\n        $report['hooks'][] = $hook;\n\n        if (isset($seen[$hook])) {\n            $report['duplicates'][] = $hook;\n        }\n        $seen[$hook] = true;\n\n        if ($data['timestamp'] > 2_000_000_000) {\n            $report['far_future'][] = $hook;\n        }\n    }\n\n    return $report;\n}\n\n$now = 1_700_000_000;\n\n$events = [\n    'kotobi_daily_sync' => ['timestamp' => $now + 3600],\n    'kotobi_cleanup' => ['timestamp' => $now + 600],\n    'kotobi_stuck' => ['timestamp' => 2_100_000_000],\n];\n\n$report = auditEvents($events);\necho json_encode($report, JSON_UNESCAPED_UNICODE) . PHP_EOL;\necho 'عدد المهام: ' . $report['total'] . PHP_EOL;",
+      "lines": [
+        [
+          "جرد",
+          "كل الهوكس."
+        ],
+        [
+          "تكرار",
+          "كشف المكرر."
+        ],
+        [
+          "متأخر",
+          "مواعيد بعيدة."
+        ],
+        [
+          "تقرير",
+          "منظم."
+        ]
+      ],
+      "output": "{\"total\":3,\"duplicates\":[],\"far_future\":[\"kotobi_stuck\"],\"hooks\":[\"kotobi_daily_sync\",\"kotobi_cleanup\",\"kotobi_stuck\"]}\nعدد المهام: 3",
+      "experiments": [
+        {
+          "change": "أضف مهمة بعيدة",
+          "result": "بتظهر في far_future."
+        },
+        {
+          "change": "كرر هوك",
+          "result": "بيظهر في duplicates."
+        }
+      ]
+    },
+    {
+      "title": "تنفيذ مسجل",
+      "difficulty": "hard",
+      "objective": "تشغل مهمة وتمسك الأخطاء.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// تشغيل آمن لمهمة مع تسجيل النتيجة\nfunction runEvent(callable $task, string $hook): array\n{\n    $started = 1_700_000_000;\n\n    try {\n        $result = $task();\n        return [\n            'hook' => $hook,\n            'ok' => true,\n            'result' => $result,\n            'duration' => 2,\n        ];\n    } catch (Throwable $e) {\n        return [\n            'hook' => $hook,\n            'ok' => false,\n            'error' => $e->getMessage(),\n            'duration' => 2,\n        ];\n    }\n}\n\n$ok = runEvent(fn () => ['processed' => 5], 'kotobi_daily_sync');\necho json_encode($ok, JSON_UNESCAPED_UNICODE) . PHP_EOL;\n\n$bad = runEvent(function (): array {\n    throw new RuntimeException('فشل الاتصال بالمصدر');\n}, 'kotobi_external_sync');\necho json_encode($bad, JSON_UNESCAPED_UNICODE) . PHP_EOL;",
+      "lines": [
+        [
+          "try",
+          "حماية."
+        ],
+        [
+          "Throwable",
+          "كل الأخطاء."
+        ],
+        [
+          "نتيجة",
+          "منظمة."
+        ],
+        [
+          "مدة",
+          "للقياس."
+        ]
+      ],
+      "output": "{\"hook\":\"kotobi_daily_sync\",\"ok\":true,\"result\":{\"processed\":5},\"duration\":2}\n{\"hook\":\"kotobi_external_sync\",\"ok\":false,\"error\":\"فشل الاتصال بالمصدر\",\"duration\":2}",
+      "experiments": [
+        {
+          "change": "شيل try",
+          "result": "خطأ بيوقف التنفيذ."
+        },
+        {
+          "change": "أضف مدة حقيقية",
+          "result": "بتكشف البطء."
+        }
+      ]
+    },
+    {
+      "title": "تنظيف اليتيمة",
+      "difficulty": "medium",
+      "objective": "تشيل مهام بلا معالج.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// تنظيف المهام اليتيمة: هوكس مش مسجلة\nfunction pruneOrphanEvents(array $events, array $knownHooks): array\n{\n    $removed = [];\n\n    foreach ($events as $hook => $data) {\n        if (!in_array($hook, $knownHooks, true)) {\n            $removed[] = $hook;\n            unset($events[$hook]);\n        }\n    }\n\n    return ['removed' => $removed, 'remaining' => array_keys($events)];\n}\n\n$events = [\n    'kotobi_daily_sync' => ['timestamp' => 1],\n    'old_plugin_sync' => ['timestamp' => 2],\n    'kotobi_cleanup' => ['timestamp' => 3],\n];\n\n$result = pruneOrphanEvents($events, ['kotobi_daily_sync', 'kotobi_cleanup']);\n\necho 'اتشال: ' . implode(', ', $result['removed']) . PHP_EOL;\necho 'باقي: ' . implode(', ', $result['remaining']) . PHP_EOL;\necho 'العدد: ' . count($result['remaining']) . PHP_EOL;",
+      "lines": [
+        [
+          "قائمة",
+          "هوكس معروفة."
+        ],
+        [
+          "فرق",
+          "غير المعروفة."
+        ],
+        [
+          "حذف",
+          "آمن."
+        ],
+        [
+          "تقرير",
+          "واضح."
+        ]
+      ],
+      "output": "اتشال: old_plugin_sync\nباقي: kotobi_daily_sync, kotobi_cleanup\nالعدد: 2",
+      "experiments": [
+        {
+          "change": "أضف الهوك للقائمة",
+          "result": "مش بيتشال."
+        },
+        {
+          "change": "شيل التنظيف",
+          "result": "مهام يتيمة بتتراكم."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "تسجيل بدون مراقبة",
+      "lang": "php",
+      "wrong": "المهمة بتفشل بصمت",
+      "whyWrong": "محدش بيعرف إن فيه مشكلة.",
+      "error": "فشل مخفي",
+      "right": "سجل النتيجة وختم آخر تشغيل.",
+      "prevent": "تسجيل دائم."
+    },
+    {
+      "title": "تنفيذ متزامن",
+      "lang": "php",
+      "wrong": "تشغيل نفس المهمة من أكتر من طلب",
+      "whyWrong": "بيسبب تكرار وعمليات متضاربة.",
+      "error": "بيانات مكررة",
+      "right": "قفل عبر خيار مؤقت (transient).",
+      "prevent": "قفل تنفيذ."
+    },
+    {
+      "title": "شغل بلا نهاية",
+      "lang": "php",
+      "wrong": "حلقة على كل السجلات في طلب واحد",
+      "whyWrong": "مهلة وتوقف.",
+      "error": "504",
+      "right": "دفعات مع حد أقصى.",
+      "prevent": "تقسيم الشغل."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "مهمة مش بتتنفذ",
+      "meaning": "هوك مش مسجل أو موعد بعيد.",
+      "fix": "راجع الجرد والهوك."
+    },
+    {
+      "error": "تنفيذ مكرر",
+      "meaning": "جدولة متعددة أو تنفيذ متزامن.",
+      "fix": "قفل + فحص."
+    },
+    {
+      "error": "بطء في الموقع",
+      "meaning": "مهمة ثقيلة جوه طلب.",
+      "fix": "دفعات أو كرون نظام."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "جرد دوري.",
+      "تسجيل نتائج.",
+      "قفل تنفيذ.",
+      "تنظيف اليتيمة."
+    ],
+    "should": [
+      "دفعات.",
+      "مراقبة المدة.",
+      "تنبيه عند الفشل."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "wp_next_scheduled",
+      "b": "_get_cron_array",
+      "when": "الأول لمهمة؛ التاني للجرد."
+    },
+    {
+      "a": "تنفيذ مباشر",
+      "b": "تنفيذ مقفل",
+      "when": "الثاني يمنع التكرار."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "جرد",
+      "level": "easy",
+      "task": "اجرد هوكس المهام.",
+      "hint": "حلقة على _get_cron_array.",
+      "solution": "<?php\nfunction audit(): array {\n    $out = [];\n    foreach ((array) _get_cron_array() as $ts => $hooks) {\n        foreach ($hooks as $h => $d) { $out[$h] = $ts; }\n    }\n    return $out;\n}",
+      "tests": [
+        "جرد",
+        "هوكس"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "قفل",
+      "level": "medium",
+      "task": "امنع تنفيذ متزامن بقفل.",
+      "hint": "get_transient + set_transient.",
+      "solution": "<?php\nif (get_transient('kotobi_lock')) return;\nset_transient('kotobi_lock', 1, 300);\n// شغل\n\ndelete_transient('kotobi_lock');",
+      "tests": [
+        "قفل",
+        "تحرير"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "تنظيف",
+      "level": "hard",
+      "task": "اشيل مهمة بلا معالج.",
+      "hint": "has_action + wp_clear_scheduled_hook.",
+      "solution": "<?php\nif (wp_next_scheduled('old_hook') && !has_action('old_hook')) {\n    wp_clear_scheduled_hook('old_hook');\n}",
+      "tests": [
+        "فحص",
+        "إلغاء"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه دالة الجرد الكامل للمهام؟",
+      "options": [
+        "wp_next_scheduled",
+        "_get_cron_array",
+        "wp_get_schedule",
+        "add_action"
+      ],
+      "answer": 1,
+      "whyRight": "_get_cron_array.",
+      "whyWrong": [
+        "لمهمة واحدة.",
+        "الإجابة الصحيحة.",
+        "لتكرار مهمة.",
+        "للتسجيل."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إيه اللي بيمنع التنفيذ المتزامن؟",
+      "options": [
+        "قفل transient",
+        "نسخة أعلى",
+        "nonce",
+        "flush"
+      ],
+      "answer": 0,
+      "whyRight": "قفل.",
+      "whyWrong": [
+        "الإجابة الصحيحة.",
+        "مش علاقة.",
+        "للأمان.",
+        "للروابط."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "المهمة اليتيمة آمنة تفضل مجدولة.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "بتضيع موارد.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو المهمة رميت استثناء؟",
+      "options": [
+        "بتتوقف للأبد",
+        "بتفشل وبتكمل الجدول",
+        "بتتحول لمهمة تانية",
+        "بتتمسح"
+      ],
+      "answer": 1,
+      "whyRight": "الجدول بيفضل.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لكشف وجود معالج للمهمة نستخدم has____.",
+      "answer": "_action",
+      "whyRight": "has_action."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: مهمة ثقيلة على 5000 سجل في طلب واحد",
+      "answer": "قسّم الشغل لدفعات: عالج 200 سجل في كل تنفيذ واحفظ مؤشر التقدم في خيار.",
+      "whyRight": "تقسيم يمنع المهلة."
+    }
+  ],
+  "miniProject": {
+    "title": "لوحة مهام كتبي",
+    "goal": "جرد وتشغيل مسجل وتنظيف للمهام.",
+    "lang": "php",
+    "deliverable": "includes/cron-manager.php.",
+    "requirements": [
+      "جرد المهام.",
+      "قفل تنفيذ.",
+      "تسجيل آخر تشغيل.",
+      "تنظيف اليتيمة.",
+      "دفعات للشغل الثقيل."
+    ],
+    "steps": [
+      "اكتب الجرد.",
+      "أضف القفل.",
+      "أضف التسجيل.",
+      "أضف التنظيف.",
+      "اختبر."
+    ],
+    "starter": "<?php\nfunction kotobi_cron_report(): array\n{\n    return [];\n}\n",
+    "solution": "<?php\nfunction kotobi_cron_report(): array\n{\n    $crons = _get_cron_array();\n    $report = [];\n\n    if (!is_array($crons)) {\n        return $report;\n    }\n\n    foreach ($crons as $timestamp => $hooks) {\n        foreach ($hooks as $hook => $data) {\n            $report[$hook] = [\n                'next' => (int) $timestamp,\n                'has_handler' => (bool) has_action($hook),\n                'last_run' => (int) get_option('kotobi_last_run_' . $hook, 0),\n            ];\n        }\n    }\n\n    return $report;\n}\n\nfunction kotobi_run_locked(string $hook, callable $task): bool\n{\n    if (get_transient('kotobi_lock_' . $hook)) {\n        return false;\n    }\n\n    set_transient('kotobi_lock_' . $hook, 1, 5 * MINUTE_IN_SECONDS);\n\n    try {\n        $task();\n        update_option('kotobi_last_run_' . $hook, time());\n        return true;\n    } finally {\n        delete_transient('kotobi_lock_' . $hook);\n    }\n}",
+    "solutionNotes": "القفل بيمنع التنفيذ المتزامن، والتسجيل بيدي تاريخ آخر تشغيل، والجرد بيكشف الهوكس بدون معالج.",
+    "improvements": [
+      "أضف واجهة إدارة.",
+      "أضف تنبيه عند الفشل.",
+      "أضف دفعات."
+    ]
+  },
+  "summary": [
+    "جرد دوري.",
+    "قفل تنفيذ.",
+    "تسجيل نتائج.",
+    "تنظيف اليتيمة.",
+    "دفعات."
+  ],
+  "checklist": [
+    "أجرد.",
+    "أقفل.",
+    "أسجل.",
+    "أنظف."
+  ],
+  "glossary": [
+    {
+      "ar": "جرد",
+      "en": "audit",
+      "meaning": "فحص شامل."
+    },
+    {
+      "ar": "يتيم",
+      "en": "orphan",
+      "meaning": "بلا معالج."
+    },
+    {
+      "ar": "قفل",
+      "en": "lock",
+      "meaning": "منع التزامن."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — _get_cron_array",
+      "url": "https://developer.wordpress.org/reference/functions/_get_cron_array/"
+    },
+    {
+      "title": "WordPress — Cron API",
+      "url": "https://developer.wordpress.org/plugins/cron/"
+    },
+    {
+      "title": "WordPress — Transients",
+      "url": "https://developer.wordpress.org/apis/handbook/transients/"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/transients/set_transient",
+  "nextNote": "الدرس الجاي عن التخزين المؤقت مع Transients.",
+  "contentVersion": "3.0"
+}
