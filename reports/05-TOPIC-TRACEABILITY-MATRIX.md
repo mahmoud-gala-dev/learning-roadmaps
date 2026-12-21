@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T22:16:53.032Z
+Generated: 2026-12-21T22:18:50.371Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -914,18 +914,18 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 906 | wordpress_plugins_roadmap | WordPress Fundamentals | WordPress Loop | `wordpress_plugins_roadmap/wp_core_concepts/wp_loop` | yes | CONTENT_VALIDATED |
 | 907 | wordpress_plugins_roadmap | WordPress Fundamentals | Template Hierarchy | `wordpress_plugins_roadmap/wp_core_concepts/template_hierarchy` | yes | CONTENT_VALIDATED |
 | 908 | wordpress_plugins_roadmap | WordPress Fundamentals | WP_Query | `wordpress_plugins_roadmap/wp_core_concepts/wp_query` | yes | CONTENT_VALIDATED |
-| 909 | wordpress_plugins_roadmap | WordPress Fundamentals | Actions (add_action, do_action) | `wordpress_plugins_roadmap/hooks/actions` | yes | CONTENT_VALIDATED |
-| 910 | wordpress_plugins_roadmap | WordPress Fundamentals | Filters (add_filter, apply_filters) | `wordpress_plugins_roadmap/hooks/filters` | yes | CONTENT_VALIDATED |
-| 911 | wordpress_plugins_roadmap | WordPress Fundamentals | Hook Priorities و Parameters | `wordpress_plugins_roadmap/hooks/hook_priorities` | yes | CONTENT_VALIDATED |
+| 909 | wordpress_plugins_roadmap | WordPress Fundamentals | Actions (add_action, do_action) | `wordpress_plugins_roadmap/hooks/actions` | yes | COMPLETE |
+| 910 | wordpress_plugins_roadmap | WordPress Fundamentals | Filters (add_filter, apply_filters) | `wordpress_plugins_roadmap/hooks/filters` | yes | COMPLETE |
+| 911 | wordpress_plugins_roadmap | WordPress Fundamentals | Hook Priorities و Parameters | `wordpress_plugins_roadmap/hooks/hook_priorities` | yes | COMPLETE |
 | 912 | wordpress_plugins_roadmap | WordPress Fundamentals | register_post_type() | `wordpress_plugins_roadmap/custom_post_types/register_post_type` | yes | COMPLETE |
 | 913 | wordpress_plugins_roadmap | WordPress Fundamentals | register_taxonomy() | `wordpress_plugins_roadmap/custom_post_types/register_taxonomy` | yes | COMPLETE |
 | 914 | wordpress_plugins_roadmap | WordPress Fundamentals | Custom Fields | `wordpress_plugins_roadmap/custom_post_types/custom_fields` | yes | COMPLETE |
 | 915 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | Plugin Header | `wordpress_plugins_roadmap/plugin_structure/plugin_header` | yes | CONTENT_VALIDATED |
 | 916 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | File و Folder Structure | `wordpress_plugins_roadmap/plugin_structure/file_structure` | yes | CONTENT_VALIDATED |
 | 917 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | Naming Conventions | `wordpress_plugins_roadmap/plugin_structure/naming_conventions` | yes | CONTENT_VALIDATED |
-| 918 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | إنشاء إضافة بسيطة | `wordpress_plugins_roadmap/first_plugin/simple_plugin` | yes | CONTENT_VALIDATED |
-| 919 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | Activation و Deactivation Hooks | `wordpress_plugins_roadmap/first_plugin/activation_deactivation` | yes | CONTENT_VALIDATED |
-| 920 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | Uninstall Hook | `wordpress_plugins_roadmap/first_plugin/uninstall` | yes | CONTENT_VALIDATED |
+| 918 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | إنشاء إضافة بسيطة | `wordpress_plugins_roadmap/first_plugin/simple_plugin` | yes | COMPLETE |
+| 919 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | Activation و Deactivation Hooks | `wordpress_plugins_roadmap/first_plugin/activation_deactivation` | yes | COMPLETE |
+| 920 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | Uninstall Hook | `wordpress_plugins_roadmap/first_plugin/uninstall` | yes | COMPLETE |
 | 921 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | PHP Coding Standards | `wordpress_plugins_roadmap/coding_standards/php_standards` | yes | COMPLETE |
 | 922 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | JavaScript Standards | `wordpress_plugins_roadmap/coding_standards/js_standards` | yes | COMPLETE |
 | 923 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | CSS Standards | `wordpress_plugins_roadmap/coding_standards/css_standards` | yes | COMPLETE |
@@ -948,10 +948,10 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 940 | wordpress_plugins_roadmap | Database و wpdb | INSERT, UPDATE, DELETE | `wordpress_plugins_roadmap/wpdb_basics/insert_update_delete` | yes | CONTENT_VALIDATED |
 | 941 | wordpress_plugins_roadmap | Database و wpdb | Creating Custom Tables | `wordpress_plugins_roadmap/custom_tables/creating_tables` | yes | COMPLETE |
 | 942 | wordpress_plugins_roadmap | Database و wpdb | dbDelta() Function | `wordpress_plugins_roadmap/custom_tables/dbdelta` | yes | COMPLETE |
-| 943 | wordpress_plugins_roadmap | Database و wpdb | Table Operations | `wordpress_plugins_roadmap/custom_tables/table_operations` | yes | CONTENT_VALIDATED |
-| 944 | wordpress_plugins_roadmap | Database و wpdb | $wpdb->prepare() | `wordpress_plugins_roadmap/data_sanitization/prepare` | yes | CONTENT_VALIDATED |
-| 945 | wordpress_plugins_roadmap | Database و wpdb | Sanitize Functions | `wordpress_plugins_roadmap/data_sanitization/sanitize_functions` | yes | CONTENT_VALIDATED |
-| 946 | wordpress_plugins_roadmap | Database و wpdb | Escape Functions | `wordpress_plugins_roadmap/data_sanitization/escape_functions` | yes | CONTENT_VALIDATED |
+| 943 | wordpress_plugins_roadmap | Database و wpdb | Table Operations | `wordpress_plugins_roadmap/custom_tables/table_operations` | yes | COMPLETE |
+| 944 | wordpress_plugins_roadmap | Database و wpdb | $wpdb->prepare() | `wordpress_plugins_roadmap/data_sanitization/prepare` | yes | COMPLETE |
+| 945 | wordpress_plugins_roadmap | Database و wpdb | Sanitize Functions | `wordpress_plugins_roadmap/data_sanitization/sanitize_functions` | yes | COMPLETE |
+| 946 | wordpress_plugins_roadmap | Database و wpdb | Escape Functions | `wordpress_plugins_roadmap/data_sanitization/escape_functions` | yes | COMPLETE |
 | 947 | wordpress_plugins_roadmap | AJAX في WordPress | wp_ajax_* Hooks | `wordpress_plugins_roadmap/ajax_basics/wp_ajax` | yes | COMPLETE |
 | 948 | wordpress_plugins_roadmap | AJAX في WordPress | admin-ajax.php | `wordpress_plugins_roadmap/ajax_basics/admin_ajax` | yes | COMPLETE |
 | 949 | wordpress_plugins_roadmap | AJAX في WordPress | AJAX Nonce Verification | `wordpress_plugins_roadmap/ajax_basics/ajax_nonce` | yes | COMPLETE |
@@ -962,14 +962,14 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 954 | wordpress_plugins_roadmap | WordPress REST API | REST Endpoints | `wordpress_plugins_roadmap/rest_basics/rest_endpoints` | yes | CONTENT_VALIDATED |
 | 955 | wordpress_plugins_roadmap | WordPress REST API | Making REST Requests | `wordpress_plugins_roadmap/rest_basics/rest_requests` | yes | CONTENT_VALIDATED |
 | 956 | wordpress_plugins_roadmap | WordPress REST API | register_rest_route() | `wordpress_plugins_roadmap/custom_endpoints/register_rest_route` | yes | COMPLETE |
-| 957 | wordpress_plugins_roadmap | WordPress REST API | REST Callbacks | `wordpress_plugins_roadmap/custom_endpoints/rest_callbacks` | — | NOT_STARTED |
-| 958 | wordpress_plugins_roadmap | WordPress REST API | REST API Authentication | `wordpress_plugins_roadmap/custom_endpoints/rest_authentication` | — | NOT_STARTED |
-| 959 | wordpress_plugins_roadmap | Security الأمان | wp_nonce_field() | `wordpress_plugins_roadmap/nonces/wp_nonce_field` | — | NOT_STARTED |
-| 960 | wordpress_plugins_roadmap | Security الأمان | wp_verify_nonce() | `wordpress_plugins_roadmap/nonces/wp_verify_nonce` | — | NOT_STARTED |
-| 961 | wordpress_plugins_roadmap | Security الأمان | wp_create_nonce() | `wordpress_plugins_roadmap/nonces/wp_create_nonce` | — | NOT_STARTED |
-| 962 | wordpress_plugins_roadmap | Security الأمان | sanitize_text_field(), sanitize_email() | `wordpress_plugins_roadmap/data_validation/sanitize_text` | — | NOT_STARTED |
-| 963 | wordpress_plugins_roadmap | Security الأمان | esc_html(), esc_attr(), esc_url() | `wordpress_plugins_roadmap/data_validation/esc_functions` | — | NOT_STARTED |
-| 964 | wordpress_plugins_roadmap | Security الأمان | Validation Functions | `wordpress_plugins_roadmap/data_validation/validation_functions` | — | NOT_STARTED |
+| 957 | wordpress_plugins_roadmap | WordPress REST API | REST Callbacks | `wordpress_plugins_roadmap/custom_endpoints/rest_callbacks` | yes | CONTENT_VALIDATED |
+| 958 | wordpress_plugins_roadmap | WordPress REST API | REST API Authentication | `wordpress_plugins_roadmap/custom_endpoints/rest_authentication` | yes | CONTENT_VALIDATED |
+| 959 | wordpress_plugins_roadmap | Security الأمان | wp_nonce_field() | `wordpress_plugins_roadmap/nonces/wp_nonce_field` | yes | COMPLETE |
+| 960 | wordpress_plugins_roadmap | Security الأمان | wp_verify_nonce() | `wordpress_plugins_roadmap/nonces/wp_verify_nonce` | yes | COMPLETE |
+| 961 | wordpress_plugins_roadmap | Security الأمان | wp_create_nonce() | `wordpress_plugins_roadmap/nonces/wp_create_nonce` | yes | COMPLETE |
+| 962 | wordpress_plugins_roadmap | Security الأمان | sanitize_text_field(), sanitize_email() | `wordpress_plugins_roadmap/data_validation/sanitize_text` | yes | COMPLETE |
+| 963 | wordpress_plugins_roadmap | Security الأمان | esc_html(), esc_attr(), esc_url() | `wordpress_plugins_roadmap/data_validation/esc_functions` | yes | COMPLETE |
+| 964 | wordpress_plugins_roadmap | Security الأمان | Validation Functions | `wordpress_plugins_roadmap/data_validation/validation_functions` | yes | COMPLETE |
 | 965 | wordpress_plugins_roadmap | Security الأمان | current_user_can() | `wordpress_plugins_roadmap/capabilities/current_user_can` | — | NOT_STARTED |
 | 966 | wordpress_plugins_roadmap | Security الأمان | Custom Capabilities | `wordpress_plugins_roadmap/capabilities/custom_capabilities` | — | NOT_STARTED |
 | 967 | wordpress_plugins_roadmap | Security الأمان | Custom Roles | `wordpress_plugins_roadmap/capabilities/custom_roles` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 864 with a V3 replacement, 501 complete.
+Totals: 1014 original topics, 872 with a V3 replacement, 517 complete.

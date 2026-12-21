@@ -41,7 +41,9 @@ else console.warn('v2 link anchor not found — preview header link left as-is')
 // preview badge
 const badge = `<style>#pvBadge{position:fixed;inset-inline-start:12px;bottom:12px;z-index:9999;display:flex;gap:8px;align-items:center;
 padding:7px 12px;border-radius:999px;background:#4f46e5;color:#fff;font:600 13px/1 Tajawal,system-ui,sans-serif;
-box-shadow:0 8px 24px #0006;text-decoration:none}#pvBadge span{font-weight:400;opacity:.9}</style>
+box-shadow:0 8px 24px #0006;text-decoration:none}#pvBadge span{font-weight:400;opacity:.9}
+/* the phone bottom bar is fixed at the same edge; the badge sat on top of it and swallowed taps */
+@media(max-width:700px){#pvBadge{display:none}}</style>
 <a id="pvBadge" href="../index.html" title="العودة للنسخة الأصلية">معاينة محتوى 3.0 <span>· ${n} درس جديد · النسخة الأصلية ↗</span></a>`;
 const cut = html.lastIndexOf('</body>');
 if (cut < 0) throw new Error('no closing </body> found');
