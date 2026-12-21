@@ -1,0 +1,487 @@
+{
+ "id": "laravel_roadmap/dependency_injection/constructor_injection",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "dependency_injection",
+ "topicId": "dependency_injection",
+ "lessonId": "constructor_injection",
+ "slug": "constructor-injection",
+ "titleAr": "حقن التبعيات في المُنشئ",
+ "titleEn": "Constructor Injection",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 26,
+ "prerequisites": [
+  "laravel_roadmap/resource_controllers/api_resources"
+ ],
+ "objectives": [
+  "تفهم ما هي التبعية.",
+  "تحقن خدمة في مُنشئ المتحكم.",
+  "تعرف كيف يحل Laravel التبعيات.",
+  "تتجنب إنشاء الكائنات داخل المتحكم."
+ ],
+ "introduction": "حقن التبعيات معناه إن الكلاس يعلن احتياجه في المُنشئ، والحاوية هي اللي توفره.\n\nبدل ما المتحكم يعمل new ReportService() بنفسه، بيطلبه في __construct والحاوية بتبنيه وتمرره.\n\nوالفايدة إن الكود بيبقى قابل للاختبار: تقدر تحقن نسخة وهمية في الاختبار، وتقدر تبدّل التنفيذ بلا تعديل المتحكم.\n\nوفي الدرس ده هتشوف الشكل، وإزاي Laravel بيحل التبعيات تلقائيًا، وإيه اللي يخلي الحقن يفشل.",
+ "what": "الشكل: public function __construct(private ReportService $reports) {} — والحاوية بتبني ReportService لو كانت تبعياته قابلة للحل.\n\nوالحل بيمشي على تبعيات المطلوب نفسه: لو ReportService محتاج LoggerInterface، الحاوية بتحل Logger أولًا.\n\nولو الحاوية مش عارفة تحل نوعًا (واجهة بلا ربط)، بترمي BindingResolutionException، والحل إنك تربطها في ServiceProvider.\n\nوبتستخدم app()->bind أو $this->app->bind في provider لتحديد التنفيذ.\n\nوالحقن بيشتغل في المتحكمات والوسائط والأوامر والمهام، لأن الإطار بيبنيها بالحاوية.\n\nوالأفضل تحقن الواجهة لا الكلاس المحدد، عشان تقدر تبدّل التنفيذ في الاختبار.",
+ "termEn": "constructor injection",
+ "why": "الحقن بيفصل الكلاس عن طريقة بناء تبعياته، فبيقلل الترابط وبيخلي الاختبار أسهل.\n\nوالأهم إن الكود اللي بيعمل new داخل الكلاس بيصعب اختباره، لأنك مش قادر تستبدل الجزء اللي بتعتمد عليه.\n\nوالقاعدة العملية: احقن ما تحتاجه، ولا تبنِ داخل الكلاس، واربط الواجهات في provider، واستخدم الواجهات عند وجود أكثر من تنفيذ أو عند الحاجة للاختبار.",
+ "analogy": {
+  "text": "فكّر في الحقن كأنك «تطلب الأداة من المخزن» بدل ما تصنعها بنفسك في كل مرة.\n\nالمخزن بيجهزها بالشكل الصحيح، وانت بتستخدمها فقط.",
+  "examples": [
+   {
+    "scene": "المخزن.",
+    "maps": "الحاوية."
+   },
+   {
+    "scene": "الطلب.",
+    "maps": "توقيع المُنشئ."
+   },
+   {
+    "scene": "الأداة.",
+    "maps": "التبعية."
+   },
+   {
+    "scene": "بديل تجريبي.",
+    "maps": "نسخة وهمية."
+   }
+  ],
+  "diagram": "request → controller → container → service → استخدام.",
+  "limits": "الحاوية بتبني شجرة التبعيات مرة واحدة لكل طلب، ولو حلقة فيها مفيش ربط بترمي استثناء واضح."
+ },
+ "terms": [
+  {
+   "ar": "تبعية",
+   "en": "dependency",
+   "meaning": "كائن يحتاجه كلاس."
+  },
+  {
+   "ar": "حاوية",
+   "en": "container",
+   "meaning": "من يحل ويبني الكائنات."
+  },
+  {
+   "ar": "ربط",
+   "en": "binding",
+   "meaning": "تعريف كيف تحل واجهة."
+  },
+  {
+   "ar": "حقن",
+   "en": "injection",
+   "meaning": "تمرير التبعية من الخارج."
+  }
+ ],
+ "syntax": {
+  "code": "<?php\n\nnamespace App\\Http\\Controllers;\n\nuse App\\Services\\ReportService;\n\nclass ReportController extends Controller\n{\n    public function __construct(private ReportService $reports) {}\n\n    public function index()\n    {\n        return view('reports.index', ['rows' => $this->reports->monthly()]);\n    }\n}\n\n// app/Providers/AppServiceProvider.php\n$this->app->bind(ReportInterface::class, ReportService::class);",
+  "lang": "php",
+  "notes": [
+   "التبعية في المُنشئ.",
+   "الحاوية بتبنيها.",
+   "ربط الواجهة في provider.",
+   "استخدام داخل الدوال."
+  ]
+ },
+ "examples": [
+  {
+   "title": "بلا حقن",
+   "difficulty": "easy",
+   "objective": "المشكلة.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\nclass ReportService\n{\n    public function monthly(): array { return ['يناير' => 10]; }\n}\n\nclass ReportController\n{\n    public function index(): string\n    {\n        $service = new ReportService();   // ترابط\n        return 'عدد الأشهر: ' . count($service->monthly());\n    }\n}\n\necho (new ReportController())->index(), PHP_EOL;",
+   "lines": [
+    [
+     "new",
+     "ترابط."
+    ],
+    [
+     "الاختبار",
+     "صعب."
+    ],
+    [
+     "التبديل",
+     "يحتاج تعديل."
+    ],
+    [
+     "الفايدة",
+     "فهم المشكلة."
+    ]
+   ],
+   "output": "عدد الأشهر: 1",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "بالحقن",
+   "difficulty": "medium",
+   "objective": "الحل.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\nclass ReportService\n{\n    public function monthly(): array { return ['يناير' => 10, 'فبراير' => 20]; }\n}\n\nclass ReportController\n{\n    public function __construct(private ReportService $reports) {}\n\n    public function index(): string\n    {\n        return 'عدد الأشهر: ' . count($this->reports->monthly());\n    }\n}\n\necho (new ReportController(new ReportService()))->index(), PHP_EOL;",
+   "lines": [
+    [
+     "المُنشئ",
+     "يطلب."
+    ],
+    [
+     "الخارج",
+     "يبني."
+    ],
+    [
+     "الاختبار",
+     "يسهل."
+    ],
+    [
+     "الفايدة",
+     "فصل."
+    ]
+   ],
+   "output": "عدد الأشهر: 2",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "واجهة وتنفيذ",
+   "difficulty": "hard",
+   "objective": "تبديل.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\ninterface ReportInterface\n{\n    public function monthly(): array;\n}\n\nclass RealReport implements ReportInterface\n{\n    public function monthly(): array { return ['يناير' => 10]; }\n}\n\nclass FakeReport implements ReportInterface\n{\n    public function monthly(): array { return []; }\n}\n\nclass Controller\n{\n    public function __construct(private ReportInterface $reports) {}\n\n    public function count(): int { return count($this->reports->monthly()); }\n}\n\necho (new Controller(new RealReport()))->count(), PHP_EOL;\necho (new Controller(new FakeReport()))->count(), PHP_EOL;",
+   "lines": [
+    [
+     "الواجهة",
+     "عقد."
+    ],
+    [
+     "الحقيقي",
+     "1."
+    ],
+    [
+     "الوهمي",
+     "0."
+    ],
+    [
+     "الفايدة",
+     "اختبار بلا شبكة."
+    ]
+   ],
+   "output": "1\n0",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "ربط في provider",
+   "difficulty": "medium",
+   "objective": "إعداد.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n// app/Providers/AppServiceProvider.php\n\nclass AppServiceProvider\n{\n    public function register(): void\n    {\n        $this->app->bind(\n            \\App\\Contracts\\ReportInterface::class,\n            \\App\\Services\\ReportService::class,\n        );\n    }\n}",
+   "lines": [
+    [
+     "bind",
+     "ربط."
+    ],
+    [
+     "الواجهة",
+     "مفتاح."
+    ],
+    [
+     "التنفيذ",
+     "قيمة."
+    ],
+    [
+     "الفايدة",
+     "حل تلقائي."
+    ]
+   ],
+   "output": "الحاوية بتحل الواجهة للتنفيذ.",
+   "experiments": [
+    [
+     "تنسى الربط",
+     "BindingResolutionException."
+    ],
+    [
+     "تربط singleton",
+     "نسخة واحدة."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "php"
+  },
+  {
+   "title": "فشل الحقن",
+   "difficulty": "hard",
+   "objective": "تشخيص.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\ntry {\n    throw new RuntimeException('Target [App\\Contracts\\ReportInterface] is not instantiable.');\n} catch (RuntimeException $e) {\n    echo $e->getMessage(), PHP_EOL;\n}\n\necho 'الحل: اربط الواجهة في ServiceProvider' . PHP_EOL;",
+   "lines": [
+    [
+     "الخطأ",
+     "واجهة بلا ربط."
+    ],
+    [
+     "الحل",
+     "bind."
+    ],
+    [
+     "البديل",
+     "حقن الكلاس."
+    ],
+    [
+     "الفايدة",
+     "تشخيص."
+    ]
+   ],
+   "output": "Target [App\\Contracts\\ReportInterface] is not instantiable.\nالحل: اربط الواجهة في ServiceProvider",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "بناء التبعية داخل الكلاس",
+   "lang": "python",
+   "wrong": "public function index() { $service = new ReportService(); }",
+   "whyWrong": "الكلاس بيبقى مرتبطًا بتنفيذ محدد، ومش قادر تستبدله في الاختبار، وأي تغيير في بناء الخدمة بيكسر المتحكم.",
+   "error": "اختبار يحتاج شبكة أو قاعدة حقيقية",
+   "right": "public function __construct(private ReportService $reports) {}",
+   "prevent": "احقن التبعية في المُنشئ."
+  },
+  {
+   "title": "حقن واجهة بلا ربط",
+   "lang": "python",
+   "wrong": "public function __construct(private ReportInterface $reports) {}",
+   "whyWrong": "الحاوية مش عارفة تبني واجهة، فبترمي استثناء عند أول طلب، والتطبيق بيفشل.",
+   "error": "BindingResolutionException",
+   "right": "$this->app->bind(ReportInterface::class, ReportService::class);",
+   "prevent": "اربط كل واجهة بتنفيذها في provider."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "اختبار يحتاج شبكة أو قاعدة حقيقية",
+   "meaning": "الكلاس بيبقى مرتبطًا بتنفيذ محدد، ومش قادر تستبدله في الاختبار، وأي تغيير في بناء الخدمة بيكسر المتحكم.",
+   "fix": "احقن التبعية في المُنشئ."
+  },
+  {
+   "error": "BindingResolutionException",
+   "meaning": "الحاوية مش عارفة تبني واجهة، فبترمي استثناء عند أول طلب، والتطبيق بيفشل.",
+   "fix": "اربط كل واجهة بتنفيذها في provider."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "احقن التبعيات في المُنشئ.",
+   "اربط الواجهات في provider.",
+   "لا تبنِ داخل الكلاس."
+  ],
+  "should": [
+   "احقن الواجهة لا الكلاس.",
+   "استخدم singleton عند الحاجة.",
+   "اختبر بنسخة وهمية."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "حقن",
+   "b": "new",
+   "when": "الأول مرن؛ التاني مترابط."
+  },
+  {
+   "a": "bind",
+   "b": "singleton",
+   "when": "الأول نسخة لكل طلب؛ التاني نسخة واحدة."
+  },
+  {
+   "a": "واجهة",
+   "b": "كلاس",
+   "when": "الأول يسهل التبديل؛ التاني يثبته."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "احقن خدمة في متحكم.",
+   "hint": "حقن.",
+   "solution": "public function __construct(private ReportService $reports) {}",
+   "lang": "php"
+  },
+  {
+   "level": "medium",
+   "task": "اربط واجهة بتنفيذ.",
+   "hint": "ربط.",
+   "solution": "$this->app->bind(ReportInterface::class, ReportService::class);",
+   "lang": "php"
+  },
+  {
+   "level": "hard",
+   "task": "احقن واجهة واستخدم نسخة وهمية في الاختبار.",
+   "hint": "اختبار.",
+   "solution": "$controller = new ReportController(new FakeReport());",
+   "lang": "php"
+  },
+  {
+   "level": "real",
+   "task": "اعرض الأخطاء عند فشل الحقن.",
+   "hint": "تشخيص.",
+   "solution": "tail -n 50 storage/logs/laravel.log",
+   "lang": "shell"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "فين تُعلن التبعية؟",
+   "options": [
+    "في القالب",
+    "في المُنشئ",
+    "في المسار",
+    "في config"
+   ],
+   "answer": 1,
+   "whyRight": "توقيع المُنشئ.",
+   "whyWrong": [
+    "لأ.",
+    "صح.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيحل التبعيات؟",
+   "options": [
+    "الراوتر",
+    "الحاوية",
+    "الوسيط",
+    "Blade"
+   ],
+   "answer": 1,
+   "whyRight": "Service container.",
+   "whyWrong": [
+    "يوجه.",
+    "صح.",
+    "يفحص.",
+    "يعرض."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "حقن واجهة بلا ربط يعمل تلقائيًا.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "لازم ربط.",
+   "whyWrong": [
+    "غلط.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "new داخل الكلاس؟",
+   "options": [
+    "أفضل للاختبار",
+    "ترابط",
+    "أسرع",
+    "لا فرق"
+   ],
+   "answer": 1,
+   "whyRight": "مش قابل للاستبدال.",
+   "whyWrong": [
+    "لأ.",
+    "صح.",
+    "لأ.",
+    "فيه فرق."
+   ]
+  },
+  {
+   "type": "explain",
+   "q": "اشرح ليه الحقن يسهّل الاختبار.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "لأنك تقدر تمرر نسخة وهمية من التبعية بسلوك معروف، فبتختبر منطق الكلاس وحده بلا شبكة أو قاعدة بيانات.",
+   "modelAnswer": "لو الكلاس بيعمل new لخدمة بترسل بريدًا أو بتستدعي API، فكل اختبار هيتصل بالخارج، وبيبقى بطيئًا وغير مستقر. مع الحقن، الكلاس بيطلب الواجهة، والاختبار بيمرر تنفيذًا وهميًا بيرجع قيمًا ثابتة. النتيجة إنك تختبر القرارات المنطقية فقط: هل نادى الدالة؟ هل تعامل مع الفشل؟ وكمان الحقن بيكشف التبعيات الكثيرة بسرعة، لأن مُنشئًا فيه ستة معاملات إشارة واضحة إن الكلاس بيعمل أكثر من مسؤولية."
+  }
+ ],
+ "miniProject": {
+  "title": "حقن خدمة في مشروع",
+  "goal": "تفصل خدمة عن متحكم بالحقن.",
+  "requirements": [
+   "واجهة للخدمة.",
+   "تنفيذ حقيقي.",
+   "ربط في provider.",
+   "حقن في المتحكم.",
+   "اختبار بنسخة وهمية."
+  ],
+  "steps": [
+   "اكتب الواجهة.",
+   "اكتب التنفيذ.",
+   "اربط.",
+   "احقن.",
+   "اختبر."
+  ],
+  "starter": "class ReportController {}",
+  "solution": "<?php\n\n// app/Contracts/ReportInterface.php\nnamespace App\\Contracts;\n\ninterface ReportInterface\n{\n    public function monthly(): array;\n}\n\n// app/Services/ReportService.php\nnamespace App\\Services;\n\nuse App\\Contracts\\ReportInterface;\n\nclass ReportService implements ReportInterface\n{\n    public function monthly(): array\n    {\n        return ['يناير' => 1200, 'فبراير' => 1800];\n    }\n}\n\n// app/Providers/AppServiceProvider.php\n$this->app->bind(ReportInterface::class, ReportService::class);\n\n// app/Http/Controllers/ReportController.php\npublic function __construct(private ReportInterface $reports) {}\n\n// الاختبار\n$controller = new ReportController(new class implements ReportInterface {\n    public function monthly(): array { return []; }\n});",
+  "solutionNotes": "واجهة + تنفيذ + ربط + حقن، والاختبار بيمرر تنفيذًا وهميًا.",
+  "improvements": [
+   "أضف كاشًا للخدمة.",
+   "أضف اختبارًا وحدويًا.",
+   "أضف تنفيذًا بديلًا."
+  ],
+  "deliverable": "واجهة + خدمة + ربط + اختبار.",
+  "lang": "php"
+ },
+ "summary": [
+  "الحقن يعلن الاحتياج.",
+  "الحاوية تبني وتمرر.",
+  "اربط الواجهات.",
+  "لا تبنِ داخل الكلاس.",
+  "الاختبار أسهل."
+ ],
+ "checklist": [
+  "أفهم ما هي التبعية.",
+  "أحقن خدمة في مُنشئ المتحكم.",
+  "أعرف كيف يحل Laravel التبعيات.",
+  "أتجنب إنشاء الكائنات داخل المتحكم."
+ ],
+ "glossary": [
+  {
+   "ar": "constructor injection",
+   "en": "حقن في المُنشئ",
+   "meaning": "تمرير التبعيات."
+  },
+  {
+   "ar": "container",
+   "en": "الحاوية",
+   "meaning": "من يحل التبعيات."
+  },
+  {
+   "ar": "binding",
+   "en": "ربط",
+   "meaning": "تعريف حل واجهة."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Service container",
+   "url": "https://laravel.com/docs/11.x/container"
+  },
+  {
+   "title": "Laravel — Providers",
+   "url": "https://laravel.com/docs/11.x/providers"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/dependency_injection/method_injection",
+ "nextNote": "حقن المُنشئ اتغطى. الدرس الجاي عن الحقن في دوال المتحكم.",
+ "contentVersion": "3.0"
+}

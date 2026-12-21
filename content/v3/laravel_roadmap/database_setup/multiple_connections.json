@@ -1,0 +1,479 @@
+{
+ "id": "laravel_roadmap/database_setup/multiple_connections",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "database_setup",
+ "topicId": "database_setup",
+ "lessonId": "multiple_connections",
+ "slug": "multiple-connections",
+ "titleAr": "اتصالات متعددة",
+ "titleEn": "Multiple Database Connections",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 30,
+ "prerequisites": [
+  "laravel_roadmap/database_setup/database_config"
+ ],
+ "objectives": [
+  "تضيف اتصالًا ثانيًا في الإعداد.",
+  "تحدد الاتصال لكل استعلام.",
+  "تربط موديلًا باتصال ثابت.",
+  "تعرف حدود المعاملات بين اتصالين."
+ ],
+ "introduction": "أحيانًا المشروع بيحتاج أكثر من قاعدة: قاعدة أساسية للتطبيق، وقاعدة تحليلات (analytics) للتقارير، وقاعدة قديمة بتتقرأ فقط.\n\nالاتصالات المتعددة (multiple connections) بتخليك تستخدم الاتنين من نفس التطبيق، وتختار الاتصال لكل استعلام.\n\nوالفايدة إن التقارير الثقيلة ما تأثرش على قاعدة التطبيق، والبيانات القديمة تتقرأ بلا نسخ.\n\nوفي الدرس ده هتضيف اتصالًا، وتختار الاتصال، وتربط موديلًا، وتعرف إمتى تفشل المعاملات المشتركة.",
+ "what": "الإضافة: 'connections' في config/database.php بتاخد مفتاحًا جديدًا، زي 'analytics'، بنفس شكل الاتصال الأول.\n\nوالاختيار: DB::connection('analytics')->table('events') للاستعلام، وDB::connection('analytics')->select(...) للخام.\n\nوللموديل: protected $connection = 'analytics'; فيبقى كل استعلاماته على الاتصال ده، أو ->on('analytics') لاستعلام واحد.\n\nوللمعاملات: DB::connection('analytics')->transaction(fn () => ...)، وكل اتصال له معاملة مستقلة.\n\nوالقيود: ما فيش join بين جدولين على اتصالين مختلفين، وما فيش معاملة واحدة تضمن الاتنين (إلا بـXA، وهو معقد).\n\nوالقاعدة: الاتصال الافتراضي للتطبيق، واتصال منفصل للتقارير والقراءة فقط.",
+ "termEn": "connection name",
+ "why": "الخلط بين الاتصالات بيخلق أخطاء غامضة: جدول موجود فعلًا لكن الاستعلام بيقول غير موجود، لأن الاستعلام راح لاتصال تاني.\n\nوالأخطر إن معاملة على اتصالين تبدو ناجحة وتفشل نصفها: الفاتورة تُحفظ والرصيد لا، بلا rollback يجمعهم.\n\nوالقاعدة العملية: سمّ الاتصالات بأسماء واضحة، وحدد الاتصال صراحة في كل استعلام خارج الافتراضي، واستخدم اتصالًا واحدًا لكل عملية تحتاج ذرّية.",
+ "analogy": {
+  "text": "فكّر في الاتصالات كأنها «أكشاك مختلفة في نفس السوق»: كل كشك بيبيع حاجة، والفاتورة بتتكتب عند الكشك اللي اشتريت منه.\n\nلو رحت كشك تاني بنفس الفاتورة، ما هيلاقي صنفك.",
+  "examples": [
+   {
+    "scene": "الكشك.",
+    "maps": "اسم الاتصال."
+   },
+   {
+    "scene": "البضاعة.",
+    "maps": "الجدول."
+   },
+   {
+    "scene": "الفاتورة.",
+    "maps": "الاستعلام."
+   },
+   {
+    "scene": "الحساب المشترك.",
+    "maps": "المعاملة."
+   }
+  ],
+  "diagram": "الطلب → DB::connection('analytics') → اتصال analytics → جدول events → نتيجة.",
+  "limits": "كل استعلام بيمشي على اتصال واحد، فالأسماء لازم تكون صح، والفاتورة ما تتنقلش بين كشكين."
+ },
+ "terms": [
+  {
+   "ar": "اسم الاتصال",
+   "en": "connection name",
+   "meaning": "مفتاح الاتصال في الإعداد."
+  },
+  {
+   "ar": "اتصال افتراضي",
+   "en": "default connection",
+   "meaning": "المستخدم تلقائيًا."
+  },
+  {
+   "ar": "معاملة",
+   "en": "transaction",
+   "meaning": "وحدة عمل ذرّية."
+  },
+  {
+   "ar": "ربط الموديل",
+   "en": "model connection",
+   "meaning": "اتصال ثابت للموديل."
+  }
+ ],
+ "syntax": {
+  "code": "// config/database.php\n'connections' => [\n    'mysql' => [ /* الافتراضي */ ],\n    'analytics' => [\n        'driver' => 'mysql',\n        'host' => env('ANALYTICS_DB_HOST', '127.0.0.1'),\n        'database' => env('ANALYTICS_DB_DATABASE', 'analytics'),\n        'username' => env('ANALYTICS_DB_USERNAME', 'root'),\n        'password' => env('ANALYTICS_DB_PASSWORD', ''),\n    ],\n],\n\n// الاستخدام\n<?php\n\n$rows = DB::connection('analytics')->table('events')->count();",
+  "lang": "php",
+  "notes": [
+   "مفتاح جديد.",
+   "قيم من .env.",
+   "connection() للاختيار.",
+   "الموديل بـ$connection."
+  ]
+ },
+ "examples": [
+  {
+   "title": "اختيار اتصال بالاسم",
+   "difficulty": "easy",
+   "objective": "أساسي.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\n$connections = ['mysql' => 'main', 'analytics' => 'reporting'];\n\n$name = 'analytics';\n$target = $connections[$name] ?? $connections['mysql'];\n\necho 'الاتصال: ' . $target, PHP_EOL;",
+   "lines": [
+    [
+     "المفتاح",
+     "اسم الاتصال."
+    ],
+    [
+     "?? الافتراضي",
+     "احتياط."
+    ],
+    [
+     "الناتج",
+     "قاعدة."
+    ],
+    [
+     "الفايدة",
+     "اختيار صريح."
+    ]
+   ],
+   "output": "الاتصال: reporting",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "اتصال غير معروف",
+   "difficulty": "easy",
+   "objective": "رسالة واضحة.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\n$connections = ['mysql' => 'main', 'analytics' => 'reporting'];\n$name = 'reports';\n\nif (!isset($connections[$name])) {\n    echo 'اتصال غير معروف: ' . $name, PHP_EOL;\n} else {\n    echo 'الاتصال: ' . $connections[$name], PHP_EOL;\n}",
+   "lines": [
+    [
+     "isset",
+     "فحص."
+    ],
+    [
+     "رسالة",
+     "توضيح."
+    ],
+    [
+     "الحالة",
+     "خطأ مبكر."
+    ],
+    [
+     "الفايدة",
+     "بلا غموض."
+    ]
+   ],
+   "output": "اتصال غير معروف: reports",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "موديل على اتصال ثابت",
+   "difficulty": "medium",
+   "objective": "ربط.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\nclass Event\n{\n    protected string $connection = 'analytics';\n\n    public function connectionName(): string\n    {\n        return $this->connection;\n    }\n}\n\necho 'اتصال الموديل: ' . (new Event())->connectionName(), PHP_EOL;",
+   "lines": [
+    [
+     "$connection",
+     "خاصية."
+    ],
+    [
+     "الموديل",
+     "اتصال ثابت."
+    ],
+    [
+     "القراءة",
+     "بلا تحديد."
+    ],
+    [
+     "الفايدة",
+     "وضوح."
+    ]
+   ],
+   "output": "اتصال الموديل: analytics",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "معاملتان مستقلتان",
+   "difficulty": "medium",
+   "objective": "فشل منفصل.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\n$state = ['mysql' => 'committed', 'analytics' => 'committed'];\n\n// معاملة على analytics فشلت\n$state['analytics'] = 'rolled back';\n\nforeach ($state as $connection => $result) {\n    echo $connection . ': ' . $result, PHP_EOL;\n}",
+   "lines": [
+    [
+     "كل اتصال",
+     "معاملة."
+    ],
+    [
+     "rollback",
+     "لا يعم."
+    ],
+    [
+     "الحالة",
+     "مختلفة."
+    ],
+    [
+     "الفايدة",
+     "معرفة الحدود."
+    ]
+   ],
+   "output": "mysql: committed\nanalytics: rolled back",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "سرد الاتصالات المتاحة",
+   "difficulty": "hard",
+   "objective": "إدارة.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\n$config = [\n    'default' => 'mysql',\n    'connections' => [\n        'mysql' => ['driver' => 'mysql'],\n        'analytics' => ['driver' => 'mysql'],\n        'legacy' => ['driver' => 'pgsql'],\n    ],\n];\n\necho 'الافتراضي: ' . $config['default'], PHP_EOL;\necho 'الاتصالات: ' . implode(', ', array_keys($config['connections'])), PHP_EOL;\n\nforeach ($config['connections'] as $name => $c) {\n    echo $name . ' → ' . $c['driver'], PHP_EOL;\n}",
+   "lines": [
+    [
+     "default",
+     "الافتراضي."
+    ],
+    [
+     "array_keys",
+     "الأسماء."
+    ],
+    [
+     "driver",
+     "النوع."
+    ],
+    [
+     "الفايدة",
+     "خريطة واضحة."
+    ]
+   ],
+   "output": "الافتراضي: mysql\nالاتصالات: mysql, analytics, legacy\nmysql → mysql\nanalytics → mysql\nlegacy → pgsql",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "استعلام على الاتصال الافتراضي",
+   "lang": "python",
+   "wrong": "DB::table('events')->count();",
+   "whyWrong": "الجدول موجود على analytics، فالاستعلام بيروح للقاعدة التانية ويقول الجدول غير موجود.",
+   "error": "SQLSTATE: Table 'laravel.events' doesn't exist",
+   "right": "DB::connection('analytics')->table('events')->count();",
+   "prevent": "حدد الاتصال صراحة خارج الافتراضي."
+  },
+  {
+   "title": "معاملة واحدة على اتصالين",
+   "lang": "python",
+   "wrong": "DB::transaction(function () {\n    DB::connection('analytics')->table('events')->insert($e);\n    Order::create($order);\n});",
+   "whyWrong": "كل اتصال له معاملة مستقلة، فالـrollback بيلغي الاتصال الافتراضي فقط والحدث بيفضل.",
+   "error": "بيانات نصف محفوظة",
+   "right": "DB::transaction(function () { Order::create($order); });\n// ثم حدث التحليلات بعد النجاح",
+   "prevent": "كل عملية ذرّية على اتصال واحد."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "SQLSTATE: Table 'laravel.events' doesn't exist",
+   "meaning": "الجدول موجود على analytics، فالاستعلام بيروح للقاعدة التانية ويقول الجدول غير موجود.",
+   "fix": "حدد الاتصال صراحة خارج الافتراضي."
+  },
+  {
+   "error": "بيانات نصف محفوظة",
+   "meaning": "كل اتصال له معاملة مستقلة، فالـrollback بيلغي الاتصال الافتراضي فقط والحدث بيفضل.",
+   "fix": "كل عملية ذرّية على اتصال واحد."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "سمّ الاتصالات بأسماء واضحة.",
+   "حدد الاتصال في كل استعلام خارج الافتراضي.",
+   "استخدم معاملة لكل اتصال.",
+   "اجعل اتصال التقارير قراءة فقط."
+  ],
+  "should": [
+   "ضع قيم الاتصال الثاني في .env.",
+   "استخدم on() للاستعلام الواحد.",
+   "راقب زمن التقارير."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "DB::connection()",
+   "b": "الافتراضي",
+   "when": "الأول صريح؛ التاني قد يخطئ."
+  },
+  {
+   "a": "$connection",
+   "b": "->on()",
+   "when": "الأول ثابت للموديل؛ التاني لاستعلام واحد."
+  },
+  {
+   "a": "اتصالان",
+   "b": "join",
+   "when": "الأول لا يسمح بالدمج؛ التاني يحتاج نفس القاعدة."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أضف اتصال analytics في الإعداد.",
+   "hint": "إضافة.",
+   "solution": "'analytics' => [\n    'driver' => 'mysql',\n    'database' => env('ANALYTICS_DB_DATABASE', 'analytics'),\n],",
+   "lang": "php"
+  },
+  {
+   "level": "medium",
+   "task": "استعلم على الاتصال الثاني.",
+   "hint": "اختيار.",
+   "solution": "$count = DB::connection('analytics')->table('events')->count();",
+   "lang": "php"
+  },
+  {
+   "level": "hard",
+   "task": "اربط موديلًا باتصال ثابت.",
+   "hint": "ربط.",
+   "solution": "class Event extends Model\n{\n    protected $connection = 'analytics';\n}",
+   "lang": "php"
+  },
+  {
+   "level": "real",
+   "task": "ابحث عن استعلامات على جداول التحليلات بلا تحديد اتصال.",
+   "hint": "تدقيق.",
+   "solution": "grep -rn \"table('events')\" app/ | grep -v connection",
+   "lang": "shell"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إزاي تستعلم على اتصال اسمه analytics؟",
+   "options": [
+    "DB::table('analytics')",
+    "DB::connection('analytics')->table('events')",
+    "config('analytics')",
+    "use analytics;"
+   ],
+   "answer": 1,
+   "whyRight": "connection() بتختار الاتصال.",
+   "whyWrong": [
+    "ده اسم جدول.",
+    "صح.",
+    "ده إعداد.",
+    "مش صيغة PHP."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيثبت موديل على اتصال؟",
+   "options": [
+    "$table",
+    "$connection",
+    "$fillable",
+    "$guarded"
+   ],
+   "answer": 1,
+   "whyRight": "$connection بتحدد الاتصال.",
+   "whyWrong": [
+    "للجدول.",
+    "صح.",
+    "للحقول.",
+    "للحقول."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "معاملة واحدة تضمن اتصالين مختلفين.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "كل اتصال له معاملة مستقلة.",
+   "whyWrong": [
+    "غلط.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "ما نتيجة join بين جدولين على اتصالين؟",
+   "options": [
+    "ينجح",
+    "خطأ",
+    "نتيجة فارغة",
+    "نسخة"
+   ],
+   "answer": 1,
+   "whyRight": "لا يمكن الدمج بين قاعدتين.",
+   "whyWrong": [
+    "لأ.",
+    "صح.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "explain",
+   "q": "اشرح إمتى تحتاج اتصالًا ثانيًا.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "لما يكون عندك حمل تقارير ثقيل أو بيانات قديمة أو قاعدة قراءة فقط، فتفصلها عن قاعدة التطبيق.",
+   "modelAnswer": "تحتاج اتصالًا ثانيًا لما يكون في حمل مختلف على نفس البيانات: تقارير تحليلية ثقيلة بتقفل الجداول، أو قاعدة قديمة بتتقرأ فقط، أو نسخة قراءة على خادم منفصل لتوزيع الحمل. الفصل بيخلي التطبيق ما يتأثرش بالتقارير، وبيسمح بصلاحيات أضيق: اتصال التقارير بلا كتابة. لكن الفصل له ثمن: ما فيش join بين الاتنين، وما فيش معاملة تجمعهم، فلازم تصمم العمليات بحيث كل وحدة عمل تخلص على اتصال واحد، وأي تزامن بينهم يتعمل بخطوة تانية (حدث أو مهمة مجدولة)."
+  }
+ ],
+ "miniProject": {
+  "title": "اتصال تقارير منفصل",
+  "goal": "تضيف اتصال تحليلات وتستخدمه بأمان.",
+  "requirements": [
+   "اتصال جديد في الإعداد.",
+   "قيم من .env.",
+   "موديل مربوط.",
+   "استعلام تقرير.",
+   "بلا كتابة."
+  ],
+  "steps": [
+   "أضف المفتاح.",
+   "أضف القيم.",
+   "اربط الموديل.",
+   "اكتب استعلام التقرير.",
+   "راجع الصلاحيات."
+  ],
+  "starter": "// config/database.php",
+  "solution": "// config/database.php\n'analytics' => [\n    'driver' => 'mysql',\n    'host' => env('ANALYTICS_DB_HOST', '127.0.0.1'),\n    'database' => env('ANALYTICS_DB_DATABASE', 'analytics'),\n    'username' => env('ANALYTICS_DB_USERNAME', 'root'),\n    'password' => env('ANALYTICS_DB_PASSWORD', ''),\n    'charset' => 'utf8mb4',\n],\n\n// app/Models/Event.php\nclass Event extends Model\n{\n    protected $connection = 'analytics';\n    protected $table = 'events';\n}\n\n// التقرير\n<?php\n\n$total = DB::connection('analytics')->table('events')->where('type', 'login')->count();",
+  "solutionNotes": "اتصال منفصل، وقيم في .env، وموديل مربوط، وقراءة فقط.",
+  "improvements": [
+   "أضف مستخدم قاعدة للقراءة فقط.",
+   "أضف كاش للتقرير.",
+   "أضف مراقبة زمن."
+  ],
+  "deliverable": "اتصال ثانٍ + موديل + تقرير.",
+  "lang": "php"
+ },
+ "summary": [
+  "الإضافة في connections.",
+  "الاختيار بـconnection().",
+  "الموديل بـ$connection.",
+  "كل اتصال معاملة مستقلة.",
+  "لا join بين اتصالين."
+ ],
+ "checklist": [
+  "أضيف اتصالًا ثانيًا في الإعداد.",
+  "أحدد الاتصال لكل استعلام.",
+  "أربط موديلًا باتصال ثابت.",
+  "أعرف حدود المعاملات بين اتصالين."
+ ],
+ "glossary": [
+  {
+   "ar": "connection name",
+   "en": "اسم الاتصال",
+   "meaning": "مفتاح الإعداد."
+  },
+  {
+   "ar": "transaction",
+   "en": "معاملة",
+   "meaning": "وحدة عمل ذرّية."
+  },
+  {
+   "ar": "model connection",
+   "en": "اتصال الموديل",
+   "meaning": "ربط ثابت."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Using multiple database connections",
+   "url": "https://laravel.com/docs/11.x/database#using-multiple-database-connections"
+  },
+  {
+   "title": "Laravel — Database transactions",
+   "url": "https://laravel.com/docs/11.x/database#database-transactions"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/migrations/creating_migrations",
+ "nextNote": "الاتصالات اتغطت. الدرس الجاي عن إنشاء المايجريشن (migrations).",
+ "contentVersion": "3.0"
+}
