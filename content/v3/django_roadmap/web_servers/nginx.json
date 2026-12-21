@@ -1,0 +1,523 @@
+{
+ "id": "django_roadmap/web_servers/nginx",
+ "roadmapId": "django_roadmap",
+ "sectionId": "web_servers",
+ "topicId": "web_servers",
+ "lessonId": "nginx",
+ "slug": "nginx",
+ "titleAr": "خادم nginx",
+ "titleEn": "nginx",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 30,
+ "prerequisites": [
+  "django_roadmap/web_servers/uwsgi"
+ ],
+ "objectives": [
+  "تضبط nginx كبروكسي عكسي لـ Django.",
+  "تخدم الملفات الثابتة والوسائط بكفاءة.",
+  "تضبط الرؤوس والضغط والتخزين المؤقت.",
+  "تعرف الأخطاء الشائعة 502 و413."
+ ],
+ "introduction": "nginx هو السيرفر الأمامي اللي بيقف قبل Django: بيستقبل الاتصالات، ويخدم الملفات الثابتة بنفسه، ويمرر الطلبات الديناميكية لـ Gunicorn أو uWSGI.\n\nالفايدة إنه سريع جدًا في خدمة الملفات، وبيقلل الحمل على بايثون، وبيدير SSL والضغط والتخزين المؤقت.\n\nوفي الدرس ده هتضبط nginx لموقع Django، وتخدم static وmedia، وتفهم أخطاء 502 و413 وإزاي تحلها.",
+ "what": "الإعداد بيتحط في /etc/nginx/sites-available/ والملف فيه server block بيحدد listen وserver_name.\n\nوبتحدد location /static/ و/media/ بـ alias لمجلدات STATIC_ROOT وMEDIA_ROOT، وباقي الطلبات بتروح لـ proxy_pass أو uwsgi_pass.\n\nوبتضيف client_max_body_size للرفع، وgzip للضغط، وproxy_set_header لتمرير الهوست والبروتوكول وIP الحقيقي.\n\nوبتضبط SSL بـ listen 443 ssl ومسارات الشهادة، وبتعمل تحويل من 80 لـ 443.\n\nوالرؤوس زي X-Forwarded-For مهمة عشان Django يعرف IP المستخدم الحقيقي، خصوصًا في تحديد المعدل واللوج.",
+ "termEn": "nginx",
+ "why": "nginx بيقلل استهلاك عمال بايثون بشكل كبير، لأن الملفات الثابتة بقت مش بتوصلهم أصلًا.\n\nلكنه مصدر أخطاء شائع: 502 معناه إن nginx مش قادر يوصل للتطبيق (سوكيت مش موجود أو صلاحيات)، و413 معناه الملف أكبر من client_max_body_size، و504 معناه التطبيق بطيء.\n\nوالأهم إن الأمان بيعتمد على إعداداته: نسخة قديمة من TLS، أو رؤوس ناقصة، أو تمرير X-Forwarded-For من غير تحقق، كلها ثغرات.\n\nوالقاعدة العملية: لا تعرض gunicorn على الإنترنت مباشرة؛ خليه سوكيت محلي وnginx هو الواجهة.",
+ "analogy": {
+  "text": "فكّر في nginx كأنه «استقبال فندق»: بيستقبل الضيوف، وبيسلّمهم المفاتيح والكتيبات بنفسه، وبيكلم الأقسام الداخلية للحاجات المعقدة.\n\nDjango هو القسم الداخلي اللي بيتعامل مع الحالات الخاصة.",
+  "examples": [
+   {
+    "scene": "الاستقبال.",
+    "maps": "nginx."
+   },
+   {
+    "scene": "القسم الداخلي.",
+    "maps": "Django."
+   },
+   {
+    "scene": "الكتيبات الجاهزة.",
+    "maps": "static files."
+   },
+   {
+    "scene": "الطابور.",
+    "maps": "proxy buffer."
+   }
+  ],
+  "diagram": "client → nginx (static/ssl/gzip) → socket → Gunicorn → Django.",
+  "limits": "التشبيه مفيد، لكن الاستقبال هنا بيشتغل بآلاف الاتصالات المتزامنة بكفاءة عالية."
+ },
+ "terms": [
+  {
+   "ar": "بروكسي عكسي",
+   "en": "reverse proxy",
+   "meaning": "سيرفر أمامي يمرر الطلبات."
+  },
+  {
+   "ar": "توجيه",
+   "en": "location",
+   "meaning": "قاعدة مسار في nginx."
+  },
+  {
+   "ar": "حجم الجسم",
+   "en": "client_max_body_size",
+   "meaning": "أقصى حجم رفع."
+  },
+  {
+   "ar": "502",
+   "en": "Bad Gateway",
+   "meaning": "تعذر الوصول للتطبيق."
+  }
+ ],
+ "syntax": {
+  "code": "server {\n    listen 80;\n    server_name example.com;\n\n    client_max_body_size 20M;\n\n    location /static/ {\n        alias /srv/app/staticfiles/;\n    }\n\n    location /media/ {\n        alias /srv/app/media/;\n    }\n\n    location / {\n        include proxy_params;\n        proxy_pass http://unix:/run/gunicorn.sock;\n    }\n}",
+  "lang": "shell",
+  "notes": [
+   "server block.",
+   "static وmedia.",
+   "proxy_pass للسوكيت.",
+   "client_max_body_size."
+  ]
+ },
+ "examples": [
+  {
+   "title": "بروكسي أساسي",
+   "difficulty": "easy",
+   "objective": "أول إعداد.",
+   "lang": "python",
+   "setup": null,
+   "code": "server {\n    listen 80;\n    server_name example.com;\n\n    location / {\n        proxy_pass http://unix:/run/gunicorn.sock;\n        proxy_set_header Host $host;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n        proxy_set_header X-Forwarded-Proto $scheme;\n    }\n}",
+   "lines": [
+    [
+     "proxy_pass",
+     "التطبيق."
+    ],
+    [
+     "Host",
+     "النطاق."
+    ],
+    [
+     "X-Forwarded-For",
+     "IP."
+    ],
+    [
+     "X-Forwarded-Proto",
+     "HTTPS."
+    ]
+   ],
+   "output": "كل الطلبات بتوصل لـ Django.",
+   "experiments": [
+    [
+     "تنسى Host",
+     "روابط غلط."
+    ],
+    [
+     "تنسى Proto",
+     "حلقة تحويل."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "ملفات ثابتة",
+   "difficulty": "medium",
+   "objective": "أداء.",
+   "lang": "python",
+   "setup": null,
+   "code": "location /static/ {\n    alias /srv/app/staticfiles/;\n    expires 30d;\n    add_header Cache-Control \"public\";\n}\n\nlocation /media/ {\n    alias /srv/app/media/;\n    expires 7d;\n}",
+   "lines": [
+    [
+     "alias",
+     "المجلد."
+    ],
+    [
+     "expires",
+     "كاش."
+    ],
+    [
+     "الفايدة",
+     "بلا بايثون."
+    ],
+    [
+     "الحذر",
+     "صلاحيات القراءة."
+    ]
+   ],
+   "output": "nginx بيخدم الملفات بنفسه.",
+   "experiments": [
+    [
+     "تخدم من Django",
+     "بطء."
+    ],
+    [
+     "تنسى صلاحيات",
+     "403."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "رفع ملفات كبيرة",
+   "difficulty": "medium",
+   "objective": "413.",
+   "lang": "python",
+   "setup": null,
+   "code": "client_max_body_size 20M;\n\n# Django\nDATA_UPLOAD_MAX_MEMORY_SIZE = 20 * 1024 * 1024",
+   "lines": [
+    [
+     "nginx",
+     "سقف الطلب."
+    ],
+    [
+     "Django",
+     "سقف البيانات."
+    ],
+    [
+     "413",
+     "الملف كبير."
+    ],
+    [
+     "الحذر",
+     "قيمتان لازم تتوافقا."
+    ]
+   ],
+   "output": "رفع حتى 20 ميجا.",
+   "experiments": [
+    [
+     "تضبط Django فقط",
+     "413 من nginx."
+    ],
+    [
+     "تفتح بلا حد",
+     "استهلاك ذاكرة."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "SSL",
+   "difficulty": "hard",
+   "objective": "HTTPS.",
+   "lang": "python",
+   "setup": null,
+   "code": "server {\n    listen 443 ssl http2;\n    server_name example.com;\n\n    ssl_certificate /etc/letsencrypt/live/example.com/fullchain.pem;\n    ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;\n    ssl_protocols TLSv1.2 TLSv1.3;\n}\n\nserver {\n    listen 80;\n    server_name example.com;\n    return 301 https://$host$request_uri;\n}",
+   "lines": [
+    [
+     "443",
+     "HTTPS."
+    ],
+    [
+     "TLS 1.2+",
+     "بلا قديم."
+    ],
+    [
+     "301",
+     "تحويل."
+    ],
+    [
+     "الحذر",
+     "تجديد الشهادة."
+    ]
+   ],
+   "output": "كل الزيارات على HTTPS.",
+   "experiments": [
+    [
+     "تفعّل TLS 1.0",
+     "ثغرات."
+    ],
+    [
+     "تنسى التجديد",
+     "شهادة منتهية."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "تشخيص 502",
+   "difficulty": "hard",
+   "objective": "أخطاء.",
+   "lang": "python",
+   "setup": null,
+   "code": "# 502 Bad Gateway\nls -l /run/gunicorn.sock          # هل السوكيت موجود؟\nsudo -u www-data curl --unix-socket /run/gunicorn.sock http://localhost/\ntail -f /var/log/nginx/error.log",
+   "lines": [
+    [
+     "السوكيت",
+     "موجود؟"
+    ],
+    [
+     "الصلاحيات",
+     "www-data؟"
+    ],
+    [
+     "اللوج",
+     "السبب."
+    ],
+    [
+     "الفايدة",
+     "تشخيص سريع."
+    ]
+   ],
+   "output": "502 غالبًا سوكيت أو صلاحيات.",
+   "experiments": [
+    [
+     "تعيد تشغيل nginx فقط",
+     "المشكلة مستمرة."
+    ],
+    [
+     "تنسى مجموعة www-data",
+     "403 على السوكيت."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "عرض Gunicorn على الإنترنت مباشرة",
+   "lang": "python",
+   "wrong": "gunicorn config.wsgi:application --bind 0.0.0.0:8000",
+   "whyWrong": "المنفذ مكشوف بلا SSL ولا خدمة ملفات ولا حماية، وأي حد يتجاوز nginx ويضرب التطبيق مباشرة.",
+   "error": "تجاوز الحماية والوصول المباشر",
+   "right": "gunicorn config.wsgi:application --bind unix:/run/gunicorn.sock",
+   "prevent": "اربط Gunicorn بسوكيت محلي واترك nginx الواجهة."
+  },
+  {
+   "title": "نسيان client_max_body_size",
+   "lang": "python",
+   "wrong": "location / { proxy_pass http://unix:/run/gunicorn.sock; }",
+   "whyWrong": "أي رفع أكبر من 1 ميجا (الافتراضي) بيرجع 413، والمستخدم بيفتكر إن التطبيق معطل.",
+   "error": "413 Request Entity Too Large",
+   "right": "client_max_body_size 20M;",
+   "prevent": "اضبط الحد في nginx وDjango معًا."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "تجاوز الحماية والوصول المباشر",
+   "meaning": "المنفذ مكشوف بلا SSL ولا خدمة ملفات ولا حماية، وأي حد يتجاوز nginx ويضرب التطبيق مباشرة.",
+   "fix": "اربط Gunicorn بسوكيت محلي واترك nginx الواجهة."
+  },
+  {
+   "error": "413 Request Entity Too Large",
+   "meaning": "أي رفع أكبر من 1 ميجا (الافتراضي) بيرجع 413، والمستخدم بيفتكر إن التطبيق معطل.",
+   "fix": "اضبط الحد في nginx وDjango معًا."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "استخدم nginx كواجهة أمامية.",
+   "اخدم static وmedia من nginx.",
+   "مرر Host وX-Forwarded-Proto."
+  ],
+  "should": [
+   "استخدم TLS 1.2+.",
+   "أضف gzip.",
+   "راقب error.log."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "nginx",
+   "b": "Gunicorn",
+   "when": "الأول ملفات وSSL؛ التاني بايثون."
+  },
+  {
+   "a": "alias",
+   "b": "root",
+   "when": "الأول مسار كامل؛ التاني يضيف المسار."
+  },
+  {
+   "a": "502",
+   "b": "504",
+   "when": "الأول لا يصل للتطبيق؛ التاني يصل ويتأخر."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اضبط proxy_pass لسوكيت Gunicorn.",
+   "hint": "بروكسي.",
+   "solution": "location / {\n    proxy_pass http://unix:/run/gunicorn.sock;\n}",
+   "lang": "shell"
+  },
+  {
+   "level": "medium",
+   "task": "اخدم الملفات الثابتة من nginx.",
+   "hint": "static.",
+   "solution": "location /static/ {\n    alias /srv/app/staticfiles/;\n}",
+   "lang": "shell"
+  },
+  {
+   "level": "hard",
+   "task": "أضف تحويل من HTTP إلى HTTPS.",
+   "hint": "SSL.",
+   "solution": "server {\n    listen 80;\n    return 301 https://$host$request_uri;\n}",
+   "lang": "shell"
+  },
+  {
+   "level": "real",
+   "task": "اختبر الإعداد قبل التطبيق.",
+   "hint": "تحقق.",
+   "solution": "sudo nginx -t && sudo systemctl reload nginx",
+   "lang": "shell"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه سبب 413؟",
+   "options": [
+    "سوكيت مش موجود",
+    "الملف أكبر من الحد",
+    "TLS قديم",
+    "مسار خاطئ"
+   ],
+   "answer": 1,
+   "whyRight": "client_max_body_size.",
+   "whyWrong": [
+    "ده 502.",
+    "صح.",
+    "ده SSL.",
+    "ده 404."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيخدم الملفات الثابتة بكفاءة؟",
+   "options": [
+    "Django",
+    "Gunicorn",
+    "nginx",
+    "uWSGI"
+   ],
+   "answer": 2,
+   "whyRight": "nginx مصمم للملفات.",
+   "whyWrong": [
+    "بطيء.",
+    "بيشغل بايثون.",
+    "صح.",
+    "بيشغل بايثون."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "عرض Gunicorn على منفذ عام آمن.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "لازم سوكيت محلي.",
+   "whyWrong": [
+    "غلط.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "نسيان X-Forwarded-Proto مع SECURE_SSL_REDIRECT؟",
+   "options": [
+    "يعمل",
+    "حلقة تحويل",
+    "502",
+    "413"
+   ],
+   "answer": 1,
+   "whyRight": "Django مش عارف إنه HTTPS.",
+   "whyWrong": [
+    "لأ.",
+    "صح.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "explain",
+   "q": "اشرح ليه الملفات الثابتة مش من Django في الإنتاج.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "لأن كل طلب ملف بيستهلك عامل بايثون ويبطئ الطلبات الحقيقية، بينما nginx بيخدم الملفات بكفاءة عالية وبتخزين مؤقت.",
+   "modelAnswer": "لو خليت Django يخدم ملفات static، فكل صورة أو ملف CSS أو JS بيعدي على بايثون: محلل مسارات، ووسيط، وعامل من عمال Gunicorn. صفحة واحدة فيها عشرين ملفًا بتستهلك عشرين طلبًا من العمال، والطلبات الحقيقية بتستنى. وDjango أصلًا مش بيخدم الملفات لما DEBUG=False. nginx بيخدم الملفات من القرص مباشرة بأداء عالٍ، وبيضيف رؤوس تخزين مؤقت تخلي المتصفح ما يطلبها تاني. النتيجة: عمال بايثون بيتفرغوا للطلبات الديناميكية فقط، وزمن تحميل الصفحة بيقل."
+  }
+ ],
+ "miniProject": {
+  "title": "نشر موقع Django بـ nginx",
+  "goal": "تضبط الواجهة الأمامية كاملة.",
+  "requirements": [
+   "بروكسي للسوكيت.",
+   "static وmedia.",
+   "SSL وتحويل.",
+   "سقف رفع.",
+   "اختبار nginx -t."
+  ],
+  "steps": [
+   "اكتب server block.",
+   "أضف الملفات.",
+   "أضف SSL.",
+   "اضبط الحد.",
+   "اختبر وأعد التحميل."
+  ],
+  "starter": "server {\n    listen 80;",
+  "solution": "server {\n    listen 80;\n    server_name example.com;\n    return 301 https://$host$request_uri;\n}\n\nserver {\n    listen 443 ssl http2;\n    server_name example.com;\n\n    ssl_certificate /etc/letsencrypt/live/example.com/fullchain.pem;\n    ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;\n    ssl_protocols TLSv1.2 TLSv1.3;\n\n    client_max_body_size 20M;\n\n    location /static/ {\n        alias /srv/app/staticfiles/;\n        expires 30d;\n    }\n\n    location /media/ {\n        alias /srv/app/media/;\n        expires 7d;\n    }\n\n    location / {\n        proxy_pass http://unix:/run/gunicorn.sock;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n        proxy_set_header X-Forwarded-Proto $scheme;\n    }\n}",
+  "solutionNotes": "تحويل HTTPS، شهادة TLS حديثة، ملفات من nginx، وسقف رفع متوافق مع Django.",
+  "improvements": [
+   "أضف gzip.",
+   "أضف rate limit.",
+   "أضف HSTS."
+  ],
+  "deliverable": "ملف nginx + اختبار.",
+  "lang": "shell"
+ },
+ "summary": [
+  "nginx واجهة أمامية لـ Django.",
+  "يخدم static وmedia بنفسه.",
+  "502 سوكيت أو صلاحيات.",
+  "413 حجم الرفع.",
+  "مرر Host وProto."
+ ],
+ "checklist": [
+  "أضبط nginx كبروكسي عكسي لـ Django.",
+  "أخدم الملفات الثابتة والوسائط بكفاءة.",
+  "أضبط الرؤوس والضغط والتخزين المؤقت.",
+  "أعرف الأخطاء الشائعة 502 و413."
+ ],
+ "glossary": [
+  {
+   "ar": "reverse proxy",
+   "en": "بروكسي عكسي",
+   "meaning": "سيرفر أمامي يمرر الطلبات."
+  },
+  {
+   "ar": "client_max_body_size",
+   "en": "سقف الرفع",
+   "meaning": "أقصى حجم طلب."
+  },
+  {
+   "ar": "502",
+   "en": "Bad Gateway",
+   "meaning": "تعذر الوصول للتطبيق."
+  }
+ ],
+ "references": [
+  {
+   "title": "nginx docs",
+   "url": "https://nginx.org/en/docs/"
+  },
+  {
+   "title": "Django — Deploy with WSGI",
+   "url": "https://docs.djangoproject.com/en/5.1/howto/deployment/wsgi/"
+  }
+ ],
+ "nextLessonId": "django_roadmap/deployment_platforms/heroku",
+ "nextNote": "خوادم الويب اتغطت. الدرس الجاي عن النشر على Heroku.",
+ "contentVersion": "3.0"
+}

@@ -1,0 +1,523 @@
+{
+ "id": "django_roadmap/deployment_platforms/docker",
+ "roadmapId": "django_roadmap",
+ "sectionId": "deployment_platforms",
+ "topicId": "deployment_platforms",
+ "lessonId": "docker",
+ "slug": "docker",
+ "titleAr": "Docker لـ Django",
+ "titleEn": "Docker",
+ "difficulty": "advanced",
+ "level": 5,
+ "estimatedMinutes": 32,
+ "prerequisites": [
+  "django_roadmap/deployment_platforms/digitalocean"
+ ],
+ "objectives": [
+  "تكتب Dockerfile لمشروع Django.",
+  "تستخدم docker-compose مع Postgres.",
+  "تفهم الطبقات وحجم الصورة.",
+  "تتعامل مع الملفات الثابتة والمايجريشن."
+ ],
+ "introduction": "Docker بيحزم التطبيق مع كل اعتمادياته في صورة (image) بتشتغل بنفس الشكل على أي جهاز فيه Docker.\n\nالمشكلة اللي بيحلها حقيقية: «شغال عندي مش عندك»، وإصدارات بايثون مختلفة، ومكتبات نظام ناقصة.\n\nوالفايدة إنك بتشغل نسخة مطابقة للتطوير والإنتاج والاختبار، وتنشر بثقة، وتقدر تشغل عدة خدمات معًا بـ docker-compose.\n\nوفي الدرس ده هتكتب Dockerfile كفء، وتشغّل Django وPostgres معًا، وتتجنب أخطاء الحجم والملفات.",
+ "what": "الـ Dockerfile بيبدأ من صورة أساسية زي python:3.12-slim، وبينسخ requirements، وبيثبتها، وبعدها بينسخ الكود.\n\nالترتيب مهم: نسخ requirements وتثبيتها قبل نسخ الكود بيخلي الطبقة تتخزن مؤقتًا، فإعادة البناء بعد تعديل كود بتبقى سريعة.\n\nوبتستخدم WORKDIR لتحديد مجلد، وUSER لتشغيل التطبيق بمستخدم غير جذري، وCMD أو ENTRYPOINT لأمر التشغيل.\n\nوdocker-compose.yml بيعرّف الخدمات: web وdb، والشبكة بينهم، والأحجام (volumes) للبيانات، ومتغيرات البيئة.\n\nوبتشغّل المايجريشنز قبل التشغيل: في entrypoint أو في أمر منفصل في النشر.",
+ "termEn": "Dockerfile",
+ "why": "Docker بيمنع فروق البيئات، وبيخلي النشر أسرع وأقدر على التكرار.\n\nلكنه بيضيف تعقيدًا: صور كبيرة، وطبقات مخزنة، وأخطاء في الصلاحيات، ومشاكل ذاكرة عند بناء حزم كبيرة.\n\nوالأهم إن الصورة لازم تشتغل بلا حالة: الملفات المرفوعة والقاعدة خارج الحاوية، وإلا البيانات بتضيع مع إعادة الإنشاء.\n\nوالقاعدة العملية: صورة صغيرة، مستخدم غير جذري، متغيرات بيئة، وملفات على volume أو خدمة خارجية.",
+ "analogy": {
+  "text": "فكّر في الصورة كأنها «علبة مقفولة فيها التطبيق وكل أدواته»: بتفتحها في أي مكان بنفس النتيجة.\n\nالـ volume زي «دولاب بره العلبة» للبيانات اللي لازم تفضل.",
+  "examples": [
+   {
+    "scene": "العلبة.",
+    "maps": "image."
+   },
+   {
+    "scene": "النسخة المشغلة.",
+    "maps": "container."
+   },
+   {
+    "scene": "قائمة المكونات.",
+    "maps": "Dockerfile."
+   },
+   {
+    "scene": "الدولاب الخارجي.",
+    "maps": "volume."
+   }
+  ],
+  "diagram": "Dockerfile → image → container + db service + volume.",
+  "limits": "التشبيه مفيد، لكن العلبة هنا بتبني من طبقات متخزنة، وترتيب الطبقات بيأثر على السرعة."
+ },
+ "terms": [
+  {
+   "ar": "صورة",
+   "en": "image",
+   "meaning": "حزمة تطبيق واعتمادياته."
+  },
+  {
+   "ar": "حاوية",
+   "en": "container",
+   "meaning": "نسخة مشغلة من الصورة."
+  },
+  {
+   "ar": "طبقة",
+   "en": "layer",
+   "meaning": "خطوة مخزنة في البناء."
+  },
+  {
+   "ar": "حجم",
+   "en": "volume",
+   "meaning": "تخزين دائم خارج الحاوية."
+  }
+ ],
+ "syntax": {
+  "code": "FROM python:3.12-slim\n\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1\nWORKDIR /app\n\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\nCOPY . .\nRUN useradd -m app && chown -R app:app /app\nUSER app\n\nCMD [\"gunicorn\", \"config.wsgi:application\", \"--bind\", \"0.0.0.0:8000\"]",
+  "lang": "docker",
+  "notes": [
+   "صورة أساسية.",
+   "requirements أولًا.",
+   "مستخدم غير جذري.",
+   "CMD للتشغيل."
+  ]
+ },
+ "examples": [
+  {
+   "title": "Dockerfile أساسي",
+   "difficulty": "easy",
+   "objective": "أول صورة.",
+   "lang": "python",
+   "setup": null,
+   "code": "FROM python:3.12-slim\nENV PYTHONUNBUFFERED=1\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nCMD [\"gunicorn\", \"config.wsgi:application\", \"--bind\", \"0.0.0.0:8000\"]",
+   "lines": [
+    [
+     "FROM",
+     "الأساس."
+    ],
+    [
+     "COPY requirements",
+     "طبقة مخزنة."
+    ],
+    [
+     "COPY .",
+     "الكود."
+    ],
+    [
+     "CMD",
+     "التشغيل."
+    ]
+   ],
+   "output": "صورة قابلة للتشغيل.",
+   "experiments": [
+    [
+     "تنسخ الكود قبل requirements",
+     "كل تعديل يعيد التثبيت."
+    ],
+    [
+     "تستخدم صورة كاملة",
+     "حجم كبير."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "compose مع Postgres",
+   "difficulty": "medium",
+   "objective": "خدمتان.",
+   "lang": "python",
+   "setup": null,
+   "code": "services:\n  db:\n    image: postgres:16\n    environment:\n      POSTGRES_DB: app\n      POSTGRES_PASSWORD: secret\n    volumes:\n      - pgdata:/var/lib/postgresql/data\n\n  web:\n    build: .\n    command: gunicorn config.wsgi:application --bind 0.0.0.0:8000\n    environment:\n      DATABASE_URL: postgres://postgres:secret@db:5432/app\n    ports:\n      - \"8000:8000\"\n    depends_on:\n      - db\n\nvolumes:\n  pgdata:",
+   "lines": [
+    [
+     "db",
+     "قاعدة."
+    ],
+    [
+     "web",
+     "تطبيق."
+    ],
+    [
+     "volume",
+     "بيانات دائمة."
+    ],
+    [
+     "depends_on",
+     "ترتيب."
+    ]
+   ],
+   "output": "تطبيق وقاعدة في شبكة واحدة.",
+   "experiments": [
+    [
+     "تنسى volume",
+     "البيانات تختفي."
+    ],
+    [
+     "تستخدم localhost",
+     "الاتصال يفشل."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "ملفات ثابتة",
+   "difficulty": "medium",
+   "objective": "collectstatic.",
+   "lang": "python",
+   "setup": null,
+   "code": "RUN python manage.py collectstatic --noinput\n\n# أو في compose:\n# command: sh -c \"python manage.py collectstatic --noinput && gunicorn config.wsgi\" ",
+   "lines": [
+    [
+     "collectstatic",
+     "وقت البناء."
+    ],
+    [
+     "whitenoise",
+     "يخدم الملفات."
+    ],
+    [
+     "الفايدة",
+     "بلا خطوة يدوية."
+    ],
+    [
+     "الحذر",
+     "يحتاج إعدادات."
+    ]
+   ],
+   "output": "ملفات ثابتة جاهزة في الصورة.",
+   "experiments": [
+    [
+     "تنسى collectstatic",
+     "بلا تنسيق."
+    ],
+    [
+     "تجمع في الإنتاج كل مرة",
+     "بطء."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "مايجريشنز",
+   "difficulty": "hard",
+   "objective": "قبل التشغيل.",
+   "lang": "python",
+   "setup": null,
+   "code": "# entrypoint.sh\n#!/bin/sh\nset -e\npython manage.py migrate --noinput\nexec \"$@\"\n\n# Dockerfile\nENTRYPOINT [\"/app/entrypoint.sh\"]\nCMD [\"gunicorn\", \"config.wsgi:application\", \"--bind\", \"0.0.0.0:8000\"]",
+   "lines": [
+    [
+     "migrate",
+     "قبل التشغيل."
+    ],
+    [
+     "exec",
+     "يحل محل العملية."
+    ],
+    [
+     "set -e",
+     "توقف عند خطأ."
+    ],
+    [
+     "الفايدة",
+     "نشر آمن."
+    ]
+   ],
+   "output": "المايجريشن بيتنفذ تلقائيًا.",
+   "experiments": [
+    [
+     "تشغّل migrate يدويًا",
+     "نسيان محتمل."
+    ],
+    [
+     "تنسى exec",
+     "إشارات النظام مش بتوصل."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "صورة صغيرة",
+   "difficulty": "hard",
+   "objective": "حجم.",
+   "lang": "python",
+   "setup": null,
+   "code": "FROM python:3.12-slim AS base\n# استخدم slim أو alpine بحذر\n# .dockerignore\n__pycache__/\n*.pyc\n.git/\nnode_modules/\n.env",
+   "lines": [
+    [
+     "slim",
+     "أصغر."
+    ],
+    [
+     "dockerignore",
+     "بلا ملفات زايدة."
+    ],
+    [
+     "multi-stage",
+     "لبناء الحزم."
+    ],
+    [
+     "الفايدة",
+     "نشر أسرع."
+    ]
+   ],
+   "output": "صورة أصغر وبناء أسرع.",
+   "experiments": [
+    [
+     "تنسى dockerignore",
+     "صورة ضخمة."
+    ],
+    [
+     "تستخدم alpine مع psycopg",
+     "بناء معقد."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "نسخ الكود قبل تثبيت المكتبات",
+   "lang": "python",
+   "wrong": "COPY . .\nRUN pip install -r requirements.txt",
+   "whyWrong": "أي تعديل في أي ملف بيلغي طبقة المكتبات، فإعادة البناء بتعيد تثبيت كل شيء وبتاخد دقايق.",
+   "error": "بناء بطيء جدًا مع كل تعديل",
+   "right": "COPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .",
+   "prevent": "رتّب الطبقات من الأثبت للأكثر تغيرًا."
+  },
+  {
+   "title": "بيانات في داخل الحاوية",
+   "lang": "python",
+   "wrong": "# حفظ الملفات في /app/media داخل الحاوية",
+   "whyWrong": "أي إعادة إنشاء للحاوية بتمسح الملفات، ومع عدة نسخ كل نسخة لها ملفات مختلفة.",
+   "error": "ملفات المستخدمين تختفي",
+   "right": "volumes:\n  - media:/app/media\n# أو تخزين خارجي S3",
+   "prevent": "استخدم volume أو تخزينًا خارجيًا للبيانات."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "بناء بطيء جدًا مع كل تعديل",
+   "meaning": "أي تعديل في أي ملف بيلغي طبقة المكتبات، فإعادة البناء بتعيد تثبيت كل شيء وبتاخد دقايق.",
+   "fix": "رتّب الطبقات من الأثبت للأكثر تغيرًا."
+  },
+  {
+   "error": "ملفات المستخدمين تختفي",
+   "meaning": "أي إعادة إنشاء للحاوية بتمسح الملفات، ومع عدة نسخ كل نسخة لها ملفات مختلفة.",
+   "fix": "استخدم volume أو تخزينًا خارجيًا للبيانات."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "استخدم .dockerignore.",
+   "شغّل بمستخدم غير جذري.",
+   "احفظ البيانات خارج الحاوية."
+  ],
+  "should": [
+   "استخدم compose للتطوير.",
+   "نفّذ migrate عند التشغيل.",
+   "قلل حجم الصورة."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "image",
+   "b": "container",
+   "when": "الأول حزمة؛ التاني نسخة مشغلة."
+  },
+  {
+   "a": "volume",
+   "b": "bind mount",
+   "when": "الأول يديره Docker؛ التاني مسار من المضيف."
+  },
+  {
+   "a": "CMD",
+   "b": "ENTRYPOINT",
+   "when": "الأول افتراضي؛ التاني أساس الأمر."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اكتب Dockerfile بسيطًا.",
+   "hint": "Dockerfile.",
+   "solution": "FROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install -r requirements.txt\nCOPY . .",
+   "lang": "docker"
+  },
+  {
+   "level": "medium",
+   "task": "أضف Postgres في compose.",
+   "hint": "compose.",
+   "solution": "services:\n  db:\n    image: postgres:16\n    volumes:\n      - pgdata:/var/lib/postgresql/data",
+   "lang": "yaml"
+  },
+  {
+   "level": "hard",
+   "task": "نفّذ المايجريشن في entrypoint.",
+   "hint": "entrypoint.",
+   "solution": "python manage.py migrate --noinput\nexec \"$@\"",
+   "lang": "shell"
+  },
+  {
+   "level": "real",
+   "task": "ابنِ وشغّل بـ compose.",
+   "hint": "بناء.",
+   "solution": "docker compose up --build",
+   "lang": "shell"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيخلي البناء أسرع؟",
+   "options": [
+    "نسخ الكود أولًا",
+    "نسخ requirements أولًا",
+    "صورة كاملة",
+    "بلا dockerignore"
+   ],
+   "answer": 1,
+   "whyRight": "طبقة مستقرة أولًا.",
+   "whyWrong": [
+    "يبطئ.",
+    "صح.",
+    "حجم كبير.",
+    "يبطئ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "فين البيانات اللي لازم تفضل؟",
+   "options": [
+    "داخل الحاوية",
+    "في الصورة",
+    "volume",
+    "في git"
+   ],
+   "answer": 2,
+   "whyRight": "تخزين دائم.",
+   "whyWrong": [
+    "تختفي.",
+    "ثابتة وقت البناء.",
+    "صح.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "تشغيل التطبيق كـ root في الحاوية آمن.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "صلاحيات زائدة.",
+   "whyWrong": [
+    "غلط.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "استخدام localhost للاتصال بـdb في compose؟",
+   "options": [
+    "يعمل",
+    "يفشل",
+    "أسرع",
+    "لا فرق"
+   ],
+   "answer": 1,
+   "whyRight": "اسم الخدمة هو العنوان.",
+   "whyWrong": [
+    "لأ.",
+    "صح.",
+    "لأ.",
+    "فيه فرق."
+   ]
+  },
+  {
+   "type": "explain",
+   "q": "اشرح ليه ترتيب طبقات Dockerfile مهم.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "لأن كل طبقة بتتخزن مؤقتًا، ولو نسخت الكود قبل المكتبات، أي تعديل بيلغي طبقة المكتبات فتعيد تثبيتها من جديد.",
+   "modelAnswer": "Docker بيبني الصورة طبقة فوق طبقة، وكل طبقة ليها بصمة من محتواها والأمر. لو الطبقة والأمر ما اتغيروش، Docker بيستخدم النسخة المخزنة بدل ما يعيد التنفيذ. لما تنسخ requirements وتثبّتها الأول، الطبقة دي بتتغير فقط لما requirements نفسها تتغير، والتعديلات اليومية في الكود بتلغي الطبقة الأخيرة بس. لكن لو نسخت كل الكود الأول، فأي تعديل صغير بيلغي طبقة pip install، والبناء بيعيد تحميل وتثبيت كل المكتبات، وده بياخد دقايق في كل نشر وبيستهلك شبكة."
+  }
+ ],
+ "miniProject": {
+  "title": "حزمة Docker كاملة",
+  "goal": "تشغّل Django وPostgres معًا في حاويات.",
+  "requirements": [
+   "Dockerfile كفء.",
+   "dockerignore.",
+   "compose بخدمتين.",
+   "volume للبيانات.",
+   "migrate تلقائي."
+  ],
+  "steps": [
+   "اكتب Dockerfile.",
+   "أضف ignore.",
+   "اكتب compose.",
+   "أضف entrypoint.",
+   "ابنِ واختبر."
+  ],
+  "starter": "FROM python:3.12-slim",
+  "solution": "# Dockerfile\nFROM python:3.12-slim\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nRUN useradd -m app && chown -R app:app /app\nUSER app\nENTRYPOINT [\"/app/entrypoint.sh\"]\nCMD [\"gunicorn\", \"config.wsgi:application\", \"--bind\", \"0.0.0.0:8000\"]\n\n# entrypoint.sh\n#!/bin/sh\nset -e\npython manage.py migrate --noinput\nexec \"$@\"\n\n# docker-compose.yml\nservices:\n  db:\n    image: postgres:16\n    environment:\n      POSTGRES_DB: app\n      POSTGRES_PASSWORD: secret\n    volumes:\n      - pgdata:/var/lib/postgresql/data\n  web:\n    build: .\n    environment:\n      DATABASE_URL: postgres://postgres:secret@db:5432/app\n    ports:\n      - \"8000:8000\"\n    depends_on:\n      - db\nvolumes:\n  pgdata:",
+  "solutionNotes": "طبقات مرتبة، مستخدم غير جذري، بيانات في volume، ومايجريشن تلقائي.",
+  "improvements": [
+   "أضف multi-stage.",
+   "أضف فحص صحة.",
+   "أضف CI لبناء الصورة."
+  ],
+  "deliverable": "Dockerfile + compose + اختبار.",
+  "lang": "docker"
+ },
+ "summary": [
+  "Docker بيوحّد البيئات.",
+  "ترتيب الطبقات بيأثر على السرعة.",
+  "volume للبيانات.",
+  "مستخدم غير جذري.",
+  "migrate عند التشغيل."
+ ],
+ "checklist": [
+  "أكتب Dockerfile لمشروع Django.",
+  "أستخدم docker-compose مع Postgres.",
+  "أفهم الطبقات وحجم الصورة.",
+  "أتعامل مع الملفات الثابتة والمايجريشن."
+ ],
+ "glossary": [
+  {
+   "ar": "image",
+   "en": "صورة",
+   "meaning": "حزمة التطبيق."
+  },
+  {
+   "ar": "container",
+   "en": "حاوية",
+   "meaning": "نسخة مشغلة."
+  },
+  {
+   "ar": "volume",
+   "en": "حجم",
+   "meaning": "تخزين دائم."
+  }
+ ],
+ "references": [
+  {
+   "title": "Docker — Python guide",
+   "url": "https://docs.docker.com/language/python/"
+  },
+  {
+   "title": "Django — Docker howto",
+   "url": "https://docs.djangoproject.com/en/5.1/howto/"
+  }
+ ],
+ "nextLessonId": "django_roadmap/monitoring/logging",
+ "nextNote": "منصات النشر اتغطت. الدرس الجاي عن اللوج في Django.",
+ "contentVersion": "3.0"
+}

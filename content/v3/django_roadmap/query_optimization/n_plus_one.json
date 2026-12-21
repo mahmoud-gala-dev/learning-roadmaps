@@ -1,0 +1,523 @@
+{
+ "id": "django_roadmap/query_optimization/n_plus_one",
+ "roadmapId": "django_roadmap",
+ "sectionId": "query_optimization",
+ "topicId": "query_optimization",
+ "lessonId": "n_plus_one",
+ "slug": "n-plus-one",
+ "titleAr": "مشكلة N+1",
+ "titleEn": "N+1 Problem",
+ "difficulty": "advanced",
+ "level": 5,
+ "estimatedMinutes": 30,
+ "prerequisites": [
+  "django_roadmap/database_optimization/database_indexing"
+ ],
+ "objectives": [
+  "تكتشف N+1 في مشروع حقيقي.",
+  "تفهم سببها في ORM.",
+  "تصلحها بأكثر من طريقة.",
+  "تقيس الفرق قبل وبعد."
+ ],
+ "introduction": "مشكلة N+1 هي إنك تعمل استعلامًا واحدًا لجلب قائمة، وبعدها استعلامًا لكل عنصر فيها.\n\nالاسم نفسه بيوصفها: 1 استعلام للقائمة + N استعلام للتفاصيل.\n\nوالفايدة من فهمها إنها أشهر سبب لبطء صفحات Django، وإصلاحها بيحسّن الزمن أضعافًا بمجهود صغير.\n\nوفي الدرس ده هتكتشفها بنفسك، وتشوف أنواعها المختلفة، وتصلح كل نوع بالطريقة المناسبة.",
+ "what": "بتظهر في الكود لما تلف على queryset وتلمس علاقة: p.category.name أو [t.name for t in p.tags.all()].\n\nوبتظهر كمان مع الصلاحيات: لو كل صف في القالب بينادي دالة بتحتاج علاقة، أو مع count داخل حلقة.\n\nوالحلول: select_related للعلاقات بصف واحد، وprefetch_related للمتعددة، وPrefetch للفلترة، وvalues() لو محتاج حقولًا فقط، وaggregate لتحويل عدة استعلامات لواحد.\n\nوالاكتشاف بيتم بأدوات: django-debug-toolbar، أو CaptureQueriesContext في الاختبار، أو APM في الإنتاج.\n\nوبتقدر تمنع الرجوع بـ assertNumQueries في الاختبارات، وده بيحمي الأداء مع الوقت.",
+ "termEn": "N+1",
+ "why": "مشكلة N+1 خطيرة لأنها بتتحسن أو بتسوء بشكل خطي مع البيانات، فالصفحة اللي بتشتغل مع 10 صفوف بتقع مع 500.\n\nوالأهم إنها مش بتظهر في الاختبارات العادية، لأن الوقت مقبول مع بيانات قليلة.\n\nوالقاعدة العملية: أي حلقة على queryset فيها لمس علاقة هي مشتبه به، وقيس عدد الاستعلامات لا الزمن فقط.",
+ "analogy": {
+  "text": "فكّر في N+1 كأنك «ترجع للسوبر ماركت كل مرة تجيب مكوّن وصفة»: عشر رحلات لمكونات طبق واحد.\n\nالرحلة الواحدة بالعربية بتجيب كل حاجة مرة واحدة.",
+  "examples": [
+   {
+    "scene": "رحلة لكل مكون.",
+    "maps": "استعلام لكل صف."
+   },
+   {
+    "scene": "قائمة المشتريات.",
+    "maps": "queryset."
+   },
+   {
+    "scene": "رحلة واحدة.",
+    "maps": "select_related."
+   },
+   {
+    "scene": "حساب الفاتورة.",
+    "maps": "aggregate."
+   }
+  ],
+  "diagram": "حلقة على queryset + لمس علاقة = N+1.",
+  "limits": "التشبيه مفيد، لكن هنا الرحلات بتتم داخل نفس الطلب، فالمستخدم بيحس بالزمن كله."
+ },
+ "terms": [
+  {
+   "ar": "مشكلة N+1",
+   "en": "N+1",
+   "meaning": "استعلام لكل صف."
+  },
+  {
+   "ar": "حلقة",
+   "en": "loop",
+   "meaning": "تكرار على الصفوف."
+  },
+  {
+   "ar": "تجميع",
+   "en": "aggregate",
+   "meaning": "حساب في القاعدة."
+  },
+  {
+   "ar": "قياس",
+   "en": "CaptureQueriesContext",
+   "meaning": "عدّ الاستعلامات."
+  }
+ ],
+ "syntax": {
+  "code": "# المشكلة\nfor product in Product.objects.all():\n    total = sum(r.rating for r in product.reviews.all())   # N+1\n\n# الحل 1: جلب مسبق\nProduct.objects.prefetch_related(\"reviews\")\n\n# الحل 2: تجميع في القاعدة\nProduct.objects.annotate(avg=Avg(\"reviews__rating\"))",
+  "lang": "python",
+  "notes": [
+   "لمس علاقة في حلقة.",
+   "prefetch.",
+   "annotate.",
+   "قِس العدد."
+  ]
+ },
+ "examples": [
+  {
+   "title": "أشكال N+1",
+   "difficulty": "easy",
+   "objective": "أنواع.",
+   "lang": "python",
+   "setup": null,
+   "code": "# 1) علاقة بصف واحد\nfor p in Product.objects.all():\n    print(p.category.name)\n\n# 2) علاقة متعددة\nfor p in Product.objects.all():\n    print([t.name for t in p.tags.all()])\n\n# 3) عدّ داخل حلقة\nfor p in Product.objects.all():\n    print(p.reviews.count())",
+   "lines": [
+    [
+     "FK",
+     "select_related."
+    ],
+    [
+     "M2M",
+     "prefetch."
+    ],
+    [
+     "count",
+     "annotate."
+    ],
+    [
+     "الفايدة",
+     "تشخيص دقيق."
+    ]
+   ],
+   "output": "ثلاثة أشكال لنفس المشكلة.",
+   "experiments": [
+    [
+     "تصلح واحدًا فقط",
+     "الباقي بطيء."
+    ],
+    [
+     "تقيس",
+     "تعرف الحجم."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "الإصلاح بالجلب المسبق",
+   "difficulty": "medium",
+   "objective": "JOIN وprefetch.",
+   "lang": "python",
+   "setup": null,
+   "code": "qs = (\n    Product.objects\n    .select_related(\"category\")\n    .prefetch_related(\"tags\")\n)",
+   "lines": [
+    [
+     "select",
+     "للفئة."
+    ],
+    [
+     "prefetch",
+     "للوسوم."
+    ],
+    [
+     "النتيجة",
+     "استعلامان أو ثلاثة."
+    ],
+    [
+     "الفايدة",
+     "أسرع بكتير."
+    ]
+   ],
+   "output": "من مئات إلى استعلامات قليلة.",
+   "experiments": [
+    [
+     "تنسى أحدهما",
+     "يبقى N+1 في الجزء الآخر."
+    ],
+    [
+     "تفلتر بعد الجلب",
+     "استعلامات خفية."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "الإصلاح بالتجميع",
+   "difficulty": "medium",
+   "objective": "annotate.",
+   "lang": "python",
+   "setup": null,
+   "code": "from django.db.models import Avg, Count\n\nqs = Product.objects.annotate(\n    avg_rating=Avg(\"reviews__rating\"),\n    reviews_count=Count(\"reviews\"),\n)\n\nfor p in qs:\n    print(p.name, p.avg_rating, p.reviews_count)",
+   "lines": [
+    [
+     "annotate",
+     "حساب في SQL."
+    ],
+    [
+     "Avg",
+     "متوسط."
+    ],
+    [
+     "Count",
+     "عدد."
+    ],
+    [
+     "الفايدة",
+     "استعلام واحد."
+    ]
+   ],
+   "output": "كل الأرقام في نفس الاستعلام.",
+   "experiments": [
+    [
+     "تحسب في بايثون",
+     "N+1."
+    ],
+    [
+     "تجمع Count مع Avg بلا distinct",
+     "أرقام غلط."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "الاكتشاف في اختبار",
+   "difficulty": "hard",
+   "objective": "منع التراجع.",
+   "lang": "python",
+   "setup": null,
+   "code": "from django.test import TestCase\n\nclass PerfTest(TestCase):\n    def test_no_n_plus_one(self):\n        with self.assertNumQueries(2):\n            products = list(Product.objects.select_related(\"category\"))\n            for p in products:\n                _ = p.category.name",
+   "lines": [
+    [
+     "assertNumQueries",
+     "حد ثابت."
+    ],
+    [
+     "الرقم",
+     "2."
+    ],
+    [
+     "الفايدة",
+     "حماية."
+    ],
+    [
+     "الحذر",
+     "حدّثه عند تغيير مقصود."
+    ]
+   ],
+   "output": "الاختبار بيفشل لو رجعت المشكلة.",
+   "experiments": [
+    [
+     "تشيل التحسين",
+     "فشل فوري."
+    ],
+    [
+     "تحدد رقمًا كبيرًا",
+     "بلا حماية."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "الحلول البديلة",
+   "difficulty": "hard",
+   "objective": "values وonly.",
+   "lang": "python",
+   "setup": null,
+   "code": "# تحتاج حقولًا فقط\nProduct.objects.values(\"id\", \"name\", \"category__name\")\n\n# تحتاج مجموعة حقول محددة\nProduct.objects.only(\"id\", \"name\").select_related(\"category\")\n\n# تحويل قائمة إلى استعلام واحد\nids = [1, 2, 3]\nProduct.objects.filter(id__in=ids)",
+   "lines": [
+    [
+     "values",
+     "قاموس."
+    ],
+    [
+     "only",
+     "حقول أقل."
+    ],
+    [
+     "id__in",
+     "بدل حلقة."
+    ],
+    [
+     "الفايدة",
+     "بيانات أقل."
+    ]
+   ],
+   "output": "طرق أخرى لتقليل الاستعلامات.",
+   "experiments": [
+    [
+     "تستخدم only ثم حقلًا آخر",
+     "استعلام إضافي."
+    ],
+    [
+     "تستخدم get في حلقة",
+     "N+1 صريح."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "count داخل حلقة",
+   "lang": "python",
+   "wrong": "for category in Category.objects.all():\n    print(category.products.count())",
+   "whyWrong": "كل نداء count بيعمل استعلامًا مستقلًا، فالقائمة بتولّد استعلامًا لكل فئة.",
+   "error": "صفحة بتعمل 200 استعلام",
+   "right": "Category.objects.annotate(products_count=Count(\"products\"))",
+   "prevent": "استخدم annotate للعدّ بدل count في الحلقة."
+  },
+  {
+   "title": "الاعتماد على الزمن فقط",
+   "lang": "python",
+   "wrong": "# الصفحة سريعة محليًا إذا لا مشكلة",
+   "whyWrong": "محليًا البيانات قليلة والزمن مخبأ، فالمشكلة مش بتبان، وفي الإنتاج مع بيانات كبيرة بتظهر كارثة.",
+   "error": "بطء في الإنتاج فقط",
+   "right": "with assertNumQueries(3):\n    list(qs)",
+   "prevent": "قِس عدد الاستعلامات لا الزمن فقط."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "صفحة بتعمل 200 استعلام",
+   "meaning": "كل نداء count بيعمل استعلامًا مستقلًا، فالقائمة بتولّد استعلامًا لكل فئة.",
+   "fix": "استخدم annotate للعدّ بدل count في الحلقة."
+  },
+  {
+   "error": "بطء في الإنتاج فقط",
+   "meaning": "محليًا البيانات قليلة والزمن مخبأ، فالمشكلة مش بتبان، وفي الإنتاج مع بيانات كبيرة بتظهر كارثة.",
+   "fix": "قِس عدد الاستعلامات لا الزمن فقط."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "افحص أي حلقة تلمس علاقة.",
+   "استخدم select وprefetch.",
+   "قِس عدد الاستعلامات."
+  ],
+  "should": [
+   "استخدم annotate للعدّ.",
+   "أضف اختبارات أداء.",
+   "راقب الاستعلامات في الإنتاج."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "N+1",
+   "b": "استعلام واحد",
+   "when": "الأول بطيء خطيًا؛ التاني ثابت."
+  },
+  {
+   "a": "prefetch",
+   "b": "annotate",
+   "when": "الأول يجلب صفوفًا؛ التاني يحسب في القاعدة."
+  },
+  {
+   "a": "values",
+   "b": "only",
+   "when": "الأول قاموس؛ التاني موديل بحقول أقل."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اكتشف N+1 في دالة عندك.",
+   "hint": "تشخيص.",
+   "solution": "# ابحث عن حلقة على queryset فيها لمس علاقة",
+   "lang": "python"
+  },
+  {
+   "level": "medium",
+   "task": "أصلح علاقة بصف واحد.",
+   "hint": "select_related.",
+   "solution": "Product.objects.select_related(\"category\")",
+   "lang": "python"
+  },
+  {
+   "level": "hard",
+   "task": "استبدل count داخل حلقة بـannotate.",
+   "hint": "annotate.",
+   "solution": "Category.objects.annotate(products_count=Count(\"products\"))",
+   "lang": "python"
+  },
+  {
+   "level": "real",
+   "task": "قِس عدد استعلامات صفحة.",
+   "hint": "قياس.",
+   "solution": "python manage.py shell -c \"from django.db import connection; from django.test.utils import CaptureQueriesContext; from shop.models import Product; ctx=CaptureQueriesContext(connection); ctx.__enter__(); [p.category.name for p in Product.objects.select_related('category')]; ctx.__exit__(None,None,None); print(len(ctx))\"",
+   "lang": "shell"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه معنى N+1؟",
+   "options": [
+    "استعلام واحد",
+    "استعلام للقائمة وآخر لكل صف",
+    "استعلامان دائمًا",
+    "خطأ في SQL"
+   ],
+   "answer": 1,
+   "whyRight": "التعريف الحرفي.",
+   "whyWrong": [
+    "ده الحل.",
+    "صح.",
+    "ده select مع prefetch.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه الحل لعدّ داخل حلقة؟",
+   "options": [
+    "prefetch",
+    "annotate",
+    "values",
+    "only"
+   ],
+   "answer": 1,
+   "whyRight": "حساب في القاعدة.",
+   "whyWrong": [
+    "يجلب صفوفًا.",
+    "صح.",
+    "حقول.",
+    "حقول."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "N+1 بتبان بوضوح في التطوير ببيانات قليلة.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "بتظهر مع الحجم.",
+   "whyWrong": [
+    "غلط.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "100 منتج بلا تحسين مع الفئة؟",
+   "options": [
+    "1 استعلام",
+    "2",
+    "101",
+    "1000"
+   ],
+   "answer": 2,
+   "whyRight": "واحد + مئة.",
+   "whyWrong": [
+    "لأ.",
+    "لأ.",
+    "صح.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "explain",
+   "q": "اشرح ليه N+1 مشكلة أداء مش مشكلة كود فقط.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "لأن الكود صحيح ومنطقيًا سليم، لكنه بيعمل عدد استعلامات بيكبر مع البيانات، فالزمن والتكلفة بيكبروا لحد ما الصفحة تبقى غير قابلة للاستخدام.",
+   "modelAnswer": "الكود اللي بيعمل N+1 بيدي نتائج صحيحة تمامًا، ومفيش فيه خطأ منطقي، وده اللي بيخليه يعدي المراجعة والاختبارات. المشكلة إن كل صف بيولّد رحلة كاملة لقاعدة البيانات، وكل رحلة لها زمن شبكة وتحليل. مع عشرة صفوف الزمن مقبول، ومع ألف صف الصفحة بتاخد ثواني وبتستهلك اتصالات القاعدة. وكمان الحمل على قاعدة البيانات بيزيد مع كل مستخدم، فبتحصل اختناقات في أوقات الذروة. عشان كده لازم تتقاس بعدد الاستعلامات لا بالإحساس، وتُمنع باختبارات عدد ثابتة."
+  }
+ ],
+ "miniProject": {
+  "title": "تحسين صفحة حقيقية",
+  "goal": "تقيس وتصلح N+1 في صفحة قائمة.",
+  "requirements": [
+   "قياس قبل.",
+   "إصلاح العلاقات.",
+   "annotate للأرقام.",
+   "قياس بعد.",
+   "اختبار حماية."
+  ],
+  "steps": [
+   "اختر صفحة.",
+   "اقرأ الاستعلامات.",
+   "أصلح كل شكل.",
+   "أعد القياس.",
+   "أضف اختبارًا."
+  ],
+  "starter": "Product.objects.all()",
+  "solution": "from django.db.models import Avg, Count, Prefetch\n\nqs = (\n    Product.objects\n    .select_related(\"category\")\n    .prefetch_related(Prefetch(\"tags\", queryset=Tag.objects.filter(is_active=True), to_attr=\"active_tags\"))\n    .annotate(avg_rating=Avg(\"reviews__rating\"), reviews_count=Count(\"reviews\"))\n)\n\n# قبل: 412 استعلامًا، 3.9 ثانية\n# بعد: 3 استعلامات، 180 مللي\n\nwith self.assertNumQueries(3):\n    list(qs)",
+  "solutionNotes": "كل شكل من N+1 اتعالج بأداته، والاختبار بيمنع الرجوع.",
+  "improvements": [
+   "أضف فهارس.",
+   "أضف كاش.",
+   "راقب بـ APM."
+  ],
+  "deliverable": "queryset + أرقام قبل وبعد.",
+  "lang": "python"
+ },
+ "summary": [
+  "N+1 = استعلام لكل صف.",
+  "تظهر مع العلاقات والعدّ.",
+  "select وprefetch وannotate.",
+  "قِس العدد لا الزمن.",
+  "اختبارات تمنع الرجوع."
+ ],
+ "checklist": [
+  "أكتشف N+1 في مشروع حقيقي.",
+  "أفهم سببها في ORM.",
+  "أصلحها بأكثر من طريقة.",
+  "أقيس الفرق قبل وبعد."
+ ],
+ "glossary": [
+  {
+   "ar": "N+1",
+   "en": "مشكلة N+1",
+   "meaning": "استعلام لكل صف."
+  },
+  {
+   "ar": "annotate",
+   "en": "annotate",
+   "meaning": "حساب حقل في القاعدة."
+  },
+  {
+   "ar": "prefetch_related",
+   "en": "prefetch_related",
+   "meaning": "جلب علاقات متعددة."
+  }
+ ],
+ "references": [
+  {
+   "title": "Django — Database optimization",
+   "url": "https://docs.djangoproject.com/en/5.1/topics/db/optimization/"
+  },
+  {
+   "title": "Django — QuerySet API",
+   "url": "https://docs.djangoproject.com/en/5.1/ref/models/querysets/"
+  }
+ ],
+ "nextLessonId": "django_roadmap/query_optimization/django_debug_toolbar",
+ "nextNote": "N+1 اتغطى. الدرس الجاي عن django-debug-toolbar كأداة قياس.",
+ "contentVersion": "3.0"
+}
