@@ -1,14 +1,49 @@
 # Code example validation
 
-Generated: 2026-12-21T22:13:33.934Z
+Generated: 2026-12-21T22:22:24.401Z
 
 | metric | count |
 |---|---|
-| executed | 1051 |
-| passed | 1051 |
-| failed | 0 |
-| not executed | 2058 |
+| executed | 1058 |
+| passed | 1055 |
+| failed | 3 |
+| not executed | 2092 |
 
+- **skipped** django_roadmap/admin_basics/admin_site example 2 (runtime django not executed here)
+- **skipped** django_roadmap/admin_basics/admin_site example 3 (runtime django not executed here)
+- **error** django_roadmap/web_fundamentals/databases example 1 — got: Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+  File "/usr/lib/python3.10/os.py", line 680, in __getitem__
+    raise KeyError(key) from None
+KeyError: 'NOUR_DB'
+
+- **error** django_roadmap/web_fundamentals/databases example 2 — got: Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+  File "/usr/lib/python3.10/os.py", line 680, in __getitem__
+    raise KeyError(key) from None
+KeyError: 'NOUR_DB'
+
+- **skipped** django_roadmap/web_fundamentals/databases example 3 (runtime django not executed here)
+- **error** django_roadmap/web_fundamentals/databases example 4 — got: Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+  File "/usr/lib/python3.10/os.py", line 680, in __getitem__
+    raise KeyError(key) from None
+KeyError: 'NOUR_DB'
+
+- **skipped** django_roadmap/web_fundamentals/html_css example 5 (runtime django not executed here)
+- **skipped** django_roadmap/web_fundamentals/http_basics example 1 (runtime django not executed here)
+- **skipped** django_roadmap/web_fundamentals/http_basics example 2 (runtime django not executed here)
+- **skipped** django_roadmap/web_fundamentals/http_basics example 3 (runtime django not executed here)
+- **skipped** django_roadmap/web_fundamentals/http_basics example 4 (runtime django not executed here)
+- **skipped** django_roadmap/what_is_django/django_philosophy example 1 (runtime django not executed here)
+- **skipped** django_roadmap/what_is_django/django_philosophy example 2 (runtime django not executed here)
+- **skipped** django_roadmap/what_is_django/django_philosophy example 3 (runtime django not executed here)
+- **skipped** django_roadmap/what_is_django/django_philosophy example 4 (runtime django not executed here)
+- **skipped** django_roadmap/what_is_django/django_philosophy example 5 (runtime django not executed here)
+- **skipped** django_roadmap/what_is_django/mvt_pattern example 1 (runtime django not executed here)
+- **skipped** django_roadmap/what_is_django/mvt_pattern example 2 (runtime django not executed here)
+- **skipped** django_roadmap/what_is_django/mvt_pattern example 4 (runtime django not executed here)
+- **skipped** django_roadmap/what_is_django/mvt_pattern example 5 (runtime django not executed here)
 - **skipped** git_roadmap/advanced_undo/git_checkout_file example 1 (runtime git not executed here)
 - **skipped** git_roadmap/advanced_undo/git_checkout_file example 2 (runtime git not executed here)
 - **skipped** git_roadmap/advanced_undo/git_clean example 1 (runtime git not executed here)
@@ -856,6 +891,16 @@ Generated: 2026-12-21T22:13:33.934Z
 - **skipped** wordpress_plugins_roadmap/custom_endpoints/register_rest_route example 3 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/custom_endpoints/register_rest_route example 4 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/custom_endpoints/register_rest_route example 5 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/custom_endpoints/rest_authentication example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/custom_endpoints/rest_authentication example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/custom_endpoints/rest_authentication example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/custom_endpoints/rest_authentication example 4 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/custom_endpoints/rest_authentication example 5 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/custom_endpoints/rest_callbacks example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/custom_endpoints/rest_callbacks example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/custom_endpoints/rest_callbacks example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/custom_endpoints/rest_callbacks example 4 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/custom_endpoints/rest_callbacks example 5 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/custom_post_types/custom_fields example 1 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/custom_post_types/custom_fields example 2 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/custom_post_types/custom_fields example 3 (runtime php not executed here)
@@ -895,6 +940,21 @@ Generated: 2026-12-21T22:13:33.934Z
 - **skipped** wordpress_plugins_roadmap/data_sanitization/sanitize_functions example 3 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/data_sanitization/sanitize_functions example 4 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/data_sanitization/sanitize_functions example 5 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/data_validation/esc_functions example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/data_validation/esc_functions example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/data_validation/esc_functions example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/data_validation/esc_functions example 4 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/data_validation/esc_functions example 5 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/data_validation/sanitize_text example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/data_validation/sanitize_text example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/data_validation/sanitize_text example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/data_validation/sanitize_text example 4 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/data_validation/sanitize_text example 5 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/data_validation/validation_functions example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/data_validation/validation_functions example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/data_validation/validation_functions example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/data_validation/validation_functions example 4 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/data_validation/validation_functions example 5 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/first_plugin/activation_deactivation example 1 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/first_plugin/activation_deactivation example 2 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/first_plugin/activation_deactivation example 3 (runtime php not executed here)
@@ -922,6 +982,21 @@ Generated: 2026-12-21T22:13:33.934Z
 - **skipped** wordpress_plugins_roadmap/hooks/hook_priorities example 2 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/hooks/hook_priorities example 3 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/hooks/hook_priorities example 4 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/nonces/wp_create_nonce example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/nonces/wp_create_nonce example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/nonces/wp_create_nonce example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/nonces/wp_create_nonce example 4 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/nonces/wp_create_nonce example 5 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/nonces/wp_nonce_field example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/nonces/wp_nonce_field example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/nonces/wp_nonce_field example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/nonces/wp_nonce_field example 4 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/nonces/wp_nonce_field example 5 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/nonces/wp_verify_nonce example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/nonces/wp_verify_nonce example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/nonces/wp_verify_nonce example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/nonces/wp_verify_nonce example 4 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/nonces/wp_verify_nonce example 5 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/options_api/add_option example 1 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/options_api/add_option example 2 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/options_api/add_option example 3 (runtime php not executed here)
