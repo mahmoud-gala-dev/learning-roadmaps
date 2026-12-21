@@ -1,0 +1,523 @@
+{
+ "id": "django_roadmap/drf_authentication/permissions",
+ "roadmapId": "django_roadmap",
+ "sectionId": "drf_authentication",
+ "topicId": "drf_authentication",
+ "lessonId": "permissions",
+ "slug": "permissions",
+ "titleAr": "صلاحيات DRF",
+ "titleEn": "DRF Permissions",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 28,
+ "prerequisites": [
+  "django_roadmap/drf_authentication/jwt"
+ ],
+ "objectives": [
+  "تستخدم IsAuthenticated وIsAdminUser وAllowAny.",
+  "تكتب صلاحية مخصصة بـ has_object_permission.",
+  "تفهم الفرق بين صلاحية العرض وصلاحية الصف.",
+  "تربط الصلاحيات بالعمليات المختلفة."
+ ],
+ "introduction": "المصادقة بتقول «مين أنت»، والصلاحيات بتقول «إيه المسموح لك تعمله».\n\nفي DRF بتحددها بـ permission_classes على مستوى العرض، أو في DEFAULT_PERMISSION_CLASSES على مستوى المشروع.\n\nوالفايدة إنك بتفصل قرار الوصول عن منطق العمل، فتقدر تغيّره من مكان واحد، وتغطي كل endpoint افتراضيًا بحد أدنى آمن.\n\nوفي الدرس ده هتشوف الفئات الجاهزة، وتكتب صلاحية ملكية، وتضبط صلاحية لكل عملية على حدة.",
+ "what": "الفئات الجاهزة أشهرها: AllowAny للجميع، وIsAuthenticated للمسجلين، وIsAdminUser للمشرفين، وIsAuthenticatedOrReadOnly للقراءة العامة.\n\nوكل صلاحية بتتنفذ على مستويين: has_permission قبل تنفيذ العرض (هل يقدر يستخدم هذا الـ endpoint)، وhas_object_permission بعد جلب الصف (هل يقدر يلمس هذا الصف تحديدًا).\n\nوالثانية مش بتتنفذ تلقائيًا في كل الحالات: لازم العرض ينادي self.check_object_permissions، وده بيحصل في get_object داخل الـ generic views، لكن لو جبت الصف بـ filter أو get مباشرة، لازم تناديها بنفسك.\n\nوبتقدر تحدد صلاحيات مختلفة لكل عملية بـ get_permissions اللي بترجع قائمة حسب self.action.",
+ "termEn": "permission_classes",
+ "why": "الصلاحيات هي الفرق بين API شغال وAPI مسرّب بيانات. الوضع الافتراضي في DRF مفتوح (AllowAny)، فأي endpoint تنساه بيبقى متاح للجميع.\n\nوالأهم إن has_object_permission بتتحقق من الصف مش من المسار، فبتمنع هجوم تغيير المعرّف (IDOR) اللي بيخلي مستخدم يقرأ بيانات غيره بتغيير رقم في الرابط.\n\nوعشان الأداء، الفلترة في get_queryset أفضل من الاعتماد على الصلاحية وحدها: لو الصف مش موجود في الاستعلام، بترجع 404 بدل 403، ومبتسرّبش وجود الصف.\n\nوالقاعدة العملية: ابدأ بـ IsAuthenticated افتراضيًا في المشروع، وافتح استثناءات صريحة.",
+ "analogy": {
+  "text": "فكّر في الصلاحيات كأنها «بواب في عمارة»: المصادقة هي إنه يتأكد من هويتك، والصلاحية هي إنه يقرر تدخل أي دور.\n\nوبعض الأدوار ليها ساكن معين فقط، وده بالظبط has_object_permission.",
+  "examples": [
+   {
+    "scene": "البواب.",
+    "maps": "permission class."
+   },
+   {
+    "scene": "الدور المسموح.",
+    "maps": "has_permission."
+   },
+   {
+    "scene": "ساكن معين.",
+    "maps": "has_object_permission."
+   },
+   {
+    "scene": "قائمة ساكنين.",
+    "maps": "get_queryset."
+   }
+  ],
+  "diagram": "request → authentication → has_permission → has_object_permission → view.",
+  "limits": "التشبيه مفيد، لكن البواب هنا كود بيتنفذ قبل وبعد جلب الصف، والفرق مهم."
+ },
+ "terms": [
+  {
+   "ar": "صلاحية",
+   "en": "permission",
+   "meaning": "قاعدة تحدد ما هو مسموح."
+  },
+  {
+   "ar": "صلاحية الصف",
+   "en": "object permission",
+   "meaning": "تحقق من صف محدد."
+  },
+  {
+   "ar": "صلاحيات افتراضية",
+   "en": "DEFAULT_PERMISSION_CLASSES",
+   "meaning": "إعداد على مستوى المشروع."
+  },
+  {
+   "ar": "فلترة",
+   "en": "get_queryset",
+   "meaning": "تحديد الصفوف المتاحة أصلًا."
+  }
+ ],
+ "syntax": {
+  "code": "from rest_framework.permissions import BasePermission, IsAuthenticated\n\nclass IsOwner(BasePermission):\n    message = \"مش مسموح لك بالوصول للصف ده.\"\n\n    def has_object_permission(self, request, view, obj):\n        return obj.owner_id == request.user.id\n\nclass OrderViewSet(viewsets.ModelViewSet):\n    permission_classes = [IsAuthenticated, IsOwner]",
+  "lang": "python",
+  "notes": [
+   "IsAuthenticated أولًا.",
+   "IsOwner للصف.",
+   "message عربي.",
+   "get_queryset بيفلتر كمان."
+  ]
+ },
+ "examples": [
+  {
+   "title": "صلاحية بسيطة",
+   "difficulty": "easy",
+   "objective": "أول استخدام.",
+   "lang": "python",
+   "setup": null,
+   "code": "class MeView(APIView):\n    permission_classes = [IsAuthenticated]\n\n    def get(self, request):\n        return Response({\"user\": request.user.username})",
+   "lines": [
+    [
+     "IsAuthenticated",
+     "مسجل فقط."
+    ],
+    [
+     "بلا تسجيل",
+     "401."
+    ],
+    [
+     "الفايدة",
+     "حماية سريعة."
+    ],
+    [
+     "الحذر",
+     "مفيش تحقق صف."
+    ]
+   ],
+   "output": "endpoint للمستخدم الحالي.",
+   "experiments": [
+    [
+     "تستخدم AllowAny",
+     "مكشوف."
+    ],
+    [
+     "تستخدم IsAdminUser",
+     "المستخدم العادي ممنوع."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "قراءة عامة وكتابة للمسجلين",
+   "difficulty": "medium",
+   "objective": "شائع جدًا.",
+   "lang": "python",
+   "setup": null,
+   "code": "class ProductViewSet(viewsets.ModelViewSet):\n    queryset = Product.objects.filter(is_published=True)\n    serializer_class = ProductSerializer\n    permission_classes = [IsAuthenticatedOrReadOnly]",
+   "lines": [
+    [
+     "GET",
+     "مسموح للجميع."
+    ],
+    [
+     "POST",
+     "مسجل فقط."
+    ],
+    [
+     "الفايدة",
+     "كتالوج عام."
+    ],
+    [
+     "الحذر",
+     "DELETE يحتاج صلاحية."
+    ]
+   ],
+   "output": "قراءة للجميع وكتابة للمسجلين.",
+   "experiments": [
+    [
+     "تنسى الحذف",
+     "أي مسجل يحذف."
+    ],
+    [
+     "تستخدم AllowAny",
+     "أي حد يكتب."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "صلاحية ملكية",
+   "difficulty": "hard",
+   "objective": "تحمي الصفوف.",
+   "lang": "python",
+   "setup": null,
+   "code": "class IsOwner(BasePermission):\n    def has_object_permission(self, request, view, obj):\n        return obj.owner_id == request.user.id\n\nclass NoteDetail(generics.RetrieveUpdateDestroyAPIView):\n    queryset = Note.objects.all()\n    serializer_class = NoteSerializer\n    permission_classes = [IsAuthenticated, IsOwner]",
+   "lines": [
+    [
+     "has_object_permission",
+     "الصف."
+    ],
+    [
+     "get_object",
+     "بينادي التحقق."
+    ],
+    [
+     "النتيجة",
+     "403 لغير المالك."
+    ],
+    [
+     "الحذر",
+     "الفلترة أفضل."
+    ]
+   ],
+   "output": "المالك فقط يعدّل الملاحظة.",
+   "experiments": [
+    [
+     "تستخدم get مباشرة",
+     "التحقق مش بيتنفذ."
+    ],
+    [
+     "تفلتر queryset",
+     "404 بدل 403."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "صلاحية لكل عملية",
+   "difficulty": "hard",
+   "objective": "get_permissions.",
+   "lang": "python",
+   "setup": null,
+   "code": "class OrderViewSet(viewsets.ModelViewSet):\n    def get_permissions(self):\n        if self.action in (\"list\", \"retrieve\"):\n            return [IsAuthenticated()]\n        if self.action == \"destroy\":\n            return [IsAdminUser()]\n        return [IsAuthenticated(), IsOwner()]",
+   "lines": [
+    [
+     "list",
+     "مسجل."
+    ],
+    [
+     "destroy",
+     "مشرف."
+    ],
+    [
+     "تعديل",
+     "مالك."
+    ],
+    [
+     "الفايدة",
+     "تحكم دقيق."
+    ]
+   ],
+   "output": "صلاحيات مختلفة لكل عملية.",
+   "experiments": [
+    [
+     "تستخدم صلاحية واحدة",
+     "إما مفتوح أو مقفول زيادة."
+    ],
+    [
+     "تنسى action",
+     "AttributeError."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "الفرق بين 401 و403",
+   "difficulty": "medium",
+   "objective": "تشخيص.",
+   "lang": "python",
+   "setup": null,
+   "code": "# 401 Unauthorized  → مش مسجل دخول أو توكن غير صالح\n# 403 Forbidden     → مسجل لكن مش مسموح\n\n# في DRF: IsAuthenticated بترجع 401، وIsOwner بترجع 403",
+   "lines": [
+    [
+     "401",
+     "مصادقة."
+    ],
+    [
+     "403",
+     "صلاحية."
+    ],
+    [
+     "الفايدة",
+     "تشخيص أسرع."
+    ],
+    [
+     "الحذر",
+     "لا تكشف وجود الصف."
+    ]
+   ],
+   "output": "الفرق بيوفر وقت في الديباج.",
+   "experiments": [
+    [
+     "ترجع 403 للجميع",
+     "بتكشف وجود الصف."
+    ],
+    [
+     "ترجع 401 للمسجل",
+     "رسالة مضللة."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "الاعتماد على الصلاحية بدون فلترة",
+   "lang": "python",
+   "wrong": "queryset = Order.objects.all()\npermission_classes = [IsOwner]",
+   "whyWrong": "الصلاحية بترجع 403 لو المستخدم جرّب معرّف غيره، وده بيكشف إن الصف موجود، وكمان أي عرض بينادي get مباشرة بيتخطاها.",
+   "error": "IDOR في API الطلبات",
+   "right": "def get_queryset(self):\n    return Order.objects.filter(owner=self.request.user)",
+   "prevent": "افلتر في get_queryset، وخلّي الصلاحية طبقة ثانية."
+  },
+  {
+   "title": "نسيان DEFAULT_PERMISSION_CLASSES",
+   "lang": "python",
+   "wrong": "REST_FRAMEWORK = {\"DEFAULT_AUTHENTICATION_CLASSES\": [...]}",
+   "whyWrong": "كل عرض جديد مفتوح للجميع افتراضيًا، وده أخطر خطأ في مشاريع DRF.",
+   "error": "endpoint إداري مكشوف",
+   "right": "REST_FRAMEWORK = {\n    \"DEFAULT_PERMISSION_CLASSES\": [\"rest_framework.permissions.IsAuthenticated\"],\n}",
+   "prevent": "حدد صلاحية افتراضية آمنة في المشروع."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "IDOR في API الطلبات",
+   "meaning": "الصلاحية بترجع 403 لو المستخدم جرّب معرّف غيره، وده بيكشف إن الصف موجود، وكمان أي عرض بينادي get مباشرة بيتخطاها.",
+   "fix": "افلتر في get_queryset، وخلّي الصلاحية طبقة ثانية."
+  },
+  {
+   "error": "endpoint إداري مكشوف",
+   "meaning": "كل عرض جديد مفتوح للجميع افتراضيًا، وده أخطر خطأ في مشاريع DRF.",
+   "fix": "حدد صلاحية افتراضية آمنة في المشروع."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "حدد DEFAULT_PERMISSION_CLASSES آمنة.",
+   "استخدم IsOwner للصفوف الخاصة.",
+   "افلتر queryset حسب المستخدم."
+  ],
+  "should": [
+   "استخدم get_permissions لكل عملية.",
+   "اكتب رسائل عربية للصلاحيات.",
+   "اختبر 401 و403."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "has_permission",
+   "b": "has_object_permission",
+   "when": "الأول قبل العرض؛ التاني بعد جلب الصف."
+  },
+  {
+   "a": "401",
+   "b": "403",
+   "when": "الأول مصادقة؛ التاني صلاحية."
+  },
+  {
+   "a": "الصلاحية",
+   "b": "الفلترة",
+   "when": "الأولى ترفض؛ التانية تخفي."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اقصر endpoint على المسجلين.",
+   "hint": "IsAuthenticated.",
+   "solution": "permission_classes = [IsAuthenticated]",
+   "lang": "python"
+  },
+  {
+   "level": "medium",
+   "task": "اسمح بالقراءة للجميع والكتابة للمسجلين.",
+   "hint": "قراءة عامة.",
+   "solution": "permission_classes = [IsAuthenticatedOrReadOnly]",
+   "lang": "python"
+  },
+  {
+   "level": "hard",
+   "task": "اكتب IsOwner واستخدمها على عرض تفاصيل.",
+   "hint": "صلاحية مخصصة.",
+   "solution": "class IsOwner(BasePermission):\n    def has_object_permission(self, request, view, obj):\n        return obj.owner_id == request.user.id",
+   "lang": "python"
+  },
+  {
+   "level": "real",
+   "task": "اختبر endpoint محمي بلا توكن وبتوكن.",
+   "hint": "اختبار.",
+   "solution": "curl -s -o /dev/null -w \"%{http_code}\\n\" http://127.0.0.1:8000/api/notes/",
+   "lang": "shell"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيفحص صفًا محددًا؟",
+   "options": [
+    "has_permission",
+    "has_object_permission",
+    "get_queryset",
+    "serializer"
+   ],
+   "answer": 1,
+   "whyRight": "التحقق على مستوى الصف.",
+   "whyWrong": [
+    "ده للعرض.",
+    "صح.",
+    "ده فلترة.",
+    "ده تحويل."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه الوضع الافتراضي لصلاحيات DRF؟",
+   "options": [
+    "IsAuthenticated",
+    "AllowAny",
+    "IsAdminUser",
+    "مفيش"
+   ],
+   "answer": 1,
+   "whyRight": "مفتوح افتراضيًا.",
+   "whyWrong": [
+    "لأ.",
+    "صح.",
+    "لأ.",
+    "AllowAny هو الافتراضي."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "الفلترة في get_queryset بتخفي الصف بدل ما ترفضه.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 0,
+   "whyRight": "بترجع 404.",
+   "whyWrong": [
+    "صح.",
+    "غلط."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "مستخدم مسجل بيجرّب صف مش بتاعه مع IsOwner؟",
+   "options": [
+    "200",
+    "401",
+    "403",
+    "404"
+   ],
+   "answer": 2,
+   "whyRight": "مسجل لكن ممنوع.",
+   "whyWrong": [
+    "لأ.",
+    "مسجل أصلًا.",
+    "صح.",
+    "لو فيه فلترة."
+   ]
+  },
+  {
+   "type": "explain",
+   "q": "اشرح ليه الفلترة أفضل من الصلاحية وحدها.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "لأن الفلترة تخفي الصف فترجع 404، والصلاحية لوحدها ترجع 403 فتكشف وجود الصف، والفلترة بتغطي أي مسار بياخد الصف من الاستعلام.",
+   "modelAnswer": "لو اعتمدت على has_object_permission بس، فالمستخدم يقدر يجرّب معرّفات ويشوف الفرق بين 403 و404، فيعرف الصفوف الموجودة، وده تسريب معلومات. وكمان الصلاحية مش بتتنفذ إلا لو العرض نادى check_object_permissions، فلو جبت الصف بـ filter أو get مباشرة، التحقق بيتخطى. الفلترة في get_queryset بتحل الاتنين: الصفوف التانية مش موجودة في الاستعلام أصلًا، فالنتيجة 404 موحدة، وأي عملية على الصف بتبدأ من مجموعة آمنة. الأفضل تستخدم الاتنين: فلترة للسلامة العامة، وصلاحية ملكية كطبقة دفاع تانية."
+  }
+ ],
+ "miniProject": {
+  "title": "طبقة صلاحيات لـ API",
+  "goal": "تبني صلاحيات آمنة لكل endpoint في مشروعك.",
+  "requirements": [
+   "صلاحية افتراضية.",
+   "صلاحية ملكية.",
+   "صلاحيات لكل عملية.",
+   "فلترة queryset.",
+   "اختبارات 401 و403."
+  ],
+  "steps": [
+   "اضبط الافتراضي.",
+   "اكتب IsOwner.",
+   "اضبط get_permissions.",
+   "أضف الفلترة.",
+   "اختبر الحالات."
+  ],
+  "starter": "class IsOwner(BasePermission):",
+  "solution": "# settings.py\nREST_FRAMEWORK = {\n    \"DEFAULT_AUTHENTICATION_CLASSES\": [\n        \"rest_framework_simplejwt.authentication.JWTAuthentication\",\n    ],\n    \"DEFAULT_PERMISSION_CLASSES\": [\"rest_framework.permissions.IsAuthenticated\"],\n}\n\n# permissions.py\nclass IsOwnerOrAdmin(BasePermission):\n    message = \"مش مسموح لك بالوصول للصف ده.\"\n\n    def has_object_permission(self, request, view, obj):\n        return request.user.is_staff or obj.owner_id == request.user.id\n\n# views.py\nclass NoteViewSet(viewsets.ModelViewSet):\n    serializer_class = NoteSerializer\n    permission_classes = [IsAuthenticated, IsOwnerOrAdmin]\n\n    def get_queryset(self):\n        return Note.objects.filter(owner=self.request.user)",
+  "solutionNotes": "الافتراضي مقفول، والفلترة تخفي الصفوف، والصلاحية طبقة ثانية، والرسائل عربية.",
+  "improvements": [
+   "أضف اختبارات صلاحيات.",
+   "أضف سجل محاولات مرفوضة.",
+   "راجع كل endpoint."
+  ],
+  "deliverable": "طبقة صلاحيات + اختبارات.",
+  "lang": "python"
+ },
+ "summary": [
+  "المصادقة مين أنت، والصلاحية إيه المسموح.",
+  "has_permission للعرض، has_object_permission للصف.",
+  "الافتراضي مفتوح، فاضبطه.",
+  "الفلترة تخفي، الصلاحية ترفض.",
+  "401 مصادقة و403 صلاحية."
+ ],
+ "checklist": [
+  "أستخدم IsAuthenticated وIsAdminUser وAllowAny.",
+  "أكتب صلاحية مخصصة بـ has_object_permission.",
+  "أفهم الفرق بين صلاحية العرض وصلاحية الصف.",
+  "أربط الصلاحيات بالعمليات المختلفة."
+ ],
+ "glossary": [
+  {
+   "ar": "permission_classes",
+   "en": "permission_classes",
+   "meaning": "صلاحيات العرض."
+  },
+  {
+   "ar": "object permission",
+   "en": "صلاحية صف",
+   "meaning": "تحقق على صف محدد."
+  },
+  {
+   "ar": "IDOR",
+   "en": "IDOR",
+   "meaning": "هجوم تغيير المعرّف للوصول لصفوف الغير."
+  }
+ ],
+ "references": [
+  {
+   "title": "DRF — Permissions",
+   "url": "https://www.django-rest-framework.org/api-guide/permissions/"
+  },
+  {
+   "title": "DRF — Authentication",
+   "url": "https://www.django-rest-framework.org/api-guide/authentication/"
+  }
+ ],
+ "nextLessonId": "django_roadmap/drf_advanced/pagination",
+ "nextNote": "الصلاحيات اتغطت. الدرس الجاي عن الترقيم في DRF.",
+ "contentVersion": "3.0"
+}
