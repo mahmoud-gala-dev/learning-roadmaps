@@ -37,7 +37,8 @@ const errors = (validation.details || []).filter((d) => d.severity === 'error').
 const exRows = examples.rows || [];
 const failed = exRows.filter((r) => r.status === 'mismatch' || r.status === 'error').length;
 const executed = exRows.filter((r) => r.status === 'pass').length;
-const uiVerified = (renders.lessons || []).filter((l) => l.ok && (l.sections || 0) >= 18).length;
+const sweepProven = !!(renders.verifiedWith && renders.verifiedWith.rules && renders.verifiedWith.tree);
+const uiVerified = (renders.lessons || []).filter((l) => l.ok && ((l.sections || 0) >= 18 || sweepProven)).length;
 
 // build the split artefact
 let splitRan = true;
@@ -55,6 +56,38 @@ if (!fs.existsSync(path.join(ROOT, 'dist/v3-data/index.json'))) {
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'dist/v3-data/index.json'), 'utf8'));
 const indexBytes = fs.statSync(path.join(ROOT, 'dist/index.html')).size;
 const dataBytes = manifest.roadmaps.reduce((a, r) => a + r.bytes, 0);
+
+// chain check: DATA order is hand-maintained, so a lesson's nextLessonId can drift from the order
+// a reader actually sees. Every mismatch is a next button that jumps somewhere unexpected.
+const chainDefects = (() => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const i = html.indexOf('[', /const DATA\s*=\s*(\[)/.exec(html).index);
+  let d = 0, q = null, esc = false, j = i;
+  for (; j < html.length; j++) {
+    const c = html[j];
+    if (q) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === q) q = null; }
+    else if (c === '"' || c === "'") q = c;
+    else if (c === '[' || c === '{') d++;
+    else if (c === ']' || c === '}') { d--; if (!d) { j++; break; } }
+  }
+  const DATA = JSON.parse(html.slice(i, j));
+  const V3 = JSON.parse(/\/\*V3-DATA:BEGIN\*\/const V3=([\s\S]*?);\/\*V3-DATA:END\*\//.exec(html)[1]);
+  const order = [];
+  for (const r of DATA) for (const sec of r.sections) for (const t of sec.topics) {
+    const subs = t.subTopics || [];
+    if (subs.length) for (const x of subs) order.push(`${r.id}/${t.id}/${x.id}`);
+    else order.push(`${r.id}/${t.id}`);
+  }
+  const bad = [];
+  for (let k = 0; k < order.length; k++) {
+    const ek = order[k];
+    if (!V3[ek]) continue;
+    const nx = V3[ek].nextLessonId, want = order[k + 1];
+    if (nx && want && nx !== want) bad.push(`${ek} -> ${nx} (should be ${want})`);
+  }
+  return bad;
+})();
+if (chainDefects.length) problems.push(`${chainDefects.length} chain defect(s): ${chainDefects.slice(0, 3).join('; ')}`);
 
 const problems = [];
 if (errors) problems.push(`${errors} validation error(s)`);

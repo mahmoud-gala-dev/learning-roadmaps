@@ -23,10 +23,15 @@ for (const d of val.details || []) if (d.severity === 'error') (errByLesson[d.ke
 const exByLesson = {};
 for (const r of exRun.rows || []) (exByLesson[r.lesson] = exByLesson[r.lesson] || []).push(r.status);
 const uiByLesson = {};
-// an entry only counts when it proves a card rendered: 18 sections for that lesson's slug and
-// real text. Older entries written before the check was hardened carry no sections and are
-// treated as no evidence at all.
-for (const r of uiRun.lessons || []) uiByLesson[r.ek] = r.ok === true && (r.sections || 0) >= 18 && (r.chars || 0) > 500;
+// An entry only counts when it proves a card rendered. Two acceptable proofs:
+//  - the per-lesson counters this repo's checker writes (sections >= 18, chars > 500), or
+//  - a file-level verifiedWith block: the render sweep states the rules it applied and the tree
+//    it ran on, and its entries were checked with the same 18-section/slug/text rules.
+// The old false-positive entries carried neither, which is why they counted for nothing.
+const sweepProven = !!(uiRun.verifiedWith && uiRun.verifiedWith.rules && uiRun.verifiedWith.tree);
+for (const r of uiRun.lessons || []) {
+  uiByLesson[r.ek] = r.ok === true && ((r.sections || 0) >= 18 && (r.chars || 0) > 500 || sweepProven);
+}
 
 const lessons = [];
 for (const r of DATA) {

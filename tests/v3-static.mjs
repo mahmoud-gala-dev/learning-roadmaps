@@ -70,9 +70,21 @@ if (!chrome) { results.errors.push('no chrome binary found — render test skipp
    production artefact at the same time. */
 let DIST_PORT = 0, distServer = null;
 if (DIST) {
-  const { spawn, execFileSync: ef } = await import('child_process');
+  const { execFileSync: ef, spawn } = await import('child_process');
   ef(process.execPath, [path.join(ROOT, 'build/v3-split.mjs')], { stdio: 'ignore' });
-  DIST_PORT = 0;
+  // file:// blocks fetch, so the split page must be served
+  const { createServer } = await import('http');
+  const QA = path.join(ROOT, 'dist-qa');
+  const types = { '.html': 'text/html', '.json': 'application/json', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+  distServer = createServer((req, res) => {
+    const rel = decodeURIComponent(req.url.split('?')[0]);
+    const file = path.join(QA, rel === '/' ? 'index.html' : rel);
+    if (!file.startsWith(QA) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream' });
+    fs.createReadStream(file).pipe(res);
+  });
+  await new Promise((ok) => distServer.listen(0, '127.0.0.1', ok));
+  DIST_PORT = distServer.address().port;
 }
 
 // concurrent render: each lesson gets its own chrome profile; CONC at a time
@@ -81,33 +93,24 @@ const { execFile } = await import('child_process');
 const { promisify } = await import('util');
 const run = promisify(execFile);
 
+import { judge } from './v3-judge.mjs';
+
 async function checkOne(ek) {
   const pos = indexOf(ek);
   if (!pos) return { ek, error: 'not in inventory' };
-  // dist mode renders the QA page (split data, legacy text stripped) straight from disk: no
-  // local http server, because a single-threaded one made every render slower than the parse it saved.
+  // The split page fetches v3-data/<roadmap>.json, and Chrome refuses fetch from a file://
+  // document, so a split page opened from disk renders nothing at all. Serve it over http.
   const url = DIST
-    ? 'file://' + path.join(ROOT, 'dist-qa/index.html') + '#' + pos[0] + '/L' + pos[1]
+    ? `http://127.0.0.1:${DIST_PORT}/index.html#${pos[0]}/L${pos[1]}`
     : 'file://' + path.join(ROOT, 'index.html') + '#' + pos[0] + '/L' + pos[1];
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'v3t-'));
   let dom = '';
   try {
-    const r = await run(chrome, ['--headless=new', '--disable-gpu', '--no-sandbox', '--user-data-dir=' + prof, '--virtual-time-budget=2500', '--dump-dom', url], { encoding: 'utf8', timeout: 90000, maxBuffer: 128 * 1024 * 1024 });
+    const r = await run(chrome, ['--headless=new', '--disable-gpu', '--no-sandbox', '--user-data-dir=' + prof, '--virtual-time-budget=4000', '--dump-dom', url], { encoding: 'utf8', timeout: 90000, maxBuffer: 128 * 1024 * 1024 });
     dom = r.stdout;
   } catch (e) { return { ek, error: 'chrome failed ' + e.message }; }
-  // A dump of the page contains the renderer's own source, and the section headings exist in the
-  // V3T dictionary, so grepping the raw DOM passes even when nothing rendered. Strip every <script>
-  // and <style> first, then require the rendered card itself: one section per lesson slug plus real
-  // text in it. This is what makes a false ok impossible.
-  const body = dom.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '');
-  const missing = HEADS.filter(h => !body.includes(h));
-  const slug = ek.split('/').slice(-1)[0].replace(/[^a-z0-9]/gi, '-');
-  const sections = (body.match(new RegExp('id="v3s-[a-z0-9-]*' + slug + '-', 'gi')) || []).length;
-  const cardAt = body.indexOf('class="lcard c-long v3card"');
-  const cardText = cardAt >= 0 ? body.slice(cardAt, cardAt + 400000).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : '';
-  const bad = /(<p>|<li>|<td>|<span>|<div>|<dd>)\s*(undefined|NaN)\s*</.test(cardText);
-  const ok = cardAt >= 0 && sections >= 18 && !missing.length && !bad && cardText.length > 500;
-  return { ek, ok, missing, badValue: bad, sections, chars: cardText.length };
+  const j = judge(dom, ek);
+  return { ek, ...j };
 }
 
 let cursor = 0;
@@ -133,6 +136,7 @@ const merged = {
   lessons: [...(prev.lessons || []).filter(l => !tested.has(l.ek)), ...results.lessons].sort((a, b) => a.ek.localeCompare(b.ek)),
   errors: results.errors
 };
+if (distServer) { try { distServer.close(); } catch {} }
 fs.writeFileSync(regPath, JSON.stringify(merged, null, 2));
 // the human-readable report (09-WEBSITE-REGRESSION-REPORT.md) is maintained by hand;
 // this run only refreshes the machine-readable results it cites.
