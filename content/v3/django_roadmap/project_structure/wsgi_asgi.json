@@ -81,26 +81,26 @@
    "objective": "تفهم كل سطر في الملف اللي اتولد.",
    "lang": "python",
    "setup": null,
-   "code": "import os\nfrom django.core.wsgi import get_wsgi_application\n\nos.environ.setdefault(\"DJANGO_SETTINGS_MODULE\", \"myshop.settings\")\napplication = get_wsgi_application()",
+   "code": "cat nour/wsgi.py",
    "lines": [
     [
-     "os.environ.setdefault",
-     "بيحدد الإعدادات لو مش محددة من البيئة."
+     "get_wsgi_application",
+     "بيبني نقطة الدخول اللي السيرفر بينادي عليها."
     ],
     [
-     "get_wsgi_application()",
-     "بيجهّز كائن WSGI جاهز يستقبل الطلبات."
+     "DJANGO_SETTINGS_MODULE",
+     "بيحدد الإعدادات قبل التحميل."
     ],
     [
      "application",
-     "الاسم اللي Gunicorn بيدور عليه."
+     "الاسم اللي السيرفر بيدوّر عليه."
     ],
     [
-     "setdefault",
-     "مش بيغيّر قيمة موجودة، فالسيرفر يقدر يحدد إعدادات تانية."
+     "النتيجة",
+     "أربع سطور وخلاص."
     ]
    ],
-   "output": "ملف 4 سطور، والسيرفر بيلاقي application ويشتغل.",
+   "output": "import os\nfrom django.core.wsgi import get_wsgi_application\n\nos.environ.setdefault(\"DJANGO_SETTINGS_MODULE\", \"nour.settings\")\napplication = get_wsgi_application()",
    "experiments": [
     [
      "غيّر اسم المتغير لـ app",
@@ -113,7 +113,7 @@
    ],
    "related": [],
    "run": false,
-   "runtime": "python"
+   "runtime": "shell"
   },
   {
    "title": "تشغيل Gunicorn محليًا",
@@ -121,26 +121,26 @@
    "objective": "تجرب سيرفر إنتاج فعلي على جهازك.",
    "lang": "python",
    "setup": "Django متثبت وDEBUG=False وإلا Gunicorn هيرفض أو هيحذّر.",
-   "code": "pip install gunicorn\ngunicorn myshop.wsgi:application --bind 127.0.0.1:8000 --workers 3\n# [INFO] Starting gunicorn 23.0.0\n# [INFO] Listening at: http://127.0.0.1:8000 (1234)\n# [INFO] Using worker: sync\n# [INFO] Booting worker with pid: 1235",
+   "code": "timeout 12 python3 -u -m gunicorn nour.wsgi:application --bind 127.0.0.1:8010 --workers 3 > /tmp/gu.log 2>&1 &\nsleep 6\ncurl -s -o /dev/null -w \"HTTP %{http_code}\\n\" http://127.0.0.1:8010/ping/\ngrep -E \"Starting gunicorn|Listening at|Using worker|Booting worker\" /tmp/gu.log\nkill %1 2>/dev/null; true",
    "lines": [
     [
-     "pip install gunicorn",
-     "سيرفر WSGI مش جزء من Django، فبتثبته لوحده."
-    ],
-    [
-     "myshop.wsgi:application",
-     "المسار للمتغير اللي هنشغّله."
+     "gunicorn",
+     "سيرفر WSGI للإنتاج، مش للتطوير."
     ],
     [
      "--workers 3",
-     "3 عمليات بتستقبل طلبات بالتوازي."
+     "ثلاث عمليات بتستقبل الطلبات."
     ],
     [
-     "Using worker: sync",
-     "نوع العامل؛ sync مناسب لمعظم تطبيقات Django العادية."
+     "--bind",
+     "العنوان والمنفذ."
+    ],
+    [
+     "sync worker",
+     "كل عامل بيخدم طلب واحد في المرة."
     ]
    ],
-   "output": "السيرفر شغال على 8000 بثلاث عمليات، والموقع بيرد زي runserver.",
+   "output": "HTTP 200\n[2026-12-22 00:25:15 +0200] [14712] [INFO] Starting gunicorn 27.0.1\n[2026-12-22 00:25:15 +0200] [14712] [INFO] Listening at: http://127.0.0.1:8010 (14712)\n[2026-12-22 00:25:15 +0200] [14712] [INFO] Using worker: sync\n[2026-12-22 00:25:15 +0200] [14713] [INFO] Booting worker with pid: 14713\n[2026-12-22 00:25:15 +0200] [14714] [INFO] Booting worker with pid: 14714\n[2026-12-22 00:25:15 +0200] [14715] [INFO] Booting worker with pid: 14715",
    "experiments": [
     [
      "غيّر workers لـ 1",
@@ -153,7 +153,7 @@
    ],
    "related": [],
    "run": false,
-   "runtime": "python"
+   "runtime": "shell"
   },
   {
    "title": "ASGI وWebSocket",
@@ -161,26 +161,26 @@
    "objective": "تفهم إمتى تحتاج asgi.py.",
    "lang": "python",
    "setup": "محتاج channels وdaphne أو uvicorn للتشغيل.",
-   "code": "# settings.py\nINSTALLED_APPS = [..., \"channels\"]\nASGI_APPLICATION = \"myshop.asgi.application\"\n\n# myshop/asgi.py\nimport os\nfrom django.core.asgi import get_asgi_application\nfrom channels.routing import ProtocolTypeRouter, URLRouter\nimport chat.routing\n\nos.environ.setdefault(\"DJANGO_SETTINGS_MODULE\", \"myshop.settings\")\n\napplication = ProtocolTypeRouter({\n    \"http\": get_asgi_application(),\n    \"websocket\": URLRouter(chat.routing.websocket_urlpatterns),\n})",
+   "code": "python3 -c \"\nimport os, asyncio\nos.environ.setdefault('DJANGO_SETTINGS_MODULE', 'nour.settings')\nimport django\ndjango.setup()\nfrom nour.asgi import application\nprint(type(application).__name__, '|', application.__class__.__module__)\n\"",
    "lines": [
     [
+     "asgi.py",
+     "نقطة الدخول للسيرفرات غير المتزامنة."
+    ],
+    [
      "ProtocolTypeRouter",
-     "بيوجّه الطلبات حسب النوع: http أو websocket."
+     "بيوزّع http وwebsocket على معالجات مختلفة."
     ],
     [
-     "get_asgi_application()",
-     "بيمسك طلبات HTTP العادية."
+     "get_asgi_application",
+     "بيغطي HTTP العادي."
     ],
     [
-     "URLRouter",
-     "بيمسك اتصالات WebSocket ويمررها للمستهلكين."
-    ],
-    [
-     "ASGI_APPLICATION",
-     "الإعداد اللي بيقول لـ Channels يستخدم ملف asgi ده."
+     "الفايدة",
+     "WebSocket محتاج ASGI مش WSGI."
     ]
    ],
-   "output": "طلبات HTTP بتشتغل زي العادي، واتصالات WebSocket بتوصل لـ consumers.",
+   "output": "ASGIHandler | django.core.handlers.asgi",
    "experiments": [
     [
      "شغّل المشروع بـ gunicorn على asgi",
@@ -193,7 +193,7 @@
    ],
    "related": [],
    "run": false,
-   "runtime": "python"
+   "runtime": "shell"
   },
   {
    "title": "أخطاء النشر المتعلقة بـ WSGI",
@@ -201,26 +201,26 @@
    "objective": "تشخّص أشهر أخطاء السيرفر.",
    "lang": "python",
    "setup": null,
-   "code": "# خطأ 1: مسار غلط\ngunicorn myshop.wsgi:app\n# Failed to find application object 'app' in 'myshop.wsgi'\n\n# خطأ 2: إعدادات مش موجودة\ngunicorn myshop.wsgi:application\n# ModuleNotFoundError: No module named 'myshop.settings.production'\n\n# خطأ 3: DEBUG=True في الإنتاج\n# Warning: You did not set DEBUG=False\n\n# الحل\nDJANGO_SETTINGS_MODULE=myshop.settings.production \\\n  gunicorn myshop.wsgi:application --workers 3 --timeout 60",
+   "code": "timeout 8 python3 -m gunicorn nour.wsgi:app 2>&1 | grep -E \"Failed|Error\" | head -3\ntimeout 8 python3 -m gunicorn nour.wsgi:application 2>&1 | grep -E \"ModuleNotFoundError|Error\" | head -2\nDJANGO_SETTINGS_MODULE=nour.settings.production timeout 8 python3 -m gunicorn nour.wsgi:application 2>&1 | grep -E \"ModuleNotFoundError\" | head -2",
    "lines": [
     [
-     "Failed to find application object",
-     "الاسم بعد النقطتين لازم يكون application."
+     "myshop.wsgi:app",
+     "اسم الكائن غلط، والسيرفر بيدوّر على application."
     ],
     [
      "ModuleNotFoundError",
-     "ملف الإعدادات المحدد مش موجود أو المسار غلط."
-    ],
-    [
-     "--timeout 60",
-     "بيمنع تعليق العامل للأبد لو طلب بطيء."
+     "ملف الإعدادات مش موجود في البيئة."
     ],
     [
      "DJANGO_SETTINGS_MODULE",
-     "بيحدد إعدادات الإنتاج قبل تشغيل السيرفر."
+     "لازم يتحدد صح قبل التشغيل."
+    ],
+    [
+     "الحل",
+     "اسم الكائن الصح + إعدادات موجودة + workers وtimeout."
     ]
    ],
-   "output": "السيرفر بيبدأ، وكل الطلبات بترد، واللوجز مفيهاش أخطاء تحميل.",
+   "output": "Failed to find attribute 'app' in 'nour.wsgi'.\nModuleNotFoundError: No module named 'nour.settings.production'; 'nour.settings' is not a package",
    "experiments": [
     [
      "شيل --timeout",
@@ -233,7 +233,7 @@
    ],
    "related": [],
    "run": false,
-   "runtime": "python"
+   "runtime": "shell"
   }
  ],
  "mistakes": [
