@@ -1,0 +1,458 @@
+{
+ "id": "nextjs_roadmap/isr/on_demand_revalidation",
+ "roadmapId": "nextjs_roadmap",
+ "sectionId": "isr",
+ "topicId": "isr",
+ "lessonId": "on_demand_revalidation",
+ "slug": "on-demand-revalidation",
+ "titleAr": "إعادة التحقق عند الطلب",
+ "titleEn": "On-Demand Revalidation",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "nextjs_roadmap/isr/revalidate"
+ ],
+ "objectives": [
+  "تعرف إمتى تحتاج إعادة تحقق عند الطلب بدل الفترة الدورية.",
+  "تستخدم revalidatePath وrevalidateTag من المكان الصح.",
+  "تربط نظام إدارة المحتوى (CMS) بموقعك عبر Webhook.",
+  "تتجنّب إعادة تحقق مسارات كتير بلا داعي."
+ ],
+ "introduction": "الفترة الدورية بتحدّث المحتوى بعد وقت. لكن فيه لحظات محتاج فيها تحديث فوري: نشرت مقال، عدّلت سعر، أضفت منتج. مستني ساعة مش مقبول. هنا بتستخدم إعادة تحقق عند الطلب: أنت اللي بتقول للسيرفر «الصفحة دي بقت قديمة، اعملها من جديد»، في اللحظة اللي تعرف فيها إن المحتوى اتغير.",
+ "what": "عندك دالتين أساسيتين:\n\n• revalidatePath('/blog') بتعيد تحقق مسار معيّن، أو كل المسارات اللي بتستخدم بيانات.\n• revalidateTag('posts') بتعيد تحقق كل شيء مرتبط بوسم معيّن، أوسع وأنسب لما نفس البيانات بتظهر في أماكن كتير.\n\nبتناديهم من Server Action أو Route Handler، مش من مكوّن عميل. النمط الشائع: نظام إدارة المحتوى بيبعت Webhook لـ Route Handler في موقعك، والـ Handler بينادي revalidateTag، فالصفحات بتتولد من جديد.\n\nفي Next.js 16، Cache Components بتستخدم revalidateTag وrevalidatePath أو updateTag لإعادة التحقق.",
+ "termEn": "On-Demand Revalidation",
+ "why": "التحديث الفوري بعد التعديل بيمنع موقف محرج: تنشر خبر أو تعدّل سعر وتلاقي الموقع لسه بيقول القديم. وكمان بيسمحلك تستخدم فترات أطول (تكلفة أقل) لأنك عارف إن التعديلات المهمة بتظهر فورًا عن طريق إعادة التحقق.",
+ "analogy": {
+  "text": "زي ما بتقول للشيف في المطعم «الطلب رقم 12 اتغير، اعمل نسخة جديدة» بدل ما تستنى الدور كل نص ساعة. الفترة الدورية زي مرور الشيف على الطلبات القديمة، وإعادة التحقق عند الطلب زي تنبيه فوري لطلب معيّن.",
+  "examples": [
+   {
+    "scene": "الشيف بيمرّ على الطلبات كل 30 دقيقة.",
+    "maps": "revalidate: 1800."
+   },
+   {
+    "scene": "تنبيه فوري «الطلب اتغير».",
+    "maps": "revalidateTag أو revalidatePath."
+   },
+   {
+    "scene": "تنبيه لكل الطلبات اللي فيها نفس الصنف.",
+    "maps": "إعادة تحقق بوسم مشترك."
+   }
+  ],
+  "diagram": "CMS يحفظ → Webhook → Route Handler → revalidateTag(\"posts\") → الصفحات المتأثرة تتولد من جديد → الزوار الجايين يشوفوا الجديد.",
+  "limits": "التشبيه مفيد، لكن التحديث في الواقع مش بيوصل لكل الزوار في نفس اللحظة: كاش CDN وسيط ممكن يفضل دقايق، فمتوقع صفر تأخير مش دقيق."
+ },
+ "terms": [
+  {
+   "ar": "إعادة تحقق عند الطلب",
+   "en": "On-demand revalidation",
+   "meaning": "تحديث صفحات بطلب صريح من الكود."
+  },
+  {
+   "ar": "مسار",
+   "en": "Path",
+   "meaning": "عنوان صفحة معيّنة في الموقع."
+  },
+  {
+   "ar": "وسم",
+   "en": "Tag",
+   "meaning": "اسم منطقي لبيانات معيّنة."
+  },
+  {
+   "ar": "خطاف ويب",
+   "en": "Webhook",
+   "meaning": "طلب HTTP بيتبعت عند حدوث حدث."
+  }
+ ],
+ "syntax": {
+  "code": "import { revalidatePath, revalidateTag } from 'next/cache';\n\n// Server Action بعد تعديل\nexport async function updatePost(formData) {\n  'use server';\n  await savePost(formData);\n  revalidatePath('/blog');\n  revalidateTag('posts');\n}\n\n// Route Handler لـ Webhook من الـ CMS\nexport async function POST(request) {\n  const secret = request.headers.get('x-webhook-secret');\n  if (secret !== process.env.CMS_SECRET) {\n    return new Response('unauthorized', { status: 401 });\n  }\n  const body = await request.json();\n  revalidateTag(`post-${body.slug}`);\n  return Response.json({ revalidated: true });\n}",
+  "lang": "jsx",
+  "notes": [
+   "الدالتين بتشتغلوا في السيرفر بس.",
+   "الوسم أنسب لما نفس البيانات بتظهر في أماكن متعددة.",
+   "أي Webhook لازم يتحقق من سر قبل التنفيذ.",
+   "إعادة التحقق مش بتعيد بناء الموقع كله، بس الصفحات المتأثرة."
+  ]
+ },
+ "examples": [
+  {
+   "title": "تحديد المسارات المتأثرة بتعديل",
+   "difficulty": "easy",
+   "objective": "تحسب إيه الصفحات اللي محتاجة إعادة تحقق بعد تعديل مقال.",
+   "lang": "js",
+   "code": "const post = { slug: 'nextjs-isr', category: 'nextjs' };\nconst affected = ['/', '/blog', `/blog/${post.slug}`, `/category/${post.category}`];\nfor (const path of affected) {\n  console.log('revalidatePath:', path);\n}\nconsole.log('revalidateTag: posts, post-' + post.slug);",
+   "lines": [
+    [
+     "const post = { slug: 'nextjs-isr', category: 'nextjs' };",
+     "المقال اللي اتعدّل."
+    ],
+    [
+     "const affected = ['/', '/blog', `/blog/${post.slug}`, `/category/${post.category}`];",
+     "كل الصفحات اللي بتعرض المقال أو بياناته."
+    ],
+    [
+     "for (const path of affected) {",
+     "بنلف على المسارات."
+    ],
+    [
+     "console.log('revalidatePath:', path);",
+     "كل مسار بيتولد من جديد."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "console.log('revalidateTag: posts, post-' + post.slug);",
+     "والوسوم بتغطي أي مكان تاني بيستخدم نفس البيانات."
+    ]
+   ],
+   "output": "revalidatePath: /\nrevalidatePath: /blog\nrevalidatePath: /blog/nextjs-isr\nrevalidatePath: /category/nextjs\nrevalidateTag: posts, post-nextjs-isr",
+   "experiments": [
+    {
+     "change": "شيل /category من القائمة",
+     "result": "صفحة التصنيف هتفضل قديمة لحد انتهاء الفترة."
+    },
+    {
+     "change": "اعتمد على الوسوم بس",
+     "result": "محتاج تكون وسمت الطلبات؛ لو مش مسمّاة، الوسم مش هيأثر."
+    }
+   ],
+   "related": [],
+   "run": true,
+   "runtime": "node"
+  },
+  {
+   "title": "Route Handler لـ Webhook من الـ CMS",
+   "difficulty": "hard",
+   "objective": "تعمل نقطة نهاية آمنة تعيد تحقق المحتوى فورًا بعد النشر.",
+   "lang": "jsx",
+   "setup": "مشروع Next.js App Router، متغير بيئة CMS_SECRET، وCMS بيبعت Webhook عند نشر مقال.",
+   "code": "import { revalidateTag } from 'next/cache';\n\nexport async function POST(request) {\n  const secret = request.headers.get('x-webhook-secret');\n  if (secret !== process.env.CMS_SECRET) {\n    return new Response('unauthorized', { status: 401 });\n  }\n  const body = await request.json();\n  if (!body || !body.slug) {\n    return new Response('bad request', { status: 400 });\n  }\n  revalidateTag('posts');\n  revalidateTag(`post-${body.slug}`);\n  return Response.json({ revalidated: true, slug: body.slug });\n}",
+   "lines": [
+    [
+     "import { revalidateTag } from 'next/cache';",
+     "دالة إعادة التحقق بالوسم."
+    ],
+    [
+     "export async function POST(request) {",
+     "هاندلر بيستقبل طلب الـ Webhook."
+    ],
+    [
+     "const secret = request.headers.get('x-webhook-secret');",
+     "بنقرا السر من الهيدر."
+    ],
+    [
+     "if (secret !== process.env.CMS_SECRET) {",
+     "بنرفض أي طلب مش موثوق."
+    ],
+    [
+     "return new Response('unauthorized', { status: 401 });",
+     "رد 401."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "const body = await request.json();",
+     "بنقرا محتوى الطلب."
+    ],
+    [
+     "if (!body || !body.slug) {",
+     "بنتحقق من الشكل."
+    ],
+    [
+     "return new Response('bad request', { status: 400 });",
+     "رد 400."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "revalidateTag('posts');",
+     "بنعيد تحقق قائمة المقالات."
+    ],
+    [
+     "revalidateTag(`post-${body.slug}`);",
+     "وبنعيد تحقق المقال نفسه."
+    ],
+    [
+     "return Response.json({ revalidated: true, slug: body.slug });",
+     "بنرد بنجاح."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ]
+   ],
+   "output": "لما الـ CMS ينشر مقال، بيبعت Webhook. الهاندلر بيتحقق من السر، وبعيد تحقق القائمة والمقال، فالزائر الجاي بيشوف المحتوى الجديد.",
+   "experiments": [
+    {
+     "change": "شيل التحقق من السر",
+     "result": "أي حد يقدر يشغّل إعادة تحقق متكررة ويزوّد الحمل.",
+     "bad": true
+    },
+    {
+     "change": "استبدل revalidateTag بـ revalidatePath('/blog')",
+     "result": "صفحة المقال نفسها مش هتتحدث إلا لو أضفت مسارها."
+    }
+   ],
+   "related": []
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "نداء إعادة التحقق من مكوّن عميل",
+   "lang": "jsx",
+   "wrong": "'use client';\nimport { revalidateTag } from 'next/cache';",
+   "whyWrong": "الدالة سيرفرية، ونداءها في المتصفح مش هيعمل حاجة صحيحة.",
+   "error": "خطأ بناء أو عدم تنفيذ.",
+   "right": "ناديها من Server Action أو Route Handler",
+   "prevent": "أي كود بيتعامل مع الكاش بيتحط في السيرفر."
+  },
+  {
+   "title": "Webhook بدون سر",
+   "lang": "jsx",
+   "wrong": "export async function POST(request) { revalidateTag(\"posts\"); }",
+   "whyWrong": "أي طرف يقدر يبعت طلبات ويعيد التوليد مرارًا، وده حمل وسوء استخدام.",
+   "error": "مفيش خطأ وقت التشغيل: ثغرة.",
+   "right": "تحقق من سر في الهيدر",
+   "prevent": "أي Webhook بيتحقق من مصدره قبل أي أثر."
+  },
+  {
+   "title": "إعادة تحقق كل المسارات",
+   "lang": "jsx",
+   "wrong": "revalidatePath(\"/\", \"layout\");",
+   "whyWrong": "بيتولد الموقع كله من جديد لتعديل صغير.",
+   "error": "مفيش خطأ: تكلفة عالية.",
+   "right": "أعد تحقق المسارات والوسوم المتأثرة بس",
+   "prevent": "حدد دائرة التأثير قبل الكتابة."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "revalidateTag مش بيأثر",
+   "meaning": "الطلبات مش موسومة بالوسم ده.",
+   "fix": "أضف next: { tags: ['posts'] } للطلبات اللي بتستخدم البيانات."
+  },
+  {
+   "error": "المحتوى لسه قديم بعد إعادة التحقق",
+   "meaning": "كاش CDN وسيط لسه محتفظ بنسخة.",
+   "fix": "راجع إعدادات الكاش على الحافة."
+  },
+  {
+   "error": "Webhook بياخد 401",
+   "meaning": "السر مش مطابق أو مش موجود في البيئة.",
+   "fix": "راجع متغير البيئة وهيدر الطلب."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "أعد التحقق من السيرفر بس.",
+   "تحقق من مصدر أي Webhook قبل التنفيذ.",
+   "حدد المسارات والوسوم المتأثرة بدقة.",
+   "استخدم وسوم بدل مسارات كثيرة لما البيانات مشتركة."
+  ],
+  "should": [
+   "سجّل كل عملية إعادة تحقق مع سببها.",
+   "خلي فترة إعادة التحقق الدورية أطول لما عندك إعادة تحقق عند الطلب.",
+   "اختبر الـ Webhook محليًا قبل الإنتاج."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "revalidatePath",
+   "b": "revalidateTag",
+   "when": "المسار لصفحة معروفة. الوسم لأي مكان بيستخدم نفس البيانات."
+  },
+  {
+   "a": "دوري",
+   "b": "عند الطلب",
+   "when": "الدوري بيغطي التغيّر الطبيعي. عند الطلب بيغطي التعديلات المهمة فورًا."
+  },
+  {
+   "a": "Server Action",
+   "b": "Route Handler",
+   "when": "الأول لتفاعل مستخدم داخل الصفحة. التاني لنقطة نهاية HTTP خارجية زي Webhook."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اكتب Server Action يعيد تحقق /blog بعد حفظ مقال.",
+   "hint": "revalidatePath.",
+   "lang": "jsx",
+   "solution": "'use server';\nimport { revalidatePath } from 'next/cache';\nexport async function save(formData) {\n  await savePost(formData);\n  revalidatePath('/blog');\n}"
+  },
+  {
+   "level": "medium",
+   "task": "اكتب Route Handler Webhook بيتحقق من سر ويعيد تحقق وسم articles.",
+   "hint": "هيدر + revalidateTag.",
+   "lang": "jsx",
+   "solution": "import { revalidateTag } from 'next/cache';\nexport async function POST(request) {\n  if (request.headers.get('x-webhook-secret') !== process.env.CMS_SECRET) {\n    return new Response('unauthorized', { status: 401 });\n  }\n  revalidateTag('articles');\n  return Response.json({ revalidated: true });\n}"
+  },
+  {
+   "level": "hard",
+   "task": "اربط CMS تجريبي بموقعك واختبر إن المقال بيظهر خلال 5 ثواني من النشر.",
+   "hint": "Webhook + revalidateTag + قياس.",
+   "lang": "bash",
+   "solution": "شغّل الموقع، انشر من الـ CMS، وقيس الزمن من لحظة النشر لحد ظهور المقال في الطلب التالي."
+  },
+  {
+   "level": "real",
+   "task": "اكتب قائمة التعديلات المهمة في موقعك وإيه اللي بيتأثر بكل واحد.",
+   "hint": "دائرة التأثير.",
+   "lang": "bash",
+   "solution": "مثال: نشر مقال → /blog, /blog/slug, /, التصنيف. تعديل منتج → /products, /products/slug."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "فين بنستخدم revalidateTag؟",
+   "options": [
+    "في مكوّن عميل",
+    "في Server Action أو Route Handler",
+    "في CSS",
+    "في index.html"
+   ],
+   "answer": 1,
+   "whyRight": "دالة سيرفرية بتتنفذ على السيرفر.",
+   "whyWrong": [
+    "مش في العميل.",
+    "صح.",
+    "مش CSS.",
+    "مش HTML."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "إعادة التحقق عند الطلب بتعيد بناء الموقع كله.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "بتعيد توليد المسارات والوسوم المتأثرة بس.",
+   "whyWrong": [
+    "غلط.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه اللي يحصل لو Webhook من غير تحقق من سر؟",
+   "options": [
+    "مفيش مشكلة",
+    "أي طرف يقدر يشغّل إعادة توليد متكررة",
+    "الموقع يقع",
+    "الصفحات تتقفل"
+   ],
+   "answer": 1,
+   "whyRight": "وده حمل وسوء استخدام ممكن.",
+   "whyWrong": [
+    "فيه مشكلة.",
+    "صح.",
+    "مش بالضرورة.",
+    "مش بيتقفل."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه الأنسب: تعديل مقال بيظهر في الرئيسية والمدونة والتصنيف؟",
+   "options": [
+    "revalidatePath للصفحة بس",
+    "revalidateTag مشترك",
+    "إعادة بناء كاملة",
+    "مسح الكاش يدويًا"
+   ],
+   "answer": 1,
+   "whyRight": "الوسم بيغطي كل الأماكن اللي بتستخدم نفس البيانات.",
+   "whyWrong": [
+    "ناقص.",
+    "صح.",
+    "مبالغة.",
+    "حل يدوي مش مستقر."
+   ]
+  },
+  {
+   "type": "fill",
+   "q": "أكمل: بنستخدم ___ لإعادة تحقق كل ما يستخدم بيانات معيّنة.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "الوسم.",
+   "modelAnswer": "revalidateTag"
+  }
+ ],
+ "miniProject": {
+  "title": "نشر فوري من CMS",
+  "goal": "تربط CMS بموقعك بحيث أي نشر يظهر خلال ثواني، بأمان.",
+  "requirements": [
+   "Route Handler Webhook بيتحقق من سر.",
+   "إعادة تحقق بوسم للمقالات.",
+   "اختبار زمن الظهور بعد النشر."
+  ],
+  "steps": [
+   "أضف وسوم للطلبات.",
+   "اكتب الهاندلر مع التحقق من السر.",
+   "اربط الـ Webhook في الـ CMS.",
+   "انشر مقال واختبر.",
+   "قيس الزمن.",
+   "سجّل النتائج."
+  ],
+  "lang": "jsx",
+  "starter": "export async function POST(request) {\n  return Response.json({ ok: true });\n}",
+  "solution": "import { revalidateTag } from \"next/cache\";\n\nexport async function POST(request) {\n  const secret = request.headers.get(\"x-webhook-secret\");\n  if (secret !== process.env.CMS_SECRET) {\n    return new Response(\"unauthorized\", { status: 401 });\n  }\n  const body = await request.json();\n  if (!body?.slug) {\n    return new Response(\"bad request\", { status: 400 });\n  }\n  revalidateTag(\"posts\");\n  revalidateTag(`post-${body.slug}`);\n  return Response.json({ revalidated: true });\n}\n\n// app/blog/page.jsx\nconst posts = await fetch(\"https://api.example.com/posts\", { next: { tags: [\"posts\"] } }).then((r) => r.json());",
+  "solutionNotes": "الوسوم على الطلبات هي اللي بتخلي revalidateTag فعالة. التحقق من السر بيمنع أي طرف غريب من تشغيل إعادة التوليد.",
+  "improvements": [
+   "أضف وسم لكل تصنيف.",
+   "سجّل كل عملية إعادة تحقق.",
+   "أضف إعادة تحقق احتياطية دورية لو الـ Webhook فشل."
+  ],
+  "deliverable": "نشر من CMS بيظهر خلال ثواني، وإثبات الزمن، وسجل عمليات إعادة التحقق."
+ },
+ "summary": [
+  "إعادة التحقق عند الطلب بتخلي التعديلات المهمة تظهر فورًا.",
+  "revalidatePath لمسار معيّن، وrevalidateTag لأي مكان بيستخدم نفس البيانات.",
+  "الدالتين بتشتغلوا في السيرفر بس.",
+  "Webhook لازم يتحقق من سر قبل التنفيذ.",
+  "مع إعادة التحقق عند الطلب، تقدر تطوّل الفترة الدورية وتقلل التكلفة."
+ ],
+ "glossary": [
+  {
+   "ar": "خطاف ويب",
+   "en": "Webhook",
+   "meaning": "طلب بيتنفذ عند حدث."
+  },
+  {
+   "ar": "وسم",
+   "en": "Tag",
+   "meaning": "اسم منطقي لبيانات."
+  },
+  {
+   "ar": "دائرة التأثير",
+   "en": "Blast radius",
+   "meaning": "كل الصفحات المتأثرة بتعديل واحد."
+  }
+ ],
+ "references": [
+  {
+   "title": "Next.js — Revalidating",
+   "url": "https://nextjs.org/docs/app/getting-started/revalidating"
+  },
+  {
+   "title": "Next.js — revalidateTag",
+   "url": "https://nextjs.org/docs/app/api-reference/functions/revalidateTag"
+  }
+ ],
+ "nextLessonId": "nextjs_roadmap/csr/useeffect_fetching",
+ "contentVersion": "3.0",
+ "checklist": [
+  "تعرف إمتى تحتاج إعادة تحقق عند الطلب بدل الفترة الدورية.",
+  "تستخدم revalidatePath وrevalidateTag من المكان الصح.",
+  "تربط نظام إدارة المحتوى (CMS) بموقعك عبر Webhook.",
+  "تتجنّب إعادة تحقق مسارات كتير بلا داعي."
+ ]
+}
