@@ -4186,6 +4186,48 @@ function v3pathEnd(ek){var f=v3find(ek);if(!f)return true;var rm=f[0],i=f[1];if(
 function v3endNote(ek){return v3pathEnd(ek)
  ?'<b>وصلت لآخر درس في المسار كله.</b><br><span class="v3nextn">راجع اللي فات، وابدأ أي مسار تاني من الصفحة الرئيسية.</span>'
  :'<b>مفيش درس تالي متسجل للدرس ده.</b><br><span class="v3nextn">السلسلة بتكمّل بالترتيب من الفهرس.</span>'}
+/* Exercise and project solutions are not always code. The 4th exercise in most Node lessons is a
+   project-level task — "قِس الزمن قبل وبعد نقل الحساب لخيط", "أنشئ sum.test.js وشغل npx jest" — and
+   printing that inside a code frame makes a correct answer look broken. v3sol() splits a solution
+   into runs of code lines and runs of prose, so a mixed solution keeps both parts.
+   The classifier is deliberately conservative: anything it cannot read as code stays prose, because
+   a sentence in a paragraph never looks broken while a sentence in a code box always does. */
+function v3lineCode(l){
+ var s=String(l||'').trim();
+ if(!s)return null;
+ var ar=/[\u0600-\u06FF]/.test(s);
+ /* Order matters. Strong code punctuation and a command shape settle it as code first, then a line
+    that carries Arabic and none of that is prose — an Arabic sentence is never a code line just
+    because it starts with an English word or has a colon in it. */
+ if(/[;{}]|=>|->|\/\/|#!|\$\(/.test(s))return true;
+ if(/^(\/\/|\/\*)/.test(s))return true;
+ if(/^(npm|npx|pnpm|yarn|git|cd|node|curl|wget|docker|php|composer|pip|pip3|python|python3|sudo|mkdir|rm|cp|mv|ls|cat|echo|export|brew|apt|apt-get|systemctl|pm2|redis-cli|psql|mysql|ssh|scp|make|wc|grep|find|sed|awk|tail|head|chmod|chown|tar|unzip|kill|ps|netstat|dig|ping|openssl|env|which|pwd|touch|ln|sort|uniq)\b/.test(s))return true;
+ if(ar)return false;
+ if(/^(const|let|var|function|class|import|export|return|if|for|while|switch|try|catch|await|async|new |throw|module\.|require\(|console\.|app\.|router\.|server\.|db\.|client\.)/.test(s))return true;
+ if(/[=<>()]/.test(s))return true;
+ if(/^[\w$.\-\[\]'"]+\s*:\s*\S/.test(s))return true;
+ if(/^[\[{].*[\]}]\s*;?$/.test(s))return true;
+ if(/[<>]=?|===|!==|&&|\|\|/.test(s))return true;
+ return false;
+}
+function v3sol(t){
+ var lines=String(t||'').split('\n'),out='',run=[],kind=null;
+ function flush(){
+  if(!run.length){kind=null;return}
+  var body=run.join('\n').replace(/\s+$/,'');
+  if(body.trim()) out+=(kind?v3code(body,'','الحل'):'<div class="v3solp">'+v3ps(body)+'</div>');
+  run=[];kind=null;
+ }
+ for(var i=0;i<lines.length;i++){
+  var l=lines[i],k=v3lineCode(l);
+  if(k===null){ if(kind===true){run.push(l);continue} flush(); continue }
+  if(kind===null)kind=k;
+  else if(k!==kind){flush();kind=k}
+  run.push(l);
+ }
+ flush();
+ return out||v3ps(t);
+}
 function v3Card(x){
  var L=V3[x.ek];if(!L)return '';
  var S=[];
@@ -4206,14 +4248,14 @@ function v3Card(x){
  S.push(['dbg',V3T.dbg,v3tbl(['رسالة الخطأ','معناها','إزاي تصلحها'],v3arr(L.debugging).map(function(d){return [d.error,d.meaning,d.fix]}))]);
  S.push(['best',V3T.best,'<div class="v3best"><div><h5>لازم (Must)</h5><ul class="v3ul">'+(L.bestPractices.must||[]).map(function(t){return '<li>'+v3t(t)+'</li>'}).join('')+'</ul></div><div><h5>يفضل (Should)</h5><ul class="v3ul">'+((L.bestPractices.should||[]).map(function(t){return '<li>'+v3t(t)+'</li>'}).join('')||'<li>لا يوجد</li>')+'</ul></div></div>']);
  S.push(['cmp',V3T.cmp,v3tbl(['الأول','التاني','إمتى تستخدم كل واحد'],v3arr(L.comparisons).map(function(c){return [c.a,c.b,c.when]}))]);
- S.push(['exc',V3T.exc,v3arr(L.exercises).map(function(e,i){return '<div class="v3ex"><div class="v3exh"><b>تمرين '+(i+1)+'</b><span class="v3badge b-'+esc(e.level)+'">'+esc(V3LV[e.level]||e.level)+'</span></div><p>'+v3t(e.task)+'</p><details class="v3det"><summary>💡 تلميح</summary><p>'+v3t(e.hint)+'</p></details><details class="v3det"><summary>✅ الحل</summary>'+v3code(e.solution,e.lang||'js','الحل')+'</details></div>'}).join('')]);
+ S.push(['exc',V3T.exc,v3arr(L.exercises).map(function(e,i){return '<div class="v3ex"><div class="v3exh"><b>تمرين '+(i+1)+'</b><span class="v3badge b-'+esc(e.level)+'">'+esc(V3LV[e.level]||e.level)+'</span></div><p>'+v3t(e.task)+'</p><details class="v3det"><summary>💡 تلميح</summary><p>'+v3t(e.hint)+'</p></details><details class="v3det"><summary>✅ الحل</summary>'+v3sol(e.solution)+'</details></div>'}).join('')]);
  S.push(['quiz',V3T.quiz,'<p class="v3qlead">اختبر نفسك في الدرس ده:</p>'+v3q(L.quiz||[],x.ek)]);
  var p=L.miniProject||{};
  var pb='<div class="v3proj"><h5>'+v3t(p.title)+'</h5><p>'+v3t(p.goal)+'</p>';
  if(p.requirements&&p.requirements.length)pb+='<b>المتطلبات:</b><ul class="v3ul">'+p.requirements.map(function(t){return '<li>'+v3t(t)+'</li>'}).join('')+'</ul>';
  pb+='<b>خطوات التنفيذ:</b><ol class="v3ul">'+(p.steps||[]).map(function(t){return '<li>'+v3t(t)+'</li>'}).join('')+'</ol>';
  if(p.starter)pb+='<details class="v3det"><summary>🧩 نقطة البداية</summary>'+v3code(p.starter,p.lang||'js','البداية')+'</details>';
- if(p.solution)pb+='<details class="v3det"><summary>✅ الحل المرجعي الكامل</summary>'+v3code(p.solution,p.lang||'js','الحل')+(p.solutionNotes?'<p>'+v3t(p.solutionNotes)+'</p>':'')+'</details>';
+ if(p.solution)pb+='<details class="v3det"><summary>✅ الحل المرجعي الكامل</summary>'+v3sol(p.solution)+(p.solutionNotes?'<p>'+v3t(p.solutionNotes)+'</p>':'')+'</details>';
  if(v3arr(p.improvements).length)pb+='<b>تحسينات اختيارية:</b><ul class="v3ul">'+v3arr(p.improvements).map(function(t){return '<li>'+v3t(t)+'</li>'}).join('')+'</ul>';
  pb+='<p><b>الناتج المطلوب:</b> '+v3t(p.deliverable)+'</p></div>';
  S.push(['proj',V3T.proj,pb]);
@@ -4773,4 +4815,9 @@ pre{white-space:pre-wrap;overflow-wrap:break-word}
 /* end-of-path placeholder: when there is nothing after this lesson the pager's next button is not
    rendered at all, so the grid keeps its three columns with a quiet closing line instead. */
 .lnav .nxend{display:flex;align-items:center;justify-content:flex-start;padding:12px 4px;font-size:13.5px;line-height:1.7;color:var(--mu);border:0;background:none}
+
+/* a solution that is prose, not code: it must read as a paragraph, not inside a code frame */
+.v3solp p{margin:0 0 10px;font-size:15px;line-height:1.9}
+.v3solp p:last-child{margin-bottom:0}
+.v3solp ol,.v3solp ul{margin:0 0 10px;padding-inline-start:22px;line-height:1.9}
 </style></body></html>

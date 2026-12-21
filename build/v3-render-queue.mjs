@@ -48,24 +48,56 @@ if (!baseResolved) {
   changed = m ? Object.keys(JSON.parse(m[1])).sort() : [];
 }
 
+/* A content diff is not the only thing that makes evidence stale: if the renderer changed, every
+   card it draws can differ while every content file stays byte-identical. Compare the renderer block
+   between the evidence tree and HEAD and, when it changed, say so and treat every lesson as needing
+   a pass. */
+function rendererBlock(rev) {
+  try {
+    const html = git('show', rev + ':index.html');
+    const m = /\/\*V3-RENDER:BEGIN\*\/[\s\S]*?\/\*V3-RENDER:END\*\//.exec(html);
+    if (!m) return null;
+    return require_hash(m[0]);
+  } catch { return null; }
+}
+function require_hash(str) {
+  // small, dependency-free hash: enough to tell "same renderer" from "different renderer"
+  let h = 5381;
+  for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(16) + ':' + str.length;
+}
+const rendererNow = rendererBlock('HEAD');
+const rendererThen = base ? rendererBlock(base) : null;
+const rendererChanged = !!(rendererThen && rendererNow && rendererThen !== rendererNow);
+
 const changedMerged = changed.filter(k => fs.existsSync(path.join(ROOT, 'content/v3', k + '.json')));
 const neverRendered = [...rendered].length ? changedMerged.filter(k => !rendered.has(k)) : changedMerged;
-const rewritten = changedMerged.filter(k => rendered.has(k));
+if (rendererChanged) {
+  // every card the renderer draws may have changed: the whole build needs a pass
+  const html2 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const m2 = /\/\*V3-DATA:BEGIN\*\/const V3=([\s\S]*?);\/\*V3-DATA:END\*\//.exec(html2);
+  if (m2) changed = Object.keys(JSON.parse(m2[1])).sort();
+}
+const changedMerged2 = changed.filter(k => fs.existsSync(path.join(ROOT, 'content/v3', k + '.json')));
+const neverRendered2 = [...rendered].length ? changedMerged2.filter(k => !rendered.has(k)) : changedMerged2;
+const rewritten = changedMerged2.filter(k => rendered.has(k));
 
 console.log(`evidence tree: ${base || '(none — every lesson treated as pending)'}`);
 console.log(`HEAD: ${head}`);
-console.log(`content files changed since the evidence: ${changedMerged.length}`);
-console.log(`  new (never rendered): ${neverRendered.length}`);
+console.log(`content files changed since the evidence: ${changedMerged2.length}`);
+console.log(`renderer changed since the evidence: ${rendererChanged ? 'YES — every lesson needs a pass' : 'no'}`);
+console.log(`  new (never rendered): ${neverRendered2.length}`);
 console.log(`  rewritten (entry is now evidence for older text): ${rewritten.length}`);
-if (neverRendered.length) console.log('  new: ' + neverRendered.slice(0, 10).join(', ') + (neverRendered.length > 10 ? ' …' : ''));
+if (neverRendered2.length) console.log('  new: ' + neverRendered.slice(0, 10).join(', ') + (neverRendered.length > 10 ? ' …' : ''));
 if (rewritten.length) console.log('  rewritten: ' + rewritten.slice(0, 10).join(', ') + (rewritten.length > 10 ? ' …' : ''));
 
 if (WRITE) {
   const out = {
     generatedAt: new Date().toISOString(),
     evidenceTree: base,
+    rendererChanged,
     head,
-    newLessons: neverRendered,
+    newLessons: neverRendered2,
     rewrittenLessons: rewritten,
     renderCommand: 'node tests/v3-static.mjs --dist --only <lesson key> --conc 3   # one chunk per run, never kill a run'
   };
