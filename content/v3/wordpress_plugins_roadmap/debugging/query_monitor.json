@@ -1,0 +1,461 @@
+{
+  "id": "wordpress_plugins_roadmap/debugging/query_monitor",
+  "lessonId": "query_monitor",
+  "slug": "query_monitor",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "debugging",
+  "topicId": "debugging",
+  "titleAr": "إضافة Query Monitor",
+  "titleEn": "Query Monitor Plugin",
+  "termEn": "Query Monitor",
+  "level": 4,
+  "difficulty": "intermediate",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/debugging/debug_log"
+  ],
+  "objectives": [
+    "تعرف لوحات Query Monitor.",
+    "تجمّع الاستعلامات حسب المستدعي.",
+    "تكشف الاستعلامات المكررة.",
+    "تحدد الاستعلامات البطيئة.",
+    "تتجنب الاستعلامات داخل الحلقات."
+  ],
+  "terms": [
+    {
+      "ar": "استعلام",
+      "en": "query",
+      "meaning": "طلب لقاعدة البيانات."
+    },
+    {
+      "ar": "مستدعي",
+      "en": "caller",
+      "meaning": "الدالة اللي نفّذت الاستعلام."
+    },
+    {
+      "ar": "مكرر",
+      "en": "duplicate",
+      "meaning": "نفس الاستعلام متكرر."
+    },
+    {
+      "ar": "بطيء",
+      "en": "slow query",
+      "meaning": "استعلام بياخد وقت طويل."
+    }
+  ],
+  "analogy": {
+    "text": "Query Monitor زي عدّاد كهربا لكل جهاز في البيت: بيوريك أي جهاز بيسحب أكتر، وأي جهاز شغال على الفاضي.\n\nولو مفيش عدّاد، بتفضل تدور ليه الصفحة بطيئة من غير دليل.",
+    "examples": [
+      {
+        "scene": "العدّاد",
+        "maps": "queries panel"
+      },
+      {
+        "scene": "الجهاز المسرف",
+        "maps": "caller"
+      },
+      {
+        "scene": "التشغيل الفاضي",
+        "maps": "duplicate queries"
+      }
+    ],
+    "diagram": "طلب → Query Monitor → استعلامات + هوكس + HTTP → ترتيب بالمستدعي → إصلاح.",
+    "limits": "التشبيه مش بيوضح إن الإضافة بتضيف حِمل على الصفحة، فمينفعش تسيبها مفعّلة على الإنتاج دايمًا."
+  },
+  "what": "Query Monitor:\n\n- بتعرض كل استعلام ووقته والمستدعي.\n- لوحة Queries للاستعلامات المكررة والبطيئة.\n- لوحة Hooks لترتيب الهوكس.\n- لوحة HTTP لطلبات الخارجية.\n- لوحة Template وConditionals.\n\nقواعد:\n- فعّلها في التطوير بس.\n- ابدأ من الاستعلامات البطيئة.\n- راجع المكرر في الحلقات.\n- قارن قبل وبعد الإصلاح.",
+  "why": "المشكلة الأغلب في بطء إضافة هي استعلام جوه حلقة بيتنفذ لكل عنصر. Query Monitor بيوريك ده بالرقم والمستدعي.\n\nومن غيره بتفضل تجرب وتخمّن.",
+  "introduction": "الدرس ده عن Query Monitor: إزاي تستخدمها لتجميع الاستعلامات حسب المستدعي، كشف المكرر، تحديد البطيء، وربط المشكلة بالكود المسؤول بدل التخمين.",
+  "syntax": {
+    "code": "<?php\n// قياس استعلام داخل الكود (يحتاج بيئة WP)\nglobal $wpdb;\n\n$start = microtime(true);\n$rows = $wpdb->get_results($wpdb->prepare(\n    \"SELECT ID FROM {$wpdb->posts} WHERE post_type = %s LIMIT 10\",\n    'book'\n));\n$elapsed = (microtime(true) - $start) * 1000;\n\nerror_log(sprintf('استعلام كتب: %d صف في %.1f ms', count($rows), $elapsed));",
+    "lang": "php",
+    "notes": [
+      "microtime للقياس.",
+      "$wpdb->prepare للتحضير.",
+      "error_log للتسجيل.",
+      "قارن قبل وبعد."
+    ]
+  },
+  "examples": [
+    {
+      "title": "تجميع بالمستدعي",
+      "difficulty": "medium",
+      "objective": "تعرف الدالة الأغلى.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// تجميع الاستعلامات حسب الدالة المستدعية\n$queries = [\n    ['sql' => 'SELECT * FROM wp_posts WHERE ID = 1', 'ms' => 12.4, 'caller' => 'kotobi_get_book'],\n    ['sql' => 'SELECT * FROM wp_postmeta WHERE post_id = 1', 'ms' => 3.1, 'caller' => 'kotobi_get_book'],\n    ['sql' => 'SELECT * FROM wp_posts WHERE ID = 2', 'ms' => 11.9, 'caller' => 'kotobi_get_book'],\n    ['sql' => 'SELECT option_value FROM wp_options WHERE option_name = \"x\"', 'ms' => 0.4, 'caller' => 'kotobi_settings'],\n];\n\n$byCaller = [];\n$totalMs = 0.0;\n\nforeach ($queries as $q) {\n    $caller = $q['caller'];\n    $byCaller[$caller] ??= ['count' => 0, 'ms' => 0.0];\n    $byCaller[$caller]['count']++;\n    $byCaller[$caller]['ms'] += $q['ms'];\n    $totalMs += $q['ms'];\n}\n\nuasort($byCaller, fn (array $a, array $b): int => $b['ms'] <=> $a['ms']);\n\nforeach ($byCaller as $caller => $stats) {\n    echo $caller . ': ' . $stats['count'] . ' استعلام، ' . round($stats['ms'], 1) . ' ms' . PHP_EOL;\n}\n\necho 'إجمالي: ' . count($queries) . ' استعلام، ' . round($totalMs, 1) . ' ms' . PHP_EOL;",
+      "lines": [
+        [
+          "تجميع",
+          "بالمستدعي."
+        ],
+        [
+          "عدّ",
+          "استعلامات."
+        ],
+        [
+          "وقت",
+          "مجموع."
+        ],
+        [
+          "ترتيب",
+          "الأغلى أولًا."
+        ]
+      ],
+      "output": "kotobi_get_book: 3 استعلام، 27.4 ms\nkotobi_settings: 1 استعلام، 0.4 ms\nإجمالي: 4 استعلام، 27.8 ms",
+      "experiments": [
+        {
+          "change": "أضف استعلام",
+          "result": "العدّاد بيزيد."
+        },
+        {
+          "change": "غيّر المستدعي",
+          "result": "بيتجمع تحته."
+        }
+      ]
+    },
+    {
+      "title": "استعلامات مكررة",
+      "difficulty": "medium",
+      "objective": "تكشف التكرار بعد توحيد الأرقام.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// كشف الاستعلامات المكررة بعد توحيد الأرقام\nfunction normalizeSql(string $sql): string\n{\n    $sql = preg_replace('/\\b\\d+\\b/', '?', $sql);\n\n    return strtolower(preg_replace('/\\s+/', ' ', trim($sql)));\n}\n\n$queries = [\n    'SELECT * FROM wp_posts WHERE ID = 1',\n    'SELECT * FROM wp_postmeta WHERE post_id = 1',\n    'SELECT * FROM wp_posts WHERE ID = 2',\n    'SELECT * FROM wp_posts WHERE ID = 2',\n];\n\n$groups = [];\nforeach ($queries as $sql) {\n    $key = normalizeSql($sql);\n    $groups[$key] = ($groups[$key] ?? 0) + 1;\n}\n\n$duplicates = 0;\nforeach ($groups as $key => $n) {\n    if ($n > 1) {\n        $duplicates++;\n        echo '- ' . $key . ' (' . $n . ' مرات)' . PHP_EOL;\n    }\n}\n\necho 'الاستعلامات: ' . count($queries) . PHP_EOL;\necho 'المجموعات المكررة: ' . $duplicates . PHP_EOL;",
+      "lines": [
+        [
+          "توحيد",
+          "الأرقام ?."
+        ],
+        [
+          "تجميع",
+          "بالمفتاح."
+        ],
+        [
+          "تكرار",
+          "أكتر من واحد."
+        ],
+        [
+          "ناتج",
+          "قائمة."
+        ]
+      ],
+      "output": "- select * from wp_posts where id = ? (3 مرات)\nالاستعلامات: 4\nالمجموعات المكررة: 1",
+      "experiments": [
+        {
+          "change": "شيل التكرار",
+          "result": "صفر."
+        },
+        {
+          "change": "شيل توحيد الأرقام",
+          "result": "مفيش تكرار."
+        }
+      ]
+    },
+    {
+      "title": "الاستعلامات البطيئة",
+      "difficulty": "easy",
+      "objective": "تحدد ما تجاوز الحد.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// الاستعلامات البطيئة\n$queries = [\n    ['sql' => 'SELECT * FROM wp_posts WHERE ID = 1', 'ms' => 12.4],\n    ['sql' => 'SELECT * FROM wp_postmeta WHERE meta_value LIKE \"%php%\"', 'ms' => 240.7],\n    ['sql' => 'SELECT * FROM wp_term_relationships', 'ms' => 88.2],\n    ['sql' => 'SELECT option_value FROM wp_options WHERE option_name = \"x\"', 'ms' => 0.4],\n];\n\n$limit = 50.0;\n$slow = array_values(array_filter($queries, fn (array $q): bool => $q['ms'] >= $limit));\n\nusort($slow, fn (array $a, array $b): int => $b['ms'] <=> $a['ms']);\n\nforeach ($slow as $q) {\n    echo round($q['ms'], 1) . ' ms — ' . $q['sql'] . PHP_EOL;\n}\n\necho 'البطيئة: ' . count($slow) . ' من ' . count($queries) . PHP_EOL;\necho 'الحكم: ' . ($slow === [] ? 'تمام' : 'راجع الفهارس والاستعلامات') . PHP_EOL;",
+      "lines": [
+        [
+          "حد",
+          "50 ms."
+        ],
+        [
+          "فلترة",
+          "array_filter."
+        ],
+        [
+          "ترتيب",
+          "الأبطأ أولًا."
+        ],
+        [
+          "حكم",
+          "راجع."
+        ]
+      ],
+      "output": "240.7 ms — SELECT * FROM wp_postmeta WHERE meta_value LIKE \"%php%\"\n88.2 ms — SELECT * FROM wp_term_relationships\nالبطيئة: 2 من 4\nالحكم: راجع الفهارس والاستعلامات",
+      "experiments": [
+        {
+          "change": "كبّر الحد",
+          "result": "واحد بس."
+        },
+        {
+          "change": "صغّر الحد",
+          "result": "الكل بطيء."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "استعلام داخل حلقة",
+      "lang": "php",
+      "wrong": "get_post_meta لكل عنصر في حلقة",
+      "whyWrong": "استعلام لكل صف، فالصفحة بتتقل خطيًا.",
+      "error": "بطء واضح",
+      "right": "استعلام واحد مجمّع أو cache.",
+      "prevent": "راجع عدد الاستعلامات."
+    },
+    {
+      "title": "الإضافة مفعّلة على الإنتاج",
+      "lang": "php",
+      "wrong": "ترك Query Monitor شغالة للزوار",
+      "whyWrong": "بتضيف حِمل وبتكشف معلومات.",
+      "error": "بطء وتسريب",
+      "right": "فعّلها في التطوير فقط.",
+      "prevent": "تفعيل شرطي."
+    },
+    {
+      "title": "تجاهل الاستعلامات المكررة",
+      "lang": "php",
+      "wrong": "نفس الاستعلام 20 مرة في الطلب",
+      "whyWrong": "شغل مكرر بدون فايدة.",
+      "error": "زمن زيادة",
+      "right": "خزّن النتيجة واستخدمها.",
+      "prevent": "cache محلي."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "الصفحة بطيئة بدون سبب واضح",
+      "meaning": "استعلامات كتير أو بطيئة.",
+      "fix": "راجع لوحة Queries."
+    },
+    {
+      "error": "استعلام مكرر",
+      "meaning": "دالة بتتنادى في حلقة.",
+      "fix": "اجمع النتائج."
+    },
+    {
+      "error": "طلبات HTTP كتير",
+      "meaning": "طلبات خارجية في العرض.",
+      "fix": "خزّن النتائج."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "التطوير فقط.",
+      "راجع البطيء أولًا.",
+      "اجمع الاستعلامات.",
+      "قِس قبل وبعد."
+    ],
+    "should": [
+      "استخدم prepare.",
+      "cache للنتائج المتكررة.",
+      "راجع الهوكس."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "Query Monitor",
+      "b": "debug.log",
+      "when": "الأول للاستعلامات؛ التاني للأخطاء."
+    },
+    {
+      "a": "استعلام واحد",
+      "b": "استعلام في حلقة",
+      "when": "الأول أسرع دائمًا."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "تجميع",
+      "level": "easy",
+      "task": "اجمع عدد الاستعلامات لكل مستدعي.",
+      "hint": "مصفوفة بعدّاد.",
+      "solution": "<?php\n$by = [];\nforeach ($queries as $q) {\n    $by[$q['caller']] = ($by[$q['caller']] ?? 0) + 1;\n}",
+      "tests": [
+        "تجميع",
+        "عدّ"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "تكرار",
+      "level": "medium",
+      "task": "اكشف الاستعلامات المتطابقة.",
+      "hint": "array_count_values بعد التطبيع.",
+      "solution": "<?php\n$counts = array_count_values(array_map('normalizeSql', $queries));\n$dupes = array_filter($counts, fn (int $n): bool => $n > 1);",
+      "tests": [
+        "تكرار",
+        "تطبيع"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "بطيء",
+      "level": "hard",
+      "task": "احسب نسبة زمن الاستعلامات البطيئة من الإجمالي.",
+      "hint": "اجمع الطرفين.",
+      "solution": "<?php\n$total = array_sum(array_column($queries, 'ms'));\n$slow = array_sum(array_column(array_filter($queries, fn ($q) => $q['ms'] >= 50), 'ms'));\n$ratio = $total > 0 ? $slow / $total : 0.0;",
+      "tests": [
+        "نسبة",
+        "زمن"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه أهم لوحة عند بطء الصفحة؟",
+      "options": [
+        "Hooks",
+        "Queries",
+        "HTTP",
+        "Template"
+      ],
+      "answer": 1,
+      "whyRight": "الاستعلامات غالبًا السبب.",
+      "whyWrong": [
+        "مهمة بس مش الأولى.",
+        "الإجابة الصحيحة.",
+        "للطلبات الخارجية.",
+        "للقالب."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إيه معنى استعلام مكرر؟",
+      "options": [
+        "استعلام بطيء",
+        "نفس الاستعلام متكرر في الطلب",
+        "استعلام فاشل",
+        "استعلام محذوف"
+      ],
+      "answer": 1,
+      "whyRight": "تكرار.",
+      "whyWrong": [
+        "ده البطيء.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "ينفع تسيب Query Monitor مفعّلة على الإنتاج.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "حِمل وتسريب.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو نفّذت استعلام جوه حلقة 50 عنصر؟",
+      "options": [
+        "استعلام واحد",
+        "50 استعلام",
+        "مفيش فرق",
+        "بيتوقف"
+      ],
+      "answer": 1,
+      "whyRight": "واحد لكل عنصر.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "فرق كبير.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: الدالة اللي نفّذت الاستعلام اسمها ____.",
+      "answer": "caller",
+      "whyRight": "caller."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: get_post_meta داخل حلقة",
+      "hint": "",
+      "answer": "استخدم get_post_meta مع cache_update_post_meta_cache مسبقًا، أو استعلام واحد يجيب كل المفاتيح.",
+      "whyRight": "تقليل عدد الاستعلامات."
+    }
+  ],
+  "miniProject": {
+    "title": "تقرير أداء صفحة",
+    "goal": "أداة تلخّص استعلامات صفحة.",
+    "lang": "php",
+    "deliverable": "scripts/query-report.php.",
+    "requirements": [
+      "عدد الاستعلامات.",
+      "الأغلى بالمستدعي.",
+      "المكرر.",
+      "نسبة البطيء.",
+      "حكم نهائي."
+    ],
+    "steps": [
+      "اجمع البيانات.",
+      "رتّب بالمستدعي.",
+      "اكشف التكرار.",
+      "احسب النسبة.",
+      "اطبع التقرير."
+    ],
+    "starter": "<?php\n// scripts/query-report.php\n",
+    "solution": "<?php\n// scripts/query-report.php\nfunction report(array $queries, float $slowLimit = 50.0): array\n{\n    $total = array_sum(array_column($queries, 'ms'));\n    $slow = array_filter($queries, fn (array $q): bool => $q['ms'] >= $slowLimit);\n    $slowMs = array_sum(array_column($slow, 'ms'));\n\n    $byCaller = [];\n    foreach ($queries as $q) {\n        $byCaller[$q['caller']] = ($byCaller[$q['caller']] ?? 0) + $q['ms'];\n    }\n    arsort($byCaller);\n\n    return [\n        'count' => count($queries),\n        'total_ms' => round($total, 1),\n        'slow_count' => count($slow),\n        'slow_ratio' => $total > 0 ? round($slowMs / $total * 100) : 0,\n        'top_caller' => array_key_first($byCaller),\n    ];\n}",
+    "solutionNotes": "التقرير بيربط الزمن بالمستدعي، وده اللي بيوصلك للكود المسؤول.",
+    "improvements": [
+      "أضف كشف التكرار.",
+      "أضف مقارنة بين نسختين.",
+      "أضف تنبيه عند تجاوز حد."
+    ]
+  },
+  "summary": [
+    "Query Monitor في التطوير.",
+    "راجع Queries أولًا.",
+    "المستدعي بيوصلك للكود.",
+    "المكرر شغل ضايع.",
+    "قِس قبل وبعد."
+  ],
+  "checklist": [
+    "أفعّل الإضافة.",
+    "أقرا اللوحات.",
+    "أرتب بالمستدعي.",
+    "أصلح وأقيس."
+  ],
+  "glossary": [
+    {
+      "ar": "استعلام",
+      "en": "query",
+      "meaning": "طلب لقاعدة البيانات."
+    },
+    {
+      "ar": "مستدعي",
+      "en": "caller",
+      "meaning": "الدالة المسؤولة."
+    },
+    {
+      "ar": "مكرر",
+      "en": "duplicate",
+      "meaning": "نفس الاستعلام."
+    }
+  ],
+  "references": [
+    {
+      "title": "Query Monitor — الموقع الرسمي",
+      "url": "https://querymonitor.com/"
+    },
+    {
+      "title": "WordPress.org — Query Monitor",
+      "url": "https://wordpress.org/plugins/query-monitor/"
+    },
+    {
+      "title": "WordPress — $wpdb",
+      "url": "https://developer.wordpress.org/reference/classes/wpdb/"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/testing/phpunit",
+  "nextNote": "الدرس الجاي عن PHPUnit.",
+  "contentVersion": "3.0"
+}
