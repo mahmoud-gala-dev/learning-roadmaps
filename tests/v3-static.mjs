@@ -95,10 +95,19 @@ async function checkOne(ek) {
     const r = await run(chrome, ['--headless=new', '--disable-gpu', '--no-sandbox', '--user-data-dir=' + prof, '--virtual-time-budget=2500', '--dump-dom', url], { encoding: 'utf8', timeout: 90000, maxBuffer: 128 * 1024 * 1024 });
     dom = r.stdout;
   } catch (e) { return { ek, error: 'chrome failed ' + e.message }; }
-  const missing = HEADS.filter(h => !dom.includes(h));
-  const bad = /(<p>|<li>|<td>|<span>|<div>|<dd>)\s*(undefined|NaN)\s*</.test(dom.slice(dom.indexOf('v3card')));
-  const ok = dom.includes('v3card') && !missing.length && !bad;
-  return { ek, ok, missing, badValue: bad };
+  // A dump of the page contains the renderer's own source, and the section headings exist in the
+  // V3T dictionary, so grepping the raw DOM passes even when nothing rendered. Strip every <script>
+  // and <style> first, then require the rendered card itself: one section per lesson slug plus real
+  // text in it. This is what makes a false ok impossible.
+  const body = dom.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '');
+  const missing = HEADS.filter(h => !body.includes(h));
+  const slug = ek.split('/').slice(-1)[0].replace(/[^a-z0-9]/gi, '-');
+  const sections = (body.match(new RegExp('id="v3s-[a-z0-9-]*' + slug + '-', 'gi')) || []).length;
+  const cardAt = body.indexOf('class="lcard c-long v3card"');
+  const cardText = cardAt >= 0 ? body.slice(cardAt, cardAt + 400000).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : '';
+  const bad = /(<p>|<li>|<td>|<span>|<div>|<dd>)\s*(undefined|NaN)\s*</.test(cardText);
+  const ok = cardAt >= 0 && sections >= 18 && !missing.length && !bad && cardText.length > 500;
+  return { ek, ok, missing, badValue: bad, sections, chars: cardText.length };
 }
 
 let cursor = 0;
@@ -107,8 +116,8 @@ async function worker() {
     const ek = sample[cursor++];
     const r = await checkOne(ek);
     if (r.error) { results.errors.push(`${ek}: ${r.error}`); continue; }
-    results.lessons.push({ ek: r.ek, ok: r.ok, missing: r.missing, badValue: r.badValue });
-    if (!r.ok) results.errors.push(`${ek}: missing=${r.missing.join(',')} badValue=${r.badValue}`);
+    results.lessons.push({ ek: r.ek, ok: r.ok, missing: r.missing, badValue: r.badValue, sections: r.sections, chars: r.chars });
+    if (!r.ok) results.errors.push(`${ek}: sections=${r.sections} chars=${r.chars} missing=${r.missing.join(',')} badValue=${r.badValue}`);
   }
 }
 await Promise.all(Array.from({ length: Math.min(CONC, sample.length) }, worker));

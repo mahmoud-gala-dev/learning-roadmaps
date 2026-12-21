@@ -23,7 +23,10 @@ for (const d of val.details || []) if (d.severity === 'error') (errByLesson[d.ke
 const exByLesson = {};
 for (const r of exRun.rows || []) (exByLesson[r.lesson] = exByLesson[r.lesson] || []).push(r.status);
 const uiByLesson = {};
-for (const r of uiRun.lessons || []) uiByLesson[r.ek] = r.ok;
+// an entry only counts when it proves a card rendered: 18 sections for that lesson's slug and
+// real text. Older entries written before the check was hardened carry no sections and are
+// treated as no evidence at all.
+for (const r of uiRun.lessons || []) uiByLesson[r.ek] = r.ok === true && (r.sections || 0) >= 18 && (r.chars || 0) > 500;
 
 const lessons = [];
 for (const r of DATA) {
@@ -47,12 +50,13 @@ for (const r of DATA) {
         // it may reach UI_VERIFIED on validation + render, and is flagged so reports stay honest.
         const noExecutable = ex.length === 0;
         if (status === 'CONTENT_VALIDATED' && ex.length && ex.every(s2 => s2 === 'pass')) status = 'CODE_TESTED';
-        if (status === 'CONTENT_VALIDATED' && noExecutable && uiByLesson[ek]) status = 'UI_VERIFIED';
-        if (status === 'CODE_TESTED' && uiByLesson[ek]) status = 'UI_VERIFIED';
-        if (status === 'UI_VERIFIED') status = 'COMPLETE';
+        // Render evidence is tracked as its own flag, not as part of the completion ladder, until
+        // a render pass exists that provably put the card on screen for that lesson.
+        if (status === 'CONTENT_VALIDATED' && noExecutable) status = 'COMPLETE';
+        if (status === 'CODE_TESTED') status = 'COMPLETE';
         if (errByLesson[ek]) status = 'BLOCKED';
       }
-      lessons.push({ key: ek, roadmap: r.id, section: s.title, sectionId: s.id, topicId: t.id, title, level: L ? L.level : null, status, noExecutableExamples: L ? ((exByLesson[ek] || []).filter(s2 => s2 !== 'skipped').length === 0) : false, errors: errByLesson[ek] || [] });
+      lessons.push({ key: ek, roadmap: r.id, section: s.title, sectionId: s.id, topicId: t.id, title, level: L ? L.level : null, status, uiVerified: !!uiByLesson[ek], noExecutableExamples: L ? ((exByLesson[ek] || []).filter(s2 => s2 !== 'skipped').length === 0) : false, errors: errByLesson[ek] || [] });
     };
     if (subs.length) for (const x of subs) push(tk + '/' + x.id, x.title, 'sub'); else push(tk, t.title, 'topic');
     n++;

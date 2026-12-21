@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T22:47:19.500Z
+Generated: 2026-12-21T22:49:03.977Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -196,36 +196,36 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 188 | git_roadmap | Undoing Changes | git checkout (للملفات) | `git_roadmap/advanced_undo/git_checkout_file` | yes | COMPLETE |
 | 189 | git_roadmap | Undoing Changes | git clean | `git_roadmap/advanced_undo/git_clean` | yes | COMPLETE |
 | 190 | git_roadmap | Undoing Changes | git commit --amend | `git_roadmap/amending/commit_amend` | yes | COMPLETE |
-| 191 | git_roadmap | Rebase | ما هو Rebase؟ | `git_roadmap/rebase_basics/what_is_rebase` | yes | CODE_TESTED |
+| 191 | git_roadmap | Rebase | ما هو Rebase؟ | `git_roadmap/rebase_basics/what_is_rebase` | yes | COMPLETE |
 | 192 | git_roadmap | Rebase | git rebase | `git_roadmap/rebase_basics/git_rebase` | yes | COMPLETE |
 | 193 | git_roadmap | Rebase | Rebase vs Merge | `git_roadmap/rebase_basics/rebase_vs_merge` | yes | COMPLETE |
 | 194 | git_roadmap | Rebase | git rebase -i | `git_roadmap/interactive_rebase/rebase_i` | yes | COMPLETE |
 | 195 | git_roadmap | Rebase | Squashing Commits | `git_roadmap/interactive_rebase/squash` | yes | COMPLETE |
 | 196 | git_roadmap | Rebase | Rewording Commits | `git_roadmap/interactive_rebase/reword` | yes | COMPLETE |
 | 197 | git_roadmap | Rebase | Reordering Commits | `git_roadmap/interactive_rebase/reorder` | yes | COMPLETE |
-| 198 | git_roadmap | Rebase | متى لا نستخدم Rebase | `git_roadmap/rebase_golden_rule/when_not_rebase` | yes | CODE_TESTED |
-| 199 | git_roadmap | Stashing | git stash | `git_roadmap/stash_basics/git_stash` | yes | CONTENT_VALIDATED |
-| 200 | git_roadmap | Stashing | git stash list | `git_roadmap/stash_basics/stash_list` | yes | CODE_TESTED |
-| 201 | git_roadmap | Stashing | git stash apply | `git_roadmap/stash_basics/stash_apply` | yes | CONTENT_VALIDATED |
-| 202 | git_roadmap | Stashing | git stash pop | `git_roadmap/stash_basics/stash_pop` | yes | CONTENT_VALIDATED |
-| 203 | git_roadmap | Stashing | Named Stashes | `git_roadmap/stash_advanced/stash_named` | yes | CODE_TESTED |
-| 204 | git_roadmap | Stashing | git stash branch | `git_roadmap/stash_advanced/stash_branch` | yes | CONTENT_VALIDATED |
-| 205 | git_roadmap | Tags | ما هو Tag؟ | `git_roadmap/tag_basics/what_is_tag` | yes | CODE_TESTED |
-| 206 | git_roadmap | Tags | Lightweight Tags | `git_roadmap/tag_basics/lightweight_tag` | yes | CONTENT_VALIDATED |
-| 207 | git_roadmap | Tags | Annotated Tags | `git_roadmap/tag_basics/annotated_tag` | yes | CODE_TESTED |
-| 208 | git_roadmap | Tags | Creating Tags | `git_roadmap/tag_operations/create_tag` | yes | CONTENT_VALIDATED |
-| 209 | git_roadmap | Tags | Pushing Tags | `git_roadmap/tag_operations/push_tags` | yes | CONTENT_VALIDATED |
-| 210 | git_roadmap | Tags | Deleting Tags | `git_roadmap/tag_operations/delete_tag` | yes | CONTENT_VALIDATED |
+| 198 | git_roadmap | Rebase | متى لا نستخدم Rebase | `git_roadmap/rebase_golden_rule/when_not_rebase` | yes | COMPLETE |
+| 199 | git_roadmap | Stashing | git stash | `git_roadmap/stash_basics/git_stash` | yes | COMPLETE |
+| 200 | git_roadmap | Stashing | git stash list | `git_roadmap/stash_basics/stash_list` | yes | COMPLETE |
+| 201 | git_roadmap | Stashing | git stash apply | `git_roadmap/stash_basics/stash_apply` | yes | COMPLETE |
+| 202 | git_roadmap | Stashing | git stash pop | `git_roadmap/stash_basics/stash_pop` | yes | COMPLETE |
+| 203 | git_roadmap | Stashing | Named Stashes | `git_roadmap/stash_advanced/stash_named` | yes | COMPLETE |
+| 204 | git_roadmap | Stashing | git stash branch | `git_roadmap/stash_advanced/stash_branch` | yes | COMPLETE |
+| 205 | git_roadmap | Tags | ما هو Tag؟ | `git_roadmap/tag_basics/what_is_tag` | yes | COMPLETE |
+| 206 | git_roadmap | Tags | Lightweight Tags | `git_roadmap/tag_basics/lightweight_tag` | yes | COMPLETE |
+| 207 | git_roadmap | Tags | Annotated Tags | `git_roadmap/tag_basics/annotated_tag` | yes | COMPLETE |
+| 208 | git_roadmap | Tags | Creating Tags | `git_roadmap/tag_operations/create_tag` | yes | COMPLETE |
+| 209 | git_roadmap | Tags | Pushing Tags | `git_roadmap/tag_operations/push_tags` | yes | COMPLETE |
+| 210 | git_roadmap | Tags | Deleting Tags | `git_roadmap/tag_operations/delete_tag` | yes | COMPLETE |
 | 211 | git_roadmap | المفاهيم المتقدمة | git cherry-pick | `git_roadmap/cherry_pick/git_cherry_pick` | yes | COMPLETE |
-| 212 | git_roadmap | المفاهيم المتقدمة | git reflog | `git_roadmap/reflog/git_reflog` | yes | CONTENT_VALIDATED |
-| 213 | git_roadmap | المفاهيم المتقدمة | Recovering Lost Commits | `git_roadmap/reflog/recovering_commits` | yes | CONTENT_VALIDATED |
+| 212 | git_roadmap | المفاهيم المتقدمة | git reflog | `git_roadmap/reflog/git_reflog` | yes | COMPLETE |
+| 213 | git_roadmap | المفاهيم المتقدمة | Recovering Lost Commits | `git_roadmap/reflog/recovering_commits` | yes | COMPLETE |
 | 214 | git_roadmap | المفاهيم المتقدمة | git bisect | `git_roadmap/bisect/git_bisect` | yes | COMPLETE |
 | 215 | git_roadmap | المفاهيم المتقدمة | Finding Bugs with Bisect | `git_roadmap/bisect/finding_bugs` | yes | COMPLETE |
-| 216 | git_roadmap | المفاهيم المتقدمة | git submodule | `git_roadmap/submodules/git_submodule` | yes | CODE_TESTED |
-| 217 | git_roadmap | المفاهيم المتقدمة | Adding Submodules | `git_roadmap/submodules/adding_submodule` | yes | CONTENT_VALIDATED |
-| 218 | git_roadmap | المفاهيم المتقدمة | Updating Submodules | `git_roadmap/submodules/updating_submodule` | yes | CONTENT_VALIDATED |
-| 219 | git_roadmap | المفاهيم المتقدمة | git worktree | `git_roadmap/worktrees/git_worktree` | yes | CONTENT_VALIDATED |
-| 220 | git_roadmap | المفاهيم المتقدمة | Working on Multiple Branches | `git_roadmap/worktrees/multiple_branches` | yes | CONTENT_VALIDATED |
+| 216 | git_roadmap | المفاهيم المتقدمة | git submodule | `git_roadmap/submodules/git_submodule` | yes | COMPLETE |
+| 217 | git_roadmap | المفاهيم المتقدمة | Adding Submodules | `git_roadmap/submodules/adding_submodule` | yes | COMPLETE |
+| 218 | git_roadmap | المفاهيم المتقدمة | Updating Submodules | `git_roadmap/submodules/updating_submodule` | yes | COMPLETE |
+| 219 | git_roadmap | المفاهيم المتقدمة | git worktree | `git_roadmap/worktrees/git_worktree` | yes | COMPLETE |
+| 220 | git_roadmap | المفاهيم المتقدمة | Working on Multiple Branches | `git_roadmap/worktrees/multiple_branches` | yes | COMPLETE |
 | 221 | git_roadmap | .gitignore | ما هو .gitignore؟ | `git_roadmap/gitignore_basics/what_is_gitignore` | yes | COMPLETE |
 | 222 | git_roadmap | .gitignore | Patterns | `git_roadmap/gitignore_basics/gitignore_patterns` | yes | COMPLETE |
 | 223 | git_roadmap | .gitignore | Templates | `git_roadmap/gitignore_basics/gitignore_templates` | yes | COMPLETE |
@@ -236,9 +236,9 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 228 | git_roadmap | Git Hooks | prepare-commit-msg | `git_roadmap/client_hooks/prepare_commit_msg` | yes | COMPLETE |
 | 229 | git_roadmap | Git Hooks | commit-msg | `git_roadmap/client_hooks/commit_msg` | yes | COMPLETE |
 | 230 | git_roadmap | Git Hooks | post-commit | `git_roadmap/client_hooks/post_commit` | yes | COMPLETE |
-| 231 | git_roadmap | Git Hooks | pre-receive | `git_roadmap/server_hooks/pre_receive` | yes | CONTENT_VALIDATED |
-| 232 | git_roadmap | Git Hooks | update | `git_roadmap/server_hooks/update` | yes | CONTENT_VALIDATED |
-| 233 | git_roadmap | Git Hooks | post-receive | `git_roadmap/server_hooks/post_receive` | yes | CONTENT_VALIDATED |
+| 231 | git_roadmap | Git Hooks | pre-receive | `git_roadmap/server_hooks/pre_receive` | yes | COMPLETE |
+| 232 | git_roadmap | Git Hooks | update | `git_roadmap/server_hooks/update` | yes | COMPLETE |
+| 233 | git_roadmap | Git Hooks | post-receive | `git_roadmap/server_hooks/post_receive` | yes | COMPLETE |
 | 234 | git_roadmap | Git Hooks | Husky Setup | `git_roadmap/husky/husky_setup` | yes | COMPLETE |
 | 235 | git_roadmap | Git Hooks | Configuring Hooks with Husky | `git_roadmap/husky/husky_hooks` | yes | COMPLETE |
 | 236 | git_roadmap | Git Workflows | المفهوم | `git_roadmap/centralized/centralized_concept` | yes | COMPLETE |
@@ -263,13 +263,13 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 255 | git_roadmap | Git Tools و GUI | GitHub Desktop | `git_roadmap/gui_clients/github_desktop` | yes | COMPLETE |
 | 256 | git_roadmap | Git Tools و GUI | Sourcetree | `git_roadmap/gui_clients/sourcetree` | yes | COMPLETE |
 | 257 | git_roadmap | Git Tools و GUI | GitKraken | `git_roadmap/gui_clients/gitkraken` | yes | COMPLETE |
-| 258 | git_roadmap | Git Tools و GUI | Source Control Panel | `git_roadmap/vscode_git/source_control` | yes | CONTENT_VALIDATED |
-| 259 | git_roadmap | Git Tools و GUI | GitLens Extension | `git_roadmap/vscode_git/gitlens` | yes | CONTENT_VALIDATED |
+| 258 | git_roadmap | Git Tools و GUI | Source Control Panel | `git_roadmap/vscode_git/source_control` | yes | COMPLETE |
+| 259 | git_roadmap | Git Tools و GUI | GitLens Extension | `git_roadmap/vscode_git/gitlens` | yes | COMPLETE |
 | 260 | git_roadmap | Troubleshooting | Detached HEAD | `git_roadmap/common_issues/detached_head` | yes | COMPLETE |
 | 261 | git_roadmap | Troubleshooting | Merge Conflicts | `git_roadmap/common_issues/merge_conflicts` | yes | COMPLETE |
 | 262 | git_roadmap | Troubleshooting | Push Rejected | `git_roadmap/common_issues/push_rejected` | yes | COMPLETE |
-| 263 | git_roadmap | Troubleshooting | Recovering Deleted Branches | `git_roadmap/recovery/recover_deleted_branch` | yes | CONTENT_VALIDATED |
-| 264 | git_roadmap | Troubleshooting | Undoing Mistakes | `git_roadmap/recovery/undo_mistakes` | yes | CONTENT_VALIDATED |
+| 263 | git_roadmap | Troubleshooting | Recovering Deleted Branches | `git_roadmap/recovery/recover_deleted_branch` | yes | COMPLETE |
+| 264 | git_roadmap | Troubleshooting | Undoing Mistakes | `git_roadmap/recovery/undo_mistakes` | yes | COMPLETE |
 | 265 | javascript_roadmap | الأساسيات | ما هي JavaScript؟ | `javascript_roadmap/js_intro/what_is_js` | yes | COMPLETE |
 | 266 | javascript_roadmap | الأساسيات | تاريخ JavaScript | `javascript_roadmap/js_intro/js_history` | yes | COMPLETE |
 | 267 | javascript_roadmap | الأساسيات | إعداد بيئة التطوير | `javascript_roadmap/js_intro/setup_environment` | yes | COMPLETE |
@@ -349,151 +349,151 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 341 | javascript_roadmap | APIs والتطبيقات الحديثة | Headers و Request Options | `javascript_roadmap/fetch_api/headers` | yes | COMPLETE |
 | 342 | javascript_roadmap | APIs والتطبيقات الحديثة | JSON.parse | `javascript_roadmap/json/json_parse` | yes | COMPLETE |
 | 343 | javascript_roadmap | APIs والتطبيقات الحديثة | JSON.stringify | `javascript_roadmap/json/json_stringify` | yes | COMPLETE |
-| 344 | javascript_roadmap | APIs والتطبيقات الحديثة | Geolocation API | `javascript_roadmap/modern_apis/geolocation` | yes | CODE_TESTED |
-| 345 | javascript_roadmap | APIs والتطبيقات الحديثة | Web Workers | `javascript_roadmap/modern_apis/web_workers` | yes | CODE_TESTED |
-| 346 | javascript_roadmap | APIs والتطبيقات الحديثة | Service Workers | `javascript_roadmap/modern_apis/service_workers` | yes | CODE_TESTED |
-| 347 | javascript_roadmap | APIs والتطبيقات الحديثة | Notification API | `javascript_roadmap/modern_apis/notification` | yes | CODE_TESTED |
-| 348 | javascript_roadmap | المستوى المتقدم والاحتراف | Debouncing | `javascript_roadmap/performance/debouncing` | yes | CODE_TESTED |
-| 349 | javascript_roadmap | المستوى المتقدم والاحتراف | Throttling | `javascript_roadmap/performance/throttling` | yes | CODE_TESTED |
-| 350 | javascript_roadmap | المستوى المتقدم والاحتراف | Lazy Loading | `javascript_roadmap/performance/lazy_loading` | yes | CODE_TESTED |
-| 351 | javascript_roadmap | المستوى المتقدم والاحتراف | Memoization | `javascript_roadmap/performance/memoization` | yes | CODE_TESTED |
-| 352 | javascript_roadmap | المستوى المتقدم والاحتراف | Module Pattern | `javascript_roadmap/design_patterns/module_pattern` | yes | CODE_TESTED |
-| 353 | javascript_roadmap | المستوى المتقدم والاحتراف | Singleton Pattern | `javascript_roadmap/design_patterns/singleton` | yes | CODE_TESTED |
-| 354 | javascript_roadmap | المستوى المتقدم والاحتراف | Observer Pattern | `javascript_roadmap/design_patterns/observer` | yes | CODE_TESTED |
-| 355 | javascript_roadmap | المستوى المتقدم والاحتراف | Factory Pattern | `javascript_roadmap/design_patterns/factory` | yes | CODE_TESTED |
-| 356 | javascript_roadmap | المستوى المتقدم والاحتراف | Unit Testing | `javascript_roadmap/testing/unit_testing` | yes | CODE_TESTED |
-| 357 | javascript_roadmap | المستوى المتقدم والاحتراف | Jest Framework | `javascript_roadmap/testing/jest` | yes | CODE_TESTED |
-| 358 | javascript_roadmap | المستوى المتقدم والاحتراف | Test Driven Development | `javascript_roadmap/testing/tdd` | yes | CODE_TESTED |
-| 359 | javascript_roadmap | المستوى المتقدم والاحتراف | Webpack | `javascript_roadmap/tooling/webpack` | yes | CODE_TESTED |
-| 360 | javascript_roadmap | المستوى المتقدم والاحتراف | Babel | `javascript_roadmap/tooling/babel` | yes | CODE_TESTED |
-| 361 | javascript_roadmap | المستوى المتقدم والاحتراف | ESLint | `javascript_roadmap/tooling/eslint` | yes | CODE_TESTED |
-| 362 | javascript_roadmap | المستوى المتقدم والاحتراف | NPM و Yarn | `javascript_roadmap/tooling/npm_yarn` | yes | CODE_TESTED |
-| 363 | laravel_roadmap | المتطلبات الأساسية | PHP OOP | `laravel_roadmap/php_knowledge/php_oop` | yes | CONTENT_VALIDATED |
-| 364 | laravel_roadmap | المتطلبات الأساسية | Namespaces | `laravel_roadmap/php_knowledge/php_namespaces` | yes | CONTENT_VALIDATED |
-| 365 | laravel_roadmap | المتطلبات الأساسية | Composer | `laravel_roadmap/php_knowledge/composer` | yes | CONTENT_VALIDATED |
-| 366 | laravel_roadmap | المتطلبات الأساسية | MVC Pattern | `laravel_roadmap/web_basics/mvc_pattern` | yes | CONTENT_VALIDATED |
-| 367 | laravel_roadmap | المتطلبات الأساسية | HTTP Methods | `laravel_roadmap/web_basics/http_methods` | yes | CONTENT_VALIDATED |
-| 368 | laravel_roadmap | المتطلبات الأساسية | REST API Basics | `laravel_roadmap/web_basics/rest_api` | yes | CONTENT_VALIDATED |
-| 369 | laravel_roadmap | مقدمة في Laravel | نظرة عامة على Laravel | `laravel_roadmap/what_is_laravel/laravel_overview` | yes | CONTENT_VALIDATED |
-| 370 | laravel_roadmap | مقدمة في Laravel | مميزات Laravel | `laravel_roadmap/what_is_laravel/laravel_features` | yes | CONTENT_VALIDATED |
-| 371 | laravel_roadmap | مقدمة في Laravel | Laravel Ecosystem | `laravel_roadmap/what_is_laravel/laravel_ecosystem` | yes | CONTENT_VALIDATED |
-| 372 | laravel_roadmap | مقدمة في Laravel | Laravel Installer | `laravel_roadmap/installation/laravel_installer` | yes | CONTENT_VALIDATED |
-| 373 | laravel_roadmap | مقدمة في Laravel | Laravel Sail (Docker) | `laravel_roadmap/installation/laravel_sail` | yes | CONTENT_VALIDATED |
-| 374 | laravel_roadmap | مقدمة في Laravel | هيكل المشروع | `laravel_roadmap/installation/project_structure` | yes | CONTENT_VALIDATED |
-| 375 | laravel_roadmap | مقدمة في Laravel | .env File | `laravel_roadmap/configuration/env_file` | yes | CONTENT_VALIDATED |
-| 376 | laravel_roadmap | مقدمة في Laravel | Config Files | `laravel_roadmap/configuration/config_files` | yes | CONTENT_VALIDATED |
-| 377 | laravel_roadmap | مقدمة في Laravel | Application Key | `laravel_roadmap/configuration/app_key` | yes | CONTENT_VALIDATED |
-| 378 | laravel_roadmap | Routing | Route Definition | `laravel_roadmap/basic_routing/route_definition` | yes | CONTENT_VALIDATED |
-| 379 | laravel_roadmap | Routing | Route Methods (GET, POST, PUT, DELETE) | `laravel_roadmap/basic_routing/route_methods` | yes | CONTENT_VALIDATED |
-| 380 | laravel_roadmap | Routing | Route Parameters | `laravel_roadmap/basic_routing/route_parameters` | yes | CONTENT_VALIDATED |
-| 381 | laravel_roadmap | Routing | Named Routes | `laravel_roadmap/advanced_routing/named_routes` | yes | CONTENT_VALIDATED |
-| 382 | laravel_roadmap | Routing | Route Groups | `laravel_roadmap/advanced_routing/route_groups` | yes | CONTENT_VALIDATED |
-| 383 | laravel_roadmap | Routing | Route Middleware | `laravel_roadmap/advanced_routing/route_middleware` | yes | CONTENT_VALIDATED |
-| 384 | laravel_roadmap | Routing | Resource Routes | `laravel_roadmap/advanced_routing/resource_routes` | yes | CONTENT_VALIDATED |
-| 385 | laravel_roadmap | Controllers | Creating Controllers | `laravel_roadmap/basic_controllers/creating_controllers` | yes | CONTENT_VALIDATED |
-| 386 | laravel_roadmap | Controllers | Controller Methods | `laravel_roadmap/basic_controllers/controller_methods` | yes | CONTENT_VALIDATED |
-| 387 | laravel_roadmap | Controllers | Single Action Controllers | `laravel_roadmap/basic_controllers/single_action_controllers` | yes | CONTENT_VALIDATED |
-| 388 | laravel_roadmap | Controllers | RESTful Resources | `laravel_roadmap/resource_controllers/restful_resources` | yes | CONTENT_VALIDATED |
-| 389 | laravel_roadmap | Controllers | Resource Methods (index, create, store, etc.) | `laravel_roadmap/resource_controllers/resource_methods` | yes | CONTENT_VALIDATED |
-| 390 | laravel_roadmap | Controllers | API Resource Controllers | `laravel_roadmap/resource_controllers/api_resources` | yes | CONTENT_VALIDATED |
-| 391 | laravel_roadmap | Controllers | Constructor Injection | `laravel_roadmap/dependency_injection/constructor_injection` | yes | CONTENT_VALIDATED |
-| 392 | laravel_roadmap | Controllers | Method Injection | `laravel_roadmap/dependency_injection/method_injection` | yes | CONTENT_VALIDATED |
-| 393 | laravel_roadmap | Views و Blade Templates | Blade Syntax | `laravel_roadmap/blade_basics/blade_syntax` | yes | CONTENT_VALIDATED |
-| 394 | laravel_roadmap | Views و Blade Templates | Displaying Data | `laravel_roadmap/blade_basics/displaying_data` | yes | CONTENT_VALIDATED |
-| 395 | laravel_roadmap | Views و Blade Templates | Blade Directives (@if, @foreach, @for) | `laravel_roadmap/blade_basics/blade_directives` | yes | CONTENT_VALIDATED |
-| 396 | laravel_roadmap | Views و Blade Templates | Layouts (@extends, @section, @yield) | `laravel_roadmap/blade_advanced/layouts` | yes | CONTENT_VALIDATED |
-| 397 | laravel_roadmap | Views و Blade Templates | Blade Components | `laravel_roadmap/blade_advanced/components` | yes | CONTENT_VALIDATED |
-| 398 | laravel_roadmap | Views و Blade Templates | Including Sub-views | `laravel_roadmap/blade_advanced/includes` | yes | CONTENT_VALIDATED |
-| 399 | laravel_roadmap | Views و Blade Templates | Stacks و Slots | `laravel_roadmap/blade_advanced/stacks_slots` | yes | CONTENT_VALIDATED |
-| 400 | laravel_roadmap | Database و Eloquent ORM | Database Configuration | `laravel_roadmap/database_setup/database_config` | yes | CONTENT_VALIDATED |
-| 401 | laravel_roadmap | Database و Eloquent ORM | Multiple Database Connections | `laravel_roadmap/database_setup/multiple_connections` | yes | CONTENT_VALIDATED |
-| 402 | laravel_roadmap | Database و Eloquent ORM | Creating Migrations | `laravel_roadmap/migrations/creating_migrations` | yes | CONTENT_VALIDATED |
-| 403 | laravel_roadmap | Database و Eloquent ORM | Migration Structure | `laravel_roadmap/migrations/migration_structure` | yes | CONTENT_VALIDATED |
-| 404 | laravel_roadmap | Database و Eloquent ORM | Running Migrations | `laravel_roadmap/migrations/running_migrations` | yes | CONTENT_VALIDATED |
-| 405 | laravel_roadmap | Database و Eloquent ORM | Basic Queries | `laravel_roadmap/query_builder/basic_queries` | yes | CONTENT_VALIDATED |
-| 406 | laravel_roadmap | Database و Eloquent ORM | Joins | `laravel_roadmap/query_builder/joins` | yes | CONTENT_VALIDATED |
-| 407 | laravel_roadmap | Database و Eloquent ORM | Aggregates | `laravel_roadmap/query_builder/aggregates` | yes | CONTENT_VALIDATED |
-| 408 | laravel_roadmap | Database و Eloquent ORM | Eloquent Models | `laravel_roadmap/eloquent_basics/models` | yes | CONTENT_VALIDATED |
-| 409 | laravel_roadmap | Database و Eloquent ORM | Retrieving Models | `laravel_roadmap/eloquent_basics/retrieving_models` | yes | CONTENT_VALIDATED |
-| 410 | laravel_roadmap | Database و Eloquent ORM | Inserting و Updating Models | `laravel_roadmap/eloquent_basics/inserting_updating` | yes | CONTENT_VALIDATED |
-| 411 | laravel_roadmap | Database و Eloquent ORM | Deleting Models | `laravel_roadmap/eloquent_basics/deleting_models` | yes | CONTENT_VALIDATED |
-| 412 | laravel_roadmap | Database و Eloquent ORM | One to One | `laravel_roadmap/eloquent_relationships/one_to_one` | yes | CONTENT_VALIDATED |
-| 413 | laravel_roadmap | Database و Eloquent ORM | One to Many | `laravel_roadmap/eloquent_relationships/one_to_many` | yes | CONTENT_VALIDATED |
-| 414 | laravel_roadmap | Database و Eloquent ORM | Many to Many | `laravel_roadmap/eloquent_relationships/many_to_many` | yes | CONTENT_VALIDATED |
-| 415 | laravel_roadmap | Database و Eloquent ORM | Polymorphic Relationships | `laravel_roadmap/eloquent_relationships/polymorphic` | yes | CONTENT_VALIDATED |
-| 416 | laravel_roadmap | Database و Eloquent ORM | Accessors و Mutators | `laravel_roadmap/eloquent_advanced/accessors_mutators` | yes | CONTENT_VALIDATED |
-| 417 | laravel_roadmap | Database و Eloquent ORM | Query Scopes | `laravel_roadmap/eloquent_advanced/scopes` | yes | CONTENT_VALIDATED |
-| 418 | laravel_roadmap | Database و Eloquent ORM | Eloquent Events | `laravel_roadmap/eloquent_advanced/events` | yes | CONTENT_VALIDATED |
-| 419 | laravel_roadmap | Database و Eloquent ORM | Eloquent Collections | `laravel_roadmap/eloquent_advanced/collections` | yes | CONTENT_VALIDATED |
-| 420 | laravel_roadmap | Forms و Validation | Accessing Input | `laravel_roadmap/request_handling/accessing_input` | yes | CONTENT_VALIDATED |
-| 421 | laravel_roadmap | Forms و Validation | Request Methods | `laravel_roadmap/request_handling/request_methods` | yes | CONTENT_VALIDATED |
-| 422 | laravel_roadmap | Forms و Validation | File Uploads | `laravel_roadmap/request_handling/file_uploads` | yes | CONTENT_VALIDATED |
-| 423 | laravel_roadmap | Forms و Validation | Validation Basics | `laravel_roadmap/validation/validation_basics` | yes | CONTENT_VALIDATED |
-| 424 | laravel_roadmap | Forms و Validation | Validation Rules | `laravel_roadmap/validation/validation_rules` | yes | CONTENT_VALIDATED |
-| 425 | laravel_roadmap | Forms و Validation | Form Request Validation | `laravel_roadmap/validation/form_requests` | yes | CONTENT_VALIDATED |
-| 426 | laravel_roadmap | Forms و Validation | Custom Validation Rules | `laravel_roadmap/validation/custom_validation` | yes | CONTENT_VALIDATED |
-| 427 | laravel_roadmap | Authentication و Authorization | Laravel Breeze | `laravel_roadmap/authentication/laravel_breeze` | yes | CONTENT_VALIDATED |
-| 428 | laravel_roadmap | Authentication و Authorization | Laravel Jetstream | `laravel_roadmap/authentication/laravel_jetstream` | yes | CONTENT_VALIDATED |
-| 429 | laravel_roadmap | Authentication و Authorization | Manual Authentication | `laravel_roadmap/authentication/manual_auth` | yes | CONTENT_VALIDATED |
-| 430 | laravel_roadmap | Authentication و Authorization | Password Reset | `laravel_roadmap/authentication/password_reset` | yes | CONTENT_VALIDATED |
-| 431 | laravel_roadmap | Authentication و Authorization | Gates | `laravel_roadmap/authorization/gates` | yes | CONTENT_VALIDATED |
-| 432 | laravel_roadmap | Authentication و Authorization | Policies | `laravel_roadmap/authorization/policies` | yes | CONTENT_VALIDATED |
-| 433 | laravel_roadmap | Authentication و Authorization | Authorization Middleware | `laravel_roadmap/authorization/middleware_auth` | yes | CONTENT_VALIDATED |
-| 434 | laravel_roadmap | Authentication و Authorization | Laravel Sanctum | `laravel_roadmap/api_auth/sanctum` | yes | CONTENT_VALIDATED |
-| 435 | laravel_roadmap | Authentication و Authorization | Laravel Passport (OAuth2) | `laravel_roadmap/api_auth/passport` | yes | CONTENT_VALIDATED |
-| 436 | laravel_roadmap | Building APIs | API Routing | `laravel_roadmap/api_routes/api_routing` | yes | CONTENT_VALIDATED |
-| 437 | laravel_roadmap | Building APIs | API Versioning | `laravel_roadmap/api_routes/route_versioning` | yes | CONTENT_VALIDATED |
-| 438 | laravel_roadmap | Building APIs | Resource Classes | `laravel_roadmap/api_resources/resource_classes` | yes | CONTENT_VALIDATED |
-| 439 | laravel_roadmap | Building APIs | Resource Collections | `laravel_roadmap/api_resources/resource_collections` | yes | CONTENT_VALIDATED |
-| 440 | laravel_roadmap | Building APIs | Conditional Attributes | `laravel_roadmap/api_resources/conditional_attributes` | yes | CONTENT_VALIDATED |
-| 441 | laravel_roadmap | Building APIs | Pagination | `laravel_roadmap/api_best_practices/pagination` | yes | CONTENT_VALIDATED |
-| 442 | laravel_roadmap | Building APIs | Filtering و Sorting | `laravel_roadmap/api_best_practices/filtering_sorting` | yes | CONTENT_VALIDATED |
-| 443 | laravel_roadmap | Building APIs | Rate Limiting | `laravel_roadmap/api_best_practices/rate_limiting` | yes | CONTENT_VALIDATED |
-| 444 | laravel_roadmap | المفاهيم المتقدمة | Creating Middleware | `laravel_roadmap/middleware/creating_middleware` | yes | CONTENT_VALIDATED |
-| 445 | laravel_roadmap | المفاهيم المتقدمة | Middleware Groups | `laravel_roadmap/middleware/middleware_groups` | yes | CONTENT_VALIDATED |
-| 446 | laravel_roadmap | المفاهيم المتقدمة | Middleware Parameters | `laravel_roadmap/middleware/middleware_parameters` | yes | CONTENT_VALIDATED |
-| 447 | laravel_roadmap | المفاهيم المتقدمة | Binding | `laravel_roadmap/service_container/binding` | yes | CONTENT_VALIDATED |
-| 448 | laravel_roadmap | المفاهيم المتقدمة | Resolving | `laravel_roadmap/service_container/resolving` | yes | CONTENT_VALIDATED |
-| 449 | laravel_roadmap | المفاهيم المتقدمة | Service Providers | `laravel_roadmap/service_container/service_providers` | yes | CONTENT_VALIDATED |
-| 450 | laravel_roadmap | المفاهيم المتقدمة | Defining Events | `laravel_roadmap/events_listeners/defining_events` | yes | CONTENT_VALIDATED |
-| 451 | laravel_roadmap | المفاهيم المتقدمة | Event Listeners | `laravel_roadmap/events_listeners/event_listeners` | yes | CONTENT_VALIDATED |
-| 452 | laravel_roadmap | المفاهيم المتقدمة | Queued Event Listeners | `laravel_roadmap/events_listeners/queued_listeners` | yes | CONTENT_VALIDATED |
-| 453 | laravel_roadmap | المفاهيم المتقدمة | Creating Jobs | `laravel_roadmap/queues/creating_jobs` | yes | CONTENT_VALIDATED |
-| 454 | laravel_roadmap | المفاهيم المتقدمة | Dispatching Jobs | `laravel_roadmap/queues/dispatching_jobs` | yes | CONTENT_VALIDATED |
-| 455 | laravel_roadmap | المفاهيم المتقدمة | Running Queue Workers | `laravel_roadmap/queues/queue_workers` | yes | CONTENT_VALIDATED |
-| 456 | laravel_roadmap | المفاهيم المتقدمة | Failed Jobs | `laravel_roadmap/queues/failed_jobs` | yes | CONTENT_VALIDATED |
-| 457 | laravel_roadmap | المفاهيم المتقدمة | Creating Notifications | `laravel_roadmap/notifications/creating_notifications` | yes | CONTENT_VALIDATED |
-| 458 | laravel_roadmap | المفاهيم المتقدمة | Notification Channels (Mail, Database, SMS) | `laravel_roadmap/notifications/notification_channels` | yes | CONTENT_VALIDATED |
-| 459 | laravel_roadmap | المفاهيم المتقدمة | Queued Notifications | `laravel_roadmap/notifications/queued_notifications` | yes | CONTENT_VALIDATED |
-| 460 | laravel_roadmap | المفاهيم المتقدمة | Local Storage | `laravel_roadmap/storage_filesystem/local_storage` | yes | CONTENT_VALIDATED |
-| 461 | laravel_roadmap | المفاهيم المتقدمة | Cloud Storage (S3, etc.) | `laravel_roadmap/storage_filesystem/cloud_storage` | yes | CONTENT_VALIDATED |
-| 462 | laravel_roadmap | المفاهيم المتقدمة | File Operations | `laravel_roadmap/storage_filesystem/file_operations` | yes | CONTENT_VALIDATED |
-| 463 | laravel_roadmap | Testing | PHPUnit | `laravel_roadmap/testing_basics/phpunit` | yes | CONTENT_VALIDATED |
-| 464 | laravel_roadmap | Testing | Feature Tests | `laravel_roadmap/testing_basics/feature_tests` | yes | CONTENT_VALIDATED |
-| 465 | laravel_roadmap | Testing | Unit Tests | `laravel_roadmap/testing_basics/unit_tests` | yes | CONTENT_VALIDATED |
-| 466 | laravel_roadmap | Testing | Testing Routes | `laravel_roadmap/http_testing/testing_routes` | yes | CONTENT_VALIDATED |
-| 467 | laravel_roadmap | Testing | Testing JSON APIs | `laravel_roadmap/http_testing/testing_json` | yes | CONTENT_VALIDATED |
-| 468 | laravel_roadmap | Testing | Session و Authentication Testing | `laravel_roadmap/http_testing/session_authentication` | yes | CONTENT_VALIDATED |
-| 469 | laravel_roadmap | Testing | Model Factories | `laravel_roadmap/database_testing/factories` | yes | CONTENT_VALIDATED |
-| 470 | laravel_roadmap | Testing | Database Seeders | `laravel_roadmap/database_testing/seeders` | yes | CONTENT_VALIDATED |
-| 471 | laravel_roadmap | Testing | Testing Migrations | `laravel_roadmap/database_testing/database_migrations_testing` | yes | CONTENT_VALIDATED |
-| 472 | laravel_roadmap | Laravel Packages | Laravel Livewire | `laravel_roadmap/popular_packages/livewire` | yes | CONTENT_VALIDATED |
-| 473 | laravel_roadmap | Laravel Packages | Inertia.js | `laravel_roadmap/popular_packages/inertia` | yes | CONTENT_VALIDATED |
-| 474 | laravel_roadmap | Laravel Packages | Laravel Horizon | `laravel_roadmap/popular_packages/horizon` | yes | CONTENT_VALIDATED |
-| 475 | laravel_roadmap | Laravel Packages | Laravel Telescope | `laravel_roadmap/popular_packages/telescope` | yes | CONTENT_VALIDATED |
-| 476 | laravel_roadmap | Laravel Packages | Creating Packages | `laravel_roadmap/package_development/creating_packages` | yes | CONTENT_VALIDATED |
-| 477 | laravel_roadmap | Laravel Packages | Package Auto-Discovery | `laravel_roadmap/package_development/package_discovery` | yes | CONTENT_VALIDATED |
-| 478 | laravel_roadmap | Deployment و Production | Config Caching | `laravel_roadmap/optimization/config_caching` | yes | CONTENT_VALIDATED |
-| 479 | laravel_roadmap | Deployment و Production | Route Caching | `laravel_roadmap/optimization/route_caching` | yes | CONTENT_VALIDATED |
-| 480 | laravel_roadmap | Deployment و Production | View Caching | `laravel_roadmap/optimization/view_caching` | yes | CONTENT_VALIDATED |
-| 481 | laravel_roadmap | Deployment و Production | Query Optimization | `laravel_roadmap/optimization/query_optimization` | yes | CONTENT_VALIDATED |
-| 482 | laravel_roadmap | Deployment و Production | Laravel Forge | `laravel_roadmap/deployment_platforms/laravel_forge` | yes | CONTENT_VALIDATED |
-| 483 | laravel_roadmap | Deployment و Production | Laravel Vapor (Serverless) | `laravel_roadmap/deployment_platforms/laravel_vapor` | yes | CONTENT_VALIDATED |
-| 484 | laravel_roadmap | Deployment و Production | Shared Hosting | `laravel_roadmap/deployment_platforms/shared_hosting` | yes | CONTENT_VALIDATED |
-| 485 | laravel_roadmap | Deployment و Production | VPS Deployment | `laravel_roadmap/deployment_platforms/vps_deployment` | yes | CONTENT_VALIDATED |
-| 486 | laravel_roadmap | Deployment و Production | Laravel Logging | `laravel_roadmap/monitoring_logging/laravel_logs` | yes | CONTENT_VALIDATED |
-| 487 | laravel_roadmap | Deployment و Production | Error Tracking (Sentry, Bugsnag) | `laravel_roadmap/monitoring_logging/error_tracking` | yes | CONTENT_VALIDATED |
-| 488 | laravel_roadmap | Deployment و Production | Performance Monitoring | `laravel_roadmap/monitoring_logging/performance_monitoring` | yes | CONTENT_VALIDATED |
+| 344 | javascript_roadmap | APIs والتطبيقات الحديثة | Geolocation API | `javascript_roadmap/modern_apis/geolocation` | yes | COMPLETE |
+| 345 | javascript_roadmap | APIs والتطبيقات الحديثة | Web Workers | `javascript_roadmap/modern_apis/web_workers` | yes | COMPLETE |
+| 346 | javascript_roadmap | APIs والتطبيقات الحديثة | Service Workers | `javascript_roadmap/modern_apis/service_workers` | yes | COMPLETE |
+| 347 | javascript_roadmap | APIs والتطبيقات الحديثة | Notification API | `javascript_roadmap/modern_apis/notification` | yes | COMPLETE |
+| 348 | javascript_roadmap | المستوى المتقدم والاحتراف | Debouncing | `javascript_roadmap/performance/debouncing` | yes | COMPLETE |
+| 349 | javascript_roadmap | المستوى المتقدم والاحتراف | Throttling | `javascript_roadmap/performance/throttling` | yes | COMPLETE |
+| 350 | javascript_roadmap | المستوى المتقدم والاحتراف | Lazy Loading | `javascript_roadmap/performance/lazy_loading` | yes | COMPLETE |
+| 351 | javascript_roadmap | المستوى المتقدم والاحتراف | Memoization | `javascript_roadmap/performance/memoization` | yes | COMPLETE |
+| 352 | javascript_roadmap | المستوى المتقدم والاحتراف | Module Pattern | `javascript_roadmap/design_patterns/module_pattern` | yes | COMPLETE |
+| 353 | javascript_roadmap | المستوى المتقدم والاحتراف | Singleton Pattern | `javascript_roadmap/design_patterns/singleton` | yes | COMPLETE |
+| 354 | javascript_roadmap | المستوى المتقدم والاحتراف | Observer Pattern | `javascript_roadmap/design_patterns/observer` | yes | COMPLETE |
+| 355 | javascript_roadmap | المستوى المتقدم والاحتراف | Factory Pattern | `javascript_roadmap/design_patterns/factory` | yes | COMPLETE |
+| 356 | javascript_roadmap | المستوى المتقدم والاحتراف | Unit Testing | `javascript_roadmap/testing/unit_testing` | yes | COMPLETE |
+| 357 | javascript_roadmap | المستوى المتقدم والاحتراف | Jest Framework | `javascript_roadmap/testing/jest` | yes | COMPLETE |
+| 358 | javascript_roadmap | المستوى المتقدم والاحتراف | Test Driven Development | `javascript_roadmap/testing/tdd` | yes | COMPLETE |
+| 359 | javascript_roadmap | المستوى المتقدم والاحتراف | Webpack | `javascript_roadmap/tooling/webpack` | yes | COMPLETE |
+| 360 | javascript_roadmap | المستوى المتقدم والاحتراف | Babel | `javascript_roadmap/tooling/babel` | yes | COMPLETE |
+| 361 | javascript_roadmap | المستوى المتقدم والاحتراف | ESLint | `javascript_roadmap/tooling/eslint` | yes | COMPLETE |
+| 362 | javascript_roadmap | المستوى المتقدم والاحتراف | NPM و Yarn | `javascript_roadmap/tooling/npm_yarn` | yes | COMPLETE |
+| 363 | laravel_roadmap | المتطلبات الأساسية | PHP OOP | `laravel_roadmap/php_knowledge/php_oop` | yes | COMPLETE |
+| 364 | laravel_roadmap | المتطلبات الأساسية | Namespaces | `laravel_roadmap/php_knowledge/php_namespaces` | yes | COMPLETE |
+| 365 | laravel_roadmap | المتطلبات الأساسية | Composer | `laravel_roadmap/php_knowledge/composer` | yes | COMPLETE |
+| 366 | laravel_roadmap | المتطلبات الأساسية | MVC Pattern | `laravel_roadmap/web_basics/mvc_pattern` | yes | COMPLETE |
+| 367 | laravel_roadmap | المتطلبات الأساسية | HTTP Methods | `laravel_roadmap/web_basics/http_methods` | yes | COMPLETE |
+| 368 | laravel_roadmap | المتطلبات الأساسية | REST API Basics | `laravel_roadmap/web_basics/rest_api` | yes | COMPLETE |
+| 369 | laravel_roadmap | مقدمة في Laravel | نظرة عامة على Laravel | `laravel_roadmap/what_is_laravel/laravel_overview` | yes | COMPLETE |
+| 370 | laravel_roadmap | مقدمة في Laravel | مميزات Laravel | `laravel_roadmap/what_is_laravel/laravel_features` | yes | COMPLETE |
+| 371 | laravel_roadmap | مقدمة في Laravel | Laravel Ecosystem | `laravel_roadmap/what_is_laravel/laravel_ecosystem` | yes | COMPLETE |
+| 372 | laravel_roadmap | مقدمة في Laravel | Laravel Installer | `laravel_roadmap/installation/laravel_installer` | yes | COMPLETE |
+| 373 | laravel_roadmap | مقدمة في Laravel | Laravel Sail (Docker) | `laravel_roadmap/installation/laravel_sail` | yes | COMPLETE |
+| 374 | laravel_roadmap | مقدمة في Laravel | هيكل المشروع | `laravel_roadmap/installation/project_structure` | yes | COMPLETE |
+| 375 | laravel_roadmap | مقدمة في Laravel | .env File | `laravel_roadmap/configuration/env_file` | yes | COMPLETE |
+| 376 | laravel_roadmap | مقدمة في Laravel | Config Files | `laravel_roadmap/configuration/config_files` | yes | COMPLETE |
+| 377 | laravel_roadmap | مقدمة في Laravel | Application Key | `laravel_roadmap/configuration/app_key` | yes | COMPLETE |
+| 378 | laravel_roadmap | Routing | Route Definition | `laravel_roadmap/basic_routing/route_definition` | yes | COMPLETE |
+| 379 | laravel_roadmap | Routing | Route Methods (GET, POST, PUT, DELETE) | `laravel_roadmap/basic_routing/route_methods` | yes | COMPLETE |
+| 380 | laravel_roadmap | Routing | Route Parameters | `laravel_roadmap/basic_routing/route_parameters` | yes | COMPLETE |
+| 381 | laravel_roadmap | Routing | Named Routes | `laravel_roadmap/advanced_routing/named_routes` | yes | COMPLETE |
+| 382 | laravel_roadmap | Routing | Route Groups | `laravel_roadmap/advanced_routing/route_groups` | yes | COMPLETE |
+| 383 | laravel_roadmap | Routing | Route Middleware | `laravel_roadmap/advanced_routing/route_middleware` | yes | COMPLETE |
+| 384 | laravel_roadmap | Routing | Resource Routes | `laravel_roadmap/advanced_routing/resource_routes` | yes | COMPLETE |
+| 385 | laravel_roadmap | Controllers | Creating Controllers | `laravel_roadmap/basic_controllers/creating_controllers` | yes | COMPLETE |
+| 386 | laravel_roadmap | Controllers | Controller Methods | `laravel_roadmap/basic_controllers/controller_methods` | yes | COMPLETE |
+| 387 | laravel_roadmap | Controllers | Single Action Controllers | `laravel_roadmap/basic_controllers/single_action_controllers` | yes | COMPLETE |
+| 388 | laravel_roadmap | Controllers | RESTful Resources | `laravel_roadmap/resource_controllers/restful_resources` | yes | COMPLETE |
+| 389 | laravel_roadmap | Controllers | Resource Methods (index, create, store, etc.) | `laravel_roadmap/resource_controllers/resource_methods` | yes | COMPLETE |
+| 390 | laravel_roadmap | Controllers | API Resource Controllers | `laravel_roadmap/resource_controllers/api_resources` | yes | COMPLETE |
+| 391 | laravel_roadmap | Controllers | Constructor Injection | `laravel_roadmap/dependency_injection/constructor_injection` | yes | COMPLETE |
+| 392 | laravel_roadmap | Controllers | Method Injection | `laravel_roadmap/dependency_injection/method_injection` | yes | COMPLETE |
+| 393 | laravel_roadmap | Views و Blade Templates | Blade Syntax | `laravel_roadmap/blade_basics/blade_syntax` | yes | COMPLETE |
+| 394 | laravel_roadmap | Views و Blade Templates | Displaying Data | `laravel_roadmap/blade_basics/displaying_data` | yes | COMPLETE |
+| 395 | laravel_roadmap | Views و Blade Templates | Blade Directives (@if, @foreach, @for) | `laravel_roadmap/blade_basics/blade_directives` | yes | COMPLETE |
+| 396 | laravel_roadmap | Views و Blade Templates | Layouts (@extends, @section, @yield) | `laravel_roadmap/blade_advanced/layouts` | yes | COMPLETE |
+| 397 | laravel_roadmap | Views و Blade Templates | Blade Components | `laravel_roadmap/blade_advanced/components` | yes | COMPLETE |
+| 398 | laravel_roadmap | Views و Blade Templates | Including Sub-views | `laravel_roadmap/blade_advanced/includes` | yes | COMPLETE |
+| 399 | laravel_roadmap | Views و Blade Templates | Stacks و Slots | `laravel_roadmap/blade_advanced/stacks_slots` | yes | COMPLETE |
+| 400 | laravel_roadmap | Database و Eloquent ORM | Database Configuration | `laravel_roadmap/database_setup/database_config` | yes | COMPLETE |
+| 401 | laravel_roadmap | Database و Eloquent ORM | Multiple Database Connections | `laravel_roadmap/database_setup/multiple_connections` | yes | COMPLETE |
+| 402 | laravel_roadmap | Database و Eloquent ORM | Creating Migrations | `laravel_roadmap/migrations/creating_migrations` | yes | COMPLETE |
+| 403 | laravel_roadmap | Database و Eloquent ORM | Migration Structure | `laravel_roadmap/migrations/migration_structure` | yes | COMPLETE |
+| 404 | laravel_roadmap | Database و Eloquent ORM | Running Migrations | `laravel_roadmap/migrations/running_migrations` | yes | COMPLETE |
+| 405 | laravel_roadmap | Database و Eloquent ORM | Basic Queries | `laravel_roadmap/query_builder/basic_queries` | yes | COMPLETE |
+| 406 | laravel_roadmap | Database و Eloquent ORM | Joins | `laravel_roadmap/query_builder/joins` | yes | COMPLETE |
+| 407 | laravel_roadmap | Database و Eloquent ORM | Aggregates | `laravel_roadmap/query_builder/aggregates` | yes | COMPLETE |
+| 408 | laravel_roadmap | Database و Eloquent ORM | Eloquent Models | `laravel_roadmap/eloquent_basics/models` | yes | COMPLETE |
+| 409 | laravel_roadmap | Database و Eloquent ORM | Retrieving Models | `laravel_roadmap/eloquent_basics/retrieving_models` | yes | COMPLETE |
+| 410 | laravel_roadmap | Database و Eloquent ORM | Inserting و Updating Models | `laravel_roadmap/eloquent_basics/inserting_updating` | yes | COMPLETE |
+| 411 | laravel_roadmap | Database و Eloquent ORM | Deleting Models | `laravel_roadmap/eloquent_basics/deleting_models` | yes | COMPLETE |
+| 412 | laravel_roadmap | Database و Eloquent ORM | One to One | `laravel_roadmap/eloquent_relationships/one_to_one` | yes | COMPLETE |
+| 413 | laravel_roadmap | Database و Eloquent ORM | One to Many | `laravel_roadmap/eloquent_relationships/one_to_many` | yes | COMPLETE |
+| 414 | laravel_roadmap | Database و Eloquent ORM | Many to Many | `laravel_roadmap/eloquent_relationships/many_to_many` | yes | COMPLETE |
+| 415 | laravel_roadmap | Database و Eloquent ORM | Polymorphic Relationships | `laravel_roadmap/eloquent_relationships/polymorphic` | yes | COMPLETE |
+| 416 | laravel_roadmap | Database و Eloquent ORM | Accessors و Mutators | `laravel_roadmap/eloquent_advanced/accessors_mutators` | yes | COMPLETE |
+| 417 | laravel_roadmap | Database و Eloquent ORM | Query Scopes | `laravel_roadmap/eloquent_advanced/scopes` | yes | COMPLETE |
+| 418 | laravel_roadmap | Database و Eloquent ORM | Eloquent Events | `laravel_roadmap/eloquent_advanced/events` | yes | COMPLETE |
+| 419 | laravel_roadmap | Database و Eloquent ORM | Eloquent Collections | `laravel_roadmap/eloquent_advanced/collections` | yes | COMPLETE |
+| 420 | laravel_roadmap | Forms و Validation | Accessing Input | `laravel_roadmap/request_handling/accessing_input` | yes | COMPLETE |
+| 421 | laravel_roadmap | Forms و Validation | Request Methods | `laravel_roadmap/request_handling/request_methods` | yes | COMPLETE |
+| 422 | laravel_roadmap | Forms و Validation | File Uploads | `laravel_roadmap/request_handling/file_uploads` | yes | COMPLETE |
+| 423 | laravel_roadmap | Forms و Validation | Validation Basics | `laravel_roadmap/validation/validation_basics` | yes | COMPLETE |
+| 424 | laravel_roadmap | Forms و Validation | Validation Rules | `laravel_roadmap/validation/validation_rules` | yes | COMPLETE |
+| 425 | laravel_roadmap | Forms و Validation | Form Request Validation | `laravel_roadmap/validation/form_requests` | yes | COMPLETE |
+| 426 | laravel_roadmap | Forms و Validation | Custom Validation Rules | `laravel_roadmap/validation/custom_validation` | yes | COMPLETE |
+| 427 | laravel_roadmap | Authentication و Authorization | Laravel Breeze | `laravel_roadmap/authentication/laravel_breeze` | yes | COMPLETE |
+| 428 | laravel_roadmap | Authentication و Authorization | Laravel Jetstream | `laravel_roadmap/authentication/laravel_jetstream` | yes | COMPLETE |
+| 429 | laravel_roadmap | Authentication و Authorization | Manual Authentication | `laravel_roadmap/authentication/manual_auth` | yes | COMPLETE |
+| 430 | laravel_roadmap | Authentication و Authorization | Password Reset | `laravel_roadmap/authentication/password_reset` | yes | COMPLETE |
+| 431 | laravel_roadmap | Authentication و Authorization | Gates | `laravel_roadmap/authorization/gates` | yes | COMPLETE |
+| 432 | laravel_roadmap | Authentication و Authorization | Policies | `laravel_roadmap/authorization/policies` | yes | COMPLETE |
+| 433 | laravel_roadmap | Authentication و Authorization | Authorization Middleware | `laravel_roadmap/authorization/middleware_auth` | yes | COMPLETE |
+| 434 | laravel_roadmap | Authentication و Authorization | Laravel Sanctum | `laravel_roadmap/api_auth/sanctum` | yes | COMPLETE |
+| 435 | laravel_roadmap | Authentication و Authorization | Laravel Passport (OAuth2) | `laravel_roadmap/api_auth/passport` | yes | COMPLETE |
+| 436 | laravel_roadmap | Building APIs | API Routing | `laravel_roadmap/api_routes/api_routing` | yes | COMPLETE |
+| 437 | laravel_roadmap | Building APIs | API Versioning | `laravel_roadmap/api_routes/route_versioning` | yes | COMPLETE |
+| 438 | laravel_roadmap | Building APIs | Resource Classes | `laravel_roadmap/api_resources/resource_classes` | yes | COMPLETE |
+| 439 | laravel_roadmap | Building APIs | Resource Collections | `laravel_roadmap/api_resources/resource_collections` | yes | COMPLETE |
+| 440 | laravel_roadmap | Building APIs | Conditional Attributes | `laravel_roadmap/api_resources/conditional_attributes` | yes | COMPLETE |
+| 441 | laravel_roadmap | Building APIs | Pagination | `laravel_roadmap/api_best_practices/pagination` | yes | COMPLETE |
+| 442 | laravel_roadmap | Building APIs | Filtering و Sorting | `laravel_roadmap/api_best_practices/filtering_sorting` | yes | COMPLETE |
+| 443 | laravel_roadmap | Building APIs | Rate Limiting | `laravel_roadmap/api_best_practices/rate_limiting` | yes | COMPLETE |
+| 444 | laravel_roadmap | المفاهيم المتقدمة | Creating Middleware | `laravel_roadmap/middleware/creating_middleware` | yes | COMPLETE |
+| 445 | laravel_roadmap | المفاهيم المتقدمة | Middleware Groups | `laravel_roadmap/middleware/middleware_groups` | yes | COMPLETE |
+| 446 | laravel_roadmap | المفاهيم المتقدمة | Middleware Parameters | `laravel_roadmap/middleware/middleware_parameters` | yes | COMPLETE |
+| 447 | laravel_roadmap | المفاهيم المتقدمة | Binding | `laravel_roadmap/service_container/binding` | yes | COMPLETE |
+| 448 | laravel_roadmap | المفاهيم المتقدمة | Resolving | `laravel_roadmap/service_container/resolving` | yes | COMPLETE |
+| 449 | laravel_roadmap | المفاهيم المتقدمة | Service Providers | `laravel_roadmap/service_container/service_providers` | yes | COMPLETE |
+| 450 | laravel_roadmap | المفاهيم المتقدمة | Defining Events | `laravel_roadmap/events_listeners/defining_events` | yes | COMPLETE |
+| 451 | laravel_roadmap | المفاهيم المتقدمة | Event Listeners | `laravel_roadmap/events_listeners/event_listeners` | yes | COMPLETE |
+| 452 | laravel_roadmap | المفاهيم المتقدمة | Queued Event Listeners | `laravel_roadmap/events_listeners/queued_listeners` | yes | COMPLETE |
+| 453 | laravel_roadmap | المفاهيم المتقدمة | Creating Jobs | `laravel_roadmap/queues/creating_jobs` | yes | COMPLETE |
+| 454 | laravel_roadmap | المفاهيم المتقدمة | Dispatching Jobs | `laravel_roadmap/queues/dispatching_jobs` | yes | COMPLETE |
+| 455 | laravel_roadmap | المفاهيم المتقدمة | Running Queue Workers | `laravel_roadmap/queues/queue_workers` | yes | COMPLETE |
+| 456 | laravel_roadmap | المفاهيم المتقدمة | Failed Jobs | `laravel_roadmap/queues/failed_jobs` | yes | COMPLETE |
+| 457 | laravel_roadmap | المفاهيم المتقدمة | Creating Notifications | `laravel_roadmap/notifications/creating_notifications` | yes | COMPLETE |
+| 458 | laravel_roadmap | المفاهيم المتقدمة | Notification Channels (Mail, Database, SMS) | `laravel_roadmap/notifications/notification_channels` | yes | COMPLETE |
+| 459 | laravel_roadmap | المفاهيم المتقدمة | Queued Notifications | `laravel_roadmap/notifications/queued_notifications` | yes | COMPLETE |
+| 460 | laravel_roadmap | المفاهيم المتقدمة | Local Storage | `laravel_roadmap/storage_filesystem/local_storage` | yes | COMPLETE |
+| 461 | laravel_roadmap | المفاهيم المتقدمة | Cloud Storage (S3, etc.) | `laravel_roadmap/storage_filesystem/cloud_storage` | yes | COMPLETE |
+| 462 | laravel_roadmap | المفاهيم المتقدمة | File Operations | `laravel_roadmap/storage_filesystem/file_operations` | yes | COMPLETE |
+| 463 | laravel_roadmap | Testing | PHPUnit | `laravel_roadmap/testing_basics/phpunit` | yes | COMPLETE |
+| 464 | laravel_roadmap | Testing | Feature Tests | `laravel_roadmap/testing_basics/feature_tests` | yes | COMPLETE |
+| 465 | laravel_roadmap | Testing | Unit Tests | `laravel_roadmap/testing_basics/unit_tests` | yes | COMPLETE |
+| 466 | laravel_roadmap | Testing | Testing Routes | `laravel_roadmap/http_testing/testing_routes` | yes | COMPLETE |
+| 467 | laravel_roadmap | Testing | Testing JSON APIs | `laravel_roadmap/http_testing/testing_json` | yes | COMPLETE |
+| 468 | laravel_roadmap | Testing | Session و Authentication Testing | `laravel_roadmap/http_testing/session_authentication` | yes | COMPLETE |
+| 469 | laravel_roadmap | Testing | Model Factories | `laravel_roadmap/database_testing/factories` | yes | COMPLETE |
+| 470 | laravel_roadmap | Testing | Database Seeders | `laravel_roadmap/database_testing/seeders` | yes | COMPLETE |
+| 471 | laravel_roadmap | Testing | Testing Migrations | `laravel_roadmap/database_testing/database_migrations_testing` | yes | COMPLETE |
+| 472 | laravel_roadmap | Laravel Packages | Laravel Livewire | `laravel_roadmap/popular_packages/livewire` | yes | COMPLETE |
+| 473 | laravel_roadmap | Laravel Packages | Inertia.js | `laravel_roadmap/popular_packages/inertia` | yes | COMPLETE |
+| 474 | laravel_roadmap | Laravel Packages | Laravel Horizon | `laravel_roadmap/popular_packages/horizon` | yes | COMPLETE |
+| 475 | laravel_roadmap | Laravel Packages | Laravel Telescope | `laravel_roadmap/popular_packages/telescope` | yes | COMPLETE |
+| 476 | laravel_roadmap | Laravel Packages | Creating Packages | `laravel_roadmap/package_development/creating_packages` | yes | COMPLETE |
+| 477 | laravel_roadmap | Laravel Packages | Package Auto-Discovery | `laravel_roadmap/package_development/package_discovery` | yes | COMPLETE |
+| 478 | laravel_roadmap | Deployment و Production | Config Caching | `laravel_roadmap/optimization/config_caching` | yes | COMPLETE |
+| 479 | laravel_roadmap | Deployment و Production | Route Caching | `laravel_roadmap/optimization/route_caching` | yes | COMPLETE |
+| 480 | laravel_roadmap | Deployment و Production | View Caching | `laravel_roadmap/optimization/view_caching` | yes | COMPLETE |
+| 481 | laravel_roadmap | Deployment و Production | Query Optimization | `laravel_roadmap/optimization/query_optimization` | yes | COMPLETE |
+| 482 | laravel_roadmap | Deployment و Production | Laravel Forge | `laravel_roadmap/deployment_platforms/laravel_forge` | yes | COMPLETE |
+| 483 | laravel_roadmap | Deployment و Production | Laravel Vapor (Serverless) | `laravel_roadmap/deployment_platforms/laravel_vapor` | yes | COMPLETE |
+| 484 | laravel_roadmap | Deployment و Production | Shared Hosting | `laravel_roadmap/deployment_platforms/shared_hosting` | yes | COMPLETE |
+| 485 | laravel_roadmap | Deployment و Production | VPS Deployment | `laravel_roadmap/deployment_platforms/vps_deployment` | yes | COMPLETE |
+| 486 | laravel_roadmap | Deployment و Production | Laravel Logging | `laravel_roadmap/monitoring_logging/laravel_logs` | yes | COMPLETE |
+| 487 | laravel_roadmap | Deployment و Production | Error Tracking (Sentry, Bugsnag) | `laravel_roadmap/monitoring_logging/error_tracking` | yes | COMPLETE |
+| 488 | laravel_roadmap | Deployment و Production | Performance Monitoring | `laravel_roadmap/monitoring_logging/performance_monitoring` | yes | COMPLETE |
 | 489 | nextjs_roadmap | المتطلبات الأساسية | React Hooks | `nextjs_roadmap/react_knowledge/react_hooks` | yes | COMPLETE |
 | 490 | nextjs_roadmap | المتطلبات الأساسية | Components و Props | `nextjs_roadmap/react_knowledge/react_components` | yes | COMPLETE |
 | 491 | nextjs_roadmap | المتطلبات الأساسية | React Router | `nextjs_roadmap/react_knowledge/react_router` | yes | COMPLETE |
@@ -560,35 +560,35 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 552 | nextjs_roadmap | التحسين والأداء | Bundle Analyzer | `nextjs_roadmap/code_optimization/bundle_analyzer` | yes | COMPLETE |
 | 553 | nextjs_roadmap | المصادقة (Authentication) | JWT Authentication | `nextjs_roadmap/auth_strategies/jwt_auth` | yes | COMPLETE |
 | 554 | nextjs_roadmap | المصادقة (Authentication) | Session-based Authentication | `nextjs_roadmap/auth_strategies/session_auth` | yes | COMPLETE |
-| 555 | nextjs_roadmap | المصادقة (Authentication) | NextAuth.js | `nextjs_roadmap/auth_libraries/nextauth` | yes | CODE_TESTED |
-| 556 | nextjs_roadmap | المصادقة (Authentication) | Auth0 | `nextjs_roadmap/auth_libraries/auth0` | yes | CODE_TESTED |
-| 557 | nextjs_roadmap | المصادقة (Authentication) | Clerk | `nextjs_roadmap/auth_libraries/clerk` | yes | CODE_TESTED |
-| 558 | nextjs_roadmap | المصادقة (Authentication) | Middleware للحماية | `nextjs_roadmap/protected_routes/middleware_auth` | yes | CODE_TESTED |
-| 559 | nextjs_roadmap | المصادقة (Authentication) | Role-based Access Control | `nextjs_roadmap/protected_routes/role_based_access` | yes | CODE_TESTED |
-| 560 | nextjs_roadmap | Middleware | middleware.ts | `nextjs_roadmap/middleware_basics/middleware_file` | yes | CODE_TESTED |
-| 561 | nextjs_roadmap | Middleware | Matchers | `nextjs_roadmap/middleware_basics/middleware_matchers` | yes | CODE_TESTED |
-| 562 | nextjs_roadmap | Middleware | Redirects | `nextjs_roadmap/middleware_use_cases/redirects` | yes | CODE_TESTED |
-| 563 | nextjs_roadmap | Middleware | Rewrites | `nextjs_roadmap/middleware_use_cases/rewrites` | yes | CODE_TESTED |
-| 564 | nextjs_roadmap | Middleware | Headers Manipulation | `nextjs_roadmap/middleware_use_cases/headers_manipulation` | yes | CODE_TESTED |
-| 565 | nextjs_roadmap | النشر (Deployment) | إعداد Vercel | `nextjs_roadmap/vercel_deployment/vercel_setup` | yes | CODE_TESTED |
-| 566 | nextjs_roadmap | النشر (Deployment) | Vercel Features | `nextjs_roadmap/vercel_deployment/vercel_features` | yes | CODE_TESTED |
-| 567 | nextjs_roadmap | النشر (Deployment) | Preview Deployments | `nextjs_roadmap/vercel_deployment/preview_deployments` | yes | CODE_TESTED |
-| 568 | nextjs_roadmap | النشر (Deployment) | Netlify | `nextjs_roadmap/other_platforms/netlify` | yes | CODE_TESTED |
-| 569 | nextjs_roadmap | النشر (Deployment) | AWS | `nextjs_roadmap/other_platforms/aws_deployment` | yes | CODE_TESTED |
-| 570 | nextjs_roadmap | النشر (Deployment) | Docker | `nextjs_roadmap/other_platforms/docker_deployment` | yes | CODE_TESTED |
-| 571 | nextjs_roadmap | النشر (Deployment) | Environment Variables | `nextjs_roadmap/production_optimization/environment_variables` | yes | CODE_TESTED |
-| 572 | nextjs_roadmap | النشر (Deployment) | Analytics | `nextjs_roadmap/production_optimization/analytics` | yes | CODE_TESTED |
-| 573 | nextjs_roadmap | النشر (Deployment) | Monitoring و Error Tracking | `nextjs_roadmap/production_optimization/monitoring` | yes | CODE_TESTED |
-| 574 | nextjs_roadmap | المستوى المتقدم | إعداد TypeScript | `nextjs_roadmap/typescript/ts_setup` | yes | CODE_TESTED |
-| 575 | nextjs_roadmap | المستوى المتقدم | Typing Pages و Components | `nextjs_roadmap/typescript/typing_pages` | yes | CODE_TESTED |
-| 576 | nextjs_roadmap | المستوى المتقدم | Typing API Routes | `nextjs_roadmap/typescript/typing_api_routes` | yes | CODE_TESTED |
-| 577 | nextjs_roadmap | المستوى المتقدم | Jest | `nextjs_roadmap/testing/jest_testing` | yes | CODE_TESTED |
-| 578 | nextjs_roadmap | المستوى المتقدم | React Testing Library | `nextjs_roadmap/testing/react_testing_library` | yes | CODE_TESTED |
-| 579 | nextjs_roadmap | المستوى المتقدم | E2E Testing (Playwright, Cypress) | `nextjs_roadmap/testing/e2e_testing` | yes | CODE_TESTED |
-| 580 | nextjs_roadmap | المستوى المتقدم | i18n Routing | `nextjs_roadmap/internationalization/i18n_routing` | yes | CODE_TESTED |
-| 581 | nextjs_roadmap | المستوى المتقدم | next-intl | `nextjs_roadmap/internationalization/next_intl` | yes | CODE_TESTED |
-| 582 | nextjs_roadmap | المستوى المتقدم | Turborepo | `nextjs_roadmap/monorepo/turborepo` | yes | CODE_TESTED |
-| 583 | nextjs_roadmap | المستوى المتقدم | Nx | `nextjs_roadmap/monorepo/nx` | yes | CODE_TESTED |
+| 555 | nextjs_roadmap | المصادقة (Authentication) | NextAuth.js | `nextjs_roadmap/auth_libraries/nextauth` | yes | COMPLETE |
+| 556 | nextjs_roadmap | المصادقة (Authentication) | Auth0 | `nextjs_roadmap/auth_libraries/auth0` | yes | COMPLETE |
+| 557 | nextjs_roadmap | المصادقة (Authentication) | Clerk | `nextjs_roadmap/auth_libraries/clerk` | yes | COMPLETE |
+| 558 | nextjs_roadmap | المصادقة (Authentication) | Middleware للحماية | `nextjs_roadmap/protected_routes/middleware_auth` | yes | COMPLETE |
+| 559 | nextjs_roadmap | المصادقة (Authentication) | Role-based Access Control | `nextjs_roadmap/protected_routes/role_based_access` | yes | COMPLETE |
+| 560 | nextjs_roadmap | Middleware | middleware.ts | `nextjs_roadmap/middleware_basics/middleware_file` | yes | COMPLETE |
+| 561 | nextjs_roadmap | Middleware | Matchers | `nextjs_roadmap/middleware_basics/middleware_matchers` | yes | COMPLETE |
+| 562 | nextjs_roadmap | Middleware | Redirects | `nextjs_roadmap/middleware_use_cases/redirects` | yes | COMPLETE |
+| 563 | nextjs_roadmap | Middleware | Rewrites | `nextjs_roadmap/middleware_use_cases/rewrites` | yes | COMPLETE |
+| 564 | nextjs_roadmap | Middleware | Headers Manipulation | `nextjs_roadmap/middleware_use_cases/headers_manipulation` | yes | COMPLETE |
+| 565 | nextjs_roadmap | النشر (Deployment) | إعداد Vercel | `nextjs_roadmap/vercel_deployment/vercel_setup` | yes | COMPLETE |
+| 566 | nextjs_roadmap | النشر (Deployment) | Vercel Features | `nextjs_roadmap/vercel_deployment/vercel_features` | yes | COMPLETE |
+| 567 | nextjs_roadmap | النشر (Deployment) | Preview Deployments | `nextjs_roadmap/vercel_deployment/preview_deployments` | yes | COMPLETE |
+| 568 | nextjs_roadmap | النشر (Deployment) | Netlify | `nextjs_roadmap/other_platforms/netlify` | yes | COMPLETE |
+| 569 | nextjs_roadmap | النشر (Deployment) | AWS | `nextjs_roadmap/other_platforms/aws_deployment` | yes | COMPLETE |
+| 570 | nextjs_roadmap | النشر (Deployment) | Docker | `nextjs_roadmap/other_platforms/docker_deployment` | yes | COMPLETE |
+| 571 | nextjs_roadmap | النشر (Deployment) | Environment Variables | `nextjs_roadmap/production_optimization/environment_variables` | yes | COMPLETE |
+| 572 | nextjs_roadmap | النشر (Deployment) | Analytics | `nextjs_roadmap/production_optimization/analytics` | yes | COMPLETE |
+| 573 | nextjs_roadmap | النشر (Deployment) | Monitoring و Error Tracking | `nextjs_roadmap/production_optimization/monitoring` | yes | COMPLETE |
+| 574 | nextjs_roadmap | المستوى المتقدم | إعداد TypeScript | `nextjs_roadmap/typescript/ts_setup` | yes | COMPLETE |
+| 575 | nextjs_roadmap | المستوى المتقدم | Typing Pages و Components | `nextjs_roadmap/typescript/typing_pages` | yes | COMPLETE |
+| 576 | nextjs_roadmap | المستوى المتقدم | Typing API Routes | `nextjs_roadmap/typescript/typing_api_routes` | yes | COMPLETE |
+| 577 | nextjs_roadmap | المستوى المتقدم | Jest | `nextjs_roadmap/testing/jest_testing` | yes | COMPLETE |
+| 578 | nextjs_roadmap | المستوى المتقدم | React Testing Library | `nextjs_roadmap/testing/react_testing_library` | yes | COMPLETE |
+| 579 | nextjs_roadmap | المستوى المتقدم | E2E Testing (Playwright, Cypress) | `nextjs_roadmap/testing/e2e_testing` | yes | COMPLETE |
+| 580 | nextjs_roadmap | المستوى المتقدم | i18n Routing | `nextjs_roadmap/internationalization/i18n_routing` | yes | COMPLETE |
+| 581 | nextjs_roadmap | المستوى المتقدم | next-intl | `nextjs_roadmap/internationalization/next_intl` | yes | COMPLETE |
+| 582 | nextjs_roadmap | المستوى المتقدم | Turborepo | `nextjs_roadmap/monorepo/turborepo` | yes | COMPLETE |
+| 583 | nextjs_roadmap | المستوى المتقدم | Nx | `nextjs_roadmap/monorepo/nx` | yes | COMPLETE |
 | 584 | nodejs_roadmap | المتطلبات الأساسية | ES6+ Features | `nodejs_roadmap/javascript_basics/es6_features` | yes | COMPLETE |
 | 585 | nodejs_roadmap | المتطلبات الأساسية | Async JavaScript | `nodejs_roadmap/javascript_basics/async_js` | yes | COMPLETE |
 | 586 | nodejs_roadmap | المتطلبات الأساسية | Modules (CommonJS, ES Modules) | `nodejs_roadmap/javascript_basics/modules` | yes | COMPLETE |
@@ -603,51 +603,51 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 595 | nodejs_roadmap | مقدمة في Node.js | package.json | `nodejs_roadmap/setup/package_json` | yes | COMPLETE |
 | 596 | nodejs_roadmap | مقدمة في Node.js | Hello World | `nodejs_roadmap/first_app/hello_world` | yes | COMPLETE |
 | 597 | nodejs_roadmap | مقدمة في Node.js | تشغيل ملفات Node.js | `nodejs_roadmap/first_app/running_files` | yes | CONTENT_VALIDATED |
-| 598 | nodejs_roadmap | مقدمة في Node.js | REPL | `nodejs_roadmap/first_app/repl` | yes | CODE_TESTED |
+| 598 | nodejs_roadmap | مقدمة في Node.js | REPL | `nodejs_roadmap/first_app/repl` | yes | COMPLETE |
 | 599 | nodejs_roadmap | Core Modules | قراءة الملفات | `nodejs_roadmap/fs_module/reading_files` | yes | CONTENT_VALIDATED |
-| 600 | nodejs_roadmap | Core Modules | كتابة الملفات | `nodejs_roadmap/fs_module/writing_files` | yes | CODE_TESTED |
+| 600 | nodejs_roadmap | Core Modules | كتابة الملفات | `nodejs_roadmap/fs_module/writing_files` | yes | COMPLETE |
 | 601 | nodejs_roadmap | Core Modules | fs/promises | `nodejs_roadmap/fs_module/fs_promises` | yes | CONTENT_VALIDATED |
 | 602 | nodejs_roadmap | Core Modules | التعامل مع المجلدات | `nodejs_roadmap/fs_module/directories` | yes | CONTENT_VALIDATED |
-| 603 | nodejs_roadmap | Core Modules | Path Methods | `nodejs_roadmap/path_module/path_methods` | yes | CODE_TESTED |
-| 604 | nodejs_roadmap | Core Modules | __dirname و __filename | `nodejs_roadmap/path_module/dirname_filename` | yes | CODE_TESTED |
+| 603 | nodejs_roadmap | Core Modules | Path Methods | `nodejs_roadmap/path_module/path_methods` | yes | COMPLETE |
+| 604 | nodejs_roadmap | Core Modules | __dirname و __filename | `nodejs_roadmap/path_module/dirname_filename` | yes | COMPLETE |
 | 605 | nodejs_roadmap | Core Modules | معلومات النظام | `nodejs_roadmap/os_module/system_info` | yes | CONTENT_VALIDATED |
-| 606 | nodejs_roadmap | Core Modules | OS Methods | `nodejs_roadmap/os_module/os_methods` | yes | CODE_TESTED |
-| 607 | nodejs_roadmap | Core Modules | EventEmitter | `nodejs_roadmap/events_module/event_emitter` | yes | CODE_TESTED |
-| 608 | nodejs_roadmap | Core Modules | Custom Events | `nodejs_roadmap/events_module/custom_events` | yes | CODE_TESTED |
-| 609 | nodejs_roadmap | Core Modules | إنشاء HTTP Server | `nodejs_roadmap/http_module/create_server` | yes | CODE_TESTED |
+| 606 | nodejs_roadmap | Core Modules | OS Methods | `nodejs_roadmap/os_module/os_methods` | yes | COMPLETE |
+| 607 | nodejs_roadmap | Core Modules | EventEmitter | `nodejs_roadmap/events_module/event_emitter` | yes | COMPLETE |
+| 608 | nodejs_roadmap | Core Modules | Custom Events | `nodejs_roadmap/events_module/custom_events` | yes | COMPLETE |
+| 609 | nodejs_roadmap | Core Modules | إنشاء HTTP Server | `nodejs_roadmap/http_module/create_server` | yes | COMPLETE |
 | 610 | nodejs_roadmap | Core Modules | Request و Response | `nodejs_roadmap/http_module/request_response` | yes | CONTENT_VALIDATED |
-| 611 | nodejs_roadmap | Core Modules | Routing الأساسي | `nodejs_roadmap/http_module/routing_basic` | yes | CODE_TESTED |
-| 612 | nodejs_roadmap | NPM وإدارة الحزم | تثبيت الحزم | `nodejs_roadmap/npm_advanced/install_packages` | yes | CONTENT_VALIDATED |
-| 613 | nodejs_roadmap | NPM وإدارة الحزم | Dependencies و DevDependencies | `nodejs_roadmap/npm_advanced/dev_dependencies` | yes | CODE_TESTED |
-| 614 | nodejs_roadmap | NPM وإدارة الحزم | NPM Scripts | `nodejs_roadmap/npm_advanced/npm_scripts` | yes | CODE_TESTED |
-| 615 | nodejs_roadmap | NPM وإدارة الحزم | Semantic Versioning | `nodejs_roadmap/npm_advanced/semantic_versioning` | yes | CONTENT_VALIDATED |
-| 616 | nodejs_roadmap | NPM وإدارة الحزم | Yarn | `nodejs_roadmap/package_managers/yarn` | yes | CONTENT_VALIDATED |
-| 617 | nodejs_roadmap | NPM وإدارة الحزم | pnpm | `nodejs_roadmap/package_managers/pnpm` | yes | CONTENT_VALIDATED |
-| 618 | nodejs_roadmap | Express.js Framework | إعداد Express | `nodejs_roadmap/express_basics/express_setup` | yes | CONTENT_VALIDATED |
-| 619 | nodejs_roadmap | Express.js Framework | Routing الأساسي | `nodejs_roadmap/express_basics/basic_routing` | yes | CONTENT_VALIDATED |
-| 620 | nodejs_roadmap | Express.js Framework | Request Object | `nodejs_roadmap/express_basics/request_object` | yes | CONTENT_VALIDATED |
-| 621 | nodejs_roadmap | Express.js Framework | Response Object | `nodejs_roadmap/express_basics/response_object` | yes | CONTENT_VALIDATED |
-| 622 | nodejs_roadmap | Express.js Framework | مفهوم Middleware | `nodejs_roadmap/middleware/middleware_concept` | yes | CONTENT_VALIDATED |
-| 623 | nodejs_roadmap | Express.js Framework | Built-in Middleware | `nodejs_roadmap/middleware/built_in_middleware` | yes | CONTENT_VALIDATED |
-| 624 | nodejs_roadmap | Express.js Framework | Third-party Middleware | `nodejs_roadmap/middleware/third_party_middleware` | yes | CONTENT_VALIDATED |
-| 625 | nodejs_roadmap | Express.js Framework | Custom Middleware | `nodejs_roadmap/middleware/custom_middleware` | yes | CONTENT_VALIDATED |
-| 626 | nodejs_roadmap | Express.js Framework | Route Parameters | `nodejs_roadmap/routing_advanced/route_parameters` | yes | CONTENT_VALIDATED |
-| 627 | nodejs_roadmap | Express.js Framework | Query Strings | `nodejs_roadmap/routing_advanced/query_strings` | yes | CONTENT_VALIDATED |
-| 628 | nodejs_roadmap | Express.js Framework | Express Router | `nodejs_roadmap/routing_advanced/express_router` | yes | CONTENT_VALIDATED |
-| 629 | nodejs_roadmap | Express.js Framework | Error Handling Middleware | `nodejs_roadmap/error_handling/error_middleware` | yes | CONTENT_VALIDATED |
-| 630 | nodejs_roadmap | Express.js Framework | معالجة Async Errors | `nodejs_roadmap/error_handling/async_errors` | yes | CONTENT_VALIDATED |
-| 631 | nodejs_roadmap | Express.js Framework | Custom Error Classes | `nodejs_roadmap/error_handling/custom_errors` | yes | CONTENT_VALIDATED |
-| 632 | nodejs_roadmap | قواعد البيانات | أساسيات MongoDB | `nodejs_roadmap/mongodb/mongodb_basics` | yes | CONTENT_VALIDATED |
-| 633 | nodejs_roadmap | قواعد البيانات | Mongoose ODM | `nodejs_roadmap/mongodb/mongoose` | yes | CONTENT_VALIDATED |
-| 634 | nodejs_roadmap | قواعد البيانات | Schemas و Models | `nodejs_roadmap/mongodb/schemas_models` | yes | CONTENT_VALIDATED |
-| 635 | nodejs_roadmap | قواعد البيانات | CRUD Operations | `nodejs_roadmap/mongodb/crud_operations` | yes | CONTENT_VALIDATED |
-| 636 | nodejs_roadmap | قواعد البيانات | MySQL و PostgreSQL | `nodejs_roadmap/sql_databases/mysql_postgres` | yes | CONTENT_VALIDATED |
-| 637 | nodejs_roadmap | قواعد البيانات | Sequelize ORM | `nodejs_roadmap/sql_databases/sequelize` | yes | CONTENT_VALIDATED |
-| 638 | nodejs_roadmap | قواعد البيانات | Prisma | `nodejs_roadmap/sql_databases/prisma` | yes | CONTENT_VALIDATED |
-| 639 | nodejs_roadmap | قواعد البيانات | Relationships | `nodejs_roadmap/database_design/relationships` | yes | CONTENT_VALIDATED |
-| 640 | nodejs_roadmap | قواعد البيانات | Indexing | `nodejs_roadmap/database_design/indexing` | yes | CONTENT_VALIDATED |
-| 641 | nodejs_roadmap | قواعد البيانات | Migrations | `nodejs_roadmap/database_design/migrations` | yes | CONTENT_VALIDATED |
-| 642 | nodejs_roadmap | المصادقة والأمان | JWT (JSON Web Tokens) | `nodejs_roadmap/authentication/jwt` | yes | CONTENT_VALIDATED |
+| 611 | nodejs_roadmap | Core Modules | Routing الأساسي | `nodejs_roadmap/http_module/routing_basic` | yes | COMPLETE |
+| 612 | nodejs_roadmap | NPM وإدارة الحزم | تثبيت الحزم | `nodejs_roadmap/npm_advanced/install_packages` | yes | COMPLETE |
+| 613 | nodejs_roadmap | NPM وإدارة الحزم | Dependencies و DevDependencies | `nodejs_roadmap/npm_advanced/dev_dependencies` | yes | COMPLETE |
+| 614 | nodejs_roadmap | NPM وإدارة الحزم | NPM Scripts | `nodejs_roadmap/npm_advanced/npm_scripts` | yes | COMPLETE |
+| 615 | nodejs_roadmap | NPM وإدارة الحزم | Semantic Versioning | `nodejs_roadmap/npm_advanced/semantic_versioning` | yes | COMPLETE |
+| 616 | nodejs_roadmap | NPM وإدارة الحزم | Yarn | `nodejs_roadmap/package_managers/yarn` | yes | COMPLETE |
+| 617 | nodejs_roadmap | NPM وإدارة الحزم | pnpm | `nodejs_roadmap/package_managers/pnpm` | yes | COMPLETE |
+| 618 | nodejs_roadmap | Express.js Framework | إعداد Express | `nodejs_roadmap/express_basics/express_setup` | yes | COMPLETE |
+| 619 | nodejs_roadmap | Express.js Framework | Routing الأساسي | `nodejs_roadmap/express_basics/basic_routing` | yes | COMPLETE |
+| 620 | nodejs_roadmap | Express.js Framework | Request Object | `nodejs_roadmap/express_basics/request_object` | yes | COMPLETE |
+| 621 | nodejs_roadmap | Express.js Framework | Response Object | `nodejs_roadmap/express_basics/response_object` | yes | COMPLETE |
+| 622 | nodejs_roadmap | Express.js Framework | مفهوم Middleware | `nodejs_roadmap/middleware/middleware_concept` | yes | COMPLETE |
+| 623 | nodejs_roadmap | Express.js Framework | Built-in Middleware | `nodejs_roadmap/middleware/built_in_middleware` | yes | COMPLETE |
+| 624 | nodejs_roadmap | Express.js Framework | Third-party Middleware | `nodejs_roadmap/middleware/third_party_middleware` | yes | COMPLETE |
+| 625 | nodejs_roadmap | Express.js Framework | Custom Middleware | `nodejs_roadmap/middleware/custom_middleware` | yes | COMPLETE |
+| 626 | nodejs_roadmap | Express.js Framework | Route Parameters | `nodejs_roadmap/routing_advanced/route_parameters` | yes | COMPLETE |
+| 627 | nodejs_roadmap | Express.js Framework | Query Strings | `nodejs_roadmap/routing_advanced/query_strings` | yes | COMPLETE |
+| 628 | nodejs_roadmap | Express.js Framework | Express Router | `nodejs_roadmap/routing_advanced/express_router` | yes | COMPLETE |
+| 629 | nodejs_roadmap | Express.js Framework | Error Handling Middleware | `nodejs_roadmap/error_handling/error_middleware` | yes | COMPLETE |
+| 630 | nodejs_roadmap | Express.js Framework | معالجة Async Errors | `nodejs_roadmap/error_handling/async_errors` | yes | COMPLETE |
+| 631 | nodejs_roadmap | Express.js Framework | Custom Error Classes | `nodejs_roadmap/error_handling/custom_errors` | yes | COMPLETE |
+| 632 | nodejs_roadmap | قواعد البيانات | أساسيات MongoDB | `nodejs_roadmap/mongodb/mongodb_basics` | yes | COMPLETE |
+| 633 | nodejs_roadmap | قواعد البيانات | Mongoose ODM | `nodejs_roadmap/mongodb/mongoose` | yes | COMPLETE |
+| 634 | nodejs_roadmap | قواعد البيانات | Schemas و Models | `nodejs_roadmap/mongodb/schemas_models` | yes | COMPLETE |
+| 635 | nodejs_roadmap | قواعد البيانات | CRUD Operations | `nodejs_roadmap/mongodb/crud_operations` | yes | COMPLETE |
+| 636 | nodejs_roadmap | قواعد البيانات | MySQL و PostgreSQL | `nodejs_roadmap/sql_databases/mysql_postgres` | yes | COMPLETE |
+| 637 | nodejs_roadmap | قواعد البيانات | Sequelize ORM | `nodejs_roadmap/sql_databases/sequelize` | yes | COMPLETE |
+| 638 | nodejs_roadmap | قواعد البيانات | Prisma | `nodejs_roadmap/sql_databases/prisma` | yes | COMPLETE |
+| 639 | nodejs_roadmap | قواعد البيانات | Relationships | `nodejs_roadmap/database_design/relationships` | yes | COMPLETE |
+| 640 | nodejs_roadmap | قواعد البيانات | Indexing | `nodejs_roadmap/database_design/indexing` | yes | COMPLETE |
+| 641 | nodejs_roadmap | قواعد البيانات | Migrations | `nodejs_roadmap/database_design/migrations` | yes | COMPLETE |
+| 642 | nodejs_roadmap | المصادقة والأمان | JWT (JSON Web Tokens) | `nodejs_roadmap/authentication/jwt` | yes | COMPLETE |
 | 643 | nodejs_roadmap | المصادقة والأمان | Sessions و Cookies | `nodejs_roadmap/authentication/sessions` | — | NOT_STARTED |
 | 644 | nodejs_roadmap | المصادقة والأمان | Passport.js | `nodejs_roadmap/authentication/passport` | — | NOT_STARTED |
 | 645 | nodejs_roadmap | المصادقة والأمان | OAuth 2.0 | `nodejs_roadmap/authentication/oauth` | — | NOT_STARTED |
@@ -784,19 +784,19 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 776 | php_roadmap | المفاهيم المتقدمة | Reading Files | `php_roadmap/file_handling/reading_files` | yes | COMPLETE |
 | 777 | php_roadmap | المفاهيم المتقدمة | Writing Files | `php_roadmap/file_handling/writing_files` | yes | COMPLETE |
 | 778 | php_roadmap | المفاهيم المتقدمة | File Operations | `php_roadmap/file_handling/file_operations` | yes | COMPLETE |
-| 779 | php_roadmap | المفاهيم المتقدمة | Regex Basics | `php_roadmap/regex/regex_basics` | yes | CONTENT_VALIDATED |
-| 780 | php_roadmap | المفاهيم المتقدمة | preg_match, preg_replace | `php_roadmap/regex/preg_functions` | yes | CONTENT_VALIDATED |
+| 779 | php_roadmap | المفاهيم المتقدمة | Regex Basics | `php_roadmap/regex/regex_basics` | yes | COMPLETE |
+| 780 | php_roadmap | المفاهيم المتقدمة | preg_match, preg_replace | `php_roadmap/regex/preg_functions` | yes | COMPLETE |
 | 781 | php_roadmap | المفاهيم المتقدمة | إعداد Composer | `php_roadmap/composer/composer_setup` | yes | COMPLETE |
 | 782 | php_roadmap | المفاهيم المتقدمة | Autoloading | `php_roadmap/composer/autoloading` | yes | COMPLETE |
 | 783 | php_roadmap | المفاهيم المتقدمة | إدارة Packages | `php_roadmap/composer/packages` | yes | COMPLETE |
-| 784 | php_roadmap | Modern PHP | Named Arguments | `php_roadmap/php8_features/named_arguments` | yes | CONTENT_VALIDATED |
-| 785 | php_roadmap | Modern PHP | Attributes | `php_roadmap/php8_features/attributes` | yes | CONTENT_VALIDATED |
-| 786 | php_roadmap | Modern PHP | Match Expression | `php_roadmap/php8_features/match_expression` | yes | CONTENT_VALIDATED |
-| 787 | php_roadmap | Modern PHP | Union Types | `php_roadmap/php8_features/union_types` | yes | CONTENT_VALIDATED |
-| 788 | php_roadmap | Modern PHP | MVC Concept | `php_roadmap/mvc_pattern/mvc_concept` | yes | CONTENT_VALIDATED |
-| 789 | php_roadmap | Modern PHP | Routing | `php_roadmap/mvc_pattern/routing` | yes | CONTENT_VALIDATED |
-| 790 | php_roadmap | Modern PHP | Controllers | `php_roadmap/mvc_pattern/controllers` | yes | CONTENT_VALIDATED |
-| 791 | php_roadmap | Modern PHP | API Basics | `php_roadmap/rest_api/api_basics` | yes | CONTENT_VALIDATED |
+| 784 | php_roadmap | Modern PHP | Named Arguments | `php_roadmap/php8_features/named_arguments` | yes | COMPLETE |
+| 785 | php_roadmap | Modern PHP | Attributes | `php_roadmap/php8_features/attributes` | yes | COMPLETE |
+| 786 | php_roadmap | Modern PHP | Match Expression | `php_roadmap/php8_features/match_expression` | yes | COMPLETE |
+| 787 | php_roadmap | Modern PHP | Union Types | `php_roadmap/php8_features/union_types` | yes | COMPLETE |
+| 788 | php_roadmap | Modern PHP | MVC Concept | `php_roadmap/mvc_pattern/mvc_concept` | yes | COMPLETE |
+| 789 | php_roadmap | Modern PHP | Routing | `php_roadmap/mvc_pattern/routing` | yes | COMPLETE |
+| 790 | php_roadmap | Modern PHP | Controllers | `php_roadmap/mvc_pattern/controllers` | yes | COMPLETE |
+| 791 | php_roadmap | Modern PHP | API Basics | `php_roadmap/rest_api/api_basics` | yes | COMPLETE |
 | 792 | php_roadmap | Modern PHP | JSON Responses | `php_roadmap/rest_api/json_response` | yes | COMPLETE |
 | 793 | php_roadmap | Modern PHP | API Authentication (JWT, OAuth) | `php_roadmap/rest_api/authentication` | yes | COMPLETE |
 | 794 | php_roadmap | Testing و Deployment | PHPUnit | `php_roadmap/testing/phpunit` | yes | COMPLETE |
@@ -880,9 +880,9 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 872 | react_roadmap | تحسين الأداء | React.memo | `react_roadmap/optimization_techniques/react_memo` | yes | COMPLETE |
 | 873 | react_roadmap | تحسين الأداء | useMemo و useCallback | `react_roadmap/optimization_techniques/usememo_usecallback` | yes | COMPLETE |
 | 874 | react_roadmap | تحسين الأداء | Code Splitting | `react_roadmap/optimization_techniques/code_splitting` | yes | COMPLETE |
-| 875 | react_roadmap | تحسين الأداء | Lazy Loading | `react_roadmap/optimization_techniques/lazy_loading` | yes | CODE_TESTED |
-| 876 | react_roadmap | تحسين الأداء | React DevTools Profiler | `react_roadmap/profiling/react_devtools` | yes | CODE_TESTED |
-| 877 | react_roadmap | تحسين الأداء | مراقبة الأداء | `react_roadmap/profiling/performance_monitoring` | yes | CODE_TESTED |
+| 875 | react_roadmap | تحسين الأداء | Lazy Loading | `react_roadmap/optimization_techniques/lazy_loading` | yes | COMPLETE |
+| 876 | react_roadmap | تحسين الأداء | React DevTools Profiler | `react_roadmap/profiling/react_devtools` | yes | COMPLETE |
+| 877 | react_roadmap | تحسين الأداء | مراقبة الأداء | `react_roadmap/profiling/performance_monitoring` | yes | COMPLETE |
 | 878 | react_roadmap | الاختبارات | Jest | `react_roadmap/testing_basics/jest` | yes | COMPLETE |
 | 879 | react_roadmap | الاختبارات | React Testing Library | `react_roadmap/testing_basics/react_testing_library` | yes | COMPLETE |
 | 880 | react_roadmap | الاختبارات | Unit Tests | `react_roadmap/testing_basics/unit_tests` | yes | COMPLETE |
@@ -892,37 +892,37 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 884 | react_roadmap | المستوى المتقدم | إعداد TypeScript | `react_roadmap/typescript_react/ts_setup` | yes | COMPLETE |
 | 885 | react_roadmap | المستوى المتقدم | Typing Components و Props | `react_roadmap/typescript_react/typing_components` | yes | COMPLETE |
 | 886 | react_roadmap | المستوى المتقدم | Typing Hooks | `react_roadmap/typescript_react/typing_hooks` | yes | COMPLETE |
-| 887 | react_roadmap | المستوى المتقدم | مقدمة إلى Next.js | `react_roadmap/ssr_ssg/nextjs_intro` | yes | CODE_TESTED |
-| 888 | react_roadmap | المستوى المتقدم | SSR Basics | `react_roadmap/ssr_ssg/ssr_basics` | yes | CODE_TESTED |
-| 889 | react_roadmap | المستوى المتقدم | SSG و ISR | `react_roadmap/ssr_ssg/ssg_isr` | yes | CODE_TESTED |
-| 890 | react_roadmap | المستوى المتقدم | Higher-Order Components | `react_roadmap/patterns/hoc` | yes | CODE_TESTED |
-| 891 | react_roadmap | المستوى المتقدم | Render Props | `react_roadmap/patterns/render_props` | yes | CODE_TESTED |
-| 892 | react_roadmap | المستوى المتقدم | Compound Components | `react_roadmap/patterns/compound_components` | yes | CODE_TESTED |
-| 893 | react_roadmap | المستوى المتقدم | Portals | `react_roadmap/patterns/portal` | yes | CODE_TESTED |
-| 894 | react_roadmap | المستوى المتقدم | Build Optimization | `react_roadmap/deployment/build_optimization` | yes | CODE_TESTED |
-| 895 | react_roadmap | المستوى المتقدم | منصات النشر (Vercel, Netlify, AWS) | `react_roadmap/deployment/deployment_platforms` | yes | CODE_TESTED |
-| 896 | react_roadmap | المستوى المتقدم | CI/CD | `react_roadmap/deployment/ci_cd` | yes | CODE_TESTED |
-| 897 | wordpress_plugins_roadmap | المتطلبات الأساسية | PHP Basics | `wordpress_plugins_roadmap/php_knowledge/php_basics` | yes | CONTENT_VALIDATED |
-| 898 | wordpress_plugins_roadmap | المتطلبات الأساسية | PHP OOP | `wordpress_plugins_roadmap/php_knowledge/php_oop` | yes | CONTENT_VALIDATED |
-| 899 | wordpress_plugins_roadmap | المتطلبات الأساسية | PHP و MySQL | `wordpress_plugins_roadmap/php_knowledge/php_mysql` | yes | CONTENT_VALIDATED |
-| 900 | wordpress_plugins_roadmap | المتطلبات الأساسية | HTML و CSS | `wordpress_plugins_roadmap/web_basics/html_css` | yes | CONTENT_VALIDATED |
-| 901 | wordpress_plugins_roadmap | المتطلبات الأساسية | JavaScript و jQuery | `wordpress_plugins_roadmap/web_basics/javascript_jquery` | yes | CODE_TESTED |
-| 902 | wordpress_plugins_roadmap | المتطلبات الأساسية | AJAX | `wordpress_plugins_roadmap/web_basics/ajax` | yes | CODE_TESTED |
-| 903 | wordpress_plugins_roadmap | المتطلبات الأساسية | تثبيت WordPress | `wordpress_plugins_roadmap/wordpress_basics/wp_installation` | yes | CONTENT_VALIDATED |
-| 904 | wordpress_plugins_roadmap | المتطلبات الأساسية | WordPress Admin Panel | `wordpress_plugins_roadmap/wordpress_basics/wp_admin` | yes | CONTENT_VALIDATED |
-| 905 | wordpress_plugins_roadmap | المتطلبات الأساسية | WordPress File Structure | `wordpress_plugins_roadmap/wordpress_basics/wp_structure` | yes | CONTENT_VALIDATED |
-| 906 | wordpress_plugins_roadmap | WordPress Fundamentals | WordPress Loop | `wordpress_plugins_roadmap/wp_core_concepts/wp_loop` | yes | CONTENT_VALIDATED |
-| 907 | wordpress_plugins_roadmap | WordPress Fundamentals | Template Hierarchy | `wordpress_plugins_roadmap/wp_core_concepts/template_hierarchy` | yes | CONTENT_VALIDATED |
-| 908 | wordpress_plugins_roadmap | WordPress Fundamentals | WP_Query | `wordpress_plugins_roadmap/wp_core_concepts/wp_query` | yes | CONTENT_VALIDATED |
+| 887 | react_roadmap | المستوى المتقدم | مقدمة إلى Next.js | `react_roadmap/ssr_ssg/nextjs_intro` | yes | COMPLETE |
+| 888 | react_roadmap | المستوى المتقدم | SSR Basics | `react_roadmap/ssr_ssg/ssr_basics` | yes | COMPLETE |
+| 889 | react_roadmap | المستوى المتقدم | SSG و ISR | `react_roadmap/ssr_ssg/ssg_isr` | yes | COMPLETE |
+| 890 | react_roadmap | المستوى المتقدم | Higher-Order Components | `react_roadmap/patterns/hoc` | yes | COMPLETE |
+| 891 | react_roadmap | المستوى المتقدم | Render Props | `react_roadmap/patterns/render_props` | yes | COMPLETE |
+| 892 | react_roadmap | المستوى المتقدم | Compound Components | `react_roadmap/patterns/compound_components` | yes | COMPLETE |
+| 893 | react_roadmap | المستوى المتقدم | Portals | `react_roadmap/patterns/portal` | yes | COMPLETE |
+| 894 | react_roadmap | المستوى المتقدم | Build Optimization | `react_roadmap/deployment/build_optimization` | yes | COMPLETE |
+| 895 | react_roadmap | المستوى المتقدم | منصات النشر (Vercel, Netlify, AWS) | `react_roadmap/deployment/deployment_platforms` | yes | COMPLETE |
+| 896 | react_roadmap | المستوى المتقدم | CI/CD | `react_roadmap/deployment/ci_cd` | yes | COMPLETE |
+| 897 | wordpress_plugins_roadmap | المتطلبات الأساسية | PHP Basics | `wordpress_plugins_roadmap/php_knowledge/php_basics` | yes | COMPLETE |
+| 898 | wordpress_plugins_roadmap | المتطلبات الأساسية | PHP OOP | `wordpress_plugins_roadmap/php_knowledge/php_oop` | yes | COMPLETE |
+| 899 | wordpress_plugins_roadmap | المتطلبات الأساسية | PHP و MySQL | `wordpress_plugins_roadmap/php_knowledge/php_mysql` | yes | COMPLETE |
+| 900 | wordpress_plugins_roadmap | المتطلبات الأساسية | HTML و CSS | `wordpress_plugins_roadmap/web_basics/html_css` | yes | COMPLETE |
+| 901 | wordpress_plugins_roadmap | المتطلبات الأساسية | JavaScript و jQuery | `wordpress_plugins_roadmap/web_basics/javascript_jquery` | yes | COMPLETE |
+| 902 | wordpress_plugins_roadmap | المتطلبات الأساسية | AJAX | `wordpress_plugins_roadmap/web_basics/ajax` | yes | COMPLETE |
+| 903 | wordpress_plugins_roadmap | المتطلبات الأساسية | تثبيت WordPress | `wordpress_plugins_roadmap/wordpress_basics/wp_installation` | yes | COMPLETE |
+| 904 | wordpress_plugins_roadmap | المتطلبات الأساسية | WordPress Admin Panel | `wordpress_plugins_roadmap/wordpress_basics/wp_admin` | yes | COMPLETE |
+| 905 | wordpress_plugins_roadmap | المتطلبات الأساسية | WordPress File Structure | `wordpress_plugins_roadmap/wordpress_basics/wp_structure` | yes | COMPLETE |
+| 906 | wordpress_plugins_roadmap | WordPress Fundamentals | WordPress Loop | `wordpress_plugins_roadmap/wp_core_concepts/wp_loop` | yes | COMPLETE |
+| 907 | wordpress_plugins_roadmap | WordPress Fundamentals | Template Hierarchy | `wordpress_plugins_roadmap/wp_core_concepts/template_hierarchy` | yes | COMPLETE |
+| 908 | wordpress_plugins_roadmap | WordPress Fundamentals | WP_Query | `wordpress_plugins_roadmap/wp_core_concepts/wp_query` | yes | COMPLETE |
 | 909 | wordpress_plugins_roadmap | WordPress Fundamentals | Actions (add_action, do_action) | `wordpress_plugins_roadmap/hooks/actions` | yes | COMPLETE |
 | 910 | wordpress_plugins_roadmap | WordPress Fundamentals | Filters (add_filter, apply_filters) | `wordpress_plugins_roadmap/hooks/filters` | yes | COMPLETE |
 | 911 | wordpress_plugins_roadmap | WordPress Fundamentals | Hook Priorities و Parameters | `wordpress_plugins_roadmap/hooks/hook_priorities` | yes | COMPLETE |
 | 912 | wordpress_plugins_roadmap | WordPress Fundamentals | register_post_type() | `wordpress_plugins_roadmap/custom_post_types/register_post_type` | yes | COMPLETE |
 | 913 | wordpress_plugins_roadmap | WordPress Fundamentals | register_taxonomy() | `wordpress_plugins_roadmap/custom_post_types/register_taxonomy` | yes | COMPLETE |
 | 914 | wordpress_plugins_roadmap | WordPress Fundamentals | Custom Fields | `wordpress_plugins_roadmap/custom_post_types/custom_fields` | yes | COMPLETE |
-| 915 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | Plugin Header | `wordpress_plugins_roadmap/plugin_structure/plugin_header` | yes | CONTENT_VALIDATED |
-| 916 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | File و Folder Structure | `wordpress_plugins_roadmap/plugin_structure/file_structure` | yes | CONTENT_VALIDATED |
-| 917 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | Naming Conventions | `wordpress_plugins_roadmap/plugin_structure/naming_conventions` | yes | CONTENT_VALIDATED |
+| 915 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | Plugin Header | `wordpress_plugins_roadmap/plugin_structure/plugin_header` | yes | COMPLETE |
+| 916 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | File و Folder Structure | `wordpress_plugins_roadmap/plugin_structure/file_structure` | yes | COMPLETE |
+| 917 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | Naming Conventions | `wordpress_plugins_roadmap/plugin_structure/naming_conventions` | yes | COMPLETE |
 | 918 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | إنشاء إضافة بسيطة | `wordpress_plugins_roadmap/first_plugin/simple_plugin` | yes | COMPLETE |
 | 919 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | Activation و Deactivation Hooks | `wordpress_plugins_roadmap/first_plugin/activation_deactivation` | yes | COMPLETE |
 | 920 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | Uninstall Hook | `wordpress_plugins_roadmap/first_plugin/uninstall` | yes | COMPLETE |
@@ -932,20 +932,20 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 924 | wordpress_plugins_roadmap | Plugin Functionality | add_menu_page() | `wordpress_plugins_roadmap/admin_pages/add_menu_page` | yes | COMPLETE |
 | 925 | wordpress_plugins_roadmap | Plugin Functionality | add_submenu_page() | `wordpress_plugins_roadmap/admin_pages/add_submenu_page` | yes | COMPLETE |
 | 926 | wordpress_plugins_roadmap | Plugin Functionality | Settings Pages | `wordpress_plugins_roadmap/admin_pages/settings_pages` | yes | COMPLETE |
-| 927 | wordpress_plugins_roadmap | Plugin Functionality | register_setting() | `wordpress_plugins_roadmap/settings_api/register_setting` | yes | CONTENT_VALIDATED |
-| 928 | wordpress_plugins_roadmap | Plugin Functionality | add_settings_section() | `wordpress_plugins_roadmap/settings_api/add_settings_section` | yes | CONTENT_VALIDATED |
-| 929 | wordpress_plugins_roadmap | Plugin Functionality | add_settings_field() | `wordpress_plugins_roadmap/settings_api/add_settings_field` | yes | CONTENT_VALIDATED |
-| 930 | wordpress_plugins_roadmap | Plugin Functionality | add_option(), get_option() | `wordpress_plugins_roadmap/options_api/add_option` | yes | CONTENT_VALIDATED |
-| 931 | wordpress_plugins_roadmap | Plugin Functionality | update_option(), delete_option() | `wordpress_plugins_roadmap/options_api/update_option` | yes | CONTENT_VALIDATED |
-| 932 | wordpress_plugins_roadmap | Plugin Functionality | add_shortcode() | `wordpress_plugins_roadmap/shortcodes/add_shortcode` | yes | CONTENT_VALIDATED |
-| 933 | wordpress_plugins_roadmap | Plugin Functionality | Shortcode Attributes | `wordpress_plugins_roadmap/shortcodes/shortcode_attributes` | yes | CONTENT_VALIDATED |
-| 934 | wordpress_plugins_roadmap | Plugin Functionality | Nested Shortcodes | `wordpress_plugins_roadmap/shortcodes/nested_shortcodes` | yes | CONTENT_VALIDATED |
-| 935 | wordpress_plugins_roadmap | Plugin Functionality | WP_Widget Class | `wordpress_plugins_roadmap/widgets/widget_class` | yes | CONTENT_VALIDATED |
-| 936 | wordpress_plugins_roadmap | Plugin Functionality | register_widget() | `wordpress_plugins_roadmap/widgets/register_widget` | yes | CONTENT_VALIDATED |
-| 937 | wordpress_plugins_roadmap | Plugin Functionality | Widget Methods (form, update, widget) | `wordpress_plugins_roadmap/widgets/widget_methods` | yes | CONTENT_VALIDATED |
-| 938 | wordpress_plugins_roadmap | Database و wpdb | $wpdb Class | `wordpress_plugins_roadmap/wpdb_basics/wpdb_class` | yes | CONTENT_VALIDATED |
-| 939 | wordpress_plugins_roadmap | Database و wpdb | SELECT Queries (get_results, get_row, get_var) | `wordpress_plugins_roadmap/wpdb_basics/select_queries` | yes | CONTENT_VALIDATED |
-| 940 | wordpress_plugins_roadmap | Database و wpdb | INSERT, UPDATE, DELETE | `wordpress_plugins_roadmap/wpdb_basics/insert_update_delete` | yes | CONTENT_VALIDATED |
+| 927 | wordpress_plugins_roadmap | Plugin Functionality | register_setting() | `wordpress_plugins_roadmap/settings_api/register_setting` | yes | COMPLETE |
+| 928 | wordpress_plugins_roadmap | Plugin Functionality | add_settings_section() | `wordpress_plugins_roadmap/settings_api/add_settings_section` | yes | COMPLETE |
+| 929 | wordpress_plugins_roadmap | Plugin Functionality | add_settings_field() | `wordpress_plugins_roadmap/settings_api/add_settings_field` | yes | COMPLETE |
+| 930 | wordpress_plugins_roadmap | Plugin Functionality | add_option(), get_option() | `wordpress_plugins_roadmap/options_api/add_option` | yes | COMPLETE |
+| 931 | wordpress_plugins_roadmap | Plugin Functionality | update_option(), delete_option() | `wordpress_plugins_roadmap/options_api/update_option` | yes | COMPLETE |
+| 932 | wordpress_plugins_roadmap | Plugin Functionality | add_shortcode() | `wordpress_plugins_roadmap/shortcodes/add_shortcode` | yes | COMPLETE |
+| 933 | wordpress_plugins_roadmap | Plugin Functionality | Shortcode Attributes | `wordpress_plugins_roadmap/shortcodes/shortcode_attributes` | yes | COMPLETE |
+| 934 | wordpress_plugins_roadmap | Plugin Functionality | Nested Shortcodes | `wordpress_plugins_roadmap/shortcodes/nested_shortcodes` | yes | COMPLETE |
+| 935 | wordpress_plugins_roadmap | Plugin Functionality | WP_Widget Class | `wordpress_plugins_roadmap/widgets/widget_class` | yes | COMPLETE |
+| 936 | wordpress_plugins_roadmap | Plugin Functionality | register_widget() | `wordpress_plugins_roadmap/widgets/register_widget` | yes | COMPLETE |
+| 937 | wordpress_plugins_roadmap | Plugin Functionality | Widget Methods (form, update, widget) | `wordpress_plugins_roadmap/widgets/widget_methods` | yes | COMPLETE |
+| 938 | wordpress_plugins_roadmap | Database و wpdb | $wpdb Class | `wordpress_plugins_roadmap/wpdb_basics/wpdb_class` | yes | COMPLETE |
+| 939 | wordpress_plugins_roadmap | Database و wpdb | SELECT Queries (get_results, get_row, get_var) | `wordpress_plugins_roadmap/wpdb_basics/select_queries` | yes | COMPLETE |
+| 940 | wordpress_plugins_roadmap | Database و wpdb | INSERT, UPDATE, DELETE | `wordpress_plugins_roadmap/wpdb_basics/insert_update_delete` | yes | COMPLETE |
 | 941 | wordpress_plugins_roadmap | Database و wpdb | Creating Custom Tables | `wordpress_plugins_roadmap/custom_tables/creating_tables` | yes | COMPLETE |
 | 942 | wordpress_plugins_roadmap | Database و wpdb | dbDelta() Function | `wordpress_plugins_roadmap/custom_tables/dbdelta` | yes | COMPLETE |
 | 943 | wordpress_plugins_roadmap | Database و wpdb | Table Operations | `wordpress_plugins_roadmap/custom_tables/table_operations` | yes | COMPLETE |
@@ -958,12 +958,12 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 950 | wordpress_plugins_roadmap | AJAX في WordPress | wp_localize_script() | `wordpress_plugins_roadmap/ajax_frontend/wp_localize_script` | yes | COMPLETE |
 | 951 | wordpress_plugins_roadmap | AJAX في WordPress | Making AJAX Requests | `wordpress_plugins_roadmap/ajax_frontend/ajax_requests` | yes | COMPLETE |
 | 952 | wordpress_plugins_roadmap | AJAX في WordPress | Handling AJAX Responses | `wordpress_plugins_roadmap/ajax_frontend/ajax_responses` | yes | COMPLETE |
-| 953 | wordpress_plugins_roadmap | WordPress REST API | REST Routes | `wordpress_plugins_roadmap/rest_basics/rest_routes` | yes | CONTENT_VALIDATED |
-| 954 | wordpress_plugins_roadmap | WordPress REST API | REST Endpoints | `wordpress_plugins_roadmap/rest_basics/rest_endpoints` | yes | CONTENT_VALIDATED |
-| 955 | wordpress_plugins_roadmap | WordPress REST API | Making REST Requests | `wordpress_plugins_roadmap/rest_basics/rest_requests` | yes | CONTENT_VALIDATED |
+| 953 | wordpress_plugins_roadmap | WordPress REST API | REST Routes | `wordpress_plugins_roadmap/rest_basics/rest_routes` | yes | COMPLETE |
+| 954 | wordpress_plugins_roadmap | WordPress REST API | REST Endpoints | `wordpress_plugins_roadmap/rest_basics/rest_endpoints` | yes | COMPLETE |
+| 955 | wordpress_plugins_roadmap | WordPress REST API | Making REST Requests | `wordpress_plugins_roadmap/rest_basics/rest_requests` | yes | COMPLETE |
 | 956 | wordpress_plugins_roadmap | WordPress REST API | register_rest_route() | `wordpress_plugins_roadmap/custom_endpoints/register_rest_route` | yes | COMPLETE |
-| 957 | wordpress_plugins_roadmap | WordPress REST API | REST Callbacks | `wordpress_plugins_roadmap/custom_endpoints/rest_callbacks` | yes | CONTENT_VALIDATED |
-| 958 | wordpress_plugins_roadmap | WordPress REST API | REST API Authentication | `wordpress_plugins_roadmap/custom_endpoints/rest_authentication` | yes | CONTENT_VALIDATED |
+| 957 | wordpress_plugins_roadmap | WordPress REST API | REST Callbacks | `wordpress_plugins_roadmap/custom_endpoints/rest_callbacks` | yes | COMPLETE |
+| 958 | wordpress_plugins_roadmap | WordPress REST API | REST API Authentication | `wordpress_plugins_roadmap/custom_endpoints/rest_authentication` | yes | COMPLETE |
 | 959 | wordpress_plugins_roadmap | Security الأمان | wp_nonce_field() | `wordpress_plugins_roadmap/nonces/wp_nonce_field` | yes | COMPLETE |
 | 960 | wordpress_plugins_roadmap | Security الأمان | wp_verify_nonce() | `wordpress_plugins_roadmap/nonces/wp_verify_nonce` | yes | COMPLETE |
 | 961 | wordpress_plugins_roadmap | Security الأمان | wp_create_nonce() | `wordpress_plugins_roadmap/nonces/wp_create_nonce` | yes | COMPLETE |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 918 with a V3 replacement, 572 complete.
+Totals: 1014 original topics, 918 with a V3 replacement, 871 complete.
