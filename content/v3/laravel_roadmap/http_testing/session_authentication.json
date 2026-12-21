@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/http_testing/session_authentication",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "http_testing",
+ "topicId": "http_testing",
+ "lessonId": "session_authentication",
+ "slug": "session-authentication",
+ "titleAr": "اختبار المصادقة والجلسة",
+ "titleEn": "Session Authentication Testing",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "laravel_roadmap/http_testing/testing_json"
+ ],
+ "objectives": [
+  "تسجل مستخدمًا في الاختبار.",
+  "تختبر الدخول والخروج.",
+  "تستخدم Sanctum::actingAs."
+ ],
+ "introduction": "اختبار المصادقة بيغطي أخطر مسار في التطبيق: الدخول والخروج والحماية. Laravel بيوفر actingAs للجلسة وSanctum::actingAs للتوكنز، مع تأكيدات على حالة المستخدم.",
+ "what": "الجلسة:\n$this->actingAs($user);\n$this->actingAs($user, 'admin');  // guard محدد\n\nتأكيدات:\n- assertAuthenticated() وassertGuest().\n- assertAuthenticatedAs($user).\n\nAPI:\nSanctum::actingAs($user, ['posts:read']);\n\nتدفق كامل:\n$this->post('/login', ['email' => ..., 'password' => ...])\n    ->assertRedirect('/dashboard');\n$this->assertAuthenticated();\n\nملاحظات:\n- CSRF معطل في الاختبارات تلقائيًا، فمحتاجش تمرره.\n- اختبر بيانات غلط: assertGuest بعد محاولة فاشلة.",
+ "termEn": "Session Authentication Testing",
+ "why": "الحماية ممكن تنكسر بتغيير صغير في وسيط أو مسار، واختبار الدخول هو اللي بيكشفها. كمان اختبار المحاولة الفاشلة مهم: تأكيد إن المستخدم مش مسجل بعد بيانات غلط بيثبت إن الفشل مقفول صح، مش مجرد رسالة خطأ.",
+ "analogy": {
+  "text": "الاختبار ده زي تجربة مفتاح على الباب: بتقفل، بتفتح بالمفتاح الصح، وبتحاول بمفتاح غلط وتتأكد إن الباب فضل مقفول.",
+  "examples": [
+   {
+    "scene": "المفتاح الصح.",
+    "maps": "actingAs"
+   },
+   {
+    "scene": "المفتاح الغلط.",
+    "maps": "assertGuest"
+   },
+   {
+    "scene": "باب تاني.",
+    "maps": "guard"
+   }
+  ],
+  "diagram": "login ← session ← assertAuthenticated ← protected route",
+  "limits": "التشبيه مش بيوضح إن actingAs بتتخطى خطوة التحقق، فمش بتختبر منطق الدخول نفسه."
+ },
+ "terms": [
+  {
+   "ar": "حارس",
+   "en": "Guard",
+   "meaning": "طريقة مصادقة."
+  },
+  {
+   "ar": "زائر",
+   "en": "Guest",
+   "meaning": "غير مصادق."
+  },
+  {
+   "ar": "قدرات",
+   "en": "Abilities",
+   "meaning": "صلاحيات التوكن."
+  }
+ ],
+ "syntax": {
+  "code": "public function test_login_success(): void\n{\n    $user = User::factory()->create([\n        'password' => bcrypt('secret123'),\n    ]);\n\n    $this->post('/login', [\n        'email' => $user->email,\n        'password' => 'secret123',\n    ])->assertRedirect('/dashboard');\n\n    $this->assertAuthenticatedAs($user);\n}\n\npublic function test_login_fails(): void\n{\n    $this->post('/login', ['email' => 'x@e.com', 'password' => 'wrong'])\n        ->assertSessionHasErrors('email');\n\n    $this->assertGuest();\n}",
+  "lang": "php",
+  "notes": [
+   "assertAuthenticatedAs للمستخدم.",
+   "assertGuest للفشل.",
+   "bcrypt في المصنع."
+  ]
+ },
+ "examples": [
+  {
+   "title": "تسجيل دخول",
+   "difficulty": "easy",
+   "objective": "تفهم التحقق من الباسورد.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$hash = password_hash('secret123', PASSWORD_DEFAULT);\n\nfunction login(string $email, string $password, string $storedHash, string $storedEmail): array\n{\n    if ($email !== $storedEmail || !password_verify($password, $storedHash)) {\n        return ['authenticated' => false, 'error' => 'بيانات غير صحيحة'];\n    }\n    return ['authenticated' => true];\n}\n\n$cases = [\n    ['صح', 's@e.com', 'secret123'],\n    ['باسورد غلط', 's@e.com', 'wrong'],\n    ['بريد غلط', 'x@e.com', 'secret123'],\n];\n\nforeach ($cases as [$label, $email, $password]) {\n    $r = login($email, $password, $hash, 's@e.com');\n    echo $label, ' → ', $r['authenticated'] ? 'مسجل' : 'زائر', \"\\n\";\n}",
+   "lines": [
+    [
+     "password_hash(...)",
+     "هاش مخزن."
+    ],
+    [
+     "function login(...)",
+     "منطق الدخول."
+    ],
+    [
+     "foreach ($cases ...)",
+     "ثلاث حالات."
+    ]
+   ],
+   "output": "صح → مسجل\nباسورد غلط → زائر\nبريد غلط → زائر"
+  },
+  {
+   "title": "حالة الجلسة",
+   "difficulty": "medium",
+   "objective": "تقلد actingAs والخروج.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nclass Session\n{\n    public ?int $userId = null;\n    public array $errors = [];\n\n    public function actingAs(int $id): void { $this->userId = $id; }\n    public function logout(): void { $this->userId = null; }\n    public function authenticated(): bool { return $this->userId !== null; }\n    public function guest(): bool { return $this->userId === null; }\n}\n\n$s = new Session();\necho 'في البداية زائر؟ ', $s->guest() ? 'أيوه' : 'لأ', \"\\n\";\n\n$s->actingAs(7);\necho 'بعد actingAs مسجل؟ ', $s->authenticated() ? 'أيوه' : 'لأ', \"\\n\";\necho 'المستخدم: ', $s->userId, \"\\n\";\n\n$s->logout();\necho 'بعد الخروج زائر؟ ', $s->guest() ? 'أيوه' : 'لأ', \"\\n\";\n\necho 'الخروج مش بيأثر على مستخدم تاني؟ ';\n$other = new Session();\n$other->actingAs(8);\necho $other->authenticated() ? 'صح' : 'غلط', \"\\n\";",
+   "lines": [
+    [
+     "class Session",
+     "جلسة اختبار."
+    ],
+    [
+     "actingAs وlogout",
+     "تغيير الحالة."
+    ],
+    [
+     "$other = new Session()",
+     "عزل الاختبارات."
+    ]
+   ],
+   "output": "في البداية زائر؟ أيوه\nبعد actingAs مسجل؟ أيوه\nالمستخدم: 7\nبعد الخروج زائر؟ أيوه\nالخروج مش بيأثر على مستخدم تاني؟ صح"
+  },
+  {
+   "title": "توكن وقدرات",
+   "difficulty": "hard",
+   "objective": "تختبر مسار API بقدرات.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction can(array $abilities, string $needed): bool\n{\n    return in_array('*', $abilities, true) || in_array($needed, $abilities, true);\n}\n\nfunction request(array $abilities, string $action): array\n{\n    if (!$abilities) {\n        return ['status' => 401];\n    }\n    if (!can($abilities, $action)) {\n        return ['status' => 403];\n    }\n    return ['status' => 200, 'body' => 'تم'];\n}\n\n$cases = [\n    ['بدون توكن', [], 'posts:read'],\n    ['قراءة فقط يقرأ', ['posts:read'], 'posts:read'],\n    ['قراءة فقط يكتب', ['posts:read'], 'posts:write'],\n    ['كل القدرات', ['*'], 'posts:write'],\n];\n\nforeach ($cases as [$label, $abilities, $action]) {\n    $r = request($abilities, $action);\n    echo $label, ' → ', $r['status'], \"\\n\";\n}",
+   "lines": [
+    [
+     "function request(...)",
+     "محاكاة طلب API."
+    ],
+    [
+     "401 ثم 403",
+     "فرق المصادقة والصلاحية."
+    ],
+    [
+     "foreach ($cases ...)",
+     "أربع حالات."
+    ]
+   ],
+   "output": "بدون توكن → 401\nقراءة فقط يقرأ → 200\nقراءة فقط يكتب → 403\nكل القدرات → 200"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "actingAs في اختبار الدخول نفسه",
+   "lang": "php",
+   "wrong": "actingAs ثم اختبار مسار /login",
+   "whyWrong": "الوسيط guest بيرفض.",
+   "error": "اختبار مش بيمر",
+   "right": "اختبر /login كزائر.",
+   "prevent": "فرق بين تدفق الدخول والحماية."
+  },
+  {
+   "title": "اختبار الدخول بدون فشل",
+   "lang": "php",
+   "wrong": "اختبار الحالة الناجحة فقط",
+   "whyWrong": "الفشل مش مختبر.",
+   "error": "ثغرة محتملة.",
+   "right": "أضف assertGuest بعد بيانات غلط.",
+   "prevent": "اختبر الحالتين."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "419 في الاختبار",
+   "meaning": "CSRF مفعّل أو وسيط مخصص.",
+   "fix": "راجع إعداد الاختبار."
+  },
+  {
+   "error": "401 في مسار API",
+   "meaning": "Sanctum::actingAs مش مستخدم.",
+   "fix": "استخدمها بدل actingAs."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "اختبر النجاح والفشل.",
+   "assertAuthenticated/assertGuest.",
+   "Sanctum::actingAs للAPI."
+  ],
+  "should": [
+   "اختبر الخروج.",
+   "اختبر الحماية على كل مسار حساس."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "actingAs",
+   "b": "Sanctum::actingAs",
+   "when": "الأول للجلسة، والتاني للتوكنز."
+  },
+  {
+   "a": "assertAuthenticated",
+   "b": "assertGuest",
+   "when": "الأول مسجل، والتاني زائر."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "سجل مستخدمًا.",
+   "hint": "actingAs",
+   "lang": "php",
+   "solution": "$this->actingAs($user);"
+  },
+  {
+   "level": "medium",
+   "task": "تحقق من فشل الدخول.",
+   "hint": "assertGuest",
+   "lang": "php",
+   "solution": "$this->assertGuest();"
+  },
+  {
+   "level": "hard",
+   "task": "اختبر API بقدرات.",
+   "hint": "Sanctum::actingAs",
+   "lang": "php",
+   "solution": "Sanctum::actingAs($user, ['posts:read']);"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيسجل مستخدمًا في اختبار API؟",
+   "options": [
+    "Sanctum::actingAs",
+    "actingAs",
+    "login",
+    "auth"
+   ],
+   "answer": 0,
+   "whyRight": "توكن.",
+   "whyWrong": [
+    "صح.",
+    "للجلسة.",
+    "لتدفق الدخول.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيتأكد إن المستخدم مش مسجل؟",
+   "options": [
+    "assertGuest",
+    "assertAuthenticated",
+    "assertOk",
+    "assertSee"
+   ],
+   "answer": 0,
+   "whyRight": "زائر.",
+   "whyWrong": [
+    "صح.",
+    "عكسها.",
+    "حالة.",
+    "محتوى."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "CSRF لازم يتبعت في اختبارات Laravel.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "معطل في الاختبارات.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "actingAs في اختبار /login مع وسيط guest، إيه النتيجة؟",
+   "options": [
+    "تحويل",
+    "دخول",
+    "خطأ 500",
+    "401"
+   ],
+   "answer": 0,
+   "whyRight": "guest بيرفض المسجل.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "اختبار مصادقة",
+  "goal": "اختبر الدخول الناجح والفاشل والخروج وحماية مسار.",
+  "requirements": [
+   "نجاح.",
+   "فشل.",
+   "خروج.",
+   "حماية.",
+   "تشغيل."
+  ],
+  "steps": [
+   "اكتب الحالات.",
+   "استخدم factories.",
+   "أضف تأكيدات.",
+   "شغل.",
+   "وثّق."
+  ],
+  "lang": "php",
+  "starter": "public function test_login_success(): void { }",
+  "solution": "class AuthTest extends TestCase\n{\n    use RefreshDatabase;\n\n    public function test_login_success(): void\n    {\n        $user = User::factory()->create(['password' => bcrypt('secret123')]);\n\n        $this->post('/login', ['email' => $user->email, 'password' => 'secret123'])\n            ->assertRedirect('/dashboard');\n\n        $this->assertAuthenticatedAs($user);\n    }\n\n    public function test_login_failure(): void\n    {\n        $user = User::factory()->create(['password' => bcrypt('secret123')]);\n\n        $this->post('/login', ['email' => $user->email, 'password' => 'wrong'])\n            ->assertSessionHasErrors('email');\n\n        $this->assertGuest();\n    }\n\n    public function test_logout(): void\n    {\n        $user = User::factory()->create();\n\n        $this->actingAs($user)->post('/logout')->assertRedirect('/');\n\n        $this->assertGuest();\n    }\n}",
+  "solutionNotes": "assertGuest بعد الفشل والخروج هو اللي بيثبت إن الجلسة اتقفلت فعلًا.",
+  "improvements": [
+   "أضف اختبار حد المحاولات.",
+   "أضف اختبار 2FA.",
+   "أضف تغطية."
+  ],
+  "deliverable": "ملف اختبار + تشغيل ناجح."
+ },
+ "summary": [
+  "actingAs للجلسة.",
+  "Sanctum::actingAs للAPI.",
+  "assertAuthenticated/assertGuest.",
+  "اختبر الفشل."
+ ],
+ "glossary": [
+  {
+   "ar": "حارس",
+   "en": "Guard",
+   "meaning": "طريقة مصادقة."
+  },
+  {
+   "ar": "زائر",
+   "en": "Guest",
+   "meaning": "غير مصادق."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Authentication Testing",
+   "url": "https://laravel.com/docs/11.x/http-tests#session-and-authentication"
+  },
+  {
+   "title": "Laravel Sanctum — Testing",
+   "url": "https://laravel.com/docs/11.x/sanctum#testing"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/database_testing/factories",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أسجل مستخدمًا.",
+  "أختبر الدخول.",
+  "أستخدم Sanctum."
+ ]
+}
