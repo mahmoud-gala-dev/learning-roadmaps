@@ -103,7 +103,10 @@ function v3Card(x){
  S.push(['sum',V3T.sum,sb]);
  var rb='<div class="v3gl">'+(L.glossary||[]).map(function(g){return '<div class="r"><dt>'+esc(g.ar)+'</dt><dd dir="ltr">'+esc(g.en)+'</dd><dd>'+v3t(g.meaning)+'</dd></div>'}).join('')+'</div>'
   +'<p class="v3refs"><b>مصادر:</b> '+v3arr(L.references).map(function(r){return '<a href="'+esc(r.url)+'" target="_blank" rel="noopener">'+esc(r.title)+'</a>'}).join(' · ')+'</p>';
- if(L.nextLessonId||L.nextNote)rb+='<p class="v3next">'+(L.nextLessonId?'<b>الدرس التالي:</b> '+v3link(L.nextLessonId):'<b>آخر درس في المسار.</b>')+(L.nextNote?'<br><span class="v3nextn">'+v3t(L.nextNote)+'</span>':'')+'</p>';
+ /* The path end outranks the lesson's own note. A nextNote can promise an exit to a roadmap that
+    does not exist, and the app knows better than the note: when nextRoadmapStart() is null this is
+    the last lesson of the whole path, so the closing line wins and the note is not shown. */
+ if(!v3pathEnd(x.ek)&&(L.nextLessonId||L.nextNote))rb+='<p class="v3next">'+(L.nextLessonId?'<b>الدرس التالي:</b> '+v3link(L.nextLessonId):'<b>آخر درس في المسار.</b>')+(L.nextNote?'<br><span class="v3nextn">'+v3t(L.nextNote)+'</span>':'')+'</p>';
  else rb+='<p class="v3next">'+v3endNote(x.ek)+'</p>';
  S.push(['ref',V3T.ref,rb]);
  var base='v3s-'+x.ek.replace(/[^a-z0-9]/gi,'-')+'-';
