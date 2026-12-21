@@ -1,0 +1,441 @@
+{
+ "id": "php_roadmap/security_practices/input_validation",
+ "roadmapId": "php_roadmap",
+ "sectionId": "php_security",
+ "topicId": "security_practices",
+ "lessonId": "input_validation",
+ "slug": "input-validation-as-a-practice",
+ "titleAr": "التحقق من المدخلات كسياسة",
+ "titleEn": "Input validation as a practice",
+ "difficulty": "advanced",
+ "level": 5,
+ "estimatedMinutes": 30,
+ "prerequisites": [
+  "php_roadmap/security_practices/password_hashing"
+ ],
+ "objectives": [
+  "تبني طبقة تحقق موحدة لكل المدخلات.",
+  "تستخدم قائمة بيضا بدل قائمة سودا.",
+  "تفصل التحقق عن الاستخدام.",
+  "تتعامل مع المدخلات المصفوفية بأمان."
+ ],
+ "introduction": "التحقق من المدخلات مش دالة في صفحة، ده سياسة: كل مدخل بيتحقق منه في مكان واحد، بقواعد واضحة، وقبل أي استخدام.\n\nالدرس ده عن بناء الطبقة دي بشكل قابل لإعادة الاستخدام، وعن الأخطاء اللي بتخلي التحقق شكليًا.",
+ "what": "السياسة العملية: عرّف كل مدخل متوقع ونوعه وقواعده، تحقق من الوجود والنوع والمدى والقيمة المسموحة، وارجع رسائل أخطاء بمفاتيح الحقول. واستخدم قائمة بيضا للقيم المحدودة، وحدد أطوالًا قصوى للنصوص، وارفض المدخلات غير المتوقعة (mass assignment).\n\nومهم: المدخلات المصفوفية (زي tags[]) محتاجة تحقق لكل عنصر وحد أقصى للعدد، لأن المستخدم يقدر يبعت مصفوفة ضخمة أو متداخلة.",
+ "termEn": "validation",
+ "why": "من غير سياسة موحدة، بتبقى فيه مسارات بلا تحقق، ومسارات بتحقق مختلف، والثغرة بتبقى في أضعف مسار.\n\nوالتحقق الشكلي (زي فحص إن الحقل مش فاضي بس) بيدي إحساسًا زائفًا بالأمان، بينما القيم الغريبة بتعدي لطبقات أعمق.",
+ "analogy": {
+  "text": "التحقق زي بوابة أمن على مدخل شركة: قائمة مسموح بيها، وفحص لكل داخل، وقرار واضح بالدخول أو الرفض.",
+  "examples": [
+   {
+    "scene": "قائمة المسموح.",
+    "maps": "قواعد كل حقل."
+   },
+   {
+    "scene": "فحص كل داخل.",
+    "maps": "تحقق من النوع والمدى."
+   },
+   {
+    "scene": "قرار.",
+    "maps": "قبول أو رفض بسبب."
+   }
+  ],
+  "diagram": "مدخلات ← قواعد ← أخطاء بمفاتيح ← قرار.",
+  "limits": "التشبيه مابيوضحش إن التحقق لازم يتكرر على السيرفر حتى لو المتصفح عمل تحقق، لأن المتصفح مش جهة موثوقة."
+ },
+ "terms": [
+  {
+   "ar": "قائمة بيضا",
+   "en": "Allowlist",
+   "meaning": "القيم أو الأنواع المسموحة فقط."
+  },
+  {
+   "ar": "قائمة سودا",
+   "en": "Denylist",
+   "meaning": "منع قيم معروفة فقط، وأقل أمانًا."
+  },
+  {
+   "ar": "تحقق متعدد",
+   "en": "Multi-field validation",
+   "meaning": "التحقق من علاقة بين حقول."
+  },
+  {
+   "ar": "تعيين جماعي",
+   "en": "Mass assignment",
+   "meaning": "قبول كل الحقول القادمة بدون فلترة."
+  }
+ ],
+ "syntax": {
+  "code": "<?php\n$rules = [\n    \"name\" => [\"required\", \"max:50\"],\n    \"email\" => [\"required\", \"email\"],\n    \"age\" => [\"int\", \"between:18,120\"],\n    \"role\" => [\"in:user,editor\"],\n];\n\n$input = [\"name\" => \"محمود\", \"email\" => \"m@example.com\", \"age\" => \"30\", \"role\" => \"user\"];\n\nfunction validate(array $input, array $rules): array\n{\n    $errors = [];\n\n    foreach ($rules as $field => $fieldRules) {\n        $value = $input[$field] ?? null;\n\n        foreach ($fieldRules as $rule) {\n            $error = checkRule($value, $rule);\n\n            if ($error !== null) {\n                $errors[$field] = $error;\n                break;\n            }\n        }\n    }\n\n    return $errors;\n}",
+  "lang": "php",
+  "notes": [
+   "قواعد مركزية لكل حقل.",
+   "كل قاعدة بترجع رسالة أو null.",
+   "بنوقف عند أول خطأ في الحقل.",
+   "الأخطاء بمفاتيح الحقول للعرض."
+  ]
+ },
+ "examples": [
+  {
+   "title": "مدقق بقواعد",
+   "difficulty": "easy",
+   "objective": "تنفذ قواعد أساسية.",
+   "lang": "php",
+   "code": "<?php\nfunction checkRule(mixed $value, string $rule): ?string\n{\n    if ($rule === \"required\") {\n        return (is_string($value) && trim($value) !== \"\") || is_numeric($value) ? null : \"مطلوب\";\n    }\n\n    if (is_string($rule) && str_starts_with($rule, \"max:\")) {\n        $max = (int) substr($rule, 4);\n\n        return is_string($value) && mb_strlen($value) > $max ? \"أطول من \" . $max : null;\n    }\n\n    if ($rule === \"email\") {\n        return filter_var($value, FILTER_VALIDATE_EMAIL) ? null : \"بريد غير صحيح\";\n    }\n\n    if (is_string($rule) && str_starts_with($rule, \"in:\")) {\n        $allowed = explode(\",\", substr($rule, 3));\n\n        return in_array((string) $value, $allowed, true) ? null : \"قيمة غير مسموحة\";\n    }\n\n    return null;\n}\n\n$tests = [\n    [\"name\" => \"محمود\", \"rule\" => \"required\"],\n    [\"name\" => \"\", \"rule\" => \"required\"],\n    [\"name\" => str_repeat(\"ا\", 60), \"rule\" => \"max:50\"],\n    [\"name\" => \"wrong-email\", \"rule\" => \"email\"],\n    [\"name\" => \"admin\", \"rule\" => \"in:user,editor\"],\n];\n\nforeach ($tests as $t) {\n    $result = checkRule($t[\"name\"], $t[\"rule\"]);\n    echo $t[\"rule\"] . \" → \" . ($result ?? \"مقبول\") . PHP_EOL;\n}",
+   "lines": [
+    [
+     "required",
+     "بيتحقق من الوجود والقيمة غير الفاضية."
+    ],
+    [
+     "max:50",
+     "بيمنع النصوص الطويلة باستخدام mb_strlen."
+    ],
+    [
+     "email",
+     "التحقق القياسي من البريد."
+    ],
+    [
+     "in:user,editor",
+     "قائمة بيضا للقيم المحدودة."
+    ]
+   ],
+   "output": "required → مقبول\nrequired → مطلوب\nmax:50 → أطول من 50\nemail → بريد غير صحيح\nin:user,editor → قيمة غير مسموحة",
+   "experiments": [
+    {
+     "change": "اتجاهل trim",
+     "result": "قيمة فيها مسافات بس هتعدي كأنها موجودة."
+    },
+    {
+     "change": "استخدم strlen",
+     "result": "بيعد بايتات، فالعربي هيتحسب غلط."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "رفض الحقول غير المتوقعة",
+   "difficulty": "medium",
+   "objective": "تمنع تعيين حقول مش مسموحة.",
+   "lang": "php",
+   "code": "<?php\n$allowed = [\"name\", \"email\"];\n$input = [\"name\" => \"محمود\", \"email\" => \"m@example.com\", \"role\" => \"admin\", \"id\" => \"1\"];\n\nfunction filterInput(array $input, array $allowed): array\n{\n    return array_intersect_key($input, array_flip($allowed));\n}\n\nfunction rejectedFields(array $input, array $allowed): array\n{\n    return array_values(array_diff(array_keys($input), $allowed));\n}\n\n$clean = filterInput($input, $allowed);\n\necho \"الحقول المقبولة: \" . implode(\", \", array_keys($clean)) . PHP_EOL;\necho \"الحقول المرفوضة: \" . implode(\", \", rejectedFields($input, $allowed)) . PHP_EOL;\necho \"القيمة اللي اتقبلت للاسم: \" . $clean[\"name\"] . PHP_EOL;\necho \"role موجودة في النتيجة؟ \" . (isset($clean[\"role\"]) ? \"أيوه (خطر)\" : \"لأ (صح)\") . PHP_EOL;",
+   "lines": [
+    [
+     "array_intersect_key مع array_flip",
+     "بيسيب الحقول المسموحة بس."
+    ],
+    [
+     "array_diff",
+     "بيحدد الحقول اللي اتجاهلت، وده مفيد للتسجيل."
+    ],
+    [
+     "role",
+     "حقل مش مسموح، فبيتشال قبل أي استخدام."
+    ],
+    [
+     "id",
+     "كمان بيتشال، وده بيمنع تعيين معرّف من المستخدم."
+    ]
+   ],
+   "output": "الحقول المقبولة: name, email\nالحقول المرفوضة: role, id\nالقيمة اللي اتقبلت للاسم: محمود\nrole موجودة في النتيجة؟ لأ (صح)",
+   "experiments": [
+    {
+     "change": "مرر $input كله للدالة",
+     "result": "ده mass assignment وبيسمح برفع صلاحيات."
+    },
+    {
+     "change": "اتجاهل الحقول المرفوضة بصمت",
+     "result": "الأفضل تسجيلها لمراجعة."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "تحقق من المصفوفات",
+   "difficulty": "hard",
+   "objective": "تتحقق من كل عنصر وحد للعدد.",
+   "lang": "php",
+   "code": "<?php\nfunction validateTags(mixed $tags, int $maxItems = 5, int $maxLen = 20): array\n{\n    $errors = [];\n\n    if ($tags === null) {\n        return [];\n    }\n\n    if (!is_array($tags)) {\n        return [\"tags\" => \"لازم تكون قائمة\"];\n    }\n\n    if (count($tags) > $maxItems) {\n        return [\"tags\" => \"الحد الأقصى \" . $maxItems . \" عنصر\"];\n    }\n\n    $clean = [];\n\n    foreach ($tags as $i => $tag) {\n        if (!is_string($tag)) {\n            $errors[\"tags[\" . $i . \"]\"] = \"لازم نص\";\n            continue;\n        }\n\n        $tag = trim($tag);\n\n        if ($tag === \"\" || mb_strlen($tag) > $maxLen) {\n            $errors[\"tags[\" . $i . \"]\"] = \"طول غير مسموح\";\n            continue;\n        }\n\n        $clean[] = $tag;\n    }\n\n    return $errors ?: [\"__clean\" => $clean];\n}\n\n$cases = [\n    [\"php\", \"mysql\"],\n    [\"php\", \"\", \"mysql\"],\n    [\"php\", 123],\n    array_fill(0, 8, \"x\"),\n    \"نص مش مصفوفة\",\n];\n\nforeach ($cases as $case) {\n    $result = validateTags($case);\n\n    if (isset($result[\"__clean\"])) {\n        echo \"مقبول: \" . implode(\", \", $result[\"__clean\"]) . PHP_EOL;\n    } else {\n        echo \"مرفوض: \" . implode(\" | \", $result) . PHP_EOL;\n    }\n}",
+   "lines": [
+    [
+     "is_array",
+     "بيتأكد إن الشكل مصفوفة قبل أي حلقة."
+    ],
+    [
+     "count > $maxItems",
+     "حد أقصى للعناصر يمنع الطلبات الضخمة."
+    ],
+    [
+     "foreach مع فحص النوع",
+     "كل عنصر لازم يكون نص، لأن المستخدم ممكن يبعت مصفوفات متداخلة."
+    ],
+    [
+     "$errors ?: [\"__clean\" => ...]",
+     "بترجع أخطاء أو القيم النظيفة."
+    ]
+   ],
+   "output": "مقبول: php, mysql\nمرفوض: طول غير مسموح\nمرفوض: لازم نص\nمرفوض: الحد الأقصى 5 عنصر\nمرفوض: لازم تكون قائمة",
+   "experiments": [
+    {
+     "change": "مرر المصفوفة كملف نصي",
+     "result": "قيمة مصفوفة متداخلة بتعمل تحذيرات وأخطاء."
+    },
+    {
+     "change": "شيل حد العدد",
+     "result": "مستخدم واحد يقدر يبعت آلاف العناصر."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "تحقق في المتصفح بس",
+   "wrong": "<input required type=\"email\">",
+   "whyWrong": "أي طلب مباشر بيتخطى التحقق.",
+   "error": "بيانات غريبة في القاعدة",
+   "right": "<?php\nif (!filter_var($email, FILTER_VALIDATE_EMAIL)) { $errors[\"email\"] = \"غير صحيح\"; }",
+   "prevent": "تحقق على السيرفر."
+  },
+  {
+   "title": "قائمة سودا",
+   "wrong": "<?php\nif (in_array($v, [\"admin\", \"root\"])) { reject(); }",
+   "whyWrong": "بتنسى قيم جديدة.",
+   "error": "قيمة خطرة بتعدي",
+   "right": "<?php\nif (!in_array($v, [\"user\", \"editor\"], true)) { reject(); }",
+   "prevent": "قائمة بيضا."
+  },
+  {
+   "title": "تحقق بدون حد أقصى",
+   "wrong": "<?php\nif (strlen($text) > 0)",
+   "whyWrong": "النص الطويل جدًا بيستهلك الموارد.",
+   "error": "طلبات ضخمة",
+   "right": "<?php\nif (mb_strlen($text) > 5000) { $errors[] = \"طويل\"; }",
+   "prevent": "حدد أقصى طول."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "قيم غريبة في القاعدة",
+   "meaning": "مسار بلا تحقق أو تحقق غير مكتمل.",
+   "fix": "راجع كل نقطة تدخل مدخلات."
+  },
+  {
+   "error": "Warning: Array to string conversion",
+   "meaning": "مدخل مصفوفة اتستخدم كنص.",
+   "fix": "تحقق من is_array وتعامل مع كل عنصر."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "تحقق على السيرفر لكل مدخل.",
+   "قائمة بيضا للقيم المحدودة.",
+   "أطوال قصوى للنصوص وأعداد قصوى للمصفوفات.",
+   "رفض الحقول غير المتوقعة."
+  ],
+  "should": [
+   "طبقة تحقق واحدة قابلة لإعادة الاستخدام.",
+   "رسائل أخطاء بمفاتيح الحقول.",
+   "تسجيل المحاولات المرفوضة."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "قائمة بيضا",
+   "b": "قائمة سودا",
+   "when": "البيضا بتحدد المسموح، والسودا بتمنع المعروف فقط."
+  },
+  {
+   "a": "تحقق",
+   "b": "تنقية",
+   "when": "التحقق بيقبل أو يرفض، والتنقية بتعدّل."
+  },
+  {
+   "a": "تحقق العميل",
+   "b": "تحقق السيرفر",
+   "when": "الأول لتجربة أفضل، والتاني للأمان."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "تحقق من بريد.",
+   "hint": "filter_var.",
+   "solution": "<?php\necho filter_var(\"a@b.com\", FILTER_VALIDATE_EMAIL) ? \"صح\" : \"غلط\";",
+   "lang": "php"
+  },
+  {
+   "level": "medium",
+   "task": "اسمح بحقلين فقط من ثلاثة.",
+   "hint": "array_intersect_key.",
+   "solution": "<?php\n$clean = array_intersect_key([\"a\" => 1, \"b\" => 2, \"c\" => 3], array_flip([\"a\", \"b\"]));\necho implode(\",\", array_keys($clean));",
+   "lang": "php"
+  },
+  {
+   "level": "hard",
+   "task": "اكتب تحقق لمصفوفة عناصر بحد أقصى.",
+   "hint": "فحص العدد والنوع.",
+   "solution": "<?php\nfunction tags($t, int $max = 5): array {\n  if (!is_array($t)) return [\"قائمة مطلوبة\"];\n  if (count($t) > $max) return [\"عدد كبير\"];\n  return array_values(array_filter(array_map(\"trim\", array_filter($t, \"is_string\")), fn($x) => $x !== \"\"));\n}",
+   "lang": "php"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "فين لازم يتحقق السيرفر من المدخلات؟",
+   "options": [
+    "في المتصفح",
+    "على السيرفر دايمًا",
+    "في CSS",
+    "في الكاش"
+   ],
+   "answer": 1,
+   "whyRight": "السيرفر هو جهة الثقة.",
+   "whyWrong": [
+    "سهل يتخطاه.",
+    "صح.",
+    "مش للتحقق.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه الأأمن؟",
+   "options": [
+    "قائمة سودا",
+    "قائمة بيضا",
+    "بلا تحقق",
+    "فحص الطول بس"
+   ],
+   "answer": 1,
+   "whyRight": "البيضا بتسمح بالمحدد فقط.",
+   "whyWrong": [
+    "بتنسى.",
+    "صح.",
+    "خطر.",
+    "ناقص."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه خطر mass assignment؟",
+   "options": [
+    "بطء",
+    "تعيين حقول غير مسموحة زي role",
+    "زيادة حجم",
+    "خطأ في العرض"
+   ],
+   "answer": 1,
+   "whyRight": "المستخدم يبعت حقول إضافية.",
+   "whyWrong": [
+    "مش بطء.",
+    "صح.",
+    "مش حجم.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "المصفوفات الواردة مالهاش خطر.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "ممكن تكون ضخمة أو متداخلة.",
+   "whyWrong": [
+    "فيها خطر.",
+    "صح."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "طبقة تحقق مركزية",
+  "goal": "دالة تحقق بقواعد (required, max, email, in, int) مع رفض الحقول غير المتوقعة وتحقق من مصفوفة وسوم.",
+  "requirements": [
+   "قواعد لكل حقل وأخطاء بمفاتيح.",
+   "فلترة الحقول المسموحة.",
+   "تحقق من مصفوفة بعدد وطول."
+  ],
+  "steps": [
+   "اعمل validation.php فيه الدوال.",
+   "جرّب مدخلات صحيحة وخاطئة وحقول إضافية.",
+   "اطبع الأخطاء والقيم النظيفة."
+  ],
+  "lang": "php",
+  "starter": "<?php\n// validation.php\n",
+  "solution": "<?php\nfunction validate(array $input, array $rules, array $allowed): array\n{\n    $clean = array_intersect_key($input, array_flip($allowed));\n    $errors = [];\n\n    foreach ($rules as $field => $fieldRules) {\n        $value = $clean[$field] ?? null;\n\n        foreach ($fieldRules as $rule) {\n            if ($rule === \"required\" && (is_string($value) ? trim($value) === \"\" : $value === null)) {\n                $errors[$field] = \"مطلوب\";\n                break;\n            }\n\n            if ($value === null || $value === \"\") {\n                continue;\n            }\n\n            if ($rule === \"email\" && !filter_var($value, FILTER_VALIDATE_EMAIL)) {\n                $errors[$field] = \"بريد غير صحيح\";\n                break;\n            }\n\n            if ($rule === \"int\" && filter_var($value, FILTER_VALIDATE_INT) === false) {\n                $errors[$field] = \"لازم رقم صحيح\";\n                break;\n            }\n\n            if (str_starts_with($rule, \"max:\") && mb_strlen((string) $value) > (int) substr($rule, 4)) {\n                $errors[$field] = \"أطول من الحد\";\n                break;\n            }\n\n            if (str_starts_with($rule, \"in:\") && !in_array((string) $value, explode(\",\", substr($rule, 3)), true)) {\n                $errors[$field] = \"قيمة غير مسموحة\";\n                break;\n            }\n        }\n    }\n\n    return [\"clean\" => $clean, \"errors\" => $errors, \"ignored\" => array_values(array_diff(array_keys($input), $allowed))];\n}\n\n$rules = [\n    \"name\" => [\"required\", \"max:50\"],\n    \"email\" => [\"required\", \"email\"],\n    \"age\" => [\"int\"],\n    \"role\" => [\"in:user,editor\"],\n];\n\n$allowed = array_keys($rules);\n\n$cases = [\n    \"صالح\" => [\"name\" => \"محمود\", \"email\" => \"m@example.com\", \"age\" => \"30\", \"role\" => \"user\"],\n    \"خطأ\" => [\"name\" => \"\", \"email\" => \"bad\", \"age\" => \"x\", \"role\" => \"admin\"],\n    \"حقول إضافية\" => [\"name\" => \"سارة\", \"email\" => \"s@example.com\", \"role\" => \"editor\", \"is_admin\" => \"1\"],\n];\n\nforeach ($cases as $label => $input) {\n    $r = validate($input, $rules, $allowed);\n    echo $label . \": أخطاء=\" . count($r[\"errors\"]) . \"، متجاهل=\" . (implode(\",\", $r[\"ignored\"]) ?: \"لا شيء\") . PHP_EOL;\n\n    foreach ($r[\"errors\"] as $f => $m) {\n        echo \"  - \" . $f . \": \" . $m . PHP_EOL;\n    }\n}",
+  "solutionNotes": "الحل بيجمع القواعد في مكان واحد، وبيشيل الحقول غير المسموحة قبل التحقق، وبيتحقق من النوع والطول والقيم، وبيوضح الحقول المتجاهلة بدل ما يتجاهلها بصمت.",
+  "improvements": [
+   "أضف قاعدة between.",
+   "أضف تحقق من مصفوفة.",
+   "أضف رسائل مخصصة لكل قاعدة."
+  ],
+  "deliverable": "ملف validation.php ومخرجه في الترمنال."
+ },
+ "summary": [
+  "التحقق سياسة موحدة على السيرفر.",
+  "قواعد مركزية وأخطاء بمفاتيح الحقول.",
+  "قائمة بيضا للقيم، وأطوال وأعداد قصوى.",
+  "رفض الحقول غير المتوقعة.",
+  "المصفوفات بتتحقق عنصرًا بعنصر."
+ ],
+ "checklist": [
+  "أعرف أبني طبقة تحقق قابلة لإعادة الاستخدام.",
+  "أعرف أستخدم قائمة بيضا.",
+  "أعرف أمنع تعيين حقول غير مسموحة.",
+  "أعرف أتحقق من المصفوفات."
+ ],
+ "glossary": [
+  {
+   "ar": "قائمة بيضا",
+   "en": "Allowlist",
+   "meaning": "القيم أو الأنواع المسموحة فقط."
+  },
+  {
+   "ar": "قائمة سودا",
+   "en": "Denylist",
+   "meaning": "منع قيم معروفة فقط، وأقل أمانًا."
+  },
+  {
+   "ar": "تحقق متعدد",
+   "en": "Multi-field validation",
+   "meaning": "التحقق من علاقة بين حقول."
+  },
+  {
+   "ar": "تعيين جماعي",
+   "en": "Mass assignment",
+   "meaning": "قبول كل الحقول القادمة بدون فلترة."
+  }
+ ],
+ "references": [
+  {
+   "title": "PHP Manual — Security",
+   "url": "https://www.php.net/manual/en/security.php"
+  },
+  {
+   "title": "OWASP — Cross Site Scripting (XSS)",
+   "url": "https://owasp.org/www-community/attacks/xss"
+  },
+  {
+   "title": "OWASP — Cross Site Request Forgery (CSRF)",
+   "url": "https://owasp.org/www-community/attacks/csrf"
+  },
+  {
+   "title": "PHP Manual — Dealing with forms",
+   "url": "https://www.php.net/manual/en/tutorial.forms.php"
+  },
+  {
+   "title": "PHP Manual — $_POST",
+   "url": "https://www.php.net/manual/en/reserved.variables.post.php"
+  },
+  {
+   "title": "PHP Manual — Filter functions",
+   "url": "https://www.php.net/manual/en/book.filter.php"
+  }
+ ],
+ "nextLessonId": "php_roadmap/security_practices/output_escaping",
+ "contentVersion": "3.0"
+}
