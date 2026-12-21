@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/api_routes/api_routing",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "api_routes",
+ "topicId": "api_routes",
+ "lessonId": "api_routing",
+ "slug": "api-routing",
+ "titleAr": "توجيه الواجهات البرمجية",
+ "titleEn": "API Routing",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "laravel_roadmap/api_auth/passport"
+ ],
+ "objectives": [
+  "تفرّق بين web.php وapi.php.",
+  "تستخدم apiResource.",
+  "تضبط البادئة والإصدار."
+ ],
+ "introduction": "مسارات API في Laravel بتسكن في routes/api.php، وبتحصل تلقائيًا على بادئة /api ومجموعة middleware خاصة. الاختلافات دي بتأثر على الجلسات والأخطاء والكاش.",
+ "what": "الأساسيات:\n- routes/api.php بيتحمل ببادئة /api.\n- مجموعة middleware api فيها throttle افتراضي.\n- مفيش CSRF ولا جلسة افتراضيًا (الطلب بيتبني على التوكن).\n- Route::apiResource('posts', PostController::class) بيعمل خمسة مسارات بدون create/edit.\n- Route::prefix('v1')->group(...) للإصدار.\n- Route::controller(...)->group(...) لتجميع مسارات كنترولر.\n- Route::fallback لرد 404 مخصص.\n\nفي Laravel 11 المسارات بتتسجل من bootstrap/app.php عبر withRouting(api: ...).",
+ "termEn": "API Routing",
+ "why": "خلط مسارات الويب والواجهة البرمجية بيخلق أخطاء صعبة: CSRF بيرفض طلبات API، أو جلسة بتخلي السلوك مختلف لكل عميل. الفصل بيدي كل نوع سلوكه الصحيح، والإصدار في المسار بيمنع كسر تطبيقات قديمة عند التغيير. وتسمية المسارات بتخلي الواجهة تعتمد على أسماء مش على روابط ثابتة.",
+ "analogy": {
+  "text": "مسارات الويب زي مدخل الزوار بجلسة وكوكيز، ومسارات API زي مدخل الشحن بتصريح لكل شحنة وبدون كوكيز.",
+  "examples": [
+   {
+    "scene": "مدخل منفصل.",
+    "maps": "api.php"
+   },
+   {
+    "scene": "تصريح لكل شحنة.",
+    "maps": "توكن"
+   },
+   {
+    "scene": "أرقام إصدار.",
+    "maps": "prefix v1"
+   }
+  ],
+  "diagram": "/api/v1/posts ← api middleware ← throttle ← controller",
+  "limits": "التشبيه مش بيوضح إن throttle الافتراضي في api مجموعة منفصلة عن throttle الويب، فحدود كل مدخل مختلفة."
+ },
+ "terms": [
+  {
+   "ar": "مورد",
+   "en": "Resource",
+   "meaning": "كيان بمسارات CRUD."
+  },
+  {
+   "ar": "بادئة",
+   "en": "Prefix",
+   "meaning": "جزء ثابت من المسار."
+  },
+  {
+   "ar": "إصدار",
+   "en": "Version",
+   "meaning": "رقم في المسار للتغييرات."
+  }
+ ],
+ "syntax": {
+  "code": "// routes/api.php\nRoute::prefix('v1')->group(function () {\n    Route::apiResource('posts', PostController::class);\n\n    Route::get('posts/{post}/comments', [CommentController::class, 'index'])\n        ->name('posts.comments.index');\n});\n\nRoute::fallback(function () {\n    return response()->json(['message' => 'المسار غير موجود'], 404);\n});",
+  "lang": "php",
+  "notes": [
+   "apiResource بدون create/edit.",
+   "prefix للإصدار.",
+   "fallback لرد JSON."
+  ]
+ },
+ "examples": [
+  {
+   "title": "مطابقة مسار",
+   "difficulty": "easy",
+   "objective": "تفهم شكل المسارات المولدة.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$routes = [\n    ['GET', '/api/v1/posts'],\n    ['GET', '/api/v1/posts/5'],\n    ['POST', '/api/v1/posts'],\n    ['PUT', '/api/v1/posts/5'],\n    ['DELETE', '/api/v1/posts/5'],\n    ['GET', '/api/v1/posts/5/create'],\n];\n\nfunction matchRoute(string $method, string $uri): string\n{\n    if (preg_match('#^/api/v1/posts$#', $uri)) {\n        return $method === 'GET' ? 'index' : ($method === 'POST' ? 'store' : '405');\n    }\n    if (preg_match('#^/api/v1/posts/(\\d+)$#', $uri, $m)) {\n        return match ($method) {\n            'GET' => 'show ' . $m[1],\n            'PUT' => 'update ' . $m[1],\n            'DELETE' => 'destroy ' . $m[1],\n            default => '405',\n        };\n    }\n    return '404';\n}\n\nforeach ($routes as [$m, $u]) {\n    echo $m, ' ', $u, ' → ', matchRoute($m, $u), \"\\n\";\n}",
+   "lines": [
+    [
+     "function matchRoute(...)",
+     "مطابقة بسيطة."
+    ],
+    [
+     "preg_match('#^/api/v1/posts/(\\d+)$#')",
+     "مسار بعنصر."
+    ],
+    [
+     "foreach ($routes ...)",
+     "ست حالات."
+    ]
+   ],
+   "output": "GET /api/v1/posts → index\nGET /api/v1/posts/5 → show 5\nPOST /api/v1/posts → store\nPUT /api/v1/posts/5 → update 5\nDELETE /api/v1/posts/5 → destroy 5\nGET /api/v1/posts/5/create → 404"
+  },
+  {
+   "title": "الإصدار",
+   "difficulty": "medium",
+   "objective": "تخدم إصدارين من نفس البيانات.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction transform(string $version, array $post): array\n{\n    return match ($version) {\n        'v1' => ['title' => $post['title'], 'body' => $post['body']],\n        'v2' => [\n            'title' => $post['title'],\n            'content' => ['text' => $post['body']],\n            'meta' => ['author_id' => $post['user_id']],\n        ],\n    };\n}\n\n$post = ['title' => 'عنوان', 'body' => 'نص', 'user_id' => 7];\n\necho 'v1: ', json_encode(transform('v1', $post), JSON_UNESCAPED_UNICODE), \"\\n\";\necho 'v2: ', json_encode(transform('v2', $post), JSON_UNESCAPED_UNICODE), \"\\n\";",
+   "lines": [
+    [
+     "function transform(...)",
+     "شكل مختلف لكل إصدار."
+    ],
+    [
+     "'v1' => [...]",
+     "بنية قديمة."
+    ],
+    [
+     "echo 'v2: ...'",
+     "بنية جديدة."
+    ]
+   ],
+   "output": "v1: {\"title\":\"عنوان\",\"body\":\"نص\"}\nv2: {\"title\":\"عنوان\",\"content\":{\"text\":\"نص\"},\"meta\":{\"author_id\":7}}"
+  },
+  {
+   "title": "رد خطأ موحد",
+   "difficulty": "hard",
+   "objective": "توحد شكل أخطاء API.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction errorBody(int $status, string $message, array $details = []): string\n{\n    $body = ['error' => ['code' => $status, 'message' => $message]];\n    if ($details) {\n        $body['error']['details'] = $details;\n    }\n    return json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);\n}\n\necho errorBody(404, 'المسار غير موجود'), \"\\n\";\necho errorBody(422, 'بيانات غير صحيحة', ['title' => 'مطلوب']), \"\\n\";\necho errorBody(429, 'طلبات كثيرة'), \"\\n\";",
+   "lines": [
+    [
+     "function errorBody(...)",
+     "شكل موحد."
+    ],
+    [
+     "$body['error']['details']",
+     "تفاصيل اختيارية."
+    ],
+    [
+     "echo errorBody(422, ...)",
+     "ثلاث حالات."
+    ]
+   ],
+   "output": "{\"error\":{\"code\":404,\"message\":\"المسار غير موجود\"}}\n{\"error\":{\"code\":422,\"message\":\"بيانات غير صحيحة\",\"details\":{\"title\":\"مطلوب\"}}}\n{\"error\":{\"code\":429,\"message\":\"طلبات كثيرة\"}}"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "مسارات API في web.php",
+   "lang": "php",
+   "wrong": "Route::post('/api/posts', ...) في web.php",
+   "whyWrong": "CSRF وجلسة.",
+   "error": "419 لطلبات API.",
+   "right": "routes/api.php.",
+   "prevent": "فصل الملفات."
+  },
+  {
+   "title": "تغيير شكل الرد بدون إصدار",
+   "lang": "php",
+   "wrong": "تغيير المفاتيح في v1",
+   "whyWrong": "تكسر عملاء قدامى.",
+   "error": "أعطال في التطبيقات.",
+   "right": "إصدار جديد.",
+   "prevent": "سياسة إصدارات."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "404 على مسار موجود",
+   "meaning": "بادئة أو إصدار غلط.",
+   "fix": "php artisan route:list."
+  },
+  {
+   "error": "419",
+   "meaning": "المسار في web.php.",
+   "fix": "انقله لـapi.php."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "فصل ملفات المسارات.",
+   "إصدار في المسار.",
+   "أسماء للمسارات."
+  ],
+  "should": [
+   "fallback JSON.",
+   "توثيق المسارات."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "resource",
+   "b": "apiResource",
+   "when": "resource فيه create/edit، وapiResource بدونهم."
+  },
+  {
+   "a": "prefix",
+   "b": "domain",
+   "when": "prefix لمسار، وdomain لنطاق كامل."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "سجل apiResource.",
+   "hint": "apiResource",
+   "lang": "php",
+   "solution": "Route::apiResource('posts', PostController::class);"
+  },
+  {
+   "level": "medium",
+   "task": "أضف بادئة إصدار.",
+   "hint": "prefix",
+   "lang": "php",
+   "solution": "Route::prefix('v1')->group(function () { Route::apiResource('posts', PostController::class); });"
+  },
+  {
+   "level": "hard",
+   "task": "أضف رد 404 بشكل JSON.",
+   "hint": "fallback",
+   "lang": "php",
+   "solution": "Route::fallback(fn () => response()->json(['message' => 'المسار غير موجود'], 404));"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيميز apiResource؟",
+   "options": [
+    "بدون create/edit",
+    "بدون index",
+    "بدون destroy",
+    "بدون show"
+   ],
+   "answer": 0,
+   "whyRight": "مش محتاجين في API.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه البادئة الافتراضية لمسارات api؟",
+   "options": [
+    "/api",
+    "/v1",
+    "/rest",
+    "بدون بادئة"
+   ],
+   "answer": 0,
+   "whyRight": "افتراضي.",
+   "whyWrong": [
+    "صح.",
+    "إصدار يدوي.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "مسارات api فيها CSRF.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "بتعتمد على توكن.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "طلب GET لمسار PUT فقط، إيه الرد؟",
+   "options": [
+    "405",
+    "404",
+    "200",
+    "500"
+   ],
+   "answer": 0,
+   "whyRight": "الطريقة غير مسموحة.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "مسارات API منظمة",
+  "goal": "جهز مسارات API بإصدار وأسماء وردود أخطاء موحدة.",
+  "requirements": [
+   "apiResource.",
+   "prefix v1.",
+   "أسماء.",
+   "fallback.",
+   "route:list موثق."
+  ],
+  "steps": [
+   "اكتب المسارات.",
+   "أضف البادئة.",
+   "سمّها.",
+   "أضف fallback.",
+   "اختبر."
+  ],
+  "lang": "php",
+  "starter": "Route::apiResource('posts', PostController::class);",
+  "solution": "// routes/api.php\nRoute::prefix('v1')->name('api.v1.')->group(function () {\n    Route::apiResource('posts', PostController::class);\n    Route::apiResource('posts.comments', CommentController::class)->shallow();\n});\n\nRoute::fallback(function () {\n    return response()->json(['error' => ['code' => 404, 'message' => 'المسار غير موجود']], 404);\n});\n\n// Laravel 11: bootstrap/app.php\n// ->withRouting(api: __DIR__.'/../routes/api.php', apiPrefix: 'api')",
+  "solutionNotes": "name('api.v1.') بيخلي أسماء المسارات مستقلة عن الإصدار.",
+  "improvements": [
+   "أضف توثيق OpenAPI.",
+   "أضف اختبارات.",
+   "أضف throttle مخصص."
+  ],
+  "deliverable": "ملف مسارات + توثيق."
+ },
+ "summary": [
+  "api.php منفصل.",
+  "بادئة /api.",
+  "apiResource بدون create/edit.",
+  "prefix للإصدار."
+ ],
+ "glossary": [
+  {
+   "ar": "مورد",
+   "en": "Resource",
+   "meaning": "كيان CRUD."
+  },
+  {
+   "ar": "بادئة",
+   "en": "Prefix",
+   "meaning": "جزء ثابت."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — API Routes",
+   "url": "https://laravel.com/docs/11.x/routing#api-routes"
+  },
+  {
+   "title": "Laravel — Resource Routes",
+   "url": "https://laravel.com/docs/11.x/controllers#api-resource-routes"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/api_routes/route_versioning",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أفرق بين الملفين.",
+  "أستخدم apiResource.",
+  "أضبط الإصدار."
+ ]
+}

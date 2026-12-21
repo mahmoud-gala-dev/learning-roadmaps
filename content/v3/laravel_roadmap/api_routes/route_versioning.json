@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/api_routes/route_versioning",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "api_routes",
+ "topicId": "api_routes",
+ "lessonId": "route_versioning",
+ "slug": "route-versioning",
+ "titleAr": "إصدارات المسارات",
+ "titleEn": "Route Versioning",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 25,
+ "prerequisites": [
+  "laravel_roadmap/api_routes/api_routing"
+ ],
+ "objectives": [
+  "تختار طريقة إصدار.",
+  "تخدم إصدارين بالتوازي.",
+  "تعلن إيقاف إصدار."
+ ],
+ "introduction": "أي واجهة برمجية بتتغير. الإصدار طريقة تقول للعملاء إيه اللي بيتغير، وتخليك تطور الجديد بدون ما تكسر القديم. القرار الحقيقي هو إزاي تعمل الإصدار ومتى توقف القديم.",
+ "what": "الطرق:\n1. في المسار: /api/v1/posts (الأشهر والأسهل في التصحيح).\n2. في الهيدر: Accept: application/vnd.app.v2+json.\n3. في الاستعلام: ?version=2 (الأقل استخدامًا).\n\nالتنفيذ في Laravel:\nRoute::prefix('v1')->group(base_path('routes/api_v1.php'));\nRoute::prefix('v2')->group(base_path('routes/api_v2.php'));\n\nأو بوسطاء: middleware('api.version:2').\n\nسياسة الإيقاف:\n- أعلن تاريخ الإيقاف في التوثيق.\n- أضف هيدر Deprecation وSunset.\n- سجّل استخدام الإصدار القديم قبل الإيقاف.",
+ "termEn": "Route Versioning",
+ "why": "تغيير شكل الرد في مكانه بيكسر كل العملاء مرة واحدة، وده أسوأ من إصدار جديد. الإصدار بيدي وقت للترحيل، والهيدرز بتخبر العميل قبل الإيقاف. وسجل الاستخدام بيخليك توقف الإصدار القديم بناء على أرقام مش تخمين.",
+ "analogy": {
+  "text": "الإصدار زي طبعة كتاب: الطبعة الجديدة بتتضاف، والقديمة بتفضل متاحة لحد ما تنتهي مدة الطبع.",
+  "examples": [
+   {
+    "scene": "طبعة جديدة.",
+    "maps": "v2"
+   },
+   {
+    "scene": "القديمة متاحة.",
+    "maps": "v1"
+   },
+   {
+    "scene": "إعلان نهاية الطبع.",
+    "maps": "Sunset"
+   }
+  ],
+  "diagram": "/api/v1 و/api/v2 ← نفس المنطق ← شكل رد مختلف",
+  "limits": "التشبيه مش بيوضح إن صيانة إصدارين تكلفتها حقيقية في الاختبارات والتوثيق."
+ },
+ "terms": [
+  {
+   "ar": "إصدار",
+   "en": "Version",
+   "meaning": "نسخة من العقد."
+  },
+  {
+   "ar": "إيقاف",
+   "en": "Deprecation",
+   "meaning": "إعلان نهاية الدعم."
+  },
+  {
+   "ar": "تاريخ الإيقاف",
+   "en": "Sunset",
+   "meaning": "آخر يوم عمل."
+  }
+ ],
+ "syntax": {
+  "code": "// routes/api.php\nRoute::prefix('v1')->group(base_path('routes/api_v1.php'));\nRoute::prefix('v2')->group(base_path('routes/api_v2.php'));\n\n// هيدرز الإيقاف\nRoute::middleware('deprecated:v2')->group(function () {\n    // ...\n});\n\n// في الوسيط\n$response = $next($request);\n$response->headers->set('Deprecation', 'true');\n$response->headers->set('Sunset', 'Wed, 31 Dec 2026 23:59:59 GMT');",
+  "lang": "php",
+  "notes": [
+   "prefix لكل إصدار.",
+   "ملفات منفصلة.",
+   "Sunset بصيغة HTTP date."
+  ]
+ },
+ "examples": [
+  {
+   "title": "شكل الرد حسب الإصدار",
+   "difficulty": "easy",
+   "objective": "تخدم نسختين بالتوازي.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction respond(string $version, array $post): array\n{\n    return match ($version) {\n        'v1' => ['id' => $post['id'], 'title' => $post['title']],\n        'v2' => ['id' => $post['id'], 'attributes' => ['title' => $post['title']]],\n        default => throw new InvalidArgumentException('إصدار غير معروف'),\n    };\n}\n\n$post = ['id' => 1, 'title' => 'عنوان'];\n\necho json_encode(respond('v1', $post), JSON_UNESCAPED_UNICODE), \"\\n\";\necho json_encode(respond('v2', $post), JSON_UNESCAPED_UNICODE), \"\\n\";\n\ntry {\n    respond('v9', $post);\n} catch (InvalidArgumentException $e) {\n    echo 'إصدار غير معروف → 404 أو 400', \"\\n\";\n}",
+   "lines": [
+    [
+     "function respond(...)",
+     "شكلين للرد."
+    ],
+    [
+     "'v2' => ['attributes' => ...]",
+     "بنية جديدة."
+    ],
+    [
+     "catch (InvalidArgumentException ...)",
+     "إصدار غير مدعوم."
+    ]
+   ],
+   "output": "{\"id\":1,\"title\":\"عنوان\"}\n{\"id\":1,\"attributes\":{\"title\":\"عنوان\"}}\nإصدار غير معروف → 404 أو 400"
+  },
+  {
+   "title": "قراءة الإصدار من الهيدر",
+   "difficulty": "medium",
+   "objective": "تفهم الإصدار بالهيدر.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction versionFromHeader(?string $accept, string $default = 'v1'): string\n{\n    if (!$accept) {\n        return $default;\n    }\n    if (preg_match('/vnd\\.[a-z]+\\.v(\\d+)\\+json/i', $accept, $m)) {\n        return 'v' . $m[1];\n    }\n    return $default;\n}\n\n$headers = [\n    null,\n    'application/json',\n    'application/vnd.app.v2+json',\n    'application/vnd.app.v3+json',\n];\n\nforeach ($headers as $h) {\n    echo $h ?? '(بدون هيدر)', ' → ', versionFromHeader($h), \"\\n\";\n}",
+   "lines": [
+    [
+     "function versionFromHeader(...)",
+     "تحليل Accept."
+    ],
+    [
+     "preg_match('/vnd\\....')",
+     "استخراج الرقم."
+    ],
+    [
+     "foreach ($headers ...)",
+     "أربع حالات."
+    ]
+   ],
+   "output": "(بدون هيدر) → v1\napplication/json → v1\napplication/vnd.app.v2+json → v2\napplication/vnd.app.v3+json → v3"
+  },
+  {
+   "title": "خطة إيقاف",
+   "difficulty": "hard",
+   "objective": "تحسب وقت الترحيل المتبقي.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$sunset = new DateTimeImmutable('2026-12-31 23:59:59');\n\nfunction status(DateTimeImmutable $sunset, DateTimeImmutable $now): string\n{\n    if ($now >= $sunset) {\n        return 'متوقف';\n    }\n    $days = (int) $now->diff($sunset)->format('%a');\n    return $days <= 90 ? 'إيقاف قريب (' . $days . ' يوم)' : 'مدعوم (' . $days . ' يوم)';\n}\n\n$checks = ['2026-06-01', '2026-10-15', '2026-12-15', '2027-01-05'];\n\nforeach ($checks as $d) {\n    echo $d, ' → ', status($sunset, new DateTimeImmutable($d)), \"\\n\";\n}",
+   "lines": [
+    [
+     "new DateTimeImmutable('2026-12-31 ...')",
+     "تاريخ الإيقاف."
+    ],
+    [
+     "$now->diff($sunset)->format('%a')",
+     "الأيام المتبقية."
+    ],
+    [
+     "foreach ($checks ...)",
+     "أربع نقاط."
+    ]
+   ],
+   "output": "2026-06-01 → مدعوم (213 يوم)\n2026-10-15 → إيقاف قريب (77 يوم)\n2026-12-15 → إيقاف قريب (16 يوم)\n2027-01-05 → متوقف"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "إصدار لكل تغيير صغير",
+   "lang": "php",
+   "wrong": "v3 لمجرد إضافة حقل",
+   "whyWrong": "صيانة بلا داعي.",
+   "error": "تكلفة عالية.",
+   "right": "الإضافة المتوافقة مش إصدار جديد.",
+   "prevent": "افرق بين الكسر والإضافة."
+  },
+  {
+   "title": "إيقاف بدون إعلان",
+   "lang": "php",
+   "wrong": "حذف v1 فجأة",
+   "whyWrong": "عملاء بيتكسروا.",
+   "error": "انقطاع خدمة.",
+   "right": "Deprecation وSunset مسبقًا.",
+   "prevent": "سياسة مكتوبة."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الإصدار القديم بيرجع بيانات جديدة",
+   "meaning": "نفس الكود بيخدم الاتنين.",
+   "fix": "افصل التحويل لكل إصدار."
+  },
+  {
+   "error": "العملاء مش شايفين الإيقاف",
+   "meaning": "الهيدرز مش بتتبعت.",
+   "fix": "أضفها في الوسيط."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "إصدار في المسار.",
+   "هيدرز إيقاف.",
+   "سجل استخدام."
+  ],
+  "should": [
+   "توثيق كل إصدار.",
+   "اختبارات لكل إصدار."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "URL versioning",
+   "b": "header versioning",
+   "when": "الأول أوضح، والتاني أنظف لكن أصعب في التصحيح."
+  },
+  {
+   "a": "Deprecation",
+   "b": "Sunset",
+   "when": "الأول إعلان، والتاني تاريخ الإيقاف."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أنشئ مجموعة v2.",
+   "hint": "prefix",
+   "lang": "php",
+   "solution": "Route::prefix('v2')->group(base_path('routes/api_v2.php'));"
+  },
+  {
+   "level": "medium",
+   "task": "أضف هيدر Sunset.",
+   "hint": "headers->set",
+   "lang": "php",
+   "solution": "$response->headers->set('Sunset', 'Wed, 31 Dec 2026 23:59:59 GMT');"
+  },
+  {
+   "level": "hard",
+   "task": "اشرح متى تعمل إصدار جديد.",
+   "hint": "تغيير كاسر",
+   "lang": "text",
+   "solution": "لما التغيير يكسر عملاء حاليين: حذف حقل، تغيير نوع قيمة، تغيير معنى أو كود خطأ. إضافة حقل جديد أو مسار جديد متوافقة ومش محتاجة إصدار."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه أشهر طريقة إصدار؟",
+   "options": [
+    "في المسار",
+    "في الكوكي",
+    "في الجسم",
+    "في الجلسة"
+   ],
+   "answer": 0,
+   "whyRight": "/api/v1.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه الهيدر اللي بيعلن آخر يوم؟",
+   "options": [
+    "Sunset",
+    "Deprecation",
+    "Expires",
+    "Retry-After"
+   ],
+   "answer": 0,
+   "whyRight": "تاريخ الإيقاف.",
+   "whyWrong": [
+    "صح.",
+    "إعلان الإيقاف.",
+    "للكاش.",
+    "للحد."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "إضافة حقل جديد للرد تحتاج إصدار جديد.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "تغيير متوافق.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "عميل قديم بيستخدم v1 بعد الإيقاف، إيه اللي بيحصل؟",
+   "options": [
+    "يرجع 404 أو 410",
+    "يشتغل عادي",
+    "يتحول لـv2",
+    "500"
+   ],
+   "answer": 0,
+   "whyRight": "الإصدار اتشال.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "مش تلقائي.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "ترحيل إصدار",
+  "goal": "أضف v2 بتغيير كاسر، وأعلن إيقاف v1 بخطة.",
+  "requirements": [
+   "v2 يعمل.",
+   "v1 يعمل.",
+   "هيدرز إيقاف.",
+   "سجل استخدام.",
+   "توثيق."
+  ],
+  "steps": [
+   "انسخ v1 إلى v2.",
+   "غير الشكل.",
+   "أضف هيدرز.",
+   "سجّل الاستخدام.",
+   "وثّق الخطة."
+  ],
+  "lang": "php",
+  "starter": "Route::prefix('v2')->group(...);",
+  "solution": "// routes/api.php\nRoute::prefix('v1')->middleware('deprecated')->group(base_path('routes/api_v1.php'));\nRoute::prefix('v2')->group(base_path('routes/api_v2.php'));\n\n// app/Http/Middleware/MarkDeprecated.php\npublic function handle(Request $request, Closure $next): Response\n{\n    $response = $next($request);\n\n    $response->headers->set('Deprecation', 'true');\n    $response->headers->set('Sunset', 'Wed, 31 Dec 2026 23:59:59 GMT');\n    $response->headers->set('Link', '</api/v2>; rel=\"successor-version\"');\n\n    Log::info('api.v1.used', ['path' => $request->path(), 'client' => $request->userAgent()]);\n\n    return $response;\n}",
+  "solutionNotes": "هيدر Link بيوجه العميل للإصدار البديل بشكل قياسي.",
+  "improvements": [
+   "أضف لوحة استخدام.",
+   "أضف إشعار للعملاء.",
+   "أضف اختبارات."
+  ],
+  "deliverable": "إصدارين + وسيط + توثيق."
+ },
+ "summary": [
+  "الإصدار يحمي العملاء.",
+  "prefix في المسار.",
+  "Deprecation وSunset.",
+  "سجل الاستخدام قبل الإيقاف."
+ ],
+ "glossary": [
+  {
+   "ar": "إصدار",
+   "en": "Version",
+   "meaning": "نسخة العقد."
+  },
+  {
+   "ar": "إيقاف",
+   "en": "Sunset",
+   "meaning": "آخر يوم."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Route Prefixes",
+   "url": "https://laravel.com/docs/11.x/routing#route-group-prefixes"
+  },
+  {
+   "title": "RFC 8594 — Sunset Header",
+   "url": "https://datatracker.ietf.org/doc/html/rfc8594"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/api_resources/resource_classes",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أختار طريقة إصدار.",
+  "أخدم إصدارين.",
+  "أعلن الإيقاف."
+ ]
+}
