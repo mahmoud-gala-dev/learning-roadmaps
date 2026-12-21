@@ -1,41 +1,44 @@
 # 08 — Content quality scorecard
 
-Generated: 2026-12-21T20:29:36.944Z
+Generated: 2026-12-21T20:32:44.755Z
 
 Method: each lesson is scored against the brief's eight weighted criteria. Every point comes from a measurable
 fact (field lengths, counts, validator result, executed example result, rendered page). Semantic quality —
 is the Arabic clear, is the analogy honest, is the explanation correct — is **not** machine-checkable and is
 flagged as pending editorial review rather than counted as passed.
 
-Lessons scored: **133**
+Lessons scored: **149**
 
 Average structural score: **95/100** (target 90)
 
 | roadmap | lessons scored | average |
 |---|---|---|
-| django_roadmap | 42 | 92 |
+| django_roadmap | 46 | 93 |
 | javascript_roadmap | 41 | 95 |
-| nextjs_roadmap | 20 | 97 |
-| react_roadmap | 30 | 96 |
+| nextjs_roadmap | 32 | 96 |
+| react_roadmap | 30 | 97 |
 
 ## Per lesson
 
 | lesson | beginner 15 | accuracy 20 | analogies 10 | code 15 | progression 10 | exercises 10 | practical 10 | complete 10 | total |
 |---|---|---|---|---|---|---|---|---|---|
-| django_roadmap/class_based_views/createview | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
-| django_roadmap/class_based_views/detailview | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **90** |
-| django_roadmap/class_based_views/listview | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
-| django_roadmap/class_based_views/templateview | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
-| django_roadmap/class_based_views/view_class | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **90** |
+| django_roadmap/class_based_views/createview | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
+| django_roadmap/class_based_views/detailview | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **92** |
+| django_roadmap/class_based_views/listview | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
+| django_roadmap/class_based_views/templateview | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
+| django_roadmap/class_based_views/view_class | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **92** |
 | django_roadmap/creating_apps/app_structure | 15 | 14 | 10 | 14 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/creating_apps/installed_apps | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/creating_apps/startapp | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **92** |
-| django_roadmap/function_based_views/basic_views | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
-| django_roadmap/function_based_views/http_request | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **90** |
-| django_roadmap/function_based_views/http_response | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
+| django_roadmap/function_based_views/basic_views | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
+| django_roadmap/function_based_views/http_request | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **92** |
+| django_roadmap/function_based_views/http_response | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/installation/django_project | 15 | 14 | 10 | 14 | 10 | 10 | 10 | 10 | **92** |
 | django_roadmap/installation/install_django | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/installation/virtual_env | 15 | 14 | 10 | 14 | 10 | 10 | 10 | 10 | **93** |
+| django_roadmap/model_basics/defining_models | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
+| django_roadmap/model_basics/field_options | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
+| django_roadmap/model_basics/field_types | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
 | django_roadmap/project_structure/manage_py | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/project_structure/settings_py | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/project_structure/urls_py | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
@@ -43,21 +46,22 @@ Average structural score: **95/100** (target 90)
 | django_roadmap/python_knowledge/python_basics | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
 | django_roadmap/python_knowledge/python_modules | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
 | django_roadmap/python_knowledge/python_oop | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
-| django_roadmap/template_advanced/custom_filters | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
-| django_roadmap/template_advanced/custom_tags | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
-| django_roadmap/template_basics/filters | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
-| django_roadmap/template_basics/tags | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **90** |
-| django_roadmap/template_basics/template_syntax | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **90** |
-| django_roadmap/template_basics/variables | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **90** |
-| django_roadmap/template_inheritance/block | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
-| django_roadmap/template_inheritance/extends | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
-| django_roadmap/template_inheritance/include_template | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
-| django_roadmap/url_advanced/include | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
-| django_roadmap/url_advanced/named_urls | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
-| django_roadmap/url_advanced/reverse | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
-| django_roadmap/url_patterns/path_function | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
-| django_roadmap/url_patterns/url_converters | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **90** |
-| django_roadmap/url_patterns/url_parameters | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
+| django_roadmap/template_advanced/context_processors | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **90** |
+| django_roadmap/template_advanced/custom_filters | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
+| django_roadmap/template_advanced/custom_tags | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
+| django_roadmap/template_basics/filters | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
+| django_roadmap/template_basics/tags | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **92** |
+| django_roadmap/template_basics/template_syntax | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **92** |
+| django_roadmap/template_basics/variables | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **92** |
+| django_roadmap/template_inheritance/block | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
+| django_roadmap/template_inheritance/extends | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
+| django_roadmap/template_inheritance/include_template | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
+| django_roadmap/url_advanced/include | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
+| django_roadmap/url_advanced/named_urls | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
+| django_roadmap/url_advanced/reverse | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
+| django_roadmap/url_patterns/path_function | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
+| django_roadmap/url_patterns/url_converters | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **92** |
+| django_roadmap/url_patterns/url_parameters | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
 | django_roadmap/web_fundamentals/databases | 15 | 14 | 10 | 14 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/web_fundamentals/html_css | 15 | 14 | 10 | 15 | 8 | 10 | 10 | 10 | **92** |
 | django_roadmap/web_fundamentals/http_basics | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
@@ -82,7 +86,7 @@ Average structural score: **95/100** (target 90)
 | javascript_roadmap/function_basics/function_declaration | 12 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **97** |
 | javascript_roadmap/function_basics/function_expression | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **98** |
 | javascript_roadmap/inheritance/extends | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **95** |
-| javascript_roadmap/inheritance/super | 8 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
+| javascript_roadmap/inheritance/super | 8 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | javascript_roadmap/js_intro/js_history | 15 | 20 | 8 | 12 | 10 | 10 | 10 | 10 | **95** |
 | javascript_roadmap/js_intro/setup_environment | 15 | 20 | 8 | 12 | 10 | 10 | 10 | 10 | **95** |
 | javascript_roadmap/js_intro/what_is_js | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
@@ -109,6 +113,12 @@ Average structural score: **95/100** (target 90)
 | nextjs_roadmap/app_router/layouts | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/app_router/server_components | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/app_router/templates | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| nextjs_roadmap/isr/isr_concept | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **94** |
+| nextjs_roadmap/isr/on_demand_revalidation | 13 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **92** |
+| nextjs_roadmap/isr/revalidate | 13 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **92** |
+| nextjs_roadmap/navigation/link_component | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **95** |
+| nextjs_roadmap/navigation/redirect | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **95** |
+| nextjs_roadmap/navigation/userouter | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **95** |
 | nextjs_roadmap/pages_router/catch_all_routes | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/pages_router/dynamic_routes | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/pages_router/file_based_routing | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
@@ -119,6 +129,12 @@ Average structural score: **95/100** (target 90)
 | nextjs_roadmap/setup/create_next_app | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/setup/dev_environment | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/setup/project_structure | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| nextjs_roadmap/ssg/getstaticpaths | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **94** |
+| nextjs_roadmap/ssg/getstaticprops | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **94** |
+| nextjs_roadmap/ssg/ssg_benefits | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **94** |
+| nextjs_roadmap/ssr/getserversideprops | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **95** |
+| nextjs_roadmap/ssr/ssr_benefits | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **94** |
+| nextjs_roadmap/ssr/ssr_use_cases | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **94** |
 | nextjs_roadmap/web_fundamentals/html_css_js | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
 | nextjs_roadmap/web_fundamentals/http_basics | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/web_fundamentals/rest_apis | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
@@ -129,12 +145,12 @@ Average structural score: **95/100** (target 90)
 | react_roadmap/components/component_composition | 15 | 14 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
 | react_roadmap/components/functional_components | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | react_roadmap/events/event_handling | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
-| react_roadmap/events/event_object | 14 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **94** |
-| react_roadmap/events/passing_arguments | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **95** |
-| react_roadmap/forms/controlled_components | 14 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **95** |
-| react_roadmap/forms/form_validation | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **95** |
-| react_roadmap/forms/multiple_inputs | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **95** |
-| react_roadmap/forms/uncontrolled_components | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **94** |
+| react_roadmap/events/event_object | 14 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **96** |
+| react_roadmap/events/passing_arguments | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| react_roadmap/forms/controlled_components | 14 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| react_roadmap/forms/form_validation | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| react_roadmap/forms/multiple_inputs | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| react_roadmap/forms/uncontrolled_components | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **96** |
 | react_roadmap/html_css/css3 | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | react_roadmap/html_css/flexbox_grid | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
 | react_roadmap/html_css/html5 | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
