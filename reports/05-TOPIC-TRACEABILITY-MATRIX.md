@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T19:20:36.397Z
+Generated: 2026-12-21T19:21:16.162Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -291,7 +291,7 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 283 | javascript_roadmap | الدوال (Functions) | المعاملات وقيمها الافتراضية | `javascript_roadmap/function_advanced/parameters` | yes | CODE_TESTED |
 | 284 | javascript_roadmap | الدوال (Functions) | Rest و Spread Operators | `javascript_roadmap/function_advanced/rest_spread` | yes | CODE_TESTED |
 | 285 | javascript_roadmap | الدوال (Functions) | Callback Functions | `javascript_roadmap/function_advanced/callback` | yes | CODE_TESTED |
-| 286 | javascript_roadmap | الدوال (Functions) | Higher Order Functions | `javascript_roadmap/function_advanced/higher_order` | — | NOT_STARTED |
+| 286 | javascript_roadmap | الدوال (Functions) | Higher Order Functions | `javascript_roadmap/function_advanced/higher_order` | yes | CODE_TESTED |
 | 287 | javascript_roadmap | الدوال (Functions) | Global و Local Scope | `javascript_roadmap/scope_closure/scope` | — | NOT_STARTED |
 | 288 | javascript_roadmap | الدوال (Functions) | Closures | `javascript_roadmap/scope_closure/closure` | — | NOT_STARTED |
 | 289 | javascript_roadmap | الدوال (Functions) | Lexical Scope | `javascript_roadmap/scope_closure/lexical_scope` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 21 with a V3 replacement, 7 complete.
+Totals: 1014 original topics, 22 with a V3 replacement, 7 complete.
