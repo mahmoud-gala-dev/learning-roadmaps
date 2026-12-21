@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/optimization/route_caching",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "optimization",
+ "topicId": "optimization",
+ "lessonId": "route_caching",
+ "slug": "route-caching",
+ "titleAr": "تخزين المسارات",
+ "titleEn": "Route Caching",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 20,
+ "prerequisites": [
+  "laravel_roadmap/optimization/config_caching"
+ ],
+ "objectives": [
+  "تستخدم route:cache.",
+  "تعرف شرط المسارات القابلة للتخزين.",
+  "تحل أخطاء الكاش."
+ ],
+ "introduction": "تسجيل المسارات بيستهلك وقت في كل طلب. route:cache بيسجلها في ملف واحد، فالبحث عن المسار بيبقى أسرع. لكن فيه شرط واحد مهم: مفيش closures.",
+ "what": "الأوامر:\nphp artisan route:cache\nphp artisan route:clear\nphp artisan route:list\n\nالشرط: كل مسار لازم يشير لكنترولر أو كلاس قابل للاستدعاء.\n\nغلط (مش بيتخزن):\nRoute::get('/x', function () { return 'x'; });\n\nصح:\nRoute::get('/x', [HomeController::class, 'index']);\n\nأخطاء شائعة:\n- Closure في route:cache → استثناء وقت البناء.\n- مسارات في ملفات مش متضمنة في withRouting.\n- كاش قديم بعد إضافة مسار جديد.",
+ "termEn": "Route Caching",
+ "why": "المسارات بتتحلل في كل طلب، وكاش المسارات بيختصر ده لمكسب ثابت. لكن الكاش بيجمد التعريف، فأي مسار جديد مش هيشتغل لحد إعادة البناء. والاعتماد على closures بيمنع الكاش تمامًا، فاختيار الكنترولر مش تفضيل أسلوبي بس، هو شرط أداء.",
+ "analogy": {
+  "text": "كاش المسارات زي فهرس جاهز بدل ما تدور على كل صفحة: بتلاقي المكان فورًا، لكن أي صفحة جديدة لازم تتضاف للفهرس.",
+  "examples": [
+   {
+    "scene": "الفهرس.",
+    "maps": "route:cache"
+   },
+   {
+    "scene": "صفحة جديدة.",
+    "maps": "إعادة البناء"
+   },
+   {
+    "scene": "صفحة مش في الفهرس.",
+    "maps": "closure"
+   }
+  ],
+  "diagram": "routes/*.php ← route:cache ← bootstrap/cache/routes.php",
+  "limits": "التشبيه مش بيوضح إن الكاش بيتم بنفس الكود، فأي خطأ في مسار بيظهر عند البناء مش عند الطلب."
+ },
+ "terms": [
+  {
+   "ar": "كاش المسارات",
+   "en": "Route cache",
+   "meaning": "فهرس مسارات جاهز."
+  },
+  {
+   "ar": "إغلاق",
+   "en": "Closure",
+   "meaning": "دالة مجهولة غير قابلة للتخزين."
+  },
+  {
+   "ar": "كنترولر",
+   "en": "Controller",
+   "meaning": "كلاس يعالج المسار."
+  }
+ ],
+ "syntax": {
+  "code": "// صح\nRoute::get('/posts', [PostController::class, 'index'])->name('posts.index');\nRoute::post('/posts', [PostController::class, 'store']);\n\n// غلط مع route:cache\nRoute::get('/about', fn () => view('about'));\n\n// الأوامر\n// php artisan route:cache\n// php artisan route:clear",
+  "lang": "php",
+  "notes": [
+   "كنترولر دايماً.",
+   "route:cache في النشر.",
+   "clear عند التطوير."
+  ]
+ },
+ "examples": [
+  {
+   "title": "قابل للتخزين أم لا",
+   "difficulty": "easy",
+   "objective": "تصنف المسارات.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$routes = [\n    ['path' => '/posts', 'handler' => 'PostController@index'],\n    ['path' => '/about', 'handler' => 'closure'],\n    ['path' => '/api/posts', 'handler' => 'Api\\\\PostController@index'],\n    ['path' => '/contact', 'handler' => 'closure'],\n];\n\nfunction cacheable(array $route): bool\n{\n    return $route['handler'] !== 'closure';\n}\n\n$bad = [];\nforeach ($routes as $r) {\n    echo $r['path'], ' → ', cacheable($r) ? 'قابل' : 'غير قابل', \"\\n\";\n    if (!cacheable($r)) {\n        $bad[] = $r['path'];\n    }\n}\n\necho 'محتاج تعديل قبل الكاش: ', implode(', ', $bad) ?: 'لا شيء', \"\\n\";",
+   "lines": [
+    [
+     "function cacheable(...)",
+     "قاعدة القابلية."
+    ],
+    [
+     "if (!cacheable($r))",
+     "تجميع المشاكل."
+    ],
+    [
+     "echo 'محتاج تعديل ...'",
+     "القائمة."
+    ]
+   ],
+   "output": "/posts → قابل\n/about → غير قابل\n/api/posts → قابل\n/contact → غير قابل\nمحتاج تعديل قبل الكاش: /about, /contact"
+  },
+  {
+   "title": "بحث في الكاش",
+   "difficulty": "medium",
+   "objective": "تقارن التكلفة.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$routes = [];\nfor ($i = 1; $i <= 200; $i++) {\n    $routes[] = ['method' => 'GET', 'path' => '/route-' . $i, 'handler' => 'Controller' . $i];\n}\n\nfunction findLinear(array $routes, string $path): ?string\n{\n    foreach ($routes as $r) {\n        if ($r['path'] === $path) {\n            return $r['handler'];\n        }\n    }\n    return null;\n}\n\n$index = [];\nforeach ($routes as $r) {\n    $index[$r['method'] . ' ' . $r['path']] = $r['handler'];\n}\n\nfunction findIndexed(array $index, string $method, string $path): ?string\n{\n    return $index[$method . ' ' . $path] ?? null;\n}\n\necho 'بحث خطي: ', findLinear($routes, '/route-150'), \"\\n\";\necho 'بحث مفهرس: ', findIndexed($index, 'GET', '/route-150'), \"\\n\";\necho 'عدد المسارات: ', count($routes), \"\\n\";\necho 'حجم الفهرس: ', count($index), \"\\n\";",
+   "lines": [
+    [
+     "function findLinear(...)",
+     "بحث خطي."
+    ],
+    [
+     "$index[$method . ' ' . $path]",
+     "بناء فهرس."
+    ],
+    [
+     "findIndexed(...)",
+     "بحث مباشر."
+    ]
+   ],
+   "output": "بحث خطي: Controller150\nبحث مفهرس: Controller150\nعدد المسارات: 200\nحجم الفهرس: 200"
+  },
+  {
+   "title": "مسار جديد بعد الكاش",
+   "difficulty": "hard",
+   "objective": "تفهم أثر الكاش القديم.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$cache = ['GET /posts' => 'PostController@index'];\n\nfunction request(array $cache, string $method, string $path): string\n{\n    $key = $method . ' ' . $path;\n    return $cache[$key] ?? '404';\n}\n\necho 'قبل إضافة المسار: ', request($cache, 'GET', '/about'), \"\\n\";\n\n// مطور أضاف المسار في routes/web.php\n$routes = ['GET /posts' => 'PostController@index', 'GET /about' => 'PageController@about'];\n\necho 'بعد الإضافة بدون إعادة بناء: ', request($cache, 'GET', '/about'), \"\\n\";\n\n// إعادة بناء الكاش\n$cache = $routes;\necho 'بعد route:cache: ', request($cache, 'GET', '/about'), \"\\n\";\necho 'الدرس: أي مسار جديد يحتاج إعادة بناء الكاش في النشر', \"\\n\";",
+   "lines": [
+    [
+     "$cache = [...]",
+     "كاش قديم."
+    ],
+    [
+     "$routes = [...]",
+     "مسارات محدثة."
+    ],
+    [
+     "$cache = $routes",
+     "إعادة البناء."
+    ]
+   ],
+   "output": "قبل إضافة المسار: 404\nبعد الإضافة بدون إعادة بناء: 404\nبعد route:cache: PageController@about\nالدرس: أي مسار جديد يحتاج إعادة بناء الكاش في النشر"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "closure مع route:cache",
+   "lang": "php",
+   "wrong": "Route::get('/', fn () => view('home'));",
+   "whyWrong": "الكاش بيفشل.",
+   "error": "نشر متوقف.",
+   "right": "كنترولر.",
+   "prevent": "استخدم كنترولرات."
+  },
+  {
+   "title": "نسيان إعادة البناء",
+   "lang": "bash",
+   "wrong": "إضافة مسار بدون route:cache",
+   "whyWrong": "المسار مش موجود.",
+   "error": "404 في الإنتاج.",
+   "right": "أعد البناء في النشر.",
+   "prevent": "خطوة في السكربت."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "Unable to prepare route for serialization",
+   "meaning": "closure.",
+   "fix": "استبدلها بكنترولر."
+  },
+  {
+   "error": "مسار جديد 404",
+   "meaning": "كاش قديم.",
+   "fix": "route:clear ثم cache."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "كنترولرات.",
+   "route:cache في النشر.",
+   "route:list للتحقق."
+  ],
+  "should": [
+   "أسماء للمسارات.",
+   "اختبار مسارات."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "route:cache",
+   "b": "route:clear",
+   "when": "الأول يبني، والتاني يمسح."
+  },
+  {
+   "a": "closure",
+   "b": "controller",
+   "when": "closure أسرع كتابة، والكنترولر قابل للتخزين."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "ابني كاش المسارات.",
+   "hint": "route:cache",
+   "lang": "bash",
+   "solution": "php artisan route:cache"
+  },
+  {
+   "level": "medium",
+   "task": "حوّل closure لكنترولر.",
+   "hint": "class",
+   "lang": "php",
+   "solution": "Route::get('/about', [PageController::class, 'about']);"
+  },
+  {
+   "level": "hard",
+   "task": "تحقق من المسارات.",
+   "hint": "route:list",
+   "lang": "bash",
+   "solution": "php artisan route:list --columns=method,uri,name"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيمنع كاش المسارات؟",
+   "options": [
+    "closure",
+    "كنترولر",
+    "middleware",
+    "اسم"
+   ],
+   "answer": 0,
+   "whyRight": "غير قابل للتسلسل.",
+   "whyWrong": [
+    "صح.",
+    "مسموح.",
+    "مسموح.",
+    "مسموح."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه الأمر اللي بيمسح الكاش؟",
+   "options": [
+    "route:clear",
+    "route:list",
+    "route:cache",
+    "optimize"
+   ],
+   "answer": 0,
+   "whyRight": "مسح.",
+   "whyWrong": [
+    "صح.",
+    "عرض.",
+    "بناء.",
+    "شامل."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "المسار الجديد بيشتغل بعد الكاش بدون إعادة بناء.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "الكاش مجمد.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "route:cache مع closure، إيه النتيجة؟",
+   "options": [
+    "استثناء وقت البناء",
+    "يعمل",
+    "404",
+    "بطء"
+   ],
+   "answer": 0,
+   "whyRight": "مش قابل للتسلسل.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "نشر بكاش مسارات",
+  "goal": "حوّل كل المسارات لكنترولرات وفعل الكاش.",
+  "requirements": [
+   "بلا closures.",
+   "route:cache.",
+   "route:list.",
+   "اختبار.",
+   "توثيق."
+  ],
+  "steps": [
+   "جد المسارات المغلقة.",
+   "حوّلها.",
+   "ابني الكاش.",
+   "اختبر.",
+   "وثّق."
+  ],
+  "lang": "php",
+  "starter": "php artisan route:cache",
+  "solution": "// قبل\nRoute::get('/about', fn () => view('about'));\nRoute::get('/health', fn () => response()->json(['ok' => true]));\n\n// بعد\nRoute::get('/about', [PageController::class, 'about'])->name('about');\nRoute::get('/health', [HealthController::class, 'index'])->name('health');\n\n// في النشر\n// php artisan route:cache\n// php artisan route:list --columns=method,uri,name",
+  "solutionNotes": "route:list بعد البناء بيثبت إن كل المسارات موجودة فعلًا في الكاش.",
+  "improvements": [
+   "أضف اختبار مسار.",
+   "أضف CI.",
+   "أضف توثيق."
+  ],
+  "deliverable": "مسارات + سكربت + توثيق."
+ },
+ "summary": [
+  "route:cache أسرع.",
+  "بلا closures.",
+  "إعادة بناء بعد التغيير.",
+  "route:list للتحقق."
+ ],
+ "glossary": [
+  {
+   "ar": "كاش المسارات",
+   "en": "Route cache",
+   "meaning": "فهرس جاهز."
+  },
+  {
+   "ar": "إغلاق",
+   "en": "Closure",
+   "meaning": "دالة مجهولة."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Route Caching",
+   "url": "https://laravel.com/docs/11.x/controllers#route-caching"
+  },
+  {
+   "title": "Laravel — Optimization",
+   "url": "https://laravel.com/docs/11.x/deployment#optimization"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/optimization/view_caching",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أستخدم route:cache.",
+  "أعرف الشرط.",
+  "أحل أخطاء الكاش."
+ ]
+}
