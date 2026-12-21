@@ -1,0 +1,460 @@
+{
+  "id": "wordpress_plugins_roadmap/caching/page_caching",
+  "lessonId": "page_caching",
+  "slug": "page_caching",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "caching",
+  "topicId": "caching",
+  "titleAr": "كاش الصفحات",
+  "titleEn": "Page Caching",
+  "termEn": "page cache",
+  "level": 4,
+  "difficulty": "intermediate",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/caching/object_cache"
+  ],
+  "objectives": [
+    "تبني مفتاح كاش من الرابط.",
+    "تعرف متى تتجاوز الكاش.",
+    "تفضّي الصفحات المتأثرة.",
+    "تتجنب تقديم محتوى مخصص من الكاش.",
+    "تقيس أثر الكاش."
+  ],
+  "terms": [
+    {
+      "ar": "كاش صفحة",
+      "en": "page cache",
+      "meaning": "حفظ HTML صفحة كاملة."
+    },
+    {
+      "ar": "مفتاح",
+      "en": "cache key",
+      "meaning": "معرّف فريد للنسخة المحفوظة."
+    },
+    {
+      "ar": "تجاوز",
+      "en": "bypass",
+      "meaning": "عدم استخدام الكاش لطلب معين."
+    },
+    {
+      "ar": "تفضي",
+      "en": "purge",
+      "meaning": "حذف نسخة محفوظة."
+    }
+  ],
+  "analogy": {
+    "text": "كاش الصفحة زي نسخة مطبوعة من المنيو: بتوزّعها بدل ما تكتب الطلب من الأول كل مرة.\n\nولو الأسعار اتغيّرت ووزّعت النسخة القديمة، الزبون بيطلب بسعر مش موجود.",
+    "examples": [
+      {
+        "scene": "النسخة المطبوعة",
+        "maps": "cached html"
+      },
+      {
+        "scene": "اسم النسخة",
+        "maps": "cache key"
+      },
+      {
+        "scene": "سحب النسخ",
+        "maps": "purge"
+      }
+    ],
+    "diagram": "طلب → كاش صفحة؟ نعم → HTML جاهز | لا → WordPress → تخزين.",
+    "limits": "التشبيه مش بيوضح إن الصفحات المخصصة للمستخدم المسجل مينفعش تتخزن للزوار."
+  },
+  "what": "كاش الصفحات:\n\n- بيحفظ HTML الصفحة كامل.\n- مفتاح من المسار والمعاملات.\n- تجاوز للمسجلين والسلة وطلبات POST.\n- تفضي عند النشر أو التعديل.\n- مدة صلاحية.\n\nقواعد:\n- ما تخزّنش صفحة فيها بيانات مستخدم.\n- رتّب المعاملات في المفتاح.\n- فضّي كل الصفحات المتأثرة.\n- اختبر بعد التفعيل.",
+  "why": "كاش الصفحة أسرع مكسب أداء لأنه بيمنع تشغيل PHP أصلًا. لكنه أخطر نوع كاش لو اتعمم على صفحات مخصصة.\n\nوالتفضي الناقص بيخلي المستخدم يشوف محتوى قديم بعد التحديث.",
+  "introduction": "الدرس ده عن كاش الصفحات: إزاي تبني مفتاحًا من الرابط، تحدد الطلبات اللي لازم تتجاوز الكاش، تفضّي الصفحات المتأثرة بعد التعديل، وتتجنب تقديم محتوى مخصص للزوار.",
+  "syntax": {
+    "code": "<?php\n// إعداد كاش صفحة في إضافة (يحتاج بيئة WP)\nadd_action('template_redirect', function (): void {\n    if (is_user_logged_in() || is_admin() || ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {\n        return;\n    }\n\n    $key = 'page_' . md5($_SERVER['REQUEST_URI'] ?? '/');\n    $cached = get_transient($key);\n\n    if (is_string($cached)) {\n        echo $cached;\n        exit;\n    }\n});",
+    "lang": "php",
+    "notes": [
+      "تجاوز للمسجلين.",
+      "GET فقط.",
+      "مفتاح من الرابط.",
+      "تفضي عند التغيير."
+    ]
+  },
+  "examples": [
+    {
+      "title": "مفتاح الكاش",
+      "difficulty": "medium",
+      "objective": "تولّد مفتاحًا مستقرًا.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// توليد مفتاح كاش من الرابط بعد ترتيب المعاملات\nfunction cacheKey(string $url, array $vary = []): string\n{\n    $parts = parse_url($url);\n    $path = $parts['path'] ?? '/';\n    $query = $parts['query'] ?? '';\n\n    parse_str($query, $params);\n    ksort($params);\n\n    $normalized = http_build_query($params);\n\n    return md5($path . '?' . $normalized . '|' . implode(',', $vary));\n}\n\n$a = cacheKey('https://x.test/books/?b=2&a=1');\n$b = cacheKey('https://x.test/books/?a=1&b=2');\n$c = cacheKey('https://x.test/books/');\n$d = cacheKey('https://x.test/books/?a=1&b=2', ['mobile']);\n\necho 'ترتيب مختلف لنفس المعاملات: ' . ($a === $b ? 'نفس المفتاح' : 'مفتاح مختلف') . PHP_EOL;\necho 'بدون معاملات: ' . ($a === $c ? 'نفس المفتاح' : 'مفتاح مختلف') . PHP_EOL;\necho 'مع تباين الجهاز: ' . ($b === $d ? 'نفس المفتاح' : 'مفتاح مختلف') . PHP_EOL;\necho 'طول المفتاح: ' . strlen($a) . PHP_EOL;",
+      "lines": [
+        [
+          "ترتيب",
+          "ksort."
+        ],
+        [
+          "تطبيع",
+          "http_build_query."
+        ],
+        [
+          "تباين",
+          "vary."
+        ],
+        [
+          "طول",
+          "32."
+        ]
+      ],
+      "output": "ترتيب مختلف لنفس المعاملات: نفس المفتاح\nبدون معاملات: مفتاح مختلف\nمع تباين الجهاز: مفتاح مختلف\nطول المفتاح: 32",
+      "experiments": [
+        {
+          "change": "شيل الترتيب",
+          "result": "مفاتيح مختلفة."
+        },
+        {
+          "change": "أضف تباين",
+          "result": "مفتاح جديد."
+        }
+      ]
+    },
+    {
+      "title": "تجاوز الكاش",
+      "difficulty": "medium",
+      "objective": "تحدد الطلبات اللي ماتتخزّنش.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// قرار تجاوز الكاش\nfunction bypassReason(array $request): ?string\n{\n    if (($request['method'] ?? 'GET') !== 'GET') {\n        return 'طلب غير GET';\n    }\n    if (!empty($request['logged_in'])) {\n        return 'مستخدم مسجل';\n    }\n    if (!empty($request['cart'])) {\n        return 'سلة فيها منتجات';\n    }\n    if (!empty($request['nocache_cookie'])) {\n        return 'كوكي منع الكاش';\n    }\n\n    return null;\n}\n\n$requests = [\n    ['method' => 'GET'],\n    ['method' => 'POST'],\n    ['method' => 'GET', 'logged_in' => true],\n    ['method' => 'GET', 'cart' => 2],\n];\n\nforeach ($requests as $i => $request) {\n    $reason = bypassReason($request);\n    echo 'طلب ' . ($i + 1) . ': ' . ($reason === null ? 'من الكاش' : 'تجاوز — ' . $reason) . PHP_EOL;\n}",
+      "lines": [
+        [
+          "POST",
+          "تجاوز."
+        ],
+        [
+          "مسجل",
+          "تجاوز."
+        ],
+        [
+          "سلة",
+          "تجاوز."
+        ],
+        [
+          "زائر",
+          "من الكاش."
+        ]
+      ],
+      "output": "طلب 1: من الكاش\nطلب 2: تجاوز — طلب غير GET\nطلب 3: تجاوز — مستخدم مسجل\nطلب 4: تجاوز — سلة فيها منتجات",
+      "experiments": [
+        {
+          "change": "شيل شرط السلة",
+          "result": "بيتخزن."
+        },
+        {
+          "change": "أضف كوكي",
+          "result": "تجاوز جديد."
+        }
+      ]
+    },
+    {
+      "title": "تفضي بعد التعديل",
+      "difficulty": "easy",
+      "objective": "تحدد الصفحات المتأثرة.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// الصفحات اللي لازم تتفضى بعد تعديل مقالة\nfunction purgeTargets(int $postId, string $type, string $slug): array\n{\n    return [\n        '/',\n        '/' . $type . '/' . $slug . '/',\n        '/feed/',\n        '/sitemap.xml',\n    ];\n}\n\n$targets = purgeTargets(42, 'book', 'php-book');\n\nforeach ($targets as $target) {\n    echo '- ' . $target . PHP_EOL;\n}\n\necho 'عدد الصفحات: ' . count($targets) . PHP_EOL;",
+      "lines": [
+        [
+          "رئيسية",
+          "تتفضى."
+        ],
+        [
+          "صفحة",
+          "تتفضى."
+        ],
+        [
+          "تغذية",
+          "تتفضى."
+        ],
+        [
+          "خريطة",
+          "تتفضى."
+        ]
+      ],
+      "output": "- /\n- /book/php-book/\n- /feed/\n- /sitemap.xml\nعدد الصفحات: 4",
+      "experiments": [
+        {
+          "change": "أضف أرشيف",
+          "result": "العدد بيزيد."
+        },
+        {
+          "change": "شيل الخريطة",
+          "result": "العدد بيقل."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "كاش لصفحة المستخدم",
+      "lang": "php",
+      "wrong": "تخزين صفحة الحساب للزوار",
+      "whyWrong": "زائر تاني يشوف بيانات مستخدم.",
+      "error": "تسريب بيانات",
+      "right": "تجاوز الكاش للمسجلين.",
+      "prevent": "شروط تجاوز صريحة."
+    },
+    {
+      "title": "مفتاح بدون ترتيب المعاملات",
+      "lang": "php",
+      "wrong": "مفتاح من الرابط كما هو",
+      "whyWrong": "نفس الصفحة بمفاتيح مختلفة.",
+      "error": "كاش غير فعّال",
+      "right": "رتّب المعاملات قبل المفتاح.",
+      "prevent": "تطبيع الرابط."
+    },
+    {
+      "title": "تفضي ناقص",
+      "lang": "php",
+      "wrong": "تفضي الصفحة فقط",
+      "whyWrong": "الرئيسية والأرشيف بيفضلوا قديم.",
+      "error": "محتوى قديم",
+      "right": "فضّي كل الصفحات المرتبطة.",
+      "prevent": "قائمة تفضي."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "المحتوى قديم بعد النشر",
+      "meaning": "تفضي ناقص.",
+      "fix": "أضف الصفحات المرتبطة."
+    },
+    {
+      "error": "صفحة فيها اسم مستخدم للزوار",
+      "meaning": "كاش للمسجلين.",
+      "fix": "أضف شرط التجاوز."
+    },
+    {
+      "error": "الكاش مش بيشتغل",
+      "meaning": "مفاتيح مختلفة أو كوكيز.",
+      "fix": "راجع المفتاح والتباين."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "تجاوز للمسجلين.",
+      "تطبيع المفتاح.",
+      "تفضي شامل.",
+      "GET فقط."
+    ],
+    "should": [
+      "مدة صلاحية.",
+      "قياس الزمن.",
+      "مراقبة الأخطاء."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "page cache",
+      "b": "object cache",
+      "when": "الأول لصفحة كاملة؛ التاني لبيانات."
+    },
+    {
+      "a": "تفضي",
+      "b": "مدة صلاحية",
+      "when": "الأول عند التغيير؛ التاني احتياطي."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "مفتاح",
+      "level": "easy",
+      "task": "ولّد مفتاحًا من مسار فقط.",
+      "hint": "md5 على المسار.",
+      "solution": "<?php\n$key = 'page_' . md5('/books/');",
+      "tests": [
+        "مفتاح",
+        "مسار"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "تجاوز",
+      "level": "medium",
+      "task": "امنع الكاش للمستخدم المسجل.",
+      "hint": "is_user_logged_in.",
+      "solution": "<?php\nif (is_user_logged_in()) {\n    return; // ماتخزّنش\n}",
+      "tests": [
+        "مسجل",
+        "منع"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "تفضي",
+      "level": "hard",
+      "task": "ابنِ قائمة صفحات للتفضي بعد نشر مقالة.",
+      "hint": "رئيسية + صفحة + أرشيف.",
+      "solution": "<?php\nfunction purgeList(string $type, string $slug): array {\n    return ['/', '/' . $type . '/' . $slug . '/', '/' . $type . '/', '/feed/'];\n}",
+      "tests": [
+        "تفضي",
+        "قائمة"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه أخطر خطأ في كاش الصفحات؟",
+      "options": [
+        "مدة طويلة",
+        "تخزين صفحة مخصصة للزوار",
+        "مفتاح طويل",
+        "تفضي كثير"
+      ],
+      "answer": 1,
+      "whyRight": "تسريب بيانات.",
+      "whyWrong": [
+        "مش خطر أمني.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "أداء فقط."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إمتى تتفضى الصفحات؟",
+      "options": [
+        "كل دقيقة",
+        "عند تغيير المحتوى",
+        "أبدًا",
+        "عند كل زيارة"
+      ],
+      "answer": 1,
+      "whyRight": "عند التغيير.",
+      "whyWrong": [
+        "غير ضروري.",
+        "الإجابة الصحيحة.",
+        "خطر.",
+        "بيلغي الفايدة."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "طلبات POST تتفيد من كاش الصفحات.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "لازم تتجاوز.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو مفتاح الكاش بيعتمد على ترتيب المعاملات؟",
+      "options": [
+        "كاش أدق",
+        "مفاتيح مكررة وكاش ضعيف",
+        "خطأ فادح",
+        "بيتحذف الكاش"
+      ],
+      "answer": 1,
+      "whyRight": "تكرار.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: حذف نسخة محفوظة من الكاش اسمه ____.",
+      "answer": "purge",
+      "whyRight": "purge."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: الزوار بيشوفوا اسم المستخدم من الكاش",
+      "answer": "أضف تجاوزًا كاملًا للمستخدمين المسجلين والصفحات المخصصة.",
+      "whyRight": "منع التسريب."
+    }
+  ],
+  "miniProject": {
+    "title": "كاش صفحات آمن",
+    "goal": "كاش للزوار فقط مع تفضي.",
+    "lang": "php",
+    "deliverable": "includes/page-cache.php.",
+    "requirements": [
+      "تجاوز للمسجلين.",
+      "GET فقط.",
+      "مفتاح مطبّع.",
+      "تفضي عند النشر.",
+      "مدة 10 دقائق."
+    ],
+    "steps": [
+      "أضف الشروط.",
+      "ابنِ المفتاح.",
+      "خزّن.",
+      "أضف التفضي.",
+      "اختبر."
+    ],
+    "starter": "<?php\n// includes/page-cache.php\n",
+    "solution": "<?php\n// includes/page-cache.php\nfunction kotobi_page_key(string $uri): string\n{\n    $parts = parse_url($uri);\n    parse_str($parts['query'] ?? '', $params);\n    ksort($params);\n\n    return 'page_' . md5(($parts['path'] ?? '/') . '?' . http_build_query($params));\n}\n\nadd_action('save_post', function (int $postId): void {\n    if (wp_is_post_revision($postId)) {\n        return;\n    }\n\n    foreach (['/', '/feed/', '/sitemap.xml'] as $path) {\n        delete_transient(kotobi_page_key($path));\n    }\n});",
+    "solutionNotes": "المفتاح مطبّع، والتفضي بيغطي الصفحات المشتركة.",
+    "improvements": [
+      "أضف تفضي الأرشيف.",
+      "أضف قياس الزمن.",
+      "أضف استثناءات إضافية."
+    ]
+  },
+  "summary": [
+    "كاش HTML كامل.",
+    "مفتاح مطبّع.",
+    "تجاوز للمسجلين وPOST.",
+    "تفضي شامل.",
+    "احذر الصفحات المخصصة."
+  ],
+  "checklist": [
+    "أحدد الشروط.",
+    "أبني المفتاح.",
+    "أخزّن.",
+    "أفضّي."
+  ],
+  "glossary": [
+    {
+      "ar": "كاش صفحة",
+      "en": "page cache",
+      "meaning": "HTML محفوظ."
+    },
+    {
+      "ar": "تجاوز",
+      "en": "bypass",
+      "meaning": "عدم التخزين."
+    },
+    {
+      "ar": "تفضي",
+      "en": "purge",
+      "meaning": "حذف النسخة."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — Transients API",
+      "url": "https://developer.wordpress.org/apis/transients/"
+    },
+    {
+      "title": "WordPress — Advanced Caching",
+      "url": "https://developer.wordpress.org/advanced-administration/performance/cache/"
+    },
+    {
+      "title": "WordPress — Performance",
+      "url": "https://developer.wordpress.org/advanced-administration/performance/"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/caching/redis_memcached",
+  "nextNote": "الدرس الجاي عن Redis وMemcached.",
+  "contentVersion": "3.0"
+}
