@@ -1,0 +1,457 @@
+{
+  "id": "wordpress_plugins_roadmap/transients/set_transient",
+  "lessonId": "set_transient",
+  "slug": "set_transient",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "transients",
+  "topicId": "transients",
+  "titleAr": "التخزين المؤقت",
+  "titleEn": "set_transient() و get_transient()",
+  "termEn": "transient",
+  "level": 5,
+  "difficulty": "advanced",
+  "estimatedMinutes": 45,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/cron/cron_management"
+  ],
+  "objectives": [
+    "تحفظ قيمة مؤقتة بمدة انتهاء.",
+    "تستخدم نمط الكاش حول حساب ثقيل.",
+    "تبني مفاتيح كاش ثابتة.",
+    "تتعامل مع القيمة الغائبة.",
+    "تتجنب الكاش الطويل للبيانات الحساسة."
+  ],
+  "terms": [
+    {
+      "ar": "قيمة مؤقتة",
+      "en": "transient",
+      "meaning": "بيانات محفوظة بمدة انتهاء."
+    },
+    {
+      "ar": "مدة الحياة",
+      "en": "expiration",
+      "meaning": "المدة قبل الانتهاء بالثواني."
+    },
+    {
+      "ar": "إصابة الكاش",
+      "en": "cache hit",
+      "meaning": "القيمة موجودة وصالحة."
+    },
+    {
+      "ar": "مفتاح",
+      "en": "key",
+      "meaning": "معرّف القيمة المؤقتة."
+    }
+  ],
+  "analogy": {
+    "text": "الtransient زي ملاحظة لاصقة على الشاشة بتاريخ انتهاء: بتستخدمها لحد ما تنتهي، وبعدها بترميها.\n\nولو كتبت عليها بيانات سرية وسيبتها مدة طويلة، أي حد يشوف الشاشة هيقراها.",
+    "examples": [
+      {
+        "scene": "ملاحظة بتاريخ",
+        "maps": "transient + expiration"
+      },
+      {
+        "scene": "استخدام متكرر",
+        "maps": "cache hit"
+      },
+      {
+        "scene": "ملاحظة قديمة",
+        "maps": "expired"
+      }
+    ],
+    "diagram": "get_transient → false؟ → احسب → set_transient(key, value, ttl) → قراءة لاحقة من الكاش.",
+    "limits": "التشبيه مش بيوضح إن التخزين ممكن يبقى في القاعدة أو في كاش كائن خارجي، فالمدة مش مضمونة بالثانية، وممكن تمسح قبل وقتها."
+  },
+  "what": "Transients API:\n\n- set_transient(key, value, ttl) بالمدة بالثواني.\n- get_transient(key) وبترجع false لو مش موجودة أو منتهية.\n- delete_transient(key) للمسح.\n- مناسبة للاستعلامات الثقيلة وواجهات خارجية.\n- ما تخزّنش بيانات حساسة أو كبيرة جدًا.\n- المفاتيح لازم تكون أقل من 172 حرفًا.\n\nالقاعدة: جرّب الكاش، احسب عند الغياب، احفظ بمدة معقولة.",
+  "why": "الكاش بيقلل الاستعلامات وبيخلي الصفحات أسرع. وبدون مدة مناسبة، بتبقى بتعرض بيانات قديمة أو بتخزن بيانات مش المفروض.\n\nوالاستخدام الصح بيوفر وقت السيرفر بشكل كبير.",
+  "introduction": "الدرس ده عن تسريع الإضافة: إزاي تخزن نتائج الحسابات الثقيلة مؤقتًا، تختار مدة مناسبة، تبني مفاتيح ثابتة، وتتعامل مع القيمة الغائبة بدون أخطاء.",
+  "syntax": {
+    "code": "<?php\nfunction kotobi_get_stats(): array\n{\n    $cached = get_transient('kotobi_stats');\n\n    if (is_array($cached)) {\n        return $cached;\n    }\n\n    global $wpdb;\n    $total = (int) $wpdb->get_var(\"SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_status = 'publish'\");\n\n    $stats = ['total' => $total, 'updated' => time()];\n\n    set_transient('kotobi_stats', $stats, 10 * MINUTE_IN_SECONDS);\n\n    return $stats;\n}\n\n// مسح عند تغيير المحتوى\nadd_action('save_post', function (): void {\n    delete_transient('kotobi_stats');\n});",
+    "lang": "php",
+    "notes": [
+      "get ثم set.",
+      "false = مش موجودة.",
+      "مدة معقولة.",
+      "مسح عند التغيير.",
+      "مفاتيح قصيرة."
+    ]
+  },
+  "examples": [
+    {
+      "title": "دورة حياة transient",
+      "difficulty": "medium",
+      "objective": "تفهم الانتهاء والقيمة الغائبة.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// محاكاة transients: قيمة بمفتاح وانتهاء\nfinal class TransientStore\n{\n    private array $data = [];\n\n    public function set(string $key, mixed $value, int $ttl, int $now): bool\n    {\n        if ($ttl <= 0) {\n            return false;\n        }\n\n        $this->data[$key] = ['value' => $value, 'expires' => $now + $ttl];\n        return true;\n    }\n\n    public function get(string $key, int $now): mixed\n    {\n        if (!isset($this->data[$key])) {\n            return false;\n        }\n\n        if ($this->data[$key]['expires'] <= $now) {\n            unset($this->data[$key]);\n            return false;\n        }\n\n        return $this->data[$key]['value'];\n    }\n\n    public function count(): int\n    {\n        return count($this->data);\n    }\n}\n\n$store = new TransientStore();\n$now = 1_700_000_000;\n\nvar_dump($store->set('kotobi_books', ['a', 'b'], 300, $now));\necho 'قراءة فورية: ' . json_encode($store->get('kotobi_books', $now + 10)) . PHP_EOL;\necho 'بعد الانتهاء: ' . var_export($store->get('kotobi_books', $now + 301), true) . PHP_EOL;\necho 'مفتاح غير موجود: ' . var_export($store->get('missing', $now), true) . PHP_EOL;\necho 'متبقي في المخزن: ' . $store->count() . PHP_EOL;",
+      "lines": [
+        [
+          "set",
+          "بمدة."
+        ],
+        [
+          "get",
+          "صالحة."
+        ],
+        [
+          "انتهاء",
+          "false."
+        ],
+        [
+          "مفقود",
+          "false."
+        ]
+      ],
+      "output": "bool(true)\nقراءة فورية: [\"a\",\"b\"]\nبعد الانتهاء: false\nمفتاح غير موجود: false\nمتبقي في المخزن: 0",
+      "experiments": [
+        {
+          "change": "مرّر ttl = 0",
+          "result": "set بترجع false."
+        },
+        {
+          "change": "اقرا قبل الانتهاء",
+          "result": "القيمة موجودة."
+        }
+      ]
+    },
+    {
+      "title": "نمط الكاش",
+      "difficulty": "hard",
+      "objective": "تقيس إصابة الكاش.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// نمط: جرّب الكاش، وإلا احسب واحفظ\nfunction cached(callable $compute, array &$cache, string $key, int $ttl, int $now): array\n{\n    $hit = $cache[$key] ?? null;\n\n    if (is_array($hit) && $hit['expires'] > $now) {\n        return ['value' => $hit['value'], 'hit' => true];\n    }\n\n    $value = $compute();\n    $cache[$key] = ['value' => $value, 'expires' => $now + $ttl];\n\n    return ['value' => $value, 'hit' => false];\n}\n\n$cache = [];\n$now = 1_700_000_000;\n$calls = 0;\n\n$compute = function () use (&$calls): array {\n    $calls++;\n    return ['items' => 12, 'computed_at' => 'now'];\n};\n\n$first = cached($compute, $cache, 'kotobi_stats', 600, $now);\n$second = cached($compute, $cache, 'kotobi_stats', 600, $now + 100);\n$third = cached($compute, $cache, 'kotobi_stats', 600, $now + 700);\n\necho 'الأول: ' . ($first['hit'] ? 'كاش' : 'حساب') . PHP_EOL;\necho 'التاني: ' . ($second['hit'] ? 'كاش' : 'حساب') . PHP_EOL;\necho 'التالت: ' . ($third['hit'] ? 'كاش' : 'حساب') . PHP_EOL;\necho 'عدد الحسابات: ' . $calls . PHP_EOL;",
+      "lines": [
+        [
+          "حساب",
+          "عند الغياب."
+        ],
+        [
+          "كاش",
+          "عند الصلاحية."
+        ],
+        [
+          "انتهاء",
+          "إعادة حساب."
+        ],
+        [
+          "عد",
+          "الحسابات."
+        ]
+      ],
+      "output": "الأول: حساب\nالتاني: كاش\nالتالت: حساب\nعدد الحسابات: 2",
+      "experiments": [
+        {
+          "change": "زد المدة",
+          "result": "التالت بيبقى كاش."
+        },
+        {
+          "change": "شيل الحفظ",
+          "result": "كل قراءة حساب."
+        }
+      ]
+    },
+    {
+      "title": "مفاتيح ثابتة",
+      "difficulty": "medium",
+      "objective": "تبني مفتاحًا لا يعتمد على الترتيب.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// مفاتيح كاش آمنة وثابتة\nfunction cacheKey(string $prefix, array $parts): string\n{\n    $normalized = [];\n\n    foreach ($parts as $key => $value) {\n        if (is_array($value)) {\n            sort($value);\n            $value = implode(',', array_map('strval', $value));\n        }\n\n        $normalized[$key] = (string) $value;\n    }\n\n    ksort($normalized);\n\n    $hash = substr(md5(json_encode($normalized)), 0, 8);\n\n    return $prefix . '_' . $hash;\n}\n\n$k1 = cacheKey('kotobi_books', ['page' => 1, 'ids' => [3, 1, 2], 'order' => 'desc']);\n$k2 = cacheKey('kotobi_books', ['order' => 'desc', 'ids' => [1, 2, 3], 'page' => 1]);\n$k3 = cacheKey('kotobi_books', ['page' => 2, 'ids' => [1, 2, 3], 'order' => 'desc']);\n\necho $k1 . PHP_EOL;\necho 'نفس المفتاح؟ ' . ($k1 === $k2 ? 'أيوة' : 'لأ') . PHP_EOL;\necho 'مفتاح مختلف؟ ' . ($k1 === $k3 ? 'لأ' : 'أيوة') . PHP_EOL;\necho 'الطول: ' . strlen($k1) . PHP_EOL;",
+      "lines": [
+        [
+          "تطبيع",
+          "ترتيب القيم."
+        ],
+        [
+          "ksort",
+          "ترتيب المفاتيح."
+        ],
+        [
+          "تجزئة",
+          "مفتاح قصير."
+        ],
+        [
+          "ثبات",
+          "نفس المدخل."
+        ]
+      ],
+      "output": "kotobi_books_ebaafe41\nنفس المفتاح؟ أيوة\nمفتاح مختلف؟ أيوة\nالطول: 21",
+      "experiments": [
+        {
+          "change": "شيل ksort",
+          "result": "مفاتيح مختلفة لنفس المدخل."
+        },
+        {
+          "change": "شيل sort للمصفوفة",
+          "result": "ترتيب العناصر بيفرق."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "الكاش دايمًا",
+      "lang": "php",
+      "wrong": "set_transient('kotobi_stats', $stats, 0);",
+      "whyWrong": "مدة صفر = بدون انتهاء أو غير صالحة.",
+      "error": "بيانات قديمة للأبد",
+      "right": "set_transient('kotobi_stats', $stats, HOUR_IN_SECONDS);",
+      "prevent": "مدة واضحة."
+    },
+    {
+      "title": "بدون مسح عند التغيير",
+      "lang": "php",
+      "wrong": "كاش بدون delete_transient عند الحفظ",
+      "whyWrong": "المستخدم بيشوف بيانات قديمة.",
+      "error": "بيانات متأخرة",
+      "right": "delete_transient في save_post.",
+      "prevent": "ربط الكاش بالتغيير."
+    },
+    {
+      "title": "مفتاح متغير الترتيب",
+      "lang": "php",
+      "wrong": "md5(json_encode($args)) بدون ترتيب",
+      "whyWrong": "نفس المعاملات بترتيب مختلف = مفاتيح مختلفة.",
+      "error": "كاش مهدور",
+      "right": "ksort قبل التجزئة.",
+      "prevent": "تطبيع المفاتيح."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "الكاش مش شغال",
+      "meaning": "مفتاح مختلف كل مرة.",
+      "fix": "طبّع المفتاح."
+    },
+    {
+      "error": "بيانات قديمة",
+      "meaning": "مدة طويلة أو مفيش مسح.",
+      "fix": "قلل المدة وأضف مسح."
+    },
+    {
+      "error": "قيمة false دايمًا",
+      "meaning": "منتهي أو مش محفوظ.",
+      "fix": "راجع الset والمدة."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "مدة معقولة.",
+      "مسح عند التغيير.",
+      "مفاتيح ثابتة.",
+      "بدون بيانات حساسة."
+    ],
+    "should": [
+      "بادئة في المفاتيح.",
+      "قياس الفائدة.",
+      "حجم صغير."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "transient",
+      "b": "option",
+      "when": "الأول مؤقت؛ التاني دائم."
+    },
+    {
+      "a": "transient",
+      "b": "object cache",
+      "when": "الثاني أسرع لكن بلا انتهاء تلقائي."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "حفظ",
+      "level": "easy",
+      "task": "احفظ قيمة لمدة 10 دقايق.",
+      "hint": "set_transient.",
+      "solution": "<?php\nset_transient('kotobi_stats', ['total' => 12], 10 * MINUTE_IN_SECONDS);",
+      "tests": [
+        "مفتاح",
+        "مدة"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "قراءة",
+      "level": "medium",
+      "task": "اقرا مع حساب عند الغياب.",
+      "hint": "get ثم set.",
+      "solution": "<?php\n$v = get_transient('kotobi_stats');\nif ($v === false) {\n    $v = ['total' => 12];\n    set_transient('kotobi_stats', $v, 600);\n}",
+      "tests": [
+        "false",
+        "حفظ"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "مفتاح",
+      "level": "hard",
+      "task": "ابنِ مفتاحًا ثابتًا من مصفوفة معاملات.",
+      "hint": "ksort + md5.",
+      "solution": "<?php\nfunction key(string $p, array $a): string {\n    ksort($a);\n    return $p . '_' . substr(md5(json_encode($a)), 0, 8);\n}",
+      "tests": [
+        "ترتيب",
+        "تجزئة"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه اللي بترجعه get_transient لقيمة منتهية؟",
+      "options": [
+        "null",
+        "false",
+        "0",
+        "خطأ"
+      ],
+      "answer": 1,
+      "whyRight": "false.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إيه وحدة المدة؟",
+      "options": [
+        "دقايق",
+        "ثواني",
+        "ساعات",
+        "أيام"
+      ],
+      "answer": 1,
+      "whyRight": "ثواني.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "مناسب تخزن بيانات حساسة في transient.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "مكشوفة.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو المفاتيح مش مطبّعة؟",
+      "options": [
+        "كاش أفضل",
+        "كاش مهدور",
+        "خطأ فادح",
+        "بطء بسيط"
+      ],
+      "answer": 1,
+      "whyRight": "مفاتيح متعددة لنفس المدخل.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "أكبر من كده."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لمسح قيمة مؤقتة نستخدم delete____.",
+      "answer": "_transient",
+      "whyRight": "delete_transient."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: set_transient('stats', $v, 0);",
+      "answer": "set_transient('kotobi_stats', $v, 10 * MINUTE_IN_SECONDS);",
+      "whyRight": "بادئة + مدة."
+    }
+  ],
+  "miniProject": {
+    "title": "كاش إحصاءات كتبي",
+    "goal": "كاش بمسح تلقائي عند تغيير المحتوى.",
+    "lang": "php",
+    "deliverable": "includes/cache.php.",
+    "requirements": [
+      "مفتاح ببادئة.",
+      "مدة 10 دقايق.",
+      "حساب عند الغياب.",
+      "مسح عند الحفظ.",
+      "بدون بيانات حساسة."
+    ],
+    "steps": [
+      "اكتب دالة القراءة.",
+      "أضف الحساب.",
+      "أضف الحفظ.",
+      "أضف المسح.",
+      "اختبر."
+    ],
+    "starter": "<?php\nfunction kotobi_stats(): array\n{\n    return [];\n}\n",
+    "solution": "<?php\nfunction kotobi_stats(): array\n{\n    $cached = get_transient('kotobi_stats');\n\n    if (is_array($cached) && isset($cached['total'])) {\n        return $cached;\n    }\n\n    global $wpdb;\n\n    $total = (int) $wpdb->get_var(\n        $wpdb->prepare(\"SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_status = %s\", 'publish')\n    );\n\n    $stats = ['total' => $total, 'updated' => time()];\n    set_transient('kotobi_stats', $stats, 10 * MINUTE_IN_SECONDS);\n\n    return $stats;\n}\n\nadd_action('save_post', 'kotobi_clear_stats_cache');\nadd_action('deleted_post', 'kotobi_clear_stats_cache');\n\nfunction kotobi_clear_stats_cache(): void\n{\n    delete_transient('kotobi_stats');\n}",
+    "solutionNotes": "القراءة بتتحقق من الشكل، والحساب بيتنفذ مرة كل 10 دقايق، والمسح مربوط بتغيير المحتوى.",
+    "improvements": [
+      "أضف كاش للوسوم.",
+      "أضف قياس الفائدة.",
+      "أضف مسح جماعي."
+    ]
+  },
+  "summary": [
+    "get ثم set.",
+    "false للمنتهي.",
+    "مدة معقولة.",
+    "مسح عند التغيير.",
+    "مفاتيح مطبّعة."
+  ],
+  "checklist": [
+    "أحدد المفتاح.",
+    "أضيف المدة.",
+    "أمسح عند التغيير.",
+    "أختبر."
+  ],
+  "glossary": [
+    {
+      "ar": "قيمة مؤقتة",
+      "en": "transient",
+      "meaning": "كاش بمدة."
+    },
+    {
+      "ar": "انتهاء",
+      "en": "expiration",
+      "meaning": "نهاية الصلاحية."
+    },
+    {
+      "ar": "إصابة",
+      "en": "hit",
+      "meaning": "قيمة صالحة."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — set_transient",
+      "url": "https://developer.wordpress.org/reference/functions/set_transient/"
+    },
+    {
+      "title": "WordPress — Transients API",
+      "url": "https://developer.wordpress.org/apis/handbook/transients/"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/transients/delete_transient",
+  "nextNote": "الدرس الجاي عن حذف القيم المؤقتة وإدارتها.",
+  "contentVersion": "3.0"
+}

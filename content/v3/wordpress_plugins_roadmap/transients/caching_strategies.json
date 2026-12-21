@@ -1,0 +1,457 @@
+{
+  "id": "wordpress_plugins_roadmap/transients/caching_strategies",
+  "lessonId": "caching_strategies",
+  "slug": "caching_strategies",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "transients",
+  "topicId": "transients",
+  "titleAr": "استراتيجيات الكاش",
+  "titleEn": "Caching Strategies",
+  "termEn": "caching strategy",
+  "level": 5,
+  "difficulty": "advanced",
+  "estimatedMinutes": 45,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/transients/delete_transient"
+  ],
+  "objectives": [
+    "تختار مدة الكاش حسب طبيعة البيانات.",
+    "تفرّق بين كاش الطلب والكاش الدائم.",
+    "تقيس فائدة الكاش بأرقام.",
+    "تتجنب كاش البيانات المتغيرة أو الخاصة.",
+    "تعرف طبقات الكاش في WordPress."
+  ],
+  "terms": [
+    {
+      "ar": "استراتيجية",
+      "en": "strategy",
+      "meaning": "خطة كاش واضحة."
+    },
+    {
+      "ar": "مدة",
+      "en": "ttl",
+      "meaning": "مدة صلاحية القيمة."
+    },
+    {
+      "ar": "كاش الطلب",
+      "en": "request cache",
+      "meaning": "كاش بيعيش في الذاكرة أثناء الطلب."
+    },
+    {
+      "ar": "كاش دائم",
+      "en": "persistent cache",
+      "meaning": "كاش بيفضل بعد الطلب."
+    }
+  ],
+  "analogy": {
+    "text": "استراتيجية الكاش زي تخزين مستلزمات في المطبخ: الحاجات اليومية قريبة من إيدك، والكميات الكبيرة في المخزن.\n\nولو خزّنت سمك طازج لمدة شهر، هتبوّظ — وده كاش بيانات متغيرة بمدة طويلة.",
+    "examples": [
+      {
+        "scene": "قريب من الإيد",
+        "maps": "request cache"
+      },
+      {
+        "scene": "المخزن",
+        "maps": "persistent cache"
+      },
+      {
+        "scene": "صلاحية الأكل",
+        "maps": "ttl"
+      }
+    ],
+    "diagram": "طلب → كاش ذاكرة → كاش دائم → حساب → حفظ في الطبقتين.",
+    "limits": "التشبيه مش بيوضح إن الكاش ممكن يكون على مستوى الصفحة أو الكائن أو المتصفح، وكل طبقة ليها قواعد إبطال مختلفة."
+  },
+  "what": "استراتيجيات الكاش:\n\n- طلب: متغير ثابت أثناء تنفيذ الطلب (static أو كاش كائن).\n- دائم: transients أو كاش كائن خارجي (Redis/Memcached).\n- صفحة: كاش HTML كامل (إضافات أو CDN).\n- مدة حسب البيانات: ثابت طويل، قوائم متوسطة، أسعار بدون كاش.\n- لا تكاش بيانات خاصة بالمستخدم في كاش مشترك.\n- قِس الفائدة قبل وبعد.\n\nالقاعدة: كاش لكل شيء مكلف ومتكرر، بلا كاش للبيانات الحساسة أو الفورية.",
+  "why": "الكاش العشوائي بيسبب بيانات غلط، والكاش المدروس بيقلل زمن الاستجابة بشكل كبير. والقياس هو اللي بيثبت الفايدة.\n\nومعرفة الطبقات بتمنع تعارض الإبطال.",
+  "introduction": "الدرس ده عن اختيار الكاش الصح بدل ما تكاش كل حاجة: إزاي تحدد مدة حسب طبيعة البيانات، تفرّق بين طبقات الكاش، تقيس الفايدة بأرقام، وتحمي البيانات الخاصة.",
+  "syntax": {
+    "code": "<?php\n// كاش داخل الطلب\nfunction kotobi_totals(): array\n{\n    static $cache = null;\n\n    if (is_array($cache)) {\n        return $cache;\n    }\n\n    $cache = ['total' => 12];\n    return $cache;\n}\n\n// كاش دائم مع مدة حسب النوع\nfunction kotobi_config(): array\n{\n    $cached = get_transient('kotobi_config');\n\n    if (is_array($cached)) {\n        return $cached;\n    }\n\n    $config = ['per_page' => 10];\n    set_transient('kotobi_config', $config, DAY_IN_SECONDS);\n\n    return $config;\n}",
+    "lang": "php",
+    "notes": [
+      "static لكاش الطلب.",
+      "transient للدائم.",
+      "مدة حسب النوع.",
+      "بدون كاش للفوري.",
+      "قياس قبل وبعد."
+    ]
+  },
+  "examples": [
+    {
+      "title": "مدة حسب النوع",
+      "difficulty": "easy",
+      "objective": "تختار مدة مناسبة.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// اختيار مدة الكاش حسب طبيعة البيانات\nfunction ttlFor(string $dataType): int\n{\n    $map = [\n        'static_config' => 24 * 60 * 60,\n        'post_list' => 10 * 60,\n        'external_api' => 5 * 60,\n        'user_specific' => 60,\n        'realtime_price' => 0,\n    ];\n\n    return $map[$dataType] ?? 5 * 60;\n}\n\nforeach (['static_config', 'post_list', 'external_api', 'user_specific', 'realtime_price'] as $type) {\n    $ttl = ttlFor($type);\n    echo $type . ': ' . ($ttl === 0 ? 'بدون كاش' : $ttl . ' ثانية') . PHP_EOL;\n}",
+      "lines": [
+        [
+          "ثابت",
+          "يوم."
+        ],
+        [
+          "قائمة",
+          "10 دقايق."
+        ],
+        [
+          "خارجي",
+          "5 دقايق."
+        ],
+        [
+          "فوري",
+          "بدون."
+        ]
+      ],
+      "output": "static_config: 86400 ثانية\npost_list: 600 ثانية\nexternal_api: 300 ثانية\nuser_specific: 60 ثانية\nrealtime_price: بدون كاش",
+      "experiments": [
+        {
+          "change": "كاش للسعر",
+          "result": "أسعار قديمة."
+        },
+        {
+          "change": "قلل مدة القائمة",
+          "result": "تحديث أسرع وحمل أعلى."
+        }
+      ]
+    },
+    {
+      "title": "طبقتان",
+      "difficulty": "hard",
+      "objective": "تقيس إصابة كل طبقة.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// كاش على مستويين: ذاكرة الطلب ثم القاعدة\nfinal class TwoLayerCache\n{\n    private array $memory = [];\n    private array $persistent = [];\n    public int $memoryHits = 0;\n    public int $persistentHits = 0;\n    public int $misses = 0;\n\n    public function __construct(array $seed = [])\n    {\n        $this->persistent = $seed;\n    }\n\n    public function get(string $key): mixed\n    {\n        if (array_key_exists($key, $this->memory)) {\n            $this->memoryHits++;\n            return $this->memory[$key];\n        }\n\n        if (array_key_exists($key, $this->persistent)) {\n            $this->persistentHits++;\n            $this->memory[$key] = $this->persistent[$key];\n            return $this->persistent[$key];\n        }\n\n        $this->misses++;\n        return null;\n    }\n\n    public function set(string $key, mixed $value): void\n    {\n        $this->memory[$key] = $value;\n        $this->persistent[$key] = $value;\n    }\n}\n\n$cache = new TwoLayerCache();\n$cache->set('kotobi_stats', ['total' => 12]);\n\n$cache->get('kotobi_stats');\n$cache->get('kotobi_stats');\n\n$second = new TwoLayerCache(['kotobi_stats' => ['total' => 12]]);\n$second->get('kotobi_stats');\n$second->get('kotobi_stats');\n$second->get('missing');\n\necho 'ذاكرة: ' . $cache->memoryHits . PHP_EOL;\necho 'قاعدة: ' . $second->persistentHits . PHP_EOL;\necho 'غياب: ' . $second->misses . PHP_EOL;",
+      "lines": [
+        [
+          "ذاكرة",
+          "أسرع."
+        ],
+        [
+          "دائم",
+          "أبطأ."
+        ],
+        [
+          "تعبئة",
+          "من الدائم للذاكرة."
+        ],
+        [
+          "عد",
+          "الإصابات."
+        ]
+      ],
+      "output": "ذاكرة: 2\nقاعدة: 1\nغياب: 1",
+      "experiments": [
+        {
+          "change": "شيل الذاكرة",
+          "result": "إصابات الدائم بتزيد."
+        },
+        {
+          "change": "اطلب مفتاح غائب",
+          "result": "miss."
+        }
+      ]
+    },
+    {
+      "title": "قياس الفائدة",
+      "difficulty": "medium",
+      "objective": "تحسب التوفير.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// قياس فائدة الكاش قبل وبعد\nfunction measure(array $samples): array\n{\n    $before = 0;\n    $after = 0;\n\n    foreach ($samples as $s) {\n        $before += $s['no_cache_ms'];\n        $after += $s['with_cache_ms'];\n    }\n\n    $saving = $before - $after;\n\n    return [\n        'before' => $before,\n        'after' => $after,\n        'saving' => $saving,\n        'percent' => $before > 0 ? round($saving / $before * 100) : 0,\n    ];\n}\n\n$samples = [\n    ['no_cache_ms' => 120, 'with_cache_ms' => 8],\n    ['no_cache_ms' => 95, 'with_cache_ms' => 5],\n    ['no_cache_ms' => 140, 'with_cache_ms' => 6],\n];\n\n$r = measure($samples);\necho 'قبل: ' . $r['before'] . 'ms' . PHP_EOL;\necho 'بعد: ' . $r['after'] . 'ms' . PHP_EOL;\necho 'التوفير: ' . $r['saving'] . 'ms (' . $r['percent'] . '%)' . PHP_EOL;\necho 'متوسط التوفير لكل طلب: ' . round($r['saving'] / count($samples)) . 'ms' . PHP_EOL;",
+      "lines": [
+        [
+          "قبل",
+          "بدون كاش."
+        ],
+        [
+          "بعد",
+          "مع كاش."
+        ],
+        [
+          "توفير",
+          "فرق."
+        ],
+        [
+          "نسبة",
+          "من الإجمالي."
+        ]
+      ],
+      "output": "قبل: 355ms\nبعد: 19ms\nالتوفير: 336ms (95%)\nمتوسط التوفير لكل طلب: 112ms",
+      "experiments": [
+        {
+          "change": "قلل زمن الكاش",
+          "result": "النسبة بتقل."
+        },
+        {
+          "change": "أضف عينة أبطأ",
+          "result": "التوفير بيكبر."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "كاش للبيانات الخاصة",
+      "lang": "php",
+      "wrong": "set_transient('kotobi_user_' . $id, ...) بكاش مشترك",
+      "whyWrong": "ممكن مستخدم يشوف بيانات غيره.",
+      "error": "تسريب بيانات",
+      "right": "مفتاح شامل لمعرّف المستخدم + عدم تخزين بيانات حساسة.",
+      "prevent": "افصل الكاش الخاص."
+    },
+    {
+      "title": "مدة طويلة للمتغير",
+      "lang": "php",
+      "wrong": "كاش الأسعار ليوم كامل",
+      "whyWrong": "بيانات قديمة وضرر تجاري.",
+      "error": "أسعار غلط",
+      "right": "بدون كاش أو مدة قصيرة جدًا.",
+      "prevent": "مدة حسب التغير."
+    },
+    {
+      "title": "كاش بدون قياس",
+      "lang": "php",
+      "wrong": "كاش لكل حاجة",
+      "whyWrong": "تعقيد بدون فايدة.",
+      "error": "تعقيد وصيانة",
+      "right": "قِس ثم كاش.",
+      "prevent": "قياس قبل وبعد."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "بيانات قديمة",
+      "meaning": "مدة طويلة أو إبطال ناقص.",
+      "fix": "قلل المدة أو أضف إبطال."
+    },
+    {
+      "error": "مفيش تحسن",
+      "meaning": "الكاش مش بيتقرأ.",
+      "fix": "راجع المفاتيح والطبقة."
+    },
+    {
+      "error": "بيانات مختلطة",
+      "meaning": "مفاتيح غير شاملة.",
+      "fix": "أضف معرّفات السياق للمفتاح."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "مدة حسب النوع.",
+      "بدون كاش للفوري/الحساس.",
+      "إبطال.",
+      "قياس."
+    ],
+    "should": [
+      "طبقتان.",
+      "مفاتيح شاملة.",
+      "توثيق."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "كاش الطلب",
+      "b": "كاش دائم",
+      "when": "الأول أرخص وأقصر."
+    },
+    {
+      "a": "transient",
+      "b": "page cache",
+      "when": "الأول جزئي؛ التاني كامل."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "مدة",
+      "level": "easy",
+      "task": "حدد مدة لقائمة مقالات.",
+      "hint": "10 دقايق.",
+      "solution": "<?php\n$ttl = 10 * MINUTE_IN_SECONDS;",
+      "tests": [
+        "مدة",
+        "منطق"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "طبقة",
+      "level": "medium",
+      "task": "اكتب كاش طلب بـstatic.",
+      "hint": "static variable.",
+      "solution": "<?php\nfunction totals(): array {\n    static $c = null;\n    if ($c === null) { $c = ['total' => 12]; }\n    return $c;\n}",
+      "tests": [
+        "static",
+        "تخزين"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "قياس",
+      "level": "hard",
+      "task": "احسب نسبة التوفير.",
+      "hint": "فرق/إجمالي.",
+      "solution": "<?php\nfunction saving(int $b, int $a): int {\n    return $b > 0 ? (int) round(($b - $a) / $b * 100) : 0;\n}",
+      "tests": [
+        "فرق",
+        "نسبة"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه أنسب مدة لأسعار متغيرة؟",
+      "options": [
+        "يوم",
+        "ساعة",
+        "بدون كاش",
+        "أسبوع"
+      ],
+      "answer": 2,
+      "whyRight": "بيانات فورية.",
+      "whyWrong": [
+        "قديمة.",
+        "قديمة.",
+        "الإجابة الصحيحة.",
+        "قديمة جدًا."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إيه اللي بيميز كاش الطلب؟",
+      "options": [
+        "بيفضل للأبد",
+        "بيعيش أثناء الطلب",
+        "في القاعدة",
+        "في المتصفح"
+      ],
+      "answer": 1,
+      "whyRight": "مؤقت داخل الطلب.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "ده الدائم.",
+        "ده المتصفح."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "مناسب تخزن بيانات مستخدم في كاش مشترك.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "تسريب.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو المفاتيح مش شاملة للسياق؟",
+      "options": [
+        "كاش أسرع",
+        "بيانات مختلطة",
+        "خطأ فادح",
+        "مفيش أثر"
+      ],
+      "answer": 1,
+      "whyRight": "مفاتيح متعارضة.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "خطير."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لكاش داخل الطلب نستخدم متغير ____ في الدالة.",
+      "answer": "static",
+      "whyRight": "static."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: set_transient('prices', $prices, DAY_IN_SECONDS);",
+      "answer": "// لا تكاش الأسعار؛ أو مدة دقيقة واحدة كحد أقصى\n// set_transient('kotobi_prices', $prices, MINUTE_IN_SECONDS);",
+      "whyRight": "بيانات متغيرة."
+    }
+  ],
+  "miniProject": {
+    "title": "خطة كاش كتبي",
+    "goal": "كاش بطبقتين ومدة حسب النوع وقياس.",
+    "lang": "php",
+    "deliverable": "includes/cache-plan.php.",
+    "requirements": [
+      "كاش طلب بـstatic.",
+      "كاش دائم للثابت.",
+      "بدون كاش للفوري.",
+      "مفاتيح شاملة.",
+      "قياس التوفير."
+    ],
+    "steps": [
+      "صنّف البيانات.",
+      "حدد المدد.",
+      "اكتب الطبقتين.",
+      "أضف الإبطال.",
+      "قِس."
+    ],
+    "starter": "<?php\n// includes/cache-plan.php\n",
+    "solution": "<?php\n// includes/cache-plan.php\n\nfunction kotobi_config(): array\n{\n    static $config = null;\n\n    if (is_array($config)) {\n        return $config;\n    }\n\n    $cached = get_transient('kotobi_config');\n\n    if (is_array($cached)) {\n        $config = $cached;\n        return $config;\n    }\n\n    $config = [\n        'per_page' => 10,\n        'currency' => 'EGP',\n    ];\n\n    set_transient('kotobi_config', $config, DAY_IN_SECONDS);\n\n    return $config;\n}\n\nfunction kotobi_list_cache_key(int $page, string $order): string\n{\n    return sprintf('kotobi_list_p%d_%s_v%d', $page, strtolower($order), (int) get_option('kotobi_cache_version', 1));\n}",
+    "solutionNotes": "الثابت في طبقتين بمدة يوم، والقوائم بمفتاح شامل للسياق والإصدار، والأسعار مش داخلة الكاش.",
+    "improvements": [
+      "أضف قياس فعلي.",
+      "أضف كاش خارجي.",
+      "أضف مراقبة."
+    ]
+  },
+  "summary": [
+    "مدة حسب النوع.",
+    "طبقتان.",
+    "بدون كاش للحساس.",
+    "قياس.",
+    "مفاتيح شاملة."
+  ],
+  "checklist": [
+    "أصنّف البيانات.",
+    "أحدد المدد.",
+    "أطبّق الطبقات.",
+    "أقيس."
+  ],
+  "glossary": [
+    {
+      "ar": "استراتيجية",
+      "en": "strategy",
+      "meaning": "خطة."
+    },
+    {
+      "ar": "مدة",
+      "en": "ttl",
+      "meaning": "صلاحية."
+    },
+    {
+      "ar": "طبقة",
+      "en": "layer",
+      "meaning": "مستوى كاش."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — Transients API",
+      "url": "https://developer.wordpress.org/apis/handbook/transients/"
+    },
+    {
+      "title": "WordPress — Object Cache",
+      "url": "https://developer.wordpress.org/reference/classes/wp_object_cache/"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/email/wp_mail",
+  "nextNote": "الدرس الجاي عن إرسال البريد من الإضافة.",
+  "contentVersion": "3.0"
+}

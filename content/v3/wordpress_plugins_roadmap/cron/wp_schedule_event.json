@@ -1,0 +1,457 @@
+{
+  "id": "wordpress_plugins_roadmap/cron/wp_schedule_event",
+  "lessonId": "wp_schedule_event",
+  "slug": "wp_schedule_event",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "cron",
+  "topicId": "cron",
+  "titleAr": "المهام المجدولة",
+  "titleEn": "wp_schedule_event()",
+  "termEn": "WP-Cron",
+  "level": 5,
+  "difficulty": "advanced",
+  "estimatedMinutes": 45,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/metaboxes/get_post_meta"
+  ],
+  "objectives": [
+    "تجدول مهمة متكررة بدون تكرار.",
+    "تعرف موعد التنفيذ الأول.",
+    "تكتب دالة مهمة آمنة.",
+    "تلغي الجدولة عند الإيقاف.",
+    "تفهم حدود WP-Cron."
+  ],
+  "terms": [
+    {
+      "ar": "مهمة مجدولة",
+      "en": "scheduled event",
+      "meaning": "كود بيتنفذ في وقت محدد."
+    },
+    {
+      "ar": "تكرار",
+      "en": "recurrence",
+      "meaning": "كل قد إيه بتتنفذ."
+    },
+    {
+      "ar": "WP-Cron",
+      "en": "WP-Cron",
+      "meaning": "نظام المهام في WordPress."
+    },
+    {
+      "ar": "إلغاء",
+      "en": "unschedule",
+      "meaning": "إزالة المهمة."
+    }
+  ],
+  "analogy": {
+    "text": "WP-Cron زي منبه على الموبايل: بتظبطه مرة، وبيقوم لوحده كل يوم.\n\nبس المنبه مش بيشتغل لو الموبايل مقفول — وده حال WP-Cron: بيشتغل مع زيارات الموقع، مش بساعة مستقلة.",
+    "examples": [
+      {
+        "scene": "منبه",
+        "maps": "scheduled event"
+      },
+      {
+        "scene": "كل يوم",
+        "maps": "recurrence"
+      },
+      {
+        "scene": "إلغاء المنبه",
+        "maps": "wp_clear_scheduled_hook"
+      }
+    ],
+    "diagram": "التفعيل → wp_schedule_event(time()+N, 'daily', hook) → زيارة موقع → تنفيذ → إعادة جدولة تلقائية.",
+    "limits": "التشبيه مش بيوضح إن WP-Cron مش دقيق: بيتأخر لو مفيش زيارات، وبيتنفذ في طلب مستخدم فممكن يبطّأ الاستجابة."
+  },
+  "what": "المهام المجدولة:\n\n- wp_schedule_event(timestamp, recurrence, hook).\n- التكرارات الجاهزة: hourly، twicedaily، daily، weekly.\n- wp_next_scheduled قبل الجدولة لمنع التكرار.\n- wp_clear_scheduled_hook للإلغاء (عند الإيقاف).\n- الدالة المهمة لازم تكون سريعة وقابلة للتكرار بأمان.\n- الجدولة في التفعيل مش في كل تحميل.\n- للدقة: كرون النظام (wp-cron.php عبر cron الحقيقي).",
+  "why": "المهام المجدولة بتخلي الإضافة تعمل شغل دوري: مزامنة، تنظيف، تقارير. الجدولة المكررة بتسبب تنفيذ متعدد وضغط على الموقع.\n\nوفهم حدود WP-Cron بيمنع توقعات غلط عن التوقيت.",
+  "introduction": "الدرس ده عن الشغل اللي بيحصل لوحده: إزاي تجدول مهمة متكررة بدون تكرار الجدولة، تكتب الدالة بأمان، تلغي الجدولة عند الإيقاف، وتعرف إمتى WP-Cron مش هيكون دقيق.",
+  "syntax": {
+    "code": "<?php\nregister_activation_hook(__FILE__, 'kotobi_schedule_events');\nregister_deactivation_hook(__FILE__, 'kotobi_unschedule_events');\n\nfunction kotobi_schedule_events(): void\n{\n    if (!wp_next_scheduled('kotobi_daily_sync')) {\n        wp_schedule_event(time() + 3600, 'daily', 'kotobi_daily_sync');\n    }\n}\n\nfunction kotobi_unschedule_events(): void\n{\n    wp_clear_scheduled_hook('kotobi_daily_sync');\n}\n\nadd_action('kotobi_daily_sync', 'kotobi_run_sync');\n\nfunction kotobi_run_sync(): void\n{\n    // شغل سريع وقابل للتكرار\n    $last = (int) get_option('kotobi_last_sync', 0);\n    if (time() - $last < 3600) {\n        return;\n    }\n\n    update_option('kotobi_last_sync', time());\n}",
+    "lang": "php",
+    "notes": [
+      "فحص wp_next_scheduled.",
+      "الجدولة في التفعيل.",
+      "الإلغاء في الإيقاف.",
+      "دالة سريعة.",
+      "ختم زمني للحماية."
+    ]
+  },
+  "examples": [
+    {
+      "title": "جدولة بلا تكرار",
+      "difficulty": "medium",
+      "objective": "تمنع الجدولة المكررة.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// محاكاة جدولة: منع التكرار وحساب الموعد\nfunction scheduleEvent(array &$events, string $hook, int $timestamp, string $recurrence = 'daily'): array\n{\n    if (isset($events[$hook])) {\n        return ['ok' => false, 'reason' => 'مجدول بالفعل', 'next' => $events[$hook]['timestamp']];\n    }\n\n    $events[$hook] = ['timestamp' => $timestamp, 'recurrence' => $recurrence];\n    return ['ok' => true, 'reason' => 'تم الجدولة', 'next' => $timestamp];\n}\n\n$now = 1_700_000_000;\n$events = [];\n\necho json_encode(scheduleEvent($events, 'kotobi_daily_sync', $now + 3600), JSON_UNESCAPED_UNICODE) . PHP_EOL;\necho json_encode(scheduleEvent($events, 'kotobi_daily_sync', $now + 7200), JSON_UNESCAPED_UNICODE) . PHP_EOL;\necho json_encode(scheduleEvent($events, 'kotobi_hourly_cleanup', $now + 600, 'hourly'), JSON_UNESCAPED_UNICODE) . PHP_EOL;\necho 'عدد المهام: ' . count($events) . PHP_EOL;",
+      "lines": [
+        [
+          "فحص",
+          "مجدول؟"
+        ],
+        [
+          "جدولة",
+          "مرة واحدة."
+        ],
+        [
+          "تكرار",
+          "daily/hourly."
+        ],
+        [
+          "عد",
+          "المهام."
+        ]
+      ],
+      "output": "{\"ok\":true,\"reason\":\"تم الجدولة\",\"next\":1700003600}\n{\"ok\":false,\"reason\":\"مجدول بالفعل\",\"next\":1700003600}\n{\"ok\":true,\"reason\":\"تم الجدولة\",\"next\":1700000600}\nعدد المهام: 2",
+      "experiments": [
+        {
+          "change": "شيل الفحص",
+          "result": "مهام مكررة."
+        },
+        {
+          "change": "استخدم time() مباشرة",
+          "result": "بتنفذ فورًا في أول زيارة."
+        }
+      ]
+    },
+    {
+      "title": "دالة المهمة",
+      "difficulty": "hard",
+      "objective": "تكتب شغلًا قابلًا للتكرار.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// ماذا تفعل داخل المهمة المجدولة\nfunction runSync(array $source, array $cache): array\n{\n    $added = 0;\n    $skipped = 0;\n\n    foreach ($source as $id => $item) {\n        if (isset($cache[$id]) && $cache[$id] === $item) {\n            $skipped++;\n            continue;\n        }\n        $cache[$id] = $item;\n        $added++;\n    }\n\n    return ['added' => $added, 'skipped' => $skipped, 'total' => count($cache)];\n}\n\n$source = ['a' => 1, 'b' => 2, 'c' => 3];\n$cache = ['a' => 1];\n\n$result = runSync($source, $cache);\necho json_encode($result) . PHP_EOL;\n\n$result2 = runSync($source, ['a' => 1, 'b' => 2, 'c' => 3]);\necho json_encode($result2) . PHP_EOL;",
+      "lines": [
+        [
+          "مقارنة",
+          "كاش."
+        ],
+        [
+          "تخطي",
+          "بدون تغيير."
+        ],
+        [
+          "عد",
+          "الإضافات."
+        ],
+        [
+          "تكرار",
+          "آمن."
+        ]
+      ],
+      "output": "{\"added\":2,\"skipped\":1,\"total\":3}\n{\"added\":0,\"skipped\":3,\"total\":3}",
+      "experiments": [
+        {
+          "change": "شيل المقارنة",
+          "result": "إعادة كتابة كل شيء."
+        },
+        {
+          "change": "شغّل مرتين",
+          "result": "المرة التانية مفيش إضافات."
+        }
+      ]
+    },
+    {
+      "title": "إلغاء الجدولة",
+      "difficulty": "easy",
+      "objective": "تلغي مهمة عند الإيقاف.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// إلغاء الجدولة والتنظيف\nfunction unschedule(array &$events, string $hook): array\n{\n    if (!isset($events[$hook])) {\n        return ['ok' => false, 'reason' => 'مش مجدول'];\n    }\n\n    unset($events[$hook]);\n    return ['ok' => true, 'reason' => 'تم الإلغاء'];\n}\n\n$events = [\n    'kotobi_daily_sync' => ['timestamp' => 1_700_000_000, 'recurrence' => 'daily'],\n    'kotobi_hourly_cleanup' => ['timestamp' => 1_700_000_100, 'recurrence' => 'hourly'],\n];\n\necho json_encode(unschedule($events, 'kotobi_hourly_cleanup'), JSON_UNESCAPED_UNICODE) . PHP_EOL;\necho json_encode(unschedule($events, 'kotobi_hourly_cleanup'), JSON_UNESCAPED_UNICODE) . PHP_EOL;\necho 'المتبقي: ' . implode(', ', array_keys($events)) . PHP_EOL;",
+      "lines": [
+        [
+          "إلغاء",
+          "unset."
+        ],
+        [
+          "تكرار",
+          "مفيش أثر."
+        ],
+        [
+          "باقي",
+          "المهام."
+        ]
+      ],
+      "output": "{\"ok\":true,\"reason\":\"تم الإلغاء\"}\n{\"ok\":false,\"reason\":\"مش مجدول\"}\nالمتبقي: kotobi_daily_sync",
+      "experiments": [
+        {
+          "change": "شيل الإلغاء عند الإيقاف",
+          "result": "المهمة بتفضل شغالة."
+        },
+        {
+          "change": "ألغِ مرتين",
+          "result": "التاني بيرجع false."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "جدولة في كل تحميل",
+      "lang": "php",
+      "wrong": "add_action('init', function () { wp_schedule_event(time(), 'daily', 'sync'); });",
+      "whyWrong": "بيعمل مهام مكررة كل طلب.",
+      "error": "تنفيذ متعدد",
+      "right": "if (!wp_next_scheduled('sync')) { wp_schedule_event(time() + 3600, 'daily', 'sync'); }",
+      "prevent": "فحص + تفعيل."
+    },
+    {
+      "title": "نسيان الإلغاء",
+      "lang": "php",
+      "wrong": "جدولة بدون wp_clear_scheduled_hook",
+      "whyWrong": "المهمة بتفضل تعمل بعد الإيقاف.",
+      "error": "شغل غير مرغوب",
+      "right": "wp_clear_scheduled_hook في هوك الإيقاف.",
+      "prevent": "دورة حياة كاملة."
+    },
+    {
+      "title": "شغل ثقيل في الكرون",
+      "lang": "php",
+      "wrong": "مزامنة 10000 عنصر في طلب واحد",
+      "whyWrong": "بيأثر على استجابة المستخدم لأن الكرون بيعمل جوه طلب.",
+      "error": "مهلة وتوقف",
+      "right": "دفعات صغيرة + ختم زمني.",
+      "prevent": "شغل مقسم."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "المهمة مش بتتنفذ",
+      "meaning": "مفيش زيارات أو الجدولة اتلغت.",
+      "fix": "راجع wp_next_scheduled والزيارات."
+    },
+    {
+      "error": "بتتنفذ أكتر من مرة",
+      "meaning": "جدولة مكررة.",
+      "fix": "افحص قبل الجدولة."
+    },
+    {
+      "error": "تأخير كبير",
+      "meaning": "WP-Cron بيعتمد على الزيارات.",
+      "fix": "كرون نظام حقيقي."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "فحص قبل الجدولة.",
+      "إلغاء عند الإيقاف.",
+      "دالة سريعة.",
+      "بادئة في اسم الهوك."
+    ],
+    "should": [
+      "ختم زمني.",
+      "دفعات.",
+      "تسجيل النتائج."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "wp_schedule_event",
+      "b": "wp_schedule_single_event",
+      "when": "الأول متكرر؛ التاني لمرة واحدة."
+    },
+    {
+      "a": "WP-Cron",
+      "b": "كرون النظام",
+      "when": "الثاني أدق وبيشتغل بدون زيارات."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "جدولة",
+      "level": "easy",
+      "task": "جدول مهمة يومية بأمان.",
+      "hint": "wp_next_scheduled + wp_schedule_event.",
+      "solution": "<?php\nif (!wp_next_scheduled('kotobi_sync')) {\n    wp_schedule_event(time() + 3600, 'daily', 'kotobi_sync');\n}",
+      "tests": [
+        "فحص",
+        "تكرار"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "إلغاء",
+      "level": "medium",
+      "task": "ألغِ المهمة عند الإيقاف.",
+      "hint": "wp_clear_scheduled_hook.",
+      "solution": "<?php\nregister_deactivation_hook(__FILE__, function (): void {\n    wp_clear_scheduled_hook('kotobi_sync');\n});",
+      "tests": [
+        "هوك",
+        "إلغاء"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "دالة",
+      "level": "hard",
+      "task": "اكتب دالة مهمة بحماية زمنية.",
+      "hint": "ختم + خروج مبكر.",
+      "solution": "<?php\nfunction kotobi_sync(): void {\n    $last = (int) get_option('kotobi_last', 0);\n    if (time() - $last < 3600) return;\n    update_option('kotobi_last', time());\n}",
+      "tests": [
+        "حماية",
+        "تحديث"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه اللي بيمنع الجدولة المكررة؟",
+      "options": [
+        "wp_schedule_event مباشرة",
+        "wp_next_scheduled",
+        "wp_clear_scheduled_hook",
+        "add_action"
+      ],
+      "answer": 1,
+      "whyRight": "فحص قبل الجدولة.",
+      "whyWrong": [
+        "بيكرر.",
+        "الإجابة الصحيحة.",
+        "للإلغاء.",
+        "للتسجيل."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إمتى WP-Cron بيشتغل؟",
+      "options": [
+        "بساعة مستقلة",
+        "مع زيارات الموقع",
+        "عند التفعيل",
+        "يدويًا فقط"
+      ],
+      "answer": 1,
+      "whyRight": "مع الزيارات.",
+      "whyWrong": [
+        "مش كده.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "مش كده."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "مناسب تحط شغل ثقيل جدًا في مهمة كرون.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "بيأثر على الطلب.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو الجدولة حصلت في كل تحميل؟",
+      "options": [
+        "مفيش حاجة",
+        "مهام مكررة",
+        "خطأ فادح",
+        "بيتوقف الكرون"
+      ],
+      "answer": 1,
+      "whyRight": "تكرار.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لإلغاء مهمة نستخدم wp_clear_scheduled____.",
+      "answer": "_hook",
+      "whyRight": "wp_clear_scheduled_hook."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: wp_schedule_event(time(), 'daily', 'sync'); في init",
+      "answer": "if (!wp_next_scheduled('sync')) {\n    wp_schedule_event(time() + 3600, 'daily', 'sync');\n}",
+      "whyRight": "فحص + تأجيل."
+    }
+  ],
+  "miniProject": {
+    "title": "مزامنة كتبي اليومية",
+    "goal": "مهمة مجدولة آمنة بجدولة وإلغاء.",
+    "lang": "php",
+    "deliverable": "includes/cron.php.",
+    "requirements": [
+      "جدولة عند التفعيل.",
+      "فحص قبل الجدولة.",
+      "إلغاء عند الإيقاف.",
+      "دالة بحماية زمنية.",
+      "دفعات صغيرة."
+    ],
+    "steps": [
+      "سجّل الهوك.",
+      "أضف الجدولة.",
+      "اكتب الدالة.",
+      "أضف الإلغاء.",
+      "اختبر التنفيذ."
+    ],
+    "starter": "<?php\nadd_action('kotobi_daily_sync', 'kotobi_sync_run');\n",
+    "solution": "<?php\nregister_activation_hook(__FILE__, 'kotobi_cron_install');\nregister_deactivation_hook(__FILE__, 'kotobi_cron_remove');\n\nfunction kotobi_cron_install(): void\n{\n    if (!wp_next_scheduled('kotobi_daily_sync')) {\n        wp_schedule_event(time() + 3600, 'daily', 'kotobi_daily_sync');\n    }\n}\n\nfunction kotobi_cron_remove(): void\n{\n    wp_clear_scheduled_hook('kotobi_daily_sync');\n}\n\nadd_action('kotobi_daily_sync', 'kotobi_sync_run');\n\nfunction kotobi_sync_run(): void\n{\n    $last = (int) get_option('kotobi_last_sync', 0);\n    if (time() - $last < 3600) {\n        return;\n    }\n\n    $pending = (int) get_option('kotobi_pending_count', 0);\n\n    if ($pending > 0) {\n        update_option('kotobi_last_sync', time());\n        return;\n    }\n\n    update_option('kotobi_last_sync', time());\n}",
+    "solutionNotes": "الجدولة في التفعيل مع فحص، والإلغاء في الإيقاف، والدالة بتخرج مبكرًا لو لسه بدري.",
+    "improvements": [
+      "أضف تقرير آخر تشغيل.",
+      "أضف تكرار مخصص.",
+      "أضف معالجة أخطاء."
+    ]
+  },
+  "summary": [
+    "فحص قبل الجدولة.",
+    "الجدولة في التفعيل.",
+    "الإلغاء عند الإيقاف.",
+    "دالة سريعة.",
+    "WP-Cron مش دقيق."
+  ],
+  "checklist": [
+    "أفحص قبل الجدولة.",
+    "أجدول.",
+    "ألغي.",
+    "أختبر التنفيذ."
+  ],
+  "glossary": [
+    {
+      "ar": "مهمة",
+      "en": "event",
+      "meaning": "كود مجدول."
+    },
+    {
+      "ar": "تكرار",
+      "en": "recurrence",
+      "meaning": "معدل التنفيذ."
+    },
+    {
+      "ar": "WP-Cron",
+      "en": "WP-Cron",
+      "meaning": "نظام الجدولة."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — wp_schedule_event",
+      "url": "https://developer.wordpress.org/reference/functions/wp_schedule_event/"
+    },
+    {
+      "title": "WordPress — Cron API",
+      "url": "https://developer.wordpress.org/plugins/cron/"
+    },
+    {
+      "title": "WordPress — wp_clear_scheduled_hook",
+      "url": "https://developer.wordpress.org/reference/functions/wp_clear_scheduled_hook/"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/cron/custom_cron",
+  "nextNote": "الدرس الجاي عن تكرارات مخصصة للمهام.",
+  "contentVersion": "3.0"
+}

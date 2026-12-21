@@ -1,0 +1,461 @@
+{
+  "id": "wordpress_plugins_roadmap/block_basics/what_is_gutenberg",
+  "lessonId": "what_is_gutenberg",
+  "slug": "what_is_gutenberg",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "block_basics",
+  "topicId": "block_basics",
+  "titleAr": "ما هو Gutenberg؟",
+  "titleEn": "What is Gutenberg",
+  "termEn": "block editor",
+  "level": 4,
+  "difficulty": "advanced",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/email/phpmailer"
+  ],
+  "objectives": [
+    "تفهم فكرة محرر المكوّنات.",
+    "تعرف كيف تُخزَّن الكتل.",
+    "تفرّق بين الكتل والمحتوى الكلاسيكي.",
+    "تفهم شجرة الكتل والكتل الداخلية.",
+    "تعرف أين تدخل إضافتك."
+  ],
+  "terms": [
+    {
+      "ar": "مكوّن",
+      "en": "block",
+      "meaning": "وحدة محتوى في المحرر."
+    },
+    {
+      "ar": "محرر المكوّنات",
+      "en": "block editor",
+      "meaning": "محرر WordPress الحديث."
+    },
+    {
+      "ar": "سمات",
+      "en": "attributes",
+      "meaning": "بيانات الكتلة."
+    },
+    {
+      "ar": "كتل داخلية",
+      "en": "inner blocks",
+      "meaning": "كتل جوه كتلة."
+    }
+  ],
+  "analogy": {
+    "text": "محرر المكوّنات زي بناء بالمكعبات: كل مكعب نوعه معروف (فقرة، عنوان، صورة)، وبتقدر تركّب مكعبات جوه بعض.\n\nوالمحتوى الكلاسيكي زي نص طويل متصل: بيتنسق ككل، مش قطع قابلة للتركيب.",
+    "examples": [
+      {
+        "scene": "مكعبات",
+        "maps": "blocks"
+      },
+      {
+        "scene": "مكعب جوه مكعب",
+        "maps": "inner blocks"
+      },
+      {
+        "scene": "ملصق على المكعب",
+        "maps": "attributes"
+      }
+    ],
+    "diagram": "المحرر → كتل + سمات → تعليقات wp: في المحتوى → العرض عبر render.",
+    "limits": "التشبيه مش بيوضح إن الكتل بتتخزن كتعليقات HTML، وإن نفس المحتوى ممكن يبقى له عرض مختلف تمامًا حسب الكتلة."
+  },
+  "what": "Gutenberg (محرر المكوّنات):\n\n- المحتوى بيتقسم لكتل مسماة: core/paragraph، core/heading، core/image.\n- كل كتلة ليها سمات (attributes) في JSON.\n- بتتخزن كتعليقات: <!-- wp:paragraph -->.\n- الكتل بتتقدر تحتوي كتل داخلية (innerBlocks).\n- العرض بيتم بدالة render أو بـsave في JS.\n- المحرر بيقرا من REST API.\n\nالمعرفة الأساسية: الكتلة = تعليق + HTML + سمات.",
+  "why": "Gutenberg هو محرر WordPress الأساسي، وأي إضافة حديثة بتتعامل معاه: كتل مخصصة، أنماط، أو حقول جانبية. عدم فهم التخزين بيسبب مشاكل في العرض والترحيل.\n\nوفهم الشجرة بيسهل بناء كتل مركبة.",
+  "introduction": "الدرس ده مدخل لمحرر المكوّنات: إزاي الكتل بتتخزن كتعليقات، إيه الفرق بينها وبين المحتوى الكلاسيكي، إزاي بتت nesting، وفين تبدأ إضافتك مع Gutenberg.",
+  "syntax": {
+    "code": "<?php\n// شكل الكتلة في القاعدة\n$content = <<<'HTML'\n<!-- wp:heading {\"level\":2} -->\n<h2 class=\"wp-block-heading\">عنوان</h2>\n<!-- /wp:heading -->\n\n<!-- wp:paragraph -->\n<p>نص الفقرة</p>\n<!-- /wp:paragraph -->\nHTML;\n\n// تحليل الكتل في PHP\n$blocks = parse_blocks($content);\n\nforeach ($blocks as $block) {\n    if ('' === trim($block['blockName'] ?? '')) {\n        continue;\n    }\n\n    echo $block['blockName'] . PHP_EOL;\n}\n\n// عرض الكتل\necho do_blocks($content);",
+    "lang": "php",
+    "notes": [
+      "parse_blocks للتحليل.",
+      "do_blocks للعرض.",
+      "blockName للاسم.",
+      "attrs للسمات.",
+      "innerBlocks للداخل."
+    ]
+  },
+  "examples": [
+    {
+      "title": "تحليل تعليق كتلة",
+      "difficulty": "medium",
+      "objective": "تستخرج النوع والسمات.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// تحليل كتلة من تعليق: الكتل بتتخزن كتعليقات في المحتوى\nfunction parseBlockComment(string $comment): array\n{\n    // نشيل علامات التعليق HTML\n    $inner = (string) preg_replace('/^<!--\\s*/', '', trim($comment));\n    $inner = (string) preg_replace('/\\s*-->$/', '', $inner);\n    $inner = trim($inner);\n\n    if (!str_starts_with($inner, 'wp:')) {\n        return ['type' => null, 'raw' => $inner];\n    }\n\n    $body = substr($inner, 3);\n    $type = strtok($body, ' ');\n    $attrs = [];\n\n    if (preg_match('/\\{(.*)\\}/s', $body, $m)) {\n        $decoded = json_decode('{' . $m[1] . '}', true);\n        $attrs = is_array($decoded) ? $decoded : [];\n    }\n\n    return ['type' => $type, 'attrs' => $attrs];\n}\n\n$cases = [\n    '<!-- wp:paragraph -->',\n    '<!-- wp:heading {\"level\":2} -->',\n    '<!-- wp:image {\"id\":12,\"sizeSlug\":\"large\"} -->',\n    '<!-- ملاحظة عادية -->',\n];\n\nforeach ($cases as $c) {\n    $r = parseBlockComment($c);\n    echo ($r['type'] ?? 'بدون نوع') . ' | ' . json_encode($r['attrs'] ?? [], JSON_UNESCAPED_UNICODE) . PHP_EOL;\n}",
+      "lines": [
+        [
+          "wp:",
+          "بادئة الكتلة."
+        ],
+        [
+          "النوع",
+          "أول كلمة."
+        ],
+        [
+          "السمات",
+          "JSON."
+        ],
+        [
+          "عادي",
+          "بدون نوع."
+        ]
+      ],
+      "output": "paragraph | []\nheading | {\"level\":2}\nimage | {\"id\":12,\"sizeSlug\":\"large\"}\nبدون نوع | []",
+      "experiments": [
+        {
+          "change": "شيل wp:",
+          "result": "بيتصنف كتعليق عادي."
+        },
+        {
+          "change": "أضف سمة جديدة",
+          "result": "بتظهر في JSON."
+        }
+      ]
+    },
+    {
+      "title": "شجرة الكتل",
+      "difficulty": "hard",
+      "objective": "تمشي على الكتل المتداخلة.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// شجرة الكتل: أب وابن\nfunction renderTree(array $blocks, int $depth = 0): void\n{\n    foreach ($blocks as $block) {\n        echo str_repeat('  ', $depth) . '- ' . $block['name'] . PHP_EOL;\n\n        if (!empty($block['innerBlocks'])) {\n            renderTree($block['innerBlocks'], $depth + 1);\n        }\n    }\n}\n\n$tree = [\n    ['name' => 'core/group', 'innerBlocks' => [\n        ['name' => 'core/heading'],\n        ['name' => 'core/paragraph'],\n        ['name' => 'core/columns', 'innerBlocks' => [\n            ['name' => 'core/column'],\n            ['name' => 'core/column'],\n        ]],\n    ]],\n    ['name' => 'core/paragraph'],\n];\n\nrenderTree($tree);\n\nfunction countBlocks(array $blocks): int\n{\n    $total = 0;\n    foreach ($blocks as $b) {\n        $total++;\n        if (!empty($b['innerBlocks'])) {\n            $total += countBlocks($b['innerBlocks']);\n        }\n    }\n    return $total;\n}\n\necho 'عدد الكتل: ' . countBlocks($tree) . PHP_EOL;",
+      "lines": [
+        [
+          "تكرار",
+          "recursive."
+        ],
+        [
+          "عمق",
+          "مسافات."
+        ],
+        [
+          "عد",
+          "كل الكتل."
+        ],
+        [
+          "داخلية",
+          "innerBlocks."
+        ]
+      ],
+      "output": "- core/group\n  - core/heading\n  - core/paragraph\n  - core/columns\n    - core/column\n    - core/column\n- core/paragraph\nعدد الكتل: 7",
+      "experiments": [
+        {
+          "change": "أضف كتلة داخلية",
+          "result": "العد بيزيد."
+        },
+        {
+          "change": "شيل العمق",
+          "result": "الشجرة بتبقى مسطحة."
+        }
+      ]
+    },
+    {
+      "title": "شكل المحتوى",
+      "difficulty": "easy",
+      "objective": "تفرّق بين النمطين.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// كتلة مقابل محتوى كلاسيكي: ما الذي يختلف\nfunction contentShape(string $content): array\n{\n    $hasBlocks = str_contains($content, '<!-- wp:');\n\n    return [\n        'mode' => $hasBlocks ? 'block' : 'classic',\n        'comments' => substr_count($content, '<!--'),\n        'paragraphs' => substr_count($content, '<p'),\n        'length' => strlen($content),\n    ];\n}\n\n$block = '<!-- wp:paragraph -->\\n<p>مرحبًا</p>\\n<!-- /wp:paragraph -->';\n$classic = '<p>مرحبًا</p>';\n\nforeach (['block' => $block, 'classic' => $classic] as $label => $content) {\n    $shape = contentShape($content);\n    echo $label . ': ' . $shape['mode'] . ' | تعليقات ' . $shape['comments'] . ' | فقرات ' . $shape['paragraphs'] . ' | ' . $shape['length'] . ' بايت' . PHP_EOL;\n}",
+      "lines": [
+        [
+          "wp:",
+          "علامة الكتل."
+        ],
+        [
+          "تعليقات",
+          "عدد."
+        ],
+        [
+          "فقرات",
+          "وسوم."
+        ],
+        [
+          "طول",
+          "بايت."
+        ]
+      ],
+      "output": "block: block | تعليقات 2 | فقرات 1 | 66 بايت\nclassic: classic | تعليقات 0 | فقرات 1 | 19 بايت",
+      "experiments": [
+        {
+          "change": "شيل التعليقات",
+          "result": "بيتصنف كلاسيكي."
+        },
+        {
+          "change": "أضف كتلتين",
+          "result": "التعليقات بتزيد."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "تعديل HTML بدون الكتل",
+      "lang": "php",
+      "wrong": "تعديل المحتوى بـstr_replace على HTML",
+      "whyWrong": "بيكسر تعليقات الكتل.",
+      "error": "محرر بيعرض خطأ",
+      "right": "استخدم parse_blocks وserialize_blocks.",
+      "prevent": "تعامل مع الكتل ككتل."
+    },
+    {
+      "title": "افتراض النمط الكلاسيكي",
+      "lang": "php",
+      "wrong": "استخدام the_content بدون do_blocks",
+      "whyWrong": "كتل مخصصة مش هتتعرض.",
+      "error": "محتوى ناقص",
+      "right": "the_content بيتعامل مع الكتل تلقائيًا، وفي الكود استخدم do_blocks.",
+      "prevent": "عرض الكتل."
+    },
+    {
+      "title": "سمات خارج JSON",
+      "lang": "php",
+      "wrong": "<!-- wp:myblock color=red -->",
+      "whyWrong": "الصيغة غلط، السمات لازم JSON.",
+      "error": "سمات مفقودة",
+      "right": "<!-- wp:myblock {\"color\":\"red\"} -->",
+      "prevent": "JSON صريح."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "الكتلة غير صالحة",
+      "meaning": "تعليق مكسور.",
+      "fix": "راجع البداية والنهاية."
+    },
+    {
+      "error": "محتوى مش ظاهر",
+      "meaning": "كتلة بدون render.",
+      "fix": "أضف render أو save."
+    },
+    {
+      "error": "المحرر بيهنج",
+      "meaning": "HTML غير متوافق.",
+      "fix": "استخدم parse/serialize."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "تعامل مع الكتل ككتل.",
+      "JSON للسمات.",
+      "do_blocks للعرض.",
+      "اختبار في المحرر."
+    ],
+    "should": [
+      "دعم المحتوى القديم.",
+      "أنماط جاهزة.",
+      "توثيق."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "كتلة",
+      "b": "محتوى كلاسيكي",
+      "when": "الأول للتحرير الحديث."
+    },
+    {
+      "a": "parse_blocks",
+      "b": "do_blocks",
+      "when": "الأول تحليل؛ التاني عرض."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "تحليل",
+      "level": "easy",
+      "task": "استخرج أسماء الكتل.",
+      "hint": "parse_blocks.",
+      "solution": "<?php\nforeach (parse_blocks($content) as $b) {\n    if (!empty($b['blockName'])) echo $b['blockName'] . PHP_EOL;\n}",
+      "tests": [
+        "تحليل",
+        "أسماء"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "عرض",
+      "level": "medium",
+      "task": "اعرض محتوى كتل.",
+      "hint": "do_blocks.",
+      "solution": "<?php\necho do_blocks($content);",
+      "tests": [
+        "عرض",
+        "دالة"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "عد",
+      "level": "hard",
+      "task": "عد الكتل المتداخلة.",
+      "hint": "دالة تكرارية.",
+      "solution": "<?php\nfunction countB(array $bs): int {\n    $n = 0;\n    foreach ($bs as $b) { $n++; if (!empty($b['innerBlocks'])) $n += countB($b['innerBlocks']); }\n    return $n;\n}",
+      "tests": [
+        "تكرار",
+        "عد"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إزاي الكتل بتتخزن؟",
+      "options": [
+        "جداول منفصلة",
+        "تعليقات HTML",
+        "ملفات JSON",
+        "serialize"
+      ],
+      "answer": 1,
+      "whyRight": "تعليقات wp:.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إيه دالة عرض الكتل؟",
+      "options": [
+        "do_blocks",
+        "parse_blocks",
+        "serialize_blocks",
+        "the_content"
+      ],
+      "answer": 0,
+      "whyRight": "do_blocks.",
+      "whyWrong": [
+        "الإجابة الصحيحة.",
+        "للتحليل.",
+        "للتوليد.",
+        "فلتر."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "سمات الكتلة بتتكتب كـJSON في التعليق.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 0,
+      "whyRight": "JSON.",
+      "whyWrong": [
+        "الإجابة الصحيحة.",
+        "مش صحيح."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو التعليق مش متقفل؟",
+      "options": [
+        "بيشتغل",
+        "كتلة غير صالحة",
+        "خطأ فادح",
+        "بيتمسح"
+      ],
+      "answer": 1,
+      "whyRight": "كتلة مكسورة.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لتحليل محتوى لكتل نستخدم parse____.",
+      "answer": "_blocks",
+      "whyRight": "parse_blocks."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: <!-- wp:myblock color=red -->",
+      "answer": "<!-- wp:myblock {\"color\":\"red\"} -->",
+      "whyRight": "سمات JSON."
+    }
+  ],
+  "miniProject": {
+    "title": "قارئ كتل كتبي",
+    "goal": "تحليل وعرض وعد الكتل في محتوى.",
+    "lang": "php",
+    "deliverable": "includes/blocks-reader.php.",
+    "requirements": [
+      "تحليل الكتل.",
+      "عرض بأمان.",
+      "عد متداخل.",
+      "تقرير بالأنواع.",
+      "دعم الكلاسيكي."
+    ],
+    "steps": [
+      "حلّل المحتوى.",
+      "اجمع الأنواع.",
+      "اعرض.",
+      "اعدد.",
+      "اختبر."
+    ],
+    "starter": "<?php\nfunction kotobi_block_report(string $content): array\n{\n    return [];\n}\n",
+    "solution": "<?php\nfunction kotobi_block_report(string $content): array\n{\n    $blocks = parse_blocks($content);\n    $types = [];\n    $total = 0;\n\n    $walk = function (array $items) use (&$walk, &$types, &$total): void {\n        foreach ($items as $block) {\n            $name = isset($block['blockName']) ? (string) $block['blockName'] : '';\n\n            if ($name === '') {\n                continue;\n            }\n\n            $total++;\n            $types[$name] = ($types[$name] ?? 0) + 1;\n\n            if (!empty($block['innerBlocks'])) {\n                $walk($block['innerBlocks']);\n            }\n        }\n    };\n\n    $walk($blocks);\n    arsort($types);\n\n    return ['total' => $total, 'types' => $types, 'html' => do_blocks($content)];\n}",
+    "solutionNotes": "الدالة بتلف على الشجرة كلها، بتحصي الأنواع، وبترجع HTML جاهز من do_blocks.",
+    "improvements": [
+      "أضف كشف الكتل غير الصالحة.",
+      "أضف تصدير JSON.",
+      "أضف كاش."
+    ]
+  },
+  "summary": [
+    "الكتل تعليقات.",
+    "السمات JSON.",
+    "parse/do_blocks.",
+    "innerBlocks للتداخل.",
+    "دعم الكلاسيكي."
+  ],
+  "checklist": [
+    "أحلل المحتوى.",
+    "أعرض بالدالة.",
+    "أعد الكتل.",
+    "أختبر في المحرر."
+  ],
+  "glossary": [
+    {
+      "ar": "كتلة",
+      "en": "block",
+      "meaning": "وحدة محتوى."
+    },
+    {
+      "ar": "سمات",
+      "en": "attributes",
+      "meaning": "بيانات الكتلة."
+    },
+    {
+      "ar": "داخلية",
+      "en": "inner blocks",
+      "meaning": "كتل جوه كتلة."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — Blocks",
+      "url": "https://developer.wordpress.org/block-editor/getting-started/fundamentals/block-anatomy/"
+    },
+    {
+      "title": "WordPress — parse_blocks",
+      "url": "https://developer.wordpress.org/reference/functions/parse_blocks/"
+    },
+    {
+      "title": "WordPress — do_blocks",
+      "url": "https://developer.wordpress.org/reference/functions/do_blocks/"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/block_basics/block_anatomy",
+  "nextNote": "الدرس الجاي عن تشريح الكتلة: ملفاتها وأجزاؤها.",
+  "contentVersion": "3.0"
+}

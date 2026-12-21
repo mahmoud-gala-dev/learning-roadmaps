@@ -1,0 +1,457 @@
+{
+  "id": "wordpress_plugins_roadmap/email/phpmailer",
+  "lessonId": "phpmailer",
+  "slug": "phpmailer",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "email",
+  "topicId": "email",
+  "titleAr": "PHPMailer وSMTP",
+  "titleEn": "PHPMailer Integration",
+  "termEn": "SMTP",
+  "level": 5,
+  "difficulty": "advanced",
+  "estimatedMinutes": 45,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/email/email_filters"
+  ],
+  "objectives": [
+    "تضبط SMTP عبر phpmailer_init.",
+    "تتحقق من إعدادات الاتصال.",
+    "تحمي بيانات الاعتماد.",
+    "تصنّف أخطاء الإرسال.",
+    "تفهم ليه SMTP أفضل من mail()."
+  ],
+  "terms": [
+    {
+      "ar": "SMTP",
+      "en": "SMTP",
+      "meaning": "بروتوكول إرسال البريد."
+    },
+    {
+      "ar": "تشفير",
+      "en": "encryption",
+      "meaning": "tls أو ssl للاتصال."
+    },
+    {
+      "ar": "بيانات اعتماد",
+      "en": "credentials",
+      "meaning": "مستخدم وكلمة سر."
+    },
+    {
+      "ar": "مهلة",
+      "en": "timeout",
+      "meaning": "أقصى انتظار للاتصال."
+    }
+  ],
+  "analogy": {
+    "text": "SMTP زي إنك تسلّم الرسالة لمكتب بريد موثوق بدل ما ترميها في صندوق الشارع: فيه تتبع، وتأكيد، ومصير معروف.\n\nولو مكتب البريد محتاج تصريح (كلمة سر)، فالتصريح ده لازم يتحفظ في مكان آمن مش على ورقة على الباب.",
+    "examples": [
+      {
+        "scene": "مكتب موثوق",
+        "maps": "SMTP server"
+      },
+      {
+        "scene": "تصريح",
+        "maps": "credentials"
+      },
+      {
+        "scene": "قفل الباب",
+        "maps": "encryption"
+      }
+    ],
+    "diagram": "wp_mail → phpmailer_init → isSMTP + Host/Port/Auth/Secure → إرسال → نتيجة.",
+    "limits": "التشبيه مش بيوضح إن بيانات الاعتماد في القاعدة بتتخزن كنص إلا لو مشفرة، وإن الفشل ممكن يكون من مزود البريد مش من الكود."
+  },
+  "what": "PHPMailer في WordPress:\n\n- wp_mail بيستخدم PHPMailer داخليًا.\n- phpmailer_init بيسمح بضبط SMTP.\n- الإعدادات: Host، Port، SMTPAuth، Username، Password، SMTPSecure.\n- المنافذ: 587 مع tls، 465 مع ssl.\n- مهلة مناسبة (10-20 ثانية).\n- بيانات الاعتماد في wp-config أو خيار محمي، مش في الكود.\n- الأخطاء بتتسجل، والمستخدم بيشوف رسالة عامة.",
+  "why": "mail() في PHP بترمي الرسالة للنظام، وكثير من السيرفرات بترفضها أو تحطها في السبام. SMTP موثوق بيحل ده.\n\nوضبطه صح بيقلل فشل الإرسال وبيخلي التشخيص أسهل.",
+  "introduction": "الدرس ده عن نقل البريد بشكل موثوق: إزاي تضبط SMTP عبر phpmailer_init، تتحقق من الإعدادات، تحمي بيانات الاعتماد، وتصنّف الأخطاء عشان تعرف تحل المشكلة بسرعة.",
+  "syntax": {
+    "code": "<?php\nadd_action('phpmailer_init', 'kotobi_smtp');\n\nfunction kotobi_smtp(PHPMailer\\PHPMailer $phpmailer): void\n{\n    $host = defined('KOTOBI_SMTP_HOST') ? KOTOBI_SMTP_HOST : '';\n    $user = defined('KOTOBI_SMTP_USER') ? KOTOBI_SMTP_USER : '';\n    $pass = defined('KOTOBI_SMTP_PASS') ? KOTOBI_SMTP_PASS : '';\n\n    if ($host === '' || $user === '' || $pass === '') {\n        return; // استخدم الإعداد الافتراضي\n    }\n\n    $phpmailer->isSMTP();\n    $phpmailer->Host = $host;\n    $phpmailer->Port = 587;\n    $phpmailer->SMTPAuth = true;\n    $phpmailer->Username = $user;\n    $phpmailer->Password = $pass;\n    $phpmailer->SMTPSecure = 'tls';\n    $phpmailer->Timeout = 15;\n}",
+    "lang": "php",
+    "notes": [
+      "phpmailer_init.",
+      "isSMTP أولًا.",
+      "منفذ وتشفير متوافقين.",
+      "بيانات الاعتماد من الثوابت.",
+      "مهلة واضحة."
+    ]
+  },
+  "examples": [
+    {
+      "title": "تحقق من الإعدادات",
+      "difficulty": "medium",
+      "objective": "تمنع إعدادات غير متوافقة.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// إعداد SMTP: بناء الإعدادات والتحقق منها\nfunction smtpConfig(array $env): array\n{\n    $required = ['host', 'port', 'user', 'pass', 'encryption'];\n    $errors = [];\n\n    foreach ($required as $key) {\n        if (!isset($env[$key]) || $env[$key] === '') {\n            $errors[] = \"الحقل $key مطلوب\";\n        }\n    }\n\n    if (isset($env['port'])) {\n        $port = (int) $env['port'];\n        if ($port !== 25 && $port !== 465 && $port !== 587) {\n            $errors[] = 'المنفذ غير مدعوم';\n        }\n    }\n\n    if (isset($env['encryption']) && !in_array($env['encryption'], ['tls', 'ssl'], true)) {\n        $errors[] = 'التشفير لازم tls أو ssl';\n    }\n\n    if (isset($env['port'], $env['encryption'])) {\n        if ((int) $env['port'] === 465 && $env['encryption'] !== 'ssl') {\n            $errors[] = 'المنفذ 465 يحتاج ssl';\n        }\n        if ((int) $env['port'] === 587 && $env['encryption'] !== 'tls') {\n            $errors[] = 'المنفذ 587 يحتاج tls';\n        }\n    }\n\n    return ['ok' => $errors === [], 'errors' => $errors];\n}\n\n$good = smtpConfig(['host' => 'smtp.example.com', 'port' => 587, 'user' => 'u', 'pass' => 'p', 'encryption' => 'tls']);\necho 'سليم: ' . ($good['ok'] ? 'أيوة' : 'لأ') . PHP_EOL;\n\n$bad = smtpConfig(['host' => '', 'port' => 2525, 'encryption' => 'none']);\necho 'أخطاء: ' . implode(' | ', $bad['errors']) . PHP_EOL;",
+      "lines": [
+        [
+          "مطلوب",
+          "خمسة حقول."
+        ],
+        [
+          "منفذ",
+          "25/465/587."
+        ],
+        [
+          "تشفير",
+          "tls/ssl."
+        ],
+        [
+          "توافق",
+          "منفذ + تشفير."
+        ]
+      ],
+      "output": "سليم: أيوة\nأخطاء: الحقل host مطلوب | الحقل user مطلوب | الحقل pass مطلوب | المنفذ غير مدعوم | التشفير لازم tls أو ssl",
+      "experiments": [
+        {
+          "change": "استخدم 465 مع tls",
+          "result": "خطأ توافق."
+        },
+        {
+          "change": "شيل التحقق",
+          "result": "فشل إرسال غامض."
+        }
+      ]
+    },
+    {
+      "title": "ضبط PHPMailer",
+      "difficulty": "easy",
+      "objective": "تضبط الكائن من إعدادات.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// محاكاة ضبط PHPMailer من إعدادات\nfunction configureMailer(array $config, array &$mailer): void\n{\n    $mailer['isSMTP'] = true;\n    $mailer['Host'] = $config['host'];\n    $mailer['Port'] = (int) $config['port'];\n    $mailer['SMTPAuth'] = true;\n    $mailer['Username'] = $config['user'];\n    $mailer['Password'] = $config['pass'];\n    $mailer['SMTPSecure'] = $config['encryption'];\n    $mailer['Timeout'] = $config['timeout'] ?? 10;\n}\n\n$config = ['host' => 'smtp.example.com', 'port' => '587', 'user' => 'no-reply', 'pass' => 'secret', 'encryption' => 'tls'];\n$mailer = [];\n\nconfigureMailer($config, $mailer);\n\necho 'SMTP: ' . ($mailer['isSMTP'] ? 'مفعّل' : 'مقفول') . PHP_EOL;\necho 'المضيف: ' . $mailer['Host'] . PHP_EOL;\necho 'المنفذ: ' . $mailer['Port'] . PHP_EOL;\necho 'التشفير: ' . $mailer['SMTPSecure'] . PHP_EOL;\necho 'مهلة: ' . $mailer['Timeout'] . ' ثانية' . PHP_EOL;\necho 'كلمة السر في الذاكرة: ' . (isset($mailer['Password']) ? 'موجودة' : 'مفقودة') . PHP_EOL;",
+      "lines": [
+        [
+          "isSMTP",
+          "تفعيل."
+        ],
+        [
+          "Auth",
+          "مستخدم/سر."
+        ],
+        [
+          "Secure",
+          "tls."
+        ],
+        [
+          "Timeout",
+          "أمان."
+        ]
+      ],
+      "output": "SMTP: مفعّل\nالمضيف: smtp.example.com\nالمنفذ: 587\nالتشفير: tls\nمهلة: 10 ثانية\nكلمة السر في الذاكرة: موجودة",
+      "experiments": [
+        {
+          "change": "شيل Auth",
+          "result": "سيرفرات كتير بترفض."
+        },
+        {
+          "change": "زد المهلة",
+          "result": "انتظار أطول عند الفشل."
+        }
+      ]
+    },
+    {
+      "title": "تصنيف الأخطاء",
+      "difficulty": "medium",
+      "objective": "تعرف سبب الفشل بسرعة.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// تشخيص فشل SMTP: تصنيف الأخطاء\nfunction classifyError(string $message): array\n{\n    $map = [\n        'authentication' => ['auth', '535', 'credentials'],\n        'connection' => ['connect', 'timed out', 'refused'],\n        'encryption' => ['tls', 'ssl', 'certificate'],\n        'recipient' => ['recipient', '550', 'mailbox'],\n    ];\n\n    $lower = strtolower($message);\n\n    foreach ($map as $type => $needles) {\n        foreach ($needles as $needle) {\n            if (str_contains($lower, $needle)) {\n                return ['type' => $type, 'public' => 'فشل إرسال البريد، تم تسجيل المشكلة.'];\n            }\n        }\n    }\n\n    return ['type' => 'unknown', 'public' => 'فشل إرسال البريد.'];\n}\n\n$errors = [\n    'SMTP Error: Could not authenticate. 535 Incorrect authentication data',\n    'Connection refused (111)',\n    'SSL certificate verify failed',\n    'Recipient address rejected: 550 mailbox unavailable',\n    'Something odd happened',\n];\n\nforeach ($errors as $error) {\n    $r = classifyError($error);\n    echo $r['type'] . ' → ' . $r['public'] . PHP_EOL;\n}",
+      "lines": [
+        [
+          "مصادقة",
+          "535."
+        ],
+        [
+          "اتصال",
+          "refused."
+        ],
+        [
+          "تشفير",
+          "certificate."
+        ],
+        [
+          "مستقبل",
+          "550."
+        ]
+      ],
+      "output": "authentication → فشل إرسال البريد، تم تسجيل المشكلة.\nconnection → فشل إرسال البريد، تم تسجيل المشكلة.\nencryption → فشل إرسال البريد، تم تسجيل المشكلة.\nrecipient → فشل إرسال البريد، تم تسجيل المشكلة.\nunknown → فشل إرسال البريد.",
+      "experiments": [
+        {
+          "change": "أضف نمط جديد",
+          "result": "بيتصنف."
+        },
+        {
+          "change": "اطبع الرسالة للمستخدم",
+          "result": "تسريب معلومات."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "بيانات اعتماد في الكود",
+      "lang": "php",
+      "wrong": "$phpmailer->Password = 'my-secret-pass';",
+      "whyWrong": "بتتسرب مع الكود أو النسخ الاحتياطي.",
+      "error": "تسريب بيانات",
+      "right": "ثابت في wp-config أو خيار مشفر.",
+      "prevent": "مصدر آمن."
+    },
+    {
+      "title": "منفذ وتشفير متعارضين",
+      "lang": "php",
+      "wrong": "Port = 465; SMTPSecure = 'tls';",
+      "whyWrong": "اتصال بيفشل.",
+      "error": "فشل اتصال",
+      "right": "465 مع ssl، أو 587 مع tls.",
+      "prevent": "تحقق من التوافق."
+    },
+    {
+      "title": "كشف خطأ SMTP للمستخدم",
+      "lang": "php",
+      "wrong": "echo $phpmailer->ErrorInfo;",
+      "whyWrong": "بيكشف تفاصيل داخلية.",
+      "error": "تسريب معلومات",
+      "right": "رسالة عامة + تسجيل التفاصيل.",
+      "prevent": "رسائل عامة."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "Could not authenticate",
+      "meaning": "مستخدم/سر غلط.",
+      "fix": "راجع البيانات والمزود."
+    },
+    {
+      "error": "Connection refused",
+      "meaning": "منفذ مقفول.",
+      "fix": "راجع المنفذ من المزود."
+    },
+    {
+      "error": "Certificate failed",
+      "meaning": "شهادة غير موثوقة.",
+      "fix": "اضبط الشهادة أو استخدم منفذ صحيح."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "phpmailer_init.",
+      "منفذ/تشفير متوافق.",
+      "بيانات آمنة.",
+      "تسجيل الأخطاء."
+    ],
+    "should": [
+      "مهلة معقولة.",
+      "اختبار إرسال.",
+      "مراقبة الفشل."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "mail()",
+      "b": "SMTP",
+      "when": "الثاني أوثق وأفضل تتبعًا."
+    },
+    {
+      "a": "465/ssl",
+      "b": "587/tls",
+      "when": "الاتنين صح مع المنفذ المناسب."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "هوك",
+      "level": "easy",
+      "task": "أضف هوك phpmailer_init.",
+      "hint": "add_action.",
+      "solution": "<?php\nadd_action('phpmailer_init', function ($phpmailer): void {\n    $phpmailer->isSMTP();\n    $phpmailer->Host = KOTOBI_SMTP_HOST;\n    $phpmailer->Port = 587;\n    $phpmailer->SMTPAuth = true;\n    $phpmailer->SMTPSecure = 'tls';\n});",
+      "tests": [
+        "هوك",
+        "SMTP"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "تحقق",
+      "level": "medium",
+      "task": "تحقق من توافق المنفذ والتشفير.",
+      "hint": "مصفوفة قواعد.",
+      "solution": "<?php\nfunction ok(int $port, string $enc): bool {\n    return ($port === 465 && $enc === 'ssl') || ($port === 587 && $enc === 'tls');\n}",
+      "tests": [
+        "منفذ",
+        "تشفير"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "تصنيف",
+      "level": "hard",
+      "task": "صنّف خطأ SMTP لنوع.",
+      "hint": "str_contains.",
+      "solution": "<?php\nfunction type(string $m): string {\n    $m = strtolower($m);\n    if (str_contains($m, '535') || str_contains($m, 'auth')) return 'auth';\n    if (str_contains($m, 'refused')) return 'connection';\n    return 'other';\n}",
+      "tests": [
+        "تصنيف",
+        "قواعد"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه الهوك اللي بيضبط SMTP؟",
+      "options": [
+        "phpmailer_init",
+        "wp_mail",
+        "init",
+        "admin_init"
+      ],
+      "answer": 0,
+      "whyRight": "phpmailer_init.",
+      "whyWrong": [
+        "الإجابة الصحيحة.",
+        "مش للتخصيص.",
+        "مبكر.",
+        "للإدارة."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إيه التشفير المناسب للمنفذ 465؟",
+      "options": [
+        "tls",
+        "ssl",
+        "none",
+        "starttls"
+      ],
+      "answer": 1,
+      "whyRight": "ssl.",
+      "whyWrong": [
+        "للـ587.",
+        "الإجابة الصحيحة.",
+        "غير آمن.",
+        "مش ده."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "مناسب تخزن كلمة سر SMTP في الكود.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "تسريب.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو المهلة قصيرة جدًا؟",
+      "options": [
+        "إرسال أسرع",
+        "فشل عند بطء الشبكة",
+        "مفيش أثر",
+        "خطأ فادح"
+      ],
+      "answer": 1,
+      "whyRight": "فشل.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لتفعيل SMTP على كائن PHPMailer نستخدم is____.",
+      "answer": "SMTP",
+      "whyRight": "isSMTP."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: $phpmailer->Password = 'secret';",
+      "answer": "$phpmailer->Password = defined('KOTOBI_SMTP_PASS') ? KOTOBI_SMTP_PASS : '';",
+      "whyRight": "مصدر آمن."
+    }
+  ],
+  "miniProject": {
+    "title": "SMTP كتبي",
+    "goal": "إعداد SMTP موثوق من ثوابت مع تسجيل أخطاء.",
+    "lang": "php",
+    "deliverable": "includes/smtp.php.",
+    "requirements": [
+      "phpmailer_init.",
+      "تحقق من التوافق.",
+      "بيانات من الثوابت.",
+      "مهلة.",
+      "تسجيل الأخطاء."
+    ],
+    "steps": [
+      "أضف الهوك.",
+      "أضف التحقق.",
+      "اضبط الكائن.",
+      "أضف التسجيل.",
+      "اختبر إرسالًا."
+    ],
+    "starter": "<?php\nadd_action('phpmailer_init', 'kotobi_smtp_setup');\n",
+    "solution": "<?php\nadd_action('phpmailer_init', 'kotobi_smtp_setup');\n\nfunction kotobi_smtp_setup($phpmailer): void\n{\n    if (!defined('KOTOBI_SMTP_HOST') || !defined('KOTOBI_SMTP_USER') || !defined('KOTOBI_SMTP_PASS')) {\n        return;\n    }\n\n    $port = defined('KOTOBI_SMTP_PORT') ? (int) KOTOBI_SMTP_PORT : 587;\n    $secure = 465 === $port ? 'ssl' : 'tls';\n\n    $phpmailer->isSMTP();\n    $phpmailer->Host = KOTOBI_SMTP_HOST;\n    $phpmailer->Port = $port;\n    $phpmailer->SMTPAuth = true;\n    $phpmailer->Username = KOTOBI_SMTP_USER;\n    $phpmailer->Password = KOTOBI_SMTP_PASS;\n    $phpmailer->SMTPSecure = $secure;\n    $phpmailer->Timeout = 15;\n}\n\nadd_action('wp_mail_failed', function ($error): void {\n    if (is_wp_error($error)) {\n        error_log('kotobi mail error: ' . $error->get_error_message());\n    }\n});",
+    "solutionNotes": "التشفير بيتحدد من المنفذ، والبيانات من ثوابت، وأي فشل بيتسجل في اللوج بدون كشف للمستخدم.",
+    "improvements": [
+      "أضف اختبار إرسال.",
+      "أضف مراقبة.",
+      "أضف مزودًا احتياطيًا."
+    ]
+  },
+  "summary": [
+    "phpmailer_init.",
+    "منفذ/تشفير متوافق.",
+    "بيانات من ثوابت.",
+    "مهلة.",
+    "تسجيل الأخطاء."
+  ],
+  "checklist": [
+    "أضيف الهوك.",
+    "أتحقق من التوافق.",
+    "أحمي البيانات.",
+    "أسجل الفشل."
+  ],
+  "glossary": [
+    {
+      "ar": "SMTP",
+      "en": "SMTP",
+      "meaning": "بروتوكول إرسال."
+    },
+    {
+      "ar": "تشفير",
+      "en": "encryption",
+      "meaning": "tls/ssl."
+    },
+    {
+      "ar": "مهلة",
+      "en": "timeout",
+      "meaning": "أقصى انتظار."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — phpmailer_init",
+      "url": "https://developer.wordpress.org/reference/hooks/phpmailer_init/"
+    },
+    {
+      "title": "PHPMailer",
+      "url": "https://github.com/PHPMailer/PHPMailer"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/block_basics/what_is_gutenberg",
+  "nextNote": "الدرس الجاي عن محرر المكوّنات Gutenberg.",
+  "contentVersion": "3.0"
+}

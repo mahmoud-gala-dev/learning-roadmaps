@@ -1,0 +1,457 @@
+{
+  "id": "wordpress_plugins_roadmap/email/wp_mail",
+  "lessonId": "wp_mail",
+  "slug": "wp_mail",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "email",
+  "topicId": "email",
+  "titleAr": "إرسال البريد",
+  "titleEn": "wp_mail()",
+  "termEn": "wp_mail",
+  "level": 5,
+  "difficulty": "advanced",
+  "estimatedMinutes": 45,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/transients/caching_strategies"
+  ],
+  "objectives": [
+    "تستخدم wp_mail بالشكل الصح.",
+    "تبني بريدًا صالحًا قبل الإرسال.",
+    "تتعامل مع الترويسات بأمان.",
+    "تحدد الإرسال الجماعي بحذر.",
+    "تتعامل مع فشل الإرسال."
+  ],
+  "terms": [
+    {
+      "ar": "بريد",
+      "en": "email",
+      "meaning": "رسالة بريد إلكتروني."
+    },
+    {
+      "ar": "ترويسة",
+      "en": "header",
+      "meaning": "بيانات إضافية للرسالة."
+    },
+    {
+      "ar": "مرفق",
+      "en": "attachment",
+      "meaning": "ملف مع الرسالة."
+    },
+    {
+      "ar": "فشل إرسال",
+      "en": "send failure",
+      "meaning": "الرسالة لم تُرسل."
+    }
+  ],
+  "analogy": {
+    "text": "wp_mail زي ما تحط رسالة في صندوق البريد: لازم العنوان صح، والطابع موجود، والرسالة مقفولة.\n\nولو حطيت ورقة زيادة فيها عنوان تاني (ترويسة مزيفة)، البريد ممكن يروح لحد مش المفروض.",
+    "examples": [
+      {
+        "scene": "عنوان صح",
+        "maps": "valid recipient"
+      },
+      {
+        "scene": "رسالة مقفولة",
+        "maps": "no newlines in headers"
+      },
+      {
+        "scene": "صندوق ممتلئ",
+        "maps": "send failure"
+      }
+    ],
+    "diagram": "بناء البريد → تحقق → wp_mail(to, subject, message, headers, attachments) → نتيجة true/false → تسجيل.",
+    "limits": "التشبيه مش بيوضح إن wp_mail بيرجع true معناها إن PHP Mailer قبل الرسالة، مش إنها وصلت فعلًا للصندوق."
+  },
+  "what": "wp_mail:\n\n- wp_mail($to, $subject, $message, $headers, $attachments).\n- بترجع true/false للإرسال.\n- المستقبل ممكن يكون مصفوفة.\n- الترويسات مصفوفة نصوص، وممنوع فيها أسطر جديدة.\n- المرفقات مسارات مطلقة على السيرفر.\n- للإرسال الجماعي: دفعات صغيرة.\n- SMTP عبر فلاتر phpmailer_init.\n\nالقاعدة: تحقق من المستقبل والموضوع، ونظّف الترويسات.",
+  "why": "البريد هو قناة التواصل الأساسية في الإضافات: إشعارات، تقارير، استعادة. الإرسال الغلط بيسبب فشل صامت أو ثغرات حقن ترويسات.\n\nوإدارة الفشل بتمنع تكرار الإرسال أو ضياع الرسائل.",
+  "introduction": "الدرس ده عن إرسال البريد من الإضافة: إزاي تبني رسالة صالحة، تحمي الترويسات من الحقن، ترسل دفعات بحذر، وتتعامل مع الفشل بدون تكرار أو ضياع.",
+  "syntax": {
+    "code": "<?php\nfunction kotobi_notify(int $order_id, string $email): bool\n{\n    if (!is_email($email)) {\n        return false;\n    }\n\n    $subject = sprintf('طلب جديد رقم %d', $order_id);\n    $message = \"مرحبًا،\\n\\nتم استلام طلبك بنجاح.\";\n\n    $headers = [\n        'Content-Type: text/plain; charset=UTF-8',\n        'From: كتبي <no-reply@example.com>',\n    ];\n\n    $sent = wp_mail($email, $subject, $message, $headers);\n\n    if (!$sent) {\n        error_log('kotobi mail failed for order ' . $order_id);\n    }\n\n    return (bool) $sent;\n}",
+    "lang": "php",
+    "notes": [
+      "is_email للتحقق.",
+      "بدون أسطر في الموضوع.",
+      "ترويسات نظيفة.",
+      "تسجيل الفشل.",
+      "بدون إرسال جماعي ضخم."
+    ]
+  },
+  "examples": [
+    {
+      "title": "بناء بريد صالح",
+      "difficulty": "medium",
+      "objective": "تتحقق قبل الإرسال.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// بناء بريد صحيح قبل الإرسال\nfunction buildMail(string $to, string $subject, string $body, array $headers = []): array\n{\n    $errors = [];\n\n    if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {\n        $errors[] = 'بريد المستقبل غير صالح';\n    }\n\n    $subject = trim($subject);\n    if ($subject === '') {\n        $errors[] = 'الموضوع مطلوب';\n    }\n\n    if (str_contains($subject, \"\\n\") || str_contains($subject, \"\\r\")) {\n        $errors[] = 'الموضوع فيه أسطر جديدة';\n    }\n\n    $body = trim($body);\n    if ($body === '') {\n        $errors[] = 'النص فاضي';\n    }\n\n    return [\n        'ok' => $errors === [],\n        'errors' => $errors,\n        'mail' => [\n            'to' => $to,\n            'subject' => $subject,\n            'message' => $body,\n            'headers' => $headers,\n        ],\n    ];\n}\n\n$good = buildMail('user@example.com', 'طلب جديد', 'مرحبًا، تم استلام طلبك.', ['Content-Type: text/plain; charset=UTF-8']);\necho 'سليم: ' . ($good['ok'] ? 'أيوة' : 'لأ') . PHP_EOL;\n\n$bad = buildMail('not-an-email', \"موضوع\\nBcc: x@y.com\", '   ');\necho 'أخطاء: ' . implode(' | ', $bad['errors']) . PHP_EOL;",
+      "lines": [
+        [
+          "بريد",
+          "filter_var."
+        ],
+        [
+          "موضوع",
+          "غير فاضي."
+        ],
+        [
+          "أسطر",
+          "ممنوعة."
+        ],
+        [
+          "نص",
+          "مطلوب."
+        ]
+      ],
+      "output": "سليم: أيوة\nأخطاء: بريد المستقبل غير صالح | الموضوع فيه أسطر جديدة | النص فاضي",
+      "experiments": [
+        {
+          "change": "شيل فحص الأسطر",
+          "result": "خطر حقن ترويسات."
+        },
+        {
+          "change": "مرّر بريد صالح",
+          "result": "بيعدي."
+        }
+      ]
+    },
+    {
+      "title": "إرسال دفعة",
+      "difficulty": "hard",
+      "objective": "تحدد الإرسال وتتعامل مع الفشل.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// إرسال دفعة بريد بحذر: حدود ومحاولات\nfunction sendBatch(array $recipients, int $limit, callable $send): array\n{\n    $sent = 0;\n    $failed = 0;\n    $skipped = 0;\n\n    foreach ($recipients as $i => $email) {\n        if ($sent >= $limit) {\n            $skipped = count($recipients) - $i;\n            break;\n        }\n\n        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {\n            $failed++;\n            continue;\n        }\n\n        if ($send($email)) {\n            $sent++;\n        } else {\n            $failed++;\n        }\n    }\n\n    return ['sent' => $sent, 'failed' => $failed, 'skipped' => $skipped];\n}\n\n$recipients = ['a@example.com', 'bad-email', 'b@example.com', 'c@example.com', 'd@example.com'];\n\n$result = sendBatch($recipients, 2, fn (string $e): bool => $e !== 'c@example.com');\n\necho json_encode($result) . PHP_EOL;\necho 'الإجمالي: ' . count($recipients) . PHP_EOL;",
+      "lines": [
+        [
+          "حد",
+          "أقصى إرسال."
+        ],
+        [
+          "تحقق",
+          "بريد صالح."
+        ],
+        [
+          "فشل",
+          "عدّ."
+        ],
+        [
+          "تخطي",
+          "الباقي."
+        ]
+      ],
+      "output": "{\"sent\":2,\"failed\":1,\"skipped\":2}\nالإجمالي: 5",
+      "experiments": [
+        {
+          "change": "ارفع الحد",
+          "result": "إرسال أكتر."
+        },
+        {
+          "change": "شيل التحقق",
+          "result": "محاولات فاشلة."
+        }
+      ]
+    },
+    {
+      "title": "ترويسات آمنة",
+      "difficulty": "medium",
+      "objective": "تمنع حقن الترويسات.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// ترويسات آمنة للبريد\nfunction safeHeaders(array $headers): array\n{\n    $out = [];\n    $blocked = ['bcc:', 'cc:', 'content-type:', 'from:'];\n\n    foreach ($headers as $header) {\n        $lower = strtolower(trim($header));\n\n        if (str_contains($lower, \"\\n\") || str_contains($lower, \"\\r\")) {\n            continue;\n        }\n\n        foreach ($blocked as $prefix) {\n            if (str_starts_with($lower, $prefix)) {\n                continue 2;\n            }\n        }\n\n        $out[] = trim($header);\n    }\n\n    return $out;\n}\n\n$headers = [\n    'Content-Type: text/html; charset=UTF-8',\n    'From: كتبي <no-reply@example.com>',\n    \"X-Custom: value\\r\\nBcc: attacker@evil.test\",\n    'Reply-To: support@example.com',\n];\n\necho json_encode(safeHeaders($headers), JSON_UNESCAPED_UNICODE) . PHP_EOL;\necho 'المسموح: ' . count(safeHeaders($headers)) . PHP_EOL;",
+      "lines": [
+        [
+          "أسطر",
+          "ممنوعة."
+        ],
+        [
+          "بادئات",
+          "Bcc/From."
+        ],
+        [
+          "تصفية",
+          "قائمة."
+        ],
+        [
+          "نتيجة",
+          "نظيفة."
+        ]
+      ],
+      "output": "[\"Reply-To: support@example.com\"]\nالمسموح: 1",
+      "experiments": [
+        {
+          "change": "اسمح بـFrom",
+          "result": "خطر انتحال."
+        },
+        {
+          "change": "أضف ترويسة عادية",
+          "result": "بتعدي."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "موضوع بأسطر",
+      "lang": "php",
+      "wrong": "$subject = $title . \"\\nBcc: x@y.com\";",
+      "whyWrong": "حقن ترويسات بيبعت نسخة لطرف تالت.",
+      "error": "تسريب بريد",
+      "right": "احذف الأسطر ونظّف الموضوع.",
+      "prevent": "تنظيف صارم."
+    },
+    {
+      "title": "إرسال جماعي ضخم",
+      "lang": "php",
+      "wrong": "wp_mail($all_10000, ...)",
+      "whyWrong": "بيتوقف أو بيتم رفضه كمزعج.",
+      "error": "فشل إرسال",
+      "right": "دفعات + طابور.",
+      "prevent": "تقسيم."
+    },
+    {
+      "title": "تجاهل نتيجة الإرسال",
+      "lang": "php",
+      "wrong": "wp_mail($to, $s, $m); // بدون فحص",
+      "whyWrong": "الفشل بيمر بدون أي أثر.",
+      "error": "رسائل ضايعة",
+      "right": "افحص النتيجة وسجّل الفشل.",
+      "prevent": "تسجيل + إعادة محاولة."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "البريد مش بيوصل",
+      "meaning": "SMTP أو فلتر.",
+      "fix": "راجع phpmailer_init واللوج."
+    },
+    {
+      "error": "بيوصل سبام",
+      "meaning": "From غير مطابق أو SPF.",
+      "fix": "استخدم SMTP موثوق."
+    },
+    {
+      "error": "wp_mail بترجع false",
+      "meaning": "خطأ في البارامترات أو SMTP.",
+      "fix": "راجع الترويسات والمستقبل."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "is_email.",
+      "بدون أسطر في الترويسات.",
+      "دفعات.",
+      "تسجيل الفشل."
+    ],
+    "should": [
+      "SMTP موثوق.",
+      "قالب واضح.",
+      "احترام الموافقة."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "wp_mail",
+      "b": "mail()",
+      "when": "الأول متوافق مع الفلاتر."
+    },
+    {
+      "a": "إرسال فوري",
+      "b": "طابور",
+      "when": "الثاني للكميات."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "إرسال",
+      "level": "easy",
+      "task": "أرسل بريدًا بسيطًا بتحقق.",
+      "hint": "is_email + wp_mail.",
+      "solution": "<?php\nif (is_email($email)) {\n    wp_mail($email, 'إشعار', 'تم استلام طلبك');\n}",
+      "tests": [
+        "تحقق",
+        "إرسال"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "ترويسات",
+      "level": "medium",
+      "task": "ابنِ ترويسات آمنة.",
+      "hint": "بدون أسطر.",
+      "solution": "<?php\n$headers = ['Content-Type: text/plain; charset=UTF-8'];\n$subject = str_replace([\"\\r\", \"\\n\"], '', $subject);",
+      "tests": [
+        "تنظيف",
+        "ترويسة"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "دفعة",
+      "level": "hard",
+      "task": "أرسل دفعات بحد أقصى.",
+      "hint": "array_chunk.",
+      "solution": "<?php\nforeach (array_chunk($emails, 50) as $chunk) {\n    foreach ($chunk as $e) {\n        if (is_email($e)) { wp_mail($e, $s, $m); }\n    }\n}",
+      "tests": [
+        "تقسيم",
+        "تحقق"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه اللي بترجعه wp_mail؟",
+      "options": [
+        "عدد المرسل",
+        "true/false",
+        "الرسالة",
+        "null"
+      ],
+      "answer": 1,
+      "whyRight": "نجاح/فشل.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إيه أخطر شيء في الترويسات؟",
+      "options": [
+        "الطول",
+        "أسطر جديدة",
+        "الحالة",
+        "المسافات"
+      ],
+      "answer": 1,
+      "whyRight": "حقن ترويسات.",
+      "whyWrong": [
+        "مش الأخطر.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "wp_mail بترجع true معناها الرسالة وصلت للصندوق.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "معناها اتقبلت للإرسال.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو بعت 5000 رسالة في طلب واحد؟",
+      "options": [
+        "بتوصل كلها",
+        "مهلة/فشل",
+        "مفيش أثر",
+        "بتتحول لطابور"
+      ],
+      "answer": 1,
+      "whyRight": "مهلة.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "مش تلقائي."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: للتحقق من بريد نستخدم is____.",
+      "answer": "_email",
+      "whyRight": "is_email."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: $subject = $t . \"\\nBcc: x@y.com\";",
+      "answer": "$subject = str_replace([\"\\r\", \"\\n\"], ' ', $t);",
+      "whyRight": "إزالة الأسطر."
+    }
+  ],
+  "miniProject": {
+    "title": "إشعارات كتبي",
+    "goal": "إرسال إشعار بريد آمن بقالب وتسجيل.",
+    "lang": "php",
+    "deliverable": "includes/mailer.php.",
+    "requirements": [
+      "تحقق من البريد.",
+      "تنظيف الموضوع.",
+      "ترويسات آمنة.",
+      "قالب نصي.",
+      "تسجيل الفشل."
+    ],
+    "steps": [
+      "ابنِ الدالة.",
+      "أضف التحقق.",
+      "أضف الترويسات.",
+      "أضف التسجيل.",
+      "اختبر."
+    ],
+    "starter": "<?php\nfunction kotobi_mail(string $to, string $subject, string $body): bool\n{\n    return false;\n}\n",
+    "solution": "<?php\nfunction kotobi_mail(string $to, string $subject, string $body): bool\n{\n    if (!is_email($to)) {\n        return false;\n    }\n\n    $subject = trim(str_replace([\"\\r\", \"\\n\"], ' ', $subject));\n    $body = wp_strip_all_tags($body);\n\n    $headers = [\n        'Content-Type: text/plain; charset=UTF-8',\n        'From: كتبي <no-reply@example.com>',\n    ];\n\n    $sent = wp_mail($to, $subject, $body, $headers);\n\n    if (!$sent) {\n        error_log(sprintf('kotobi mail failed: %s | %s', $to, $subject));\n    }\n\n    return (bool) $sent;\n}",
+    "solutionNotes": "التحقق والتنظيف قبل الإرسال، والتسجيل بعد الفشل بدون كشف بيانات للمستخدم.",
+    "improvements": [
+      "أضف SMTP.",
+      "أضف طابور.",
+      "أضف قوالب."
+    ]
+  },
+  "summary": [
+    "is_email.",
+    "بدون أسطر في الترويسات.",
+    "دفعات.",
+    "تسجيل الفشل.",
+    "SMTP للإنتاج."
+  ],
+  "checklist": [
+    "أتحقق من البريد.",
+    "أنظف الموضوع.",
+    "أحمي الترويسات.",
+    "أسجل النتيجة."
+  ],
+  "glossary": [
+    {
+      "ar": "بريد",
+      "en": "email",
+      "meaning": "رسالة."
+    },
+    {
+      "ar": "ترويسة",
+      "en": "header",
+      "meaning": "بيانات الرسالة."
+    },
+    {
+      "ar": "مرفق",
+      "en": "attachment",
+      "meaning": "ملف."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — wp_mail",
+      "url": "https://developer.wordpress.org/reference/functions/wp_mail/"
+    },
+    {
+      "title": "WordPress — Sending Email",
+      "url": "https://developer.wordpress.org/plugins/general-words/sending-email/"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/email/email_filters",
+  "nextNote": "الدرس الجاي عن فلاتر البريد وتخصيصه.",
+  "contentVersion": "3.0"
+}

@@ -1,0 +1,461 @@
+{
+  "id": "wordpress_plugins_roadmap/security_best_practices/csrf_protection",
+  "lessonId": "csrf_protection",
+  "slug": "csrf_protection",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "security_best_practices",
+  "topicId": "security_best_practices",
+  "titleAr": "حماية CSRF",
+  "titleEn": "CSRF Protection",
+  "termEn": "CSRF",
+  "level": 5,
+  "difficulty": "advanced",
+  "estimatedMinutes": 45,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/security_best_practices/xss_prevention"
+  ],
+  "objectives": [
+    "تفهم هجوم CSRF وليه بيشتغل.",
+    "تستخدم nonce في الفورم والروابط.",
+    "تتحقق من الإجراء والمستخدم.",
+    "تحمي طلبات AJAX.",
+    "تتجنب nonce الضعيف أو الدائم."
+  ],
+  "terms": [
+    {
+      "ar": "CSRF",
+      "en": "CSRF",
+      "meaning": "تنفيذ إجراء باسم مستخدم مسجل بدون علمه."
+    },
+    {
+      "ar": "nonce",
+      "en": "nonce",
+      "meaning": "رمز لمرة واحدة مرتبط بإجراء ومستخدم."
+    },
+    {
+      "ar": "إجراء",
+      "en": "action",
+      "meaning": "اسم العملية اللي بيحميها الnonce."
+    },
+    {
+      "ar": "صلاحية زمنية",
+      "en": "lifetime",
+      "meaning": "مدة صلاحية الرمز."
+    }
+  ],
+  "analogy": {
+    "text": "CSRF زي إن حد يبعتلك استمارة موقعة باسمك وإنت توقعها من غير ما تقرا: الموقع بيشوف توقيعك وبيوافق.\n\nوالnonce زي رقم سري بيتغير كل شوية: حتى لو حد جاب استمارة، الرقم القديم مش هينفع.",
+    "examples": [
+      {
+        "scene": "استمارة مزورة",
+        "maps": "CSRF"
+      },
+      {
+        "scene": "رقم سري متغير",
+        "maps": "nonce"
+      },
+      {
+        "scene": "رقم لإجراء معين",
+        "maps": "action-bound nonce"
+      }
+    ],
+    "diagram": "فورم → wp_nonce_field → إرسال → wp_verify_nonce → صلاحية → تنفيذ.",
+    "limits": "التشبيه مش بيوضح إن nonce مش تشفير: هو رمز تحقق مرتبط بالمستخدم والإجراء وبيتغير مع الوقت، وبيشتغل مع الصلاحيات مش بدالها."
+  },
+  "what": "حماية CSRF في WordPress:\n\n- wp_nonce_field في الفورم.\n- wp_verify_nonce أو check_admin_referer في المعالج.\n- check_ajax_referer للAJAX.\n- nonce مرتبط بالإجراء والمستخدم.\n- صلاحية زمنية (12-24 ساعة افتراضيًا).\n- nonce مش بديل عن فحص الصلاحية: الاتنين مع بعض.\n- للروابط الحساسة: wp_nonce_url.",
+  "why": "بدون CSRF، أي موقع يقدر يخلي متصفح المستخدم ينفذ إجراء في موقعك: يحذف مقال، يغير إعدادات، ينشر محتوى.\n\nوالـnonce بيمنع ده لأنه مش معروف للموقع التاني.",
+  "introduction": "الدرس ده عن حماية الإجراءات من طلبات مزورة: إزاي الnonce بيشتغل، إمتى تحطه، وإزاي تتحقق منه في الفورمات وطلبات AJAX والروابط، مع فحص الصلاحية في نفس الوقت.",
+  "syntax": {
+    "code": "<?php\n// في الفورم\necho '<form method=\"post\" action=\"\">';\nwp_nonce_field('kotobi_save', 'kotobi_nonce');\necho '<input type=\"submit\" value=\"حفظ\">';\necho '</form>';\n\n// في المعالج\nif (!isset($_POST['kotobi_nonce']) || !wp_verify_nonce($_POST['kotobi_nonce'], 'kotobi_save')) {\n    wp_die(esc_html__('طلب غير صالح', 'kotobi'), 400);\n}\n\n// في AJAX\ncheck_ajax_referer('kotobi_ajax', 'nonce');\n\n// رابط حساس\n$url = wp_nonce_url(admin_url('admin-post.php?action=kotobi_delete'), 'kotobi_delete');",
+    "lang": "php",
+    "notes": [
+      "wp_nonce_field في الفورم.",
+      "verify في المعالج.",
+      "check_ajax_referer للAJAX.",
+      "nonce + صلاحية.",
+      "مش تخزين للnonce."
+    ]
+  },
+  "examples": [
+    {
+      "title": "دورة حياة nonce",
+      "difficulty": "hard",
+      "objective": "تفهم الارتباط والإبطال.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// محاكاة nonce: توليد وتحقق مع صلاحية زمنية\nfunction createNonce(string $action, string $userId, int $tick, string $secret): string\n{\n    return substr(hash_hmac('sha256', $tick . '|' . $action . '|' . $userId, $secret), -10);\n}\n\nfunction verifyNonce(string $nonce, string $action, string $userId, int $tick, string $secret, int $window = 1): bool\n{\n    for ($i = 0; $i <= $window; $i++) {\n        if (hash_equals(createNonce($action, $userId, $tick - $i, $secret), $nonce)) {\n            return true;\n        }\n    }\n    return false;\n}\n\n$secret = 'server-secret';\n$tick = 1000;\n\n$nonce = createNonce('kotobi_save', '7', $tick, $secret);\necho 'nonce: ' . $nonce . PHP_EOL;\necho 'صالح: ' . (verifyNonce($nonce, 'kotobi_save', '7', $tick, $secret) ? 'نعم' : 'لأ') . PHP_EOL;\necho 'بعد 3 دورات: ' . (verifyNonce($nonce, 'kotobi_save', '7', $tick + 3, $secret) ? 'نعم' : 'لأ') . PHP_EOL;\necho 'إجراء مختلف: ' . (verifyNonce($nonce, 'kotobi_delete', '7', $tick, $secret) ? 'نعم' : 'لأ') . PHP_EOL;\necho 'مستخدم مختلف: ' . (verifyNonce($nonce, 'kotobi_save', '9', $tick, $secret) ? 'نعم' : 'لأ') . PHP_EOL;",
+      "lines": [
+        [
+          "hmac",
+          "توليد."
+        ],
+        [
+          "إجراء",
+          "مرتبط."
+        ],
+        [
+          "مستخدم",
+          "مرتبط."
+        ],
+        [
+          "زمن",
+          "نافذة."
+        ]
+      ],
+      "output": "nonce: e371e69c21\nصالح: نعم\nبعد 3 دورات: لأ\nإجراء مختلف: لأ\nمستخدم مختلف: لأ",
+      "experiments": [
+        {
+          "change": "وسّع النافذة لـ5",
+          "result": "بيقبل أقدم."
+        },
+        {
+          "change": "شيل hash_equals",
+          "result": "مقارنة غير آمنة زمنيًا."
+        }
+      ]
+    },
+    {
+      "title": "فورم ومعالج",
+      "difficulty": "medium",
+      "objective": "تحمي حفظًا بnonce وصلاحية.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// حقل nonce في الفورم وفحصه في المعالج\nfunction nonceField(string $action, string $nonce, string $name = 'kotobi_nonce'): string\n{\n    return sprintf(\n        '<input type=\"hidden\" name=\"%s\" value=\"%s\">',\n        htmlspecialchars($name, ENT_QUOTES, 'UTF-8'),\n        htmlspecialchars($nonce, ENT_QUOTES, 'UTF-8')\n    );\n}\n\nfunction handleSave(array $post, bool $nonceValid, bool $capable): array\n{\n    if (!$nonceValid) {\n        return ['ok' => false, 'status' => 400, 'message' => 'طلب غير صالح'];\n    }\n\n    if (!$capable) {\n        return ['ok' => false, 'status' => 403, 'message' => 'غير مصرح'];\n    }\n\n    return ['ok' => true, 'status' => 200, 'message' => 'تم الحفظ'];\n}\n\necho nonceField('kotobi_save', 'abc123def') . PHP_EOL;\n\n$cases = [\n    ['nonce' => false, 'cap' => true],\n    ['nonce' => true, 'cap' => false],\n    ['nonce' => true, 'cap' => true],\n];\n\nforeach ($cases as $i => $case) {\n    $r = handleSave([], $case['nonce'], $case['cap']);\n    echo 'حالة ' . ($i + 1) . ': ' . $r['status'] . ' — ' . $r['message'] . PHP_EOL;\n}",
+      "lines": [
+        [
+          "حقل",
+          "hidden."
+        ],
+        [
+          "nonce",
+          "أول فحص."
+        ],
+        [
+          "صلاحية",
+          "تاني فحص."
+        ],
+        [
+          "ترتيب",
+          "مهم."
+        ]
+      ],
+      "output": "<input type=\"hidden\" name=\"kotobi_nonce\" value=\"abc123def\">\nحالة 1: 400 — طلب غير صالح\nحالة 2: 403 — غير مصرح\nحالة 3: 200 — تم الحفظ",
+      "experiments": [
+        {
+          "change": "افحص الصلاحية الأول",
+          "result": "بيصعب تشخيص الnonce."
+        },
+        {
+          "change": "شيل nonce",
+          "result": "ثغرة CSRF."
+        }
+      ]
+    },
+    {
+      "title": "حماية AJAX",
+      "difficulty": "medium",
+      "objective": "تتحقق من nonce والطريقة.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// CSRF عبر طلب AJAX: نفس الفكرة مع check_ajax_referer\nfunction ajaxGuard(array $request, string $action, string $userId, int $tick, string $secret): array\n{\n    $nonce = (string) ($request['nonce'] ?? '');\n\n    if ($nonce === '') {\n        return ['ok' => false, 'code' => 'missing_nonce'];\n    }\n\n    if (!verifyNonce($nonce, $action, $userId, $tick, $secret)) {\n        return ['ok' => false, 'code' => 'invalid_nonce'];\n    }\n\n    if (($request['method'] ?? 'GET') !== 'POST') {\n        return ['ok' => false, 'code' => 'method_not_allowed'];\n    }\n\n    return ['ok' => true, 'code' => 'ok'];\n}\n\nfunction createNonce(string $action, string $userId, int $tick, string $secret): string\n{\n    return substr(hash_hmac('sha256', $tick . '|' . $action . '|' . $userId, $secret), -10);\n}\n\nfunction verifyNonce(string $nonce, string $action, string $userId, int $tick, string $secret): bool\n{\n    return hash_equals(createNonce($action, $userId, $tick, $secret), $nonce);\n}\n\n$secret = 's3cret';\n$tick = 500;\n$valid = createNonce('kotobi_ajax', '3', $tick, $secret);\n\n$cases = [\n    ['nonce' => '', 'method' => 'POST'],\n    ['nonce' => 'wrong', 'method' => 'POST'],\n    ['nonce' => $valid, 'method' => 'GET'],\n    ['nonce' => $valid, 'method' => 'POST'],\n];\n\nforeach ($cases as $i => $case) {\n    $r = ajaxGuard($case, 'kotobi_ajax', '3', $tick, $secret);\n    echo 'حالة ' . ($i + 1) . ': ' . $r['code'] . PHP_EOL;\n}",
+      "lines": [
+        [
+          "nonce",
+          "مطلوب."
+        ],
+        [
+          "تحقق",
+          "HMAC."
+        ],
+        [
+          "طريقة",
+          "POST."
+        ],
+        [
+          "نتيجة",
+          "كود واضح."
+        ]
+      ],
+      "output": "حالة 1: missing_nonce\nحالة 2: invalid_nonce\nحالة 3: method_not_allowed\nحالة 4: ok",
+      "experiments": [
+        {
+          "change": "اقبل GET",
+          "result": "سطح هجوم أوسع."
+        },
+        {
+          "change": "شيل فحص الطريقة",
+          "result": "طلبات GET بتعدل بيانات."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "nonce ثابت",
+      "lang": "php",
+      "wrong": "define('KOTOBI_NONCE', 'abc123');",
+      "whyWrong": "مش رمز لمرة واحدة ولا مرتبط بمستخدم.",
+      "error": "حماية وهمية",
+      "right": "wp_nonce_field('kotobi_save', 'kotobi_nonce');",
+      "prevent": "استخدم دوال WordPress."
+    },
+    {
+      "title": "nonce بدون صلاحية",
+      "lang": "php",
+      "wrong": "if (wp_verify_nonce($_POST['n'], 'save')) { update_option(...); }",
+      "whyWrong": "أي مستخدم مسجل عنده nonce صالح لنفسه.",
+      "error": "تصعيد امتيازات",
+      "right": "nonce + current_user_can.",
+      "prevent": "الاتنين مع بعض."
+    },
+    {
+      "title": "فحص nonce في مكان تاني",
+      "lang": "php",
+      "wrong": "wp_verify_nonce في admin_init فقط",
+      "whyWrong": "مش بيغطي كل مسارات الطلب.",
+      "error": "ثغرة",
+      "right": "افحص في بداية كل معالج.",
+      "prevent": "الفحص في المعالج نفسه."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "رسالة -1 أو 403",
+      "meaning": "nonce غير صالح أو منتهي.",
+      "fix": "أعد تحميل الصفحة وولّد nonce جديد."
+    },
+    {
+      "error": "الحفظ بيفشل لمستخدمين قدام",
+      "meaning": "nonce قديم في فورم مفتوح.",
+      "fix": "حدّث الصفحة أو وسّع النافذة بحذر."
+    },
+    {
+      "error": "AJAX بيفشل",
+      "meaning": "nonce مش ممرر.",
+      "fix": "wp_localize_script + تمرير nonce."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "nonce لكل إجراء.",
+      "فحص في المعالج.",
+      "nonce + صلاحية.",
+      "check_ajax_referer."
+    ],
+    "should": [
+      "أسماء إجراء واضحة.",
+      "nonce في الروابط الحساسة.",
+      "اختبار انتهاء الصلاحية."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "nonce",
+      "b": "صلاحية",
+      "when": "الأول يمنع الطلب المزور؛ التاني يمنع المستخدم غير المصرح."
+    },
+    {
+      "a": "wp_verify_nonce",
+      "b": "check_ajax_referer",
+      "when": "الثاني لطلبات AJAX."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "حقل",
+      "level": "easy",
+      "task": "أضف nonce لفورم.",
+      "hint": "wp_nonce_field.",
+      "solution": "<?php\nwp_nonce_field('kotobi_save', 'kotobi_nonce');",
+      "tests": [
+        "إجراء",
+        "اسم"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "تحقق",
+      "level": "medium",
+      "task": "تحقق من nonce قبل الحفظ.",
+      "hint": "wp_verify_nonce + wp_die.",
+      "solution": "<?php\nif (!isset($_POST['kotobi_nonce']) || !wp_verify_nonce($_POST['kotobi_nonce'], 'kotobi_save')) {\n    wp_die(esc_html__('طلب غير صالح', 'kotobi'), 400);\n}",
+      "tests": [
+        "فحص",
+        "خروج"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "AJAX",
+      "level": "hard",
+      "task": "احمِ معالج AJAX بnonce وصلاحية.",
+      "hint": "check_ajax_referer + current_user_can.",
+      "solution": "<?php\nfunction kotobi_ajax() {\n    check_ajax_referer('kotobi_ajax', 'nonce');\n    if (!current_user_can('manage_options')) {\n        wp_send_json_error(['message' => 'غير مصرح'], 403);\n    }\n    wp_send_json_success(['ok' => true]);\n}",
+      "tests": [
+        "nonce",
+        "صلاحية"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه اللي بيمنع CSRF؟",
+      "options": [
+        "esc_html",
+        "nonce",
+        "prepare",
+        "sanitize_email"
+      ],
+      "answer": 1,
+      "whyRight": "nonce.",
+      "whyWrong": [
+        "لـXSS.",
+        "الإجابة الصحيحة.",
+        "لـSQL.",
+        "للإيميل."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إيه اللي بيمنع تصعيد الامتيازات في المعالج؟",
+      "options": [
+        "nonce بس",
+        "current_user_can",
+        "esc_attr",
+        "wp_kses"
+      ],
+      "answer": 1,
+      "whyRight": "فحص الصلاحية.",
+      "whyWrong": [
+        "مش كفاية.",
+        "الإجابة الصحيحة.",
+        "للعرض.",
+        "للHTML."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "nonce صالح لكل المستخدمين.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "مرتبط بالمستخدم.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لnonce بعد 24 ساعة؟",
+      "options": [
+        "بيفضل صالح",
+        "بينتهي",
+        "بيتجدد تلقائي",
+        "بيتحول"
+      ],
+      "answer": 1,
+      "whyRight": "نافذة زمنية.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لطلبات AJAX نستخدم check_ajax____.",
+      "answer": "_referer",
+      "whyRight": "check_ajax_referer."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: if (wp_verify_nonce($_POST['n'], 'save')) { update_option('x', 1); }",
+      "answer": "if (!wp_verify_nonce($_POST['n'], 'save')) {\n    wp_die('طلب غير صالح', 400);\n}\nif (!current_user_can('manage_options')) {\n    wp_die('غير مصرح', 403);\n}\nupdate_option('x', 1);",
+      "whyRight": "nonce + صلاحية."
+    }
+  ],
+  "miniProject": {
+    "title": "حماية حفظ كتبي",
+    "goal": "مسار حفظ محمي بـnonce وصلاحية ورسائل واضحة.",
+    "lang": "php",
+    "deliverable": "includes/csrf.php.",
+    "requirements": [
+      "wp_nonce_field في الفورم.",
+      "تحقق في المعالج.",
+      "فحص صلاحية.",
+      "حماية AJAX.",
+      "ردود واضحة."
+    ],
+    "steps": [
+      "أضف الحقل.",
+      "افحص في المعالج.",
+      "أضف الصلاحية.",
+      "أضف AJAX.",
+      "اختبر حالات الفشل."
+    ],
+    "starter": "<?php\nadd_action('admin_post_kotobi_save', 'kotobi_handle_save');\n",
+    "solution": "<?php\nadd_action('admin_post_kotobi_save', 'kotobi_handle_save');\nadd_action('wp_ajax_kotobi_ajax', 'kotobi_ajax_save');\n\nfunction kotobi_form_field(): void\n{\n    wp_nonce_field('kotobi_save', 'kotobi_nonce');\n}\n\nfunction kotobi_handle_save(): void\n{\n    if (!isset($_POST['kotobi_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['kotobi_nonce'])), 'kotobi_save')) {\n        wp_die(esc_html__('طلب غير صالح.', 'kotobi'), 400);\n    }\n\n    if (!current_user_can('manage_options')) {\n        wp_die(esc_html__('غير مصرح.', 'kotobi'), 403);\n    }\n\n    $settings = isset($_POST['kotobi_settings']) ? (array) wp_unslash($_POST['kotobi_settings']) : [];\n    update_option('kotobi_settings', kotobi_sanitize_settings($settings));\n\n    wp_safe_redirect(add_query_arg('updated', '1', wp_get_referer() ?: admin_url()));\n    exit;\n}\n\nfunction kotobi_ajax_save(): void\n{\n    check_ajax_referer('kotobi_ajax', 'nonce');\n\n    if (!current_user_can('manage_options')) {\n        wp_send_json_error(['message' => __('غير مصرح', 'kotobi')], 403);\n    }\n\n    wp_send_json_success(['saved' => true]);\n}",
+    "solutionNotes": "الnonce بيتفحص أولًا ثم الصلاحية، والAJAX بيستخدم check_ajax_referer، والردود كلها واضحة.",
+    "improvements": [
+      "أضف انتهاء صلاحية مخصص.",
+      "أضف سجل تدقيق.",
+      "أضف اختبارات."
+    ]
+  },
+  "summary": [
+    "nonce لكل إجراء.",
+    "فحص في المعالج.",
+    "nonce + صلاحية.",
+    "check_ajax_referer.",
+    "wp_nonce_url للروابط."
+  ],
+  "checklist": [
+    "أضيف nonce.",
+    "أتحقق في المعالج.",
+    "أفحص الصلاحية.",
+    "أحمي AJAX."
+  ],
+  "glossary": [
+    {
+      "ar": "CSRF",
+      "en": "CSRF",
+      "meaning": "طلب مزور."
+    },
+    {
+      "ar": "nonce",
+      "en": "nonce",
+      "meaning": "رمز تحقق مؤقت."
+    },
+    {
+      "ar": "إجراء",
+      "en": "action",
+      "meaning": "اسم العملية."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — Nonces",
+      "url": "https://developer.wordpress.org/plugins/security/nonces/"
+    },
+    {
+      "title": "WordPress — wp_verify_nonce",
+      "url": "https://developer.wordpress.org/reference/functions/wp_verify_nonce/"
+    },
+    {
+      "title": "OWASP — CSRF",
+      "url": "https://owasp.org/www-community/attacks/csrf"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/metaboxes/add_meta_box",
+  "nextNote": "الدرس الجاي عن صناديق الميتا في المحرر.",
+  "contentVersion": "3.0"
+}

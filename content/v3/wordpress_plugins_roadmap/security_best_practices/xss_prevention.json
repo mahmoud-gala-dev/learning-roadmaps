@@ -1,0 +1,457 @@
+{
+  "id": "wordpress_plugins_roadmap/security_best_practices/xss_prevention",
+  "lessonId": "xss_prevention",
+  "slug": "xss_prevention",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "security_best_practices",
+  "topicId": "security_best_practices",
+  "titleAr": "منع XSS",
+  "titleEn": "XSS Prevention",
+  "termEn": "XSS",
+  "level": 5,
+  "difficulty": "advanced",
+  "estimatedMinutes": 50,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/security_best_practices/sql_injection"
+  ],
+  "objectives": [
+    "تفهم أنواع XSS الثلاثة.",
+    "تختار escape حسب سياق الإخراج.",
+    "تسمح بـHTML محدود عبر wp_kses.",
+    "تفصل التخزين عن العرض.",
+    "تراجع كل مخرج في الكود."
+  ],
+  "terms": [
+    {
+      "ar": "حقن سكربت",
+      "en": "XSS",
+      "meaning": "تنفيذ كود JS عبر محتوى غير آمن."
+    },
+    {
+      "ar": "سياق الإخراج",
+      "en": "output context",
+      "meaning": "مكان طباعة القيمة (HTML، سمة، رابط، JS)."
+    },
+    {
+      "ar": "تنقية",
+      "en": "sanitize",
+      "meaning": "تأمين القيمة عند الإدخال."
+    },
+    {
+      "ar": "تهريب",
+      "en": "escape",
+      "meaning": "تحويل الأحرف لشكل آمن عند العرض."
+    }
+  ],
+  "analogy": {
+    "text": "XSS زي حد يحط لافتة مكتوب عليها \"اقفل الكهربا\" في مبنى مش بتاعه: الناس بتنفذ التعليمات لأنها شكلها رسمي.\n\nوالـescape زي إنك تطبع النص جوه إطار محكم: الكلام بيتقري، لكنه مش بيتنفذ.",
+    "examples": [
+      {
+        "scene": "لافتة مزيفة",
+        "maps": "stored XSS"
+      },
+      {
+        "scene": "إطار محكم",
+        "maps": "esc_html"
+      },
+      {
+        "scene": "تصريح محدود",
+        "maps": "wp_kses"
+      }
+    ],
+    "diagram": "مدخل → sanitize → تخزين → escape حسب السياق → HTML نهائي.",
+    "limits": "التشبيه مش بيوضح إن نفس القيمة ممكن تكون آمنة في سياق HTML وخطيرة في سياق JavaScript، فالسياق هو اللي يحدد نوع الـescape."
+  },
+  "what": "أنواع XSS:\n\n- مخزن: القيمة بتتحفظ وبتتعرض لكل الزوار.\n- منعكس: القيمة بتيجي من الرابط وبتتعرض فورًا.\n- في DOM: JS بيتعامل مع بيانات غير آمنة.\n\nالقواعد:\n- esc_html للنص، esc_attr للسمات، esc_url للروابط، esc_js/js للـJS.\n- wp_kses_post لو محتاج HTML محدود.\n- escape عند العرض مش عند التخزين.\n- ما تستخدمش innerHTML مع بيانات مستخدم.",
+  "why": "XSS بيسمح بسرقة الجلسات وتنفيذ إجراءات باسم المستخدم. وهو من أكتر الثغرات انتشارًا في الإضافات.\n\nوكل مخرج في الكود لازم يتعمّله escape حسب سياقه.",
+  "introduction": "الدرس ده عن تأمين المخرجات: إزاي تحدد سياق كل قيمة قبل طباعتها، تختار دالة الـescape الصح، وتسمح بـHTML محدود بأمان بدل ما تمنع كل شيء أو تسمح بكل شيء.",
+  "syntax": {
+    "code": "<?php\n// HTML\n echo '<h1>' . esc_html($title) . '</h1>';\n\n// سمة\necho '<input value=\"' . esc_attr($value) . '\">';\n\n// رابط\necho '<a href=\"' . esc_url($url) . '\">' . esc_html($label) . '</a>';\n\n// HTML محدود\necho wp_kses_post($content);\n\n// JS\n?>\n<script>\nvar kotobiData = <?php echo wp_json_encode($data); ?>;\n</script>\n<?php",
+    "lang": "php",
+    "notes": [
+      "escape حسب السياق.",
+      "wp_kses_post للمحتوى الغني.",
+      "wp_json_encode للبيانات.",
+      "مفيش echo لمتغير خام.",
+      "المراجعة على كل مخرج."
+    ]
+  },
+  "examples": [
+    {
+      "title": "سياقات مختلفة",
+      "difficulty": "medium",
+      "objective": "تختار escape لكل سياق.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// سياقات الإخراج: كل سياق له escape مختلف\nfunction escapeFor(string $context, string $value): string\n{\n    switch ($context) {\n        case 'html':\n            return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');\n        case 'attr':\n            return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');\n        case 'url':\n            return (string) preg_replace('/[^a-zA-Z0-9\\-._~:\\/?\\#\\[\\]@!$&()+*,;=%]/', '', $value);\n        case 'js':\n            return (string) json_encode($value, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);\n        default:\n            return '';\n    }\n}\n\n$payload = '<script>alert(\"x\")</script>';\n\necho 'HTML: ' . escapeFor('html', $payload) . PHP_EOL;\necho 'ATTR: ' . escapeFor('attr', '\" onmouseover=\"alert(1)') . PHP_EOL;\necho 'URL: ' . escapeFor('url', 'https://example.com/?a=<script>') . PHP_EOL;\necho 'JS: ' . escapeFor('js', $payload) . PHP_EOL;",
+      "lines": [
+        [
+          "html",
+          "وسوم."
+        ],
+        [
+          "attr",
+          "اقتباسات."
+        ],
+        [
+          "url",
+          "أحرف مسموحة."
+        ],
+        [
+          "js",
+          "JSON آمن."
+        ]
+      ],
+      "output": "HTML: &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;\nATTR: &quot; onmouseover=&quot;alert(1)\nURL: https://example.com/?a=script\nJS: \"\\u003Cscript\\u003Ealert(\\\"x\\\")\\u003C\\/script\\u003E\"",
+      "experiments": [
+        {
+          "change": "استخدم html للـJS",
+          "result": "مش آمن."
+        },
+        {
+          "change": "شيل ENT_QUOTES",
+          "result": "الاقتباس المفرد بيفلت."
+        }
+      ]
+    },
+    {
+      "title": "HTML مسموح",
+      "difficulty": "hard",
+      "objective": "تسمح بوسوم محددة بس.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// تنظيف HTML مسموح (محاكاة مبسطة لـwp_kses)\nfunction kses(string $html, array $allowedTags): string\n{\n    // الوسوم الخطرة بتتشال مع محتواها\n    $html = (string) preg_replace('#<\\s*(script|style|iframe)[^>]*>.*?<\\s*/\\s*\\1\\s*>#is', '', $html);\n\n    $pattern = '#<\\s*(/?)\\s*([a-zA-Z0-9]+)([^>]*)>#';\n\n    return (string) preg_replace_callback($pattern, function (array $m) use ($allowedTags): string {\n        $closing = $m[1] === '/';\n        $tag = strtolower($m[2]);\n\n        if (!in_array($tag, $allowedTags, true)) {\n            return '';\n        }\n\n        if ($closing) {\n            return '</' . $tag . '>';\n        }\n\n        $attrs = $m[3];\n        $safeAttrs = '';\n\n        if (preg_match_all('/([a-zA-Z-]+)=\"([^\"]*)\"/', $attrs, $pairs, PREG_SET_ORDER)) {\n            foreach ($pairs as $pair) {\n                $name = strtolower($pair[1]);\n                $value = $pair[2];\n\n                if (str_starts_with($name, 'on')) {\n                    continue;\n                }\n                if (stripos($value, 'javascript:') !== false) {\n                    continue;\n                }\n\n                $safeAttrs .= ' ' . $name . '=\"' . htmlspecialchars($value, ENT_QUOTES, 'UTF-8') . '\"';\n            }\n        }\n\n        return '<' . $tag . $safeAttrs . '>';\n    }, $html);\n}\n\n$input = '<p>نص <strong>مهم</strong> <a href=\"https://x.test\" onclick=\"steal()\">رابط</a><script>alert(1)</script></p>';\necho kses($input, ['p', 'strong', 'a']) . PHP_EOL;",
+      "lines": [
+        [
+          "قائمة",
+          "وسوم مسموحة."
+        ],
+        [
+          "script",
+          "بيتشال بمحتواه."
+        ],
+        [
+          "سمات",
+          "on* ممنوعة."
+        ],
+        [
+          "javascript:",
+          "ممنوعة."
+        ]
+      ],
+      "output": "<p>نص <strong>مهم</strong> <a href=\"https://x.test\">رابط</a></p>",
+      "experiments": [
+        {
+          "change": "أضف script للقائمة",
+          "result": "ثغرة — الوسم بيفضل."
+        },
+        {
+          "change": "اسمح بـonclick",
+          "result": "ثغرة تنفيذ."
+        }
+      ]
+    },
+    {
+      "title": "تخزين وعرض",
+      "difficulty": "easy",
+      "objective": "تفصل التخزين عن العرض.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// قاعدة: escape عند العرض مش عند التخزين\nfunction store(string $value): string\n{\n    return trim($value); // التخزين كما هو بعد التنظيف الأساسي\n}\n\nfunction render(string $stored, string $context): string\n{\n    if ($context === 'attr') {\n        return htmlspecialchars($stored, ENT_QUOTES, 'UTF-8');\n    }\n    return htmlspecialchars($stored, ENT_QUOTES, 'UTF-8');\n}\n\n$raw = 'اسم \"غريب\" <b>جدا</b>';\n$stored = store($raw);\n\necho 'المخزن: ' . $stored . PHP_EOL;\necho 'العرض: ' . render($stored, 'html') . PHP_EOL;\necho 'في سمة: value=\"' . render($stored, 'attr') . '\"' . PHP_EOL;",
+      "lines": [
+        [
+          "تخزين",
+          "نص كما هو."
+        ],
+        [
+          "عرض",
+          "escape."
+        ],
+        [
+          "سياق",
+          "HTML/سمة."
+        ]
+      ],
+      "output": "المخزن: اسم \"غريب\" <b>جدا</b>\nالعرض: اسم &quot;غريب&quot; &lt;b&gt;جدا&lt;/b&gt;\nفي سمة: value=\"اسم &quot;غريب&quot; &lt;b&gt;جدا&lt;/b&gt;\"",
+      "experiments": [
+        {
+          "change": "اعمل escape عند التخزين",
+          "result": "البيانات بتتشوه في الواجهة."
+        },
+        {
+          "change": "شيل escape عند العرض",
+          "result": "ثغرة."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "escape واحد لكل السياقات",
+      "lang": "php",
+      "wrong": "echo '<a href=\"' . esc_html($url) . '\">';",
+      "whyWrong": "الروابط لها دالة خاصة.",
+      "error": "رابط غير آمن",
+      "right": "echo '<a href=\"' . esc_url($url) . '\">';",
+      "prevent": "اختر حسب السياق."
+    },
+    {
+      "title": "echo لمتغير خام",
+      "lang": "php",
+      "wrong": "echo $row->post_title;",
+      "whyWrong": "قيمة مخزنة ممكن تحتوي HTML.",
+      "error": "XSS مخزن",
+      "right": "echo esc_html($row->post_title);",
+      "prevent": "escape لكل مخرج."
+    },
+    {
+      "title": "wp_kses بدون قائمة",
+      "lang": "php",
+      "wrong": "wp_kses($html, []); // ثم السماح بكل شيء لاحقًا",
+      "whyWrong": "قائمة فاضية = حذف كل شيء، والحل الغلط بعدها السماح بكل شيء.",
+      "error": "إما محتوى مفقود أو ثغرة",
+      "right": "wp_kses_post للمحتوى، أو قائمة محددة صريحة.",
+      "prevent": "قائمة صريحة."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "وسوم بتظهر كنص",
+      "meaning": "escape زيادة عن اللزوم.",
+      "fix": "استخدم wp_kses للمحتوى الغني."
+    },
+    {
+      "error": "سكربت بيتنفذ",
+      "meaning": "مخرج بدون escape.",
+      "fix": "راجع كل echo."
+    },
+    {
+      "error": "الرابط مش شغال",
+      "meaning": "escape غير مناسب.",
+      "fix": "esc_url."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "escape حسب السياق.",
+      "wp_kses للمحتوى.",
+      "مفيش خام في echo.",
+      "مراجعة المخرجات."
+    ],
+    "should": [
+      "CSP.",
+      "اختبار بمدخلات خبيثة.",
+      "أدوات فحص."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "esc_html",
+      "b": "wp_kses_post",
+      "when": "الأول نص عادي؛ التاني HTML محدود."
+    },
+    {
+      "a": "esc_url",
+      "b": "esc_attr",
+      "when": "الأول روابط؛ التاني سمات."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "نص",
+      "level": "easy",
+      "task": "اطبع عنوانًا بأمان.",
+      "hint": "esc_html.",
+      "solution": "<?php\necho '<h2>' . esc_html($title) . '</h2>';",
+      "tests": [
+        "escape",
+        "سياق"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "سمة",
+      "level": "medium",
+      "task": "اطبع قيمة داخل سمة.",
+      "hint": "esc_attr.",
+      "solution": "<?php\necho '<input value=\"' . esc_attr($value) . '\">';",
+      "tests": [
+        "سمة",
+        "escape"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "محتوى",
+      "level": "hard",
+      "task": "اسمح بـHTML محدود بقائمة.",
+      "hint": "wp_kses بقائمة صريحة.",
+      "solution": "<?php\n$allowed = ['p' => [], 'strong' => [], 'a' => ['href' => [], 'rel' => []]];\necho wp_kses($html, $allowed);",
+      "tests": [
+        "قائمة",
+        "wp_kses"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه دالة الروابط؟",
+      "options": [
+        "esc_html",
+        "esc_attr",
+        "esc_url",
+        "esc_js"
+      ],
+      "answer": 2,
+      "whyRight": "esc_url.",
+      "whyWrong": [
+        "نص.",
+        "سمة.",
+        "الإجابة الصحيحة.",
+        "JS."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إمتى تعمل escape؟",
+      "options": [
+        "عند التخزين",
+        "عند العرض",
+        "عند الحذف",
+        "أبدًا"
+      ],
+      "answer": 1,
+      "whyRight": "عند العرض حسب السياق.",
+      "whyWrong": [
+        "بيشوه البيانات.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "ثغرة."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "wp_kses_post بيسمح بكل HTML.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "قائمة محدودة.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو طبع عنوان فيه <script> بدون escape؟",
+      "options": [
+        "بيظهر كنص",
+        "بيتنفذ",
+        "بيتشال",
+        "خطأ"
+      ],
+      "answer": 1,
+      "whyRight": "تنفيذ.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لتأمين قيمة داخل سمة نستخدم esc____.",
+      "answer": "_attr",
+      "whyRight": "esc_attr."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: echo $row->post_title;",
+      "answer": "echo esc_html($row->post_title);",
+      "whyRight": "escape."
+    }
+  ],
+  "miniProject": {
+    "title": "مخرجات آمنة في كتبي",
+    "goal": "تأمين كل مخرجات الإضافة.",
+    "lang": "php",
+    "deliverable": "includes/render-safe.php.",
+    "requirements": [
+      "escape لكل نص.",
+      "esc_attr للسمات.",
+      "esc_url للروابط.",
+      "wp_kses للمحتوى الغني.",
+      "مراجعة كل echo."
+    ],
+    "steps": [
+      "اجرد المخرجات.",
+      "حدد السياق.",
+      "اختر الدالة.",
+      "اختبر بمدخلات خبيثة.",
+      "راجع."
+    ],
+    "starter": "<?php\n// includes/render-safe.php\n",
+    "solution": "<?php\n// includes/render-safe.php\n\nfunction kotobi_render_book_card(array $book): string\n{\n    $title = isset($book['title']) ? $book['title'] : '';\n    $url = isset($book['url']) ? $book['url'] : '';\n    $excerpt = isset($book['excerpt']) ? $book['excerpt'] : '';\n    $id = isset($book['id']) ? (int) $book['id'] : 0;\n\n    $html  = '<article class=\"kotobi-card\" id=\"kotobi-book-' . esc_attr((string) $id) . '\">';\n    $html .= '<h3 class=\"kotobi-card__title\"><a href=\"' . esc_url($url) . '\">' . esc_html($title) . '</a></h3>';\n    $html .= '<div class=\"kotobi-card__excerpt\">' . wp_kses_post($excerpt) . '</div>';\n    $html .= '</article>';\n\n    return $html;\n}",
+    "solutionNotes": "كل قيمة اتعملت escape حسب موضعها: معرّف في سمة، رابط في href، عنوان كنص، مقتطف بـwp_kses_post.",
+    "improvements": [
+      "أضف اختبارات XSS.",
+      "أضف CSP.",
+      "أضف مراجعة آلية."
+    ]
+  },
+  "summary": [
+    "سياق يحدد الدالة.",
+    "escape عند العرض.",
+    "wp_kses للمحتوى.",
+    "wp_json_encode للـJS.",
+    "مراجعة المخرجات."
+  ],
+  "checklist": [
+    "أجرد المخرجات.",
+    "أحدد السياق.",
+    "أطبق الدالة.",
+    "أختبر."
+  ],
+  "glossary": [
+    {
+      "ar": "XSS",
+      "en": "XSS",
+      "meaning": "حقن سكربت."
+    },
+    {
+      "ar": "تهريب",
+      "en": "escape",
+      "meaning": "تأمين العرض."
+    },
+    {
+      "ar": "تنقية",
+      "en": "sanitize",
+      "meaning": "تأمين الإدخال."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — Securing Output",
+      "url": "https://developer.wordpress.org/plugins/security/securing-output/"
+    },
+    {
+      "title": "WordPress — wp_kses",
+      "url": "https://developer.wordpress.org/reference/functions/wp_kses/"
+    },
+    {
+      "title": "OWASP — XSS",
+      "url": "https://owasp.org/www-community/attacks/xss/"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/security_best_practices/csrf_protection",
+  "nextNote": "الدرس الجاي عن حماية CSRF.",
+  "contentVersion": "3.0"
+}

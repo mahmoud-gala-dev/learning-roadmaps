@@ -1,0 +1,453 @@
+{
+  "id": "wordpress_plugins_roadmap/email/email_filters",
+  "lessonId": "email_filters",
+  "slug": "email_filters",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "email",
+  "topicId": "email",
+  "titleAr": "فلاتر البريد",
+  "titleEn": "Email Filters و Hooks",
+  "termEn": "email filter",
+  "level": 5,
+  "difficulty": "advanced",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/email/wp_mail"
+  ],
+  "objectives": [
+    "تعدل البريد عبر الفلاتر.",
+    "تضيف ترويسات بدون تكرار.",
+    "تختار نوع المحتوى صح.",
+    "تتجنب تعارض الفلاتر.",
+    "تحافظ على أمان الترويسات."
+  ],
+  "terms": [
+    {
+      "ar": "فلتر",
+      "en": "filter",
+      "meaning": "نقطة تعديل قيمة قبل استخدامها."
+    },
+    {
+      "ar": "ترويسة",
+      "en": "header",
+      "meaning": "بيانات إضافية."
+    },
+    {
+      "ar": "نوع المحتوى",
+      "en": "content type",
+      "meaning": "نص أو HTML."
+    },
+    {
+      "ar": "أولوية",
+      "en": "priority",
+      "meaning": "ترتيب تنفيذ الفلاتر."
+    }
+  ],
+  "analogy": {
+    "text": "فلاتر البريد زي موظف بيعدل الرسالة قبل ما تتبعت: بيضيف توقيع، يغير الموضوع، أو يحولها لقالب.\n\nولو كل موظف بيضيف ترويسة من عنده بدون تنسيق، الرسالة بتطلع مكررة أو متناقضة.",
+    "examples": [
+      {
+        "scene": "توقيع",
+        "maps": "wp_mail filter"
+      },
+      {
+        "scene": "تنسيق بين الموظفين",
+        "maps": "priority"
+      },
+      {
+        "scene": "نسخة HTML",
+        "maps": "content type"
+      }
+    ],
+    "diagram": "wp_mail → فلتر wp_mail → تعديل → PHPMailer → إرسال.",
+    "limits": "التشبيه مش بيوضح إن الفلاتر بتشتغل على كل بريد في الموقع، ففلتر عام ممكن يأثر على إضافات تانية."
+  },
+  "what": "فلاتر البريد:\n\n- wp_mail: تعديل to/subject/message/headers/attachments.\n- wp_mail_from وwp_mail_from_name: عنوان المرسل.\n- wp_mail_content_type: نوع المحتوى.\n- phpmailer_init: إعداد SMTP.\n\nقواعد:\n- فلتر عام لازم يكون محصورًا بشروط.\n- ما تكررش ترويسة موجودة.\n- نظّف أي قيمة من المستخدم.\n- الأولوية تحدد الترتيب.",
+  "why": "الفلاتر بتخلي البريد متوافق مع هوية الموقع وقوالب البريد. والفلتر العام بدون شروط بيكسر بريد إضافات تانية أو بيسبب حقن ترويسات.\n\nوالتحكم في نوع المحتوى بيمنع ظهور وسوم HTML كنص.",
+  "introduction": "الدرس ده عن تخصيص البريد بدون كسره: إزاي تستخدم فلاتر wp_mail بحذر، تضيف ترويسات بدون تكرار، تختار نوع المحتوى، وتحمي القيم من الحقن.",
+  "syntax": {
+    "code": "<?php\nadd_filter('wp_mail', 'kotobi_filter_mail');\n\nfunction kotobi_filter_mail(array $args): array\n{\n    if (!isset($args['subject']) || !str_contains($args['subject'], 'كتبي')) {\n        return $args;\n    }\n\n    $args['subject'] = '[كتبي] ' . str_replace([\"\\r\", \"\\n\"], ' ', $args['subject']);\n    $args['message'] .= \"\\n\\n--\\nفريق كتبي\";\n\n    $args['headers'] = is_array($args['headers']) ? $args['headers'] : [];\n    $args['headers'][] = 'Reply-To: support@example.com';\n\n    return $args;\n}\n\n// عنوان مرسل مخصص للموقع\nadd_filter('wp_mail_from', fn (string $email): string => 'no-reply@example.com');",
+    "lang": "php",
+    "notes": [
+      "شرط قبل التعديل.",
+      "تنظيف الأسطر.",
+      "بدون تكرار الترويسات.",
+      "أولوية عند التعارض.",
+      "فلتر محصور."
+    ]
+  },
+  "examples": [
+    {
+      "title": "فلاتر بسيطة",
+      "difficulty": "medium",
+      "objective": "تعدل الموضوع والنص.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// فلاتر البريد: تعديل المحتوى والترويسات\nfunction filterMail(array $mail, array $filters): array\n{\n    foreach ($filters as $name => $callback) {\n        if (array_key_exists($name, $mail)) {\n            $mail[$name] = $callback($mail[$name]);\n        }\n    }\n\n    return $mail;\n}\n\n$mail = [\n    'to' => 'user@example.com',\n    'subject' => 'طلب جديد',\n    'message' => 'مرحبًا، تم استلام طلبك.',\n    'headers' => ['Content-Type: text/plain; charset=UTF-8'],\n];\n\n$filtered = filterMail($mail, [\n    'subject' => fn (string $s): string => '[كتبي] ' . $s,\n    'message' => fn (string $m): string => $m . \"\\n\\n--\\nفريق كتبي\",\n]);\n\necho 'الموضوع: ' . $filtered['subject'] . PHP_EOL;\necho 'النص: ' . str_replace(\"\\n\", ' / ', $filtered['message']) . PHP_EOL;\necho 'الترويسات: ' . count($filtered['headers']) . PHP_EOL;",
+      "lines": [
+        [
+          "خريطة",
+          "حقل → فلتر."
+        ],
+        [
+          "subject",
+          "بادئة."
+        ],
+        [
+          "message",
+          "توقيع."
+        ],
+        [
+          "headers",
+          "كما هي."
+        ]
+      ],
+      "output": "الموضوع: [كتبي] طلب جديد\nالنص: مرحبًا، تم استلام طلبك. /  / -- / فريق كتبي\nالترويسات: 1",
+      "experiments": [
+        {
+          "change": "أضف فلتر للترويسات",
+          "result": "بتتعدل كمان."
+        },
+        {
+          "change": "شيل الشرط",
+          "result": "كل بريد بيتأثر."
+        }
+      ]
+    },
+    {
+      "title": "ترويسات بلا تكرار",
+      "difficulty": "hard",
+      "objective": "تضيف ترويسة مرة واحدة.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// إضافة ترويسة بدون تكسير الموجود\nfunction addHeader(array $headers, string $header): array\n{\n    // أي ترويسة فيها سطر جديد بتترفض بالكامل\n    if (str_contains($header, \"\\r\") || str_contains($header, \"\\n\")) {\n        return $headers;\n    }\n\n    $header = trim($header);\n\n    if ($header === '') {\n        return $headers;\n    }\n\n    $name = strtolower(strtok($header, ':'));\n\n    foreach ($headers as $existing) {\n        if (strtolower(strtok($existing, ':')) === $name) {\n            return $headers; // موجودة بالفعل\n        }\n    }\n\n    $headers[] = $header;\n    return $headers;\n}\n\n$headers = ['Content-Type: text/plain; charset=UTF-8'];\n\n$headers = addHeader($headers, 'Reply-To: support@example.com');\n$headers = addHeader($headers, 'reply-to: other@example.com');\n$headers = addHeader($headers, \"X-Note: a\\r\\nBcc: evil@test\");\n\nforeach ($headers as $h) {\n    echo $h . PHP_EOL;\n}\necho 'العدد: ' . count($headers) . PHP_EOL;",
+      "lines": [
+        [
+          "تنظيف",
+          "بدون أسطر."
+        ],
+        [
+          "اسم",
+          "قبل النقطتين."
+        ],
+        [
+          "تكرار",
+          "فحص."
+        ],
+        [
+          "حقن",
+          "مرفوض."
+        ]
+      ],
+      "output": "Content-Type: text/plain; charset=UTF-8\nReply-To: support@example.com\nالعدد: 2",
+      "experiments": [
+        {
+          "change": "اسمح بالتكرار",
+          "result": "ترويسات متضاربة."
+        },
+        {
+          "change": "مرّر ترويسة بأسطر",
+          "result": "بتترفض بالكامل."
+        }
+      ]
+    },
+    {
+      "title": "نوع المحتوى",
+      "difficulty": "easy",
+      "objective": "تختار نص أو HTML.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// اختيار نوع المحتوى حسب الإعداد\nfunction contentType(bool $html): string\n{\n    return $html\n        ? 'Content-Type: text/html; charset=UTF-8'\n        : 'Content-Type: text/plain; charset=UTF-8';\n}\n\nfunction prepareBody(string $text, bool $html): string\n{\n    if (!$html) {\n        return $text;\n    }\n\n    return '<div style=\"font-family:sans-serif\">' . nl2br(htmlspecialchars($text, ENT_QUOTES, 'UTF-8')) . '</div>';\n}\n\nforeach ([false, true] as $html) {\n    echo contentType($html) . PHP_EOL;\n    echo prepareBody(\"سطر أول\\nسطر تاني\", $html) . PHP_EOL;\n}",
+      "lines": [
+        [
+          "نص",
+          "بدون HTML."
+        ],
+        [
+          "HTML",
+          "nl2br."
+        ],
+        [
+          "escape",
+          "قبل الإدراج."
+        ]
+      ],
+      "output": "Content-Type: text/plain; charset=UTF-8\nسطر أول\nسطر تاني\nContent-Type: text/html; charset=UTF-8\n<div style=\"font-family:sans-serif\">سطر أول<br />\nسطر تاني</div>",
+      "experiments": [
+        {
+          "change": "شيل escape",
+          "result": "خطر XSS في البريد."
+        },
+        {
+          "change": "استخدم HTML بدون nl2br",
+          "result": "الأسطر بتلزق."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "فلتر عام بدون شرط",
+      "lang": "php",
+      "wrong": "add_filter('wp_mail_content_type', fn () => 'text/html');",
+      "whyWrong": "بيأثر على كل بريد الموقع.",
+      "error": "بريد مكسور",
+      "right": "طبّق الشرط على بريدك فقط ثم أعده للأصل.",
+      "prevent": "فلتر محصور."
+    },
+    {
+      "title": "ترويسة مكررة",
+      "lang": "php",
+      "wrong": "$headers[] = 'From: a@b.com'; // موجودة",
+      "whyWrong": "ترويسات متضاربة.",
+      "error": "رفض أو انتحال",
+      "right": "افحص الاسم قبل الإضافة.",
+      "prevent": "فحص التكرار."
+    },
+    {
+      "title": "قيم مستخدم في الترويسات",
+      "lang": "php",
+      "wrong": "$headers[] = 'Reply-To: ' . $_POST['email'];",
+      "whyWrong": "حقن ترويسات.",
+      "error": "تسريب بريد",
+      "right": "تحقق بـis_email + إزالة الأسطر.",
+      "prevent": "تحقق + تنظيف."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "القالب ظاهر كوسوم",
+      "meaning": "نوع المحتوى غلط.",
+      "fix": "اضبط wp_mail_content_type لبريدك."
+    },
+    {
+      "error": "الرسالة بتروح سبام",
+      "meaning": "From غير متوافق.",
+      "fix": "wp_mail_from + SPF."
+    },
+    {
+      "error": "تأثير على إضافات تانية",
+      "meaning": "فلتر عام.",
+      "fix": "أضف شرط."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "فلتر محصور.",
+      "تنظيف الأسطر.",
+      "بدون تكرار.",
+      "تحقق من البريد."
+    ],
+    "should": [
+      "أولوية واضحة.",
+      "قالب منفصل.",
+      "اختبار مع إضافات أخرى."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "wp_mail filter",
+      "b": "phpmailer_init",
+      "when": "الأول للمحتوى؛ التاني للنقل."
+    },
+    {
+      "a": "text/plain",
+      "b": "text/html",
+      "when": "الثاني للقوالب."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "فلتر",
+      "level": "easy",
+      "task": "أضف بادئة لموضوع بريدك.",
+      "hint": "فلتر wp_mail بشرط.",
+      "solution": "<?php\nadd_filter('wp_mail', function (array $a): array {\n    if (isset($a['subject']) && str_contains($a['subject'], 'كتبي')) {\n        $a['subject'] = '[كتبي] ' . $a['subject'];\n    }\n    return $a;\n});",
+      "tests": [
+        "فلتر",
+        "شرط"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "ترويسة",
+      "level": "medium",
+      "task": "أضف Reply-To بدون تكرار.",
+      "hint": "فحص الاسم.",
+      "solution": "<?php\nfunction addH(array $h, string $v): array {\n    foreach ($h as $e) { if (stripos($e, 'reply-to:') === 0) return $h; }\n    $h[] = $v;\n    return $h;\n}",
+      "tests": [
+        "فحص",
+        "إضافة"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "HTML",
+      "level": "hard",
+      "task": "حضّر نصًا كـHTML آمن.",
+      "hint": "htmlspecialchars + nl2br.",
+      "solution": "<?php\n$body = '<div>' . nl2br(htmlspecialchars($text, ENT_QUOTES, 'UTF-8')) . '</div>';",
+      "tests": [
+        "escape",
+        "nl2br"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه فلتر تعديل الرسالة؟",
+      "options": [
+        "wp_mail",
+        "wp_mail_content_type",
+        "phpmailer_init",
+        "the_content"
+      ],
+      "answer": 0,
+      "whyRight": "wp_mail.",
+      "whyWrong": [
+        "الإجابة الصحيحة.",
+        "للنوع.",
+        "للنقل.",
+        "للمحتوى."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إيه خطر الفلتر العام؟",
+      "options": [
+        "بطء",
+        "تأثير على كل البريد",
+        "خطأ فادح",
+        "مفيش خطر"
+      ],
+      "answer": 1,
+      "whyRight": "بيأثر على الكل.",
+      "whyWrong": [
+        "مش الأساسي.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "فيه خطر."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "مناسب تحط بريد مستخدم في ترويسة بدون تحقق.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "حقن ترويسات.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو نوع المحتوى HTML والنص فيه <b>؟",
+      "options": [
+        "بيظهر كنص",
+        "بيتفسر كوسم",
+        "بيتشال",
+        "خطأ"
+      ],
+      "answer": 1,
+      "whyRight": "بيتفسر.",
+      "whyWrong": [
+        "العكس.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لتعديل عنوان المرسل نستخدم فلتر wp_mail____.",
+      "answer": "_from",
+      "whyRight": "wp_mail_from."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: add_filter('wp_mail_content_type', fn () => 'text/html');",
+      "answer": "add_filter('wp_mail_content_type', function (string $t): string {\n    return 'text/html';\n}, 10);\n// أو استخدمه فقط داخل بريدك عبر فلتر wp_mail",
+      "whyRight": "فلتر محصور."
+    }
+  ],
+  "miniProject": {
+    "title": "بريد كتبي المخصص",
+    "goal": "قالب بريد بهوية الموقع وترويسات آمنة.",
+    "lang": "php",
+    "deliverable": "includes/mail-filters.php.",
+    "requirements": [
+      "فلتر محصور.",
+      "عنوان مرسل.",
+      "Reply-To آمن.",
+      "قالب HTML بسيط.",
+      "بدون تكرار ترويسات."
+    ],
+    "steps": [
+      "أضف الفلتر.",
+      "أضف الشرط.",
+      "أضف الترويسات.",
+      "أضف القالب.",
+      "اختبر."
+    ],
+    "starter": "<?php\nadd_filter('wp_mail', 'kotobi_mail_filter');\n",
+    "solution": "<?php\nadd_filter('wp_mail', 'kotobi_mail_filter');\nadd_filter('wp_mail_from', fn (): string => 'no-reply@example.com');\nadd_filter('wp_mail_from_name', fn (): string => 'كتبي');\n\nfunction kotobi_mail_filter(array $args): array\n{\n    $subject = isset($args['subject']) ? (string) $args['subject'] : '';\n\n    if (!str_contains($subject, 'كتبي')) {\n        return $args;\n    }\n\n    $args['subject'] = '[كتبي] ' . str_replace([\"\\r\", \"\\n\"], ' ', $subject);\n\n    $headers = isset($args['headers']) && is_array($args['headers']) ? $args['headers'] : [];\n    $hasReplyTo = false;\n\n    foreach ($headers as $header) {\n        if (0 === stripos((string) $header, 'reply-to:')) {\n            $hasReplyTo = true;\n            break;\n        }\n    }\n\n    if (!$hasReplyTo) {\n        $headers[] = 'Reply-To: support@example.com';\n    }\n\n    $args['headers'] = $headers;\n\n    return $args;\n}",
+    "solutionNotes": "الفلتر بيشتغل على بريد الإضافة بس، والترويسات بتتفحص قبل الإضافة، وعنوان المرسل موحد للموقع.",
+    "improvements": [
+      "أضف قالب HTML.",
+      "أضف توقيع.",
+      "أضف اختبارات."
+    ]
+  },
+  "summary": [
+    "فلتر محصور.",
+    "بدون تكرار ترويسات.",
+    "تنظيف القيم.",
+    "نوع محتوى مناسب.",
+    "عنوان مرسل موحد."
+  ],
+  "checklist": [
+    "أضيف الشرط.",
+    "أضيف الترويسات.",
+    "أختبر مع إضافات أخرى.",
+    "أراجع الأمان."
+  ],
+  "glossary": [
+    {
+      "ar": "فلتر",
+      "en": "filter",
+      "meaning": "تعديل قيمة."
+    },
+    {
+      "ar": "ترويسة",
+      "en": "header",
+      "meaning": "بيانات الرسالة."
+    },
+    {
+      "ar": "نوع محتوى",
+      "en": "content type",
+      "meaning": "نص أو HTML."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — wp_mail filter",
+      "url": "https://developer.wordpress.org/reference/hooks/wp_mail/"
+    },
+    {
+      "title": "WordPress — wp_mail_content_type",
+      "url": "https://developer.wordpress.org/reference/hooks/wp_mail_content_type/"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/email/phpmailer",
+  "nextNote": "الدرس الجاي عن SMTP وPHPMailer.",
+  "contentVersion": "3.0"
+}
