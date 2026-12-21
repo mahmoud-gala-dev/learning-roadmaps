@@ -1,0 +1,519 @@
+{
+ "id": "django_roadmap/signals/signal_basics",
+ "roadmapId": "django_roadmap",
+ "sectionId": "signals",
+ "topicId": "signals",
+ "lessonId": "signal_basics",
+ "slug": "signal-basics",
+ "titleAr": "أساسيات Signals",
+ "titleEn": "Signal Basics",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 30,
+ "prerequisites": [
+  "django_roadmap/middleware/custom_middleware"
+ ],
+ "objectives": [
+  "تفهم فكرة الإشارة والمستقبل.",
+  "تستخدم receiver لتسجيل دالة.",
+  "تعرف مخاطر الإشارات.",
+  "تقرر إمتى تستخدمها وإمتى لا."
+ ],
+ "introduction": "الإشارة (signal) إعلان إن حدثًا حصل: كائن اتحفظ، مستخدم اتسجل، أو طلب اكتمل. وأي كود مهتم بيستقبل الإعلان وينفذ.\n\nالفايدة إن المرسل مش محتاج يعرف المستقبلين. التطبيق بيقول «حصل كذا»، والتطبيقات التانية تتصرف.\n\nلكن المرونة دي بتيجي بتكلفة: الكود بيبقى موزع، وتتبع سبب حدوث شيء بيصعب.\n\nوفي الدرس ده هتشوف كيف تشتغل الإشارة، وإزاي تسجلها بأمان، وإمتى تكون الاختيار الغلط.",
+ "what": "بتستخدم @receiver(post_save, sender=Model) لتسجيل دالة.\n\nالإشارات الشائعة: pre_save وpost_save وpre_delete وpost_delete وm2m_changed وrequest_started.\n\nوبتستخدم dispatch_uid لمنع التسجيل المزدوج، وsender لتحديد الموديل.\n\nوبتسجل المستقبلين في apps.py ضمن ready() عشان يتحملوا مع التطبيق.",
+ "termEn": "Signal",
+ "why": "الإشارات مفيدة لما يكون عندك منطق لازم يشتغل مع كل حفظ، حتى لو الحفظ حصل من لوحة الإدارة أو سكربت.\n\nلكنها بتخفي السلوك: المطوّر بيحفظ كائنًا ويفاجأ ببريد اتشتبعت أو صف تاني اتضاف.\n\nوالإشارات بتشتغل داخل المعاملة، وأي خطأ فيها بيكسر الحفظ نفسه. وفي الحفظ الجماعي (update) مش بتشتغل أصلًا.\n\nوالقاعدة العملية: استخدم إشارة لما الحفظ ممكن يحصل من مسارات كثيرة ومش عارف تعدّها، واستخدم استدعاء مباشر في الخدمة أو العرض لما الحفظ في مكان واحد، لأن المباشر أوضح وأسهل في التتبع.",
+ "analogy": {
+  "text": "فكّر في الإشارة كأنها «إعلان في مكبر صوت المحل»: أي حد مهتم يسمع ويتصرف، والبائع مش بيعرف مين سمع.\n\nلو الإعلانات كتير، الناس بتتوه.",
+  "examples": [
+   {
+    "scene": "إعلان عام.",
+    "maps": "signal."
+   },
+   {
+    "scene": "مستمع.",
+    "maps": "receiver."
+   },
+   {
+    "scene": "حدث محدد.",
+    "maps": "post_save."
+   }
+  ],
+  "diagram": "حدث → signal → receivers → تنفيذ.",
+  "limits": "التشبيه مفيد، لكن الإعلان هنا بيعمل استدعاءات متزامنة، وأي خطأ فيها بيوقف العملية الأصلية."
+ },
+ "terms": [
+  {
+   "ar": "إشارة",
+   "en": "signal",
+   "meaning": "إعلان عن حدث."
+  },
+  {
+   "ar": "مستقبل",
+   "en": "receiver",
+   "meaning": "دالة تستقبل الإشارة."
+  },
+  {
+   "ar": "مرسل",
+   "en": "sender",
+   "meaning": "الموديل أو الكائن مصدر الحدث."
+  },
+  {
+   "ar": "معرّف فريد",
+   "en": "dispatch_uid",
+   "meaning": "معرّف يمنع التسجيل المزدوج."
+  }
+ ],
+ "syntax": {
+  "code": "from django.db.models.signals import post_save\nfrom django.dispatch import receiver\nfrom .models import Profile\n\n@receiver(post_save, sender=Profile, dispatch_uid=\"create_profile_settings\")\ndef create_settings(sender, instance, created, **kwargs):\n    if created:\n        Settings.objects.create(profile=instance)",
+  "lang": "python",
+  "notes": [
+   "@receiver للربط.",
+   "sender الموديل.",
+   "created يفرق الإنشاء عن التحديث.",
+   "dispatch_uid يمنع التكرار."
+  ]
+ },
+ "examples": [
+  {
+   "title": "أول إشارة",
+   "difficulty": "easy",
+   "objective": "تنفذ كودًا بعد الحفظ.",
+   "lang": "python",
+   "setup": null,
+   "code": "from django.db.models.signals import post_save\nfrom django.dispatch import receiver\n\n@receiver(post_save, sender=Order)\ndef log_order(sender, instance, created, **kwargs):\n    if created:\n        print(\"طلب جديد:\", instance.number)",
+   "lines": [
+    [
+     "post_save",
+     "بعد الحفظ."
+    ],
+    [
+     "created",
+     "إنشاء فقط."
+    ],
+    [
+     "instance",
+     "الكائن."
+    ],
+    [
+     "الفايدة",
+     "منطق مركزي."
+    ]
+   ],
+   "output": "كل طلب جديد بيتسجل.",
+   "experiments": [
+    [
+     "تنسى created",
+     "بيتنفذ مع كل تحديث."
+    ],
+    [
+     "تطبع بيانات حساسة",
+     "تسريب في السجل."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "تسجيل آمن",
+   "difficulty": "medium",
+   "objective": "تستخدم apps.py.",
+   "lang": "python",
+   "setup": null,
+   "code": "# apps.py\nclass OrdersConfig(AppConfig):\n    name = \"orders\"\n\n    def ready(self):\n        from . import signals  # noqa: F401",
+   "lines": [
+    [
+     "ready",
+     "وقت التحميل."
+    ],
+    [
+     "import",
+     "يسجل المستقبلين."
+    ],
+    [
+     "الفايدة",
+     "تحميل موثوق."
+    ],
+    [
+     "الحذر",
+     "استيراد دائري."
+    ]
+   ],
+   "output": "الإشارات مسجلة دائمًا.",
+   "experiments": [
+    [
+     "تسجل في models.py",
+     "ممكن تتحمل أكتر من مرة."
+    ],
+    [
+     "تنسى ready",
+     "الإشارة مش هتشتغل."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "pre_save",
+   "difficulty": "medium",
+   "objective": "تعدل قبل الحفظ.",
+   "lang": "python",
+   "setup": null,
+   "code": "@receiver(pre_save, sender=Article)\ndef set_slug(sender, instance, **kwargs):\n    if not instance.slug:\n        instance.slug = slugify(instance.title)",
+   "lines": [
+    [
+     "pre_save",
+     "قبل الحفظ."
+    ],
+    [
+     "تعديل",
+     "على الكائن."
+    ],
+    [
+     "الفايدة",
+     "تطبيع مركزي."
+    ],
+    [
+     "الحذر",
+     "update مش بيشغلها."
+    ]
+   ],
+   "output": "slug بيتولد تلقائيًا.",
+   "experiments": [
+    [
+     "تعتمد عليها مع update",
+     "القيمة مش هتتولد."
+    ],
+    [
+     "تحفظ داخل pre_save",
+     "حلقة لا نهائية محتملة."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "مخاطر الإشارات",
+   "difficulty": "hard",
+   "objective": "تفهم الحدود.",
+   "lang": "python",
+   "setup": null,
+   "code": "# لا تعمل مع:\nOrder.objects.filter(status=\"new\").update(status=\"paid\")\n\n# تعمل مع:\nfor order in Order.objects.filter(status=\"new\"):\n    order.status = \"paid\"\n    order.save()",
+   "lines": [
+    [
+     "update",
+     "لا يشغّل إشارات."
+    ],
+    [
+     "loop",
+     "يشغّلها لكل صف."
+    ],
+    [
+     "الفايدة",
+     "توقعات واضحة."
+    ],
+    [
+     "الحذر",
+     "الأداء."
+    ]
+   ],
+   "output": "تعرف متى تعمل الإشارة ومتى لا.",
+   "experiments": [
+    [
+     "تتوقع إشارة بعد update",
+     "مش هتحصل."
+    ],
+    [
+     "تعمل loop على آلاف الصفوف",
+     "بطء."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "بديل أنسب",
+   "difficulty": "hard",
+   "objective": "تقارن بالحلول الأخرى.",
+   "lang": "python",
+   "setup": null,
+   "code": "# بدائل الإشارات\n# 1) داخل save() أو clean() للموديل\n# 2) في الخدمة (service) اللي بتنفذ العملية\n# 3) في العرض بعد الحفظ\n# 4) في مهمة خلفية (Celery)\n\n# الإشارة مناسبة لو الحفظ ممكن يحصل من أماكن كثيرة",
+   "lines": [
+    [
+     "الخدمة",
+     "أوضح."
+    ],
+    [
+     "الإشارة",
+     "لكل المسارات."
+    ],
+    [
+     "المهمة",
+     "للعمل الثقيل."
+    ],
+    [
+     "القاعدة",
+     "أقل سحرية ممكن."
+    ]
+   ],
+   "output": "قرار مبرر بين الإشارة والبدائل.",
+   "experiments": [
+    [
+     "تستخدم إشارة لبريد بطيء",
+     "بيبطأ الحفظ."
+    ],
+    [
+     "تنسى الإشارة في التوثيق",
+     "سلوك مخفي."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "إرسال بريد داخل post_save",
+   "lang": "python",
+   "wrong": "@receiver(post_save, sender=Order)\ndef notify(sender, instance, **kwargs):\n    send_mail(...)",
+   "whyWrong": "البريد بيتبعت داخل المعاملة، وأي فشل بيكسر الحفظ، والبطء بيأثر على المستخدم.",
+   "error": "حفظ الطلب بياخد ثوانٍ",
+   "right": "# استخدم مهمة خلفية أو transaction.on_commit",
+   "prevent": "أجّل العمل الثقيل لمهمة خلفية."
+  },
+  {
+   "title": "نسيان شرط created",
+   "lang": "python",
+   "wrong": "@receiver(post_save, sender=Profile)\ndef create_settings(sender, instance, **kwargs):\n    Settings.objects.create(profile=instance)",
+   "whyWrong": "بيحاول ينشئ إعدادات مع كل حفظ، فبيحصل خطأ تكرار.",
+   "error": "IntegrityError عند تحديث البروفايل",
+   "right": "if created:\n    Settings.objects.create(profile=instance)",
+   "prevent": "افحص created أو استخدم get_or_create."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "حفظ الطلب بياخد ثوانٍ",
+   "meaning": "البريد بيتبعت داخل المعاملة، وأي فشل بيكسر الحفظ، والبطء بيأثر على المستخدم.",
+   "fix": "أجّل العمل الثقيل لمهمة خلفية."
+  },
+  {
+   "error": "IntegrityError عند تحديث البروفايل",
+   "meaning": "بيحاول ينشئ إعدادات مع كل حفظ، فبيحصل خطأ تكرار.",
+   "fix": "افحص created أو استخدم get_or_create."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "استخدم dispatch_uid لمنع التسجيل المزدوج.",
+   "افحص created في post_save.",
+   "لا تعمل عملًا ثقيلًا داخل الإشارة."
+  ],
+  "should": [
+   "سجّل الإشارات في apps.ready.",
+   "وثّق كل إشارة في المشروع.",
+   "استخدم transaction.on_commit للتأثيرات الخارجية."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "signal",
+   "b": "save()",
+   "when": "الأول لمسارات متعددة؛ التاني للموديل نفسه."
+  },
+  {
+   "a": "post_save",
+   "b": "pre_save",
+   "when": "الأول بعد الحفظ؛ التاني قبله."
+  },
+  {
+   "a": "إشارة",
+   "b": "مهمة خلفية",
+   "when": "الأول متزامنة؛ التانية مؤجلة."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اكتب إشارة تسجل طلبًا جديدًا.",
+   "hint": "post_save.",
+   "solution": "@receiver(post_save, sender=Order)\ndef log_order(sender, instance, created, **kwargs):\n    if created:\n        print(\"طلب جديد:\", instance.number)",
+   "lang": "python"
+  },
+  {
+   "level": "medium",
+   "task": "سجّل الإشارات من apps.ready.",
+   "hint": "apps.",
+   "solution": "def ready(self):\n    from . import signals  # noqa: F401",
+   "lang": "python"
+  },
+  {
+   "level": "hard",
+   "task": "اشرح لماذا update لا يشغّل الإشارات، وما البديل.",
+   "hint": "حدود.",
+   "solution": "# update بينفذ SQL مباشرة بدون save()\n# البديل: loop مع save أو مهمة خلفية",
+   "lang": "python"
+  },
+  {
+   "level": "real",
+   "task": "راجع مشروعك: أي إشارات موجودة؟ وأي واحدة بتعمل عملًا ثقيلًا؟",
+   "hint": "تدقيق.",
+   "solution": "grep -rn \"@receiver\" */signals.py",
+   "lang": "shell"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إمتى بتشتغل post_save؟",
+   "options": [
+    "قبل الحفظ",
+    "بعد الحفظ",
+    "عند الحذف",
+    "عند الاستعلام"
+   ],
+   "answer": 1,
+   "whyRight": "بعد الحفظ.",
+   "whyWrong": [
+    "ده pre_save.",
+    "صح.",
+    "ده post_delete.",
+    "مش كده."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيمنع التسجيل المزدوج؟",
+   "options": [
+    "sender",
+    "dispatch_uid",
+    "created",
+    "kwargs"
+   ],
+   "answer": 1,
+   "whyRight": "dispatch_uid.",
+   "whyWrong": [
+    "ده الموديل.",
+    "صح.",
+    "ده حالة.",
+    "ده وسائط."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "update() بيشغّل الإشارات.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "لا يشغّل save.",
+   "whyWrong": [
+    "غلط.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إشارة بتبعت بريد وبطيئة — الأثر على الحفظ؟",
+   "options": [
+    "لا شيء",
+    "بطء الحفظ",
+    "يحذف",
+    "يُلغى الحفظ دائمًا"
+   ],
+   "answer": 1,
+   "whyRight": "بتنفذ داخل الطلب.",
+   "whyWrong": [
+    "بيأثر.",
+    "صح.",
+    "مش بيحذف.",
+    "مش دائمًا."
+   ]
+  },
+  {
+   "type": "explain",
+   "q": "اشرح ليه الإشارات بتصعّب تتبع السلوك.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "لأن التنفيذ بيحصل بعيدًا عن مكان الحفظ، فالمطوّر مش شايف السبب في الكود اللي بيقراه.",
+   "modelAnswer": "لما تحفظ كائنًا في عرض، مش بتشوف في العرض إن بريدًا بيتبعت أو صفًا تاني بيتضاف. التنفيذ بيحصل في ملف signals بعيد، وبيتحمل وقت تشغيل التطبيق. ده بيخلي التشخيص أصعب: نتيجة غير متوقعة، أو خطأ في مكان مش متوقع. عشان كده الأفضل توثّق الإشارات، وتحط العمل الثقيل في مهمة خلفية، وتستخدم الإشارة فقط لما الحفظ ممكن يحصل من مسارات كثيرة فعلًا."
+  }
+ ],
+ "miniProject": {
+  "title": "إشارات منظمة لمشروع",
+  "goal": "تضيف إشارتين مفيدتين وتوثقهما وتختبرهما.",
+  "requirements": [
+   "إشارة إنشاء إعدادات.",
+   "إشارة تسجيل.",
+   "تسجيل من apps.ready.",
+   "dispatch_uid.",
+   "اختبارات."
+  ],
+  "steps": [
+   "اكتب signals.py.",
+   "اربطها في ready.",
+   "أضف الشروط.",
+   "أضف اختبارات.",
+   "وثّق السلوك."
+  ],
+  "starter": "@receiver(post_save, sender=Profile)",
+  "solution": "@receiver(post_save, sender=Profile, dispatch_uid=\"profile_settings\")\ndef create_settings(sender, instance, created, **kwargs):\n    if created:\n        Settings.objects.create(profile=instance)\n\n@receiver(post_save, sender=Order, dispatch_uid=\"order_log\")\ndef log_order(sender, instance, created, **kwargs):\n    if created:\n        logger.info(\"order created: %s\", instance.number)",
+  "solutionNotes": "الإشارات محدودة المسؤولية ومسجلة بمعرّف فريد، فمفيش تنفيذ مزدوج.",
+  "improvements": [
+   "أضف on_commit للبريد.",
+   "أضف اختبارات لكل إشارة.",
+   "أضف توثيقًا."
+  ],
+  "deliverable": "signals.py + apps.py + اختبارات.",
+  "lang": "python"
+ },
+ "summary": [
+  "الإشارة إعلان عن حدث.",
+  "@receiver لتسجيل مستقبل.",
+  "created يفرق الإنشاء عن التحديث.",
+  "update لا يشغّل الإشارات.",
+  "العمل الثقيل يبقى خارج الإشارة."
+ ],
+ "checklist": [
+  "أفهم فكرة الإشارة والمستقبل.",
+  "أستخدم receiver لتسجيل دالة.",
+  "أعرف مخاطر الإشارات.",
+  "أقرر إمتى تستخدمها وإمتى لا."
+ ],
+ "glossary": [
+  {
+   "ar": "signal",
+   "en": "signal",
+   "meaning": "إعلان عن حدث في Django."
+  },
+  {
+   "ar": "receiver",
+   "en": "receiver",
+   "meaning": "دالة تستجيب لإشارة."
+  },
+  {
+   "ar": "dispatch_uid",
+   "en": "dispatch_uid",
+   "meaning": "معرّف يمنع تسجيل المستقبل مرتين."
+  }
+ ],
+ "references": [
+  {
+   "title": "Django — Signals",
+   "url": "https://docs.djangoproject.com/en/5.1/topics/signals/"
+  },
+  {
+   "title": "Django — Listening to signals",
+   "url": "https://docs.djangoproject.com/en/5.1/topics/signals/#listening-to-signals"
+  }
+ ],
+ "nextLessonId": "django_roadmap/signals/built_in_signals",
+ "nextNote": "الأساسيات اتغطت. الدرس الجاي عن الإشارات الجاهزة في Django.",
+ "contentVersion": "3.0"
+}
