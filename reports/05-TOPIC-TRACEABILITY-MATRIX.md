@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T19:18:16.502Z
+Generated: 2026-12-21T19:19:11.111Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -288,7 +288,7 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 280 | javascript_roadmap | الدوال (Functions) | تعريف الدوال | `javascript_roadmap/function_basics/function_declaration` | yes | CODE_TESTED |
 | 281 | javascript_roadmap | الدوال (Functions) | Function Expressions | `javascript_roadmap/function_basics/function_expression` | yes | CODE_TESTED |
 | 282 | javascript_roadmap | الدوال (Functions) | Arrow Functions | `javascript_roadmap/function_basics/arrow_functions` | yes | CODE_TESTED |
-| 283 | javascript_roadmap | الدوال (Functions) | المعاملات وقيمها الافتراضية | `javascript_roadmap/function_advanced/parameters` | — | NOT_STARTED |
+| 283 | javascript_roadmap | الدوال (Functions) | المعاملات وقيمها الافتراضية | `javascript_roadmap/function_advanced/parameters` | yes | CODE_TESTED |
 | 284 | javascript_roadmap | الدوال (Functions) | Rest و Spread Operators | `javascript_roadmap/function_advanced/rest_spread` | — | NOT_STARTED |
 | 285 | javascript_roadmap | الدوال (Functions) | Callback Functions | `javascript_roadmap/function_advanced/callback` | — | NOT_STARTED |
 | 286 | javascript_roadmap | الدوال (Functions) | Higher Order Functions | `javascript_roadmap/function_advanced/higher_order` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 18 with a V3 replacement, 7 complete.
+Totals: 1014 original topics, 19 with a V3 replacement, 7 complete.

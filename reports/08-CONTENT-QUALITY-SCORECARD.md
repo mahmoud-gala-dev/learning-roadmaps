@@ -1,19 +1,19 @@
 # 08 — Content quality scorecard
 
-Generated: 2026-12-21T19:18:16.639Z
+Generated: 2026-12-21T19:19:11.221Z
 
 Method: each lesson is scored against the brief's eight weighted criteria. Every point comes from a measurable
 fact (field lengths, counts, validator result, executed example result, rendered page). Semantic quality —
 is the Arabic clear, is the analogy honest, is the explanation correct — is **not** machine-checkable and is
 flagged as pending editorial review rather than counted as passed.
 
-Lessons scored: **18**
+Lessons scored: **19**
 
-Average structural score: **95/100** (target 90)
+Average structural score: **94/100** (target 90)
 
 | roadmap | lessons scored | average |
 |---|---|---|
-| javascript_roadmap | 18 | 95 |
+| javascript_roadmap | 19 | 94 |
 
 ## Per lesson
 
@@ -22,6 +22,7 @@ Average structural score: **95/100** (target 90)
 | javascript_roadmap/control_flow/if_else | 13 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **96** |
 | javascript_roadmap/control_flow/switch | 11 | 20 | 10 | 14 | 10 | 10 | 10 | 8 | **92** |
 | javascript_roadmap/control_flow/ternary | 11 | 20 | 8 | 14 | 10 | 10 | 10 | 8 | **91** |
+| javascript_roadmap/function_advanced/parameters | 11 | 20 | 10 | 14 | 10 | 10 | 10 | 8 | **93** |
 | javascript_roadmap/function_basics/arrow_functions | 13 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **96** |
 | javascript_roadmap/function_basics/function_declaration | 12 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **95** |
 | javascript_roadmap/function_basics/function_expression | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 8 | **96** |
