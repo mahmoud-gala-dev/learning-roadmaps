@@ -1,0 +1,508 @@
+{
+ "id": "nextjs_roadmap/other_platforms/docker_deployment",
+ "roadmapId": "nextjs_roadmap",
+ "sectionId": "other_platforms",
+ "topicId": "other_platforms",
+ "lessonId": "docker_deployment",
+ "slug": "docker-deployment",
+ "titleAr": "النشر بـ Docker",
+ "titleEn": "Deploying with Docker",
+ "difficulty": "intermediate",
+ "level": 5,
+ "estimatedMinutes": 20,
+ "prerequisites": [
+  "nextjs_roadmap/other_platforms/aws_deployment"
+ ],
+ "objectives": [
+  "تعمل Dockerfile متعدد المراحل لمشروع Next.js.",
+  "تستخدم output standalone لتصغير الصورة.",
+  "تشغّل السيرفر داخل الحاوية بشكل صحيح.",
+  "تتجنب الأخطاء الشائعة في بناء الصور."
+ ],
+ "introduction": "Docker بيحزم تطبيقك مع بيئة التشغيل بتاعته، فبيشتغل بنفس الشكل على أي سيرفر. لـ Next.js فيه وضع خاص اسمه standalone بيطلع سيرفر صغير فيه الملفات اللي محتاجها بس، وده بيخلي الصورة أصغر بكتير.",
+ "what": "المكونات الأساسية:\n• `output: standalone` في `next.config` بيطلع مجلد فيه `server.js` والملفات المطلوبة.\n• Dockerfile متعدد المراحل: مرحلة بتبني، ومرحلة تشغيل خفيفة.\n• لازم تنسخ `.next/static` و`public` بنفسك، لأن standalone مش بيضمهم.\n• السيرفر بيقرأ `PORT` و`HOSTNAME` من البيئة.\n\nأخطاء بتتكرر:\n• نسيان `.next/static` فالصور والستايل بيضيعوا.\n• تشغيل `next start` بدل `node server.js` مع standalone.\n• نسخ `node_modules` كامل بدل الاعتماد على مخرجات البناء.\n• بناء بدون `npm ci` فالإصدارات بتختلف.",
+ "termEn": "Standalone output",
+ "why": "الحاوية بتديك بيئة متطابقة بين جهازك والسيرفر. والوضع standalone بيقلل حجم الصورة ووقت البدء، وده بيفرق في التكلفة والاستقرار.",
+ "analogy": {
+  "text": "زي شنطة سفر مجهزة: فيها هدومك الأساسية بس، مش الدولاب كله. الحاوية الصغيرة بتوصل أسرع وتستهلك أقل.",
+  "examples": [
+   {
+    "scene": "الدولاب كله.",
+    "maps": "node_modules كامل."
+   },
+   {
+    "scene": "الشنطة المجهزة.",
+    "maps": "مخرجات standalone."
+   },
+   {
+    "scene": "السفر.",
+    "maps": "تشغيل الحاوية."
+   }
+  ],
+  "diagram": "بناء → standalone → صورة صغيرة → تشغيل.",
+  "limits": "الشنطة المجهزة لازم تتظبط مرة صح، وإلا تنسى حاجة مهمة زي الملفات الثابتة."
+ },
+ "terms": [
+  {
+   "ar": "حاوية",
+   "en": "Container",
+   "meaning": "بيئة تشغيل معزولة."
+  },
+  {
+   "ar": "صورة",
+   "en": "Image",
+   "meaning": "قالب الحاوية."
+  },
+  {
+   "ar": "مخرجات مستقلة",
+   "en": "Standalone",
+   "meaning": "مخرجات فيها السيرفر المطلوب فقط."
+  }
+ ],
+ "syntax": {
+  "code": "// next.config.js\nconst nextConfig = { output: 'standalone' };\nmodule.exports = nextConfig;\n\n// Dockerfile\nFROM node:20-alpine AS deps\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci\n\nFROM node:20-alpine AS builder\nWORKDIR /build\nCOPY --from=deps /app/node_modules ./node_modules\nCOPY . .\nRUN npm run build\n\nFROM node:20-alpine AS runner\nWORKDIR /app\nENV NODE_ENV=production\nCOPY --from=builder /build/.next/standalone ./\nCOPY --from=builder /build/.next/static ./.next/static\nCOPY --from=builder /build/public ./public\nEXPOSE 3000\nCMD [\"node\", \"server.js\"]",
+  "lang": "bash",
+  "notes": [
+   "ثلاث مراحل: اعتماديات، بناء، تشغيل.",
+   "npm ci بيضمن إصدارات ثابتة.",
+   "نسخ static وpublic ضروري.",
+   "الأمر النهائي node server.js."
+  ]
+ },
+ "examples": [
+  {
+   "title": "حساب حجم الصورة",
+   "difficulty": "easy",
+   "objective": "تشوف فرق الحجم بين الطريقتين.",
+   "lang": "js",
+   "code": "const full = 900;\nconst standalone = 180;\nconst saved = full - standalone;\nconsole.log('الحجم الكامل (ميجا):', full);\nconsole.log('حجم standalone (ميجا):', standalone);\nconsole.log('التوفير:', saved, 'ميجا');\nconsole.log('نسبة التوفير:', Math.round((saved / full) * 100) + '%');",
+   "lines": [
+    [
+     "const full = 900;",
+     "حجم صورة فيها كل الاعتماديات."
+    ],
+    [
+     "const standalone = 180;",
+     "حجم صورة standalone."
+    ],
+    [
+     "const saved = full - standalone;",
+     "الفرق."
+    ],
+    [
+     "console.log('الحجم الكامل (ميجا):', full);",
+     "الحجم الكامل."
+    ],
+    [
+     "console.log('حجم standalone (ميجا):', standalone);",
+     "حجم المستقل."
+    ],
+    [
+     "console.log('التوفير:', saved, 'ميجا');",
+     "الوفر بالميجا."
+    ],
+    [
+     "console.log('نسبة التوفير:', Math.round((saved / full) * 100) + '%');",
+     "الوفر بالنسبة."
+    ]
+   ],
+   "output": "الحجم الكامل (ميجا): 900\nحجم standalone (ميجا): 180\nالتوفير: 720 ميجا\nنسبة التوفير: 80%",
+   "experiments": [
+    {
+     "change": "قلل الحجم الكامل لـ 400",
+     "result": "النسبة بتتغير."
+    },
+    {
+     "change": "زوّد حجم standalone لـ 350",
+     "result": "الوفر بيقل."
+    }
+   ],
+   "related": [],
+   "run": true,
+   "runtime": "node"
+  },
+  {
+   "title": "Dockerfile متعدد المراحل",
+   "difficulty": "medium",
+   "objective": "تعمل صورة صغيرة تشتغل صح.",
+   "lang": "bash",
+   "setup": "مشروع Next.js 16 عايز تنشره على سيرفر فيه Docker.",
+   "code": "FROM node:20-alpine AS deps\nCOPY package*.json /app/\nRUN cd /app && npm ci\n\nFROM node:20-alpine AS builder\nWORKDIR /build\nCOPY --from=deps /app/node_modules ./node_modules\nCOPY . .\nRUN npm run build\n\nFROM node:20-alpine AS runner\nWORKDIR /app\nENV NODE_ENV=production\nCOPY --from=builder /build/.next/standalone ./\nCOPY --from=builder /build/.next/static ./.next/static\nCOPY --from=builder /build/public ./public\nEXPOSE 3000\nCMD [\"node\", \"server.js\"]",
+   "lines": [
+    [
+     "FROM node:20-alpine AS deps",
+     "مرحلة الاعتماديات."
+    ],
+    [
+     "COPY package*.json /app/",
+     "نسخ ملفات الحزم لمجلد التطبيق."
+    ],
+    [
+     "RUN cd /app && npm ci",
+     "تثبيت دقيق داخل مجلد التطبيق."
+    ],
+    [
+     "FROM node:20-alpine AS builder",
+     "مرحلة البناء."
+    ],
+    [
+     "WORKDIR /build",
+     "مجلد العمل في مرحلة البناء."
+    ],
+    [
+     "COPY --from=deps /app/node_modules ./node_modules",
+     "نقل الاعتماديات المثبتة."
+    ],
+    [
+     "COPY . .",
+     "نسخ الكود."
+    ],
+    [
+     "RUN npm run build",
+     "البناء."
+    ],
+    [
+     "FROM node:20-alpine AS runner",
+     "مرحلة التشغيل."
+    ],
+    [
+     "WORKDIR /app",
+     "مجلد العمل في مرحلة التشغيل."
+    ],
+    [
+     "ENV NODE_ENV=production",
+     "بيئة إنتاج."
+    ],
+    [
+     "COPY --from=builder /build/.next/standalone ./",
+     "نسخ السيرفر المستقل."
+    ],
+    [
+     "COPY --from=builder /build/.next/static ./.next/static",
+     "نسخ الملفات الثابتة."
+    ],
+    [
+     "COPY --from=builder /build/public ./public",
+     "نسخ الملفات العامة."
+    ],
+    [
+     "EXPOSE 3000",
+     "المنفذ."
+    ],
+    [
+     "CMD [\"node\", \"server.js\"]",
+     "أمر التشغيل."
+    ]
+   ],
+   "output": "الصورة النهائية فيها سيرفر Next.js والملفات الثابتة بس، وبتشغّل node server.js على المنفذ 3000.",
+   "experiments": [
+    {
+     "change": "شيل نسخ static",
+     "result": "ستايل وصور ناقصة في المتصفح."
+    },
+    {
+     "change": "استخدم npm install بدل ci",
+     "result": "إصدارات ممكن تختلف بين البناء."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "المنفذ من البيئة",
+   "difficulty": "medium",
+   "objective": "تفهم قراءة PORT داخل الحاوية.",
+   "lang": "js",
+   "code": "function getConfig(env) {\n  return { port: Number(env.PORT || 3000), host: env.HOSTNAME || '0.0.0.0' };\n}\nconsole.log('الافتراضي:', getConfig({}));\nconsole.log('مع بيئة مخصصة:', getConfig({ PORT: '8080', HOSTNAME: '127.0.0.1' }));",
+   "lines": [
+    [
+     "function getConfig(env) {",
+     "دالة بتقرأ إعدادات من البيئة."
+    ],
+    [
+     "return { port: Number(env.PORT || 3000), host: env.HOSTNAME || '0.0.0.0' };",
+     "المنفذ مع قيمة افتراضية."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "console.log('الافتراضي:', getConfig({}));",
+     "بدون متغيرات."
+    ],
+    [
+     "console.log('مع بيئة مخصصة:', getConfig({ PORT: '8080', HOSTNAME: '127.0.0.1' }));",
+     "بمتغيرات مخصصة."
+    ]
+   ],
+   "output": "الافتراضي: { port: 3000, host: '0.0.0.0' }\nمع بيئة مخصصة: { port: 8080, host: '127.0.0.1' }",
+   "experiments": [
+    {
+     "change": "مرر PORT غير رقمي",
+     "result": "المنفذ بيطلع NaN، فلازم تحقق."
+    },
+    {
+     "change": "احذف الافتراضي",
+     "result": "لازم تمرر المنفذ دائمًا."
+    }
+   ],
+   "related": [],
+   "run": true,
+   "runtime": "node"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "نسيان الملفات الثابتة",
+   "lang": "bash",
+   "wrong": "نسخ standalone فقط",
+   "whyWrong": "الستايل والصور في .next/static مش جوه standalone.",
+   "error": "صفحة بدون تنسيق.",
+   "right": "انسخ .next/static وpublic",
+   "prevent": "اختبر الصورة محليًا قبل النشر."
+  },
+  {
+   "title": "تشغيل الأمر الغلط",
+   "lang": "bash",
+   "wrong": "next start مع standalone",
+   "whyWrong": "standalone بيطلع server.js خاص.",
+   "error": "خطأ أو سلوك غير متوقع.",
+   "right": "node server.js",
+   "prevent": "ثبّت أمر التشغيل في Dockerfile."
+  },
+  {
+   "title": "نسخ node_modules كامل",
+   "lang": "bash",
+   "wrong": "COPY . . في مرحلة التشغيل",
+   "whyWrong": "الصورة بتكبر وتحمّل ملفات مش محتاجها.",
+   "error": "مفيش خطأ: صورة ضخمة.",
+   "right": "انسخ المخرجات فقط",
+   "prevent": "استخدم .dockerignore."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الصورة بتتبني وبعدين السيرفر بيموت",
+   "meaning": "ملف server.js مش موجود.",
+   "fix": "تأكد من output standalone."
+  },
+  {
+   "error": "الصفحات بترجع 404",
+   "meaning": "نسخ ناقص أو منفذ غلط.",
+   "fix": "راجع النسخ والمنفذ."
+  },
+  {
+   "error": "متغيرات فاضية داخل الحاوية",
+   "meaning": "مش متوارثة.",
+   "fix": "مررها وقت التشغيل."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "استخدم output standalone.",
+   "ابنِ بمراحل متعددة.",
+   "انسخ static وpublic.",
+   "شغّل node server.js."
+  ],
+  "should": [
+   "أضف .dockerignore.",
+   "استخدم مستخدم غير جذر.",
+   "ثبّت الإصدارات بـ npm ci."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "standalone",
+   "b": "node_modules كامل",
+   "when": "المستقل أصغر وأسرع، والكامل أسهل في التشخيص."
+  },
+  {
+   "a": "حاوية",
+   "b": "منصة مُدارة",
+   "when": "الحاوية تحكم أكبر، والمنصة أسرع في البداية."
+  },
+  {
+   "a": "npm ci",
+   "b": "npm install",
+   "when": "ci للتكرار الدقيق، وinstall للتطوير."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "شغّل next build مع output standalone وشوف المخرجات.",
+   "hint": "next.config.",
+   "lang": "bash",
+   "solution": "أضف output: 'standalone' ثم نفّذ npm run build وافتح مجلد .next/standalone."
+  },
+  {
+   "level": "medium",
+   "task": "اكتب Dockerfile من ثلاث مراحل.",
+   "hint": "deps/builder/runner.",
+   "lang": "bash",
+   "solution": "مرحلة تثبيت، مرحلة بناء، مرحلة تشغيل تنسخ standalone وstatic وpublic."
+  },
+  {
+   "level": "hard",
+   "task": "أضف مستخدم غير جذر للحاوية.",
+   "hint": "USER.",
+   "lang": "bash",
+   "solution": "أضف RUN addgroup/adduser ثم USER nextjs قبل CMD."
+  },
+  {
+   "level": "real",
+   "task": "قارن حجم الصورة قبل وبعد standalone.",
+   "hint": "docker images.",
+   "lang": "bash",
+   "solution": "ابنِ نسختين وقارن الأحجام، وسجّل الفرق في جدول."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه الأمر الصح لتشغيل standalone؟",
+   "options": [
+    "next start",
+    "node server.js",
+    "npm start دائمًا",
+    "node index.js"
+   ],
+   "answer": 1,
+   "whyRight": "standalone بيطلع server.js.",
+   "whyWrong": [
+    "مش الأمر الصح.",
+    "صح.",
+    "مش مضمون.",
+    "مش موجود."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "standalone بيضم .next/static تلقائيًا.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "لازم تنسخها بنفسك.",
+   "whyWrong": [
+    "غلط.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه نتيجة نسيان نسخ public؟",
+   "options": [
+    "خطأ بناء",
+    "ملفات عامة ناقصة",
+    "بطء",
+    "مفيش أثر"
+   ],
+   "answer": 1,
+   "whyRight": "الصور والأيقونات مش هتظهر.",
+   "whyWrong": [
+    "البناء ناجح.",
+    "صح.",
+    "مش بطء.",
+    "فيه أثر."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "ليه بنستخدم npm ci في البناء؟",
+   "options": [
+    "أسرع دائمًا",
+    "إصدارات دقيقة",
+    "بيوفر مساحة",
+    "بيصلح الأخطاء"
+   ],
+   "answer": 1,
+   "whyRight": "بيعتمد على lockfile.",
+   "whyWrong": [
+    "مش دايمًا.",
+    "صح.",
+    "مش مساحة.",
+    "مش بيصلح."
+   ]
+  },
+  {
+   "type": "fill",
+   "q": "أكمل: الأمر النهائي في الحاوية بيشغّل ___.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "server.js.",
+   "modelAnswer": "node server.js"
+  }
+ ],
+ "miniProject": {
+  "title": "حاوية إنتاجية كاملة",
+  "goal": "تبني صورة Next.js صغيرة وتشغّلها محليًا.",
+  "requirements": [
+   "output standalone.",
+   "Dockerfile متعدد المراحل.",
+   "ملفات ثابتة منسوخة.",
+   "تشغيل واختبار."
+  ],
+  "steps": [
+   "اضبط standalone.",
+   "اكتب Dockerfile.",
+   "أضف .dockerignore.",
+   "ابنِ الصورة.",
+   "شغّلها.",
+   "اختبر الصفحات."
+  ],
+  "lang": "bash",
+  "starter": "docker build -t my-app .",
+  "solution": "اضبط output standalone، اكتب Dockerfile بثلاث مراحل، أضف .dockerignore، ابنِ الصورة، شغّلها على المنفذ 3000، ثم افتح الصفحات وتأكد إن الستايل والصور ظاهرة.",
+  "solutionNotes": "الصورة الصغيرة بتقلل وقت النشر والتكلفة، والاختبار المحلي بيكشف النسخ الناقص قبل السيرفر.",
+  "improvements": [
+   "أضف فحص صحة.",
+   "أضف مستخدم غير جذر.",
+   "أضف وسوم إصدار."
+  ],
+  "deliverable": "صورة Docker شغالة ومختبرة."
+ },
+ "summary": [
+  "standalone بيطلع سيرفر صغير للتشغيل.",
+  "Dockerfile متعدد المراحل بيقلل حجم الصورة.",
+  "لازم تنسخ static وpublic بنفسك.",
+  "الأمر الصحيح هو node server.js.",
+  "اختبر الصورة محليًا قبل النشر."
+ ],
+ "glossary": [
+  {
+   "ar": "حاوية",
+   "en": "Container",
+   "meaning": "بيئة معزولة."
+  },
+  {
+   "ar": "صورة",
+   "en": "Image",
+   "meaning": "قالب الحاوية."
+  },
+  {
+   "ar": "مستقل",
+   "en": "Standalone",
+   "meaning": "مخرجات مكتفية."
+  }
+ ],
+ "references": [
+  {
+   "title": "Next.js — Deploying",
+   "url": "https://nextjs.org/docs/app/getting-started/deploying"
+  },
+  {
+   "title": "Next.js — next.config options",
+   "url": "https://nextjs.org/docs/app/api-reference/config/next-config-js"
+  }
+ ],
+ "nextLessonId": "nextjs_roadmap/production_optimization/environment_variables",
+ "contentVersion": "3.0",
+ "checklist": [
+  "تعمل Dockerfile متعدد المراحل لمشروع Next.js.",
+  "تستخدم output standalone لتصغير الصورة.",
+  "تشغّل السيرفر داخل الحاوية بشكل صحيح.",
+  "تتجنب الأخطاء الشائعة في بناء الصور."
+ ]
+}
