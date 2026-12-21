@@ -12,13 +12,29 @@ inspected). Anything not yet covered is listed as pending, not as passed.
 |---|---|---|
 | Every inline script parses | syntax check of each inline `<script>` in `dist-qa/index.html` | **3/3 parse** |
 | Content rules (§14) | `node build/v3-validate.mjs` | **938/1014 lessons validated, 0 errors** |
-| Code examples run and match their promised output | `node tests/v3-examples.mjs` | **1086 executed, 1086 pass, 0 failing**, 2286 not executed here (PHP/WordPress examples whose runtime this box does not run) |
+| Code examples run and match their promised output | `node tests/v3-examples.mjs` | **1086 executed, 1086 pass, 0 failing**; 2376 not executed here (PHP/WordPress examples whose runtime this box does not have) — the WordPress 69-108 set is covered separately below |
 | Render: every written lesson renders its full card | `node tests/v3-static.mjs --dist --missing --max 10 --conc 3` | **918 entries verified on the served split build** (tree 2ed1b52); the 20 WordPress lessons merged at 5073733 are **pending a delta render** |
 | The render checker can fail | `node tests/v3-checker.test.mjs` | **7/7**, fixtures are real Chrome dumps; negative controls: a page that rendered nothing, a lesson with no V3 content, another lesson's card, a card with one section removed |
 | Lesson chain (`nextLessonId` vs site order) | `node build/v3-release.mjs` (dry run) | **0 chain defects** |
 | Mobile bar's التالي goes where the desktop pager goes | `node tests/v3-bbar.test.mjs` | **1014/1014 lessons correct**, and the item is dropped at the end of the whole path |
 | Mobile bar's التالي actually navigates when tapped | `node tests/v3-bbar-binding.test.mjs` | **6/6**: handler attached, mid-path forward, roadmap end into the next roadmap, nothing at the path end, item hidden there and back mid-path |
 | Release gate | `node build/v3-release.mjs` | **BLOCKING on one item only:** "only 938 of 1014 lessons written". Validation, examples and lesson count otherwise clean. |
+
+### Independent PHP verification — WordPress 69-108
+
+This repo's gate cannot execute PHP (no PHP runtime in the merge sandbox), so those examples are
+recorded as skipped, never as passing. An independent verifier covered them instead: it took the
+merged content at tree **71e5a07**, hash-checked all 40 files in
+`content/v3/wordpress_plugins_roadmap` for indices 69-108, and ran their examples on **PHP 8.4.29**.
+Result: **120 examples, 120 lint clean, 120 executed, 120 outputs matching the text the lessons
+display, 0 mismatches.** None of them needs a WordPress install or an extension the sandbox lacks.
+Those examples are execution-verified by that verifier, not by this gate, and the wording above keeps
+that distinction.
+
+The same pass found content defects in that range, which are **open** until a fix bundle lands:
+three exercise solutions that do not parse (two `function key()` redeclarations, one
+`protected function setUp()` outside a class), and 161 of 240 `mistakes[].wrong`/`.right` fields
+holding Arabic prose inside boxes the page labels as wrong code / right code.
 
 ### What changed in this pass
 

@@ -1,13 +1,13 @@
 # Code example validation
 
-Generated: 2026-12-21T23:27:37.678Z
+Generated: 2026-12-21T23:32:41.799Z
 
 | metric | count |
 |---|---|
 | executed | 1086 |
 | passed | 1086 |
 | failed | 0 |
-| not executed | 2346 |
+| not executed | 2376 |
 
 - **skipped** django_roadmap/admin_basics/admin_site example 2 (runtime django not executed here)
 - **skipped** django_roadmap/admin_basics/admin_site example 3 (runtime django not executed here)
@@ -1077,6 +1077,15 @@ Generated: 2026-12-21T23:27:37.678Z
 - **skipped** wordpress_plugins_roadmap/block_patterns/register_pattern example 1 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/block_patterns/register_pattern example 2 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/block_patterns/register_pattern example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/caching/object_cache example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/caching/object_cache example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/caching/object_cache example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/caching/page_caching example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/caching/page_caching example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/caching/page_caching example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/caching/redis_memcached example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/caching/redis_memcached example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/caching/redis_memcached example 3 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/capabilities/current_user_can example 1 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/capabilities/current_user_can example 2 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/capabilities/current_user_can example 3 (runtime php not executed here)
@@ -1266,6 +1275,15 @@ Generated: 2026-12-21T23:27:37.678Z
 - **skipped** wordpress_plugins_roadmap/nonces/wp_verify_nonce example 3 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/nonces/wp_verify_nonce example 4 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/nonces/wp_verify_nonce example 5 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/optimization/database_indexing example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/optimization/database_indexing example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/optimization/database_indexing example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/optimization/lazy_loading example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/optimization/lazy_loading example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/optimization/lazy_loading example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/optimization/query_optimization example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/optimization/query_optimization example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/optimization/query_optimization example 3 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/options_api/add_option example 1 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/options_api/add_option example 2 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/options_api/add_option example 3 (runtime php not executed here)
@@ -1308,6 +1326,15 @@ Generated: 2026-12-21T23:27:37.678Z
 - **skipped** wordpress_plugins_roadmap/plugin_structure/plugin_header example 1 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/plugin_structure/plugin_header example 2 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/plugin_structure/plugin_header example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/premium_plugins/auto_updates example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/premium_plugins/auto_updates example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/premium_plugins/auto_updates example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/premium_plugins/licensing example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/premium_plugins/licensing example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/premium_plugins/licensing example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/premium_plugins/marketplaces example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/premium_plugins/marketplaces example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/premium_plugins/marketplaces example 3 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/rest_basics/rest_endpoints example 1 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/rest_basics/rest_endpoints example 2 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/rest_basics/rest_endpoints example 3 (runtime php not executed here)
@@ -1383,6 +1410,9 @@ Generated: 2026-12-21T23:27:37.678Z
 - **skipped** wordpress_plugins_roadmap/translation_files/pot_po_mo example 1 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/translation_files/pot_po_mo example 2 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/translation_files/pot_po_mo example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/updates/changelog example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/updates/changelog example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/updates/changelog example 3 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/updates/update_api example 1 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/updates/update_api example 2 (runtime php not executed here)
 - **skipped** wordpress_plugins_roadmap/updates/update_api example 3 (runtime php not executed here)

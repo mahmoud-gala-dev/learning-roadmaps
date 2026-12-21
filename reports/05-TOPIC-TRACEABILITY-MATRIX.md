@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T23:27:44.154Z
+Generated: 2026-12-21T23:32:43.590Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -1010,15 +1010,15 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1002 | wordpress_plugins_roadmap | Distribution و Publishing | readme.txt File | `wordpress_plugins_roadmap/plugin_repository/readme_txt` | yes | COMPLETE |
 | 1003 | wordpress_plugins_roadmap | Distribution و Publishing | Version Control | `wordpress_plugins_roadmap/updates/version_control` | yes | COMPLETE |
 | 1004 | wordpress_plugins_roadmap | Distribution و Publishing | Plugin Update API | `wordpress_plugins_roadmap/updates/update_api` | yes | COMPLETE |
-| 1005 | wordpress_plugins_roadmap | Distribution و Publishing | Changelog | `wordpress_plugins_roadmap/updates/changelog` | — | NOT_STARTED |
-| 1006 | wordpress_plugins_roadmap | Distribution و Publishing | Licensing Systems | `wordpress_plugins_roadmap/premium_plugins/licensing` | — | NOT_STARTED |
-| 1007 | wordpress_plugins_roadmap | Distribution و Publishing | Auto Updates | `wordpress_plugins_roadmap/premium_plugins/auto_updates` | — | NOT_STARTED |
-| 1008 | wordpress_plugins_roadmap | Distribution و Publishing | Marketplaces (CodeCanyon, etc.) | `wordpress_plugins_roadmap/premium_plugins/marketplaces` | — | NOT_STARTED |
-| 1009 | wordpress_plugins_roadmap | Performance Optimization | Object Cache | `wordpress_plugins_roadmap/caching/object_cache` | — | NOT_STARTED |
-| 1010 | wordpress_plugins_roadmap | Performance Optimization | Page Caching | `wordpress_plugins_roadmap/caching/page_caching` | — | NOT_STARTED |
-| 1011 | wordpress_plugins_roadmap | Performance Optimization | Redis و Memcached | `wordpress_plugins_roadmap/caching/redis_memcached` | — | NOT_STARTED |
-| 1012 | wordpress_plugins_roadmap | Performance Optimization | Query Optimization | `wordpress_plugins_roadmap/optimization/query_optimization` | — | NOT_STARTED |
-| 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
-| 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
+| 1005 | wordpress_plugins_roadmap | Distribution و Publishing | Changelog | `wordpress_plugins_roadmap/updates/changelog` | yes | COMPLETE |
+| 1006 | wordpress_plugins_roadmap | Distribution و Publishing | Licensing Systems | `wordpress_plugins_roadmap/premium_plugins/licensing` | yes | COMPLETE |
+| 1007 | wordpress_plugins_roadmap | Distribution و Publishing | Auto Updates | `wordpress_plugins_roadmap/premium_plugins/auto_updates` | yes | COMPLETE |
+| 1008 | wordpress_plugins_roadmap | Distribution و Publishing | Marketplaces (CodeCanyon, etc.) | `wordpress_plugins_roadmap/premium_plugins/marketplaces` | yes | COMPLETE |
+| 1009 | wordpress_plugins_roadmap | Performance Optimization | Object Cache | `wordpress_plugins_roadmap/caching/object_cache` | yes | COMPLETE |
+| 1010 | wordpress_plugins_roadmap | Performance Optimization | Page Caching | `wordpress_plugins_roadmap/caching/page_caching` | yes | COMPLETE |
+| 1011 | wordpress_plugins_roadmap | Performance Optimization | Redis و Memcached | `wordpress_plugins_roadmap/caching/redis_memcached` | yes | COMPLETE |
+| 1012 | wordpress_plugins_roadmap | Performance Optimization | Query Optimization | `wordpress_plugins_roadmap/optimization/query_optimization` | yes | COMPLETE |
+| 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | yes | COMPLETE |
+| 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | yes | COMPLETE |
 
-Totals: 1014 original topics, 958 with a V3 replacement, 958 complete.
+Totals: 1014 original topics, 968 with a V3 replacement, 968 complete.
