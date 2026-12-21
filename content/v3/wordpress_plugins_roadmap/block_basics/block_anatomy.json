@@ -1,0 +1,461 @@
+{
+  "id": "wordpress_plugins_roadmap/block_basics/block_anatomy",
+  "lessonId": "block_anatomy",
+  "slug": "block_anatomy",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "block_basics",
+  "topicId": "block_basics",
+  "titleAr": "تشريح الكتلة",
+  "titleEn": "Block Anatomy",
+  "termEn": "block anatomy",
+  "level": 4,
+  "difficulty": "advanced",
+  "estimatedMinutes": 45,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/block_basics/what_is_gutenberg"
+  ],
+  "objectives": [
+    "تعرف أجزاء الكتلة وملفاتها.",
+    "تكتب block.json صالحًا.",
+    "تعرف السمات وأنواعها.",
+    "تختار بين save وrender.",
+    "تتجنب أخطاء التسجيل الشائعة."
+  ],
+  "terms": [
+    {
+      "ar": "تشريح",
+      "en": "anatomy",
+      "meaning": "أجزاء الكتلة ووظائفها."
+    },
+    {
+      "ar": "بيان الكتلة",
+      "en": "block.json",
+      "meaning": "ملف تعريف الكتلة."
+    },
+    {
+      "ar": "دالة عرض",
+      "en": "render_callback",
+      "meaning": "دالة PHP بتولد HTML."
+    },
+    {
+      "ar": "سمة",
+      "en": "attribute",
+      "meaning": "بيانات الكتلة."
+    }
+  ],
+  "analogy": {
+    "text": "الكتلة زي جهاز صغير: بيان (block.json) بيقول إيه هو، ومحرك (edit/save) بيشتغل في المحرر، ومخرج (render) بيظهر للزائر.\n\nولو البيان مش مكتمل، الجهاز مش هيتعرّف عليه أصلًا.",
+    "examples": [
+      {
+        "scene": "بيان الجهاز",
+        "maps": "block.json"
+      },
+      {
+        "scene": "المحرك",
+        "maps": "edit/save"
+      },
+      {
+        "scene": "المخرج",
+        "maps": "render_callback"
+      }
+    ],
+    "diagram": "block.json → register_block_type → edit (المحرر) → save أو render → HTML.",
+    "limits": "التشبيه مش بيوضح إن المحرر بيعتمد على جافاسكربت، وإن الكتلة ممكن تبقى ديناميكية بلا HTML محفوظ."
+  },
+  "what": "أجزاء الكتلة:\n\n- block.json: name، title، category، icon، apiVersion، attributes، supports، render.\n- index.js: registerBlockType مع edit وsave.\n- edit: واجهة التحرير (JS).\n- save: HTML محفوظ (JS) للكتل الثابتة.\n- render_callback: عرض في PHP للكتل الديناميكية.\n- style.css وeditor.css للأنماط.\n\nقاعدة: الكتلة الديناميكية بتستخدم render فقط، والثابتة save.",
+  "why": "بدون فهم الأجزاء، الكتل بتتسجل غلط: مش ظاهرة، أو بتفقد سماتها، أو بتكسر المحرر. والاختيار بين save وrender بيحدد هل المحتوى قديم أم متجدد.\n\nوده أساس أي كتلة مخصصة.",
+  "introduction": "الدرس ده عن بناء الكتلة من أجزائها: إزاي تكتب block.json صالح، تعرّف السمات بأنواعها، وتختار بين كتلة ثابتة بsave وكتلة ديناميكية بـrender في PHP.",
+  "syntax": {
+    "code": "<?php\n// block.json\n// {\n//   \"apiVersion\": 3,\n//   \"name\": \"kotobi/book-card\",\n//   \"title\": \"بطاقة كتاب\",\n//   \"category\": \"widgets\",\n//   \"icon\": \"book\",\n//   \"textdomain\": \"kotobi\",\n//   \"attributes\": {\n//     \"bookId\": { \"type\": \"number\" },\n//     \"showExcerpt\": { \"type\": \"boolean\", \"default\": true }\n//   },\n//   \"supports\": { \"html\": false },\n//   \"render\": \"file:./render.php\"\n// }\n\nadd_action('init', 'kotobi_register_block');\n\nfunction kotobi_register_block(): void\n{\n    register_block_type(__DIR__ . '/block.json', [\n        'render_callback' => 'kotobi_render_book_card',\n    ]);\n}\n\nfunction kotobi_render_book_card(array $attributes): string\n{\n    $id = isset($attributes['bookId']) ? (int) $attributes['bookId'] : 0;\n\n    if ($id <= 0) {\n        return '';\n    }\n\n    return '<div class=\"kotobi-card\">' . esc_html(get_the_title($id)) . '</div>';\n}",
+    "lang": "php",
+    "notes": [
+      "apiVersion 3.",
+      "name بصيغة namespace/block.",
+      "attributes بأنواع.",
+      "render للديناميكية.",
+      "register_block_type."
+    ]
+  },
+  "examples": [
+    {
+      "title": "فحص block.json",
+      "difficulty": "medium",
+      "objective": "تتحقق من الحقول الإلزامية.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// التحقق من block.json قبل التسجيل\nfunction validateBlockJson(array $json): array\n{\n    $errors = [];\n\n    foreach (['name', 'title', 'category', 'apiVersion'] as $key) {\n        if (!isset($json[$key]) || $json[$key] === '') {\n            $errors[] = \"الحقل $key مطلوب\";\n        }\n    }\n\n    if (isset($json['name']) && !preg_match('#^[a-z0-9-]+/[a-z0-9-]+$#', $json['name'])) {\n        $errors[] = 'الاسم لازم يكون namespace/block';\n    }\n\n    if (isset($json['apiVersion']) && (int) $json['apiVersion'] < 2) {\n        $errors[] = 'apiVersion 2 أو أعلى';\n    }\n\n    $categories = ['text', 'media', 'design', 'widgets', 'theme', 'embed'];\n    if (isset($json['category']) && !in_array($json['category'], $categories, true)) {\n        $errors[] = 'تصنيف غير معروف';\n    }\n\n    return $errors;\n}\n\n$good = [\n    'name' => 'kotobi/book-card',\n    'title' => 'بطاقة كتاب',\n    'category' => 'widgets',\n    'apiVersion' => 3,\n    'textdomain' => 'kotobi',\n];\n\n$bad = ['name' => 'bookcard', 'category' => 'unknown', 'apiVersion' => 1];\n\necho 'سليم: ' . (validateBlockJson($good) === [] ? 'أيوة' : 'لأ') . PHP_EOL;\necho 'أخطاء: ' . implode(' | ', validateBlockJson($bad)) . PHP_EOL;",
+      "lines": [
+        [
+          "name",
+          "namespace/block."
+        ],
+        [
+          "category",
+          "قائمة."
+        ],
+        [
+          "apiVersion",
+          "2+."
+        ],
+        [
+          "title",
+          "مطلوب."
+        ]
+      ],
+      "output": "سليم: أيوة\nأخطاء: الحقل title مطلوب | الاسم لازم يكون namespace/block | apiVersion 2 أو أعلى | تصنيف غير معروف",
+      "experiments": [
+        {
+          "change": "استخدم apiVersion 3",
+          "result": "بيعدي."
+        },
+        {
+          "change": "شيل category",
+          "result": "خطأ."
+        }
+      ]
+    },
+    {
+      "title": "أنواع السمات",
+      "difficulty": "medium",
+      "objective": "تحوّل السمات لأنواعها.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// تعريف السمات وأنواعها\nfunction normalizeAttributes(array $attributes, array $defaults): array\n{\n    $out = [];\n\n    foreach ($attributes as $name => $schema) {\n        $type = $schema['type'] ?? 'string';\n        $value = $defaults[$name] ?? null;\n\n        if ($value === null) {\n            continue;\n        }\n\n        switch ($type) {\n            case 'number':\n                $out[$name] = (int) $value;\n                break;\n            case 'boolean':\n                $out[$name] = (bool) $value;\n                break;\n            case 'array':\n                $out[$name] = is_array($value) ? $value : [$value];\n                break;\n            default:\n                $out[$name] = (string) $value;\n        }\n    }\n\n    return $out;\n}\n\n$attributes = [\n    'bookId' => ['type' => 'number'],\n    'showExcerpt' => ['type' => 'boolean'],\n    'tags' => ['type' => 'array'],\n    'title' => ['type' => 'string'],\n];\n\n$defaults = ['bookId' => '12', 'showExcerpt' => 1, 'tags' => ['أساسيات'], 'title' => 'مقدمة'];\n\necho json_encode(normalizeAttributes($attributes, $defaults), JSON_UNESCAPED_UNICODE) . PHP_EOL;\necho 'عدد السمات: ' . count(normalizeAttributes($attributes, $defaults)) . PHP_EOL;",
+      "lines": [
+        [
+          "number",
+          "int."
+        ],
+        [
+          "boolean",
+          "bool."
+        ],
+        [
+          "array",
+          "مصفوفة."
+        ],
+        [
+          "string",
+          "نص."
+        ]
+      ],
+      "output": "{\"bookId\":12,\"showExcerpt\":true,\"tags\":[\"أساسيات\"],\"title\":\"مقدمة\"}\nعدد السمات: 4",
+      "experiments": [
+        {
+          "change": "شيل نوع number",
+          "result": "القيمة بتبقى نص."
+        },
+        {
+          "change": "أضف سمة بلا افتراضي",
+          "result": "بتتجاهل."
+        }
+      ]
+    },
+    {
+      "title": "save أم render",
+      "difficulty": "hard",
+      "objective": "تختار الطريقة الصح.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// اختيار طريقة العرض: save في JS أو render في PHP\nfunction renderMode(bool $dynamic, bool $hasSave): array\n{\n    if ($dynamic && $hasSave) {\n        return ['mode' => 'غير صالح', 'reason' => 'الكتلة الديناميكية بتستخدم render فقط'];\n    }\n\n    if ($dynamic) {\n        return ['mode' => 'ديناميكية', 'reason' => 'render_callback بيولد HTML وقت العرض'];\n    }\n\n    if ($hasSave) {\n        return ['mode' => 'ثابتة', 'reason' => 'save بيحفظ HTML في المحتوى'];\n    }\n\n    return ['mode' => 'غير صالح', 'reason' => 'لازم save أو render'];\n}\n\n$cases = [\n    ['dynamic' => true, 'save' => false],\n    ['dynamic' => false, 'save' => true],\n    ['dynamic' => true, 'save' => true],\n    ['dynamic' => false, 'save' => false],\n];\n\nforeach ($cases as $case) {\n    $r = renderMode($case['dynamic'], $case['save']);\n    echo $r['mode'] . ' — ' . $r['reason'] . PHP_EOL;\n}",
+      "lines": [
+        [
+          "ديناميكية",
+          "render."
+        ],
+        [
+          "ثابتة",
+          "save."
+        ],
+        [
+          "الاتنين",
+          "غير صالح."
+        ],
+        [
+          "بدون",
+          "غير صالح."
+        ]
+      ],
+      "output": "ديناميكية — render_callback بيولد HTML وقت العرض\nثابتة — save بيحفظ HTML في المحتوى\nغير صالح — الكتلة الديناميكية بتستخدم render فقط\nغير صالح — لازم save أو render",
+      "experiments": [
+        {
+          "change": "ديناميكية بدون render",
+          "result": "كتلة فاضية."
+        },
+        {
+          "change": "ثابتة بدون save",
+          "result": "خطأ في المحرر."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "اسم بدون namespace",
+      "lang": "php",
+      "wrong": "\"name\": \"book-card\"",
+      "whyWrong": "WordPress بيفشل في التسجيل.",
+      "error": "كتلة مش ظاهرة",
+      "right": "\"name\": \"kotobi/book-card\"",
+      "prevent": "namespace/block."
+    },
+    {
+      "title": "save مع render",
+      "lang": "php",
+      "wrong": "كتلة ديناميكية وفيها save",
+      "whyWrong": "HTML محفوظ ومهمل — تعارض.",
+      "error": "محتوى غير متسق",
+      "right": "ديناميكية: render فقط.",
+      "prevent": "اختيار واضح."
+    },
+    {
+      "title": "سمات بلا أنواع",
+      "lang": "php",
+      "wrong": "\"attributes\": {\"bookId\": {}}",
+      "whyWrong": "المحرر مش هيعرف يتحقق.",
+      "error": "قيم غلط",
+      "right": "\"attributes\": {\"bookId\": {\"type\": \"number\"}}",
+      "prevent": "نوع صريح."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "الكتلة مش في القائمة",
+      "meaning": "block.json غير مسجل أو ناقص.",
+      "fix": "راجع register_block_type والملف."
+    },
+    {
+      "error": "السمات مش بتتحفظ",
+      "meaning": "نوع غلط أو اسم مختلف.",
+      "fix": "طابق الأسماء والأنواع."
+    },
+    {
+      "error": "HTML قديم ظاهر",
+      "meaning": "save/render متعارضين.",
+      "fix": "اختار واحد."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "block.json كامل.",
+      "apiVersion 3.",
+      "أنواع للسمات.",
+      "save أو render."
+    ],
+    "should": [
+      "supports صريحة.",
+      "أنماط منفصلة.",
+      "اختبار في المحرر."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "save",
+      "b": "render_callback",
+      "when": "الأول ثابت؛ التاني ديناميكي."
+    },
+    {
+      "a": "block.json",
+      "b": "registerBlockType في JS",
+      "when": "الأول الطريقة الحديثة."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "بيان",
+      "level": "easy",
+      "task": "اكتب block.json بالحقول الأساسية.",
+      "hint": "name/title/category/apiVersion.",
+      "solution": "<?php\n// {\"apiVersion\":3,\"name\":\"kotobi/card\",\"title\":\"بطاقة\",\"category\":\"widgets\"}",
+      "tests": [
+        "حقول",
+        "اسم"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "سمات",
+      "level": "medium",
+      "task": "عرّف سمتين بأنواع.",
+      "hint": "number/boolean.",
+      "solution": "<?php\n// \"attributes\": {\"bookId\":{\"type\":\"number\"},\"showExcerpt\":{\"type\":\"boolean\",\"default\":true}}",
+      "tests": [
+        "أنواع",
+        "افتراضي"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "عرض",
+      "level": "hard",
+      "task": "اكتب render_callback آمنًا.",
+      "hint": "cast + escape.",
+      "solution": "<?php\nfunction render(array $a): string {\n    $id = isset($a['bookId']) ? (int) $a['bookId'] : 0;\n    if ($id <= 0) return '';\n    return '<div>' . esc_html(get_the_title($id)) . '</div>';\n}",
+      "tests": [
+        "cast",
+        "escape"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه صيغة اسم الكتلة؟",
+      "options": [
+        "book-card",
+        "kotobi/book-card",
+        "kotobi_book_card",
+        "/book-card"
+      ],
+      "answer": 1,
+      "whyRight": "namespace/block.",
+      "whyWrong": [
+        "مفيش namespace.",
+        "الإجابة الصحيحة.",
+        "مش صيغة.",
+        "ناقص."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إيه اللي بتستخدمه الكتلة الديناميكية؟",
+      "options": [
+        "save",
+        "render_callback",
+        "edit فقط",
+        "block.json فقط"
+      ],
+      "answer": 1,
+      "whyRight": "render.",
+      "whyWrong": [
+        "للثابتة.",
+        "الإجابة الصحيحة.",
+        "للمحرر.",
+        "مش كفاية."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "apiVersion 1 مناسب للإضافات الحديثة.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "قديم.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو السمات بلا نوع؟",
+      "options": [
+        "بتشتغل عادي",
+        "قيم غير متحقق منها",
+        "خطأ فادح",
+        "بتتمسح"
+      ],
+      "answer": 1,
+      "whyRight": "مفيش تحقق.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لتسجيل كتلة من ملف نستخدم register_block____.",
+      "answer": "_type",
+      "whyRight": "register_block_type."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: \"name\": \"book-card\"",
+      "answer": "\"name\": \"kotobi/book-card\"",
+      "whyRight": "namespace."
+    }
+  ],
+  "miniProject": {
+    "title": "كتلة بطاقة كتاب",
+    "goal": "كتلة ديناميكية ببيان صالح وعرض آمن.",
+    "lang": "php",
+    "deliverable": "blocks/book-card/ (block.json + render.php).",
+    "requirements": [
+      "block.json كامل.",
+      "سمات بأنواع.",
+      "render_callback.",
+      "escape للمخرجات.",
+      "أنماط بسيطة."
+    ],
+    "steps": [
+      "اكتب block.json.",
+      "عرّف السمات.",
+      "سجّل الكتلة.",
+      "اكتب render.",
+      "اختبر في المحرر."
+    ],
+    "starter": "<?php\nadd_action('init', 'kotobi_register_card_block');\n",
+    "solution": "<?php\nadd_action('init', 'kotobi_register_card_block');\n\nfunction kotobi_register_card_block(): void\n{\n    register_block_type(\n        KOTOBI_PATH . 'blocks/book-card',\n        ['render_callback' => 'kotobi_render_card_block']\n    );\n}\n\nfunction kotobi_render_card_block(array $attributes, string $content = ''): string\n{\n    $id = isset($attributes['bookId']) ? (int) $attributes['bookId'] : 0;\n\n    if ($id <= 0) {\n        return '';\n    }\n\n    $title = get_the_title($id);\n    $link = get_permalink($id);\n\n    $html  = '<div class=\"kotobi-card\" ' . get_block_wrapper_attributes() . '>';\n    $html .= '<h3 class=\"kotobi-card__title\"><a href=\"' . esc_url($link) . '\">' . esc_html($title) . '</a></h3>';\n\n    if (!empty($attributes['showExcerpt'])) {\n        $html .= '<div class=\"kotobi-card__excerpt\">' . esc_html(wp_trim_words(get_the_excerpt($id), 25)) . '</div>';\n    }\n\n    return $html . '</div>';\n}",
+    "solutionNotes": "التسجيل من مجلد الكتلة، والسمات متحقق منها، والخرجات كلها escape، وget_block_wrapper_attributes بتدعم الأنماط.",
+    "improvements": [
+      "أضف أنماطًا.",
+      "أضف معاينة في المحرر.",
+      "أضف تحكمًا في الحجم."
+    ]
+  },
+  "summary": [
+    "block.json كامل.",
+    "namespace/block.",
+    "سمات بأنواع.",
+    "render للديناميكية.",
+    "escape في العرض."
+  ],
+  "checklist": [
+    "أكتب البيان.",
+    "أعرّف السمات.",
+    "أسجّل.",
+    "أكتب render."
+  ],
+  "glossary": [
+    {
+      "ar": "بيان",
+      "en": "block.json",
+      "meaning": "تعريف الكتلة."
+    },
+    {
+      "ar": "سمة",
+      "en": "attribute",
+      "meaning": "بيانات."
+    },
+    {
+      "ar": "دالة عرض",
+      "en": "render_callback",
+      "meaning": "مولد HTML."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — Block Anatomy",
+      "url": "https://developer.wordpress.org/block-editor/getting-started/fundamentals/block-anatomy/"
+    },
+    {
+      "title": "WordPress — block.json",
+      "url": "https://developer.wordpress.org/block-editor/reference-guides/block-api/block-metadata/"
+    },
+    {
+      "title": "WordPress — register_block_type",
+      "url": "https://developer.wordpress.org/reference/functions/register_block_type/"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/custom_blocks/register_block_type",
+  "nextNote": "الدرس الجاي عن تسجيل كتلة مخصصة بالتفصيل.",
+  "contentVersion": "3.0"
+}
