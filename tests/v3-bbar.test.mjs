@@ -73,4 +73,18 @@ cur = lastR.id;
 const atEnd = apiFor(lastR.id, { [lastR.id]: lastL.length - 1 }).bbNextTarget();
 console.log('lessons checked:', checked, 'wrong destinations:', wrong);
 console.log('end of the whole path (' + lastR.id + ' L' + (lastL.length - 1) + ') target:', atEnd ? 'A DESTINATION (wrong)' : 'none (item dropped)');
-process.exit(wrong || atEnd ? 1 : 0);
+
+/* The destination rule can be perfect and the tap still dead: the bar lives inside a script block,
+   so an inline onclick cannot reach a function declared there. That is exactly what shipped once —
+   the item hid correctly and the tap did nothing. These static checks fail if the handler stops
+   being reachable: the built page must publish it, and must bind it to the button in JS. A runtime
+   assertion (typeof window.bbNextGo === 'function' in a real dump) belongs to the render sweep. */
+const reach = [
+  ['handler published for an inline attribute', /window\.bbNextGo\s*=\s*bbNextGo/.test(html)],
+  ['button bound in JS after the bar is built', /getElementById\('bbNext'\)[^\n]*\.onclick\s*=/.test(html)],
+  ['button exists with the id the binding uses', /id="bbNext"/.test(html)],
+];
+let reachBad = 0;
+for (const [name, ok] of reach) { if (!ok) reachBad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}`); }
+
+process.exit(wrong || atEnd || reachBad ? 1 : 0);

@@ -17,6 +17,7 @@ inspected). Anything not yet covered is listed as pending, not as passed.
 | The render checker can fail | `node tests/v3-checker.test.mjs` | **7/7**, fixtures are real Chrome dumps; negative controls: a page that rendered nothing, a lesson with no V3 content, another lesson's card, a card with one section removed |
 | Lesson chain (`nextLessonId` vs site order) | `node build/v3-release.mjs` (dry run) | **0 chain defects** |
 | Mobile bar's التالي goes where the desktop pager goes | `node tests/v3-bbar.test.mjs` | **1014/1014 lessons correct**, and the item is dropped at the end of the whole path |
+| Mobile bar's التالي actually navigates when tapped | `node tests/v3-bbar-binding.test.mjs` | **6/6**: handler attached, mid-path forward, roadmap end into the next roadmap, nothing at the path end, item hidden there and back mid-path |
 | Release gate | `node build/v3-release.mjs` | **BLOCKING on one item only:** "only 938 of 1014 lessons written". Validation, examples and lesson count otherwise clean. |
 
 ### What changed in this pass
@@ -35,6 +36,11 @@ inspected). Anything not yet covered is listed as pending, not as passed.
   desktop pager one tap away exited into the next roadmap. The bar now uses the pager's destination
   (`nextRoadmapStart`) and drops the item at the end of the whole path. The other three items are
   unchanged.
+* **A dead tap behind a correct rule.** The first version of that fix wired the item with an inline
+  `onclick="bbNextGo()"`, but the bar is built inside a script block, so the function was not in
+  scope: the item hid correctly at the path end and every tap did nothing. The handler is now bound
+  in JS and published as `window.bbNextGo`, and `tests/v3-bbar-binding.test.mjs` runs the shipped bar
+  block against a DOM stub and taps it — the check that would have caught it.
 * **The gate no longer crashes on a chain defect.** `build/v3-release.mjs` pushed into `problems`
   before declaring it, so any chain defect would have thrown instead of being reported.
 * Numbers in an earlier version of this report (7/7 lessons, 25 examples) came from an early tree and
