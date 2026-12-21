@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/events_listeners/queued_listeners",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "events_listeners",
+ "topicId": "events_listeners",
+ "lessonId": "queued_listeners",
+ "slug": "queued-listeners",
+ "titleAr": "المستمعون في الطابور",
+ "titleEn": "Queued Listeners",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "laravel_roadmap/events_listeners/event_listeners"
+ ],
+ "objectives": [
+  "تجعل المستمع في الطابور.",
+  "تتعامل مع الفشل.",
+  "تختار المزامنة أو التأجيل."
+ ],
+ "introduction": "المستمع المتزامن بيأخر الرد. لو بيبعت بريد أو بيتصل بخدمة خارجية، الأفضل يتحول لوظيفة في الطابور، والطلب يرجع للمستخدم فورًا.",
+ "what": "التحويل:\nclass SendOrderConfirmation implements ShouldQueue\n{\n    public function handle(OrderPlaced $event): void { ... }\n}\n\nإعدادات:\n- public int $tries = 3;\n- public int $timeout = 30;\n- public function backoff(): array { return [10, 30, 60]; }\n- public function failed(OrderPlaced $event, Throwable $e): void { ... }\n\nمتى تؤجل:\n- بريد، إشعارات، تصدير، تكامل خارجي.\n\nمتى تخليها متزامنة:\n- تحديث مخزون لازم يخلص قبل الرد، أو تحقق أمني.\n\nمهم: الوظيفة المأجلة بتاخد نسخة من البيانات، فلو غيّرت الموديل بعد الإطلاق، المستمع هيشوف النسخة القديمة أو يعيد التحميل.",
+ "termEn": "Queued Listeners",
+ "why": "المستمع المتزامن بيحوّل عملية خارجية بطيئة لزمن انتظار للمستخدم، وفشل الخدمة الخارجية بيبقى فشل للطلب كله. التأجيل بيفصل الاثنين، وبيسمح بإعادة المحاولة بدون ما المستخدم يعيد الإرسال. والمقايضة إن المستخدم مش هيشوف نتيجة فورية، فلازم تعرض حالة واضحة.",
+ "analogy": {
+  "text": "المستمع المتزامن زي موظف بيوقف الطابور عشان يكلم المورد، والمؤجل زي ورقة بتروح لصندوق بريد يخلص في وقت تاني.",
+  "examples": [
+   {
+    "scene": "الطابور ماشي.",
+    "maps": "الطلب بيرجع فورًا"
+   },
+   {
+    "scene": "صندوق البريد.",
+    "maps": "الطابور"
+   },
+   {
+    "scene": "إعادة المحاولة.",
+    "maps": "tries"
+   }
+  ],
+  "diagram": "request ← dispatch ← queue ← worker ← listener",
+  "limits": "التشبيه مش بيوضح إن الطابور محتاج عامل شغال، وإلا المستمع عمره ما هيتنفذ."
+ },
+ "terms": [
+  {
+   "ar": "طابور",
+   "en": "Queue",
+   "meaning": "قائمة وظائف مؤجلة."
+  },
+  {
+   "ar": "عامل",
+   "en": "Worker",
+   "meaning": "منفذ وظائف الطابور."
+  },
+  {
+   "ar": "محاولات",
+   "en": "Tries",
+   "meaning": "عدد مرات إعادة التنفيذ."
+  }
+ ],
+ "syntax": {
+  "code": "class SendOrderConfirmation implements ShouldQueue\n{\n    use InteractsWithQueue;\n\n    public int $tries = 3;\n    public int $timeout = 30;\n\n    public function backoff(): array\n    {\n        return [10, 30, 60];\n    }\n\n    public function handle(OrderPlaced $event): void\n    {\n        Mail::to($event->order->user->email)\n            ->send(new OrderConfirmationMail($event->order));\n    }\n\n    public function failed(OrderPlaced $event, Throwable $e): void\n    {\n        Log::error('order.mail.failed', ['order' => $event->order->id]);\n    }\n}",
+  "lang": "php",
+  "notes": [
+   "ShouldQueue للتأجيل.",
+   "tries وbackoff.",
+   "failed للتعامل مع الفشل."
+  ]
+ },
+ "examples": [
+  {
+   "title": "متزامن مقابل مؤجل",
+   "difficulty": "easy",
+   "objective": "تقيس أثر التأجيل على الرد.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction syncRequest(int $workMs): array\n{\n    return ['response_ms' => 20 + $workMs, 'done_now' => true];\n}\n\nfunction queuedRequest(int $workMs): array\n{\n    return ['response_ms' => 20, 'queued_ms' => $workMs, 'done_now' => false];\n}\n\n$sync = syncRequest(800);\n$queued = queuedRequest(800);\n\necho 'متزامن: ', $sync['response_ms'], ' مللي', \"\\n\";\necho 'مؤجل: ', $queued['response_ms'], ' مللي للرد + ', $queued['queued_ms'], ' في الخلفية', \"\\n\";\necho 'الفرق: ', $sync['response_ms'] - $queued['response_ms'], ' مللي', \"\\n\";",
+   "lines": [
+    [
+     "function syncRequest(...)",
+     "العمل جوه الطلب."
+    ],
+    [
+     "function queuedRequest(...)",
+     "العمل في الخلفية."
+    ],
+    [
+     "echo 'الفرق: ...'",
+     "توفير زمن الرد."
+    ]
+   ],
+   "output": "متزامن: 820 مللي\nمؤجل: 20 مللي للرد + 800 في الخلفية\nالفرق: 800 مللي"
+  },
+  {
+   "title": "إعادة المحاولة",
+   "difficulty": "medium",
+   "objective": "تحسب المحاولات والتأخير المتزايد حتى النجاح.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$tries = 3;\n$backoff = [10, 30, 60];\n$failures = [true, true, false];\n\n$time = 0;\nfor ($attempt = 1; $attempt <= $tries; $attempt++) {\n    $failed = $failures[$attempt - 1] ?? true;\n    echo 'محاولة ', $attempt, ' عند الثانية ', $time, ' → ', $failed ? 'فشلت' : 'نجحت', \"\\n\";\n\n    if (!$failed) {\n        break;\n    }\n\n    $time += $backoff[$attempt - 1] ?? 0;\n}\n\necho 'الحالة النهائية: ', $failed ? 'فشل نهائي بعد ' . $tries . ' محاولات' : 'تم', \"\\n\";",
+   "lines": [
+    [
+     "$tries و$backoff",
+     "إعدادات المحاولة."
+    ],
+    [
+     "for ($attempt = 1; ...)",
+     "أول محاولتين بتفشل والتالتة تنجح."
+    ],
+    [
+     "$time += $backoff[...]",
+     "تأخير متزايد."
+    ]
+   ],
+   "output": "محاولة 1 عند الثانية 0 → فشلت\nمحاولة 2 عند الثانية 10 → فشلت\nمحاولة 3 عند الثانية 40 → نجحت\nالحالة النهائية: تم"
+  },
+  {
+   "title": "بيانات قديمة في الطابور",
+   "difficulty": "hard",
+   "objective": "تشوف أثر نسخة البيانات.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$order = ['id' => 7, 'status' => 'pending'];\n\n// المستمع المأجل بياخد نسخة وقت الإطلاق\n$snapshot = $order;\n\n// بعد الإطلاق، الطلب اتغير في الطلب الأساسي\n$order['status'] = 'paid';\n\necho 'النسخة في الطابور: ', $snapshot['status'], \"\\n\";\necho 'الحالة الحقيقية: ', $order['status'], \"\\n\";\necho 'مختلفين؟ ', $snapshot['status'] !== $order['status'] ? 'أيوه' : 'لأ', \"\\n\";\n\n// الحل: المستمع يعيد التحميل من قاعدة البيانات\nfunction handle(int $id, callable $find): string\n{\n    $fresh = $find($id);\n    return 'الحالة الحديثة: ' . $fresh['status'];\n}\n\necho handle(7, fn ($id) => $order), \"\\n\";",
+   "lines": [
+    [
+     "$snapshot = $order",
+     "نسخة وقت الإطلاق."
+    ],
+    [
+     "$order['status'] = 'paid'",
+     "تغيير بعد الإطلاق."
+    ],
+    [
+     "function handle(int $id, callable $find)",
+     "إعادة التحميل."
+    ]
+   ],
+   "output": "النسخة في الطابور: pending\nالحالة الحقيقية: paid\nمختلفين؟ أيوه\nالحالة الحديثة: paid"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "تأجيل تحديث حرج",
+   "lang": "php",
+   "wrong": "تحديث المخزون في مستمع مأجل قبل تأكيد الطلب",
+   "whyWrong": "الرد بيوعد بشيء مش مضمون.",
+   "error": "بيع زيادة.",
+   "right": "حرج متزامن، والباقي مؤجل.",
+   "prevent": "افصل الحرج."
+  },
+  {
+   "title": "نسيان عامل الطابور",
+   "lang": "php",
+   "wrong": "ShouldQueue بدون queue:work",
+   "whyWrong": "الوظائف بتتراكم.",
+   "error": "لا تنفيذ أبدًا.",
+   "right": "شغل العامل وراقبه.",
+   "prevent": "مراقبة الطابور."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "المستمع مش بيتنفذ",
+   "meaning": "عامل مش شغال أو الطابور متوقف.",
+   "fix": "php artisan queue:work وراجع اللوج."
+  },
+  {
+   "error": "بيانات قديمة",
+   "meaning": "نسخة وقت الإطلاق.",
+   "fix": "أعد تحميل الموديل بالمفتاح."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "الحرج متزامن.",
+   "tries وbackoff.",
+   "معالجة failed."
+  ],
+  "should": [
+   "مراقبة الطابور.",
+   "تمرير المفاتيح بدل الكائنات الكبيرة."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "متزامن",
+   "b": "مأجل",
+   "when": "الأول للحرج، والتاني للبطيء."
+  },
+  {
+   "a": "tries",
+   "b": "timeout",
+   "when": "الأول عدد المحاولات، والتاني مدة الواحدة."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اجعل المستمع مأجلًا.",
+   "hint": "ShouldQueue",
+   "lang": "php",
+   "solution": "class SendOrderConfirmation implements ShouldQueue { }"
+  },
+  {
+   "level": "medium",
+   "task": "أضف ثلاث محاولات.",
+   "hint": "tries",
+   "lang": "php",
+   "solution": "public int $tries = 3;"
+  },
+  {
+   "level": "hard",
+   "task": "أعد تحميل الموديل في المستمع.",
+   "hint": "المفتاح",
+   "lang": "php",
+   "solution": "public function handle(OrderPlaced $event): void { $order = Order::find($event->orderId); }"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيعمل المستمع المأجل؟",
+   "options": [
+    "ShouldQueue",
+    "ShouldBroadcast",
+    "ShouldCache",
+    "ShouldSync"
+   ],
+   "answer": 0,
+   "whyRight": "واجهة التأجيل.",
+   "whyWrong": [
+    "صح.",
+    "للبث.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيشغل الوظائف؟",
+   "options": [
+    "queue:work",
+    "serve",
+    "migrate",
+    "cache:clear"
+   ],
+   "answer": 0,
+   "whyRight": "عامل الطابور.",
+   "whyWrong": [
+    "صح.",
+    "سيرفر التطوير.",
+    "قاعدة البيانات.",
+    "كاش."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "المستمع المأجل بياخد نسخة من البيانات.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 0,
+   "whyRight": "تسلسل.",
+   "whyWrong": [
+    "صح.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "تحديث مخزون حرج في مستمع مأجل والطابور متوقف، إيه النتيجة؟",
+   "options": [
+    "مخزون غير محدث",
+    "كل شيء تمام",
+    "خطأ 500",
+    "رد أبطأ"
+   ],
+   "answer": 0,
+   "whyRight": "الوظيفة لم تتنفذ.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "بريد مؤجل",
+  "goal": "حوّل مستمع البريد لمأجل مع محاولات ومعالجة فشل.",
+  "requirements": [
+   "ShouldQueue.",
+   "tries.",
+   "backoff.",
+   "failed.",
+   "مراقبة."
+  ],
+  "steps": [
+   "أضف الواجهة.",
+   "اضبط المحاولات.",
+   "اكتب failed.",
+   "شغل العامل.",
+   "اختبر."
+  ],
+  "lang": "php",
+  "starter": "class SendOrderConfirmation implements ShouldQueue",
+  "solution": "class SendOrderConfirmation implements ShouldQueue\n{\n    use InteractsWithQueue, Queueable;\n\n    public int $tries = 3;\n    public int $timeout = 30;\n\n    public function backoff(): array\n    {\n        return [10, 30, 60];\n    }\n\n    public function handle(OrderPlaced $event): void\n    {\n        $order = Order::with('user')->findOrFail($event->orderId);\n\n        Mail::to($order->user->email)->send(new OrderConfirmationMail($order));\n    }\n\n    public function failed(OrderPlaced $event, Throwable $e): void\n    {\n        Log::error('order.mail.failed', [\n            'order' => $event->orderId,\n            'error' => $e->getMessage(),\n        ]);\n    }\n}",
+  "solutionNotes": "تمرير المفتاح وإعادة التحميل بيمنع مشكلة البيانات القديمة بعد تغيير الطلب.",
+  "improvements": [
+   "أضف إشعار فشل.",
+   "أضف مراقبة طابور.",
+   "أضف اختبار."
+  ],
+  "deliverable": "مستمع + إعداد + اختبار."
+ },
+ "summary": [
+  "ShouldQueue للتأجيل.",
+  "tries وbackoff.",
+  "الحرج متزامن.",
+  "أعد تحميل الموديل."
+ ],
+ "glossary": [
+  {
+   "ar": "طابور",
+   "en": "Queue",
+   "meaning": "وظائف مؤجلة."
+  },
+  {
+   "ar": "عامل",
+   "en": "Worker",
+   "meaning": "منفذ الوظائف."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Queued Event Listeners",
+   "url": "https://laravel.com/docs/11.x/events#queued-event-listeners"
+  },
+  {
+   "title": "Laravel — Queues",
+   "url": "https://laravel.com/docs/11.x/queues"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/queues/creating_jobs",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أجعل المستمع مأجلًا.",
+  "أتعامل مع الفشل.",
+  "أختار المزامنة."
+ ]
+}
