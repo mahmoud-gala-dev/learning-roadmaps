@@ -1,0 +1,568 @@
+{
+ "id": "nextjs_roadmap/auth_libraries/nextauth",
+ "roadmapId": "nextjs_roadmap",
+ "sectionId": "auth_libraries",
+ "topicId": "auth_libraries",
+ "lessonId": "nextauth",
+ "slug": "nextauth",
+ "titleAr": "Auth.js (NextAuth) للمصادقة",
+ "titleEn": "Auth.js / NextAuth",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 24,
+ "prerequisites": [
+  "nextjs_roadmap/auth_strategies/session_auth"
+ ],
+ "objectives": [
+  "تثبت Auth.js وتضبط إعدادها في App Router.",
+  "تضيف مزوّد تسجيل دخول.",
+  "تقرا الجلسة في مكوّن سيرفر.",
+  "تعرف متى تناسبك ومتى تحتاج حلاً مُدارًا."
+ ],
+ "introduction": "Auth.js (المعروفة سابقًا بـ NextAuth.js) مكتبة مفتوحة المصدر بتوفر تسجيل الدخول بمزوّدين كتير: GitHub وGoogle والبريد السحري، مع إدارة الجلسات. بتوفر وقت كبير لأنك مش هتكتب تدفق OAuth بنفسك.",
+ "what": "الخطوات الرسمية في App Router:\n1) تثبيت الحزمة: npm install next-auth@beta\n2) توليد السر: npx auth secret (بيضيف AUTH_SECRET في .env.local)\n3) ملف auth.ts في الجذر بيصدّر handlers وsignIn وsignOut وauth من NextAuth({ providers: [] }).\n4) مسار app/api/auth/[...nextauth]/route.ts فيه: export const { GET, POST } = handlers\n5) في Next.js 16 الملف اللي بيشتغل قبل الطلبات اسمه proxy.ts، وفيه: export { auth as proxy } من \"@/auth\".\n6) قراءة الجلسة: const session = await auth() في مكوّن سيرفر أو Route Handler.\n\nكل مزوّد بيتضاف في providers وبيحتاج معرّف وسر من لوحة المزوّد.",
+ "termEn": "Auth.js",
+ "why": "كتابة OAuth من الصفر محتاجة تحويلات وحماية CSRF وإدارة توكنات وجلسات. Auth.js بتغطي ده كله، وبتديك نقطة واحدة للجلسة في السيرفر.\n\nلكنها مكتبة مش خدمة: قاعدة بيانات الجلسات وإعدادات المزوّدين والمراقبة مسؤوليتك.",
+ "analogy": {
+  "text": "زي ما تستعين بشركة أمن متخصصة لباب المبنى: هي بتوفر النظام والحراس المدرّبين، لكنك لسه مسؤول عن قائمة المسموح لهم وعن صيانة الباب.",
+  "examples": [
+   {
+    "scene": "نظام أمن جاهز.",
+    "maps": "مزوّدو تسجيل الدخول."
+   },
+   {
+    "scene": "قائمة المسموح لهم عندك.",
+    "maps": "المستخدمون والأدوار في قاعدتك."
+   },
+   {
+    "scene": "صيانة الباب مسؤوليتك.",
+    "maps": "الأسرار والمراقبة."
+   }
+  ],
+  "diagram": "auth.ts (مزوّدون) → route handler [...]nextauth → proxy.ts → auth() في المكونات.",
+  "limits": "التشبيه مفيد، لكن المكتبة كود في مشروعك، فأي إعداد غلط أو ثغرة مسؤوليتك بالكامل."
+ },
+ "terms": [
+  {
+   "ar": "مزوّد",
+   "en": "Provider",
+   "meaning": "خدمة تسجيل دخول زي GitHub."
+  },
+  {
+   "ar": "جلسة",
+   "en": "Session",
+   "meaning": "حالة الدخول المحفوظة."
+  },
+  {
+   "ar": "سر التطبيق",
+   "en": "AUTH_SECRET",
+   "meaning": "مفتاح تشفير التوكنات."
+  },
+  {
+   "ar": "وكيل",
+   "en": "proxy",
+   "meaning": "ملف بيشتغل قبل الطلبات في Next.js 16."
+  }
+ ],
+ "syntax": {
+  "code": "// auth.ts\nimport NextAuth from 'next-auth';\nimport GitHub from 'next-auth/providers/github';\n\nexport const { handlers, signIn, signOut, auth } = NextAuth({\n  providers: [GitHub],\n  pages: { signIn: '/login' }\n});\n\n// app/api/auth/[...nextauth]/route.ts\nexport const { GET, POST } = handlers;\n\n// proxy.ts في Next.js 16\nexport { auth as proxy } from '@/auth';\n\n// صفحة محمية\nexport default async function Page() {\n  const session = await auth();\n  if (!session) return <p>سجّل دخول الأول</p>;\n  return <p>أهلاً {session.user?.name}</p>;\n}",
+  "lang": "jsx",
+  "notes": [
+   "AUTH_SECRET ضروري في البيئة.",
+   "المزوّدين بيتضافوا في providers.",
+   "handlers بتوفر GET وPOST.",
+   "في Next.js 16 الملف اسمه proxy.ts."
+  ]
+ },
+ "examples": [
+  {
+   "title": "قرار الحماية حسب الجلسة",
+   "difficulty": "easy",
+   "objective": "تفهم منطق القرار اللي بيتكرر في كل صفحة محمية.",
+   "lang": "js",
+   "code": "function decide(session, path) {\n  const isProtected = path.startsWith('/dashboard');\n  if (!isProtected) return 'اسمح';\n  if (!session) return 'حوّل لتسجيل الدخول';\n  return 'اسمح';\n}\nconst cases = [\n  { path: '/', session: null },\n  { path: '/dashboard', session: null },\n  { path: '/dashboard', session: { user: { name: 'محمود' } } }\n];\nfor (const c of cases) {\n  console.log(c.path, c.session ? 'مسجل' : 'زائر', '→', decide(c.session, c.path));\n}",
+   "lines": [
+    [
+     "function decide(session, path) {",
+     "دالة القرار."
+    ],
+    [
+     "const isProtected = path.startsWith('/dashboard');",
+     "بنحدد لو المسار محمي."
+    ],
+    [
+     "if (!isProtected) return 'اسمح';",
+     "المسارات العامة مسموحة."
+    ],
+    [
+     "if (!session) return 'حوّل لتسجيل الدخول';",
+     "المحمي بدون جلسة بيتحوّل للدخول."
+    ],
+    [
+     "return 'اسمح';",
+     "مسجل دخول فبينفع."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "const cases = [",
+     "حالات اختبار."
+    ],
+    [
+     "{ path: '/', session: null },",
+     "مسار عام لزائر."
+    ],
+    [
+     "{ path: '/dashboard', session: null },",
+     "مسار محمي لزائر."
+    ],
+    [
+     "{ path: '/dashboard', session: { user: { name: 'محمود' } } }",
+     "مسار محمي لمستخدم مسجل."
+    ],
+    [
+     "];",
+     "قفل المصفوفة."
+    ],
+    [
+     "for (const c of cases) {",
+     "بنلف على الحالات."
+    ],
+    [
+     "console.log(c.path, c.session ? 'مسجل' : 'زائر', '→', decide(c.session, c.path));",
+     "بنطبع القرار لكل حالة."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ]
+   ],
+   "output": "/ زائر → اسمح\n/dashboard زائر → حوّل لتسجيل الدخول\n/dashboard مسجل → اسمح",
+   "experiments": [
+    {
+     "change": "أضف شرط /admin",
+     "result": "هيتحسب محمي لو أضفته للشرط."
+    },
+    {
+     "change": "اسمح لكل المسارات",
+     "result": "ثغرة واضحة."
+    }
+   ],
+   "related": [],
+   "run": true,
+   "runtime": "node"
+  },
+  {
+   "title": "قراءة الجلسة وأزرار الدخول والخروج",
+   "difficulty": "medium",
+   "objective": "تقرا الجلسة في السيرفر وتعرض زر مناسب لكل حالة.",
+   "lang": "jsx",
+   "setup": "مشروع Next.js App Router مع Auth.js مضبوط ومزوّد GitHub.",
+   "code": "import { auth, signIn, signOut } from '@/auth';\n\nasync function login() {\n  'use server';\n  await signIn('github');\n}\n\nconst logout = async () => { 'use server'; await signOut(); };\n\nexport default async function AccountPage() {\n  const session = await auth();\n  if (!session?.user) {\n    return <form action={login}><button>تسجيل الدخول</button></form>;\n  }\n  return (\n    <section>\n      <h1>أهلاً {session.user.name}</h1>\n      <form action={logout}><button>خروج</button></form>\n    </section>\n  );\n}",
+   "lines": [
+    [
+     "import { auth, signIn, signOut } from '@/auth';",
+     "دوال الجلسة والدخول والخروج."
+    ],
+    [
+     "async function login() {",
+     "إجراء سيرفر للدخول."
+    ],
+    [
+     "'use server';",
+     "بيعلّم الدالة كإجراء سيرفر."
+    ],
+    [
+     "await signIn('github');",
+     "بنبدأ تدفق الدخول."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "const logout = async () => { 'use server'; await signOut(); };",
+     "إجراء سيرفر للخروج في سطر واحد."
+    ],
+    [
+     "export default async function AccountPage() {",
+     "صفحة سيرفر."
+    ],
+    [
+     "const session = await auth();",
+     "بنقرا الجلسة."
+    ],
+    [
+     "if (!session?.user) {",
+     "لو مفيش مستخدم."
+    ],
+    [
+     "return <form action={login}><button>تسجيل الدخول</button></form>;",
+     "فورم بينادي إجراء الدخول."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "return (",
+     "بنرسم حالة المسجل."
+    ],
+    [
+     "<section>",
+     "حاوية المحتوى."
+    ],
+    [
+     "<h1>أهلاً {session.user.name}</h1>",
+     "اسم المستخدم."
+    ],
+    [
+     "<form action={logout}><button>خروج</button></form>",
+     "فورم الخروج."
+    ],
+    [
+     "</section>",
+     "قفل العنصر."
+    ],
+    [
+     ");",
+     "قفل الرجوع."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ]
+   ],
+   "output": "الزائر بيشوف زر دخول، والمسجل بيشوف اسمه وزر خروج، والقرار كله في السيرفر.",
+   "experiments": [
+    {
+     "change": "أضف مزوّد Google",
+     "result": "ينفع تضيف زر بينادي signIn بقيمة google."
+    },
+    {
+     "change": "اقرا الجلسة في مكوّن عميل",
+     "result": "محتاج useSession ومزوّد جلسة."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "حماية مسار في proxy",
+   "difficulty": "hard",
+   "objective": "تحمي مجموعة مسارات قبل الوصول لصفحاتها.",
+   "lang": "jsx",
+   "setup": "مشروع Next.js 16 مع Auth.js وإعداد الجلسة.",
+   "code": "// proxy.ts\nimport { auth } from '@/auth';\n\nexport default auth((req) => {\n  const isLoggedIn = Boolean(req.auth);\n  const isDashboard = req.nextUrl.pathname.startsWith('/dashboard');\n  if (isDashboard && !isLoggedIn) {\n    return Response.redirect(new URL('/login', req.nextUrl));\n  }\n});\n\nexport const config = { matcher: ['/dashboard/:path*'] };",
+   "lines": [
+    [
+     "// proxy.ts",
+     "ملف الوكيل في Next.js 16."
+    ],
+    [
+     "import { auth } from '@/auth';",
+     "بنستورد دالة الجلسة."
+    ],
+    [
+     "export default auth((req) => {",
+     "الوكيل بيلف الطلب وبيوفر req.auth."
+    ],
+    [
+     "const isLoggedIn = Boolean(req.auth);",
+     "حالة الدخول."
+    ],
+    [
+     "const isDashboard = req.nextUrl.pathname.startsWith('/dashboard');",
+     "تحديد المسارات المحمية."
+    ],
+    [
+     "if (isDashboard && !isLoggedIn) {",
+     "محمي وبدون جلسة."
+    ],
+    [
+     "return Response.redirect(new URL('/login', req.nextUrl));",
+     "تحويل لصفحة الدخول."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "});",
+     "بنقفل الوكيل."
+    ],
+    [
+     "export const config = { matcher: ['/dashboard/:path*'] };",
+     "تحديد مسارات الوكيل."
+    ]
+   ],
+   "output": "أي طلب على /dashboard بدون جلسة بيتحوّل لـ /login، وباقي المسارات مش متأثرة.",
+   "experiments": [
+    {
+     "change": "شيل matcher",
+     "result": "الوكيل بيشتغل على كل المسارات ويزوّد الحمل."
+    },
+    {
+     "change": "صدّر auth as proxy",
+     "result": "يكفي لتحديث الجلسة بدون منطق إضافي."
+    }
+   ],
+   "related": []
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "نسيان AUTH_SECRET",
+   "lang": "bash",
+   "wrong": "تشغيل بدون AUTH_SECRET",
+   "whyWrong": "التوكنات مش هتتشفر صح، وفي الإنتاج المكتبة بترفض أو تحذّر.",
+   "error": "خطأ إعداد أو تحذير.",
+   "right": "npx auth secret وأضف المتغير",
+   "prevent": "كل بيئة ليها سر خاص."
+  },
+  {
+   "title": "الحماية في الواجهة بس",
+   "lang": "jsx",
+   "wrong": "إخفاء زر لوحة التحكم بدون حماية المسار",
+   "whyWrong": "المستخدم يقدر يفتح المسار مباشرة.",
+   "error": "مفيش خطأ: تجاوز.",
+   "right": "احمِ المسار في السيرفر أو proxy",
+   "prevent": "الحماية في السيرفر دائمًا."
+  },
+  {
+   "title": "middleware.ts في Next.js 16",
+   "lang": "jsx",
+   "wrong": "ملف اسمه middleware.ts",
+   "whyWrong": "الاسم اتغير لـ proxy.ts، والملف القديم مش هو الاصطلاح الحالي.",
+   "error": "مفيش أثر متوقع.",
+   "right": "سمّي الملف proxy.ts",
+   "prevent": "راجع اسم الاصطلاح في إصدارك."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الجلسة null دايمًا",
+   "meaning": "السر أو المسار مش مضبوط.",
+   "fix": "راجع AUTH_SECRET وroute handler."
+  },
+  {
+   "error": "redirect loop",
+   "meaning": "صفحة الدخول نفسها محمية.",
+   "fix": "استثنِ /login من matcher."
+  },
+  {
+   "error": "مزوّد مش شغال",
+   "meaning": "معرّف أو سر المزوّد غلط أو عنوان التحويل غير مسجل.",
+   "fix": "راجع إعدادات المزوّد."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "خزّن AUTH_SECRET في البيئة.",
+   "احمِ المسارات في السيرفر أو proxy.",
+   "حدد matcher بدقة.",
+   "راجع اسم الملف حسب إصدار Next.js."
+  ],
+  "should": [
+   "أضف صفحات دخول مخصصة.",
+   "سجّل محاولات الدخول.",
+   "راجع صلاحيات المزوّدين."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "Auth.js",
+   "b": "كتابة OAuth يدويًا",
+   "when": "Auth.js أسرع وأكثر أمانًا. اليدوي تحكم كامل بتكلفة عالية."
+  },
+  {
+   "a": "Auth.js",
+   "b": "حل مُدار",
+   "when": "Auth.js مجاني ومرن ومسؤوليتك. المُدار بيدير البنية والمراقبة مقابل تكلفة."
+  },
+  {
+   "a": "auth()",
+   "b": "useSession",
+   "when": "auth() في السيرفر. useSession في مكوّن عميل."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أنشئ auth.ts بمزوّد GitHub.",
+   "hint": "NextAuth({ providers: [GitHub] }).",
+   "lang": "jsx",
+   "solution": "import NextAuth from 'next-auth';\nimport GitHub from 'next-auth/providers/github';\nexport const { handlers, signIn, signOut, auth } = NextAuth({ providers: [GitHub] });"
+  },
+  {
+   "level": "medium",
+   "task": "أضف route handler للمصادقة.",
+   "hint": "handlers.",
+   "lang": "jsx",
+   "solution": "import { handlers } from '@/auth';\nexport const { GET, POST } = handlers;"
+  },
+  {
+   "level": "hard",
+   "task": "احمِ /dashboard في proxy مع matcher.",
+   "hint": "config.matcher.",
+   "lang": "jsx",
+   "solution": "export const config = { matcher: ['/dashboard/:path*'] };"
+  },
+  {
+   "level": "real",
+   "task": "قارن Auth.js بحل مُدار من ناحية التكلفة والمسؤولية.",
+   "hint": "جدول.",
+   "lang": "bash",
+   "solution": "جدول: الإعداد، الاستضافة، المراقبة، التكلفة، المرونة، المسؤولية الأمنية."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اسم ملف إعداد Auth.js؟",
+   "options": [
+    "auth.ts",
+    "nextauth.js",
+    "session.ts",
+    "config.ts"
+   ],
+   "answer": 0,
+   "whyRight": "الاصطلاح auth.ts.",
+   "whyWrong": [
+    "صح.",
+    "مش اصطلاح.",
+    "مش ده.",
+    "مش ده."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "في Next.js 16 الملف اسمه middleware.ts.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "بقى proxy.ts.",
+   "whyWrong": [
+    "غلط.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه نتيجة حماية مسار في الواجهة بس؟",
+   "options": [
+    "أمان كامل",
+    "تجاوز بفتح المسار مباشرة",
+    "خطأ بناء",
+    "تحسين أداء"
+   ],
+   "answer": 1,
+   "whyRight": "الواجهة مش حد أمني.",
+   "whyWrong": [
+    "مش أمان.",
+    "صح.",
+    "مش بناء.",
+    "مش أداء."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه المتغير الإلزامي؟",
+   "options": [
+    "NODE_ENV",
+    "AUTH_SECRET",
+    "API_URL",
+    "DATABASE_URL"
+   ],
+   "answer": 1,
+   "whyRight": "لتشفير التوكنات.",
+   "whyWrong": [
+    "مهم بس مش ده.",
+    "صح.",
+    "مش إلزامي.",
+    "حسب الإعداد."
+   ]
+  },
+  {
+   "type": "fill",
+   "q": "أكمل: بنقرا الجلسة في السيرفر بـ ___().",
+   "options": [],
+   "answer": 0,
+   "whyRight": "auth.",
+   "modelAnswer": "auth"
+  }
+ ],
+ "miniProject": {
+  "title": "تسجيل دخول بـ Auth.js",
+  "goal": "تضيف مزوّد وتحمي لوحة تحكم وتقرا الجلسة.",
+  "requirements": [
+   "auth.ts بمزوّد.",
+   "route handler.",
+   "proxy.ts يحمي /dashboard.",
+   "قراءة الجلسة في صفحة."
+  ],
+  "steps": [
+   "ثبت الحزمة.",
+   "أنشئ السر.",
+   "اكتب auth.ts.",
+   "أضف المسار.",
+   "أضف الوكيل.",
+   "اختبر الدخول والخروج."
+  ],
+  "lang": "jsx",
+  "starter": "import NextAuth from 'next-auth';\nexport const { handlers, auth } = NextAuth({ providers: [] });",
+  "solution": "// auth.ts\nimport NextAuth from 'next-auth';\nimport GitHub from 'next-auth/providers/github';\n\nexport const { handlers, signIn, signOut, auth } = NextAuth({\n  providers: [GitHub],\n  pages: { signIn: '/login' }\n});\n\n// app/api/auth/[...nextauth]/route.ts\nexport const { GET, POST } = handlers;\n\n// proxy.ts\nexport { auth as proxy } from '@/auth';\nexport const config = { matcher: ['/dashboard/:path*'] };\n\n// app/dashboard/page.jsx\nexport default async function Dashboard() {\n  const session = await auth();\n  if (!session) return <p>سجّل دخول الأول</p>;\n  return <h1>أهلاً {session.user?.name}</h1>;\n}",
+  "solutionNotes": "الإعداد في ملف واحد، والمسار بيتولى تدفق المصادقة، والوكيل بيحمي المسارات، والصفحة بتقرا الجلسة في السيرفر.",
+  "improvements": [
+   "أضف مزوّد تاني.",
+   "أضف قاعدة بيانات للجلسات.",
+   "أضف أدوار وصلاحيات."
+  ],
+  "deliverable": "تسجيل دخول شغال ولوحة محمية وجدول اختبار."
+ },
+ "summary": [
+  "Auth.js هي NextAuth.js بإصدار جديد.",
+  "auth.ts بتجمع الإعداد وتصدّر handlers وauth.",
+  "route handler في api/auth/[...nextauth] ضروري.",
+  "في Next.js 16 الملف اسمه proxy.ts.",
+  "الحماية في السيرفر أو الوكيل، مش في الواجهة."
+ ],
+ "glossary": [
+  {
+   "ar": "مزوّد",
+   "en": "Provider",
+   "meaning": "خدمة تسجيل دخول."
+  },
+  {
+   "ar": "وكيل",
+   "en": "proxy",
+   "meaning": "ملف بيشتغل قبل الطلبات."
+  },
+  {
+   "ar": "جلسة",
+   "en": "Session",
+   "meaning": "حالة الدخول."
+  }
+ ],
+ "references": [
+  {
+   "title": "Auth.js — Installation (Next.js)",
+   "url": "https://authjs.dev/getting-started/installation?framework=next.js"
+  },
+  {
+   "title": "Next.js — Authentication",
+   "url": "https://nextjs.org/docs/app/guides/authentication"
+  }
+ ],
+ "nextLessonId": "nextjs_roadmap/auth_libraries/auth0",
+ "contentVersion": "3.0",
+ "checklist": [
+  "تثبت Auth.js وتضبط إعدادها في App Router.",
+  "تضيف مزوّد تسجيل دخول.",
+  "تقرا الجلسة في مكوّن سيرفر.",
+  "تعرف متى تناسبك ومتى تحتاج حلاً مُدارًا."
+ ]
+}
