@@ -1,0 +1,430 @@
+{
+ "id": "nodejs_roadmap/async_patterns/worker_threads",
+ "roadmapId": "nodejs_roadmap",
+ "sectionId": "nodejs_advanced",
+ "topicId": "async_patterns",
+ "lessonId": "worker_threads",
+ "slug": "worker-threads",
+ "titleAr": "خيوط العمل (Worker Threads)",
+ "titleEn": "Worker Threads",
+ "difficulty": "advanced",
+ "level": 6,
+ "estimatedMinutes": 30,
+ "prerequisites": [
+  "nodejs_roadmap/async_patterns/buffers"
+ ],
+ "objectives": [
+  "تفهم لماذا نحتاج خيوط عمل.",
+  "تشغل خيطًا وتراسله.",
+  "تعرف حدود تبادل البيانات.",
+  "تعرف متى تفيد ومتى تضر.",
+  "تختار عدد الخيوط."
+ ],
+ "introduction": "Node بيشغل JavaScript في خيط واحد. أي حساب ثقيل بيوقف كل الطلبات لحد ما يخلص.\n\nخيوط العمل بتشغل الكود الثقيل في خيط منفصل، والرئيسي يفضل يستقبل الطلبات.",
+ "what": "الأساسيات:\n\nnew Worker(file أو code, { eval, workerData })\nparentPort.postMessage للتبادل\nworker.on(\"message\") للاستقبال\nworker.terminate() للإيقاف\n\nوكل خيط له ذاكرة JavaScript مستقلة؛ تبادل البيانات بيتم بنسخ أو نقل (transferList).\n\nعدد الخيوط المعقول قريب من عدد أنوية المعالج، مش أكبر بكتير.",
+ "termEn": "worker thread",
+ "why": "الحسابات الثقيلة (تشفير، معالجة صور، تحليل نصوص) بتوقف حلقة الأحداث. الخيوط بتحل ده بدون تشغيل عمليات منفصلة.\n\nلكن الخيوط مش مجانية: كل خيط بياخد ذاكرة، والتبادل الكبير بيكلف.",
+ "analogy": {
+  "text": "فكّر في الخيوط كعمال في ورشة: الرئيسي بيستقبل الطلبات، والعمال بينفذوا الشغل الثقيل في غرف منفصلة.\n\nلو كل عامل بيحتاج ياخد نسخة من الورق، التبادل نفسه بيبقى شغل.",
+  "examples": [
+   {
+    "scene": "عامل في غرفة.",
+    "maps": "Worker."
+   },
+   {
+    "scene": "ورق بيتبعت.",
+    "maps": "postMessage."
+   },
+   {
+    "scene": "عدد العمال.",
+    "maps": "عدد الأنوية."
+   }
+  ],
+  "diagram": "main thread → postMessage → worker → postMessage → main",
+  "limits": "الذاكرة مش مشتركة (إلا SharedArrayBuffer). والتبادل الكبير بطيء. والخيوط مش بديل عن التوسع الأفقي بين عمليات أو أجهزة."
+ },
+ "terms": [
+  {
+   "ar": "خيط",
+   "en": "thread",
+   "meaning": "مسار تنفيذ."
+  },
+  {
+   "ar": "حلقة الأحداث",
+   "en": "event loop",
+   "meaning": "منفذ المهام في Node."
+  },
+  {
+   "ar": "تبادل",
+   "en": "message passing",
+   "meaning": "إرسال بيانات بين الخيوط."
+  },
+  {
+   "ar": "نقل",
+   "en": "transfer",
+   "meaning": "نقل ملكية ذاكرة بلا نسخ."
+  }
+ ],
+ "syntax": {
+  "code": "const { Worker, isMainThread, parentPort, workerData } = require(\"node:worker_threads\");\n\nif (isMainThread) {\n  const worker = new Worker(__filename, { workerData: { n: 40 } });\n  worker.on(\"message\", (result) => console.log(result));\n} else {\n  parentPort.postMessage(workerData.n * 2);\n}",
+  "lang": "js",
+  "notes": [
+   "isMainThread للتمييز.",
+   "workerData بيانات أولية.",
+   "postMessage للنتيجة.",
+   "ملف واحد للدورين."
+  ]
+ },
+ "examples": [
+  {
+   "title": "تشغيل خيط",
+   "difficulty": "easy",
+   "objective": "تحسب في خيط وترجع النتيجة.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "setup": "بدون حزم",
+   "code": "const { Worker } = require(\"node:worker_threads\");\n\nconst runWorker = (code, data) => new Promise((resolve, reject) => {\n  const worker = new Worker(code, { eval: true, workerData: data });\n  worker.once(\"message\", resolve);\n  worker.once(\"error\", reject);\n});\n\n(async () => {\n  const sum = await runWorker(\n    \"const { parentPort, workerData } = require(\\\"node:worker_threads\\\");\\n\" +\n    \"let total = 0; for (const n of workerData) total += n;\\n\" +\n    \"parentPort.postMessage(total);\",\n    [1, 2, 3, 4]\n  );\n  console.log(\"مجموع:\", sum);\n\n  const info = await runWorker(\n    \"const { parentPort, threadId } = require(\\\"node:worker_threads\\\");\\n\" +\n    \"parentPort.postMessage({ threadId, isMainThread: false });\"\n  );\n  console.log(typeof info.threadId, info.isMainThread);\n})();",
+   "lines": [
+    [
+     "Worker",
+     "خيط جديد."
+    ],
+    [
+     "workerData",
+     "بيانات أولية."
+    ],
+    [
+     "message",
+     "النتيجة."
+    ]
+   ],
+   "output": "مجموع: 10\nnumber false",
+   "experiments": [
+    {
+     "change": "أرسل مصفوفة أكبر",
+     "result": "نفس المنطق."
+    },
+    {
+     "change": "ارمِ خطأ في الخيط",
+     "result": "بيوصل لحدث error."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "عمل ثقيل معزول",
+   "difficulty": "medium",
+   "objective": "تشغل حسابًا ثقيلًا خارج الخيط الرئيسي.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "setup": "بدون حزم",
+   "code": "const { Worker } = require(\"node:worker_threads\");\n\nconst blocking = () => {\n  const start = Date.now();\n  let n = 0;\n  while (Date.now() - start < 50) n += 1;\n  return n;\n};\n\nconst runWorker = (code) => new Promise((resolve, reject) => {\n  const worker = new Worker(code, { eval: true });\n  worker.once(\"message\", resolve);\n  worker.once(\"error\", reject);\n});\n\n(async () => {\n  const inThread = await runWorker(\n    \"const { parentPort } = require(\\\"node:worker_threads\\\");\\n\" +\n    \"const start = Date.now(); let n = 0;\\n\" +\n    \"while (Date.now() - start < 50) n += 1;\\n\" +\n    \"parentPort.postMessage({ done: true, n: n > 0 });\"\n  );\n  console.log(\"في الخيط:\", inThread.done, inThread.n);\n\n  const local = blocking();\n  console.log(\"في الرئيسي:\", local > 0);\n})();",
+   "lines": [
+    [
+     "خيط",
+     "حساب معزول."
+    ],
+    [
+     "الرئيسي",
+     "يفضل متاح."
+    ],
+    [
+     "نتيجة",
+     "تُرجع برسالة."
+    ]
+   ],
+   "output": "في الخيط: true true\nفي الرئيسي: true",
+   "experiments": [
+    {
+     "change": "شغّل الحساب في الرئيسي",
+     "result": "كل الطلبات بتستنى."
+    },
+    {
+     "change": "استخدم خيطين",
+     "result": "توزيع أفضل."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "اختيار عدد الخيوط",
+   "difficulty": "hard",
+   "objective": "تحسب عددًا معقولًا.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "setup": "بدون حزم",
+   "code": "const os = require(\"node:os\");\n\nconst plan = (cpus, workers) => ({\n  cpus,\n  workers: Math.max(1, Math.min(workers, cpus)),\n  perWorker: Math.ceil(100 / Math.max(1, Math.min(workers, cpus)))\n});\n\nconst cpus = os.cpus().length;\nconsole.log(cpus >= 1);\nconst p = plan(cpus, 4);\nconsole.log(p.workers >= 1, p.workers <= cpus);\nconsole.log(p.perWorker > 0);",
+   "lines": [
+    [
+     "os.cpus",
+     "عدد الأنوية."
+    ],
+    [
+     "Math.min",
+     "حد أعلى."
+    ],
+    [
+     "توزيع",
+     "لكل خيط حصة."
+    ]
+   ],
+   "output": "true\ntrue true\ntrue",
+   "experiments": [
+    {
+     "change": "اطلب 64 خيطًا",
+     "result": "يتقيد بعدد الأنوية."
+    },
+    {
+     "change": "خيط واحد",
+     "result": "زيادة بسيطة."
+    }
+   ],
+   "related": []
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "خيوط أكثر من الأنوية",
+   "lang": "js",
+   "wrong": "تشغيل 64 خيطًا في نفس الوقت",
+   "whyWrong": "تنافس على المعالج وذاكرة أكبر.",
+   "error": "أداء أسوأ.",
+   "right": "عدد قريب من أنوية المعالج",
+   "prevent": "احسب العدد من os.cpus."
+  },
+  {
+   "title": "تبادل بيانات ضخمة",
+   "lang": "js",
+   "wrong": "postMessage(bigBuffer)",
+   "whyWrong": "النسخ بيكلف وقتًا وذاكرة.",
+   "error": "بطء.",
+   "right": "استخدم transferList أو معالجة قطع",
+   "prevent": "قلل حجم التبادل."
+  },
+  {
+   "title": "الاعتماد على ذاكرة مشتركة",
+   "lang": "js",
+   "wrong": "الاعتماد على متغير عام مشترك بين الخيوط",
+   "whyWrong": "كل خيط له ذاكرة مستقلة.",
+   "error": "قيم غير متوقعة.",
+   "right": "postMessage أو SharedArrayBuffer صريح",
+   "prevent": "مرر البيانات صريحًا."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الخيط مش بيرد",
+   "meaning": "مفيش postMessage أو خطأ غير معالج.",
+   "fix": "أضف error handler."
+  },
+  {
+   "error": "بطء بعد إضافة خيوط",
+   "meaning": "عدد كبير أو تبادل كبير.",
+   "fix": "قلل العدد والحجم."
+  },
+  {
+   "error": "قيمة غير متوقعة",
+   "meaning": "ذاكرة غير مشتركة.",
+   "fix": "مرر البيانات."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "خيوط للحساب الثقيل.",
+   "عدد قريب من الأنوية.",
+   "معالجة أخطاء الخيط."
+  ],
+  "should": [
+   "نقل بدل نسخ للبيانات الكبيرة.",
+   "إيقاف الخيوط عند الإغلاق.",
+   "قياس قبل وبعد."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "worker_threads",
+   "b": "cluster",
+   "when": "الخيوط للحساب، وcluster لتوزيع الطلبات على عمليات."
+  },
+  {
+   "a": "خيط",
+   "b": "عملية",
+   "when": "الخيط أخف لكن الذاكرة منفصلة كذلك."
+  },
+  {
+   "a": "postMessage",
+   "b": "SharedArrayBuffer",
+   "when": "الأول نسخ، والتاني مشاركة صريحة."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "شغل خيطًا يرد برقم.",
+   "hint": "Worker",
+   "lang": "js",
+   "solution": "const w = new Worker(code, { eval: true });"
+  },
+  {
+   "level": "medium",
+   "task": "مرر بيانات أولية للخيط.",
+   "hint": "workerData",
+   "lang": "js",
+   "solution": "new Worker(code, { eval: true, workerData: [1,2,3] });"
+  },
+  {
+   "level": "hard",
+   "task": "احسب عدد خيوط مناسب.",
+   "hint": "os.cpus",
+   "lang": "js",
+   "solution": "Math.min(4, os.cpus().length)"
+  },
+  {
+   "level": "real",
+   "task": "حدد حسابًا ثقيلًا في مشروعك وانقله لخيط.",
+   "hint": "Worker",
+   "lang": "js",
+   "solution": "قِس الزمن قبل وبعد نقل الحساب لخيط."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيتم بين الخيوط؟",
+   "options": [
+    "ذاكرة مشتركة تلقائيًا",
+    "رسائل",
+    "ملفات",
+    "بيئة"
+   ],
+   "answer": 1,
+   "whyRight": "postMessage رسائل.",
+   "whyWrong": [
+    "لأ، منفصلة.",
+    "صح.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "الخيوط بتزيد الأداء دائمًا.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "ليها تكلفة.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه اللي بيحصل لحلقة الأحداث مع حساب ثقيل في الرئيسي؟",
+   "options": [
+    "بتسرع",
+    "بتتوقف",
+    "بتتضاعف",
+    "مفيش تأثير"
+   ],
+   "answer": 1,
+   "whyRight": "بتتوقف لحد ما يخلص.",
+   "whyWrong": [
+    "لأ.",
+    "صح.",
+    "لأ.",
+    "فيه تأثير."
+   ]
+  },
+  {
+   "type": "fill",
+   "q": "أكمل: worker.____(\"message\", cb)",
+   "answer": 0,
+   "options": [],
+   "whyRight": "on.",
+   "modelAnswer": "worker.on(\"message\", cb)"
+  },
+  {
+   "type": "explain",
+   "q": "اشرح متى تستخدم خيط عمل.",
+   "answer": 0,
+   "whyRight": "لما يكون فيه حساب ثقيل بيوقف حلقة الأحداث.",
+   "options": [],
+   "modelAnswer": "لو عندك عملية CPU مكثفة زي تشفير أو معالجة صورة، تنفيذها في الخيط الرئيسي بيوقف كل الطلبات. خيط العمل بينقلها لخيط تاني فالسيرفر يفضل مستجيبًا. لكن لو الشغل I/O (شبكة أو ملفات) فـNode أصلًا بيتعامل معاه بشكل غير معطّل، والخيوط مش هتضيف قيمة."
+  }
+ ],
+ "miniProject": {
+  "title": "حساب في خيط",
+  "goal": "تنقل حسابًا ثقيلًا لخيط وترجع النتيجة.",
+  "requirements": [
+   "خيط بحساب.",
+   "بيانات أولية.",
+   "رسالة نتيجة.",
+   "اختيار عدد معقول."
+  ],
+  "steps": [
+   "اكتب كود الخيط.",
+   "شغله.",
+   "استقبل النتيجة.",
+   "قِس الزمن."
+  ],
+  "lang": "js",
+  "starter": "const { Worker } = require(\"node:worker_threads\");\n// شغل خيطًا",
+  "solution": "const { Worker } = require(\"node:worker_threads\");\nconst os = require(\"node:os\");\n\nconst code = \"const { parentPort, workerData, threadId } = require(\\\"node:worker_threads\\\");\\n\" +\n  \"let total = 0;\\n\" +\n  \"for (let i = 0; i < workerData.iterations; i++) total += i % 7;\\n\" +\n  \"parentPort.postMessage({ total, threadId });\";\n\nconst run = (iterations) => new Promise((resolve, reject) => {\n  const w = new Worker(code, { eval: true, workerData: { iterations } });\n  w.once(\"message\", resolve);\n  w.once(\"error\", reject);\n});\n\n(async () => {\n  const t0 = Date.now();\n  const r = await run(200000);\n  console.log(typeof r.total, r.total > 0, typeof r.threadId);\n  console.log(\"خيوط مقترحة:\", Math.min(4, os.cpus().length));\n  console.log(\"زمن مقاس:\", Date.now() - t0 >= 0);\n})();",
+  "solutionNotes": "الخيط بيحسب ويرجع نتيجة، والعدد المقترح متقيد بالأنوية، والزمن متقاس بدون افتراض قيمة ثابتة.",
+  "improvements": [
+   "استخدم ملفًا للخيط.",
+   "أضف نقل بيانات.",
+   "قِس مع وبدون خيط.",
+   "أغلق الخيوط."
+  ],
+  "deliverable": "ملف worker-demo.js + مخرجات التشغيل."
+ },
+ "summary": [
+  "Node خيط واحد للتنفيذ.",
+  "الخيوط للحساب الثقيل.",
+  "التبادل برسائل.",
+  "الذاكرة منفصلة.",
+  "العدد قريب من الأنوية."
+ ],
+ "checklist": [
+  "أشغل خيطًا.",
+  "أمرر بيانات.",
+  "أستقبل نتيجة.",
+  "أختار العدد."
+ ],
+ "glossary": [
+  {
+   "ar": "خيط",
+   "en": "thread",
+   "meaning": "مسار تنفيذ."
+  },
+  {
+   "ar": "تبادل",
+   "en": "message",
+   "meaning": "بيانات بين خيوط."
+  },
+  {
+   "ar": "نواة",
+   "en": "core",
+   "meaning": "وحدة معالجة."
+  }
+ ],
+ "references": [
+  {
+   "title": "Node.js — Worker threads",
+   "url": "https://nodejs.org/api/worker_threads.html"
+  },
+  {
+   "title": "Node.js — os.cpus",
+   "url": "https://nodejs.org/api/os.html#oscpus"
+  }
+ ],
+ "nextLessonId": "nodejs_roadmap/async_patterns/cluster",
+ "contentVersion": "3.0"
+}

@@ -1,0 +1,432 @@
+{
+  "id": "nodejs_roadmap/testing_basics/integration_testing",
+  "roadmapId": "nodejs_roadmap",
+  "sectionId": "nodejs_testing",
+  "topicId": "testing_basics",
+  "lessonId": "integration_testing",
+  "slug": "integration-testing",
+  "titleAr": "اختبار التكامل",
+  "titleEn": "Integration Testing",
+  "difficulty": "intermediate",
+  "level": 6,
+  "estimatedMinutes": 30,
+  "prerequisites": [
+    "nodejs_roadmap/testing_basics/unit_testing"
+  ],
+  "objectives": [
+    "تعرف ما يغطيه اختبار التكامل.",
+    "تختبر مسارًا كاملًا.",
+    "تستخدم قاعدة اختبار.",
+    "تنظف البيانات بعد الاختبار.",
+    "تعرف حدود الاختبار الشامل."
+  ],
+  "introduction": "اختبار التكامل بيشغّل أجزاء حقيقية معًا: راوتر، ميدلوير، قاعدة بيانات. بيكشف أخطاء الربط اللي اختبار الوحدة مش شايفها.\n\nهو أغلى وأبطأ من الوحدة، فبيتكتب أقل ويتركز على المسارات الحرجة.",
+  "what": "ما يغطيه:\n\nربط المسار بالميدلوير.\nتحويل الجسم والتحقق.\nالردود والأكواد.\nالتفاعل مع قاعدة اختبار.\n\nممارسات:\n\nقاعدة اختبار منفصلة (أو حاوية مؤقتة).\nتهيئة وتنظيف قبل/بعد.\nبيانات وهمية ثابتة.\nتشغيل في CI.",
+  "termEn": "integration test",
+  "why": "كتير من الأخطاء بتيجي من الربط: محلل مش مسجل، ترتيب ميدلوير، حقل مش محول. اختبار التكامل بيمسكها.\n\nومن غير قاعدة اختبار منفصلة، الاختبارات بتلوث بيانات التطوير.",
+  "analogy": {
+    "text": "فكّر في اختبار الوحدة كفحص قطعة، واختبار التكامل كتجربة الماكينة كاملة بدورانها.\n\nالقطعة ممكن تبقى سليمة والتركيب غلط.",
+    "examples": [
+      {
+        "scene": "قطعة سليمة.",
+        "maps": "وحدة."
+      },
+      {
+        "scene": "ماكينة مجمعة.",
+        "maps": "تكامل."
+      },
+      {
+        "scene": "تجربة كاملة.",
+        "maps": "اختبار شامل."
+      }
+    ],
+    "diagram": "طلب HTTP → ميدلوير → مسار → قاعدة اختبار → رد",
+    "limits": "أبطأ وأصعب في العزل. والاعتماد على قاعدة حقيقية بيحتاج إدارة حالة. والاختبار الشامل (E2E) أغلى وأهش، فقليل منه."
+  },
+  "terms": [
+    {
+      "ar": "تكامل",
+      "en": "integration",
+      "meaning": "اختبار أجزاء معًا."
+    },
+    {
+      "ar": "قاعدة اختبار",
+      "en": "test database",
+      "meaning": "قاعدة منفصلة للاختبار."
+    },
+    {
+      "ar": "تهيئة",
+      "en": "fixture",
+      "meaning": "بيانات جاهزة للاختبار."
+    },
+    {
+      "ar": "شامل",
+      "en": "end-to-end",
+      "meaning": "اختبار من الواجهة للقاعدة."
+    }
+  ],
+  "syntax": {
+    "code": "const request = require(\"supertest\");\nconst app = require(\"../app\");\n\ndescribe(\"POST /books\", () => {\n  beforeEach(async () => { await db.clear(); });\n\n  it(\"ينشئ كتابًا\", async () => {\n    const res = await request(app).post(\"/books\").send({ title: \"Node\", price: 100 });\n    expect(res.status).toBe(201);\n    expect(res.body.title).toBe(\"Node\");\n  });\n});",
+    "lang": "js",
+    "notes": [
+      "supertest بيرسل طلب حقيقي.",
+      "beforeEach للتنظيف.",
+      "توقع على الحالة والجسم.",
+      "قاعدة اختبار منفصلة."
+    ]
+  },
+  "examples": [
+    {
+      "title": "مسار كامل",
+      "difficulty": "easy",
+      "objective": "تختبر إنشاء وقراءة عبر HTTP.",
+      "lang": "js",
+      "run": false,
+      "runtime": "node",
+      "setup": "npm install express (طلب HTTP حقيقي)",
+      "code": "const express = require(\"express\");\n\nconst app = express();\napp.use(express.json());\n\nconst books = [];\napp.post(\"/books\", (req, res) => {\n  if (!req.body.title) return res.status(400).json({ error: \"العنوان مطلوب\" });\n  const book = { id: books.length + 1, ...req.body };\n  books.push(book);\n  res.status(201).json(book);\n});\napp.get(\"/books\", (req, res) => res.json(books));\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  const call = async (method, path, body) => {\n    const res = await fetch(`http://127.0.0.1:${port}${path}`, {\n      method,\n      headers: body ? { \"content-type\": \"application/json\" } : {},\n      body: body ? JSON.stringify(body) : undefined\n    });\n    return { status: res.status, body: await res.json() };\n  };\n\n  const created = await call(\"POST\", \"/books\", { title: \"Node\", price: 100 });\n  console.log(created.status, created.body.title);\n  const bad = await call(\"POST\", \"/books\", { price: 100 });\n  console.log(bad.status, bad.body.error);\n  const list = await call(\"GET\", \"/books\");\n  console.log(list.status, list.body.length);\n  server.close();\n  process.exit(0);\n});",
+      "lines": [
+        [
+          "طلب HTTP حقيقي",
+          "بدون منفذ ثابت."
+        ],
+        [
+          "send",
+          "جسم الطلب."
+        ],
+        [
+          "توقع",
+          "على الحالة والجسم."
+        ]
+      ],
+      "output": "201 Node\n400 العنوان مطلوب\n200 1",
+      "experiments": [
+        {
+          "change": "شيل express.json",
+          "result": "req.body فاضي والإنشاء يفشل."
+        },
+        {
+          "change": "أضف تحقق سعر",
+          "result": "حالة جديدة للاختبار."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "تنظيف بين الاختبارات",
+      "difficulty": "medium",
+      "objective": "تضمن حالة نظيفة.",
+      "lang": "js",
+      "run": false,
+      "runtime": "node",
+      "setup": "npm install express",
+      "code": "const express = require(\"express\");\n\nlet books = [];\nconst app = express();\napp.use(express.json());\napp.post(\"/books\", (req, res) => { books.push({ id: books.length + 1, ...req.body }); res.status(201).json(books.at(-1)); });\napp.get(\"/books\", (req, res) => res.json(books));\n\nconst beforeEach = () => { books = []; };\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  const post = (body) => fetch(`http://127.0.0.1:${port}/books`, { method: \"POST\", headers: { \"content-type\": \"application/json\" }, body: JSON.stringify(body) });\n  const list = async () => (await fetch(`http://127.0.0.1:${port}/books`)).json();\n\n  beforeEach();\n  await post({ title: \"A\" });\n  console.log(\"أول اختبار:\", (await list()).length);\n\n  beforeEach();\n  console.log(\"ثاني اختبار:\", (await list()).length);\n  server.close();\n  process.exit(0);\n});",
+      "lines": [
+        [
+          "beforeEach",
+          "تصفير الحالة."
+        ],
+        [
+          "طلب أول",
+          "عنصر واحد."
+        ],
+        [
+          "طلب ثانٍ",
+          "فاضي بفضل التنظيف."
+        ]
+      ],
+      "output": "أول اختبار: 1\nثاني اختبار: 0",
+      "experiments": [
+        {
+          "change": "شيل beforeEach",
+          "result": "الثاني بيلاقي عنصرًا من الأول."
+        },
+        {
+          "change": "استخدم قاعدة اختبار",
+          "result": "نفس الفكرة على مستوى القاعدة."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "توقع على الشكل",
+      "difficulty": "hard",
+      "objective": "تتحقق من بنية الرد.",
+      "lang": "js",
+      "run": false,
+      "runtime": "node",
+      "setup": "npm install express",
+      "code": "const express = require(\"express\");\n\nconst app = express();\napp.get(\"/health\", (req, res) => res.json({ status: \"ok\", uptime: 1, checks: { db: true } }));\napp.get(\"/missing\", (req, res) => res.status(404).json({ error: \"غير موجود\" }));\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  const get = async (path) => {\n    const res = await fetch(`http://127.0.0.1:${port}${path}`);\n    return { status: res.status, body: await res.json() };\n  };\n\n  const ok = await get(\"/health\");\n  console.log(ok.status, Object.keys(ok.body).join(\",\"));\n  console.log(ok.body.checks.db, typeof ok.body.uptime);\n  const no = await get(\"/missing\");\n  console.log(no.status, no.body.error);\n  server.close();\n  process.exit(0);\n});",
+      "lines": [
+        [
+          "health",
+          "بنية ثابتة."
+        ],
+        [
+          "Object.keys",
+          "فحص الحقول."
+        ],
+        [
+          "404",
+          "شكل الخطأ."
+        ]
+      ],
+      "output": "200 status,uptime,checks\ntrue number\n404 غير موجود",
+      "experiments": [
+        {
+          "change": "أضف حقلًا للرد",
+          "result": "التوقع على الحقول يفشل، فتعرف إن الشكل اتغير."
+        },
+        {
+          "change": "غيّر 404 لـ400",
+          "result": "الاختبار يكشف التغيير."
+        }
+      ],
+      "related": [
+        "nodejs_roadmap/api_testing/supertest"
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "اختبار على قاعدة التطوير",
+      "lang": "js",
+      "wrong": "// نفس DATABASE_URL",
+      "whyWrong": "بيلوث البيانات الحقيقية.",
+      "error": "بيانات ضائعة أو مكررة.",
+      "right": "استخدم قاعدة اختبار منفصلة أو حاوية مؤقتة.",
+      "prevent": "بيئة اختبار معزولة."
+    },
+    {
+      "title": "اختبارات بلا تنظيف",
+      "lang": "js",
+      "wrong": "// بيانات تتراكم بين الاختبارات",
+      "whyWrong": "الاختبار الثاني بيعتمد على الأول.",
+      "error": "فشل عشوائي.",
+      "right": "beforeEach لتصفير الحالة.",
+      "prevent": "حالة معروفة لكل اختبار."
+    },
+    {
+      "title": "الاعتماد على منفذ ثابت",
+      "lang": "js",
+      "wrong": "app.listen(3000) داخل الاختبار",
+      "whyWrong": "ممكن يكون مستخدمًا أو متعارضًا.",
+      "error": "EADDRINUSE.",
+      "right": "supertest(app) بدون منفذ",
+      "prevent": "اختبر التطبيق مباشرة."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "EADDRINUSE",
+      "meaning": "منفذ مشغول.",
+      "fix": "استخدم supertest بدون منفذ."
+    },
+    {
+      "error": "req.body فاضي",
+      "meaning": "محلل غير مسجل.",
+      "fix": "أضف express.json."
+    },
+    {
+      "error": "فشل عشوائي",
+      "meaning": "بيانات مشتركة.",
+      "fix": "نظف قبل كل اختبار."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "قاعدة اختبار منفصلة.",
+      "تنظيف قبل كل اختبار.",
+      "توقعات على الحالة والجسم."
+    ],
+    "should": [
+      "اختبارات للمسارات الحرجة.",
+      "تشغيل في CI.",
+      "قليل من اختبارات E2E."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "وحدة",
+      "b": "تكامل",
+      "when": "الوحدة معزولة، والتكامل يجرب الربط."
+    },
+    {
+      "a": "تكامل",
+      "b": "E2E",
+      "when": "التكامل على الـAPI، وE2E على الواجهة الكاملة."
+    },
+    {
+      "a": "supertest",
+      "b": "fetch",
+      "when": "supertest للاختبار بدون منفذ، وfetch لطلب حقيقي."
+    }
+  ],
+  "exercises": [
+    {
+      "level": "easy",
+      "task": "اختبر مسار GET عبر supertest.",
+      "hint": "request(app)",
+      "lang": "js",
+      "solution": "const res = await request(app).get(\"/books\"); expect(res.status).toBe(200);"
+    },
+    {
+      "level": "medium",
+      "task": "أضف beforeEach لتصفير البيانات.",
+      "hint": "books = []",
+      "lang": "js",
+      "solution": "beforeEach(() => { books = []; });"
+    },
+    {
+      "level": "hard",
+      "task": "اختبر شكل رد الخطأ.",
+      "hint": "body.error",
+      "lang": "js",
+      "solution": "expect(res.status).toBe(404); expect(res.body.error).toBeDefined();"
+    },
+    {
+      "level": "real",
+      "task": "أضف اختبار تكامل لمسار حرج في مشروعك.",
+      "hint": "supertest",
+      "lang": "js",
+      "solution": "اختبر مسار الدخول أو الإنشاء بحالة وبيانات نظيفة."
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه اللي بيكشفه اختبار التكامل؟",
+      "options": [
+        "أخطاء الربط",
+        "أخطاء النوع فقط",
+        "الأداء",
+        "التوثيق"
+      ],
+      "answer": 0,
+      "whyRight": "ربط الأجزاء.",
+      "whyWrong": [
+        "صح.",
+        "أوسع من كده.",
+        "مش أساسه.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "من الأفضل استخدام قاعدة التطوير للاختبار.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "قاعدة اختبار منفصلة.",
+      "whyWrong": [
+        "لأ.",
+        "صح."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي يحصل بدون beforeEach؟",
+      "options": [
+        "أسرع",
+        "بيانات تتراكم",
+        "تغطية أعلى",
+        "مفيش تأثير"
+      ],
+      "answer": 1,
+      "whyRight": "الحالة بتفضل.",
+      "whyWrong": [
+        "لأ.",
+        "صح.",
+        "لأ.",
+        "فيه تأثير."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: await request(____).get(\"/books\")",
+      "answer": 0,
+      "options": [],
+      "whyRight": "الصح app.",
+      "modelAnswer": "await request(app).get(\"/books\")"
+    },
+    {
+      "type": "explain",
+      "q": "اشرح ليه اختبار التكامل أغلى من الوحدة.",
+      "answer": 0,
+      "whyRight": "لأنه بيشغل أجزاء حقيقية وقاعدة بيانات فبيبقى أبطأ وأصعب في العزل.",
+      "options": [],
+      "modelAnswer": "اختبار التكامل بيشغل راوتر وميدلوير وقاعدة بيانات حقيقية، فبياخد وقتًا أطول ويحتاج إدارة حالة وتنظيفًا. ولو فشل، السبب ممكن يكون في أي جزء. عشان كده بنكتب عددًا أقل منه وبنركز على المسارات الحرجة، وبنسند التفاصيل لاختبارات الوحدة."
+    }
+  ],
+  "miniProject": {
+    "title": "اختبار تكامل",
+    "goal": "تختبر مسارين عبر supertest بحالة نظيفة.",
+    "requirements": [
+      "مسار إنشاء ومسار قراءة.",
+      "تنظيف قبل كل اختبار.",
+      "توقع على الحالة والجسم.",
+      "توقع على خطأ 400."
+    ],
+    "steps": [
+      "جهز التطبيق.",
+      "اكتب الاختبارات.",
+      "أضف التنظيف.",
+      "شغل."
+    ],
+    "lang": "js",
+    "starter": "const request = require(\"supertest\");\n// اكتب الاختبارات",
+    "solution": "const express = require(\"express\");\nconst request = require(\"supertest\");\n\nlet books = [];\nconst app = express();\napp.use(express.json());\napp.post(\"/books\", (req, res) => {\n  if (!req.body.title) return res.status(400).json({ error: \"العنوان مطلوب\" });\n  books.push({ id: books.length + 1, ...req.body });\n  res.status(201).json(books.at(-1));\n});\napp.get(\"/books\", (req, res) => res.json(books));\n\nconst results = [];\nconst check = (name, cond) => results.push({ name, pass: Boolean(cond) });\n\n(async () => {\n  books = [];\n  const created = await request(app).post(\"/books\").send({ title: \"Node\", price: 100 });\n  check(\"إنشاء 201\", created.status === 201);\n  check(\"العنوان\", created.body.title === \"Node\");\n\n  const bad = await request(app).post(\"/books\").send({ price: 1 });\n  check(\"رفض 400\", bad.status === 400 && Boolean(bad.body.error));\n\n  books = [];\n  const list = await request(app).get(\"/books\");\n  check(\"قائمة نظيفة\", list.status === 200 && list.body.length === 0);\n\n  console.log(results.map((r) => `${r.name}:${r.pass}`).join(\",\"));\n  console.log(`${results.filter((r) => r.pass).length}/${results.length}`);\n})();",
+    "solutionNotes": "كل اختبار بيبدأ بحالة نظيفة، والتوقعات على الحالة والجسم، والرفض متحقق منه.",
+    "improvements": [
+      "استخدم Jest.",
+      "أضف قاعدة اختبار.",
+      "أضف اختبار مصادقة.",
+      "شغل في CI."
+    ],
+    "deliverable": "ملف books.integration.test.js + مخرجات التشغيل."
+  },
+  "summary": [
+    "التكامل بيختبر الربط.",
+    "قاعدة اختبار منفصلة.",
+    "تنظيف قبل كل اختبار.",
+    "supertest بدون منفذ.",
+    "قليل من E2E."
+  ],
+  "checklist": [
+    "أكتب اختبار تكامل.",
+    "أنظف الحالة.",
+    "أتوقع الحالة والجسم.",
+    "أعزل البيئة."
+  ],
+  "glossary": [
+    {
+      "ar": "تكامل",
+      "en": "integration",
+      "meaning": "أجزاء معًا."
+    },
+    {
+      "ar": "قاعدة اختبار",
+      "en": "test db",
+      "meaning": "قاعدة منفصلة."
+    },
+    {
+      "ar": "شامل",
+      "en": "e2e",
+      "meaning": "من الواجهة للقاعدة."
+    }
+  ],
+  "references": [
+    {
+      "title": "npm — supertest",
+      "url": "https://www.npmjs.com/package/supertest"
+    },
+    {
+      "title": "Martin Fowler — Integration tests",
+      "url": "https://martinfowler.com/bliki/IntegrationTest.html"
+    }
+  ],
+  "nextLessonId": "nodejs_roadmap/api_testing/supertest",
+  "contentVersion": "3.0"
+}

@@ -1,0 +1,432 @@
+{
+  "id": "nodejs_roadmap/security/rate_limiting",
+  "roadmapId": "nodejs_roadmap",
+  "sectionId": "nodejs_auth",
+  "topicId": "security",
+  "lessonId": "rate_limiting",
+  "slug": "rate-limiting",
+  "titleAr": "حد المعدل",
+  "titleEn": "Rate Limiting",
+  "difficulty": "intermediate",
+  "level": 6,
+  "estimatedMinutes": 25,
+  "prerequisites": [
+    "nodejs_roadmap/security/cors"
+  ],
+  "objectives": [
+    "تفهم ليه بنحد المعدل.",
+    "تستخدم express-rate-limit.",
+    "تحدد الحدود لكل مسار.",
+    "تستخدم مفتاحًا مناسبًا.",
+    "تتعامل مع الرد 429."
+  ],
+  "introduction": "حد المعدل بيمنع عميل من إغراق الخدمة أو تخمين كلمات المرور. الفكرة: نافذة زمنية وعدد طلبات مسموح، ولو تعداها بيرد 429.\n\nالأهم إنه يتطبق على المسارات الحساسة (الدخول، التسجيل، إرسال الكود) لا على كل شيء بنفس الشدة.",
+  "what": "express-rate-limit:\n\nrateLimit({ windowMs, limit, standardHeaders, legacyHeaders, keyGenerator, handler })\n\nwindowMs: طول النافذة.\nlimit: أقصى طلبات في النافذة.\nkeyGenerator: مفتاح العد (IP افتراضيًا).\nhandler: رد مخصص عند التجاوز.\n\nوالمخزن الافتراضي في الذاكرة، فلازم مخزن مشترك (Redis) مع أكثر من عملية.",
+  "termEn": "rate limiting",
+  "why": "من غير حد، محاولات الدخول والتخمين بتكلف المهاجم لا شيء. ومع حد معقول، كل محاولة إضافية بتتكلف وقتًا.\n\nوالحد الزائد بيضر المستخدمين الحقيقيين، فلازم حدود مختلفة للمسارات المختلفة.",
+  "analogy": {
+    "text": "فكّر في حد المعدل كشباك تذاكر: بيسمح بعدد محدد كل فترة، والباقي بيستنى.\n\nلو الشباك واحد للجميع بنفس السرعة، الطوابير بتتحول لفوضى.",
+    "examples": [
+      {
+        "scene": "عدد تذاكر كل دقيقة.",
+        "maps": "limit."
+      },
+      {
+        "scene": "مدة الفترة.",
+        "maps": "windowMs."
+      },
+      {
+        "scene": "تذكرة لكل شخص.",
+        "maps": "keyGenerator."
+      }
+    ],
+    "diagram": "طلب → عدّاد المفتاح → مسموح | 429",
+    "limits": "الذاكرة المحلية مش مشتركة بين العمليات. والـIP ممكن يكون مشتركًا خلف بروكسي، فلازم إعداد trust proxy. والحد مش بديل عن مصادقة قوية."
+  },
+  "terms": [
+    {
+      "ar": "نافذة",
+      "en": "window",
+      "meaning": "الفترة الزمنية للعد."
+    },
+    {
+      "ar": "مفتاح",
+      "en": "key",
+      "meaning": "ما يُعد به الطلبات."
+    },
+    {
+      "ar": "تجاوز",
+      "en": "exceed",
+      "meaning": "تعدي الحد المسموح."
+    },
+    {
+      "ar": "مخزن",
+      "en": "store",
+      "meaning": "مكان حفظ العدادات."
+    }
+  ],
+  "syntax": {
+    "code": "const rateLimit = require(\"express-rate-limit\");\n\nconst loginLimiter = rateLimit({\n  windowMs: 15 * 60 * 1000,\n  limit: 5,\n  standardHeaders: \"draft-7\",\n  legacyHeaders: false,\n  message: { error: \"محاولات كثيرة، جرب بعد شوية\" }\n});\n\napp.post(\"/login\", loginLimiter, handler);",
+    "lang": "js",
+    "notes": [
+      "windowMs 15 دقيقة.",
+      "limit 5 محاولات.",
+      "standardHeaders للهيدرز.",
+      "رسالة عربية واضحة."
+    ]
+  },
+  "examples": [
+    {
+      "title": "حد بسيط",
+      "difficulty": "easy",
+      "objective": "تتجاوز الحد وترى 429.",
+      "lang": "js",
+      "run": false,
+      "runtime": "node",
+      "setup": "npm install express express-rate-limit",
+      "code": "const express = require(\"express\");\nconst rateLimit = require(\"express-rate-limit\");\nconst app = express();\n\nconst limiter = rateLimit({ windowMs: 60_000, limit: 2, standardHeaders: \"draft-7\", legacyHeaders: false });\napp.get(\"/api\", limiter, (req, res) => res.json({ ok: true }));\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  for (let i = 1; i <= 3; i++) {\n    const res = await fetch(`http://127.0.0.1:${port}/api`);\n    console.log(i, res.status);\n  }\n  server.close();\n});",
+      "lines": [
+        [
+          "limit: 2",
+          "طلبان مسموحان."
+        ],
+        [
+          "الطلب الثالث",
+          "429."
+        ],
+        [
+          "الطلب الثالث",
+          "429 لأن الحد 2."
+        ]
+      ],
+      "output": "1 200\n2 200\n3 429",
+      "experiments": [
+        {
+          "change": "ارفع limit لـ5",
+          "result": "الطلبات الخمسة بتنجح."
+        },
+        {
+          "change": "قصّر windowMs",
+          "result": "الحد بيتصفّر أسرع."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "حد لمسار الدخول",
+      "difficulty": "medium",
+      "objective": "تحد محاولات الدخول.",
+      "lang": "js",
+      "run": false,
+      "runtime": "node",
+      "setup": "npm install express express-rate-limit",
+      "code": "const express = require(\"express\");\nconst rateLimit = require(\"express-rate-limit\");\nconst app = express();\napp.use(express.json());\n\nconst loginLimiter = rateLimit({ windowMs: 60_000, limit: 1, message: { error: \"محاولات كثيرة\" } });\napp.post(\"/login\", loginLimiter, (req, res) => res.status(401).json({ error: \"بيانات غلط\" }));\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  const post = () => fetch(`http://127.0.0.1:${port}/login`, { method: \"POST\", headers: { \"content-type\": \"application/json\" }, body: \"{}\" });\n  const a = await post();\n  const b = await post();\n  console.log(a.status, b.status, await b.text());\n  server.close();\n});",
+      "lines": [
+        [
+          "loginLimiter",
+          "على مسار واحد."
+        ],
+        [
+          "limit: 1",
+          "محاولة واحدة."
+        ],
+        [
+          "message",
+          "رسالة مخصصة."
+        ]
+      ],
+      "output": "401 429 {\"error\":\"محاولات كثيرة\"}",
+      "experiments": [
+        {
+          "change": "طبّقه على كل المسارات",
+          "result": "يمنع الاستخدام العادي."
+        },
+        {
+          "change": "أضف keyGenerator بالايميل",
+          "result": "عدّ لكل حساب لا لكل IP."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "مفتاح مخصص",
+      "difficulty": "hard",
+      "objective": "تعد لكل مستخدم.",
+      "lang": "js",
+      "run": false,
+      "runtime": "node",
+      "setup": "npm install express express-rate-limit",
+      "code": "const express = require(\"express\");\nconst rateLimit = require(\"express-rate-limit\");\nconst app = express();\napp.use(express.json());\n\nconst limiter = rateLimit({ windowMs: 60_000, limit: 1, keyGenerator: (req) => req.body.email || req.ip });\napp.post(\"/reset\", limiter, (req, res) => res.json({ ok: true }));\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  const post = (email) => fetch(`http://127.0.0.1:${port}/reset`, { method: \"POST\", headers: { \"content-type\": \"application/json\" }, body: JSON.stringify({ email }) });\n  const a1 = await post(\"a@b.c\");\n  const a2 = await post(\"a@b.c\");\n  const b1 = await post(\"x@y.z\");\n  console.log(a1.status, a2.status, b1.status);\n  server.close();\n});",
+      "lines": [
+        [
+          "keyGenerator",
+          "مفتاح مخصص."
+        ],
+        [
+          "حساب مختلف",
+          "عدّاد مستقل."
+        ],
+        [
+          "نفس الحساب",
+          "بيتحد."
+        ]
+      ],
+      "output": "200 429 200",
+      "experiments": [
+        {
+          "change": "استخدم IP فقط",
+          "result": "مستخدمون خلف نفس الشبكة بيتحدوا معًا."
+        },
+        {
+          "change": "أضف مفتاحًا مركبًا",
+          "result": "دقة أعلى."
+        }
+      ],
+      "related": [
+        "nodejs_roadmap/security/hashing"
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "حد واحد لكل المسارات",
+      "lang": "js",
+      "wrong": "app.use(rateLimit({ limit: 5 }));",
+      "whyWrong": "بيمنع الاستخدام العادي للملفات والقراءة.",
+      "error": "مستخدمون حقيقيون بيتحجبوا.",
+      "right": "حدود مختلفة: صارمة للدخول، مرنة للقراءة.",
+      "prevent": "حدد بحسب حساسية المسار."
+    },
+    {
+      "title": "مخزن ذاكرة مع عدة عمليات",
+      "lang": "js",
+      "wrong": "// الافتراضي MemoryStore مع 4 عمليات",
+      "whyWrong": "كل عملية عندها عدّاد مختلف.",
+      "error": "حد فعلي أعلى 4 مرات.",
+      "right": "store: new RedisStore({ client })",
+      "prevent": "مخزن مشترك في الإنتاج."
+    },
+    {
+      "title": "نسيان trust proxy",
+      "lang": "js",
+      "wrong": "app.use(limiter); // خلف بروكسي",
+      "whyWrong": "req.ip بيبقى IP البروكسي.",
+      "error": "كل المستخدمين في عدّاد واحد.",
+      "right": "app.set(\"trust proxy\", 1);",
+      "prevent": "اضبط trust proxy بعدد البروكسيات."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "429 لكل المستخدمين",
+      "meaning": "مفتاح واحد أو بروكسي.",
+      "fix": "اضبط keyGenerator وtrust proxy."
+    },
+    {
+      "error": "الحد مش بيعمل حاجة",
+      "meaning": "الليمتر مش مسجل أو بعد المسار.",
+      "fix": "سجله قبل المسار."
+    },
+    {
+      "error": "عدّاد بيرجع بسرعة",
+      "meaning": "نافذة قصيرة.",
+      "fix": "اضبط windowMs."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "حدود مختلفة لكل نوع مسار.",
+      "مخزن مشترك في الإنتاج.",
+      "رسالة 429 واضحة."
+    ],
+    "should": [
+      "اضبط trust proxy.",
+      "سجل التجاوزات.",
+      "أضف تأخيرًا متزايدًا للدخول."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "حد المعدل",
+      "b": "المصادقة",
+      "when": "الأول يقلل الحمل، والتاني يتحقق الهوية."
+    },
+    {
+      "a": "IP",
+      "b": "حساب",
+      "when": "IP أسهل، والحساب أدق خلف الشبكات المشتركة."
+    },
+    {
+      "a": "429",
+      "b": "403",
+      "when": "الأول تجاوز حد، والتاني ممنوع."
+    }
+  ],
+  "exercises": [
+    {
+      "level": "easy",
+      "task": "أضف حدًا لمسار واحد.",
+      "hint": "rateLimit",
+      "lang": "js",
+      "solution": "app.get(\"/api\", rateLimit({ windowMs: 60000, limit: 10 }), h);"
+    },
+    {
+      "level": "medium",
+      "task": "ارد برسالة عربية عند التجاوز.",
+      "hint": "message",
+      "lang": "js",
+      "solution": "rateLimit({ windowMs: 60000, limit: 5, message: { error: \"محاولات كثيرة\" } })"
+    },
+    {
+      "level": "hard",
+      "task": "استخدم مفتاحًا لكل بريد.",
+      "hint": "keyGenerator",
+      "lang": "js",
+      "solution": "keyGenerator: (req) => req.body.email || req.ip"
+    },
+    {
+      "level": "real",
+      "task": "راجع مساراتك الحساسة وأضف حدودًا.",
+      "hint": "login/reset",
+      "lang": "js",
+      "solution": "أضف ليمتر للدخول والتسجيل وإرسال الكود، واترك القراءة العادية بحد أعلى."
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه كود الرد عند تجاوز الحد؟",
+      "options": [
+        "400",
+        "403",
+        "429",
+        "503"
+      ],
+      "answer": 2,
+      "whyRight": "429 Too Many Requests.",
+      "whyWrong": [
+        "لأ.",
+        "ممنوع.",
+        "صح.",
+        "خدمة غير متاحة."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "MemoryStore كافي مع عدة عمليات.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "كل عملية عدّاد مستقل.",
+      "whyWrong": [
+        "لأ.",
+        "صح."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي يحصل لو نسيت trust proxy خلف بروكسي؟",
+      "options": [
+        "الحد يتعطل",
+        "كل المستخدمين في عدّاد واحد",
+        "بطء",
+        "خطأ 500"
+      ],
+      "answer": 1,
+      "whyRight": "req.ip بيبقى البروكسي.",
+      "whyWrong": [
+        "لأ.",
+        "صح.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: rateLimit({ ____: 60000, limit: 5 })",
+      "answer": 0,
+      "options": [],
+      "whyRight": "الصح windowMs.",
+      "modelAnswer": "rateLimit({ windowMs: 60000, limit: 5 })"
+    },
+    {
+      "type": "explain",
+      "q": "اشرح ليه حدود مختلفة لكل مسار.",
+      "answer": 0,
+      "whyRight": "لأن حساسية المسارات مختلفة، فالحد الموحد بيضر الاستخدام العادي أو بيسمح بتخمين كثير.",
+      "options": [],
+      "modelAnswer": "مسار الدخول أو إرسال الكود محتاج حدًا صارمًا لأن كل محاولة تكلفة أمنية. مسار قراءة قائمة محتاج حدًا مرنًا لأن المستخدم بيعمل طلبات كثيرة طبيعيًا. الحد الموحد بيجبرك تختار: إما تحجب الاستخدام العادي أو تسمح بمحاولات تخمين كثيرة. الفصل بيدي كل مسار الحد المناسب."
+    }
+  ],
+  "miniProject": {
+    "title": "حماية مسارات",
+    "goal": "تبني حدودًا مختلفة لمسار دخول ومسار قراءة.",
+    "requirements": [
+      "حد صارم للدخول.",
+      "حد مرن للقراءة.",
+      "رسالة 429.",
+      "مفتاح مناسب."
+    ],
+    "steps": [
+      "أنشئ الليمترات.",
+      "سجلها.",
+      "اختبر التجاوز.",
+      "سجل الأحداث."
+    ],
+    "lang": "js",
+    "starter": "const rateLimit = require(\"express-rate-limit\");\n// اضبط الليمترات",
+    "solution": "const express = require(\"express\");\nconst rateLimit = require(\"express-rate-limit\");\nconst app = express();\napp.use(express.json());\n\nconst loginLimiter = rateLimit({ windowMs: 60_000, limit: 2, message: { error: \"محاولات كثيرة\" } });\nconst readLimiter = rateLimit({ windowMs: 60_000, limit: 20 });\n\napp.post(\"/login\", loginLimiter, (req, res) => res.status(401).json({ error: \"بيانات غلط\" }));\napp.get(\"/books\", readLimiter, (req, res) => res.json({ items: [] }));\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  const login = () => fetch(`http://127.0.0.1:${port}/login`, { method: \"POST\", headers: { \"content-type\": \"application/json\" }, body: \"{}\" });\n  const a = await login();\n  const b = await login();\n  const c = await login();\n  console.log(\"دخول:\", a.status, b.status, c.status);\n  const reads = [];\n  for (let i = 0; i < 5; i++) reads.push((await fetch(`http://127.0.0.1:${port}/books`)).status);\n  console.log(\"قراءة:\", reads.join(\",\"));\n  server.close();\n});",
+    "solutionNotes": "الدخول بحد صارم والقراءة بحد مرن، والرسالة عربية واضحة، والاختبار بيوضح الفرق.",
+    "improvements": [
+      "استخدم مخزن Redis.",
+      "أضف trust proxy.",
+      "سجل التجاوزات.",
+      "أضف تأخيرًا متزايدًا."
+    ],
+    "deliverable": "ملف rate-limits.js + مخرجات الاختبار."
+  },
+  "summary": [
+    "حد المعدل بيحمي من الإغراق والتخمين.",
+    "windowMs وlimit أساس الإعداد.",
+    "keyGenerator يحدد العد.",
+    "429 عند التجاوز.",
+    "مخزن مشترك في الإنتاج."
+  ],
+  "checklist": [
+    "أضيف حدًا لمسار.",
+    "أضبط المفتاح.",
+    "أرد برسالة واضحة.",
+    "أستخدم مخزنًا مشتركًا."
+  ],
+  "glossary": [
+    {
+      "ar": "نافذة",
+      "en": "window",
+      "meaning": "فترة العد."
+    },
+    {
+      "ar": "مفتاح",
+      "en": "key",
+      "meaning": "ما يُعد به."
+    },
+    {
+      "ar": "تجاوز",
+      "en": "exceed",
+      "meaning": "تعدي الحد."
+    }
+  ],
+  "references": [
+    {
+      "title": "npm — express-rate-limit",
+      "url": "https://www.npmjs.com/package/express-rate-limit"
+    },
+    {
+      "title": "OWASP — Rate limiting",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Denial_of_Service_Cheat_Sheet.html"
+    }
+  ],
+  "nextLessonId": "nodejs_roadmap/security/validation",
+  "contentVersion": "3.0"
+}

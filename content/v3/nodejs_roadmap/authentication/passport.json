@@ -1,0 +1,425 @@
+{
+ "id": "nodejs_roadmap/authentication/passport",
+ "roadmapId": "nodejs_roadmap",
+ "sectionId": "nodejs_auth",
+ "topicId": "authentication",
+ "lessonId": "passport",
+ "slug": "passport",
+ "titleAr": "Passport",
+ "titleEn": "Passport.js",
+ "difficulty": "intermediate",
+ "level": 6,
+ "estimatedMinutes": 30,
+ "prerequisites": [
+  "nodejs_roadmap/authentication/sessions"
+ ],
+ "objectives": [
+  "تعرف دور Passport كطبقة مصادقة.",
+  "تضبط استراتيجية محلية.",
+  "تستخدم passport.authenticate.",
+  "تعرف serializeUser.",
+  "ترد بأخطاء واضحة."
+ ],
+ "introduction": "Passport مكتبة بتوحد المصادقة: استراتيجية لكل طريقة دخول (محلية، Google، GitHub)، وميدلوير واحد بيتعامل معاها.\n\nالفايدة إن كود المسارات بيفضل واحد سواء الدخول بكلمة مرور أو بمزود خارجي.",
+ "what": "المكونات:\n\npassport.use(new LocalStrategy(verify)): تعريف الاستراتيجية.\npassport.authenticate(\"local\", options): ميدلوير تنفذ الدخول.\npassport.serializeUser وdeserializeUser: تحويل المستخدم لجلسة والعكس.\n\nوoptions مهمة: session: false لتعطيل الجلسة (مع JWT)، وfailureRedirect أو رد 401 يدويًا.",
+ "termEn": "Passport",
+ "why": "توحيد المصادقة بيمنع تكرار منطق الدخول، وبيخلي إضافة مزود جديد تغيير استراتيجية فقط.\n\nلكن Passport بيسهل أخطاء الأمان لو نسيت التحقق من كلمة المرور أو رجّعت المستخدم كاملًا مع كلمة المرور.",
+ "analogy": {
+  "text": "فكّر في Passport كموظف استقبال واحد بيتعامل مع هويات مختلفة: بطاقة، جواز، أو تصريح إلكتروني.\n\nهو اللي بيتحقق، والمسار بيسأله بس: مسموح ولا لأ؟",
+  "examples": [
+   {
+    "scene": "هوية بكلمة مرور.",
+    "maps": "LocalStrategy."
+   },
+   {
+    "scene": "هوية بمزود خارجي.",
+    "maps": "OAuthStrategy."
+   },
+   {
+    "scene": "تسجيل الزائر في السجل.",
+    "maps": "serializeUser."
+   }
+  ],
+  "diagram": "طلب → passport.authenticate → strategy.verify → user أو 401",
+  "limits": "Passport مش بيخزن كلمات مرور ولا بيشفّرها؛ لازم bcrypt بنفسك. والاستراتيجية لازم ترجع done(null, false) عند الفشل لا done(err)."
+ },
+ "terms": [
+  {
+   "ar": "استراتيجية",
+   "en": "strategy",
+   "meaning": "طريقة تحقق محددة."
+  },
+  {
+   "ar": "تحقق",
+   "en": "verify",
+   "meaning": "دالة تفحص بيانات الدخول."
+  },
+  {
+   "ar": "تسلسل",
+   "en": "serialize",
+   "meaning": "تحويل المستخدم لبيانات جلسة."
+  }
+ ],
+ "syntax": {
+  "code": "const passport = require(\"passport\");\nconst { Strategy: LocalStrategy } = require(\"passport-local\");\n\npassport.use(new LocalStrategy(async (username, password, done) => {\n  const user = await findUser(username);\n  if (!user || !(await bcrypt.compare(password, user.hash))) return done(null, false);\n  return done(null, { id: user.id, email: user.email });\n}));\n\napp.post(\"/login\", passport.authenticate(\"local\", { session: false }), (req, res) => {\n  res.json({ user: req.user });\n});",
+  "lang": "js",
+  "notes": [
+   "use بتسجل الاستراتيجية.",
+   "done(null, false) للفشل.",
+   "session: false مع JWT.",
+   "req.user بعد النجاح."
+  ]
+ },
+ "examples": [
+  {
+   "title": "استراتيجية محلية",
+   "difficulty": "easy",
+   "objective": "تسجل دخولًا صحيحًا.",
+   "lang": "js",
+   "run": false,
+   "runtime": "node",
+   "setup": "npm install express passport passport-local",
+   "code": "const express = require(\"express\");\nconst passport = require(\"passport\");\nconst { Strategy } = require(\"passport-local\");\nconst app = express();\napp.use(express.json());\n\nconst users = [{ id: 1, username: \"ali\", password: \"secret\" }];\n\npassport.use(new Strategy((username, password, done) => {\n  const u = users.find((x) => x.username === username && x.password === password);\n  if (!u) return done(null, false);\n  return done(null, { id: u.id, username: u.username });\n}));\n\napp.post(\"/login\", passport.authenticate(\"local\", { session: false }), (req, res) => res.json({ user: req.user }));\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  const res = await fetch(`http://127.0.0.1:${port}/login`, {\n    method: \"POST\", headers: { \"content-type\": \"application/json\" },\n    body: JSON.stringify({ username: \"ali\", password: \"secret\" })\n  });\n  console.log(res.status, await res.text());\n  server.close();\n});",
+   "lines": [
+    [
+     "new Strategy",
+     "استراتيجية محلية."
+    ],
+    [
+     "done(null, user)",
+     "نجاح."
+    ],
+    [
+     "session: false",
+     "بدون جلسة."
+    ]
+   ],
+   "output": "200 {\"user\":{\"id\":1,\"username\":\"ali\"}}",
+   "experiments": [
+    {
+     "change": "شيل session: false",
+     "result": "Passport يحاول يستخدم جلسة غير مهيأة."
+    },
+    {
+     "change": "ارجع المستخدم كاملًا",
+     "result": "كلمة المرور تتسرب في الرد."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "فشل الدخول",
+   "difficulty": "medium",
+   "objective": "ترد 401 عند بيانات غلط.",
+   "lang": "js",
+   "run": false,
+   "runtime": "node",
+   "setup": "npm install express passport passport-local",
+   "code": "const express = require(\"express\");\nconst passport = require(\"passport\");\nconst { Strategy } = require(\"passport-local\");\nconst app = express();\napp.use(express.json());\n\npassport.use(new Strategy((username, password, done) => {\n  if (username === \"ali\" && password === \"secret\") return done(null, { id: 1 });\n  return done(null, false, { message: \"بيانات غلط\" });\n}));\n\napp.post(\"/login\", (req, res, next) => {\n  passport.authenticate(\"local\", { session: false }, (err, user, info) => {\n    if (err) return next(err);\n    if (!user) return res.status(401).json({ error: info ? info.message : \"بيانات غلط\" });\n    res.json({ user });\n  })(req, res, next);\n});\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  const res = await fetch(`http://127.0.0.1:${port}/login`, {\n    method: \"POST\", headers: { \"content-type\": \"application/json\" },\n    body: JSON.stringify({ username: \"ali\", password: \"wrong\" })\n  });\n  console.log(res.status, await res.text());\n  server.close();\n});",
+   "lines": [
+    [
+     "done(null, false, info)",
+     "فشل مع رسالة."
+    ],
+    [
+     "callback مخصص",
+     "تحكم في الرد."
+    ],
+    [
+     "401",
+     "كود الرفض."
+    ]
+   ],
+   "output": "401 {\"error\":\"بيانات غلط\"}",
+   "experiments": [
+    {
+     "change": "استخدم الميدلوير المباشر",
+     "result": "رد 401 افتراضي بدون JSON."
+    },
+    {
+     "change": "أضف عدّاد محاولات",
+     "result": "حماية من التخمين."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "serialize وdeserialize",
+   "difficulty": "hard",
+   "objective": "تفهم تحويل المستخدم للجلسة.",
+   "lang": "js",
+   "run": false,
+   "runtime": "node",
+   "setup": "npm install passport",
+   "code": "const passport = require(\"passport\");\n\npassport.serializeUser((user, done) => done(null, user.id));\npassport.deserializeUser((id, done) => done(null, { id, username: \"ali\" }));\n\npassport.serializeUser((user, cb) => cb(null, user.id));\n\nconst serialize = (user) => new Promise((resolve) => passport.serializeUser(user, (e, id) => resolve(id)));\nconst deserialize = (id) => new Promise((resolve) => passport.deserializeUser(id, (e, u) => resolve(u)));\n\n(async () => {\n  const id = await serialize({ id: 7, username: \"ali\", password: \"secret\" });\n  console.log(id);\n  const user = await deserialize(id);\n  console.log(user.id, user.username, user.password === undefined);\n})();",
+   "lines": [
+    [
+     "serializeUser",
+     "يخزن المعرّف فقط."
+    ],
+    [
+     "deserializeUser",
+     "يرجع المستخدم من المعرّف."
+    ],
+    [
+     "كلمة المرور",
+     "مش بتتخزن في الجلسة."
+    ]
+   ],
+   "output": "7\n7 ali true",
+   "experiments": [
+    {
+     "change": "خزّن المستخدم كاملًا",
+     "result": "الجلسة تتضخم وبيانات حساسة تتحفظ."
+    },
+    {
+     "change": "خزّن الـid فقط",
+     "result": "الأفضل، وتجيب الباقي من القاعدة."
+    }
+   ],
+   "related": []
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "إرجاع كلمة المرور في الرد",
+   "lang": "js",
+   "wrong": "res.json({ user: foundUser });",
+   "whyWrong": "الكائن فيه الحقل الحساس.",
+   "error": "تسريب كلمة المرور أو الهاش.",
+   "right": "res.json({ user: { id: foundUser.id, username: foundUser.username } });",
+   "prevent": "اختر الحقول المسموحة."
+  },
+  {
+   "title": "done(err) عند فشل بيانات",
+   "lang": "js",
+   "wrong": "if (!user) return done(new Error(\"فشل\"));",
+   "whyWrong": "بيروح لمعالج الأخطاء كخطأ 500.",
+   "error": "رد 500 بدل 401.",
+   "right": "if (!user) return done(null, false);",
+   "prevent": "false للفشل المتوقع."
+  },
+  {
+   "title": "نسيان session: false",
+   "lang": "js",
+   "wrong": "passport.authenticate(\"local\")",
+   "whyWrong": "بيحتاج express-session مهيأة.",
+   "error": "req.user مش موجود أو خطأ جلسة.",
+   "right": "passport.authenticate(\"local\", { session: false })",
+   "prevent": "حدد السلوك صريحًا."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "Unknown authentication strategy",
+   "meaning": "الاستراتيجية مش مسجلة.",
+   "fix": "passport.use قبل المسار."
+  },
+  {
+   "error": "401 لكل محاولة",
+   "meaning": "اسم الحقل مختلف أو التحقق غلط.",
+   "fix": "مرر usernameField أو راجع الشرط."
+  },
+  {
+   "error": "req.user undefined",
+   "meaning": "جلسة مش مهيأة أو session: false.",
+   "fix": "اضبط الخيارات."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "تشفير كلمات المرور بـbcrypt.",
+   "done(null, false) للفشل.",
+   "ارجع حقولًا محددة فقط."
+  ],
+  "should": [
+   "حدد session صريحًا.",
+   "سجل محاولات الفشل.",
+   "أضف حد معدل للدخول."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "Passport",
+   "b": "كود يدوي",
+   "when": "Passport يوحّد المزودين، واليدوي أبسط لحالة واحدة."
+  },
+  {
+   "a": "serializeUser",
+   "b": "JWT",
+   "when": "الأول للجلسة، والتاني للتوكن."
+  },
+  {
+   "a": "LocalStrategy",
+   "b": "OAuthStrategy",
+   "when": "الأول بكلمة مرور، والتاني بمزود خارجي."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "سجل استراتيجية محلية.",
+   "hint": "passport.use",
+   "lang": "js",
+   "solution": "passport.use(new Strategy((u,p,done) => done(null, u === \"ali\" ? { id: 1 } : false)));"
+  },
+  {
+   "level": "medium",
+   "task": "ارد 401 عند الفشل برسالة.",
+   "hint": "callback",
+   "lang": "js",
+   "solution": "passport.authenticate(\"local\", { session: false }, (e, user, info) => user ? res.json({ user }) : res.status(401).json({ error: \"بيانات غلط\" }))(req, res, next);"
+  },
+  {
+   "level": "hard",
+   "task": "خزّن المعرّف فقط في الجلسة.",
+   "hint": "serializeUser",
+   "lang": "js",
+   "solution": "passport.serializeUser((user, done) => done(null, user.id));"
+  },
+  {
+   "level": "real",
+   "task": "راجع ردود الدخول في مشروعك.",
+   "hint": "حقول مسموحة",
+   "lang": "js",
+   "solution": "اتأكد إن الرد ما فيهوش hash أو password، وإن الفشل بيرجع 401 لا 500."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيتخزن في الجلسة عبر serializeUser؟",
+   "options": [
+    "كلمة المرور",
+    "معرّف المستخدم",
+    "كل الحقول",
+    "التوكن"
+   ],
+   "answer": 1,
+   "whyRight": "المعرّف فقط.",
+   "whyWrong": [
+    "أبدًا.",
+    "صح.",
+    "مش مطلوب.",
+    "مش ده دوره."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "done(null, false) معناها خطأ سيرفر.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "معناها فشل مصادقة متوقع.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه اللي يحصل لو نسيت session: false بدون جلسة مهيأة؟",
+   "options": [
+    "يعمل عادي",
+    "خطأ أو req.user فاضي",
+    "يتحول لـOAuth",
+    "يتخطى التحقق"
+   ],
+   "answer": 1,
+   "whyRight": "Passport بيحتاج جلسة أو تعطيلها.",
+   "whyWrong": [
+    "لأ.",
+    "صح.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "fill",
+   "q": "أكمل: passport.____(new Strategy(...))",
+   "answer": 0,
+   "options": [],
+   "whyRight": "الصح use.",
+   "modelAnswer": "passport.use(new Strategy(...))"
+  },
+  {
+   "type": "explain",
+   "q": "اشرح ليه نخزن المعرّف فقط في الجلسة.",
+   "answer": 0,
+   "whyRight": "لتقليل حجم الجلسة ومنع تخزين بيانات حساسة.",
+   "options": [],
+   "modelAnswer": "الجلسة بتتحفظ في مخزن وبتتبعت مع كل طلب، فلو خزنت المستند كامل بتضخمها وبتخزن بيانات حساسة زي الهاش. تخزين المعرّف فقط بيخلي الجلسة صغيرة، والبيانات الحساسة تفضل في القاعدة، وأي تحديث للصلاحيات بيظهر فورًا عند الجلب."
+  }
+ ],
+ "miniProject": {
+  "title": "دخول بـPassport",
+  "goal": "تبني دخولًا محليًا مع ردود واضحة.",
+  "requirements": [
+   "استراتيجية محلية.",
+   "مسار دخول برد JSON.",
+   "رد 401 عند الفشل.",
+   "serializeUser بالمعرّف."
+  ],
+  "steps": [
+   "سجل الاستراتيجية.",
+   "أضف المسار.",
+   "أضف الردود.",
+   "اختبر."
+  ],
+  "lang": "js",
+  "starter": "const passport = require(\"passport\");\n// سجل الاستراتيجية والمسار",
+  "solution": "const express = require(\"express\");\nconst passport = require(\"passport\");\nconst { Strategy } = require(\"passport-local\");\nconst app = express();\napp.use(express.json());\n\nconst users = [{ id: 1, username: \"ali\", password: \"secret\" }];\n\npassport.use(new Strategy((username, password, done) => {\n  const u = users.find((x) => x.username === username && x.password === password);\n  if (!u) return done(null, false, { message: \"بيانات غلط\" });\n  return done(null, { id: u.id, username: u.username });\n}));\npassport.serializeUser((user, done) => done(null, user.id));\n\napp.post(\"/login\", (req, res, next) => {\n  passport.authenticate(\"local\", { session: false }, (err, user, info) => {\n    if (err) return next(err);\n    if (!user) return res.status(401).json({ error: info ? info.message : \"بيانات غلط\" });\n    res.json({ user });\n  })(req, res, next);\n});\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  const call = async (body) => {\n    const res = await fetch(`http://127.0.0.1:${port}/login`, { method: \"POST\", headers: { \"content-type\": \"application/json\" }, body: JSON.stringify(body) });\n    return `${res.status} ${await res.text()}`;\n  };\n  console.log(await call({ username: \"ali\", password: \"secret\" }));\n  console.log(await call({ username: \"ali\", password: \"x\" }));\n  server.close();\n});",
+  "solutionNotes": "الاستراتيجية بترجع كائنًا بلا كلمة مرور، والفشل بيرجع 401 برسالة، والجلسة معطلة صريحًا.",
+  "improvements": [
+   "استخدم bcrypt.compare.",
+   "أضف حد معدل.",
+   "أضف استراتيجية OAuth.",
+   "أضف اختبارات."
+  ],
+  "deliverable": "ملف passport-auth.js + مخرجات الاختبار."
+ },
+ "summary": [
+  "Passport يوحد المصادقة باستراتيجيات.",
+  "passport.authenticate ميدلوير.",
+  "done(null, false) للفشل.",
+  "serializeUser يخزن المعرّف.",
+  "session: false مع JWT."
+ ],
+ "checklist": [
+  "أسجل استراتيجية.",
+  "أستخدم authenticate.",
+  "أرد بأخطاء صحيحة.",
+  "أخزن المعرّف فقط."
+ ],
+ "glossary": [
+  {
+   "ar": "استراتيجية",
+   "en": "strategy",
+   "meaning": "طريقة تحقق."
+  },
+  {
+   "ar": "تسلسل",
+   "en": "serialize",
+   "meaning": "تحويل المستخدم لبيانات جلسة."
+  },
+  {
+   "ar": "مزود",
+   "en": "provider",
+   "meaning": "خدمة هوية خارجية."
+  }
+ ],
+ "references": [
+  {
+   "title": "Passport — Documentation",
+   "url": "https://www.passportjs.org/docs/"
+  },
+  {
+   "title": "npm — passport-local",
+   "url": "https://www.npmjs.com/package/passport-local"
+  }
+ ],
+ "nextLessonId": "nodejs_roadmap/authentication/oauth",
+ "contentVersion": "3.0"
+}
