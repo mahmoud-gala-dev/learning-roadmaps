@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/optimization/view_caching",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "optimization",
+ "topicId": "optimization",
+ "lessonId": "view_caching",
+ "slug": "view-caching",
+ "titleAr": "تخزين العروض",
+ "titleEn": "View Caching",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 20,
+ "prerequisites": [
+  "laravel_roadmap/optimization/route_caching"
+ ],
+ "objectives": [
+  "تفهم ترجمة Blade.",
+  "تستخدم view:cache.",
+  "تخزن أجزاء الصفحة."
+ ],
+ "introduction": "Blade بيترجم القوالب لـPHP مخزن في storage/framework/views. أمر view:cache بيترجمها مقدمًا، وده بيوفر أول طلب. أما تخزين ناتج العرض نفسه فهو مستوى تاني مختلف.",
+ "what": "الأوامر:\nphp artisan view:cache   // ترجمة مسبقة\nphp artisan view:clear   // حذف المترجم\n\nنقطتان مختلفتان:\n1. ترجمة القالب: بتحصل مرة وبعدها بتتخزن تلقائيًا.\n2. تخزين ناتج الصفحة: محتاج Cache facade أو cache directive.\n\nمثال تخزين جزء:\n@cache('stats', 600)\n    <div>{{ $stats }}</div>\n@endcache\n\nتحذيرات:\n- متخزّنش صفحة فيها بيانات مستخدم.\n- مفاتيح الكاش لازم تشمل الفلاتر.\n- امسح كاش العروض في النشر بعد تعديل القوالب.",
+ "termEn": "View Caching",
+ "why": "ترجمة القوالب في أول طلب بتضيف زمن على أول زائر بعد كل نشر، وview:cache بيشيله. أما تخزين ناتج الصفحة فمكسب أكبر لكنه خطر لو المفتاح مش دقيق: مستخدم ممكن يشوف بيانات مستخدم تاني. التمييز بين المستويين هو اللي بيمنع الأخطاء دي.",
+ "analogy": {
+  "text": "ترجمة القالب زي طبخ دفعة كبيرة مرة واحدة، وتخزين الناتج زي وضع أطباق جاهزة في الثلاجة: أسرع، لكن لازم تعرف لكل مين الطبق.",
+  "examples": [
+   {
+    "scene": "الطبخ مرة واحدة.",
+    "maps": "view:cache"
+   },
+   {
+    "scene": "أطباق جاهزة.",
+    "maps": "تخزين الناتج"
+   },
+   {
+    "scene": "اسم صاحب الطبق.",
+    "maps": "مفتاح الكاش"
+   }
+  ],
+  "diagram": "template ← compile ← storage/framework/views ← render",
+  "limits": "التشبيه مش بيوضح إن القالب بيترجم تلقائيًا بعد أول استخدام، فview:cache مكسب للطلب الأول فقط."
+ },
+ "terms": [
+  {
+   "ar": "ترجمة",
+   "en": "Compile",
+   "meaning": "تحويل Blade إلى PHP."
+  },
+  {
+   "ar": "تخزين ناتج",
+   "en": "Output cache",
+   "meaning": "حفظ HTML النهائي."
+  },
+  {
+   "ar": "مفتاح",
+   "en": "Key",
+   "meaning": "تمييز نسخة الكاش."
+  }
+ ],
+ "syntax": {
+  "code": "// ترجمة مسبقة\n// php artisan view:cache\n\n// تخزين جزء من الصفحة\n@cache('home.stats', 600)\n    <div class=\"stats\">{{ $totalPosts }} مقال</div>\n@endcache\n\n// أو في الكنترولر\n$stats = Cache::remember('home.stats', 600, fn () => Post::count());",
+  "lang": "php",
+  "notes": [
+   "view:cache للترجمة.",
+   "@cache للناتج.",
+   "المفتاح لازم يكون دقيق."
+  ]
+ },
+ "examples": [
+  {
+   "title": "أثر الترجمة",
+   "difficulty": "easy",
+   "objective": "تقارن أول طلب وبعده.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$compiled = [];\n$compileMs = 25;\n\nfunction render(string $view, array &$compiled, int $compileMs): array\n{\n    if (!isset($compiled[$view])) {\n        $compiled[$view] = true;\n        return ['ms' => $compileMs + 3, 'compiled' => true];\n    }\n    return ['ms' => 3, 'compiled' => false];\n}\n\n$r1 = render('home', $compiled, $compileMs);\necho 'أول طلب: ', $r1['ms'], ' مللي (ترجمة: ', $r1['compiled'] ? 'أيوه' : 'لأ', ')', \"\\n\";\n\n$r2 = render('home', $compiled, $compileMs);\necho 'تاني طلب: ', $r2['ms'], ' مللي', \"\\n\";\n\necho 'التوفير في كل طلب بعد الأول: ', $r1['ms'] - $r2['ms'], ' مللي', \"\\n\";\n\n$precompiled = ['home' => true];\n$r3 = render('home', $precompiled, $compileMs);\necho 'مع view:cache: ', $r3['ms'], ' مللي من أول طلب', \"\\n\";",
+   "lines": [
+    [
+     "function render(...)",
+     "محاكاة ترجمة."
+    ],
+    [
+     "if (!isset($compiled[$view]))",
+     "أول مرة."
+    ],
+    [
+     "$precompiled = ['home' => true]",
+     "ترجمة مسبقة."
+    ]
+   ],
+   "output": "أول طلب: 28 مللي (ترجمة: أيوه)\nتاني طلب: 3 مللي\nالتوفير في كل طلب بعد الأول: 25 مللي\nمع view:cache: 3 مللي من أول طلب"
+  },
+  {
+   "title": "مفتاح كاش دقيق",
+   "difficulty": "medium",
+   "objective": "تفهم خطر مفتاح ناقص.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$cache = [];\n\nfunction renderPosts(array &$cache, string $status, bool $scopedKey): array\n{\n    $key = $scopedKey ? 'posts.' . $status : 'posts';\n\n    if (isset($cache[$key])) {\n        return ['html' => $cache[$key], 'hit' => true];\n    }\n\n    $html = 'قائمة ' . $status;\n    $cache[$key] = $html;\n\n    return ['html' => $html, 'hit' => false];\n}\n\n$c1 = renderPosts($cache, 'published', true);\n$c2 = renderPosts($cache, 'draft', true);\necho 'مفتاح دقيق: ', $c1['html'], ' | ', $c2['html'], \"\\n\";\n\n$bad = [];\n$b1 = renderPosts($bad, 'published', false);\n$b2 = renderPosts($bad, 'draft', false);\necho 'مفتاح ناقص: ', $b1['html'], ' | ', $b2['html'], \"\\n\";\necho 'الخطأ ظهر؟ ', $b2['html'] === 'قائمة published' ? 'أيوه (نفس الناتج للفلترين)' : 'لأ', \"\\n\";",
+   "lines": [
+    [
+     "function renderPosts(...)",
+     "تخزين بشرط."
+    ],
+    [
+     "$key = $scopedKey ? ... : 'posts'",
+     "المفتاح."
+    ],
+    [
+     "$bad = []",
+     "مفتاح ناقص."
+    ]
+   ],
+   "output": "مفتاح دقيق: قائمة published | قائمة draft\nمفتاح ناقص: قائمة published | قائمة published\nالخطأ ظهر؟ أيوه (نفس الناتج للفلترين)"
+  },
+  {
+   "title": "تخزين جزء ثقيل",
+   "difficulty": "hard",
+   "objective": "تقيس المكسب وتحدد الإبطال.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$queries = 0;\n$cache = [];\n\nfunction expensiveStats(int &$queries): array\n{\n    $queries++;\n    return ['posts' => 120, 'users' => 45];\n}\n\nfunction stats(array &$cache, int &$queries, bool $fresh = false): array\n{\n    if ($fresh) {\n        unset($cache['stats']);\n    }\n    if (!isset($cache['stats'])) {\n        $cache['stats'] = expensiveStats($queries);\n    }\n    return $cache['stats'];\n}\n\nstats($cache, $queries);\nstats($cache, $queries);\nstats($cache, $queries);\necho 'استعلامات بعد 3 عروض: ', $queries, \"\\n\";\n\necho 'الإحصاءات: ', json_encode(stats($cache, $queries)), \"\\n\";\n\nstats($cache, $queries, true);\necho 'بعد الإبطال: ', $queries, ' استعلام', \"\\n\";\necho 'الدرس: كاش بلا إبطال بيدي أرقام قديمة', \"\\n\";\n",
+   "lines": [
+    [
+     "function expensiveStats(int &$queries)",
+     "حساب ثقيل بعداد بالمرجع."
+    ],
+    [
+     "if ($fresh) unset($cache['stats'])",
+     "إبطال."
+    ],
+    [
+     "stats($cache, $queries, true)",
+     "تحديث."
+    ]
+   ],
+   "output": "استعلامات بعد 3 عروض: 1\nالإحصاءات: {\"posts\":120,\"users\":45}\nبعد الإبطال: 2 استعلام\nالدرس: كاش بلا إبطال بيدي أرقام قديمة"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "تخزين صفحة فيها بيانات مستخدم",
+   "lang": "php",
+   "wrong": "Cache::remember('dashboard', ...)",
+   "whyWrong": "مستخدم يشوف بيانات تاني.",
+   "error": "تسريب بيانات.",
+   "right": "مفتاح يشمل المستخدم أو لا تخزن.",
+   "prevent": "راجع المفتاح."
+  },
+  {
+   "title": "نسيان view:clear بعد تعديل القوالب",
+   "lang": "bash",
+   "wrong": "تعديل blade بدون مسح",
+   "whyWrong": "نسخة قديمة معروضة.",
+   "error": "تغيير مش ظاهر.",
+   "right": "view:clear أو view:cache في النشر.",
+   "prevent": "خطوة نشر."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "التعديل مش ظاهر",
+   "meaning": "قالب مترجم قديم.",
+   "fix": "view:clear."
+  },
+  {
+   "error": "بيانات غلط في صفحة مخزنة",
+   "meaning": "مفتاح ناقص.",
+   "fix": "أضف الفلاتر للمفتاح."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "مفتاح دقيق.",
+   "لا تخزن بيانات شخصية.",
+   "view:cache في النشر."
+  ],
+  "should": [
+   "إبطال واضح.",
+   "قياس قبل وبعد."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "view:cache",
+   "b": "تخزين الناتج",
+   "when": "الأول ترجمة، والتاني حفظ HTML."
+  },
+  {
+   "a": "view:clear",
+   "b": "cache:clear",
+   "when": "الأول للقوالب، والتاني لكاش التطبيق."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "ابني كاش العروض.",
+   "hint": "view:cache",
+   "lang": "bash",
+   "solution": "php artisan view:cache"
+  },
+  {
+   "level": "medium",
+   "task": "خزن جزءًا 10 دقايق.",
+   "hint": "@cache",
+   "lang": "php",
+   "solution": "@cache('home.stats', 600) ... @endcache"
+  },
+  {
+   "level": "hard",
+   "task": "أضف فلترًا لمفتاح الكاش.",
+   "hint": "key",
+   "lang": "php",
+   "solution": "Cache::remember('posts.' . $status, 300, fn () => Post::where('status', $status)->get());"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيعمله view:cache؟",
+   "options": [
+    "ترجمة مسبقة",
+    "حفظ HTML",
+    "حذف القوالب",
+    "بناء مسارات"
+   ],
+   "answer": 0,
+   "whyRight": "ترجمة.",
+   "whyWrong": [
+    "صح.",
+    "ده تخزين ناتج.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي لازم يكون في مفتاح الكاش؟",
+   "options": [
+    "الفلاتر",
+    "اسم المطور",
+    "الوقت فقط",
+    "لا شيء"
+   ],
+   "answer": 0,
+   "whyRight": "تمييز النتائج.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "تخزين صفحة لوحة تحكم بمفتاح واحد آمن.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "بيانات مستخدمين.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "مفتاح كاش بدون الفلتر، إيه النتيجة؟",
+   "options": [
+    "نفس النتائج لكل الفلاتر",
+    "نتائج صح",
+    "خطأ 500",
+    "بطء"
+   ],
+   "answer": 0,
+   "whyRight": "تصادم.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "تحسين صفحة رئيسية",
+  "goal": "خزن إحصاءات الصفحة الرئيسية مع إبطال واضح.",
+  "requirements": [
+   "view:cache.",
+   "مفتاح دقيق.",
+   "إبطال.",
+   "قياس.",
+   "توثيق."
+  ],
+  "steps": [
+   "حدد الجزء الثقيل.",
+   "خزنه.",
+   "أضف إبطال.",
+   "قِس.",
+   "وثّق."
+  ],
+  "lang": "php",
+  "starter": "Cache::remember('home.stats', 600, fn () => ...);",
+  "solution": "class HomeController extends Controller\n{\n    public function index()\n    {\n        $stats = Cache::remember('home.stats', 600, fn () => [\n            'posts' => Post::published()->count(),\n            'users' => User::count(),\n        ]);\n\n        return view('home', compact('stats'));\n    }\n}\n\n// إبطال عند نشر مقال\nclass PostObserver\n{\n    public function saved(Post $post): void\n    {\n        Cache::forget('home.stats');\n    }\n}",
+  "solutionNotes": "الإبطال عند النشر بيمنع أرقام قديمة تفضل عشر دقايق.",
+  "improvements": [
+   "أضف view:cache.",
+   "أضف اختبار.",
+   "أضف توثيق."
+  ],
+  "deliverable": "كنترولر + إبطال + توثيق."
+ },
+ "summary": [
+  "Blade بيترجم تلقائيًا.",
+  "view:cache للترجمة المسبقة.",
+  "تخزين الناتج مستوى تاني.",
+  "المفتاح الدقيق ضروري."
+ ],
+ "glossary": [
+  {
+   "ar": "ترجمة",
+   "en": "Compile",
+   "meaning": "تحويل لـPHP."
+  },
+  {
+   "ar": "تخزين ناتج",
+   "en": "Output cache",
+   "meaning": "حفظ HTML."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — View Caching",
+   "url": "https://laravel.com/docs/11.x/views#optimizing-views"
+  },
+  {
+   "title": "Laravel — Cache",
+   "url": "https://laravel.com/docs/11.x/cache"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/optimization/query_optimization",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أفهم الترجمة.",
+  "أستخدم view:cache.",
+  "أخزن أجزاء."
+ ]
+}
