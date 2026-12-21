@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/optimization/query_optimization",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "optimization",
+ "topicId": "optimization",
+ "lessonId": "query_optimization",
+ "slug": "query-optimization",
+ "titleAr": "تحسين الاستعلامات",
+ "titleEn": "Query Optimization",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 25,
+ "prerequisites": [
+  "laravel_roadmap/optimization/view_caching"
+ ],
+ "objectives": [
+  "تكتشف N+1.",
+  "تستخدم eager loading.",
+  "تقلل البيانات المسحوبة."
+ ],
+ "introduction": "معظم بطء تطبيقات Laravel مش من السيرفر: من عدد الاستعلامات وحجم البيانات. استعلام واحد سليم أسرع من عشرين استعلام صغير، والفارق بيكبر مع عدد المستخدمين.",
+ "what": "المشكلة الأشهر N+1:\nforeach ($posts as $post) { echo $post->user->name; }  // استعلام لكل مقال\n\nالحل:\n$posts = Post::with('user')->get();  // استعلامين\n\nأدوات:\n- with للعلاقات، withCount للأعداد.\n- select لتحديد الأعمدة (متجيبش text كامل في قائمة).\n- chunkById للمعالجة الكبيرة.\n- exists بدل count لما محتاج تعرف وجود فقط.\n- indexes على أعمدة where وorderBy.\n- DB::listen أو Telescope لعد الاستعلامات.",
+ "termEn": "Query Optimization",
+ "why": "N+1 بيخفي نفسه في التطوير (10 مقالات) وبينفجر في الإنتاج (1000 مقال). تحديد الأعمدة بيقلل الذاكرة والشبكة، والفهارس بتقلل مسح الجدول. القياس بعدد الاستعلامات والزمن هو اللي بيثبت التحسين بدل الإحساس إنه أسرع.",
+ "analogy": {
+  "text": "الاستعلامات زي رحلات للمخزن: رحلة واحدة بجيب فيها كل حاجة أفضل من عشرين رحلة صغيرة لنفس الرف.",
+  "examples": [
+   {
+    "scene": "رحلات كثيرة.",
+    "maps": "N+1"
+   },
+   {
+    "scene": "رحلة واحدة.",
+    "maps": "with"
+   },
+   {
+    "scene": "تاخد اللي محتاجه بس.",
+    "maps": "select"
+   }
+  ],
+  "diagram": "posts ← with(user) ← 2 queries بدل N+1",
+  "limits": "التشبيه مش بيوضح إن eager loading لعلاقات كثيرة جدًا ممكن يعمل استعلام ضخم، فالتوازن مطلوب."
+ },
+ "terms": [
+  {
+   "ar": "تحميل مسبق",
+   "en": "Eager loading",
+   "meaning": "جلب العلاقة مع الأصل."
+  },
+  {
+   "ar": "مشكلة إن+1",
+   "en": "N+1",
+   "meaning": "استعلام لكل عنصر."
+  },
+  {
+   "ar": "فهرس",
+   "en": "Index",
+   "meaning": "تسريع البحث."
+  }
+ ],
+ "syntax": {
+  "code": "// قبل\n$posts = Post::all();\nforeach ($posts as $post) { $post->user->name; }\n\n// بعد\n$posts = Post::with('user:id,name')\n    ->select('id', 'title', 'user_id')\n    ->latest()\n    ->paginate(20);\n\n// أعداد بدون تحميل\n$posts = Post::withCount('comments')->get();\n\n// وجود فقط\nif (Post::where('slug', $slug)->exists()) { ... }",
+  "lang": "php",
+  "notes": [
+   "with للعلاقة.",
+   "select للأعمدة.",
+   "exists للوجود."
+  ]
+ },
+ "examples": [
+  {
+   "title": "N+1 مقابل eager",
+   "difficulty": "easy",
+   "objective": "تعد الاستعلامات.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$posts = [];\nfor ($i = 1; $i <= 20; $i++) {\n    $posts[] = ['id' => $i, 'user_id' => ($i % 5) + 1];\n}\n$users = [1 => 'سارة', 2 => 'عمر', 3 => 'هدى', 4 => 'خالد', 5 => 'ليلى'];\n\n$queries = 0;\n\n// N+1\nforeach ($posts as $post) {\n    $queries++;  // استعلام المستخدم\n    $name = $users[$post['user_id']];\n}\necho 'بدون تحميل مسبق: ', $queries + 1, ' استعلام', \"\\n\";\n\n// eager\n$queries = 1;  // المقالات\n$needed = array_values(array_unique(array_column($posts, 'user_id')));\n$queries++;  // المستخدمون مرة واحدة\nforeach ($posts as $post) {\n    $name = $users[$post['user_id']];\n}\necho 'مع تحميل مسبق: ', $queries, ' استعلام', \"\\n\";\necho 'التوفير: ', 21 - $queries, ' استعلام', \"\\n\";",
+   "lines": [
+    [
+     "$queries++;  // استعلام المستخدم",
+     "استعلام لكل مقال."
+    ],
+    [
+     "array_unique(array_column(...))",
+     "كل المستخدمين مرة واحدة."
+    ],
+    [
+     "echo 'التوفير: ...'",
+     "الفرق."
+    ]
+   ],
+   "output": "بدون تحميل مسبق: 21 استعلام\nمع تحميل مسبق: 2 استعلام\nالتوفير: 19 استعلام"
+  },
+  {
+   "title": "تقليل الأعمدة",
+   "difficulty": "medium",
+   "objective": "تقيس أثر تحديد الأعمدة.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$row = ['id' => 1, 'title' => 'عنوان', 'slug' => 'title', 'body' => str_repeat('نص طويل ', 200), 'user_id' => 7, 'meta' => str_repeat('x', 500)];\n\nfunction payload(array $row, array $columns): int\n{\n    $picked = array_intersect_key($row, array_flip($columns));\n    return strlen(json_encode($picked, JSON_UNESCAPED_UNICODE));\n}\n\n$all = payload($row, array_keys($row));\n$list = payload($row, ['id', 'title', 'user_id']);\n\necho 'كل الأعمدة: ', $all, ' بايت', \"\\n\";\necho 'أعمدة القائمة: ', $list, ' بايت', \"\\n\";\necho 'التوفير لكل صف: ', $all - $list, ' بايت', \"\\n\";\necho 'لتسعين صف: ', ($all - $list) * 90, ' بايت', \"\\n\";",
+   "lines": [
+    [
+     "function payload(...)",
+     "حجم البيانات."
+    ],
+    [
+     "array_intersect_key(...)",
+     "الأعمدة المطلوبة."
+    ],
+    [
+     "($all - $list) * 90",
+     "التوفير الكلي."
+    ]
+   ],
+   "output": "كل الأعمدة: 3376 بايت\nأعمدة القائمة: 41 بايت\nالتوفير لكل صف: 3335 بايت\nلتسعين صف: 300150 بايت"
+  },
+  {
+   "title": "exists مقابل count",
+   "difficulty": "hard",
+   "objective": "تختار الاستعلام الأنسب.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$rows = [];\nfor ($i = 1; $i <= 5000; $i++) {\n    $rows[] = ['slug' => 'post-' . $i];\n}\n\nfunction countRows(array $rows, string $slug): int\n{\n    $n = 0;\n    foreach ($rows as $r) {\n        if ($r['slug'] === $slug) {\n            $n++;\n        }\n    }\n    return $n;\n}\n\nfunction existsRow(array $rows, string $slug): bool\n{\n    foreach ($rows as $r) {\n        if ($r['slug'] === $slug) {\n            return true;\n        }\n    }\n    return false;\n}\n\n$target = 'post-3';\n\n$count = countRows($rows, $target);\necho 'count: ', $count, \"\\n\";\n$exists = existsRow($rows, $target);\necho 'exists: ', $exists ? 'موجود' : 'مش موجود', \"\\n\";\necho 'الفرق: count بيكمل كل الصفوف، exists بيقف عند أول تطابق', \"\\n\";\n\n$missing = existsRow($rows, 'post-9999');\necho 'عنصر مش موجود: ', $missing ? 'موجود' : 'مش موجود', \"\\n\";",
+   "lines": [
+    [
+     "function countRows(...)",
+     "يعد الكل."
+    ],
+    [
+     "function existsRow(...)",
+     "يقف عند أول تطابق."
+    ],
+    [
+     "existsRow($rows, 'post-9999')",
+     "حالة عدم الوجود."
+    ]
+   ],
+   "output": "count: 1\nexists: موجود\nالفرق: count بيكمل كل الصفوف، exists بيقف عند أول تطابق\nعنصر مش موجود: مش موجود"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "الوصول للعلاقة داخل حلقة",
+   "lang": "php",
+   "wrong": "foreach ($posts as $p) { $p->user->name; }",
+   "whyWrong": "استعلام لكل عنصر.",
+   "error": "N+1.",
+   "right": "with('user').",
+   "prevent": "راجع عدد الاستعلامات."
+  },
+  {
+   "title": "سحب كل الأعمدة للقوائم",
+   "lang": "php",
+   "wrong": "Post::all() لعرض العناوين",
+   "whyWrong": "بيانات كبيرة بلا داعي.",
+   "error": "ذاكرة وشبكة.",
+   "right": "select('id','title').",
+   "prevent": "حدد الأعمدة."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الصفحة بطيئة مع بيانات كثيرة",
+   "meaning": "N+1.",
+   "fix": "with + عد الاستعلامات."
+  },
+  {
+   "error": "استعلام بطيء",
+   "meaning": "مسح جدول.",
+   "fix": "أضف فهرس على عمود الشرط."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "with للعلاقات.",
+   "select للأعمدة.",
+   "فهارس للأعمدة المستخدمة."
+  ],
+  "should": [
+   "chunk للمعالجة الكبيرة.",
+   "قياس قبل وبعد."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "with",
+   "b": "load",
+   "when": "with قبل الجلب، وload بعد."
+  },
+  {
+   "a": "exists",
+   "b": "count",
+   "when": "الأول للوجود، والتاني للعدد."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أضف eager loading.",
+   "hint": "with",
+   "lang": "php",
+   "solution": "$posts = Post::with('user')->get();"
+  },
+  {
+   "level": "medium",
+   "task": "حدد أعمدة.",
+   "hint": "select",
+   "lang": "php",
+   "solution": "Post::select('id', 'title', 'user_id')->get();"
+  },
+  {
+   "level": "hard",
+   "task": "استخدم exists.",
+   "hint": "exists",
+   "lang": "php",
+   "solution": "if (Post::where('slug', $slug)->exists()) { }"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيحل N+1؟",
+   "options": [
+    "with",
+    "select",
+    "exists",
+    "chunk"
+   ],
+   "answer": 0,
+   "whyRight": "تحميل مسبق.",
+   "whyWrong": [
+    "صح.",
+    "أعمدة.",
+    "وجود.",
+    "معالجة."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيقلل حجم الرد؟",
+   "options": [
+    "select",
+    "with",
+    "load",
+    "exists"
+   ],
+   "answer": 0,
+   "whyRight": "أعمدة محددة.",
+   "whyWrong": [
+    "صح.",
+    "علاقات.",
+    "تحميل.",
+    "وجود."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "count أسرع من exists للوجود.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "count بيكمل.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "100 مقال بدون eager loading، كم استعلام؟",
+   "options": [
+    "101",
+    "2",
+    "1",
+    "100"
+   ],
+   "answer": 0,
+   "whyRight": "الأصل + واحد لكل مقال.",
+   "whyWrong": [
+    "صح.",
+    "مع with.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "تحسين قائمة مقالات",
+  "goal": "خفّض عدد الاستعلامات وحجم البيانات في قائمة مقالات.",
+  "requirements": [
+   "with.",
+   "select.",
+   "withCount.",
+   "قياس.",
+   "توثيق."
+  ],
+  "steps": [
+   "قِس الاستعلامات.",
+   "أضف with.",
+   "حدد الأعمدة.",
+   "قِس تاني.",
+   "وثّق."
+  ],
+  "lang": "php",
+  "starter": "$posts = Post::all();",
+  "solution": "public function index()\n{\n    $posts = Post::query()\n        ->select('id', 'title', 'slug', 'user_id', 'published_at')\n        ->with('user:id,name')\n        ->withCount('comments')\n        ->where('status', 'published')\n        ->latest('published_at')\n        ->paginate(20);\n\n    return PostResource::collection($posts);\n}",
+  "solutionNotes": "with('user:id,name') بيسحب أعمدة العلاقة المطلوبة فقط، وده بيقلل البيانات بشكل واضح.",
+  "improvements": [
+   "أضف فهرس على status وpublished_at.",
+   "أضف قياس في CI.",
+   "أضف توثيق."
+  ],
+  "deliverable": "كنترولر + فهارس + توثيق."
+ },
+ "summary": [
+  "N+1 أخطر مشكلة.",
+  "with للعلاقات.",
+  "select للأعمدة.",
+  "exists وcount مختلفين."
+ ],
+ "glossary": [
+  {
+   "ar": "تحميل مسبق",
+   "en": "Eager loading",
+   "meaning": "جلب العلاقة معًا."
+  },
+  {
+   "ar": "فهرس",
+   "en": "Index",
+   "meaning": "تسريع البحث."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Eager Loading",
+   "url": "https://laravel.com/docs/11.x/eloquent-relationships#eager-loading"
+  },
+  {
+   "title": "Laravel — Query Optimization",
+   "url": "https://laravel.com/docs/11.x/queries#chunking-results"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/deployment_platforms/laravel_forge",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أكتشف N+1.",
+  "أستخدم with.",
+  "أقلل البيانات."
+ ]
+}
