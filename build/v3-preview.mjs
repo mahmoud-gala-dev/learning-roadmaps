@@ -32,7 +32,14 @@ const badge = `<style>#pvBadge{position:fixed;inset-inline-start:12px;bottom:12p
 padding:7px 12px;border-radius:999px;background:#4f46e5;color:#fff;font:600 13px/1 Tajawal,system-ui,sans-serif;
 box-shadow:0 8px 24px #0006;text-decoration:none}#pvBadge span{font-weight:400;opacity:.9}</style>
 <a id="pvBadge" href="../index.html" title="العودة للنسخة الأصلية">معاينة محتوى 3.0 <span>· ${n} درس جديد · النسخة الأصلية ↗</span></a>`;
-html = html.replace('</body>', badge + '\n</body>');
+const cut = html.lastIndexOf('</body>');
+if (cut < 0) throw new Error('no closing </body> found');
+html = html.slice(0, cut) + badge + '\n' + html.slice(cut);
+
+// guard: the inlined V3 data must still parse after every replacement
+const check = /\/\*V3-DATA:BEGIN\*\/const V3=([\s\S]*?);\/\*V3-DATA:END\*\//.exec(html);
+if (!check) throw new Error('V3 data block missing from the preview');
+JSON.parse(check[1]);
 
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
