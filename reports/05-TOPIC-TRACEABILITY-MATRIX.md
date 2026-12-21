@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T23:02:02.447Z
+Generated: 2026-12-21T23:14:04.163Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -970,26 +970,26 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 962 | wordpress_plugins_roadmap | Security الأمان | sanitize_text_field(), sanitize_email() | `wordpress_plugins_roadmap/data_validation/sanitize_text` | yes | COMPLETE |
 | 963 | wordpress_plugins_roadmap | Security الأمان | esc_html(), esc_attr(), esc_url() | `wordpress_plugins_roadmap/data_validation/esc_functions` | yes | COMPLETE |
 | 964 | wordpress_plugins_roadmap | Security الأمان | Validation Functions | `wordpress_plugins_roadmap/data_validation/validation_functions` | yes | COMPLETE |
-| 965 | wordpress_plugins_roadmap | Security الأمان | current_user_can() | `wordpress_plugins_roadmap/capabilities/current_user_can` | — | NOT_STARTED |
-| 966 | wordpress_plugins_roadmap | Security الأمان | Custom Capabilities | `wordpress_plugins_roadmap/capabilities/custom_capabilities` | — | NOT_STARTED |
-| 967 | wordpress_plugins_roadmap | Security الأمان | Custom Roles | `wordpress_plugins_roadmap/capabilities/custom_roles` | — | NOT_STARTED |
-| 968 | wordpress_plugins_roadmap | Security الأمان | Preventing SQL Injection | `wordpress_plugins_roadmap/security_best_practices/sql_injection` | — | NOT_STARTED |
-| 969 | wordpress_plugins_roadmap | Security الأمان | XSS Prevention | `wordpress_plugins_roadmap/security_best_practices/xss_prevention` | — | NOT_STARTED |
-| 970 | wordpress_plugins_roadmap | Security الأمان | CSRF Protection | `wordpress_plugins_roadmap/security_best_practices/csrf_protection` | — | NOT_STARTED |
-| 971 | wordpress_plugins_roadmap | الميزات المتقدمة | add_meta_box() | `wordpress_plugins_roadmap/metaboxes/add_meta_box` | — | NOT_STARTED |
-| 972 | wordpress_plugins_roadmap | الميزات المتقدمة | Saving Post Meta | `wordpress_plugins_roadmap/metaboxes/save_post_meta` | — | NOT_STARTED |
-| 973 | wordpress_plugins_roadmap | الميزات المتقدمة | get_post_meta(), update_post_meta() | `wordpress_plugins_roadmap/metaboxes/get_post_meta` | — | NOT_STARTED |
-| 974 | wordpress_plugins_roadmap | الميزات المتقدمة | wp_schedule_event() | `wordpress_plugins_roadmap/cron/wp_schedule_event` | — | NOT_STARTED |
-| 975 | wordpress_plugins_roadmap | الميزات المتقدمة | Custom Cron Schedules | `wordpress_plugins_roadmap/cron/custom_cron` | — | NOT_STARTED |
-| 976 | wordpress_plugins_roadmap | الميزات المتقدمة | Cron Management | `wordpress_plugins_roadmap/cron/cron_management` | — | NOT_STARTED |
-| 977 | wordpress_plugins_roadmap | الميزات المتقدمة | set_transient(), get_transient() | `wordpress_plugins_roadmap/transients/set_transient` | — | NOT_STARTED |
-| 978 | wordpress_plugins_roadmap | الميزات المتقدمة | delete_transient() | `wordpress_plugins_roadmap/transients/delete_transient` | — | NOT_STARTED |
-| 979 | wordpress_plugins_roadmap | الميزات المتقدمة | Caching Strategies | `wordpress_plugins_roadmap/transients/caching_strategies` | — | NOT_STARTED |
-| 980 | wordpress_plugins_roadmap | الميزات المتقدمة | wp_mail() | `wordpress_plugins_roadmap/email/wp_mail` | — | NOT_STARTED |
-| 981 | wordpress_plugins_roadmap | الميزات المتقدمة | Email Filters و Hooks | `wordpress_plugins_roadmap/email/email_filters` | — | NOT_STARTED |
-| 982 | wordpress_plugins_roadmap | الميزات المتقدمة | PHPMailer Integration | `wordpress_plugins_roadmap/email/phpmailer` | — | NOT_STARTED |
-| 983 | wordpress_plugins_roadmap | Gutenberg Block Editor | ما هو Gutenberg؟ | `wordpress_plugins_roadmap/block_basics/what_is_gutenberg` | — | NOT_STARTED |
-| 984 | wordpress_plugins_roadmap | Gutenberg Block Editor | Block Anatomy | `wordpress_plugins_roadmap/block_basics/block_anatomy` | — | NOT_STARTED |
+| 965 | wordpress_plugins_roadmap | Security الأمان | current_user_can() | `wordpress_plugins_roadmap/capabilities/current_user_can` | yes | COMPLETE |
+| 966 | wordpress_plugins_roadmap | Security الأمان | Custom Capabilities | `wordpress_plugins_roadmap/capabilities/custom_capabilities` | yes | COMPLETE |
+| 967 | wordpress_plugins_roadmap | Security الأمان | Custom Roles | `wordpress_plugins_roadmap/capabilities/custom_roles` | yes | COMPLETE |
+| 968 | wordpress_plugins_roadmap | Security الأمان | Preventing SQL Injection | `wordpress_plugins_roadmap/security_best_practices/sql_injection` | yes | COMPLETE |
+| 969 | wordpress_plugins_roadmap | Security الأمان | XSS Prevention | `wordpress_plugins_roadmap/security_best_practices/xss_prevention` | yes | COMPLETE |
+| 970 | wordpress_plugins_roadmap | Security الأمان | CSRF Protection | `wordpress_plugins_roadmap/security_best_practices/csrf_protection` | yes | COMPLETE |
+| 971 | wordpress_plugins_roadmap | الميزات المتقدمة | add_meta_box() | `wordpress_plugins_roadmap/metaboxes/add_meta_box` | yes | COMPLETE |
+| 972 | wordpress_plugins_roadmap | الميزات المتقدمة | Saving Post Meta | `wordpress_plugins_roadmap/metaboxes/save_post_meta` | yes | COMPLETE |
+| 973 | wordpress_plugins_roadmap | الميزات المتقدمة | get_post_meta(), update_post_meta() | `wordpress_plugins_roadmap/metaboxes/get_post_meta` | yes | COMPLETE |
+| 974 | wordpress_plugins_roadmap | الميزات المتقدمة | wp_schedule_event() | `wordpress_plugins_roadmap/cron/wp_schedule_event` | yes | COMPLETE |
+| 975 | wordpress_plugins_roadmap | الميزات المتقدمة | Custom Cron Schedules | `wordpress_plugins_roadmap/cron/custom_cron` | yes | COMPLETE |
+| 976 | wordpress_plugins_roadmap | الميزات المتقدمة | Cron Management | `wordpress_plugins_roadmap/cron/cron_management` | yes | COMPLETE |
+| 977 | wordpress_plugins_roadmap | الميزات المتقدمة | set_transient(), get_transient() | `wordpress_plugins_roadmap/transients/set_transient` | yes | COMPLETE |
+| 978 | wordpress_plugins_roadmap | الميزات المتقدمة | delete_transient() | `wordpress_plugins_roadmap/transients/delete_transient` | yes | COMPLETE |
+| 979 | wordpress_plugins_roadmap | الميزات المتقدمة | Caching Strategies | `wordpress_plugins_roadmap/transients/caching_strategies` | yes | COMPLETE |
+| 980 | wordpress_plugins_roadmap | الميزات المتقدمة | wp_mail() | `wordpress_plugins_roadmap/email/wp_mail` | yes | COMPLETE |
+| 981 | wordpress_plugins_roadmap | الميزات المتقدمة | Email Filters و Hooks | `wordpress_plugins_roadmap/email/email_filters` | yes | COMPLETE |
+| 982 | wordpress_plugins_roadmap | الميزات المتقدمة | PHPMailer Integration | `wordpress_plugins_roadmap/email/phpmailer` | yes | COMPLETE |
+| 983 | wordpress_plugins_roadmap | Gutenberg Block Editor | ما هو Gutenberg؟ | `wordpress_plugins_roadmap/block_basics/what_is_gutenberg` | yes | COMPLETE |
+| 984 | wordpress_plugins_roadmap | Gutenberg Block Editor | Block Anatomy | `wordpress_plugins_roadmap/block_basics/block_anatomy` | yes | COMPLETE |
 | 985 | wordpress_plugins_roadmap | Gutenberg Block Editor | register_block_type() | `wordpress_plugins_roadmap/custom_blocks/register_block_type` | — | NOT_STARTED |
 | 986 | wordpress_plugins_roadmap | Gutenberg Block Editor | Block Attributes | `wordpress_plugins_roadmap/custom_blocks/block_attributes` | — | NOT_STARTED |
 | 987 | wordpress_plugins_roadmap | Gutenberg Block Editor | Block Editor Components | `wordpress_plugins_roadmap/custom_blocks/block_editor` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 918 with a V3 replacement, 918 complete.
+Totals: 1014 original topics, 938 with a V3 replacement, 938 complete.

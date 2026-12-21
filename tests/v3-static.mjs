@@ -139,7 +139,30 @@ const merged = {
   lessons: [...(prev.lessons || []).filter(l => !tested.has(l.ek)), ...results.lessons].sort((a, b) => a.ek.localeCompare(b.ek)),
   errors: results.errors
 };
-if (results.lessons.length) delete merged.verifiedWith;  // a partial run cannot speak for the whole file
+/* A partial run cannot speak for the whole file, but deleting the provenance block silently
+   un-verifies every lesson an earlier run produced. Instead, keep the block and append a record of
+   this run with the tree it ran on, so evidence from different chunks stays traceable. Entries
+   written by the current runner also carry their own sections/chars counters. */
+if (results.lessons.length) {
+  const { execFileSync } = await import('child_process');
+  let tree = 'unknown';
+  try {
+    tree = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
+    const dirty = execFileSync('git', ['status', '--porcelain'], { cwd: ROOT, encoding: 'utf8' }).trim();
+    if (dirty) tree += '+dirty';
+  } catch {}
+  const prevW = merged.verifiedWith || {};
+  const runs = (prevW.runs || []).concat([{
+    at: new Date().toISOString(),
+    tree,
+    lessons: results.lessons.length,
+    ok: results.lessons.filter(l => l.ok).length,
+    method: DIST ? 'served split build (dist-qa over http on 127.0.0.1)' : 'inlined index.html',
+    checker: 'tests/v3-judge.mjs'
+  }]);
+  merged.verifiedWith = { ...prevW, runs };
+  if (!merged.verifiedWith.tree) merged.verifiedWith.tree = tree;
+}
 if (distServer) { try { distServer.close(); } catch {} }
 fs.writeFileSync(regPath, JSON.stringify(merged, null, 2));
 // the human-readable report (09-WEBSITE-REGRESSION-REPORT.md) is maintained by hand;

@@ -87,9 +87,8 @@ const chainDefects = (() => {
   }
   return bad;
 })();
-if (chainDefects.length) problems.push(`${chainDefects.length} chain defect(s): ${chainDefects.slice(0, 3).join('; ')}`);
-
 const problems = [];
+if (chainDefects.length) problems.push(`${chainDefects.length} chain defect(s): ${chainDefects.slice(0, 3).join('; ')}`);
 if (errors) problems.push(`${errors} validation error(s)`);
 if (failed) problems.push(`${failed} example(s) failing`);
 if (manifest.lessonCount !== merged) problems.push(`build has ${manifest.lessonCount} lessons, progress says ${merged}`);

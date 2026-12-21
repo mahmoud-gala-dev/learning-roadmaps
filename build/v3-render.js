@@ -59,6 +59,14 @@ window.v3Pick=function(b){
  var right=decodeURIComponent(box.dataset.why||'');
  w.innerHTML=(ok?'<b class="v3ok">✅ صح. </b>'+v3t(right):'<b class="v3no">❌ مش صح.</b> '+v3t(why[+b.dataset.i]||'')+'<span class="v3wr"><b>ليه الإجابة الصح:</b> '+v3t(right)+'</span>');
 };
+/* The last lesson of the path has no next lesson, and before this it had no closing line either:
+   the card's .v3next rendered only when the lesson carried a nextLessonId or a nextNote, so a
+   reader who reached the end got a card that just stopped. v3pathEnd() answers "is there anything
+   after this lesson anywhere in the site order?" and v3endNote() always returns a true sentence. */
+function v3pathEnd(ek){var f=v3find(ek);if(!f)return true;var rm=f[0],i=f[1];if(i+1<lessons(rm).length)return false;return !nextRoadmapStart(rm)}
+function v3endNote(ek){return v3pathEnd(ek)
+ ?'<b>وصلت لآخر درس في المسار كله.</b><br><span class="v3nextn">راجع اللي فات، وابدأ أي مسار تاني من الصفحة الرئيسية.</span>'
+ :'<b>مفيش درس تالي متسجل للدرس ده.</b><br><span class="v3nextn">السلسلة بتكمّل بالترتيب من الفهرس.</span>'}
 function v3Card(x){
  var L=V3[x.ek];if(!L)return '';
  var S=[];
@@ -96,6 +104,7 @@ function v3Card(x){
  var rb='<div class="v3gl">'+(L.glossary||[]).map(function(g){return '<div class="r"><dt>'+esc(g.ar)+'</dt><dd dir="ltr">'+esc(g.en)+'</dd><dd>'+v3t(g.meaning)+'</dd></div>'}).join('')+'</div>'
   +'<p class="v3refs"><b>مصادر:</b> '+v3arr(L.references).map(function(r){return '<a href="'+esc(r.url)+'" target="_blank" rel="noopener">'+esc(r.title)+'</a>'}).join(' · ')+'</p>';
  if(L.nextLessonId||L.nextNote)rb+='<p class="v3next">'+(L.nextLessonId?'<b>الدرس التالي:</b> '+v3link(L.nextLessonId):'<b>آخر درس في المسار.</b>')+(L.nextNote?'<br><span class="v3nextn">'+v3t(L.nextNote)+'</span>':'')+'</p>';
+ else rb+='<p class="v3next">'+v3endNote(x.ek)+'</p>';
  S.push(['ref',V3T.ref,rb]);
  var base='v3s-'+x.ek.replace(/[^a-z0-9]/gi,'-')+'-';
  var toc=S.map(function(s2){return '<a class="ltoc" href="#'+base+s2[0]+'" onclick="event.preventDefault();var e=document.getElementById(\''+base+s2[0]+'\');if(e)e.scrollIntoView({behavior:\'smooth\',block:\'start\'})">'+s2[1]+'</a>'}).join('');
