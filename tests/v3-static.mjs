@@ -16,7 +16,7 @@ const args = process.argv.slice(2);
 const ALL = args.includes('--all');
 const DIST = args.includes('--dist');
 const ONLY = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
-const LIMIT = ALL || ONLY ? 10000 : +(args[args.indexOf('--limit') + 1] || 12);
+const LIMIT = ALL || ONLY || args.includes('--missing') ? 10000 : +(args[args.indexOf('--limit') + 1] || 12);
 
 const results = { scripts: [], lessons: [], errors: [] };
 
@@ -36,6 +36,13 @@ const keys = Object.keys(V3);
 const SKIP = +(args[args.indexOf('--skip') + 1] || 0) || 0;
 const MAX = args.includes('--max') ? +(args[args.indexOf('--max') + 1] || 0) : 0;
 let sample = ONLY ? keys.filter(k => k.includes(ONLY)) : keys.slice(0, LIMIT);
+// --missing renders only lessons that have no ok entry yet, so a sweep never re-renders
+if (args.includes('--missing')) {
+  let have = new Set();
+  try { const prev = JSON.parse(fs.readFileSync(path.join(ROOT, 'reports/09-website-regression.json'), 'utf8'));
+    have = new Set((prev.lessons || []).filter(l => l.ok).map(l => l.ek)); } catch {}
+  sample = sample.filter(k => !have.has(k));
+}
 if (SKIP) sample = sample.slice(SKIP);
 if (MAX) sample = sample.slice(0, MAX);
 const HEADS = ['مقدمة الدرس', 'المتطلبات السابقة', 'أهداف التعلم', 'ما هو المفهوم؟', 'لماذا نحتاج إليه؟', 'تشبيهات من الحياة', 'مصطلحات الدرس', 'الصيغة (Syntax)', 'أمثلة الكود وشرحها سطر بسطر', 'الأخطاء الشائعة', 'تصحيح الأخطاء', 'أفضل الممارسات', 'مقارنات', 'تمارين عملية', 'اختبر فهمك', 'مشروع صغير', 'الملخص', 'قاموس المصطلحات والمراجع'];

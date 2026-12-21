@@ -1,22 +1,22 @@
 # 08 — Content quality scorecard
 
-Generated: 2026-12-21T22:18:51.364Z
+Generated: 2026-12-21T22:38:37.429Z
 
 Method: each lesson is scored against the brief's eight weighted criteria. Every point comes from a measurable
 fact (field lengths, counts, validator result, executed example result, rendered page). Semantic quality —
 is the Arabic clear, is the analogy honest, is the explanation correct — is **not** machine-checkable and is
 flagged as pending editorial review rather than counted as passed.
 
-Lessons scored: **872**
+Lessons scored: **890**
 
 Average structural score: **91/100** (target 90)
 
 | roadmap | lessons scored | average |
 |---|---|---|
 | django_roadmap | 134 | 93 |
-| git_roadmap | 130 | 85 |
+| git_roadmap | 130 | 86 |
 | javascript_roadmap | 98 | 96 |
-| laravel_roadmap | 108 | 87 |
+| laravel_roadmap | 126 | 87 |
 | nextjs_roadmap | 95 | 93 |
 | nodejs_roadmap | 31 | 97 |
 | php_roadmap | 111 | 88 |
@@ -47,16 +47,16 @@ Average structural score: **91/100** (target 90)
 | django_roadmap/creating_apps/startapp | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **92** |
 | django_roadmap/custom_user/abstractbaseuser | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/custom_user/abstractuser | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
-| django_roadmap/database_optimization/database_indexing | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
-| django_roadmap/database_optimization/prefetch_related | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
-| django_roadmap/database_optimization/select_related | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
-| django_roadmap/deployment_platforms/aws | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
-| django_roadmap/deployment_platforms/digitalocean | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
-| django_roadmap/deployment_platforms/docker | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
-| django_roadmap/deployment_platforms/heroku | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
-| django_roadmap/deployment_prep/allowed_hosts | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
-| django_roadmap/deployment_prep/debug_false | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
-| django_roadmap/deployment_prep/security_settings | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
+| django_roadmap/database_optimization/database_indexing | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
+| django_roadmap/database_optimization/prefetch_related | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
+| django_roadmap/database_optimization/select_related | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
+| django_roadmap/deployment_platforms/aws | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
+| django_roadmap/deployment_platforms/digitalocean | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
+| django_roadmap/deployment_platforms/docker | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
+| django_roadmap/deployment_platforms/heroku | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
+| django_roadmap/deployment_prep/allowed_hosts | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
+| django_roadmap/deployment_prep/debug_false | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
+| django_roadmap/deployment_prep/security_settings | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
 | django_roadmap/drf_advanced/filtering | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
 | django_roadmap/drf_advanced/pagination | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
 | django_roadmap/drf_advanced/throttling | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
@@ -98,9 +98,9 @@ Average structural score: **91/100** (target 90)
 | django_roadmap/modelforms/modelform_class | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **92** |
 | django_roadmap/modelforms/modelform_meta | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/modelforms/modelform_save | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
-| django_roadmap/monitoring/logging | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
-| django_roadmap/monitoring/new_relic | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
-| django_roadmap/monitoring/sentry | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
+| django_roadmap/monitoring/logging | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
+| django_roadmap/monitoring/new_relic | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
+| django_roadmap/monitoring/sentry | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/permissions/groups | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
 | django_roadmap/permissions/login_required | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/permissions/permissions_system | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
@@ -111,8 +111,8 @@ Average structural score: **91/100** (target 90)
 | django_roadmap/python_knowledge/python_basics | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
 | django_roadmap/python_knowledge/python_modules | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
 | django_roadmap/python_knowledge/python_oop | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
-| django_roadmap/query_optimization/django_debug_toolbar | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
-| django_roadmap/query_optimization/n_plus_one | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
+| django_roadmap/query_optimization/django_debug_toolbar | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
+| django_roadmap/query_optimization/n_plus_one | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/querysets/field_lookups | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **92** |
 | django_roadmap/querysets/queryset_methods | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **92** |
 | django_roadmap/querysets/retrieving_objects | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
@@ -161,92 +161,92 @@ Average structural score: **91/100** (target 90)
 | django_roadmap/what_is_django/django_overview | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
 | django_roadmap/what_is_django/django_philosophy | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
 | django_roadmap/what_is_django/mvt_pattern | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
-| git_roadmap/advanced_undo/git_checkout_file | 11 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **84** |
-| git_roadmap/advanced_undo/git_clean | 11 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **84** |
-| git_roadmap/advanced_undo/git_revert | 11 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **83** |
-| git_roadmap/amending/commit_amend | 9 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **82** |
-| git_roadmap/basic_undo/git_reset | 13 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **87** |
-| git_roadmap/basic_undo/git_restore | 12 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **86** |
-| git_roadmap/basic_undo/reset_modes | 11 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **83** |
+| git_roadmap/advanced_undo/git_checkout_file | 11 | 14 | 10 | 11 | 10 | 10 | 10 | 10 | **86** |
+| git_roadmap/advanced_undo/git_clean | 11 | 14 | 10 | 11 | 10 | 10 | 10 | 10 | **86** |
+| git_roadmap/advanced_undo/git_revert | 11 | 14 | 10 | 11 | 10 | 10 | 10 | 10 | **85** |
+| git_roadmap/amending/commit_amend | 9 | 14 | 10 | 11 | 10 | 10 | 10 | 10 | **84** |
+| git_roadmap/basic_undo/git_reset | 13 | 14 | 10 | 12 | 10 | 10 | 10 | 10 | **89** |
+| git_roadmap/basic_undo/git_restore | 12 | 14 | 10 | 12 | 10 | 10 | 10 | 10 | **88** |
+| git_roadmap/basic_undo/reset_modes | 11 | 14 | 10 | 11 | 10 | 10 | 10 | 10 | **85** |
 | git_roadmap/basic_workflow/commit_messages | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
 | git_roadmap/basic_workflow/git_add | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **92** |
 | git_roadmap/basic_workflow/git_commit | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
 | git_roadmap/basic_workflow/git_status | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **92** |
-| git_roadmap/bisect/finding_bugs | 10 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **82** |
-| git_roadmap/bisect/git_bisect | 10 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **82** |
-| git_roadmap/branch_practices/branch_naming | 7 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **78** |
-| git_roadmap/branch_practices/delete_merged | 8 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **79** |
-| git_roadmap/branch_practices/short_lived | 7 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **78** |
+| git_roadmap/bisect/finding_bugs | 10 | 14 | 10 | 11 | 10 | 10 | 10 | 10 | **84** |
+| git_roadmap/bisect/git_bisect | 10 | 14 | 10 | 11 | 10 | 10 | 10 | 10 | **84** |
+| git_roadmap/branch_practices/branch_naming | 7 | 14 | 10 | 9 | 10 | 10 | 10 | 10 | **80** |
+| git_roadmap/branch_practices/delete_merged | 8 | 14 | 10 | 9 | 10 | 10 | 10 | 10 | **81** |
+| git_roadmap/branch_practices/short_lived | 7 | 14 | 10 | 9 | 10 | 10 | 10 | 10 | **80** |
 | git_roadmap/branches/git_branch | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **92** |
 | git_roadmap/branches/git_checkout | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **92** |
 | git_roadmap/branches/git_switch | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
 | git_roadmap/branches/what_is_branch | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
-| git_roadmap/branching_strategies/git_flow | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
-| git_roadmap/branching_strategies/github_flow | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
-| git_roadmap/branching_strategies/trunk_based | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
-| git_roadmap/centralized/centralized_concept | 9 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **82** |
-| git_roadmap/cherry_pick/git_cherry_pick | 9 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **82** |
-| git_roadmap/cli_tools/git_aliases | 9 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **80** |
-| git_roadmap/cli_tools/lazygit | 8 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **81** |
-| git_roadmap/cli_tools/tig | 7 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **80** |
-| git_roadmap/client_hooks/commit_msg | 8 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **80** |
-| git_roadmap/client_hooks/post_commit | 8 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **81** |
-| git_roadmap/client_hooks/pre_commit | 8 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **79** |
-| git_roadmap/client_hooks/prepare_commit_msg | 9 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **81** |
-| git_roadmap/collaboration_practices/code_review | 7 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **80** |
-| git_roadmap/collaboration_practices/documentation | 8 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **79** |
-| git_roadmap/collaboration_practices/pull_before_push | 8 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **79** |
-| git_roadmap/commit_practices/atomic_commits | 8 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **80** |
-| git_roadmap/commit_practices/commit_frequency | 8 | 20 | 10 | 9 | 10 | 10 | 10 | 8 | **85** |
-| git_roadmap/commit_practices/conventional_commits | 7 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **80** |
-| git_roadmap/common_issues/detached_head | 10 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **81** |
-| git_roadmap/common_issues/merge_conflicts | 8 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **80** |
-| git_roadmap/common_issues/push_rejected | 8 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **80** |
-| git_roadmap/conflicts/conflict_markers | 8 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **88** |
-| git_roadmap/conflicts/resolving_conflicts | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
-| git_roadmap/conflicts/understanding_conflicts | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
-| git_roadmap/feature_branch/feature_best_practices | 8 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **81** |
-| git_roadmap/feature_branch/feature_concept | 9 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **80** |
-| git_roadmap/forking/contributing | 8 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
-| git_roadmap/forking/fork_repo | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **90** |
-| git_roadmap/forking/upstream | 8 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **88** |
-| git_roadmap/forking_workflow/forking_concept | 9 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **80** |
-| git_roadmap/forking_workflow/open_source | 9 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **81** |
-| git_roadmap/gitflow_workflow/gitflow_branches | 8 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **79** |
-| git_roadmap/gitflow_workflow/gitflow_supporting | 8 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **79** |
-| git_roadmap/github_basics/github_account | 8 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **88** |
-| git_roadmap/github_basics/personal_access_token | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **90** |
-| git_roadmap/github_basics/ssh_keys | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
-| git_roadmap/github_features/github_actions | 8 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
-| git_roadmap/github_features/github_pages | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
-| git_roadmap/github_features/issues | 8 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **88** |
-| git_roadmap/github_features/projects | 8 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
-| git_roadmap/gitignore_basics/gitignore_patterns | 9 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **82** |
-| git_roadmap/gitignore_basics/gitignore_templates | 9 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **82** |
-| git_roadmap/gitignore_basics/what_is_gitignore | 9 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **82** |
-| git_roadmap/global_gitignore/core_excludesfile | 10 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **81** |
-| git_roadmap/gui_clients/github_desktop | 8 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **79** |
-| git_roadmap/gui_clients/gitkraken | 7 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **78** |
-| git_roadmap/gui_clients/sourcetree | 8 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **79** |
-| git_roadmap/hooks_basics/hooks_location | 11 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **82** |
-| git_roadmap/hooks_basics/what_are_hooks | 10 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **83** |
-| git_roadmap/husky/husky_hooks | 9 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **82** |
-| git_roadmap/husky/husky_setup | 10 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **83** |
+| git_roadmap/branching_strategies/git_flow | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| git_roadmap/branching_strategies/github_flow | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| git_roadmap/branching_strategies/trunk_based | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| git_roadmap/centralized/centralized_concept | 9 | 14 | 10 | 11 | 10 | 10 | 10 | 10 | **84** |
+| git_roadmap/cherry_pick/git_cherry_pick | 9 | 14 | 10 | 11 | 10 | 10 | 10 | 10 | **84** |
+| git_roadmap/cli_tools/git_aliases | 9 | 14 | 10 | 9 | 10 | 10 | 10 | 10 | **82** |
+| git_roadmap/cli_tools/lazygit | 8 | 14 | 10 | 11 | 10 | 10 | 10 | 10 | **83** |
+| git_roadmap/cli_tools/tig | 7 | 14 | 10 | 11 | 10 | 10 | 10 | 10 | **82** |
+| git_roadmap/client_hooks/commit_msg | 8 | 14 | 10 | 9 | 10 | 10 | 10 | 10 | **82** |
+| git_roadmap/client_hooks/post_commit | 8 | 14 | 10 | 11 | 10 | 10 | 10 | 10 | **83** |
+| git_roadmap/client_hooks/pre_commit | 8 | 14 | 10 | 9 | 10 | 10 | 10 | 10 | **81** |
+| git_roadmap/client_hooks/prepare_commit_msg | 9 | 14 | 10 | 9 | 10 | 10 | 10 | 10 | **83** |
+| git_roadmap/collaboration_practices/code_review | 7 | 14 | 10 | 11 | 10 | 10 | 10 | 10 | **82** |
+| git_roadmap/collaboration_practices/documentation | 8 | 14 | 10 | 9 | 10 | 10 | 10 | 10 | **81** |
+| git_roadmap/collaboration_practices/pull_before_push | 8 | 14 | 10 | 9 | 10 | 10 | 10 | 10 | **81** |
+| git_roadmap/commit_practices/atomic_commits | 8 | 14 | 10 | 9 | 10 | 10 | 10 | 10 | **82** |
+| git_roadmap/commit_practices/commit_frequency | 8 | 20 | 10 | 9 | 10 | 10 | 10 | 10 | **87** |
+| git_roadmap/commit_practices/conventional_commits | 7 | 14 | 10 | 11 | 10 | 10 | 10 | 10 | **82** |
+| git_roadmap/common_issues/detached_head | 10 | 14 | 10 | 9 | 10 | 10 | 10 | 10 | **83** |
+| git_roadmap/common_issues/merge_conflicts | 8 | 14 | 10 | 9 | 10 | 10 | 10 | 10 | **82** |
+| git_roadmap/common_issues/push_rejected | 8 | 14 | 10 | 9 | 10 | 10 | 10 | 10 | **82** |
+| git_roadmap/conflicts/conflict_markers | 8 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **90** |
+| git_roadmap/conflicts/resolving_conflicts | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| git_roadmap/conflicts/understanding_conflicts | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| git_roadmap/feature_branch/feature_best_practices | 8 | 14 | 10 | 11 | 10 | 10 | 10 | 10 | **83** |
+| git_roadmap/feature_branch/feature_concept | 9 | 14 | 10 | 9 | 10 | 10 | 10 | 10 | **82** |
+| git_roadmap/forking/contributing | 8 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| git_roadmap/forking/fork_repo | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **92** |
+| git_roadmap/forking/upstream | 8 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **90** |
+| git_roadmap/forking_workflow/forking_concept | 9 | 14 | 10 | 9 | 10 | 10 | 10 | 10 | **82** |
+| git_roadmap/forking_workflow/open_source | 9 | 14 | 10 | 11 | 10 | 10 | 10 | 10 | **83** |
+| git_roadmap/gitflow_workflow/gitflow_branches | 8 | 14 | 10 | 9 | 10 | 10 | 10 | 10 | **81** |
+| git_roadmap/gitflow_workflow/gitflow_supporting | 8 | 14 | 10 | 9 | 10 | 10 | 10 | 10 | **81** |
+| git_roadmap/github_basics/github_account | 8 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **90** |
+| git_roadmap/github_basics/personal_access_token | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **92** |
+| git_roadmap/github_basics/ssh_keys | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| git_roadmap/github_features/github_actions | 8 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| git_roadmap/github_features/github_pages | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| git_roadmap/github_features/issues | 8 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **90** |
+| git_roadmap/github_features/projects | 8 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| git_roadmap/gitignore_basics/gitignore_patterns | 9 | 14 | 10 | 11 | 10 | 10 | 10 | 10 | **84** |
+| git_roadmap/gitignore_basics/gitignore_templates | 9 | 14 | 10 | 11 | 10 | 10 | 10 | 10 | **84** |
+| git_roadmap/gitignore_basics/what_is_gitignore | 9 | 14 | 10 | 11 | 10 | 10 | 10 | 10 | **84** |
+| git_roadmap/global_gitignore/core_excludesfile | 10 | 14 | 10 | 9 | 10 | 10 | 10 | 10 | **83** |
+| git_roadmap/gui_clients/github_desktop | 8 | 14 | 10 | 9 | 10 | 10 | 10 | 10 | **81** |
+| git_roadmap/gui_clients/gitkraken | 7 | 14 | 10 | 9 | 10 | 10 | 10 | 10 | **80** |
+| git_roadmap/gui_clients/sourcetree | 8 | 14 | 10 | 9 | 10 | 10 | 10 | 10 | **81** |
+| git_roadmap/hooks_basics/hooks_location | 11 | 14 | 10 | 9 | 10 | 10 | 10 | 10 | **84** |
+| git_roadmap/hooks_basics/what_are_hooks | 10 | 14 | 10 | 11 | 10 | 10 | 10 | 10 | **85** |
+| git_roadmap/husky/husky_hooks | 9 | 14 | 10 | 11 | 10 | 10 | 10 | 10 | **84** |
+| git_roadmap/husky/husky_setup | 10 | 14 | 10 | 11 | 10 | 10 | 10 | 10 | **85** |
 | git_roadmap/installation/git_config | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
 | git_roadmap/installation/install_git | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **92** |
 | git_roadmap/installation/user_setup | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **92** |
-| git_roadmap/interactive_rebase/rebase_i | 10 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **82** |
-| git_roadmap/interactive_rebase/reorder | 9 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **80** |
-| git_roadmap/interactive_rebase/reword | 9 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **81** |
-| git_roadmap/interactive_rebase/squash | 9 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **81** |
-| git_roadmap/merging/fast_forward | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
-| git_roadmap/merging/git_merge | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **90** |
-| git_roadmap/merging/three_way_merge | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
-| git_roadmap/pull_requests/creating_pr | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
-| git_roadmap/pull_requests/merging_pr | 8 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **88** |
-| git_roadmap/pull_requests/reviewing_pr | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
-| git_roadmap/rebase_basics/git_rebase | 11 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **84** |
-| git_roadmap/rebase_basics/rebase_vs_merge | 9 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **80** |
+| git_roadmap/interactive_rebase/rebase_i | 10 | 14 | 10 | 11 | 10 | 10 | 10 | 10 | **84** |
+| git_roadmap/interactive_rebase/reorder | 9 | 14 | 10 | 9 | 10 | 10 | 10 | 10 | **82** |
+| git_roadmap/interactive_rebase/reword | 9 | 14 | 10 | 9 | 10 | 10 | 10 | 10 | **83** |
+| git_roadmap/interactive_rebase/squash | 9 | 14 | 10 | 11 | 10 | 10 | 10 | 10 | **83** |
+| git_roadmap/merging/fast_forward | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| git_roadmap/merging/git_merge | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **92** |
+| git_roadmap/merging/three_way_merge | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| git_roadmap/pull_requests/creating_pr | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| git_roadmap/pull_requests/merging_pr | 8 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **90** |
+| git_roadmap/pull_requests/reviewing_pr | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| git_roadmap/rebase_basics/git_rebase | 11 | 14 | 10 | 11 | 10 | 10 | 10 | 10 | **86** |
+| git_roadmap/rebase_basics/rebase_vs_merge | 9 | 14 | 10 | 9 | 10 | 10 | 10 | 10 | **82** |
 | git_roadmap/rebase_basics/what_is_rebase | 10 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **83** |
 | git_roadmap/rebase_golden_rule/when_not_rebase | 10 | 14 | 10 | 11 | 10 | 10 | 10 | 8 | **83** |
 | git_roadmap/recovery/recover_deleted_branch | 8 | 14 | 10 | 9 | 10 | 10 | 10 | 8 | **80** |
@@ -428,10 +428,15 @@ Average structural score: **91/100** (target 90)
 | laravel_roadmap/configuration/env_file | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
 | laravel_roadmap/database_setup/database_config | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
 | laravel_roadmap/database_setup/multiple_connections | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
+| laravel_roadmap/database_testing/database_migrations_testing | 10 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **84** |
 | laravel_roadmap/database_testing/factories | 9 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **83** |
 | laravel_roadmap/database_testing/seeders | 9 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **84** |
 | laravel_roadmap/dependency_injection/constructor_injection | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
 | laravel_roadmap/dependency_injection/method_injection | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
+| laravel_roadmap/deployment_platforms/laravel_forge | 9 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **84** |
+| laravel_roadmap/deployment_platforms/laravel_vapor | 10 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **84** |
+| laravel_roadmap/deployment_platforms/shared_hosting | 10 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **84** |
+| laravel_roadmap/deployment_platforms/vps_deployment | 9 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **83** |
 | laravel_roadmap/eloquent_advanced/accessors_mutators | 10 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **84** |
 | laravel_roadmap/eloquent_advanced/collections | 8 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **82** |
 | laravel_roadmap/eloquent_advanced/events | 9 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **84** |
@@ -459,12 +464,25 @@ Average structural score: **91/100** (target 90)
 | laravel_roadmap/migrations/creating_migrations | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
 | laravel_roadmap/migrations/migration_structure | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **90** |
 | laravel_roadmap/migrations/running_migrations | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
+| laravel_roadmap/monitoring_logging/error_tracking | 9 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **84** |
+| laravel_roadmap/monitoring_logging/laravel_logs | 11 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **85** |
+| laravel_roadmap/monitoring_logging/performance_monitoring | 9 | 14 | 10 | 12 | 7 | 10 | 10 | 8 | **81** |
 | laravel_roadmap/notifications/creating_notifications | 11 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **85** |
 | laravel_roadmap/notifications/notification_channels | 9 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **84** |
 | laravel_roadmap/notifications/queued_notifications | 9 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **83** |
+| laravel_roadmap/optimization/config_caching | 10 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **84** |
+| laravel_roadmap/optimization/query_optimization | 9 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **83** |
+| laravel_roadmap/optimization/route_caching | 10 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **84** |
+| laravel_roadmap/optimization/view_caching | 10 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **85** |
+| laravel_roadmap/package_development/creating_packages | 7 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **81** |
+| laravel_roadmap/package_development/package_discovery | 9 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **84** |
 | laravel_roadmap/php_knowledge/composer | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
 | laravel_roadmap/php_knowledge/php_namespaces | 14 | 14 | 10 | 14 | 10 | 10 | 10 | 8 | **90** |
 | laravel_roadmap/php_knowledge/php_oop | 15 | 14 | 10 | 15 | 8 | 10 | 10 | 8 | **90** |
+| laravel_roadmap/popular_packages/horizon | 10 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **84** |
+| laravel_roadmap/popular_packages/inertia | 10 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **84** |
+| laravel_roadmap/popular_packages/livewire | 9 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **84** |
+| laravel_roadmap/popular_packages/telescope | 10 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **84** |
 | laravel_roadmap/query_builder/aggregates | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **90** |
 | laravel_roadmap/query_builder/basic_queries | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
 | laravel_roadmap/query_builder/joins | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
@@ -905,4 +923,4 @@ Average structural score: **91/100** (target 90)
 - Technical accuracy is only partly measurable: it counts executed examples, valid references, mistakes and debugging coverage. It cannot prove that a sentence is correct.
 - Beginner-friendliness is proxied by prose length, not by readability. A human read is still required.
 - Lessons not yet rewritten are not scored at all (they are listed as NOT_STARTED in `06-CONTENT-REWRITE-PROGRESS.json`).
-- Lessons under 90: git_roadmap/advanced_undo/git_checkout_file (84), git_roadmap/advanced_undo/git_clean (84), git_roadmap/advanced_undo/git_revert (83), git_roadmap/amending/commit_amend (82), git_roadmap/basic_undo/git_reset (87), git_roadmap/basic_undo/git_restore (86), git_roadmap/basic_undo/reset_modes (83), git_roadmap/bisect/finding_bugs (82), git_roadmap/bisect/git_bisect (82), git_roadmap/branch_practices/branch_naming (78), git_roadmap/branch_practices/delete_merged (79), git_roadmap/branch_practices/short_lived (78), git_roadmap/branching_strategies/git_flow (89), git_roadmap/branching_strategies/github_flow (89), git_roadmap/branching_strategies/trunk_based (89), git_roadmap/centralized/centralized_concept (82), git_roadmap/cherry_pick/git_cherry_pick (82), git_roadmap/cli_tools/git_aliases (80), git_roadmap/cli_tools/lazygit (81), git_roadmap/cli_tools/tig (80), git_roadmap/client_hooks/commit_msg (80), git_roadmap/client_hooks/post_commit (81), git_roadmap/client_hooks/pre_commit (79), git_roadmap/client_hooks/prepare_commit_msg (81), git_roadmap/collaboration_practices/code_review (80), git_roadmap/collaboration_practices/documentation (79), git_roadmap/collaboration_practices/pull_before_push (79), git_roadmap/commit_practices/atomic_commits (80), git_roadmap/commit_practices/commit_frequency (85), git_roadmap/commit_practices/conventional_commits (80), git_roadmap/common_issues/detached_head (81), git_roadmap/common_issues/merge_conflicts (80), git_roadmap/common_issues/push_rejected (80), git_roadmap/conflicts/conflict_markers (88), git_roadmap/conflicts/resolving_conflicts (89), git_roadmap/conflicts/understanding_conflicts (89), git_roadmap/feature_branch/feature_best_practices (81), git_roadmap/feature_branch/feature_concept (80), git_roadmap/forking/contributing (89), git_roadmap/forking/upstream (88), git_roadmap/forking_workflow/forking_concept (80), git_roadmap/forking_workflow/open_source (81), git_roadmap/gitflow_workflow/gitflow_branches (79), git_roadmap/gitflow_workflow/gitflow_supporting (79), git_roadmap/github_basics/github_account (88), git_roadmap/github_basics/ssh_keys (89), git_roadmap/github_features/github_actions (89), git_roadmap/github_features/github_pages (89), git_roadmap/github_features/issues (88), git_roadmap/github_features/projects (89), git_roadmap/gitignore_basics/gitignore_patterns (82), git_roadmap/gitignore_basics/gitignore_templates (82), git_roadmap/gitignore_basics/what_is_gitignore (82), git_roadmap/global_gitignore/core_excludesfile (81), git_roadmap/gui_clients/github_desktop (79), git_roadmap/gui_clients/gitkraken (78), git_roadmap/gui_clients/sourcetree (79), git_roadmap/hooks_basics/hooks_location (82), git_roadmap/hooks_basics/what_are_hooks (83), git_roadmap/husky/husky_hooks (82), git_roadmap/husky/husky_setup (83), git_roadmap/interactive_rebase/rebase_i (82), git_roadmap/interactive_rebase/reorder (80), git_roadmap/interactive_rebase/reword (81), git_roadmap/interactive_rebase/squash (81), git_roadmap/merging/fast_forward (89), git_roadmap/merging/three_way_merge (89), git_roadmap/pull_requests/creating_pr (89), git_roadmap/pull_requests/merging_pr (88), git_roadmap/pull_requests/reviewing_pr (89), git_roadmap/rebase_basics/git_rebase (84), git_roadmap/rebase_basics/rebase_vs_merge (80), git_roadmap/rebase_basics/what_is_rebase (83), git_roadmap/rebase_golden_rule/when_not_rebase (83), git_roadmap/recovery/recover_deleted_branch (80), git_roadmap/recovery/undo_mistakes (77), git_roadmap/reflog/git_reflog (83), git_roadmap/reflog/recovering_commits (82), git_roadmap/remote_basics/git_remote (89), git_roadmap/remote_basics/origin (89), git_roadmap/server_hooks/post_receive (80), git_roadmap/server_hooks/pre_receive (80), git_roadmap/server_hooks/update (80), git_roadmap/stash_advanced/stash_branch (80), git_roadmap/stash_advanced/stash_named (83), git_roadmap/stash_basics/git_stash (82), git_roadmap/stash_basics/stash_apply (81), git_roadmap/stash_basics/stash_list (81), git_roadmap/stash_basics/stash_pop (82), git_roadmap/submodules/adding_submodule (80), git_roadmap/submodules/git_submodule (83), git_roadmap/submodules/updating_submodule (81), git_roadmap/sync_remote/fetch_vs_pull (89), git_roadmap/tag_basics/annotated_tag (82), git_roadmap/tag_basics/lightweight_tag (81), git_roadmap/tag_basics/what_is_tag (83), git_roadmap/tag_operations/create_tag (81), git_roadmap/tag_operations/delete_tag (80), git_roadmap/tag_operations/push_tags (81), git_roadmap/vscode_git/gitlens (79), git_roadmap/vscode_git/source_control (79), git_roadmap/worktrees/git_worktree (81), git_roadmap/worktrees/multiple_branches (81), laravel_roadmap/api_auth/passport (84), laravel_roadmap/api_auth/sanctum (83), laravel_roadmap/api_best_practices/filtering_sorting (84), laravel_roadmap/api_best_practices/pagination (85), laravel_roadmap/api_best_practices/rate_limiting (83), laravel_roadmap/api_resources/conditional_attributes (84), laravel_roadmap/api_resources/resource_classes (83), laravel_roadmap/api_resources/resource_collections (83), laravel_roadmap/api_routes/api_routing (84), laravel_roadmap/api_routes/route_versioning (83), laravel_roadmap/authentication/laravel_breeze (83), laravel_roadmap/authentication/laravel_jetstream (84), laravel_roadmap/authentication/manual_auth (84), laravel_roadmap/authentication/password_reset (84), laravel_roadmap/authorization/gates (84), laravel_roadmap/authorization/middleware_auth (85), laravel_roadmap/authorization/policies (84), laravel_roadmap/database_testing/factories (83), laravel_roadmap/database_testing/seeders (84), laravel_roadmap/eloquent_advanced/accessors_mutators (84), laravel_roadmap/eloquent_advanced/collections (82), laravel_roadmap/eloquent_advanced/events (84), laravel_roadmap/eloquent_advanced/scopes (84), laravel_roadmap/eloquent_relationships/many_to_many (82), laravel_roadmap/eloquent_relationships/one_to_many (82), laravel_roadmap/eloquent_relationships/one_to_one (83), laravel_roadmap/eloquent_relationships/polymorphic (83), laravel_roadmap/events_listeners/defining_events (84), laravel_roadmap/events_listeners/event_listeners (84), laravel_roadmap/events_listeners/queued_listeners (86), laravel_roadmap/http_testing/session_authentication (82), laravel_roadmap/http_testing/testing_json (83), laravel_roadmap/http_testing/testing_routes (83), laravel_roadmap/middleware/creating_middleware (83), laravel_roadmap/middleware/middleware_groups (82), laravel_roadmap/middleware/middleware_parameters (83), laravel_roadmap/notifications/creating_notifications (85), laravel_roadmap/notifications/notification_channels (84), laravel_roadmap/notifications/queued_notifications (83), laravel_roadmap/queues/creating_jobs (85), laravel_roadmap/queues/dispatching_jobs (83), laravel_roadmap/queues/failed_jobs (85), laravel_roadmap/queues/queue_workers (84), laravel_roadmap/request_handling/accessing_input (83), laravel_roadmap/request_handling/file_uploads (83), laravel_roadmap/request_handling/request_methods (81), laravel_roadmap/service_container/binding (85), laravel_roadmap/service_container/resolving (85), laravel_roadmap/service_container/service_providers (84), laravel_roadmap/storage_filesystem/cloud_storage (84), laravel_roadmap/storage_filesystem/file_operations (82), laravel_roadmap/storage_filesystem/local_storage (83), laravel_roadmap/testing_basics/feature_tests (82), laravel_roadmap/testing_basics/phpunit (83), laravel_roadmap/testing_basics/unit_tests (84), laravel_roadmap/validation/custom_validation (84), laravel_roadmap/validation/form_requests (83), laravel_roadmap/validation/validation_basics (83), laravel_roadmap/validation/validation_rules (84), nextjs_roadmap/internationalization/i18n_routing (88), nextjs_roadmap/internationalization/next_intl (87), nextjs_roadmap/middleware_basics/middleware_matchers (89), nextjs_roadmap/middleware_use_cases/headers_manipulation (89), nextjs_roadmap/middleware_use_cases/rewrites (89), nextjs_roadmap/monorepo/nx (88), nextjs_roadmap/monorepo/turborepo (88), nextjs_roadmap/other_platforms/aws_deployment (89), nextjs_roadmap/testing/e2e_testing (89), nextjs_roadmap/testing/jest_testing (88), nextjs_roadmap/testing/react_testing_library (88), nextjs_roadmap/typescript/ts_setup (88), nodejs_roadmap/npm_advanced/install_packages (89), php_roadmap/access_modifiers/private (87), php_roadmap/access_modifiers/protected (86), php_roadmap/access_modifiers/public (87), php_roadmap/advanced_oop/abstract_classes (87), php_roadmap/advanced_oop/interfaces (86), php_roadmap/advanced_oop/namespaces (87), php_roadmap/advanced_oop/traits (87), php_roadmap/array_functions/array_iteration (89), php_roadmap/common_vulnerabilities/csrf (86), php_roadmap/common_vulnerabilities/sql_injection (88), php_roadmap/common_vulnerabilities/xss (88), php_roadmap/composer/autoloading (87), php_roadmap/composer/composer_setup (88), php_roadmap/composer/packages (87), php_roadmap/cookies/delete_cookies (86), php_roadmap/cookies/reading_cookies (86), php_roadmap/cookies/setcookie (87), php_roadmap/deployment/docker (85), php_roadmap/deployment/shared_hosting (87), php_roadmap/deployment/vps (86), php_roadmap/error_handling/custom_exceptions (86), php_roadmap/error_handling/error_reporting (85), php_roadmap/error_handling/try_catch (86), php_roadmap/file_handling/file_operations (86), php_roadmap/file_handling/reading_files (86), php_roadmap/file_handling/writing_files (88), php_roadmap/file_upload/file_validation (88), php_roadmap/file_upload/multiple_uploads (86), php_roadmap/file_upload/upload_basics (87), php_roadmap/form_handling/form_basics (88), php_roadmap/form_handling/form_validation (87), php_roadmap/form_handling/sanitization (88), php_roadmap/inheritance/extends (88), php_roadmap/inheritance/method_overriding (87), php_roadmap/inheritance/parent_keyword (86), php_roadmap/mvc_pattern/controllers (84), php_roadmap/mvc_pattern/mvc_concept (84), php_roadmap/mvc_pattern/routing (85), php_roadmap/mysql_basics/crud_operations (86), php_roadmap/mysql_basics/joins (87), php_roadmap/mysql_basics/sql_basics (87), php_roadmap/mysqli/mysqli_connection (87), php_roadmap/mysqli/mysqli_queries (86), php_roadmap/mysqli/prepared_statements (87), php_roadmap/oop_basics/classes_objects (87), php_roadmap/oop_basics/constructor_destructor (89), php_roadmap/oop_basics/properties_methods (87), php_roadmap/other_superglobals/files (89), php_roadmap/pdo/pdo_connection (85), php_roadmap/pdo/pdo_prepared (86), php_roadmap/pdo/pdo_queries (85), php_roadmap/pdo/transactions (86), php_roadmap/php8_features/attributes (83), php_roadmap/php8_features/match_expression (84), php_roadmap/php8_features/named_arguments (84), php_roadmap/php8_features/union_types (84), php_roadmap/regex/preg_functions (84), php_roadmap/regex/regex_basics (86), php_roadmap/rest_api/api_basics (84), php_roadmap/rest_api/authentication (86), php_roadmap/rest_api/json_response (86), php_roadmap/security_practices/https (85), php_roadmap/security_practices/input_validation (86), php_roadmap/security_practices/output_escaping (86), php_roadmap/security_practices/password_hashing (86), php_roadmap/sessions/session_destroy (86), php_roadmap/sessions/session_start (86), php_roadmap/sessions/session_variables (86), php_roadmap/testing/integration_testing (86), php_roadmap/testing/phpunit (86), php_roadmap/testing/unit_testing (85), react_roadmap/patterns/compound_components (89), react_roadmap/patterns/render_props (88), wordpress_plugins_roadmap/custom_post_types/custom_fields (85), wordpress_plugins_roadmap/custom_post_types/register_post_type (87), wordpress_plugins_roadmap/custom_post_types/register_taxonomy (85), wordpress_plugins_roadmap/hooks/actions (89), wordpress_plugins_roadmap/hooks/filters (87), wordpress_plugins_roadmap/hooks/hook_priorities (88), wordpress_plugins_roadmap/php_knowledge/php_basics (88), wordpress_plugins_roadmap/php_knowledge/php_mysql (88), wordpress_plugins_roadmap/plugin_structure/file_structure (84), wordpress_plugins_roadmap/plugin_structure/plugin_header (85), wordpress_plugins_roadmap/web_basics/ajax (88), wordpress_plugins_roadmap/web_basics/html_css (86), wordpress_plugins_roadmap/wordpress_basics/wp_admin (86), wordpress_plugins_roadmap/wordpress_basics/wp_installation (87), wordpress_plugins_roadmap/wordpress_basics/wp_structure (87), wordpress_plugins_roadmap/wp_core_concepts/template_hierarchy (87), wordpress_plugins_roadmap/wp_core_concepts/wp_loop (87), wordpress_plugins_roadmap/wp_core_concepts/wp_query (85)
+- Lessons under 90: git_roadmap/advanced_undo/git_checkout_file (86), git_roadmap/advanced_undo/git_clean (86), git_roadmap/advanced_undo/git_revert (85), git_roadmap/amending/commit_amend (84), git_roadmap/basic_undo/git_reset (89), git_roadmap/basic_undo/git_restore (88), git_roadmap/basic_undo/reset_modes (85), git_roadmap/bisect/finding_bugs (84), git_roadmap/bisect/git_bisect (84), git_roadmap/branch_practices/branch_naming (80), git_roadmap/branch_practices/delete_merged (81), git_roadmap/branch_practices/short_lived (80), git_roadmap/centralized/centralized_concept (84), git_roadmap/cherry_pick/git_cherry_pick (84), git_roadmap/cli_tools/git_aliases (82), git_roadmap/cli_tools/lazygit (83), git_roadmap/cli_tools/tig (82), git_roadmap/client_hooks/commit_msg (82), git_roadmap/client_hooks/post_commit (83), git_roadmap/client_hooks/pre_commit (81), git_roadmap/client_hooks/prepare_commit_msg (83), git_roadmap/collaboration_practices/code_review (82), git_roadmap/collaboration_practices/documentation (81), git_roadmap/collaboration_practices/pull_before_push (81), git_roadmap/commit_practices/atomic_commits (82), git_roadmap/commit_practices/commit_frequency (87), git_roadmap/commit_practices/conventional_commits (82), git_roadmap/common_issues/detached_head (83), git_roadmap/common_issues/merge_conflicts (82), git_roadmap/common_issues/push_rejected (82), git_roadmap/feature_branch/feature_best_practices (83), git_roadmap/feature_branch/feature_concept (82), git_roadmap/forking_workflow/forking_concept (82), git_roadmap/forking_workflow/open_source (83), git_roadmap/gitflow_workflow/gitflow_branches (81), git_roadmap/gitflow_workflow/gitflow_supporting (81), git_roadmap/gitignore_basics/gitignore_patterns (84), git_roadmap/gitignore_basics/gitignore_templates (84), git_roadmap/gitignore_basics/what_is_gitignore (84), git_roadmap/global_gitignore/core_excludesfile (83), git_roadmap/gui_clients/github_desktop (81), git_roadmap/gui_clients/gitkraken (80), git_roadmap/gui_clients/sourcetree (81), git_roadmap/hooks_basics/hooks_location (84), git_roadmap/hooks_basics/what_are_hooks (85), git_roadmap/husky/husky_hooks (84), git_roadmap/husky/husky_setup (85), git_roadmap/interactive_rebase/rebase_i (84), git_roadmap/interactive_rebase/reorder (82), git_roadmap/interactive_rebase/reword (83), git_roadmap/interactive_rebase/squash (83), git_roadmap/rebase_basics/git_rebase (86), git_roadmap/rebase_basics/rebase_vs_merge (82), git_roadmap/rebase_basics/what_is_rebase (83), git_roadmap/rebase_golden_rule/when_not_rebase (83), git_roadmap/recovery/recover_deleted_branch (80), git_roadmap/recovery/undo_mistakes (77), git_roadmap/reflog/git_reflog (83), git_roadmap/reflog/recovering_commits (82), git_roadmap/remote_basics/git_remote (89), git_roadmap/remote_basics/origin (89), git_roadmap/server_hooks/post_receive (80), git_roadmap/server_hooks/pre_receive (80), git_roadmap/server_hooks/update (80), git_roadmap/stash_advanced/stash_branch (80), git_roadmap/stash_advanced/stash_named (83), git_roadmap/stash_basics/git_stash (82), git_roadmap/stash_basics/stash_apply (81), git_roadmap/stash_basics/stash_list (81), git_roadmap/stash_basics/stash_pop (82), git_roadmap/submodules/adding_submodule (80), git_roadmap/submodules/git_submodule (83), git_roadmap/submodules/updating_submodule (81), git_roadmap/sync_remote/fetch_vs_pull (89), git_roadmap/tag_basics/annotated_tag (82), git_roadmap/tag_basics/lightweight_tag (81), git_roadmap/tag_basics/what_is_tag (83), git_roadmap/tag_operations/create_tag (81), git_roadmap/tag_operations/delete_tag (80), git_roadmap/tag_operations/push_tags (81), git_roadmap/vscode_git/gitlens (79), git_roadmap/vscode_git/source_control (79), git_roadmap/worktrees/git_worktree (81), git_roadmap/worktrees/multiple_branches (81), laravel_roadmap/api_auth/passport (84), laravel_roadmap/api_auth/sanctum (83), laravel_roadmap/api_best_practices/filtering_sorting (84), laravel_roadmap/api_best_practices/pagination (85), laravel_roadmap/api_best_practices/rate_limiting (83), laravel_roadmap/api_resources/conditional_attributes (84), laravel_roadmap/api_resources/resource_classes (83), laravel_roadmap/api_resources/resource_collections (83), laravel_roadmap/api_routes/api_routing (84), laravel_roadmap/api_routes/route_versioning (83), laravel_roadmap/authentication/laravel_breeze (83), laravel_roadmap/authentication/laravel_jetstream (84), laravel_roadmap/authentication/manual_auth (84), laravel_roadmap/authentication/password_reset (84), laravel_roadmap/authorization/gates (84), laravel_roadmap/authorization/middleware_auth (85), laravel_roadmap/authorization/policies (84), laravel_roadmap/database_testing/database_migrations_testing (84), laravel_roadmap/database_testing/factories (83), laravel_roadmap/database_testing/seeders (84), laravel_roadmap/deployment_platforms/laravel_forge (84), laravel_roadmap/deployment_platforms/laravel_vapor (84), laravel_roadmap/deployment_platforms/shared_hosting (84), laravel_roadmap/deployment_platforms/vps_deployment (83), laravel_roadmap/eloquent_advanced/accessors_mutators (84), laravel_roadmap/eloquent_advanced/collections (82), laravel_roadmap/eloquent_advanced/events (84), laravel_roadmap/eloquent_advanced/scopes (84), laravel_roadmap/eloquent_relationships/many_to_many (82), laravel_roadmap/eloquent_relationships/one_to_many (82), laravel_roadmap/eloquent_relationships/one_to_one (83), laravel_roadmap/eloquent_relationships/polymorphic (83), laravel_roadmap/events_listeners/defining_events (84), laravel_roadmap/events_listeners/event_listeners (84), laravel_roadmap/events_listeners/queued_listeners (86), laravel_roadmap/http_testing/session_authentication (82), laravel_roadmap/http_testing/testing_json (83), laravel_roadmap/http_testing/testing_routes (83), laravel_roadmap/middleware/creating_middleware (83), laravel_roadmap/middleware/middleware_groups (82), laravel_roadmap/middleware/middleware_parameters (83), laravel_roadmap/monitoring_logging/error_tracking (84), laravel_roadmap/monitoring_logging/laravel_logs (85), laravel_roadmap/monitoring_logging/performance_monitoring (81), laravel_roadmap/notifications/creating_notifications (85), laravel_roadmap/notifications/notification_channels (84), laravel_roadmap/notifications/queued_notifications (83), laravel_roadmap/optimization/config_caching (84), laravel_roadmap/optimization/query_optimization (83), laravel_roadmap/optimization/route_caching (84), laravel_roadmap/optimization/view_caching (85), laravel_roadmap/package_development/creating_packages (81), laravel_roadmap/package_development/package_discovery (84), laravel_roadmap/popular_packages/horizon (84), laravel_roadmap/popular_packages/inertia (84), laravel_roadmap/popular_packages/livewire (84), laravel_roadmap/popular_packages/telescope (84), laravel_roadmap/queues/creating_jobs (85), laravel_roadmap/queues/dispatching_jobs (83), laravel_roadmap/queues/failed_jobs (85), laravel_roadmap/queues/queue_workers (84), laravel_roadmap/request_handling/accessing_input (83), laravel_roadmap/request_handling/file_uploads (83), laravel_roadmap/request_handling/request_methods (81), laravel_roadmap/service_container/binding (85), laravel_roadmap/service_container/resolving (85), laravel_roadmap/service_container/service_providers (84), laravel_roadmap/storage_filesystem/cloud_storage (84), laravel_roadmap/storage_filesystem/file_operations (82), laravel_roadmap/storage_filesystem/local_storage (83), laravel_roadmap/testing_basics/feature_tests (82), laravel_roadmap/testing_basics/phpunit (83), laravel_roadmap/testing_basics/unit_tests (84), laravel_roadmap/validation/custom_validation (84), laravel_roadmap/validation/form_requests (83), laravel_roadmap/validation/validation_basics (83), laravel_roadmap/validation/validation_rules (84), nextjs_roadmap/internationalization/i18n_routing (88), nextjs_roadmap/internationalization/next_intl (87), nextjs_roadmap/middleware_basics/middleware_matchers (89), nextjs_roadmap/middleware_use_cases/headers_manipulation (89), nextjs_roadmap/middleware_use_cases/rewrites (89), nextjs_roadmap/monorepo/nx (88), nextjs_roadmap/monorepo/turborepo (88), nextjs_roadmap/other_platforms/aws_deployment (89), nextjs_roadmap/testing/e2e_testing (89), nextjs_roadmap/testing/jest_testing (88), nextjs_roadmap/testing/react_testing_library (88), nextjs_roadmap/typescript/ts_setup (88), nodejs_roadmap/npm_advanced/install_packages (89), php_roadmap/access_modifiers/private (87), php_roadmap/access_modifiers/protected (86), php_roadmap/access_modifiers/public (87), php_roadmap/advanced_oop/abstract_classes (87), php_roadmap/advanced_oop/interfaces (86), php_roadmap/advanced_oop/namespaces (87), php_roadmap/advanced_oop/traits (87), php_roadmap/array_functions/array_iteration (89), php_roadmap/common_vulnerabilities/csrf (86), php_roadmap/common_vulnerabilities/sql_injection (88), php_roadmap/common_vulnerabilities/xss (88), php_roadmap/composer/autoloading (87), php_roadmap/composer/composer_setup (88), php_roadmap/composer/packages (87), php_roadmap/cookies/delete_cookies (86), php_roadmap/cookies/reading_cookies (86), php_roadmap/cookies/setcookie (87), php_roadmap/deployment/docker (85), php_roadmap/deployment/shared_hosting (87), php_roadmap/deployment/vps (86), php_roadmap/error_handling/custom_exceptions (86), php_roadmap/error_handling/error_reporting (85), php_roadmap/error_handling/try_catch (86), php_roadmap/file_handling/file_operations (86), php_roadmap/file_handling/reading_files (86), php_roadmap/file_handling/writing_files (88), php_roadmap/file_upload/file_validation (88), php_roadmap/file_upload/multiple_uploads (86), php_roadmap/file_upload/upload_basics (87), php_roadmap/form_handling/form_basics (88), php_roadmap/form_handling/form_validation (87), php_roadmap/form_handling/sanitization (88), php_roadmap/inheritance/extends (88), php_roadmap/inheritance/method_overriding (87), php_roadmap/inheritance/parent_keyword (86), php_roadmap/mvc_pattern/controllers (84), php_roadmap/mvc_pattern/mvc_concept (84), php_roadmap/mvc_pattern/routing (85), php_roadmap/mysql_basics/crud_operations (86), php_roadmap/mysql_basics/joins (87), php_roadmap/mysql_basics/sql_basics (87), php_roadmap/mysqli/mysqli_connection (87), php_roadmap/mysqli/mysqli_queries (86), php_roadmap/mysqli/prepared_statements (87), php_roadmap/oop_basics/classes_objects (87), php_roadmap/oop_basics/constructor_destructor (89), php_roadmap/oop_basics/properties_methods (87), php_roadmap/other_superglobals/files (89), php_roadmap/pdo/pdo_connection (85), php_roadmap/pdo/pdo_prepared (86), php_roadmap/pdo/pdo_queries (85), php_roadmap/pdo/transactions (86), php_roadmap/php8_features/attributes (83), php_roadmap/php8_features/match_expression (84), php_roadmap/php8_features/named_arguments (84), php_roadmap/php8_features/union_types (84), php_roadmap/regex/preg_functions (84), php_roadmap/regex/regex_basics (86), php_roadmap/rest_api/api_basics (84), php_roadmap/rest_api/authentication (86), php_roadmap/rest_api/json_response (86), php_roadmap/security_practices/https (85), php_roadmap/security_practices/input_validation (86), php_roadmap/security_practices/output_escaping (86), php_roadmap/security_practices/password_hashing (86), php_roadmap/sessions/session_destroy (86), php_roadmap/sessions/session_start (86), php_roadmap/sessions/session_variables (86), php_roadmap/testing/integration_testing (86), php_roadmap/testing/phpunit (86), php_roadmap/testing/unit_testing (85), react_roadmap/patterns/compound_components (89), react_roadmap/patterns/render_props (88), wordpress_plugins_roadmap/custom_post_types/custom_fields (85), wordpress_plugins_roadmap/custom_post_types/register_post_type (87), wordpress_plugins_roadmap/custom_post_types/register_taxonomy (85), wordpress_plugins_roadmap/hooks/actions (89), wordpress_plugins_roadmap/hooks/filters (87), wordpress_plugins_roadmap/hooks/hook_priorities (88), wordpress_plugins_roadmap/php_knowledge/php_basics (88), wordpress_plugins_roadmap/php_knowledge/php_mysql (88), wordpress_plugins_roadmap/plugin_structure/file_structure (84), wordpress_plugins_roadmap/plugin_structure/plugin_header (85), wordpress_plugins_roadmap/web_basics/ajax (88), wordpress_plugins_roadmap/web_basics/html_css (86), wordpress_plugins_roadmap/wordpress_basics/wp_admin (86), wordpress_plugins_roadmap/wordpress_basics/wp_installation (87), wordpress_plugins_roadmap/wordpress_basics/wp_structure (87), wordpress_plugins_roadmap/wp_core_concepts/template_hierarchy (87), wordpress_plugins_roadmap/wp_core_concepts/wp_loop (87), wordpress_plugins_roadmap/wp_core_concepts/wp_query (85)

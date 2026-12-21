@@ -1,35 +1,81 @@
 # Code example validation
 
-Generated: 2026-12-21T22:22:24.401Z
+Generated: 2026-12-21T22:35:29.453Z
 
 | metric | count |
 |---|---|
-| executed | 1058 |
-| passed | 1055 |
-| failed | 3 |
-| not executed | 2092 |
+| executed | 1062 |
+| passed | 1062 |
+| failed | 0 |
+| not executed | 2142 |
 
 - **skipped** django_roadmap/admin_basics/admin_site example 2 (runtime django not executed here)
 - **skipped** django_roadmap/admin_basics/admin_site example 3 (runtime django not executed here)
-- **error** django_roadmap/web_fundamentals/databases example 1 — got: Traceback (most recent call last):
-  File "<string>", line 4, in <module>
-  File "/usr/lib/python3.10/os.py", line 680, in __getitem__
-    raise KeyError(key) from None
-KeyError: 'NOUR_DB'
-
-- **error** django_roadmap/web_fundamentals/databases example 2 — got: Traceback (most recent call last):
-  File "<string>", line 4, in <module>
-  File "/usr/lib/python3.10/os.py", line 680, in __getitem__
-    raise KeyError(key) from None
-KeyError: 'NOUR_DB'
-
+- **skipped** django_roadmap/creating_apps/app_structure example 2 (runtime django not executed here)
+- **skipped** django_roadmap/creating_apps/app_structure example 3 (runtime django not executed here)
+- **skipped** django_roadmap/creating_apps/installed_apps example 2 (runtime django not executed here)
+- **skipped** django_roadmap/creating_apps/installed_apps example 3 (runtime django not executed here)
+- **skipped** django_roadmap/creating_apps/installed_apps example 5 (runtime django not executed here)
+- **skipped** django_roadmap/database_optimization/database_indexing example 5 (runtime django not executed here)
+- **skipped** django_roadmap/drf_viewsets/viewsets example 1 (runtime django not executed here)
+- **skipped** django_roadmap/drf_viewsets/viewsets example 2 (runtime django not executed here)
+- **skipped** django_roadmap/drf_viewsets/viewsets example 3 (runtime django not executed here)
+- **skipped** django_roadmap/drf_viewsets/viewsets example 4 (runtime django not executed here)
+- **skipped** django_roadmap/drf_viewsets/viewsets example 5 (runtime django not executed here)
+- **skipped** django_roadmap/model_basics/defining_models example 1 (runtime django not executed here)
+- **skipped** django_roadmap/model_basics/defining_models example 2 (runtime django not executed here)
+- **skipped** django_roadmap/model_basics/defining_models example 3 (runtime django not executed here)
+- **skipped** django_roadmap/model_basics/defining_models example 4 (runtime django not executed here)
+- **skipped** django_roadmap/model_basics/defining_models example 5 (runtime django not executed here)
+- **skipped** django_roadmap/model_basics/field_options example 1 (runtime django not executed here)
+- **skipped** django_roadmap/model_basics/field_options example 2 (runtime django not executed here)
+- **skipped** django_roadmap/model_basics/field_options example 3 (runtime django not executed here)
+- **skipped** django_roadmap/model_basics/field_options example 4 (runtime django not executed here)
+- **skipped** django_roadmap/model_basics/field_options example 5 (runtime django not executed here)
+- **skipped** django_roadmap/model_basics/field_types example 1 (runtime django not executed here)
+- **skipped** django_roadmap/model_basics/field_types example 2 (runtime django not executed here)
+- **skipped** django_roadmap/model_basics/field_types example 3 (runtime django not executed here)
+- **skipped** django_roadmap/model_basics/field_types example 4 (runtime django not executed here)
+- **skipped** django_roadmap/model_basics/field_types example 5 (runtime django not executed here)
+- **skipped** django_roadmap/project_structure/settings_py example 1 (runtime django not executed here)
+- **skipped** django_roadmap/project_structure/settings_py example 5 (runtime django not executed here)
+- **skipped** django_roadmap/project_structure/urls_py example 1 (runtime django not executed here)
+- **skipped** django_roadmap/project_structure/urls_py example 2 (runtime django not executed here)
+- **skipped** django_roadmap/project_structure/urls_py example 3 (runtime django not executed here)
+- **skipped** django_roadmap/project_structure/urls_py example 4 (runtime django not executed here)
+- **skipped** django_roadmap/project_structure/urls_py example 5 (runtime django not executed here)
+- **skipped** django_roadmap/querysets/field_lookups example 1 (runtime django not executed here)
+- **skipped** django_roadmap/querysets/field_lookups example 2 (runtime django not executed here)
+- **skipped** django_roadmap/querysets/field_lookups example 3 (runtime django not executed here)
+- **skipped** django_roadmap/querysets/field_lookups example 4 (runtime django not executed here)
+- **skipped** django_roadmap/querysets/field_lookups example 5 (runtime django not executed here)
+- **skipped** django_roadmap/querysets/queryset_methods example 1 (runtime django not executed here)
+- **skipped** django_roadmap/querysets/queryset_methods example 2 (runtime django not executed here)
+- **skipped** django_roadmap/querysets/queryset_methods example 3 (runtime django not executed here)
+- **skipped** django_roadmap/querysets/queryset_methods example 4 (runtime django not executed here)
+- **skipped** django_roadmap/querysets/queryset_methods example 5 (runtime django not executed here)
+- **skipped** django_roadmap/querysets/queryset_methods example 6 (runtime django not executed here)
+- **skipped** django_roadmap/querysets/retrieving_objects example 1 (runtime django not executed here)
+- **skipped** django_roadmap/querysets/retrieving_objects example 2 (runtime django not executed here)
+- **skipped** django_roadmap/querysets/retrieving_objects example 3 (runtime django not executed here)
+- **skipped** django_roadmap/querysets/retrieving_objects example 4 (runtime django not executed here)
+- **skipped** django_roadmap/querysets/retrieving_objects example 5 (runtime django not executed here)
+- **skipped** django_roadmap/relationships/foreign_key example 1 (runtime django not executed here)
+- **skipped** django_roadmap/relationships/foreign_key example 2 (runtime django not executed here)
+- **skipped** django_roadmap/relationships/foreign_key example 3 (runtime django not executed here)
+- **skipped** django_roadmap/relationships/foreign_key example 4 (runtime django not executed here)
+- **skipped** django_roadmap/relationships/foreign_key example 5 (runtime django not executed here)
+- **skipped** django_roadmap/relationships/many_to_many example 1 (runtime django not executed here)
+- **skipped** django_roadmap/relationships/many_to_many example 2 (runtime django not executed here)
+- **skipped** django_roadmap/relationships/many_to_many example 3 (runtime django not executed here)
+- **skipped** django_roadmap/relationships/many_to_many example 4 (runtime django not executed here)
+- **skipped** django_roadmap/relationships/many_to_many example 5 (runtime django not executed here)
+- **skipped** django_roadmap/relationships/one_to_one example 1 (runtime django not executed here)
+- **skipped** django_roadmap/relationships/one_to_one example 2 (runtime django not executed here)
+- **skipped** django_roadmap/relationships/one_to_one example 3 (runtime django not executed here)
+- **skipped** django_roadmap/relationships/one_to_one example 4 (runtime django not executed here)
+- **skipped** django_roadmap/relationships/one_to_one example 5 (runtime django not executed here)
 - **skipped** django_roadmap/web_fundamentals/databases example 3 (runtime django not executed here)
-- **error** django_roadmap/web_fundamentals/databases example 4 — got: Traceback (most recent call last):
-  File "<string>", line 4, in <module>
-  File "/usr/lib/python3.10/os.py", line 680, in __getitem__
-    raise KeyError(key) from None
-KeyError: 'NOUR_DB'
-
 - **skipped** django_roadmap/web_fundamentals/html_css example 5 (runtime django not executed here)
 - **skipped** django_roadmap/web_fundamentals/http_basics example 1 (runtime django not executed here)
 - **skipped** django_roadmap/web_fundamentals/http_basics example 2 (runtime django not executed here)
@@ -286,6 +332,9 @@ KeyError: 'NOUR_DB'
 - **skipped** laravel_roadmap/database_setup/multiple_connections example 3 (runtime php not executed here)
 - **skipped** laravel_roadmap/database_setup/multiple_connections example 4 (runtime php not executed here)
 - **skipped** laravel_roadmap/database_setup/multiple_connections example 5 (runtime php not executed here)
+- **skipped** laravel_roadmap/database_testing/database_migrations_testing example 1 (runtime php not executed here)
+- **skipped** laravel_roadmap/database_testing/database_migrations_testing example 2 (runtime php not executed here)
+- **skipped** laravel_roadmap/database_testing/database_migrations_testing example 3 (runtime php not executed here)
 - **skipped** laravel_roadmap/database_testing/factories example 1 (runtime php not executed here)
 - **skipped** laravel_roadmap/database_testing/factories example 2 (runtime php not executed here)
 - **skipped** laravel_roadmap/database_testing/factories example 3 (runtime php not executed here)
@@ -301,6 +350,18 @@ KeyError: 'NOUR_DB'
 - **skipped** laravel_roadmap/dependency_injection/method_injection example 3 (runtime php not executed here)
 - **skipped** laravel_roadmap/dependency_injection/method_injection example 4 (runtime php not executed here)
 - **skipped** laravel_roadmap/dependency_injection/method_injection example 5 (runtime php not executed here)
+- **skipped** laravel_roadmap/deployment_platforms/laravel_forge example 1 (runtime php not executed here)
+- **skipped** laravel_roadmap/deployment_platforms/laravel_forge example 2 (runtime php not executed here)
+- **skipped** laravel_roadmap/deployment_platforms/laravel_forge example 3 (runtime php not executed here)
+- **skipped** laravel_roadmap/deployment_platforms/laravel_vapor example 1 (runtime php not executed here)
+- **skipped** laravel_roadmap/deployment_platforms/laravel_vapor example 2 (runtime php not executed here)
+- **skipped** laravel_roadmap/deployment_platforms/laravel_vapor example 3 (runtime php not executed here)
+- **skipped** laravel_roadmap/deployment_platforms/shared_hosting example 1 (runtime php not executed here)
+- **skipped** laravel_roadmap/deployment_platforms/shared_hosting example 2 (runtime php not executed here)
+- **skipped** laravel_roadmap/deployment_platforms/shared_hosting example 3 (runtime php not executed here)
+- **skipped** laravel_roadmap/deployment_platforms/vps_deployment example 1 (runtime php not executed here)
+- **skipped** laravel_roadmap/deployment_platforms/vps_deployment example 2 (runtime php not executed here)
+- **skipped** laravel_roadmap/deployment_platforms/vps_deployment example 3 (runtime php not executed here)
 - **skipped** laravel_roadmap/eloquent_advanced/accessors_mutators example 1 (runtime php not executed here)
 - **skipped** laravel_roadmap/eloquent_advanced/accessors_mutators example 2 (runtime php not executed here)
 - **skipped** laravel_roadmap/eloquent_advanced/accessors_mutators example 3 (runtime php not executed here)
@@ -395,6 +456,15 @@ KeyError: 'NOUR_DB'
 - **skipped** laravel_roadmap/migrations/running_migrations example 3 (runtime php not executed here)
 - **skipped** laravel_roadmap/migrations/running_migrations example 4 (runtime php not executed here)
 - **skipped** laravel_roadmap/migrations/running_migrations example 5 (runtime php not executed here)
+- **skipped** laravel_roadmap/monitoring_logging/error_tracking example 1 (runtime php not executed here)
+- **skipped** laravel_roadmap/monitoring_logging/error_tracking example 2 (runtime php not executed here)
+- **skipped** laravel_roadmap/monitoring_logging/error_tracking example 3 (runtime php not executed here)
+- **skipped** laravel_roadmap/monitoring_logging/laravel_logs example 1 (runtime php not executed here)
+- **skipped** laravel_roadmap/monitoring_logging/laravel_logs example 2 (runtime php not executed here)
+- **skipped** laravel_roadmap/monitoring_logging/laravel_logs example 3 (runtime php not executed here)
+- **skipped** laravel_roadmap/monitoring_logging/performance_monitoring example 1 (runtime php not executed here)
+- **skipped** laravel_roadmap/monitoring_logging/performance_monitoring example 2 (runtime php not executed here)
+- **skipped** laravel_roadmap/monitoring_logging/performance_monitoring example 3 (runtime php not executed here)
 - **skipped** laravel_roadmap/notifications/creating_notifications example 1 (runtime php not executed here)
 - **skipped** laravel_roadmap/notifications/creating_notifications example 2 (runtime php not executed here)
 - **skipped** laravel_roadmap/notifications/creating_notifications example 3 (runtime php not executed here)
@@ -404,6 +474,24 @@ KeyError: 'NOUR_DB'
 - **skipped** laravel_roadmap/notifications/queued_notifications example 1 (runtime php not executed here)
 - **skipped** laravel_roadmap/notifications/queued_notifications example 2 (runtime php not executed here)
 - **skipped** laravel_roadmap/notifications/queued_notifications example 3 (runtime php not executed here)
+- **skipped** laravel_roadmap/optimization/config_caching example 1 (runtime php not executed here)
+- **skipped** laravel_roadmap/optimization/config_caching example 2 (runtime php not executed here)
+- **skipped** laravel_roadmap/optimization/config_caching example 3 (runtime php not executed here)
+- **skipped** laravel_roadmap/optimization/query_optimization example 1 (runtime php not executed here)
+- **skipped** laravel_roadmap/optimization/query_optimization example 2 (runtime php not executed here)
+- **skipped** laravel_roadmap/optimization/query_optimization example 3 (runtime php not executed here)
+- **skipped** laravel_roadmap/optimization/route_caching example 1 (runtime php not executed here)
+- **skipped** laravel_roadmap/optimization/route_caching example 2 (runtime php not executed here)
+- **skipped** laravel_roadmap/optimization/route_caching example 3 (runtime php not executed here)
+- **skipped** laravel_roadmap/optimization/view_caching example 1 (runtime php not executed here)
+- **skipped** laravel_roadmap/optimization/view_caching example 2 (runtime php not executed here)
+- **skipped** laravel_roadmap/optimization/view_caching example 3 (runtime php not executed here)
+- **skipped** laravel_roadmap/package_development/creating_packages example 1 (runtime php not executed here)
+- **skipped** laravel_roadmap/package_development/creating_packages example 2 (runtime php not executed here)
+- **skipped** laravel_roadmap/package_development/creating_packages example 3 (runtime php not executed here)
+- **skipped** laravel_roadmap/package_development/package_discovery example 1 (runtime php not executed here)
+- **skipped** laravel_roadmap/package_development/package_discovery example 2 (runtime php not executed here)
+- **skipped** laravel_roadmap/package_development/package_discovery example 3 (runtime php not executed here)
 - **skipped** laravel_roadmap/php_knowledge/php_namespaces example 1 (runtime php not executed here)
 - **skipped** laravel_roadmap/php_knowledge/php_namespaces example 2 (runtime php not executed here)
 - **skipped** laravel_roadmap/php_knowledge/php_namespaces example 3 (runtime php not executed here)
@@ -412,6 +500,18 @@ KeyError: 'NOUR_DB'
 - **skipped** laravel_roadmap/php_knowledge/php_oop example 2 (runtime php not executed here)
 - **skipped** laravel_roadmap/php_knowledge/php_oop example 3 (runtime php not executed here)
 - **skipped** laravel_roadmap/php_knowledge/php_oop example 5 (runtime php not executed here)
+- **skipped** laravel_roadmap/popular_packages/horizon example 1 (runtime php not executed here)
+- **skipped** laravel_roadmap/popular_packages/horizon example 2 (runtime php not executed here)
+- **skipped** laravel_roadmap/popular_packages/horizon example 3 (runtime php not executed here)
+- **skipped** laravel_roadmap/popular_packages/inertia example 1 (runtime php not executed here)
+- **skipped** laravel_roadmap/popular_packages/inertia example 2 (runtime php not executed here)
+- **skipped** laravel_roadmap/popular_packages/inertia example 3 (runtime php not executed here)
+- **skipped** laravel_roadmap/popular_packages/livewire example 1 (runtime php not executed here)
+- **skipped** laravel_roadmap/popular_packages/livewire example 2 (runtime php not executed here)
+- **skipped** laravel_roadmap/popular_packages/livewire example 3 (runtime php not executed here)
+- **skipped** laravel_roadmap/popular_packages/telescope example 1 (runtime php not executed here)
+- **skipped** laravel_roadmap/popular_packages/telescope example 2 (runtime php not executed here)
+- **skipped** laravel_roadmap/popular_packages/telescope example 3 (runtime php not executed here)
 - **skipped** laravel_roadmap/query_builder/aggregates example 1 (runtime php not executed here)
 - **skipped** laravel_roadmap/query_builder/aggregates example 2 (runtime php not executed here)
 - **skipped** laravel_roadmap/query_builder/aggregates example 3 (runtime php not executed here)

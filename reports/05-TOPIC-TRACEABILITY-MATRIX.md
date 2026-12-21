@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T22:21:47.505Z
+Generated: 2026-12-21T22:38:36.169Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -122,24 +122,24 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 114 | django_roadmap | Testing | Test Client | `django_roadmap/testing_advanced/test_client` | yes | COMPLETE |
 | 115 | django_roadmap | Testing | Fixtures | `django_roadmap/testing_advanced/fixtures` | yes | COMPLETE |
 | 116 | django_roadmap | Testing | pytest-django | `django_roadmap/testing_advanced/pytest` | yes | COMPLETE |
-| 117 | django_roadmap | Deployment و Production | DEBUG = False | `django_roadmap/deployment_prep/debug_false` | yes | CONTENT_VALIDATED |
-| 118 | django_roadmap | Deployment و Production | ALLOWED_HOSTS | `django_roadmap/deployment_prep/allowed_hosts` | yes | CONTENT_VALIDATED |
-| 119 | django_roadmap | Deployment و Production | Security Settings | `django_roadmap/deployment_prep/security_settings` | yes | CONTENT_VALIDATED |
+| 117 | django_roadmap | Deployment و Production | DEBUG = False | `django_roadmap/deployment_prep/debug_false` | yes | COMPLETE |
+| 118 | django_roadmap | Deployment و Production | ALLOWED_HOSTS | `django_roadmap/deployment_prep/allowed_hosts` | yes | COMPLETE |
+| 119 | django_roadmap | Deployment و Production | Security Settings | `django_roadmap/deployment_prep/security_settings` | yes | COMPLETE |
 | 120 | django_roadmap | Deployment و Production | Gunicorn | `django_roadmap/web_servers/gunicorn` | yes | COMPLETE |
 | 121 | django_roadmap | Deployment و Production | uWSGI | `django_roadmap/web_servers/uwsgi` | yes | COMPLETE |
 | 122 | django_roadmap | Deployment و Production | Nginx | `django_roadmap/web_servers/nginx` | yes | COMPLETE |
-| 123 | django_roadmap | Deployment و Production | Heroku | `django_roadmap/deployment_platforms/heroku` | yes | CONTENT_VALIDATED |
-| 124 | django_roadmap | Deployment و Production | AWS | `django_roadmap/deployment_platforms/aws` | yes | CONTENT_VALIDATED |
-| 125 | django_roadmap | Deployment و Production | DigitalOcean | `django_roadmap/deployment_platforms/digitalocean` | yes | CONTENT_VALIDATED |
-| 126 | django_roadmap | Deployment و Production | Docker | `django_roadmap/deployment_platforms/docker` | yes | CONTENT_VALIDATED |
-| 127 | django_roadmap | Deployment و Production | Django Logging | `django_roadmap/monitoring/logging` | yes | CONTENT_VALIDATED |
-| 128 | django_roadmap | Deployment و Production | Sentry | `django_roadmap/monitoring/sentry` | yes | CONTENT_VALIDATED |
-| 129 | django_roadmap | Deployment و Production | New Relic | `django_roadmap/monitoring/new_relic` | yes | CONTENT_VALIDATED |
-| 130 | django_roadmap | Performance Optimization | select_related() | `django_roadmap/database_optimization/select_related` | yes | CONTENT_VALIDATED |
-| 131 | django_roadmap | Performance Optimization | prefetch_related() | `django_roadmap/database_optimization/prefetch_related` | yes | CONTENT_VALIDATED |
-| 132 | django_roadmap | Performance Optimization | Database Indexing | `django_roadmap/database_optimization/database_indexing` | yes | CONTENT_VALIDATED |
-| 133 | django_roadmap | Performance Optimization | N+1 Query Problem | `django_roadmap/query_optimization/n_plus_one` | yes | CONTENT_VALIDATED |
-| 134 | django_roadmap | Performance Optimization | Django Debug Toolbar | `django_roadmap/query_optimization/django_debug_toolbar` | yes | CONTENT_VALIDATED |
+| 123 | django_roadmap | Deployment و Production | Heroku | `django_roadmap/deployment_platforms/heroku` | yes | COMPLETE |
+| 124 | django_roadmap | Deployment و Production | AWS | `django_roadmap/deployment_platforms/aws` | yes | COMPLETE |
+| 125 | django_roadmap | Deployment و Production | DigitalOcean | `django_roadmap/deployment_platforms/digitalocean` | yes | COMPLETE |
+| 126 | django_roadmap | Deployment و Production | Docker | `django_roadmap/deployment_platforms/docker` | yes | COMPLETE |
+| 127 | django_roadmap | Deployment و Production | Django Logging | `django_roadmap/monitoring/logging` | yes | COMPLETE |
+| 128 | django_roadmap | Deployment و Production | Sentry | `django_roadmap/monitoring/sentry` | yes | COMPLETE |
+| 129 | django_roadmap | Deployment و Production | New Relic | `django_roadmap/monitoring/new_relic` | yes | COMPLETE |
+| 130 | django_roadmap | Performance Optimization | select_related() | `django_roadmap/database_optimization/select_related` | yes | COMPLETE |
+| 131 | django_roadmap | Performance Optimization | prefetch_related() | `django_roadmap/database_optimization/prefetch_related` | yes | COMPLETE |
+| 132 | django_roadmap | Performance Optimization | Database Indexing | `django_roadmap/database_optimization/database_indexing` | yes | COMPLETE |
+| 133 | django_roadmap | Performance Optimization | N+1 Query Problem | `django_roadmap/query_optimization/n_plus_one` | yes | COMPLETE |
+| 134 | django_roadmap | Performance Optimization | Django Debug Toolbar | `django_roadmap/query_optimization/django_debug_toolbar` | yes | COMPLETE |
 | 135 | git_roadmap | مقدمة في Git | Version Control Systems | `git_roadmap/what_is_git/version_control` | yes | COMPLETE |
 | 136 | git_roadmap | مقدمة في Git | Git مقابل أنظمة أخرى | `git_roadmap/what_is_git/git_vs_others` | yes | COMPLETE |
 | 137 | git_roadmap | مقدمة في Git | فوائد استخدام Git | `git_roadmap/what_is_git/git_benefits` | yes | COMPLETE |
@@ -160,15 +160,15 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 152 | git_roadmap | Branching و Merging | git branch | `git_roadmap/branches/git_branch` | yes | COMPLETE |
 | 153 | git_roadmap | Branching و Merging | git checkout | `git_roadmap/branches/git_checkout` | yes | COMPLETE |
 | 154 | git_roadmap | Branching و Merging | git switch (Modern) | `git_roadmap/branches/git_switch` | yes | COMPLETE |
-| 155 | git_roadmap | Branching و Merging | git merge | `git_roadmap/merging/git_merge` | yes | CODE_TESTED |
-| 156 | git_roadmap | Branching و Merging | Fast-Forward Merge | `git_roadmap/merging/fast_forward` | yes | CODE_TESTED |
-| 157 | git_roadmap | Branching و Merging | Three-Way Merge | `git_roadmap/merging/three_way_merge` | yes | CODE_TESTED |
-| 158 | git_roadmap | Branching و Merging | فهم Conflicts | `git_roadmap/conflicts/understanding_conflicts` | yes | CODE_TESTED |
-| 159 | git_roadmap | Branching و Merging | حل Conflicts | `git_roadmap/conflicts/resolving_conflicts` | yes | CODE_TESTED |
-| 160 | git_roadmap | Branching و Merging | Conflict Markers | `git_roadmap/conflicts/conflict_markers` | yes | CODE_TESTED |
-| 161 | git_roadmap | Branching و Merging | Git Flow | `git_roadmap/branching_strategies/git_flow` | yes | CODE_TESTED |
-| 162 | git_roadmap | Branching و Merging | GitHub Flow | `git_roadmap/branching_strategies/github_flow` | yes | CODE_TESTED |
-| 163 | git_roadmap | Branching و Merging | Trunk-Based Development | `git_roadmap/branching_strategies/trunk_based` | yes | CODE_TESTED |
+| 155 | git_roadmap | Branching و Merging | git merge | `git_roadmap/merging/git_merge` | yes | COMPLETE |
+| 156 | git_roadmap | Branching و Merging | Fast-Forward Merge | `git_roadmap/merging/fast_forward` | yes | COMPLETE |
+| 157 | git_roadmap | Branching و Merging | Three-Way Merge | `git_roadmap/merging/three_way_merge` | yes | COMPLETE |
+| 158 | git_roadmap | Branching و Merging | فهم Conflicts | `git_roadmap/conflicts/understanding_conflicts` | yes | COMPLETE |
+| 159 | git_roadmap | Branching و Merging | حل Conflicts | `git_roadmap/conflicts/resolving_conflicts` | yes | COMPLETE |
+| 160 | git_roadmap | Branching و Merging | Conflict Markers | `git_roadmap/conflicts/conflict_markers` | yes | COMPLETE |
+| 161 | git_roadmap | Branching و Merging | Git Flow | `git_roadmap/branching_strategies/git_flow` | yes | COMPLETE |
+| 162 | git_roadmap | Branching و Merging | GitHub Flow | `git_roadmap/branching_strategies/github_flow` | yes | COMPLETE |
+| 163 | git_roadmap | Branching و Merging | Trunk-Based Development | `git_roadmap/branching_strategies/trunk_based` | yes | COMPLETE |
 | 164 | git_roadmap | Remote Repositories | git remote | `git_roadmap/remote_basics/git_remote` | yes | CODE_TESTED |
 | 165 | git_roadmap | Remote Repositories | Adding Remote | `git_roadmap/remote_basics/remote_add` | yes | CODE_TESTED |
 | 166 | git_roadmap | Remote Repositories | Origin | `git_roadmap/remote_basics/origin` | yes | CODE_TESTED |
@@ -176,33 +176,33 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 168 | git_roadmap | Remote Repositories | git pull | `git_roadmap/sync_remote/git_pull` | yes | CODE_TESTED |
 | 169 | git_roadmap | Remote Repositories | git fetch | `git_roadmap/sync_remote/git_fetch` | yes | CODE_TESTED |
 | 170 | git_roadmap | Remote Repositories | fetch vs pull | `git_roadmap/sync_remote/fetch_vs_pull` | yes | CODE_TESTED |
-| 171 | git_roadmap | GitHub و Collaboration | إنشاء حساب GitHub | `git_roadmap/github_basics/github_account` | yes | CODE_TESTED |
-| 172 | git_roadmap | GitHub و Collaboration | SSH Keys | `git_roadmap/github_basics/ssh_keys` | yes | CODE_TESTED |
-| 173 | git_roadmap | GitHub و Collaboration | Personal Access Tokens | `git_roadmap/github_basics/personal_access_token` | yes | CODE_TESTED |
-| 174 | git_roadmap | GitHub و Collaboration | Creating Pull Requests | `git_roadmap/pull_requests/creating_pr` | yes | CODE_TESTED |
-| 175 | git_roadmap | GitHub و Collaboration | Reviewing PRs | `git_roadmap/pull_requests/reviewing_pr` | yes | CODE_TESTED |
-| 176 | git_roadmap | GitHub و Collaboration | Merging PRs | `git_roadmap/pull_requests/merging_pr` | yes | CODE_TESTED |
-| 177 | git_roadmap | GitHub و Collaboration | Fork Repository | `git_roadmap/forking/fork_repo` | yes | CODE_TESTED |
-| 178 | git_roadmap | GitHub و Collaboration | Upstream Remote | `git_roadmap/forking/upstream` | yes | CODE_TESTED |
-| 179 | git_roadmap | GitHub و Collaboration | Contributing to Open Source | `git_roadmap/forking/contributing` | yes | CODE_TESTED |
-| 180 | git_roadmap | GitHub و Collaboration | Issues | `git_roadmap/github_features/issues` | yes | CODE_TESTED |
-| 181 | git_roadmap | GitHub و Collaboration | Projects | `git_roadmap/github_features/projects` | yes | CODE_TESTED |
-| 182 | git_roadmap | GitHub و Collaboration | GitHub Actions | `git_roadmap/github_features/github_actions` | yes | CODE_TESTED |
-| 183 | git_roadmap | GitHub و Collaboration | GitHub Pages | `git_roadmap/github_features/github_pages` | yes | CODE_TESTED |
-| 184 | git_roadmap | Undoing Changes | git restore | `git_roadmap/basic_undo/git_restore` | yes | CONTENT_VALIDATED |
-| 185 | git_roadmap | Undoing Changes | git reset | `git_roadmap/basic_undo/git_reset` | yes | CONTENT_VALIDATED |
-| 186 | git_roadmap | Undoing Changes | Reset Modes (--soft, --mixed, --hard) | `git_roadmap/basic_undo/reset_modes` | yes | CODE_TESTED |
-| 187 | git_roadmap | Undoing Changes | git revert | `git_roadmap/advanced_undo/git_revert` | yes | CONTENT_VALIDATED |
-| 188 | git_roadmap | Undoing Changes | git checkout (للملفات) | `git_roadmap/advanced_undo/git_checkout_file` | yes | CONTENT_VALIDATED |
-| 189 | git_roadmap | Undoing Changes | git clean | `git_roadmap/advanced_undo/git_clean` | yes | CONTENT_VALIDATED |
-| 190 | git_roadmap | Undoing Changes | git commit --amend | `git_roadmap/amending/commit_amend` | yes | CONTENT_VALIDATED |
+| 171 | git_roadmap | GitHub و Collaboration | إنشاء حساب GitHub | `git_roadmap/github_basics/github_account` | yes | COMPLETE |
+| 172 | git_roadmap | GitHub و Collaboration | SSH Keys | `git_roadmap/github_basics/ssh_keys` | yes | COMPLETE |
+| 173 | git_roadmap | GitHub و Collaboration | Personal Access Tokens | `git_roadmap/github_basics/personal_access_token` | yes | COMPLETE |
+| 174 | git_roadmap | GitHub و Collaboration | Creating Pull Requests | `git_roadmap/pull_requests/creating_pr` | yes | COMPLETE |
+| 175 | git_roadmap | GitHub و Collaboration | Reviewing PRs | `git_roadmap/pull_requests/reviewing_pr` | yes | COMPLETE |
+| 176 | git_roadmap | GitHub و Collaboration | Merging PRs | `git_roadmap/pull_requests/merging_pr` | yes | COMPLETE |
+| 177 | git_roadmap | GitHub و Collaboration | Fork Repository | `git_roadmap/forking/fork_repo` | yes | COMPLETE |
+| 178 | git_roadmap | GitHub و Collaboration | Upstream Remote | `git_roadmap/forking/upstream` | yes | COMPLETE |
+| 179 | git_roadmap | GitHub و Collaboration | Contributing to Open Source | `git_roadmap/forking/contributing` | yes | COMPLETE |
+| 180 | git_roadmap | GitHub و Collaboration | Issues | `git_roadmap/github_features/issues` | yes | COMPLETE |
+| 181 | git_roadmap | GitHub و Collaboration | Projects | `git_roadmap/github_features/projects` | yes | COMPLETE |
+| 182 | git_roadmap | GitHub و Collaboration | GitHub Actions | `git_roadmap/github_features/github_actions` | yes | COMPLETE |
+| 183 | git_roadmap | GitHub و Collaboration | GitHub Pages | `git_roadmap/github_features/github_pages` | yes | COMPLETE |
+| 184 | git_roadmap | Undoing Changes | git restore | `git_roadmap/basic_undo/git_restore` | yes | COMPLETE |
+| 185 | git_roadmap | Undoing Changes | git reset | `git_roadmap/basic_undo/git_reset` | yes | COMPLETE |
+| 186 | git_roadmap | Undoing Changes | Reset Modes (--soft, --mixed, --hard) | `git_roadmap/basic_undo/reset_modes` | yes | COMPLETE |
+| 187 | git_roadmap | Undoing Changes | git revert | `git_roadmap/advanced_undo/git_revert` | yes | COMPLETE |
+| 188 | git_roadmap | Undoing Changes | git checkout (للملفات) | `git_roadmap/advanced_undo/git_checkout_file` | yes | COMPLETE |
+| 189 | git_roadmap | Undoing Changes | git clean | `git_roadmap/advanced_undo/git_clean` | yes | COMPLETE |
+| 190 | git_roadmap | Undoing Changes | git commit --amend | `git_roadmap/amending/commit_amend` | yes | COMPLETE |
 | 191 | git_roadmap | Rebase | ما هو Rebase؟ | `git_roadmap/rebase_basics/what_is_rebase` | yes | CODE_TESTED |
-| 192 | git_roadmap | Rebase | git rebase | `git_roadmap/rebase_basics/git_rebase` | yes | CONTENT_VALIDATED |
-| 193 | git_roadmap | Rebase | Rebase vs Merge | `git_roadmap/rebase_basics/rebase_vs_merge` | yes | CONTENT_VALIDATED |
-| 194 | git_roadmap | Rebase | git rebase -i | `git_roadmap/interactive_rebase/rebase_i` | yes | CODE_TESTED |
-| 195 | git_roadmap | Rebase | Squashing Commits | `git_roadmap/interactive_rebase/squash` | yes | CODE_TESTED |
-| 196 | git_roadmap | Rebase | Rewording Commits | `git_roadmap/interactive_rebase/reword` | yes | CONTENT_VALIDATED |
-| 197 | git_roadmap | Rebase | Reordering Commits | `git_roadmap/interactive_rebase/reorder` | yes | CONTENT_VALIDATED |
+| 192 | git_roadmap | Rebase | git rebase | `git_roadmap/rebase_basics/git_rebase` | yes | COMPLETE |
+| 193 | git_roadmap | Rebase | Rebase vs Merge | `git_roadmap/rebase_basics/rebase_vs_merge` | yes | COMPLETE |
+| 194 | git_roadmap | Rebase | git rebase -i | `git_roadmap/interactive_rebase/rebase_i` | yes | COMPLETE |
+| 195 | git_roadmap | Rebase | Squashing Commits | `git_roadmap/interactive_rebase/squash` | yes | COMPLETE |
+| 196 | git_roadmap | Rebase | Rewording Commits | `git_roadmap/interactive_rebase/reword` | yes | COMPLETE |
+| 197 | git_roadmap | Rebase | Reordering Commits | `git_roadmap/interactive_rebase/reorder` | yes | COMPLETE |
 | 198 | git_roadmap | Rebase | متى لا نستخدم Rebase | `git_roadmap/rebase_golden_rule/when_not_rebase` | yes | CODE_TESTED |
 | 199 | git_roadmap | Stashing | git stash | `git_roadmap/stash_basics/git_stash` | yes | CONTENT_VALIDATED |
 | 200 | git_roadmap | Stashing | git stash list | `git_roadmap/stash_basics/stash_list` | yes | CODE_TESTED |
@@ -216,58 +216,58 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 208 | git_roadmap | Tags | Creating Tags | `git_roadmap/tag_operations/create_tag` | yes | CONTENT_VALIDATED |
 | 209 | git_roadmap | Tags | Pushing Tags | `git_roadmap/tag_operations/push_tags` | yes | CONTENT_VALIDATED |
 | 210 | git_roadmap | Tags | Deleting Tags | `git_roadmap/tag_operations/delete_tag` | yes | CONTENT_VALIDATED |
-| 211 | git_roadmap | المفاهيم المتقدمة | git cherry-pick | `git_roadmap/cherry_pick/git_cherry_pick` | yes | CONTENT_VALIDATED |
+| 211 | git_roadmap | المفاهيم المتقدمة | git cherry-pick | `git_roadmap/cherry_pick/git_cherry_pick` | yes | COMPLETE |
 | 212 | git_roadmap | المفاهيم المتقدمة | git reflog | `git_roadmap/reflog/git_reflog` | yes | CONTENT_VALIDATED |
 | 213 | git_roadmap | المفاهيم المتقدمة | Recovering Lost Commits | `git_roadmap/reflog/recovering_commits` | yes | CONTENT_VALIDATED |
-| 214 | git_roadmap | المفاهيم المتقدمة | git bisect | `git_roadmap/bisect/git_bisect` | yes | CODE_TESTED |
-| 215 | git_roadmap | المفاهيم المتقدمة | Finding Bugs with Bisect | `git_roadmap/bisect/finding_bugs` | yes | CODE_TESTED |
+| 214 | git_roadmap | المفاهيم المتقدمة | git bisect | `git_roadmap/bisect/git_bisect` | yes | COMPLETE |
+| 215 | git_roadmap | المفاهيم المتقدمة | Finding Bugs with Bisect | `git_roadmap/bisect/finding_bugs` | yes | COMPLETE |
 | 216 | git_roadmap | المفاهيم المتقدمة | git submodule | `git_roadmap/submodules/git_submodule` | yes | CODE_TESTED |
 | 217 | git_roadmap | المفاهيم المتقدمة | Adding Submodules | `git_roadmap/submodules/adding_submodule` | yes | CONTENT_VALIDATED |
 | 218 | git_roadmap | المفاهيم المتقدمة | Updating Submodules | `git_roadmap/submodules/updating_submodule` | yes | CONTENT_VALIDATED |
 | 219 | git_roadmap | المفاهيم المتقدمة | git worktree | `git_roadmap/worktrees/git_worktree` | yes | CONTENT_VALIDATED |
 | 220 | git_roadmap | المفاهيم المتقدمة | Working on Multiple Branches | `git_roadmap/worktrees/multiple_branches` | yes | CONTENT_VALIDATED |
-| 221 | git_roadmap | .gitignore | ما هو .gitignore؟ | `git_roadmap/gitignore_basics/what_is_gitignore` | yes | CONTENT_VALIDATED |
-| 222 | git_roadmap | .gitignore | Patterns | `git_roadmap/gitignore_basics/gitignore_patterns` | yes | CONTENT_VALIDATED |
-| 223 | git_roadmap | .gitignore | Templates | `git_roadmap/gitignore_basics/gitignore_templates` | yes | CODE_TESTED |
-| 224 | git_roadmap | .gitignore | core.excludesfile | `git_roadmap/global_gitignore/core_excludesfile` | yes | CONTENT_VALIDATED |
-| 225 | git_roadmap | Git Hooks | ما هي Git Hooks؟ | `git_roadmap/hooks_basics/what_are_hooks` | yes | CODE_TESTED |
-| 226 | git_roadmap | Git Hooks | .git/hooks Directory | `git_roadmap/hooks_basics/hooks_location` | yes | CONTENT_VALIDATED |
-| 227 | git_roadmap | Git Hooks | pre-commit | `git_roadmap/client_hooks/pre_commit` | yes | CONTENT_VALIDATED |
-| 228 | git_roadmap | Git Hooks | prepare-commit-msg | `git_roadmap/client_hooks/prepare_commit_msg` | yes | CONTENT_VALIDATED |
-| 229 | git_roadmap | Git Hooks | commit-msg | `git_roadmap/client_hooks/commit_msg` | yes | CONTENT_VALIDATED |
-| 230 | git_roadmap | Git Hooks | post-commit | `git_roadmap/client_hooks/post_commit` | yes | CODE_TESTED |
+| 221 | git_roadmap | .gitignore | ما هو .gitignore؟ | `git_roadmap/gitignore_basics/what_is_gitignore` | yes | COMPLETE |
+| 222 | git_roadmap | .gitignore | Patterns | `git_roadmap/gitignore_basics/gitignore_patterns` | yes | COMPLETE |
+| 223 | git_roadmap | .gitignore | Templates | `git_roadmap/gitignore_basics/gitignore_templates` | yes | COMPLETE |
+| 224 | git_roadmap | .gitignore | core.excludesfile | `git_roadmap/global_gitignore/core_excludesfile` | yes | COMPLETE |
+| 225 | git_roadmap | Git Hooks | ما هي Git Hooks؟ | `git_roadmap/hooks_basics/what_are_hooks` | yes | COMPLETE |
+| 226 | git_roadmap | Git Hooks | .git/hooks Directory | `git_roadmap/hooks_basics/hooks_location` | yes | COMPLETE |
+| 227 | git_roadmap | Git Hooks | pre-commit | `git_roadmap/client_hooks/pre_commit` | yes | COMPLETE |
+| 228 | git_roadmap | Git Hooks | prepare-commit-msg | `git_roadmap/client_hooks/prepare_commit_msg` | yes | COMPLETE |
+| 229 | git_roadmap | Git Hooks | commit-msg | `git_roadmap/client_hooks/commit_msg` | yes | COMPLETE |
+| 230 | git_roadmap | Git Hooks | post-commit | `git_roadmap/client_hooks/post_commit` | yes | COMPLETE |
 | 231 | git_roadmap | Git Hooks | pre-receive | `git_roadmap/server_hooks/pre_receive` | yes | CONTENT_VALIDATED |
 | 232 | git_roadmap | Git Hooks | update | `git_roadmap/server_hooks/update` | yes | CONTENT_VALIDATED |
 | 233 | git_roadmap | Git Hooks | post-receive | `git_roadmap/server_hooks/post_receive` | yes | CONTENT_VALIDATED |
-| 234 | git_roadmap | Git Hooks | Husky Setup | `git_roadmap/husky/husky_setup` | yes | CODE_TESTED |
-| 235 | git_roadmap | Git Hooks | Configuring Hooks with Husky | `git_roadmap/husky/husky_hooks` | yes | CODE_TESTED |
-| 236 | git_roadmap | Git Workflows | المفهوم | `git_roadmap/centralized/centralized_concept` | yes | CODE_TESTED |
-| 237 | git_roadmap | Git Workflows | المفهوم | `git_roadmap/feature_branch/feature_concept` | yes | CONTENT_VALIDATED |
-| 238 | git_roadmap | Git Workflows | Best Practices | `git_roadmap/feature_branch/feature_best_practices` | yes | CODE_TESTED |
-| 239 | git_roadmap | Git Workflows | Main Branches (main, develop) | `git_roadmap/gitflow_workflow/gitflow_branches` | yes | CONTENT_VALIDATED |
-| 240 | git_roadmap | Git Workflows | Supporting Branches (feature, release, hotfix) | `git_roadmap/gitflow_workflow/gitflow_supporting` | yes | CONTENT_VALIDATED |
-| 241 | git_roadmap | Git Workflows | المفهوم | `git_roadmap/forking_workflow/forking_concept` | yes | CONTENT_VALIDATED |
-| 242 | git_roadmap | Git Workflows | Open Source Contributions | `git_roadmap/forking_workflow/open_source` | yes | CODE_TESTED |
-| 243 | git_roadmap | Best Practices | Atomic Commits | `git_roadmap/commit_practices/atomic_commits` | yes | CONTENT_VALIDATED |
-| 244 | git_roadmap | Best Practices | Commit Frequency | `git_roadmap/commit_practices/commit_frequency` | yes | CODE_TESTED |
-| 245 | git_roadmap | Best Practices | Conventional Commits | `git_roadmap/commit_practices/conventional_commits` | yes | CODE_TESTED |
-| 246 | git_roadmap | Best Practices | Branch Naming Conventions | `git_roadmap/branch_practices/branch_naming` | yes | CONTENT_VALIDATED |
-| 247 | git_roadmap | Best Practices | Short-Lived Branches | `git_roadmap/branch_practices/short_lived` | yes | CONTENT_VALIDATED |
-| 248 | git_roadmap | Best Practices | Delete Merged Branches | `git_roadmap/branch_practices/delete_merged` | yes | CONTENT_VALIDATED |
-| 249 | git_roadmap | Best Practices | Pull Before Push | `git_roadmap/collaboration_practices/pull_before_push` | yes | CONTENT_VALIDATED |
-| 250 | git_roadmap | Best Practices | Code Reviews | `git_roadmap/collaboration_practices/code_review` | yes | CODE_TESTED |
-| 251 | git_roadmap | Best Practices | Documentation (README, CONTRIBUTING) | `git_roadmap/collaboration_practices/documentation` | yes | CONTENT_VALIDATED |
-| 252 | git_roadmap | Git Tools و GUI | Git Aliases | `git_roadmap/cli_tools/git_aliases` | yes | CONTENT_VALIDATED |
-| 253 | git_roadmap | Git Tools و GUI | Tig | `git_roadmap/cli_tools/tig` | yes | CODE_TESTED |
-| 254 | git_roadmap | Git Tools و GUI | LazyGit | `git_roadmap/cli_tools/lazygit` | yes | CODE_TESTED |
-| 255 | git_roadmap | Git Tools و GUI | GitHub Desktop | `git_roadmap/gui_clients/github_desktop` | yes | CONTENT_VALIDATED |
-| 256 | git_roadmap | Git Tools و GUI | Sourcetree | `git_roadmap/gui_clients/sourcetree` | yes | CONTENT_VALIDATED |
-| 257 | git_roadmap | Git Tools و GUI | GitKraken | `git_roadmap/gui_clients/gitkraken` | yes | CONTENT_VALIDATED |
+| 234 | git_roadmap | Git Hooks | Husky Setup | `git_roadmap/husky/husky_setup` | yes | COMPLETE |
+| 235 | git_roadmap | Git Hooks | Configuring Hooks with Husky | `git_roadmap/husky/husky_hooks` | yes | COMPLETE |
+| 236 | git_roadmap | Git Workflows | المفهوم | `git_roadmap/centralized/centralized_concept` | yes | COMPLETE |
+| 237 | git_roadmap | Git Workflows | المفهوم | `git_roadmap/feature_branch/feature_concept` | yes | COMPLETE |
+| 238 | git_roadmap | Git Workflows | Best Practices | `git_roadmap/feature_branch/feature_best_practices` | yes | COMPLETE |
+| 239 | git_roadmap | Git Workflows | Main Branches (main, develop) | `git_roadmap/gitflow_workflow/gitflow_branches` | yes | COMPLETE |
+| 240 | git_roadmap | Git Workflows | Supporting Branches (feature, release, hotfix) | `git_roadmap/gitflow_workflow/gitflow_supporting` | yes | COMPLETE |
+| 241 | git_roadmap | Git Workflows | المفهوم | `git_roadmap/forking_workflow/forking_concept` | yes | COMPLETE |
+| 242 | git_roadmap | Git Workflows | Open Source Contributions | `git_roadmap/forking_workflow/open_source` | yes | COMPLETE |
+| 243 | git_roadmap | Best Practices | Atomic Commits | `git_roadmap/commit_practices/atomic_commits` | yes | COMPLETE |
+| 244 | git_roadmap | Best Practices | Commit Frequency | `git_roadmap/commit_practices/commit_frequency` | yes | COMPLETE |
+| 245 | git_roadmap | Best Practices | Conventional Commits | `git_roadmap/commit_practices/conventional_commits` | yes | COMPLETE |
+| 246 | git_roadmap | Best Practices | Branch Naming Conventions | `git_roadmap/branch_practices/branch_naming` | yes | COMPLETE |
+| 247 | git_roadmap | Best Practices | Short-Lived Branches | `git_roadmap/branch_practices/short_lived` | yes | COMPLETE |
+| 248 | git_roadmap | Best Practices | Delete Merged Branches | `git_roadmap/branch_practices/delete_merged` | yes | COMPLETE |
+| 249 | git_roadmap | Best Practices | Pull Before Push | `git_roadmap/collaboration_practices/pull_before_push` | yes | COMPLETE |
+| 250 | git_roadmap | Best Practices | Code Reviews | `git_roadmap/collaboration_practices/code_review` | yes | COMPLETE |
+| 251 | git_roadmap | Best Practices | Documentation (README, CONTRIBUTING) | `git_roadmap/collaboration_practices/documentation` | yes | COMPLETE |
+| 252 | git_roadmap | Git Tools و GUI | Git Aliases | `git_roadmap/cli_tools/git_aliases` | yes | COMPLETE |
+| 253 | git_roadmap | Git Tools و GUI | Tig | `git_roadmap/cli_tools/tig` | yes | COMPLETE |
+| 254 | git_roadmap | Git Tools و GUI | LazyGit | `git_roadmap/cli_tools/lazygit` | yes | COMPLETE |
+| 255 | git_roadmap | Git Tools و GUI | GitHub Desktop | `git_roadmap/gui_clients/github_desktop` | yes | COMPLETE |
+| 256 | git_roadmap | Git Tools و GUI | Sourcetree | `git_roadmap/gui_clients/sourcetree` | yes | COMPLETE |
+| 257 | git_roadmap | Git Tools و GUI | GitKraken | `git_roadmap/gui_clients/gitkraken` | yes | COMPLETE |
 | 258 | git_roadmap | Git Tools و GUI | Source Control Panel | `git_roadmap/vscode_git/source_control` | yes | CONTENT_VALIDATED |
 | 259 | git_roadmap | Git Tools و GUI | GitLens Extension | `git_roadmap/vscode_git/gitlens` | yes | CONTENT_VALIDATED |
-| 260 | git_roadmap | Troubleshooting | Detached HEAD | `git_roadmap/common_issues/detached_head` | yes | CONTENT_VALIDATED |
-| 261 | git_roadmap | Troubleshooting | Merge Conflicts | `git_roadmap/common_issues/merge_conflicts` | yes | CONTENT_VALIDATED |
-| 262 | git_roadmap | Troubleshooting | Push Rejected | `git_roadmap/common_issues/push_rejected` | yes | CONTENT_VALIDATED |
+| 260 | git_roadmap | Troubleshooting | Detached HEAD | `git_roadmap/common_issues/detached_head` | yes | COMPLETE |
+| 261 | git_roadmap | Troubleshooting | Merge Conflicts | `git_roadmap/common_issues/merge_conflicts` | yes | COMPLETE |
+| 262 | git_roadmap | Troubleshooting | Push Rejected | `git_roadmap/common_issues/push_rejected` | yes | COMPLETE |
 | 263 | git_roadmap | Troubleshooting | Recovering Deleted Branches | `git_roadmap/recovery/recover_deleted_branch` | yes | CONTENT_VALIDATED |
 | 264 | git_roadmap | Troubleshooting | Undoing Mistakes | `git_roadmap/recovery/undo_mistakes` | yes | CONTENT_VALIDATED |
 | 265 | javascript_roadmap | الأساسيات | ما هي JavaScript؟ | `javascript_roadmap/js_intro/what_is_js` | yes | COMPLETE |
@@ -476,24 +476,24 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 468 | laravel_roadmap | Testing | Session و Authentication Testing | `laravel_roadmap/http_testing/session_authentication` | yes | CONTENT_VALIDATED |
 | 469 | laravel_roadmap | Testing | Model Factories | `laravel_roadmap/database_testing/factories` | yes | CONTENT_VALIDATED |
 | 470 | laravel_roadmap | Testing | Database Seeders | `laravel_roadmap/database_testing/seeders` | yes | CONTENT_VALIDATED |
-| 471 | laravel_roadmap | Testing | Testing Migrations | `laravel_roadmap/database_testing/database_migrations_testing` | — | NOT_STARTED |
-| 472 | laravel_roadmap | Laravel Packages | Laravel Livewire | `laravel_roadmap/popular_packages/livewire` | — | NOT_STARTED |
-| 473 | laravel_roadmap | Laravel Packages | Inertia.js | `laravel_roadmap/popular_packages/inertia` | — | NOT_STARTED |
-| 474 | laravel_roadmap | Laravel Packages | Laravel Horizon | `laravel_roadmap/popular_packages/horizon` | — | NOT_STARTED |
-| 475 | laravel_roadmap | Laravel Packages | Laravel Telescope | `laravel_roadmap/popular_packages/telescope` | — | NOT_STARTED |
-| 476 | laravel_roadmap | Laravel Packages | Creating Packages | `laravel_roadmap/package_development/creating_packages` | — | NOT_STARTED |
-| 477 | laravel_roadmap | Laravel Packages | Package Auto-Discovery | `laravel_roadmap/package_development/package_discovery` | — | NOT_STARTED |
-| 478 | laravel_roadmap | Deployment و Production | Config Caching | `laravel_roadmap/optimization/config_caching` | — | NOT_STARTED |
-| 479 | laravel_roadmap | Deployment و Production | Route Caching | `laravel_roadmap/optimization/route_caching` | — | NOT_STARTED |
-| 480 | laravel_roadmap | Deployment و Production | View Caching | `laravel_roadmap/optimization/view_caching` | — | NOT_STARTED |
-| 481 | laravel_roadmap | Deployment و Production | Query Optimization | `laravel_roadmap/optimization/query_optimization` | — | NOT_STARTED |
-| 482 | laravel_roadmap | Deployment و Production | Laravel Forge | `laravel_roadmap/deployment_platforms/laravel_forge` | — | NOT_STARTED |
-| 483 | laravel_roadmap | Deployment و Production | Laravel Vapor (Serverless) | `laravel_roadmap/deployment_platforms/laravel_vapor` | — | NOT_STARTED |
-| 484 | laravel_roadmap | Deployment و Production | Shared Hosting | `laravel_roadmap/deployment_platforms/shared_hosting` | — | NOT_STARTED |
-| 485 | laravel_roadmap | Deployment و Production | VPS Deployment | `laravel_roadmap/deployment_platforms/vps_deployment` | — | NOT_STARTED |
-| 486 | laravel_roadmap | Deployment و Production | Laravel Logging | `laravel_roadmap/monitoring_logging/laravel_logs` | — | NOT_STARTED |
-| 487 | laravel_roadmap | Deployment و Production | Error Tracking (Sentry, Bugsnag) | `laravel_roadmap/monitoring_logging/error_tracking` | — | NOT_STARTED |
-| 488 | laravel_roadmap | Deployment و Production | Performance Monitoring | `laravel_roadmap/monitoring_logging/performance_monitoring` | — | NOT_STARTED |
+| 471 | laravel_roadmap | Testing | Testing Migrations | `laravel_roadmap/database_testing/database_migrations_testing` | yes | CONTENT_VALIDATED |
+| 472 | laravel_roadmap | Laravel Packages | Laravel Livewire | `laravel_roadmap/popular_packages/livewire` | yes | CONTENT_VALIDATED |
+| 473 | laravel_roadmap | Laravel Packages | Inertia.js | `laravel_roadmap/popular_packages/inertia` | yes | CONTENT_VALIDATED |
+| 474 | laravel_roadmap | Laravel Packages | Laravel Horizon | `laravel_roadmap/popular_packages/horizon` | yes | CONTENT_VALIDATED |
+| 475 | laravel_roadmap | Laravel Packages | Laravel Telescope | `laravel_roadmap/popular_packages/telescope` | yes | CONTENT_VALIDATED |
+| 476 | laravel_roadmap | Laravel Packages | Creating Packages | `laravel_roadmap/package_development/creating_packages` | yes | CONTENT_VALIDATED |
+| 477 | laravel_roadmap | Laravel Packages | Package Auto-Discovery | `laravel_roadmap/package_development/package_discovery` | yes | CONTENT_VALIDATED |
+| 478 | laravel_roadmap | Deployment و Production | Config Caching | `laravel_roadmap/optimization/config_caching` | yes | CONTENT_VALIDATED |
+| 479 | laravel_roadmap | Deployment و Production | Route Caching | `laravel_roadmap/optimization/route_caching` | yes | CONTENT_VALIDATED |
+| 480 | laravel_roadmap | Deployment و Production | View Caching | `laravel_roadmap/optimization/view_caching` | yes | CONTENT_VALIDATED |
+| 481 | laravel_roadmap | Deployment و Production | Query Optimization | `laravel_roadmap/optimization/query_optimization` | yes | CONTENT_VALIDATED |
+| 482 | laravel_roadmap | Deployment و Production | Laravel Forge | `laravel_roadmap/deployment_platforms/laravel_forge` | yes | CONTENT_VALIDATED |
+| 483 | laravel_roadmap | Deployment و Production | Laravel Vapor (Serverless) | `laravel_roadmap/deployment_platforms/laravel_vapor` | yes | CONTENT_VALIDATED |
+| 484 | laravel_roadmap | Deployment و Production | Shared Hosting | `laravel_roadmap/deployment_platforms/shared_hosting` | yes | CONTENT_VALIDATED |
+| 485 | laravel_roadmap | Deployment و Production | VPS Deployment | `laravel_roadmap/deployment_platforms/vps_deployment` | yes | CONTENT_VALIDATED |
+| 486 | laravel_roadmap | Deployment و Production | Laravel Logging | `laravel_roadmap/monitoring_logging/laravel_logs` | yes | CONTENT_VALIDATED |
+| 487 | laravel_roadmap | Deployment و Production | Error Tracking (Sentry, Bugsnag) | `laravel_roadmap/monitoring_logging/error_tracking` | yes | CONTENT_VALIDATED |
+| 488 | laravel_roadmap | Deployment و Production | Performance Monitoring | `laravel_roadmap/monitoring_logging/performance_monitoring` | yes | CONTENT_VALIDATED |
 | 489 | nextjs_roadmap | المتطلبات الأساسية | React Hooks | `nextjs_roadmap/react_knowledge/react_hooks` | yes | COMPLETE |
 | 490 | nextjs_roadmap | المتطلبات الأساسية | Components و Props | `nextjs_roadmap/react_knowledge/react_components` | yes | COMPLETE |
 | 491 | nextjs_roadmap | المتطلبات الأساسية | React Router | `nextjs_roadmap/react_knowledge/react_router` | yes | COMPLETE |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 872 with a V3 replacement, 517 complete.
+Totals: 1014 original topics, 890 with a V3 replacement, 607 complete.
