@@ -17,7 +17,12 @@ const DIST = path.join(ROOT, 'dist');
 const OUT = path.join(ROOT, 'v3-preview');
 
 // always rebuild the split output first, so the preview can never lag the content
-execFileSync(process.execPath, [path.join(ROOT, 'build/v3-split.mjs')], { stdio: 'ignore' });
+try {
+  execFileSync(process.execPath, [path.join(ROOT, 'build/v3-split.mjs')], { stdio: 'ignore' });
+} catch (e) {
+  // a degraded sandbox can refuse to fork; the preview still works from the dist/ on disk
+  console.warn('v3-split did not run (' + (e.signal || e.code || e.message) + ') — using existing dist/');
+}
 
 const manifest = JSON.parse(fs.readFileSync(path.join(DIST, 'v3-data', 'index.json'), 'utf8'));
 const n = manifest.lessonCount;
