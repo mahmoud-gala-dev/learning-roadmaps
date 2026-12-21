@@ -1,0 +1,518 @@
+{
+  "id": "javascript_roadmap/modern_apis/service_workers",
+  "lessonId": "service_workers",
+  "slug": "service_workers",
+  "roadmapId": "javascript_roadmap",
+  "sectionId": "modern_apis",
+  "topicId": "modern_apis",
+  "titleAr": "Service Workers",
+  "titleEn": "Service Workers",
+  "termEn": "Service Worker",
+  "level": 5,
+  "difficulty": "advanced",
+  "estimatedMinutes": 45,
+  "prerequisites": [
+    "javascript_roadmap/modern_apis/web_workers",
+    "javascript_roadmap/fetch_api/fetch_basics"
+  ],
+  "objectives": [
+    "تفهم دور الـService Worker كطبقة بين الصفحة والشبكة.",
+    "تسجّله وتتعامل مع دورة حياته (install، activate، fetch).",
+    "تبني استراتيجية cache-first وnetwork-first وتفهم متى تستخدم كل واحدة.",
+    "تعرف مخاطر الكاش القديم وإزاي تنضف وتحدّث بـskipWaiting وclients.claim."
+  ],
+  "terms": [
+    {
+      "ar": "خدمة عاملة",
+      "en": "Service Worker",
+      "meaning": "سكربت في الخلفية بيعترض طلبات الشبكة."
+    },
+    {
+      "ar": "تثبيت",
+      "en": "install",
+      "meaning": "حدث أول تشغيل لتحضير الكاش."
+    },
+    {
+      "ar": "تنشيط",
+      "en": "activate",
+      "meaning": "حدث بعد التثبيت لتنضيف الكاش القديم."
+    },
+    {
+      "ar": "اعتراض",
+      "en": "fetch event",
+      "meaning": "حدث بيتنفّذ لكل طلب من الصفحة."
+    },
+    {
+      "ar": "نطاق",
+      "en": "scope",
+      "meaning": "المسارات اللي الـService Worker بيتحكم فيها."
+    }
+  ],
+  "analogy": {
+    "text": "الـService Worker زي موظف استقبال بينك وبين الإنترنت: كل طلب خارج بيمر عليه الأول. لو عنده نسخة محفوظة، ممكن يسلّمك إياها بسرعة (cache-first)، أو يروح يجيب الجديد ويسلّمك هو (network-first)، أو يجرّب النت ولو فشل يرجّعلك المحفوظ.\n\nالموظف ده مش جزء من صفحتك: بيشتغل في الخلفية، وممكن يفضل شغال بعد ما تقفل الصفحة، ومش بيقدر يلمس الـDOM.",
+    "examples": [
+      {
+        "scene": "موظف استقبال",
+        "maps": "fetch event"
+      },
+      {
+        "scene": "نسخة محفوظة جاهزة",
+        "maps": "Cache API"
+      },
+      {
+        "scene": "تعليمات التحديث",
+        "maps": "install/activate"
+      },
+      {
+        "scene": "مش بيلمس مكتبك",
+        "maps": "مفيش DOM"
+      },
+      {
+        "scene": "بيغطي قسم معين بس",
+        "maps": "scope"
+      }
+    ],
+    "diagram": "page ─fetch─> Service Worker (fetch event) ─> Cache | Network ─> response ─> page.",
+    "limits": "التشبيه مش بيوضح إن التحديث مش فوري: النسخة الجديدة بتستنى لحد ما كل التبويبات تتقفل (إلا لو استخدمت skipWaiting)، وإن الكاش اليدوي ده مش زي HTTP cache."
+  },
+  "what": "Service Worker سكربت بيتسجل من الصفحة، وبيشتغل في خيط منفصل، وبيقدر يعترض طلبات الشبكة للصفحات اللي في نطاقه.\n\nدورة الحياة:\n1. register: الصفحة بتسجّله.\n2. install: بيجهّز الكاش (addAll). لو فشل، التسجيل بيفشل.\n3. waiting: نسخة جديدة بتستنى لحد ما القديمة تخلص.\n4. activate: تنضيف الكاش القديم.\n5. fetch: اعتراض كل طلب.\n\nمهم: بيحتاج HTTPS (أو localhost)، ومش بيقدر يستخدم DOM، والتواصل مع الصفحة بـpostMessage. وميزته الأساسية: التطبيق يشتغل offline وردود أسرع.",
+  "why": "الـService Worker هو أساس الـPWA: تحميل أسرع، عمل بدون إنترنت، وإشعارات. لكنه كمان أشهر مصدر لمشاكل \"الصفحة بتعرض نسخة قديمة\" لأن الكاش بيفضل موجود بعد النشر.\n\nفهم الاستراتيجيات والتنضيف بيخليك تستخدمه بأمان بدل ما تعمل مشكلة للمستخدمين.",
+  "introduction": "الدرس اللي فات كان عن خيط منفصل بيحسب. هنا خيط منفصل بيقف بين صفحتك والإنترنت: بيقرر يجيب من الكاش ولا من الشبكة. ده أساس التطبيقات اللي بتشتغل offline.",
+  "syntax": {
+    "code": "// main.js — التسجيل\nif (\"serviceWorker\" in navigator) {\n  window.addEventListener(\"load\", () => {\n    navigator.serviceWorker.register(\"/sw.js\").then((reg) => {\n      console.log(\"اتسجل، النطاق:\", reg.scope);\n    });\n  });\n}\n\n// sw.js\nconst CACHE = \"v1\";\nconst ASSETS = [\"/\", \"/index.html\", \"/app.css\", \"/app.js\"];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys().then((keys) =>\n      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))\n    )\n  );\n});\n\nself.addEventListener(\"fetch\", (event) => {\n  event.respondWith(\n    caches.match(event.request).then((cached) => cached || fetch(event.request))\n  );\n});",
+    "lang": "js",
+    "notes": [
+      "محتاج HTTPS أو localhost.",
+      "مفيش DOM — استخدم postMessage.",
+      "waitUntil بيمنع إنهاء الـSW قبل ما العملية تخلص.",
+      "cache-first للملفات الثابتة، network-first للبيانات المتغيرة."
+    ]
+  },
+  "examples": [
+    {
+      "title": "التسجيل",
+      "difficulty": "easy",
+      "objective": "تسجّل Service Worker وتتعامل مع الفشل.",
+      "lang": "js",
+      "run": false,
+      "runtime": "browser",
+      "setup": "افتح صفحة https، وحدد /sw.js كملف حقيقي.",
+      "code": "async function registerSW() {\n  if (!(\"serviceWorker\" in navigator)) {\n    console.log(\"المتصفح مش بيدعم\");\n    return;\n  }\n  try {\n    const reg = await navigator.serviceWorker.register(\"/sw.js\");\n    console.log(\"تم التسجيل، النطاق:\", reg.scope);\n  } catch (e) {\n    console.error(\"فشل التسجيل:\", e.message);\n  }\n}\n\nregisterSW();",
+      "lines": [
+        [
+          "in navigator",
+          "فحص الدعم."
+        ],
+        [
+          "register",
+          "بيرجّع promise بتسجيل."
+        ],
+        [
+          "reg.scope",
+          "المسارات المغطاة."
+        ],
+        [
+          "catch",
+          "فشل التسجيل."
+        ]
+      ],
+      "output": "تم التسجيل، النطاق: https://example.com/",
+      "experiments": [
+        {
+          "change": "حط الملف في /assets/sw.js",
+          "result": "النطاق بيبقى /assets/ بس."
+        },
+        {
+          "change": "افتح الموقع على http",
+          "result": "مش هيتسجل — محتاج secure context."
+        }
+      ]
+    },
+    {
+      "title": "استراتيجيات الكاش بالكود",
+      "difficulty": "medium",
+      "objective": "تقارن cache-first وnetwork-first بدون متصفح.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "code": "function makeEnv(cacheHas, networkWorks) {\n  return {\n    cache: {\n      async match(req) {\n        return cacheHas ? { from: \"cache\", url: req } : undefined;\n      }\n    },\n    network: async (req) => {\n      if (!networkWorks) throw new Error(\"offline\");\n      return { from: \"network\", url: req };\n    }\n  };\n}\n\nasync function cacheFirst(env, req) {\n  const hit = await env.cache.match(req);\n  if (hit) return hit;\n  return env.network(req);\n}\n\nasync function networkFirst(env, req) {\n  try {\n    return await env.network(req);\n  } catch {\n    const hit = await env.cache.match(req);\n    if (hit) return { ...hit, fallback: true };\n    throw new Error(\"مفيش كاش ولا نت\");\n  }\n}\n\n(async () => {\n  const online = makeEnv(true, true);\n  const offline = makeEnv(true, false);\n  const cold = makeEnv(false, false);\n\n  console.log(\"cache-first (متصل):\", await cacheFirst(online, \"/app.css\"));\n  console.log(\"cache-first (بدون نت):\", await cacheFirst(offline, \"/app.css\"));\n  console.log(\"network-first (متصل):\", await networkFirst(online, \"/api/me\"));\n  console.log(\"network-first (بدون نت):\", await networkFirst(offline, \"/api/me\"));\n  try {\n    await networkFirst(cold, \"/api/me\");\n  } catch (e) {\n    console.log(\"فشل:\", e.message);\n  }\n})();",
+      "lines": [
+        [
+          "cacheFirst",
+          "الكاش أولًا ثم الشبكة."
+        ],
+        [
+          "networkFirst",
+          "الشبكة أولًا والكاش كبديل."
+        ],
+        [
+          "makeEnv",
+          "محاكاة cache/network."
+        ],
+        [
+          "fallback",
+          "تحديد مصدر الرد."
+        ]
+      ],
+      "output": "cache-first (متصل): { from: 'cache', url: '/app.css' }\ncache-first (بدون نت): { from: 'cache', url: '/app.css' }\nnetwork-first (متصل): { from: 'network', url: '/api/me' }\nnetwork-first (بدون نت): { from: 'cache', url: '/api/me', fallback: true }\nفشل: مفيش كاش ولا نت",
+      "experiments": [
+        {
+          "change": "استخدم cache-first لـ/api/me",
+          "result": "هتعرض بيانات قديمة حتى لو فيه نت."
+        },
+        {
+          "change": "استخدم network-first للملفات الثابتة",
+          "result": "تحميل أبطأ بدون فايدة."
+        }
+      ]
+    },
+    {
+      "title": "تنضيف الكاش القديم",
+      "difficulty": "medium",
+      "objective": "تفهم activate وإدارة النسخ.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "code": "// محاكاة caches API\nconst store = new Map([[\"v1\", 3], [\"v2\", 4], [\"v3\", 1]]);\nconst caches = {\n  keys: async () => [...store.keys()],\n  delete: async (k) => store.delete(k)\n};\n\nconst CACHE = \"v3\";\n\n(async () => {\n  console.log(\"قبل:\", await caches.keys());\n  const old = (await caches.keys()).filter((k) => k !== CACHE);\n  await Promise.all(old.map((k) => caches.delete(k)));\n  console.log(\"بعد:\", await caches.keys());\n})();",
+      "lines": [
+        [
+          "caches.keys()",
+          "كل النسخ."
+        ],
+        [
+          "filter !== CACHE",
+          "النسخ القديمة."
+        ],
+        [
+          "delete",
+          "حذف كل واحدة."
+        ],
+        [
+          "Promise.all",
+          "بالتوازي."
+        ]
+      ],
+      "output": "قبل: [ 'v1', 'v2', 'v3' ]\nبعد: [ 'v3' ]",
+      "experiments": [
+        {
+          "change": "شيل التنضيف",
+          "result": "النسخ القديمة بتفضل وتاكل مساحة."
+        },
+        {
+          "change": "استخدم اسم فيه إصدار البناء",
+          "result": "كل نشر بيعمل نسخة جديدة وينضف القديم."
+        }
+      ]
+    },
+    {
+      "title": "تحديث فوري ورسائل",
+      "difficulty": "hard",
+      "objective": "تدفع النسخة الجديدة وتتواصل مع الصفحة.",
+      "lang": "js",
+      "run": false,
+      "runtime": "browser",
+      "setup": "سجّل sw.js، عدّل الملف واعمل reload مرتين.",
+      "code": "// sw.js\nself.addEventListener(\"install\", () => self.skipWaiting());\nself.addEventListener(\"activate\", (e) => e.waitUntil(self.clients.claim()));\n\nself.addEventListener(\"fetch\", (e) => {\n  if (e.request.mode === \"navigate\") {\n    e.respondWith(\n      fetch(e.request).catch(() => caches.match(\"/offline.html\"))\n    );\n  }\n});\n\n// main.js\nnavigator.serviceWorker.addEventListener(\"controllerchange\", () => {\n  console.log(\"نسخة جديدة بتتحكم — بنعمل reload مرة واحدة\");\n  window.location.reload();\n});\n\nnavigator.serviceWorker.ready.then((reg) => {\n  reg.active?.postMessage({ type: \"PING\" });\n});",
+      "lines": [
+        [
+          "skipWaiting",
+          "النسخة الجديدة متستناش."
+        ],
+        [
+          "clients.claim",
+          "تتحكم في التبويبات المفتوحة."
+        ],
+        [
+          "navigate",
+          "طلبات الصفحة نفسها."
+        ],
+        [
+          "controllerchange",
+          "إشعار بتغيير المتحكم."
+        ]
+      ],
+      "output": "نسخة جديدة بتتحكم — بنعمل reload مرة واحدة",
+      "experiments": [
+        {
+          "change": "شيل skipWaiting",
+          "result": "التحديث بيستنى لحد ما التبويبات تتقفل."
+        },
+        {
+          "change": "اعمل reload في controllerchange بدون حماية",
+          "result": "حلقة reload لا نهائية."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "كاش لكل حاجة بدون استراتيجية",
+      "lang": "js",
+      "wrong": "self.addEventListener(\"fetch\", (e) =>\n  e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request)))\n);",
+      "whyWrong": "بيخلي كل الطلبات cache-first، فالمستخدمين بيفضلوا يشوفوا نسخة قديمة من الـAPI والملفات بعد كل نشر.",
+      "error": "بيانات قديمة عند المستخدمين",
+      "right": "const isAsset = /\\.(css|js|png|svg)$/.test(new URL(req.url).pathname);\n// cache-first للأصول، network-first للبيانات",
+      "prevent": "استراتيجية حسب نوع المورد + اسم كاش بإصدار."
+    },
+    {
+      "title": "تغيير الملف بدون تغيير اسم الكاش",
+      "lang": "js",
+      "wrong": "const CACHE = \"static\"; // ثابت دايمًا",
+      "whyWrong": "النسخة القديمة بتفضل، والملفات الجديدة مش بتتحمّل لأن الاسم نفسه.",
+      "error": "تحديثات مش بتوصل",
+      "right": "const CACHE = \"static-v\" + BUILD_ID;",
+      "prevent": "اربط اسم الكاش بإصدار البناء."
+    },
+    {
+      "title": "نسيان waitUntil",
+      "lang": "js",
+      "wrong": "self.addEventListener(\"install\", () => {\n  caches.open(CACHE).then((c) => c.addAll(ASSETS));\n});",
+      "whyWrong": "المتصفح ممكن ينهي الـSW قبل ما الكاش يكتمل، والتثبيت يبقى ناقص.",
+      "error": "كاش ناقص",
+      "right": "self.addEventListener(\"install\", (e) => {\n  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));\n});",
+      "prevent": "أي عملية غير متزامنة في install/activate تبقى في waitUntil."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "التسجيل بيفشل",
+      "meaning": "مش HTTPS أو المسار غلط.",
+      "fix": "استخدم https/localhost وتأكد من مسار الملف."
+    },
+    {
+      "error": "التحديثات مش بتظهر",
+      "meaning": "كاش قديم.",
+      "fix": "Application → Service Workers → Update on reload، وغيّر اسم الكاش."
+    },
+    {
+      "error": "respondWith مش شغال",
+      "meaning": "الحدث مش fetch أو الرد مش Response.",
+      "fix": "تأكد إنك بترجع Response."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "استراتيجية كاش حسب نوع المورد.",
+      "اسم كاش بإصدار.",
+      "waitUntil للعمليات غير المتزامنة.",
+      "خطة تحديث (skipWaiting أو إشعار)."
+    ],
+    "should": [
+      "وفّر صفحة offline.",
+      "اختبر على الشبكة البطيئة ووضع offline.",
+      "امسح التسجيل في التطوير."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "Service Worker",
+      "b": "Web Worker",
+      "when": "الأول لاعتراض الشبكة والكاش؛ التاني للحسابات."
+    },
+    {
+      "a": "Cache API",
+      "b": "HTTP cache",
+      "when": "الأول تتحكم فيه بالكود؛ التاني بيتحكم فيه المتصفح بالهيدرز."
+    },
+    {
+      "a": "cache-first",
+      "b": "network-first",
+      "when": "الأول للأصول الثابتة؛ التاني للبيانات اللي لازم تكون حديثة."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "تسجيل آمن",
+      "level": "easy",
+      "task": "سجّل sw.js مع فحص الدعم ومعالجة الفشل.",
+      "hint": "in navigator + try/catch.",
+      "solution": "if (\"serviceWorker\" in navigator) {\n  navigator.serviceWorker.register(\"/sw.js\").catch((e) => console.error(e));\n}",
+      "tests": [
+        "فحص الدعم",
+        "معالجة الفشل"
+      ],
+      "lang": "js"
+    },
+    {
+      "title": "استراتيجية",
+      "level": "medium",
+      "task": "اكتب دالة تختار cache-first للأصول وnetwork-first لغيرها.",
+      "hint": "regex على الامتداد.",
+      "solution": "const isAsset = (url) => /\\.(css|js|png|jpg|svg|woff2)$/.test(new URL(url).pathname);",
+      "tests": [
+        "css asset",
+        "api مش asset"
+      ],
+      "lang": "js"
+    },
+    {
+      "title": "تنضيف",
+      "level": "hard",
+      "task": "اكتب activate بيمسح كل الكاش ما عدا النسخة الحالية.",
+      "hint": "keys + filter + delete.",
+      "solution": "self.addEventListener(\"activate\", (e) => {\n  e.waitUntil(\n    caches.keys().then((keys) =>\n      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))\n    )\n  );\n});",
+      "tests": [
+        "بيمسح القديم",
+        "بيسيب الحالي"
+      ],
+      "lang": "js"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "الـService Worker بيقدر يعمل إيه؟",
+      "options": [
+        "يعدّل الـDOM",
+        "يعترض طلبات الشبكة",
+        "يقرا localStorage",
+        "يفتح نوافذ"
+      ],
+      "answer": 1,
+      "whyRight": "وظيفته الأساسية اعتراض fetch.",
+      "whyWrong": [
+        "مفيش DOM.",
+        "الإجابة الصحيحة.",
+        "مفيش localStorage.",
+        "مش بيفتح نوافذ."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "أنهي استراتيجية مناسبة لملف CSS؟",
+      "options": [
+        "network-first",
+        "cache-first",
+        "بدون كاش",
+        "POST"
+      ],
+      "answer": 1,
+      "whyRight": "الأصول الثابتة مناسبة للكاش أولًا.",
+      "whyWrong": [
+        "أبطأ بدون فايدة.",
+        "الإجابة الصحيحة.",
+        "بيضيع الفايدة.",
+        "مش استراتيجية."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "الـService Worker بيشتغل على http عادي.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "محتاج HTTPS أو localhost.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو غيّرت ملف sw.js بدون ما تقفل التبويبات؟",
+      "options": [
+        "التحديث فوري",
+        "النسخة الجديدة بتستنى",
+        "التسجيل بيتلغي",
+        "خطأ"
+      ],
+      "answer": 1,
+      "whyRight": "النسخة الجديدة بتفضل waiting لحد ما القديمة تخلص (إلا مع skipWaiting).",
+      "whyWrong": [
+        "مش فوري.",
+        "الإجابة الصحيحة.",
+        "مش بيتلغي.",
+        "مفيش خطأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: بنستخدم ____ عشان نمنع إنهاء الـSW قبل ما العملية تخلص.",
+      "answer": "waitUntil",
+      "whyRight": "event.waitUntil بيمدد عمر الحدث."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: كاش ناقص في install\nself.addEventListener('install', () => { caches.open(C).then(c => c.addAll(A)); });",
+      "answer": "self.addEventListener('install', (e) => {\n  e.waitUntil(caches.open(C).then((c) => c.addAll(A)));\n});",
+      "whyRight": "waitUntil بيضمن اكتمال الكاش."
+    }
+  ],
+  "miniProject": {
+    "title": "تطبيق يعمل offline",
+    "goal": "تبني صفحة ملاحظات بسيطة تشتغل بدون إنترنت باستخدام Service Worker واستراتيجيتين.",
+    "lang": "js",
+    "deliverable": "index.html + app.js + sw.js + offline.html.",
+    "requirements": [
+      "cache-first للأصول (html، css، js).",
+      "network-first لطلبات API مع بديل من الكاش.",
+      "صفحة offline.html عند فشل التنقل.",
+      "اسم كاش بإصدار وتنضيف في activate.",
+      "إشعار للمستخدم عند التحديث."
+    ],
+    "steps": [
+      "جهّز قائمة الأصول.",
+      "اكتب install/activate.",
+      "اكتب fetch بالاستراتيجيتين.",
+      "أضف صفحة offline.",
+      "اختبر offline وتحديث النسخة."
+    ],
+    "starter": "// sw.js\nconst CACHE = \"notes-v1\";\n",
+    "solution": "const CACHE = \"notes-v1\";\nconst ASSETS = [\"/\", \"/index.html\", \"/app.js\", \"/app.css\", \"/offline.html\"];\n\nself.addEventListener(\"install\", (e) => {\n  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));\n});\n\nself.addEventListener(\"activate\", (e) => {\n  e.waitUntil(\n    caches.keys().then((keys) =>\n      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))\n    )\n  );\n});\n\nself.addEventListener(\"fetch\", (e) => {\n  const url = new URL(e.request.url);\n  const isAsset = /\\.(css|js|png|svg|woff2)$/.test(url.pathname);\n\n  if (e.request.mode === \"navigate\") {\n    e.respondWith(fetch(e.request).catch(() => caches.match(\"/offline.html\")));\n    return;\n  }\n\n  if (isAsset) {\n    e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request)));\n    return;\n  }\n\n  if (url.pathname.startsWith(\"/api/\")) {\n    e.respondWith(\n      fetch(e.request)\n        .then((res) => {\n          const copy = res.clone();\n          caches.open(CACHE).then((c) => c.put(e.request, copy));\n          return res;\n        })\n        .catch(() => caches.match(e.request).then((r) => r || Response.error()))\n    );\n  }\n});",
+    "solutionNotes": "الأصول cache-first، وAPI network-first مع تحديث الكاش، والتنقل بيرجع offline.html عند الفشل.",
+    "improvements": [
+      "أضف Background Sync للطلبات الفاشلة.",
+      "أضف إشعار تحديث للمستخدم.",
+      "أضف حد أقصى لحجم الكاش."
+    ]
+  },
+  "summary": [
+    "Service Worker طبقة بين الصفحة والشبكة بتعترض fetch.",
+    "دورة حياة: install → waiting → activate → fetch.",
+    "cache-first للأصول، network-first للبيانات.",
+    "اسم كاش بإصدار + تنضيف في activate.",
+    "محتاج HTTPS، ومفيش DOM، والتحديث بيستنى أو بـskipWaiting."
+  ],
+  "checklist": [
+    "أسجّل الـSW بمعالجة فشل.",
+    "أختار الاستراتيجية حسب المورد.",
+    "أنضف الكاش القديم.",
+    "أخطط للتحديث."
+  ],
+  "glossary": [
+    {
+      "ar": "خدمة عاملة",
+      "en": "Service Worker",
+      "meaning": "سكربت بيعترض طلبات الشبكة."
+    },
+    {
+      "ar": "استراتيجية الكاش",
+      "en": "cache strategy",
+      "meaning": "ترتيب الكاش والشبكة."
+    },
+    {
+      "ar": "نطاق",
+      "en": "scope",
+      "meaning": "المسارات اللي بيتحكم فيها."
+    }
+  ],
+  "references": [
+    {
+      "title": "MDN — Service Worker API",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API"
+    },
+    {
+      "title": "MDN — Using Service Workers",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers"
+    },
+    {
+      "title": "web.dev — Service worker caching strategies",
+      "url": "https://web.dev/articles/offline-cookbook"
+    }
+  ],
+  "nextLessonId": "javascript_roadmap/modern_apis/notification",
+  "nextNote": "الدرس الجاي عن الإشعارات: طلب الإذن، إظهار إشعار، والتعامل مع النقر عليه.",
+  "contentVersion": "3.0"
+}
