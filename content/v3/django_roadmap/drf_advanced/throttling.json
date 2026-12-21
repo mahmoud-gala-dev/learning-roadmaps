@@ -1,0 +1,523 @@
+{
+ "id": "django_roadmap/drf_advanced/throttling",
+ "roadmapId": "django_roadmap",
+ "sectionId": "drf_advanced",
+ "topicId": "drf_advanced",
+ "lessonId": "throttling",
+ "slug": "throttling",
+ "titleAr": "تحديد معدل الطلبات",
+ "titleEn": "Throttling",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 26,
+ "prerequisites": [
+  "django_roadmap/drf_advanced/filtering"
+ ],
+ "objectives": [
+  "تضبط AnonRateThrottle وUserRateThrottle.",
+  "تستخدم ScopedRateThrottle لكل endpoint.",
+  "تفهم إن التحديد بيحمي الخدمة.",
+  "تعرف حدود الذاكرة والكاش في التحديد."
+ ],
+ "introduction": "تحديد المعدل هو وضع سقف لعدد الطلبات في فترة زمنية، زي 60 طلب في الدقيقة للمستخدم.\n\nالفكرة إنه يحمي الخدمة من الاستهلاك المفرط، سواء كان خطأً في تطبيق، أو سكربت، أو هجوم.\n\nوالفايدة إنه بيرجع 429 Too Many Requests مع هيدر Retry-After، فالعميل بيعرف يستنى بدل ما يعيد المحاولة فورًا ويضاعف الحمل.\n\nوفي الدرس ده هتضبط سقفين: واحد للزوار وواحد للمسجلين، وتحديدًا خاصًا لـ endpoint حساس.",
+ "what": "DRF بيوفر AnonRateThrottle للطلبات غير المسجلة، وUserRateThrottle للمستخدم المسجل (أو IP لو مش مسجل)، وScopedRateThrottle لسقف مخصص لكل عرض.\n\nبتحدد المعدلات في DEFAULT_THROTTLE_RATES بصيغة عدد/فترة، والفترات المتاحة ثانية ودقيقة وساعة ويوم.\n\nوبتحط الفئات في DEFAULT_THROTTLE_CLASSES أو throttle_classes على العرض، وScopedRateThrottle بيستخدم throttle_scope على العرض.\n\nوالعدادات بتتخزن في الكاش، فالافتراضي في الذاكرة (LocMemCache) مش مشترك بين عمليات السيرفر، وده معناه إن السقف الحقيقي بيتضاعف مع عدد العمليات. في الإنتاج استخدم Redis أو Memcached.",
+ "termEn": "Throttling",
+ "why": "التحديد بيحمي من الاستهلاك المفرط ويقلل تكلفة الطلبات المتكررة، وبيخلي الخدمة عادلة بين المستخدمين.\n\nلكنه مش حماية كاملة من هجمات الحجم الكبير، ومش بديل عن حماية على مستوى الشبكة أو WAF.\n\nوالأهم إن السقف لازم يكون واقعيًا: سقف منخفض جدًا بيكسر التطبيق (تحميل صفحة بيطلب عشرات الطلبات)، وسقف عالي جدًا مبيحميش.\n\nوبتذكر إن المستخدم المسجل بسقف أعلى عادة، لأن الزوار بيشاركوا IP واحد خلف NAT، فتحديد IP بيعاقب شبكة كاملة.",
+ "analogy": {
+  "text": "فكّر في التحديد كأنه «عداد تذاكر في ملاهي»: كل زائر له عدد محدود في الساعة، ولو خلص لازم يستنى.\n\nوالعداد هنا مشترك بين كل الموظفين، وده بيقلل الفوضى.",
+  "examples": [
+   {
+    "scene": "عداد التذاكر.",
+    "maps": "throttle."
+   },
+   {
+    "scene": "تذكرة لكل ساعة.",
+    "maps": "rate."
+   },
+   {
+    "scene": "الزائر المحدد.",
+    "maps": "user أو IP."
+   },
+   {
+    "scene": "قائمة الانتظار.",
+    "maps": "429."
+   }
+  ],
+  "diagram": "request → throttle check → 429 أو تنفيذ → counters في الكاش.",
+  "limits": "التشبيه مفيد، لكن هنا العداد بيتم في كاش مشترك، ولو الكاش محلي فكل شبّاك بيعد لوحده."
+ },
+ "terms": [
+  {
+   "ar": "تحديد المعدل",
+   "en": "throttling",
+   "meaning": "سقف طلبات في فترة."
+  },
+  {
+   "ar": "سقف مجالي",
+   "en": "scoped throttle",
+   "meaning": "سقف لعرض معين."
+  },
+  {
+   "ar": "معدل",
+   "en": "rate",
+   "meaning": "عدد الطلبات لكل فترة."
+  },
+  {
+   "ar": "429",
+   "en": "Too Many Requests",
+   "meaning": "كود تجاوز الحد."
+  }
+ ],
+ "syntax": {
+  "code": "REST_FRAMEWORK = {\n    \"DEFAULT_THROTTLE_CLASSES\": [\n        \"rest_framework.throttling.AnonRateThrottle\",\n        \"rest_framework.throttling.UserRateThrottle\",\n    ],\n    \"DEFAULT_THROTTLE_RATES\": {\n        \"anon\": \"20/min\",\n        \"user\": \"120/min\",\n        \"login\": \"5/min\",\n    },\n}",
+  "lang": "python",
+  "notes": [
+   "فئات افتراضية.",
+   "معدلات مسمّاة.",
+   "anon للزوار.",
+   "user للمسجلين."
+  ]
+ },
+ "examples": [
+  {
+   "title": "سقف عام",
+   "difficulty": "easy",
+   "objective": "أول تفعيل.",
+   "lang": "python",
+   "setup": null,
+   "code": "REST_FRAMEWORK = {\n    \"DEFAULT_THROTTLE_CLASSES\": [\n        \"rest_framework.throttling.AnonRateThrottle\",\n        \"rest_framework.throttling.UserRateThrottle\",\n    ],\n    \"DEFAULT_THROTTLE_RATES\": {\"anon\": \"20/min\", \"user\": \"120/min\"},\n}",
+   "lines": [
+    [
+     "anon",
+     "20/دقيقة."
+    ],
+    [
+     "user",
+     "120/دقيقة."
+    ],
+    [
+     "التجاوز",
+     "429."
+    ],
+    [
+     "الفايدة",
+     "حماية عامة."
+    ]
+   ],
+   "output": "سقف لكل الـ API.",
+   "experiments": [
+    [
+     "تنسى المعدلات",
+     "ImproperlyConfigured."
+    ],
+    [
+     "تحدد سقفًا منخفضًا",
+     "التطبيق يبوظ."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "سقف لعرض حساس",
+   "difficulty": "medium",
+   "objective": "ScopedRateThrottle.",
+   "lang": "python",
+   "setup": null,
+   "code": "from rest_framework.throttling import ScopedRateThrottle\n\nclass LoginView(APIView):\n    throttle_classes = [ScopedRateThrottle]\n    throttle_scope = \"login\"",
+   "lines": [
+    [
+     "throttle_scope",
+     "login."
+    ],
+    [
+     "المعدل",
+     "5/min."
+    ],
+    [
+     "الفايدة",
+     "منع تخمين كلمة السر."
+    ],
+    [
+     "الحذر",
+     "سقف مشترك."
+    ]
+   ],
+   "output": "خمس محاولات دخول في الدقيقة.",
+   "experiments": [
+    [
+     "تنسى throttle_scope",
+     "خطأ."
+    ],
+    [
+     "تستخدم UserRateThrottle",
+     "بيعدّي المحاولات."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "شكل الاستجابة",
+   "difficulty": "medium",
+   "objective": "429.",
+   "lang": "python",
+   "setup": null,
+   "code": "HTTP/1.1 429 Too Many Requests\nRetry-After: 42\nContent-Type: application/json\n\n{\"detail\": \"Request was throttled. Expected available in 42 seconds.\"}",
+   "lines": [
+    [
+     "429",
+     "تجاوز."
+    ],
+    [
+     "Retry-After",
+     "42 ثانية."
+    ],
+    [
+     "detail",
+     "رسالة."
+    ],
+    [
+     "الفايدة",
+     "العميل يستنى."
+    ]
+   ],
+   "output": "العميل بيعرف يستنى قد إيه.",
+   "experiments": [
+    [
+     "تعيد المحاولة فورًا",
+     "تزيد الحمل."
+    ],
+    [
+     "تتجاهل الهيدر",
+     "حلقة فاشلة."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "الكاش المشترك",
+   "difficulty": "hard",
+   "objective": "إعداد إنتاج.",
+   "lang": "python",
+   "setup": null,
+   "code": "CACHES = {\n    \"default\": {\n        \"BACKEND\": \"django.core.cache.backends.redis.RedisCache\",\n        \"LOCATION\": \"redis://127.0.0.1:6379/1\",\n    },\n}",
+   "lines": [
+    [
+     "Redis",
+     "عداد مشترك."
+    ],
+    [
+     "LocMem",
+     "عداد لكل عملية."
+    ],
+    [
+     "الفايدة",
+     "سقف حقيقي."
+    ],
+    [
+     "الحذر",
+     "لو الكاش وقع."
+    ]
+   ],
+   "output": "عدادات التحديد لازم تكون مشتركة.",
+   "experiments": [
+    [
+     "تستخدم LocMem في الإنتاج",
+     "السقف بيتضاعف."
+    ],
+    [
+     "تستخدم كاش غير مستقر",
+     "تجاوزات."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "سقف مخصص",
+   "difficulty": "hard",
+   "objective": "كلاس.",
+   "lang": "python",
+   "setup": null,
+   "code": "from rest_framework.throttling import SimpleRateThrottle\n\nclass BurstRateThrottle(SimpleRateThrottle):\n    scope = \"burst\"\n\n    def get_cache_key(self, request, view):\n        if request.user.is_authenticated:\n            ident = request.user.pk\n        else:\n            ident = self.get_ident(request)\n        return self.cache_format % {\"scope\": self.scope, \"ident\": ident}",
+   "lines": [
+    [
+     "scope",
+     "burst."
+    ],
+    [
+     "get_cache_key",
+     "المفتاح."
+    ],
+    [
+     "ident",
+     "مستخدم أو IP."
+    ],
+    [
+     "الفايدة",
+     "سقف دقيق."
+    ]
+   ],
+   "output": "سقف مبني على هوية الطالب.",
+   "experiments": [
+    [
+     "تستخدم IP للجميع",
+     "شبكة كاملة تتأثر."
+    ],
+    [
+     "تنسى scope",
+     "خطأ."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "الاعتماد على الكاش المحلي في الإنتاج",
+   "lang": "python",
+   "wrong": "CACHES = {\"default\": {\"BACKEND\": \"django.core.cache.backends.locmem.LocMemCache\"}}",
+   "whyWrong": "كل عملية سيرفر ليها عدادها، فمع أربع عمليات السقف الحقيقي أربعة أضعاف المطلوب.",
+   "error": "تجاوز السقف بأربع مرات",
+   "right": "CACHES = {\"default\": {\"BACKEND\": \"django.core.cache.backends.redis.RedisCache\", \"LOCATION\": \"redis://127.0.0.1:6379/1\"}}",
+   "prevent": "استخدم كاش مشترك مثل Redis."
+  },
+  {
+   "title": "سقف منخفض يكسر التطبيق",
+   "lang": "python",
+   "wrong": "DEFAULT_THROTTLE_RATES = {\"user\": \"10/min\"}",
+   "whyWrong": "صفحة واحدة بتحمّل عشرات الطلبات، فالمستخدم بيشوف 429 وهو بيستخدم التطبيق عادي.",
+   "error": "تطبيق بيمنع المستخدم من الاستخدام",
+   "right": "DEFAULT_THROTTLE_RATES = {\"user\": \"120/min\", \"anon\": \"20/min\"}",
+   "prevent": "اختبر السقف على استخدام حقيقي قبل النشر."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "تجاوز السقف بأربع مرات",
+   "meaning": "كل عملية سيرفر ليها عدادها، فمع أربع عمليات السقف الحقيقي أربعة أضعاف المطلوب.",
+   "fix": "استخدم كاش مشترك مثل Redis."
+  },
+  {
+   "error": "تطبيق بيمنع المستخدم من الاستخدام",
+   "meaning": "صفحة واحدة بتحمّل عشرات الطلبات، فالمستخدم بيشوف 429 وهو بيستخدم التطبيق عادي.",
+   "fix": "اختبر السقف على استخدام حقيقي قبل النشر."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "حدد سقفًا للزوار والمسجلين.",
+   "استخدم ScopedRateThrottle للـ endpoints الحساسة.",
+   "استخدم كاش مشترك في الإنتاج."
+  ],
+  "should": [
+   "ارجع 429 مع Retry-After.",
+   "سجّل حالات التجاوز.",
+   "اختبر السقف بتحميل واقعي."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "AnonRateThrottle",
+   "b": "UserRateThrottle",
+   "when": "الأول للزوار بـIP؛ التاني للمستخدم."
+  },
+  {
+   "a": "ScopedRateThrottle",
+   "b": "UserRateThrottle",
+   "when": "الأول لكل عرض؛ التاني عام."
+  },
+  {
+   "a": "LocMem",
+   "b": "Redis",
+   "when": "الأول محلي؛ التاني مشترك."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "فعّل سقف الزوار.",
+   "hint": "إعداد.",
+   "solution": "REST_FRAMEWORK = {\n    \"DEFAULT_THROTTLE_CLASSES\": [\"rest_framework.throttling.AnonRateThrottle\"],\n    \"DEFAULT_THROTTLE_RATES\": {\"anon\": \"20/min\"},\n}",
+   "lang": "python"
+  },
+  {
+   "level": "medium",
+   "task": "حدد سقف 5 محاولات دخول في الدقيقة.",
+   "hint": "scope.",
+   "solution": "class LoginView(APIView):\n    throttle_classes = [ScopedRateThrottle]\n    throttle_scope = \"login\"",
+   "lang": "python"
+  },
+  {
+   "level": "hard",
+   "task": "اضبط Redis ككاش للعدادات.",
+   "hint": "كاش.",
+   "solution": "CACHES = {\"default\": {\"BACKEND\": \"django.core.cache.backends.redis.RedisCache\", \"LOCATION\": \"redis://127.0.0.1:6379/1\"}}",
+   "lang": "python"
+  },
+  {
+   "level": "real",
+   "task": "اختبر تجاوز السقف بـ curl.",
+   "hint": "اختبار.",
+   "solution": "for i in $(seq 1 25); do curl -s -o /dev/null -w \"%{http_code} \" http://127.0.0.1:8000/api/products/; done",
+   "lang": "shell"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه كود تجاوز الحد؟",
+   "options": [
+    "400",
+    "401",
+    "429",
+    "503"
+   ],
+   "answer": 2,
+   "whyRight": "Too Many Requests.",
+   "whyWrong": [
+    "ده طلب خاطئ.",
+    "ده مصادقة.",
+    "صح.",
+    "ده خدمة متوقفة."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيدّي سقفًا لعرض واحد؟",
+   "options": [
+    "AnonRateThrottle",
+    "ScopedRateThrottle",
+    "UserRateThrottle",
+    "SessionAuthentication"
+   ],
+   "answer": 1,
+   "whyRight": "scope لكل عرض.",
+   "whyWrong": [
+    "للزوار.",
+    "صح.",
+    "عام.",
+    "مصادقة."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "الكاش المحلي بيشارك العدادات بين كل العمليات.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "كل عملية منفصلة.",
+   "whyWrong": [
+    "غلط.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "بعد تجاوز السقف في الطلب الحادي والعشرين؟",
+   "options": [
+    "200",
+    "429",
+    "403",
+    "500"
+   ],
+   "answer": 1,
+   "whyRight": "رفض.",
+   "whyWrong": [
+    "لأ.",
+    "صح.",
+    "مش صلاحية.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "explain",
+   "q": "اشرح ليه سقف IP وحده مش عادل.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "لأن كثير من المستخدمين بيشاركوا نفس IP خلف NAT، فسقف IP بيعاقب شبكة كاملة بسبب مستخدم واحد.",
+   "modelAnswer": "في الشبكات المنزلية والشركات والمدارس، عشرات المستخدمين بيخرجوا للإنترنت بنفس عنوان IP بسبب NAT. لو حددت السقف بالـ IP للزوار، فمستخدم واحد فضولي أو سكربت صغير بيستهلك السقف كله، والباقي بيشوف 429 وهو ملوش ذنب. عشان كده الأفضل سقف أعلى للمستخدم المسجل مبني على هويته، وسقف أقل للزوار، ومعه سقف لكل endpoint حساس زي الدخول وإعادة تعيين كلمة السر، وممكن تستخدم توكن أو كوكي لتمييز الزوار بشكل أفضل."
+  }
+ ],
+ "miniProject": {
+  "title": "حماية API من الاستهلاك المفرط",
+  "goal": "تضبط سقوفًا واقعية مع كاش مشترك.",
+  "requirements": [
+   "سقف للزوار.",
+   "سقف للمسجلين.",
+   "سقف للدخول.",
+   "كاش Redis.",
+   "اختبارات 429."
+  ],
+  "steps": [
+   "اضبط المعدلات.",
+   "أضف scopes.",
+   "اربط Redis.",
+   "اختبر الحدود.",
+   "راقب التجاوزات."
+  ],
+  "starter": "DEFAULT_THROTTLE_RATES = {",
+  "solution": "# settings.py\nCACHES = {\n    \"default\": {\n        \"BACKEND\": \"django.core.cache.backends.redis.RedisCache\",\n        \"LOCATION\": \"redis://127.0.0.1:6379/1\",\n    },\n}\n\nREST_FRAMEWORK = {\n    \"DEFAULT_THROTTLE_CLASSES\": [\n        \"rest_framework.throttling.AnonRateThrottle\",\n        \"rest_framework.throttling.UserRateThrottle\",\n    ],\n    \"DEFAULT_THROTTLE_RATES\": {\n        \"anon\": \"20/min\",\n        \"user\": \"120/min\",\n        \"login\": \"5/min\",\n        \"password_reset\": \"3/hour\",\n    },\n}\n\n# views.py\nclass LoginView(APIView):\n    throttle_classes = [ScopedRateThrottle]\n    throttle_scope = \"login\"",
+  "solutionNotes": "سقف أعلى للمسجل، وسقف صغير للدخول، وكاش مشترك عشان العداد يبقى حقيقي.",
+  "improvements": [
+   "أضف تنبيه عند تجاوز متكرر.",
+   "أضف سقفًا يوميًا.",
+   "أضف حجبًا مؤقتًا."
+  ],
+  "deliverable": "سقوف معدل + اختبارات.",
+  "lang": "python"
+ },
+ "summary": [
+  "التحديد يحمي الخدمة.",
+  "Anon وUser للسقوف العامة.",
+  "Scoped لعرض معين.",
+  "429 مع Retry-After.",
+  "العدادات تحتاج كاش مشترك."
+ ],
+ "checklist": [
+  "أضبط AnonRateThrottle وUserRateThrottle.",
+  "أستخدم ScopedRateThrottle لكل endpoint.",
+  "أفهم إن التحديد بيحمي الخدمة.",
+  "أعرف حدود الذاكرة والكاش في التحديد."
+ ],
+ "glossary": [
+  {
+   "ar": "throttling",
+   "en": "تحديد المعدل",
+   "meaning": "سقف طلبات في فترة."
+  },
+  {
+   "ar": "ScopedRateThrottle",
+   "en": "سقف مجالي",
+   "meaning": "تحديد لعرض محدد."
+  },
+  {
+   "ar": "429",
+   "en": "Too Many Requests",
+   "meaning": "كود تجاوز الحد."
+  }
+ ],
+ "references": [
+  {
+   "title": "DRF — Throttling",
+   "url": "https://www.django-rest-framework.org/api-guide/throttling/"
+  },
+  {
+   "title": "Django — Cache framework",
+   "url": "https://docs.djangoproject.com/en/5.1/topics/cache/"
+  }
+ ],
+ "nextLessonId": "django_roadmap/testing_basics/unittest",
+ "nextNote": "التحديد اتغطى. الدرس الجاي عن اختبارات بايثون بـ unittest.",
+ "contentVersion": "3.0"
+}
