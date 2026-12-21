@@ -1,0 +1,461 @@
+{
+ "id": "nextjs_roadmap/auth_strategies/session_auth",
+ "roadmapId": "nextjs_roadmap",
+ "sectionId": "auth_strategies",
+ "topicId": "auth_strategies",
+ "lessonId": "session_auth",
+ "slug": "session-auth",
+ "titleAr": "مصادقة الجلسات على السيرفر",
+ "titleEn": "Session authentication",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 20,
+ "prerequisites": [
+  "nextjs_roadmap/auth_strategies/jwt_auth"
+ ],
+ "objectives": [
+  "تفهم كيف تعمل الجلسة المخزنة على السيرفر.",
+  "تنشئ معرّف جلسة وتحفظه في كوكي.",
+  "تبطل الجلسة فورًا عند الحاجة.",
+  "تقارن الجلسة مع JWT وتختار."
+ ],
+ "introduction": "في مصادقة الجلسة، السيرفر بيحفظ حالة تسجيل الدخول، والمتصفح بياخد معرّف صغير للجلسة. الميزة الكبيرة إنك تقدر تبطل الجلسة فورًا، وده اللي JWT بيفتقد سهولته.",
+ "what": "الخطوات:\n1) المستخدم بيسجل دخول.\n2) السيرفر بينشئ معرّف جلسة عشوائي قوي ويحفظه في مخزن (قاعدة بيانات أو Redis) مع معرّف المستخدم والانتهاء.\n3) المتصفح بياخد الكوكي HttpOnly فيه المعرّف.\n4) كل طلب: السيرفر بيقرا المعرّف ويبحث عنه في المخزن.\n5) الخروج أو تغيير كلمة المرور بيمسح الجلسة فورًا.\n\nممارسات: معرّف عشوائي طويل، تدوير المعرّف عند تسجيل الدخول، انتهاء مطلق وانتهاء خمول، وتخزين في كوكي محمي.",
+ "termEn": "Session authentication",
+ "why": "الجلسة بتديك تحكم كامل: تقدر تبطل جهاز معين، تشوف الأجهزة النشطة، وتنهي كل الجلسات عند تغيير كلمة المرور. وده مهم أمنيًا في الحسابات الحساسة.\n\nالمقابل: كل طلب محتاج بحث في المخزن، وده استعلام إضافي لازم يكون سريع.",
+ "analogy": {
+  "text": "زي سجل زوار في الاستقبال: اسمك مكتوب في السجل، والاستقبال يقدر يشطبه في أي وقت. في JWT كنت بتاخد تذكرة مختومة، ومفيش سجل تقدر تشطبه.",
+  "examples": [
+   {
+    "scene": "سجل الزوار.",
+    "maps": "مخزن الجلسات."
+   },
+   {
+    "scene": "شطب الاسم.",
+    "maps": "إبطال الجلسة."
+   },
+   {
+    "scene": "الاستقبال بيراجع السجل.",
+    "maps": "بحث السيرفر في كل طلب."
+   }
+  ],
+  "diagram": "دخول → معرّف جلسة → مخزن + كوكي → طلب → بحث في المخزن → وصول أو 401.",
+  "limits": "التشبيه مفيد، لكن السجل هنا لازم يكون سريع جدًا، وإلا كل طلب بيتأخر بسبب البحث."
+ },
+ "terms": [
+  {
+   "ar": "معرّف جلسة",
+   "en": "Session ID",
+   "meaning": "معرّف عشوائي للجلسة."
+  },
+  {
+   "ar": "انتهاء خمول",
+   "en": "Idle timeout",
+   "meaning": "انتهاء بعد فترة بدون نشاط."
+  },
+  {
+   "ar": "تدوير",
+   "en": "Rotation",
+   "meaning": "تغيير المعرّف عند تغيّر الحالة الأمنية."
+  }
+ ],
+ "syntax": {
+  "code": "import { cookies } from 'next/headers';\nimport { randomBytes } from 'crypto';\n\nexport async function createSession(userId) {\n  const id = randomBytes(32).toString('base64url');\n  await db.session.create({\n    data: { id, userId, expiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24 * 7) }\n  });\n  (await cookies()).set('sid', id, { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 7 });\n  return id;\n}\n\nexport async function getSessionUser() {\n  const id = (await cookies()).get('sid')?.value;\n  if (!id) return null;\n  const session = await db.session.findUnique({ where: { id }, include: { user: true } });\n  if (!session || session.expiresAt < new Date()) return null;\n  return session.user;\n}\n\nexport async function destroySession() {\n  const store = await cookies();\n  const id = store.get('sid')?.value;\n  if (id) await db.session.deleteMany({ where: { id } });\n  store.delete('sid');\n}",
+  "lang": "jsx",
+  "notes": [
+   "المعرّف عشوائي وقوي.",
+   "الكوكي HttpOnly وSecure.",
+   "كل طلب بيبحث عن الجلسة.",
+   "الخروج بيمسح الجلسة فورًا."
+  ]
+ },
+ "examples": [
+  {
+   "title": "مقارنة الجلسة والتوكن",
+   "difficulty": "easy",
+   "objective": "تفهم فرق الإبطال بين الطريقتين.",
+   "lang": "js",
+   "code": "const session = { id: 'abc', active: true };\nconst jwt = { token: 'xyz', active: true, until: '15m' };\nsession.active = false;\nconsole.log('الجلسة بعد الإبطال:', session.active);\nconsole.log('التوكن بعد الإبطال:', jwt.active, '(صالح لحد', jwt.until + ')');\nconsole.log('عدد الطلبات للسيرفر: الجلسة تحتاج بحث، والتوكن لا.');",
+   "lines": [
+    [
+     "const session = { id: 'abc', active: true };",
+     "جلسة في مخزن."
+    ],
+    [
+     "const jwt = { token: 'xyz', active: true, until: '15m' };",
+     "توكن موقّع."
+    ],
+    [
+     "session.active = false;",
+     "إبطال الجلسة فوري."
+    ],
+    [
+     "console.log('الجلسة بعد الإبطال:', session.active);",
+     "الجلسة بقت غير نشطة."
+    ],
+    [
+     "console.log('التوكن بعد الإبطال:', jwt.active, '(صالح لحد', jwt.until + ')');",
+     "التوكن لسه صالح."
+    ],
+    [
+     "console.log('عدد الطلبات للسيرفر: الجلسة تحتاج بحث، والتوكن لا.');",
+     "فرق التكلفة."
+    ]
+   ],
+   "output": "الجلسة بعد الإبطال: false\nالتوكن بعد الإبطال: true (صالح لحد 15m)\nعدد الطلبات للسيرفر: الجلسة تحتاج بحث، والتوكن لا.",
+   "experiments": [
+    {
+     "change": "أضف قائمة إبطال للتوكن",
+     "result": "التوكن يقرب من سلوك الجلسة بتكلفة إضافية."
+    },
+    {
+     "change": "استخدم جلسة بدون انتهاء",
+     "result": "خطر جلسات مفتوحة للأبد."
+    }
+   ],
+   "related": [],
+   "run": true,
+   "runtime": "node"
+  },
+  {
+   "title": "إنشاء جلسة وتدميرها",
+   "difficulty": "hard",
+   "objective": "تنشئ جلسة آمنة وتنهيها عند الخروج.",
+   "lang": "jsx",
+   "setup": "مشروع Next.js App Router وقاعدة بيانات.",
+   "code": "import { cookies } from 'next/headers';\nimport { randomBytes } from 'crypto';\n\nexport async function createSession(userId) {\n  const id = randomBytes(32).toString('base64url');\n  const expiresAt = new Date(Date.now() + 1000 * 60 * 60 * 24 * 7);\n  await db.session.create({ data: { id, userId, expiresAt } });\n  (await cookies()).set('sid', id, {\n    httpOnly: true, secure: true, sameSite: 'lax', path: '/', expires: expiresAt\n  });\n}\n\nexport async function destroySession() {\n  const store = await cookies();\n  const id = store.get('sid')?.value;\n  if (id) await db.session.deleteMany({ where: { id } });\n  store.delete('sid');\n}",
+   "lines": [
+    [
+     "import { cookies } from 'next/headers';",
+     "أدوات الكوكيز في السيرفر."
+    ],
+    [
+     "import { randomBytes } from 'crypto';",
+     "توليد قيم عشوائية قوية."
+    ],
+    [
+     "export async function createSession(userId) {",
+     "دالة إنشاء الجلسة."
+    ],
+    [
+     "const id = randomBytes(32).toString('base64url');",
+     "معرّف عشوائي طويل."
+    ],
+    [
+     "const expiresAt = new Date(Date.now() + 1000 * 60 * 60 * 24 * 7);",
+     "وقت الانتهاء."
+    ],
+    [
+     "await db.session.create({ data: { id, userId, expiresAt } });",
+     "بنحفظ الجلسة في المخزن."
+    ],
+    [
+     "(await cookies()).set('sid', id, {",
+     "بنكتب الكوكي."
+    ],
+    [
+     "httpOnly: true, secure: true, sameSite: 'lax', path: '/', expires: expiresAt",
+     "محمي من JS."
+    ],
+    [
+     "});",
+     "بنقفل إعداد الكوكي."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "export async function destroySession() {",
+     "دالة الخروج."
+    ],
+    [
+     "const store = await cookies();",
+     "بنقرا مخزن الكوكيز."
+    ],
+    [
+     "const id = store.get('sid')?.value;",
+     "بنقرا المعرّف."
+    ],
+    [
+     "if (id) await db.session.deleteMany({ where: { id } });",
+     "بنمسح الجلسة من المخزن."
+    ],
+    [
+     "store.delete('sid');",
+     "بنمسح الكوكي."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ]
+   ],
+   "output": "الجلسة بتتحفظ بمعرّف عشوائي في كوكي محمي، والخروج بيمسح الجلسة من المخزن والكوكي معًا، فالمستخدم بيتقفل فورًا.",
+   "experiments": [
+    {
+     "change": "استخدم معرّف قصير",
+     "result": "خطر تخمين أكبر."
+    },
+    {
+     "change": "شيل httpOnly",
+     "result": "الكوكي تبقى مكشوفة لجافاسكريبت."
+    }
+   ],
+   "related": []
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "معرّف جلسة ضعيف",
+   "lang": "jsx",
+   "wrong": "const id = String(Math.random());",
+   "whyWrong": "قيم ضعيفة قابلة للتخمين، وده بيسمح باختطاف الجلسات.",
+   "error": "مفيش خطأ: خطر أمني.",
+   "right": "randomBytes(32)",
+   "prevent": "معرّفات الجلسات من مولّد عشوائي قوي."
+  },
+  {
+   "title": "بدون انتهاء",
+   "lang": "jsx",
+   "wrong": "db.session.create({ data: { id, userId } })",
+   "whyWrong": "جلسات مفتوحة للأبد، وأي سرقة بتبقى دائمة.",
+   "error": "مفيش خطأ: خطر ممتد.",
+   "right": "أضف انتهاء مطلق وخمول",
+   "prevent": "كل جلسة ليها عمر."
+  },
+  {
+   "title": "عدم مسح الجلسة عند الخروج",
+   "lang": "jsx",
+   "wrong": "store.delete(\"sid\") فقط",
+   "whyWrong": "الجلسة لسه في المخزن، وممكن تُستخدم لو الكوكي اتسرقت قبل الخروج.",
+   "error": "مفيش خطأ: جلسة صالحة.",
+   "right": "امسح من المخزن والكوكي",
+   "prevent": "الخروج بيمسح المصدر والحالة."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "المستخدم بيتقفل بعد كل تنقل",
+   "meaning": "الكوكي مش بتتحفظ أو المجال غلط.",
+   "fix": "راجع إعدادات الكوكي والمجال."
+  },
+  {
+   "error": "الجلسة بتفضل بعد الخروج",
+   "meaning": "الجلسة مش بتتمسح من المخزن.",
+   "fix": "أضف الحذف من المخزن."
+  },
+  {
+   "error": "كل طلب بطيء",
+   "meaning": "بحث الجلسة في مخزن بطيء.",
+   "fix": "استخدم فهرس أو مخزن سريع زي Redis."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "معرّف عشوائي قوي.",
+   "كوكي HttpOnly وSecure.",
+   "انتهاء مطلق وخمول.",
+   "مسح الجلسة عند الخروج وتغيير كلمة المرور."
+  ],
+  "should": [
+   "دوّر المعرّف عند الدخول.",
+   "اعرض الأجهزة النشطة وأتح للمستخدم إنهاءها.",
+   "استخدم مخزن سريع للبحث."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "جلسة",
+   "b": "JWT",
+   "when": "الجلسة سهلة الإبطال وبتكلف بحث. JWT بدون حالة لكن إبطاله أصعب."
+  },
+  {
+   "a": "انتهاء خمول",
+   "b": "انتهاء مطلق",
+   "when": "الخمول بيفصل عند عدم النشاط. المطلق بيحدد عمر أقصى."
+  },
+  {
+   "a": "Redis",
+   "b": "قاعدة بيانات",
+   "when": "Redis أسرع للجلسات. القاعدة مناسبة لو الجلسات قليلة."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اكتب دالة توليد معرّف جلسة.",
+   "hint": "randomBytes.",
+   "lang": "jsx",
+   "solution": "import { randomBytes } from 'crypto';\nexport const newSid = () => randomBytes(32).toString('base64url');"
+  },
+  {
+   "level": "medium",
+   "task": "أضف كوكي HttpOnly للجلسة.",
+   "hint": "cookies().set.",
+   "lang": "jsx",
+   "solution": "(await cookies()).set('sid', id, { httpOnly: true, secure: true, sameSite: 'lax', path: '/' });"
+  },
+  {
+   "level": "hard",
+   "task": "أضف انتهاء خمول وانتهاء مطلق للجلسة.",
+   "hint": "حقلان في المخزن.",
+   "lang": "jsx",
+   "solution": "await db.session.create({ data: { id, userId, expiresAt, idleUntil: new Date(Date.now() + 1000 * 60 * 30) } });"
+  },
+  {
+   "level": "real",
+   "task": "قارن عدد الاستعلامات بين جلسة وJWT في سيناريو صفحة واحدة.",
+   "hint": "عدّ الاستعلامات.",
+   "lang": "bash",
+   "solution": "سجّل عدد استعلامات الجلسة في صفحة فيها 5 طلبات، وقارن مع JWT بدون استعلام."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "فين بتتخزن حالة الجلسة؟",
+   "options": [
+    "في المتصفح بس",
+    "في مخزن على السيرفر",
+    "في CSS",
+    "في الـ URL"
+   ],
+   "answer": 1,
+   "whyRight": "السيرفر بيحفظ الحالة.",
+   "whyWrong": [
+    "المتصفح بياخد معرّف بس.",
+    "صح.",
+    "مش CSS.",
+    "مش URL."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "الجلسة أصعب في الإبطال من JWT.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "بالعكس: الجلسة أسهل في الإبطال.",
+   "whyWrong": [
+    "غلط.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه أثر معرّف جلسة ضعيف؟",
+   "options": [
+    "بطء",
+    "إمكانية تخمين واختطاف",
+    "خطأ في الكوكي",
+    "مفيش أثر"
+   ],
+   "answer": 1,
+   "whyRight": "قيم قابلة للتخمين.",
+   "whyWrong": [
+    "مش بطء.",
+    "صح.",
+    "مش كوكي.",
+    "فيه خطر."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه تكلفة الجلسة؟",
+   "options": [
+    "لا تكلفة",
+    "بحث في المخزن مع كل طلب",
+    "حجم كبير في المتصفح",
+    "تحويل دائم"
+   ],
+   "answer": 1,
+   "whyRight": "استعلام إضافي لكل طلب.",
+   "whyWrong": [
+    "فيه تكلفة.",
+    "صح.",
+    "المعرّف صغير.",
+    "مش تحويل."
+   ]
+  },
+  {
+   "type": "fill",
+   "q": "أكمل: الكوكي لازم تكون ___.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "HttpOnly.",
+   "modelAnswer": "HttpOnly"
+  }
+ ],
+ "miniProject": {
+  "title": "جلسات على السيرفر",
+  "goal": "تبني تسجيل دخول بجلسة مخزنة وإبطال فوري.",
+  "requirements": [
+   "معرّف عشوائي.",
+   "كوكي HttpOnly.",
+   "انتهاء مطلق وخمول.",
+   "خروج بيمسح الجلسة."
+  ],
+  "steps": [
+   "اكتب الإنشاء.",
+   "اكتب القراءة.",
+   "اكتب الخروج.",
+   "اختبر.",
+   "قيس.",
+   "سجّل."
+  ],
+  "lang": "jsx",
+  "starter": "export async function createSession(userId) { return null; }",
+  "solution": "import { cookies } from 'next/headers';\nimport { randomBytes } from 'crypto';\n\nexport async function createSession(userId) {\n  const id = randomBytes(32).toString('base64url');\n  const expiresAt = new Date(Date.now() + 1000 * 60 * 60 * 24 * 7);\n  await db.session.create({ data: { id, userId, expiresAt } });\n  (await cookies()).set('sid', id, { httpOnly: true, secure: true, sameSite: 'lax', path: '/', expires: expiresAt });\n  return id;\n}\n\nexport async function getSessionUser() {\n  const id = (await cookies()).get('sid')?.value;\n  if (!id) return null;\n  const s = await db.session.findUnique({ where: { id }, include: { user: true } });\n  if (!s || s.expiresAt < new Date()) return null;\n  return s.user;\n}\n\nexport async function destroySession() {\n  const store = await cookies();\n  const id = store.get('sid')?.value;\n  if (id) await db.session.deleteMany({ where: { id } });\n  store.delete('sid');\n}",
+  "solutionNotes": "المعرّف عشوائي، والحالة محفوظة على السيرفر، والخروج بيمسح الحالة والكوكي، فالتحكم كامل.",
+  "improvements": [
+   "أضف تدوير للمعرّف.",
+   "اعرض الأجهزة النشطة.",
+   "أضف حد معدل لمحاولات الدخول."
+  ],
+  "deliverable": "جلسة كاملة وجدول اختبار."
+ },
+ "summary": [
+  "الجلسة بتحفظ الحالة على السيرفر والمتصفح بياخد معرّف.",
+  "المعرّف لازم عشوائي وقوي.",
+  "الإبطال فوري وسهل.",
+  "التكلفة بحث في المخزن مع كل طلب.",
+  "الجلسة أنسب للحسابات الحساسة اللي محتاجة تحكم."
+ ],
+ "glossary": [
+  {
+   "ar": "جلسة",
+   "en": "Session",
+   "meaning": "حالة دخول محفوظة."
+  },
+  {
+   "ar": "خمول",
+   "en": "Idle",
+   "meaning": "بدون نشاط."
+  },
+  {
+   "ar": "تدوير",
+   "en": "Rotation",
+   "meaning": "تغيير المعرّف."
+  }
+ ],
+ "references": [
+  {
+   "title": "Next.js — Authentication",
+   "url": "https://nextjs.org/docs/app/guides/authentication"
+  },
+  {
+   "title": "Next.js — cookies",
+   "url": "https://nextjs.org/docs/app/api-reference/functions/cookies"
+  }
+ ],
+ "nextLessonId": "nextjs_roadmap/auth_libraries/nextauth",
+ "contentVersion": "3.0",
+ "checklist": [
+  "تفهم كيف تعمل الجلسة المخزنة على السيرفر.",
+  "تنشئ معرّف جلسة وتحفظه في كوكي.",
+  "تبطل الجلسة فورًا عند الحاجة.",
+  "تقارن الجلسة مع JWT وتختار."
+ ]
+}
