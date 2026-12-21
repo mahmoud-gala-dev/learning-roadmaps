@@ -1,0 +1,454 @@
+{
+ "id": "php_roadmap/testing/integration_testing",
+ "roadmapId": "php_roadmap",
+ "sectionId": "php_testing_deployment",
+ "topicId": "testing",
+ "lessonId": "integration_testing",
+ "slug": "integration-testing",
+ "titleAr": "اختبار التكامل",
+ "titleEn": "Integration testing",
+ "difficulty": "advanced",
+ "level": 5,
+ "estimatedMinutes": 45,
+ "prerequisites": [
+  "php_roadmap/testing/unit_testing"
+ ],
+ "objectives": [
+  "تفهم ما الذي يغطيه اختبار التكامل.",
+  "تجهّز قاعدة بيانات اختبار معزولة.",
+  "تعزل كل اختبار بتراجع المعاملة.",
+  "تختبر مسارًا كاملًا من الطلب للاستجابة."
+ ],
+ "introduction": "الاختبار الوحدوي بيتأكد إن كل قطعة شغالة لوحدها. لكن ممكن القطع كلها سليمة وما تشتغلش مع بعضها: استعلام غلط، عمود مش موجود، أو معاملة بتفشل.\n\nاختبار التكامل بيشغّل الأجزاء مع بعضها على قاعدة بيانات حقيقية (مؤقتة) ويتأكد إن المسار كامل شغال.",
+ "what": "اختبار التكامل (integration test) بيختبر تفاعل طبقتين أو أكثر: مستودع مع قاعدة بيانات، أو متحكم مع مستودع، أو خدمة مع واجهة خارجية بديلة.\n\nالتجهيز المعتاد: قاعدة بيانات اختبار منفصلة، وبناء الجداول مرة واحدة قبل الاختبارات، ولفّ كل اختبار في معاملة (transaction) بترجع بعد الاختبار عشان الاختبارات ماتأثرش على بعضها.",
+ "termEn": "Integration test",
+ "why": "أخطاء SQL وأسماء الأعمدة والقيود (constraints) مش بتظهر في الاختبار الوحدوي، وبتظهر في الإنتاج لوحدها لو ماختبرتهاش.\n\nاختبار التكامل بيكشف كمان مشاكل المعاملات والترتيب والتحويلات بين الطبقات، وهي الأخطاء اللي بتاخد وقت طويل في التتبع.",
+ "analogy": {
+  "text": "اختبار التكامل زي تجربة الماكينة كلها بعد تركيب القطع: بتشغّل خط إنتاج كامل بمواد حقيقية وبتشوف المنتج النهائي، مش بس كل قطعة على حدة.",
+  "examples": [
+   {
+    "scene": "المواد الحقيقية",
+    "maps": "قاعدة بيانات اختبار."
+   },
+   {
+    "scene": "خط الإنتاج",
+    "maps": "الطبقات مجتمعة."
+   },
+   {
+    "scene": "المنتج النهائي",
+    "maps": "الاستجابة."
+   },
+   {
+    "scene": "تنظيف بعد التجربة",
+    "maps": "تراجع المعاملة."
+   }
+  ],
+  "diagram": "تجهيز قاعدة ← تنفيذ مسار ← تحقق ← تراجع.",
+  "limits": "التشبيه مابيوضحش إن اختبار التكامل أبطأ من الوحدوي، وإنه ماينفعش يبقى الوحيد لأن تشخيص فشله أصعب."
+ },
+ "terms": [
+  {
+   "ar": "اختبار تكامل",
+   "en": "Integration test",
+   "meaning": "اختبار تفاعل طبقات."
+  },
+  {
+   "ar": "قاعدة اختبار",
+   "en": "Test database",
+   "meaning": "قاعدة منفصلة للاختبارات."
+  },
+  {
+   "ar": "معاملة",
+   "en": "Transaction",
+   "meaning": "وحدة عمل قابلة للتراجع."
+  },
+  {
+   "ar": "بيانات تجهيز",
+   "en": "Fixture",
+   "meaning": "بيانات ثابتة للاختبار."
+  },
+  {
+   "ar": "تراجع",
+   "en": "Rollback",
+   "meaning": "إلغاء تغييرات المعاملة."
+  }
+ ],
+ "syntax": {
+  "code": "<?php\n$pdo = new PDO('sqlite::memory:');\n$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);\n\n$pdo->exec(\"CREATE TABLE products (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    name TEXT NOT NULL,\n    price INTEGER NOT NULL CHECK (price > 0)\n)\");\n\n$insert = $pdo->prepare(\"INSERT INTO products (name, price) VALUES (?, ?)\");\n$insert->execute([\"شاي\", 25]);\n\n$count = (int) $pdo->query(\"SELECT COUNT(*) FROM products\")->fetchColumn();\necho \"عدد المنتجات: \" . $count . PHP_EOL;\n\n$price = (int) $pdo->query(\"SELECT price FROM products WHERE name = 'شاي'\")->fetchColumn();\necho \"السعر: \" . $price . PHP_EOL;",
+  "lang": "php",
+  "notes": [
+   "sqlite::memory: قاعدة في الذاكرة.",
+   "ERRMODE_EXCEPTION أخطاء واضحة.",
+   "CHECK قيد في الجدول.",
+   "prepare للاستعلامات."
+  ]
+ },
+ "examples": [
+  {
+   "title": "مستودع على قاعدة حقيقية",
+   "difficulty": "easy",
+   "objective": "تختبر طبقة البيانات.",
+   "lang": "php",
+   "code": "<?php\nfinal class ProductRepository\n{\n    public function __construct(private PDO $pdo) {}\n\n    public function create(string $name, int $price): int\n    {\n        $stmt = $this->pdo->prepare(\"INSERT INTO products (name, price) VALUES (?, ?)\");\n        $stmt->execute([$name, $price]);\n\n        return (int) $this->pdo->lastInsertId();\n    }\n\n    public function find(int $id): ?array\n    {\n        $stmt = $this->pdo->prepare(\"SELECT id, name, price FROM products WHERE id = ?\");\n        $stmt->execute([$id]);\n\n        $row = $stmt->fetch(PDO::FETCH_ASSOC);\n\n        return $row === false ? null : $row;\n    }\n\n    public function count(): int\n    {\n        return (int) $this->pdo->query(\"SELECT COUNT(*) FROM products\")->fetchColumn();\n    }\n}\n\nfunction makePdo(): PDO\n{\n    $pdo = new PDO('sqlite::memory:');\n    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);\n    $pdo->exec(\"CREATE TABLE products (\n        id INTEGER PRIMARY KEY AUTOINCREMENT,\n        name TEXT NOT NULL,\n        price INTEGER NOT NULL CHECK (price > 0)\n    )\");\n\n    return $pdo;\n}\n\n$repo = new ProductRepository(makePdo());\n\n$id = $repo->create(\"شاي\", 25);\necho \"معرّف المنتج: \" . $id . PHP_EOL;\n\n$found = $repo->find($id);\necho \"الاسم: \" . $found['name'] . \"، السعر: \" . $found['price'] . PHP_EOL;\necho \"غير موجود: \" . ($repo->find(99) === null ? \"أيوه\" : \"لأ\") . PHP_EOL;\necho \"العدد: \" . $repo->count() . PHP_EOL;\n\ntry {\n    $repo->create(\"سكر\", 0);\n    echo \"سعر صفر: عدّى (مش المفروض)\" . PHP_EOL;\n} catch (PDOException $e) {\n    echo \"سعر صفر: مرفوض بالقيد\" . PHP_EOL;\n}\n\necho \"العدد بعد المحاولة: \" . $repo->count() . PHP_EOL;",
+   "lines": [
+    [
+     "sqlite::memory:",
+     "قاعدة معزولة لكل تشغيل."
+    ],
+    [
+     "CHECK price > 0",
+     "القيد بيشتغل فعلًا."
+    ],
+    [
+     "fetchColumn",
+     "قراءة قيمة واحدة."
+    ],
+    [
+     "PDOException",
+     "خطأ القيد بيطلع استثناء."
+    ]
+   ],
+   "output": "معرّف المنتج: 1\nالاسم: شاي، السعر: 25\nغير موجود: أيوه\nالعدد: 1\nسعر صفر: مرفوض بالقيد\nالعدد بعد المحاولة: 1",
+   "experiments": [
+    {
+     "change": "تستخدم mysql حقيقية",
+     "result": "الاختبار بيبقى أبطأ وأصعب في التجهيز."
+    },
+    {
+     "change": "تتجاهل القيود",
+     "result": "أخطاء بيانات بتظهر في الإنتاج."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "عزل بالمعاملات",
+   "difficulty": "medium",
+   "objective": "تضمن عدم تأثير اختبار على آخر.",
+   "lang": "php",
+   "code": "<?php\n$pdo = new PDO('sqlite::memory:');\n$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);\n$pdo->exec(\"CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)\");\n$pdo->exec(\"INSERT INTO users (name) VALUES ('محمود')\");\n\nfunction countUsers(PDO $pdo): int\n{\n    return (int) $pdo->query(\"SELECT COUNT(*) FROM users\")->fetchColumn();\n}\n\nfunction runIsolated(PDO $pdo, callable $test): void\n{\n    $pdo->beginTransaction();\n\n    try {\n        $test($pdo);\n    } finally {\n        $pdo->rollBack();\n    }\n}\n\necho \"قبل الاختبارات: \" . countUsers($pdo) . PHP_EOL;\n\nrunIsolated($pdo, function (PDO $pdo): void {\n    $pdo->exec(\"INSERT INTO users (name) VALUES ('منى')\");\n    echo \"داخل الاختبار الأول: \" . countUsers($pdo) . PHP_EOL;\n});\n\necho \"بعد الاختبار الأول: \" . countUsers($pdo) . PHP_EOL;\n\nrunIsolated($pdo, function (PDO $pdo): void {\n    echo \"داخل الاختبار التاني: \" . countUsers($pdo) . PHP_EOL;\n});\n\necho \"---\" . PHP_EOL;\n\ntry {\n    runIsolated($pdo, function (PDO $pdo): void {\n        $pdo->exec(\"INSERT INTO users (name) VALUES ('سامي')\");\n        throw new RuntimeException(\"فشل الاختبار\");\n    });\n} catch (RuntimeException $e) {\n    echo \"الاختبار التالت فشل، والتراجع اتنفذ\" . PHP_EOL;\n}\n\necho \"بعد الفشل: \" . countUsers($pdo) . PHP_EOL;",
+   "lines": [
+    [
+     "beginTransaction",
+     "بداية العزل."
+    ],
+    [
+     "rollBack في finally",
+     "بيتنفذ حتى مع استثناء."
+    ],
+    [
+     "كل اختبار بيشوف بيانات البداية",
+     "مافيش أثر متبادل."
+    ],
+    [
+     "الفشل مايسيبش بيانات",
+     "الحالة نظيفة."
+    ]
+   ],
+   "output": "قبل الاختبارات: 1\nداخل الاختبار الأول: 2\nبعد الاختبار الأول: 1\nداخل الاختبار التاني: 1\n---\nالاختبار التالت فشل، والتراجع اتنفذ\nبعد الفشل: 1",
+   "experiments": [
+    {
+     "change": "تشيل finally",
+     "result": "فشل الاختبار بيسيب بيانات ويلخبط اللي بعده."
+    },
+    {
+     "change": "تستخدم delete بعد الاختبار",
+     "result": "أبطأ وأقل أمانًا من التراجع."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "مسار كامل: طلب إلى استجابة",
+   "difficulty": "hard",
+   "objective": "تختبر المتحكم مع قاعدة البيانات.",
+   "lang": "php",
+   "code": "<?php\nfinal class OrderRepository\n{\n    public function __construct(private PDO $pdo) {}\n\n    public function create(int $customerId, int $amount): int\n    {\n        $stmt = $this->pdo->prepare(\"INSERT INTO orders (customer_id, amount, status) VALUES (?, ?, 'new')\");\n        $stmt->execute([$customerId, $amount]);\n\n        return (int) $this->pdo->lastInsertId();\n    }\n\n    public function find(int $id): ?array\n    {\n        $stmt = $this->pdo->prepare(\"SELECT id, customer_id, amount, status FROM orders WHERE id = ?\");\n        $stmt->execute([$id]);\n        $row = $stmt->fetch(PDO::FETCH_ASSOC);\n\n        return $row === false ? null : $row;\n    }\n}\n\nfinal class OrderController\n{\n    public function __construct(private OrderRepository $orders) {}\n\n    public function store(array $input): array\n    {\n        $customerId = (int) ($input['customer_id'] ?? 0);\n        $amount = (int) ($input['amount'] ?? 0);\n\n        if ($customerId <= 0 || $amount <= 0) {\n            return ['status' => 422, 'body' => ['error' => \"بيانات غير صحيحة\"]];\n        }\n\n        $id = $this->orders->create($customerId, $amount);\n\n        return ['status' => 201, 'body' => ['id' => $id, 'amount' => $amount]];\n    }\n\n    public function show(int $id): array\n    {\n        $order = $this->orders->find($id);\n\n        return $order === null\n            ? ['status' => 404, 'body' => ['error' => \"الطلب مش موجود\"]]\n            : ['status' => 200, 'body' => $order];\n    }\n}\n\n$pdo = new PDO('sqlite::memory:');\n$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);\n$pdo->exec(\"CREATE TABLE orders (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    customer_id INTEGER NOT NULL,\n    amount INTEGER NOT NULL CHECK (amount > 0),\n    status TEXT NOT NULL\n)\");\n\n$controller = new OrderController(new OrderRepository($pdo));\n\n$created = $controller->store(['customer_id' => 7, 'amount' => 500]);\necho $created['status'] . \" \" . json_encode($created['body'], JSON_UNESCAPED_UNICODE) . PHP_EOL;\n\n$found = $controller->show(1);\necho $found['status'] . \" الحالة: \" . $found['body']['status'] . PHP_EOL;\n\necho $controller->show(99)['status'] . \" طلب غير موجود\" . PHP_EOL;\necho $controller->store(['customer_id' => 0, 'amount' => 100])['status'] . \" بيانات غلط\" . PHP_EOL;\n\necho \"---\" . PHP_EOL;\necho \"عدد الصفوف: \" . (int) $pdo->query(\"SELECT COUNT(*) FROM orders\")->fetchColumn() . PHP_EOL;",
+   "lines": [
+    [
+     "قاعدة حقيقية",
+     "الجداول موجودة فعلًا."
+    ],
+    [
+     "متحكم ومستودع",
+     "الطبقات متكاملة."
+    ],
+    [
+     "201 و404 و422",
+     "أكواد الحالة متحققة."
+    ],
+    [
+     "عدد الصفوف",
+     "التأكد إن الطلب الغلط ما اتخزنش."
+    ]
+   ],
+   "output": "201 {\"id\":1,\"amount\":500}\n200 الحالة: new\n404 طلب غير موجود\n422 بيانات غلط\n---\nعدد الصفوف: 1",
+   "experiments": [
+    {
+     "change": "تستخدم stub بدل القاعدة",
+     "result": "يبقى ده اختبار وحدوي مش تكامل."
+    },
+    {
+     "change": "تختبر الطبقات منفصلة فقط",
+     "result": "أخطاء التكامل هتفوتك."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "اختبار على قاعدة الإنتاج",
+   "wrong": "اختبارات على نفس قاعدة البيانات",
+   "whyWrong": "بتلوّث بيانات حقيقية.",
+   "error": "خطر على المستخدمين",
+   "right": "قاعدة اختبار منفصلة",
+   "prevent": "اعزل البيئة تمامًا."
+  },
+  {
+   "title": "اختبارات مترابطة",
+   "wrong": "اختبار بيعتمد على بيانات سابقه",
+   "whyWrong": "الترتيب بيغيّر النتيجة.",
+   "error": "فشل عشوائي",
+   "right": "تراجع لكل اختبار",
+   "prevent": "اعزل بالمعاملات."
+  },
+  {
+   "title": "تجهيز الجداول في كل اختبار",
+   "wrong": "CREATE TABLE في كل حالة",
+   "whyWrong": "بطء بلا داعي.",
+   "error": "تشغيل بطيء",
+   "right": "تجهيز مرة واحدة",
+   "prevent": "جهّز قبل الكل."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "no such table",
+   "meaning": "الجداول مش متبنية في قاعدة الاختبار",
+   "fix": "شغّل بناء المخطط قبل الاختبارات"
+  },
+  {
+   "error": "البيانات بتتراكم بين الاختبارات",
+   "meaning": "مفيش تراجع أو تنظيف",
+   "fix": "استخدم transaction و rollBack"
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "قاعدة بيانات اختبار منفصلة.",
+   "بناء المخطط قبل التشغيل.",
+   "عزل كل اختبار.",
+   "التحقق من الحالة النهائية في القاعدة."
+  ],
+  "should": [
+   "اختبار الأكواد 201 و404 و422.",
+   "بيانات تجهيز ثابتة.",
+   "تشغيل التكامل في CI بعد الوحدوي."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "وحدوي",
+   "b": "تكامل",
+   "when": "سريع معزول مقابل شامل أبطأ."
+  },
+  {
+   "a": "sqlite",
+   "b": "mysql",
+   "when": "سريع للاختبار مقابل مطابق للإنتاج."
+  },
+  {
+   "a": "rollback",
+   "b": "truncate",
+   "when": "تراجع سريع مقابل مسح كامل."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اكتب اتصال sqlite في الذاكرة.",
+   "hint": "PDO.",
+   "solution": "new PDO(\"sqlite::memory:\");",
+   "lang": "php"
+  },
+  {
+   "level": "medium",
+   "task": "كيف تعزل اختبارًا؟",
+   "hint": "معاملة.",
+   "solution": "$pdo->beginTransaction(); ... rollBack();",
+   "lang": "php"
+  },
+  {
+   "level": "hard",
+   "task": "لماذا اختبار التكامل أبطأ؟",
+   "hint": "التجهيز والقرص.",
+   "solution": "لأنه بيبني مخططًا ويكتب على قاعدة ويعمل مسارًا كاملًا.",
+   "lang": "php"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "مين بيكشف أخطاء أسماء الأعمدة؟",
+   "options": [
+    "الوحدوي",
+    "التكامل",
+    "المراجعة اليدوية",
+    "المحرر"
+   ],
+   "answer": 1,
+   "whyRight": "لازم قاعدة حقيقية.",
+   "whyWrong": [
+    "معزول.",
+    "صح.",
+    "مش كافي.",
+    "مش دائمًا."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "أفضل عزل لكل اختبار؟",
+   "options": [
+    "حذف الجداول",
+    "تراجع المعاملة",
+    "إعادة تشغيل السيرفر",
+    "نسخ القاعدة"
+   ],
+   "answer": 1,
+   "whyRight": "سريع وآمن.",
+   "whyWrong": [
+    "بطيء.",
+    "صح.",
+    "مش عملي.",
+    "بطيء جدًا."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "اختبار بيستخدم stub بدل القاعدة؟",
+   "options": [
+    "تكامل",
+    "وحدوي",
+    "أداء",
+    "أمني"
+   ],
+   "answer": 1,
+   "whyRight": "معزول.",
+   "whyWrong": [
+    "لأ.",
+    "صح.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "اختبار التكامل بيغني عن الوحدوي.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "مكمل لا بديل.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "اختبار مسار طلب",
+  "goal": "تختبر إنشاء طلب من المتحكم حتى القاعدة.",
+  "requirements": [
+   "قاعدة اختبار بـ SQLite.",
+   "ثلاث حالات: نجاح، غير موجود، بيانات غلط.",
+   "تحقق من الحالة النهائية."
+  ],
+  "steps": [
+   "جهّز المخطط.",
+   "اكتب المستودع والمتحكم.",
+   "شغّل الحالات واطبع الأكواد."
+  ],
+  "lang": "php",
+  "starter": "<?php\n$pdo = new PDO(\"sqlite::memory:\");\n",
+  "solution": "<?php\n$pdo = new PDO('sqlite::memory:');\n$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);\n$pdo->exec(\"CREATE TABLE notes (id INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT NOT NULL)\");\n\nfunction addNote(PDO $pdo, string $body): array\n{\n    if (trim($body) === '') {\n        return ['status' => 422, 'body' => ['error' => \"النص مطلوب\"]];\n    }\n\n    $stmt = $pdo->prepare(\"INSERT INTO notes (body) VALUES (?)\");\n    $stmt->execute([$body]);\n\n    return ['status' => 201, 'body' => ['id' => (int) $pdo->lastInsertId()]];\n}\n\necho addNote($pdo, \"ملاحظة أولى\")['status'] . PHP_EOL;\necho addNote($pdo, \"  \")['status'] . PHP_EOL;\necho \"الصفوف: \" . (int) $pdo->query(\"SELECT COUNT(*) FROM notes\")->fetchColumn() . PHP_EOL;",
+  "solutionNotes": "الاختبار بيمشي على قاعدة حقيقية في الذاكرة، ويتأكد إن الطلب الصحيح بيتخزن والطلب الغلط ما بيتخزنش، وده الفرق عن اختبار الوحدة.",
+  "improvements": [
+   "أضف حالة 404.",
+   "أضف تراجعًا لكل حالة."
+  ],
+  "deliverable": "ملف فيه التجهيز والحالات والمخرج."
+ },
+ "summary": [
+  "التكامل بيختبر الطبقات مع بعضها.",
+  "قاعدة اختبار منفصلة دائمًا.",
+  "عزل بتراجع المعاملة.",
+  "تحقق من الحالة النهائية.",
+  "مكمل للوحدوي لا بديل."
+ ],
+ "checklist": [
+  "أعرف أجهّز قاعدة اختبار.",
+  "أعرف أعزل الاختبارات.",
+  "أعرف أختبر مسارًا كاملًا.",
+  "أعرف حدود التكامل."
+ ],
+ "glossary": [
+  {
+   "ar": "اختبار تكامل",
+   "en": "Integration test",
+   "meaning": "اختبار تفاعل طبقات."
+  },
+  {
+   "ar": "قاعدة اختبار",
+   "en": "Test database",
+   "meaning": "قاعدة منفصلة للاختبارات."
+  },
+  {
+   "ar": "معاملة",
+   "en": "Transaction",
+   "meaning": "وحدة عمل قابلة للتراجع."
+  },
+  {
+   "ar": "بيانات تجهيز",
+   "en": "Fixture",
+   "meaning": "بيانات ثابتة للاختبار."
+  },
+  {
+   "ar": "تراجع",
+   "en": "Rollback",
+   "meaning": "إلغاء تغييرات المعاملة."
+  }
+ ],
+ "references": [
+  {
+   "title": "PHPUnit — Documentation",
+   "url": "https://docs.phpunit.de/en/11.5/"
+  },
+  {
+   "title": "Composer — Basic usage",
+   "url": "https://getcomposer.org/doc/01-basic-usage.md"
+  },
+  {
+   "title": "PHP Manual — Exceptions",
+   "url": "https://www.php.net/manual/en/class.exception.php"
+  },
+  {
+   "title": "PHP Manual — PDO",
+   "url": "https://www.php.net/manual/en/book.pdo.php"
+  },
+  {
+   "title": "PHP Manual — PDO prepared statements",
+   "url": "https://www.php.net/manual/en/pdo.prepared-statements.php"
+  },
+  {
+   "title": "PHP Manual — PDO transactions",
+   "url": "https://www.php.net/manual/en/pdo.transactions.php"
+  }
+ ],
+ "nextLessonId": "php_roadmap/deployment/shared_hosting",
+ "contentVersion": "3.0"
+}

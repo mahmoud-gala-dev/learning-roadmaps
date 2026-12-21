@@ -1,0 +1,448 @@
+{
+ "id": "php_roadmap/deployment/shared_hosting",
+ "roadmapId": "php_roadmap",
+ "sectionId": "php_testing_deployment",
+ "topicId": "deployment",
+ "lessonId": "shared_hosting",
+ "slug": "shared-hosting-deployment",
+ "titleAr": "النشر على استضافة مشتركة",
+ "titleEn": "Shared hosting deployment",
+ "difficulty": "intermediate",
+ "level": 4,
+ "estimatedMinutes": 40,
+ "prerequisites": [
+  "php_roadmap/testing/integration_testing"
+ ],
+ "objectives": [
+  "تفهم هيكل مجلدات الاستضافة المشتركة.",
+  "تضبط إعادة الكتابة إلى نقطة دخول واحدة.",
+  "تنشر ملفات المشروع بأمان.",
+  "تضبط الإعدادات الحسّاسة بدون كود."
+ ],
+ "introduction": "الاستضافة المشتركة هي الحالة الأشهر للمواقع الصغيرة: مساحة على سيرفر مشترك، لوحة تحكم، ورفع ملفات عبر FTP.\n\nمشكلتها إن كل شيء تحت مجلد واحد مكشوف للويب، ولو غلطت في التخطيط، ملفات الإعدادات وقاعدة البيانات هتبقى قابلة للتحميل.",
+ "what": "الهيكل المعتاد: public_html هو جذر الموقع، وأي ملف جوّاه ممكن يتطلب من الإنترنت. القاعدة الآمنة: خلي الملفات العامة فقط في public_html، وباقي المشروع (vendor و src و .env) في مجلد أعلى منه.\n\nإعادة الكتابة (rewrite) في .htaccess بتحوّل كل الطلبات إلى index.php، وبتحدد ملفات موجودة تتقدّم على التوجيه. وإعدادات البيئة بتتحدد عبر SetEnv في .htaccess أو ملف .env خارج الجذر العام.",
+ "termEn": "public_html",
+ "why": "لو .env أو مجلد vendor أو نسخة قاعدة البيانات جوّه public_html، أي زائر يقدر ينزّلها. والملفات دي فيها كلمات مرور ومفاتيح.\n\nوإعادة الكتابة ضرورية عشان المسارات النظيفة تشتغل، لأن السيرفر مش بيعرف يوجّه /products/15 لأي ملف بدونها.",
+ "analogy": {
+  "text": "الاستضافة المشتركة زي عمارة سكنية فيها شقق: الباب الرئيسي مفتوح للزوار (public_html)، لكن أوضتك الخاصة (بقية المشروع) مش على الممر.",
+  "examples": [
+   {
+    "scene": "الباب الرئيسي",
+    "maps": "public_html."
+   },
+   {
+    "scene": "الأوضة الخاصة",
+    "maps": "مجلد المشروع فوق الجذر."
+   },
+   {
+    "scene": "لوحة الإرشادات",
+    "maps": ".htaccess."
+   },
+   {
+    "scene": "مفتاح الشقة",
+    "maps": ".env."
+   }
+  ],
+  "diagram": "طلب ← public_html ← index.php ← تطبيق.",
+  "limits": "التشبيه مابيوضحش إن بعض الاستضافات مابتسمحش بجذر عام خارج public_html، وساعتها لازم حماية المجلدات بـ .htaccess."
+ },
+ "terms": [
+  {
+   "ar": "جذر الموقع",
+   "en": "Document root",
+   "meaning": "المجلد المكشوف للويب."
+  },
+  {
+   "ar": "إعادة كتابة",
+   "en": "Rewrite",
+   "meaning": "تحويل الطلبات لملف واحد."
+  },
+  {
+   "ar": "استضافة مشتركة",
+   "en": "Shared hosting",
+   "meaning": "سيرفر يشاركه عدة عملاء."
+  },
+  {
+   "ar": "صلاحيات",
+   "en": "Permissions",
+   "meaning": "أذونات قراءة وكتابة الملفات."
+  },
+  {
+   "ar": "متغيرات بيئة",
+   "en": "Environment variables",
+   "meaning": "إعدادات خارج الكود."
+  }
+ ],
+ "syntax": {
+  "code": "<?php\n// public_html/index.php\ndeclare(strict_types=1);\n\n// المشروع كله خارج الجذر العام\n$base = dirname(__DIR__) . '/app';\n\nrequire $base . '/vendor/autoload.php';\n\n$path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';\n\necho match ($path) {\n    '/' => \"الرئيسية\",\n    '/about' => \"من نحن\",\n    default => \"404\",\n};\n\n// ملفات المشروع مش تحت public_html:\n// /home/user/app/src و /home/user/app/vendor و /home/user/app/.env",
+  "lang": "php",
+  "notes": [
+   "dirname(__DIR__) للخروج من الجذر العام.",
+   "التحميل التلقائي من vendor.",
+   "المسار من REQUEST_URI.",
+   "ملف .env خارج public_html."
+  ]
+ },
+ "examples": [
+  {
+   "title": "نشر الملفات",
+   "difficulty": "easy",
+   "objective": "ترفع المشروع لمكانه الصحيح.",
+   "lang": "sh",
+   "code": "# 1) جهّز المشروع محليًا مع الاعتماديات\ncomposer install --no-dev --optimize-autoloader\n\n# 2) ارفع التطبيق كله خارج الجذر العام\nlftp -u \"$FTP_USER\",\"$FTP_PASS\" \"$FTP_HOST\" <<'CMDS'\nmirror -R --delete ./app /home/user/app\nmirror -R ./public /home/user/public_html\nbye\nCMDS\n\n# 3) الصلاحيات: ملفات 644 ومجلدات 755\nfind /home/user/app -type f -exec chmod 644 {} \\;\nfind /home/user/app -type d -exec chmod 755 {} \\;\nchmod 775 /home/user/app/storage\n\n# 4) تأكد إن الملفات الحسّاسة مش مكشوفة\ncurl -sI https://example.com/.env | head -1",
+   "lines": [
+    [
+     "--no-dev",
+     "بدون أدوات التطوير."
+    ],
+    [
+     "mirror -R",
+     "رفع متزامن."
+    ],
+    [
+     "644 و 755",
+     "صلاحيات قياسية."
+    ],
+    [
+     "فحص .env",
+     "لازم يرجّع 403 أو 404."
+    ]
+   ],
+   "output": "mirror: 214 files transferred\nHTTP/2 403",
+   "experiments": [
+    {
+     "change": "ترفع المشروع كله في public_html",
+     "result": ".env هيبقى مكشوفًا."
+    },
+    {
+     "change": "تستخدم 777",
+     "result": "أي حساب على السيرفر يقدر يعدّل ملفاتك."
+    }
+   ],
+   "run": false
+  },
+  {
+   "title": "إعادة الكتابة والإعدادات",
+   "difficulty": "medium",
+   "objective": "توجّه الطلبات وتضبط البيئة.",
+   "lang": "apache",
+   "code": "# public_html/.htaccess\nOptions -Indexes\n\n<IfModule mod_rewrite.c>\n    RewriteEngine On\n    RewriteBase /\n\n    # ملفات ومجلدات موجودة تتقدّم\n    RewriteCond %{REQUEST_FILENAME} -f [OR]\n    RewriteCond %{REQUEST_FILENAME} -d\n    RewriteRule ^ - [L]\n\n    # الباقي إلى نقطة الدخول\n    RewriteRule ^ index.php [L]\n</IfModule>\n\n# منع تحميل الملفات الحسّاسة\n<FilesMatch \"^\\.env|composer\\.(json|lock)$\">\n    Require all denied\n</FilesMatch>\n\n# إعدادات البيئة\nSetEnv APP_ENV production\nSetEnv APP_DEBUG 0\n\n# إخفاء الأخطاء عن الزائر\nphp_flag display_errors off\nphp_value upload_max_filesize 8M",
+   "lines": [
+    [
+     "Options -Indexes",
+     "يمنع عرض محتويات المجلدات."
+    ],
+    [
+     "RewriteCond -f",
+     "الملفات الحقيقية ما تتوجّهش."
+    ],
+    [
+     "FilesMatch",
+     "حماية .env و composer.json."
+    ],
+    [
+     "display_errors off",
+     "مفيش تفاصيل أخطاء للزائر."
+    ]
+   ],
+   "output": "# فحص إعادة الكتابة\n$ curl -sI https://example.com/products/15\nHTTP/2 200\n\n$ curl -sI https://example.com/.env\nHTTP/2 403\n\n$ curl -s https://example.com/not-a-file\n404",
+   "experiments": [
+    {
+     "change": "تشيل RewriteCond",
+     "result": "ملفات CSS والصور هتتوجه لـ index.php."
+    },
+    {
+     "change": "تسيب display_errors on",
+     "result": "أكواد ومسارات بتتسرب."
+    }
+   ],
+   "run": false
+  },
+  {
+   "title": "فحص الجاهزية من الكود",
+   "difficulty": "hard",
+   "objective": "تتحقق من إعدادات النشر برمجيًا.",
+   "lang": "php",
+   "code": "<?php\nfunction check(string $label, bool $ok, string $hint = \"\"): void\n{\n    echo ($ok ? \"✓\" : \"✗\") . \" \" . $label . ($ok || $hint === \"\" ? \"\" : \" — \" . $hint) . PHP_EOL;\n}\n\n$publicDir = sys_get_temp_dir() . '/lr_deploy_demo';\n@mkdir($publicDir . '/storage', 0775, true);\nfile_put_contents($publicDir . '/index.php', '<?php echo \"ok\";');\nfile_put_contents(dirname($publicDir) . '/.env', \"APP_ENV=production\");\n\n$envPath = dirname($publicDir) . '/.env';\n\ncheck(\"ملف .env خارج الجذر العام\", realpath($envPath) !== false && !str_starts_with((string) realpath($envPath), (string) realpath($publicDir)));\ncheck(\"نقطة الدخول موجودة\", is_file($publicDir . '/index.php'));\ncheck(\"مجلد التخزين قابل للكتابة\", is_writable($publicDir . '/storage'));\ncheck(\"إضافة PDO متاحة\", extension_loaded('pdo'));\ncheck(\"إضافة mbstring متاحة\", extension_loaded('mbstring'));\ncheck(\"إصدار PHP 8 أو أحدث\", PHP_VERSION_ID >= 80000, \"الإصدار \" . PHP_VERSION);\ncheck(\"عرض الأخطاء مغلق\", ini_get('display_errors') === '0' || ini_get('display_errors') === '', \"القيمة الحالية: \" . var_export(ini_get('display_errors'), true));\ncheck(\"المنطقة الزمنية مضبوطة\", ini_get('date.timezone') !== '', \"غير مضبوطة\");\n\necho \"---\" . PHP_EOL;\necho \"شغّل الفحص بعد كل نشر؛ أي علامة ✗ معناها خطر في الإنتاج.\" . PHP_EOL;",
+   "lines": [
+    [
+     "realpath",
+     "مقارنة المسارات الفعلية."
+    ],
+    [
+     "extension_loaded",
+     "فحص الإضافات المطلوبة."
+    ],
+    [
+     "ini_get",
+     "قراءة الإعدادات الفعلية."
+    ],
+    [
+     "PHP_VERSION_ID",
+     "مقارنة رقمية آمنة."
+    ]
+   ],
+   "output": "✓ ملف .env خارج الجذر العام\n✓ نقطة الدخول موجودة\n✓ مجلد التخزين قابل للكتابة\n✓ إضافة PDO متاحة\n✓ إضافة mbstring متاحة\n✓ إصدار PHP 8 أو أحدث\n✗ عرض الأخطاء مغلق — القيمة الحالية: '1'\n✓ المنطقة الزمنية مضبوطة\n---\nشغّل الفحص بعد كل نشر؛ أي علامة ✗ معناها خطر في الإنتاج.",
+   "experiments": [
+    {
+     "change": "تعتمد على phpinfo",
+     "result": "بيكشف معلومات حساسة للعامة."
+    },
+    {
+     "change": "تتجاهل date.timezone",
+     "result": "تواريخ غلط في السجلات."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "كل المشروع في public_html",
+   "wrong": "رفع .env و vendor داخل الجذر",
+   "whyWrong": "ملفات سرية مكشوفة.",
+   "error": "تسريب بيانات",
+   "right": "التطبيق خارج الجذر",
+   "prevent": "خلي العام فقط في public_html."
+  },
+  {
+   "title": "نسيان .htaccess",
+   "wrong": "مسارات 404 دائمًا",
+   "whyWrong": "السيرفر مش بيعرف يوجّه.",
+   "error": "الموقع لا يعمل",
+   "right": "إعادة كتابة إلى index.php",
+   "prevent": "أضف قواعد Rewrite."
+  },
+  {
+   "title": "صلاحيات 777",
+   "wrong": "chmod -R 777",
+   "whyWrong": "أي حساب يقدر يعدّل.",
+   "error": "اختراق",
+   "right": "644 و 755",
+   "prevent": "اضبط الصلاحيات."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "500 Internal Server Error بعد الرفع",
+   "meaning": "خطأ في .htaccess أو صلاحيات",
+   "fix": "راجع سجل الأخطاء في لوحة التحكم"
+  },
+  {
+   "error": "صفحة بيضاء",
+   "meaning": "خطأ قاتل مع display_errors مغلق",
+   "fix": "افحص سجل الأخطاء مؤقتًا"
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "التطبيق خارج الجذر العام.",
+   "إعادة كتابة إلى نقطة دخول واحدة.",
+   "إخفاء الأخطاء عن الزائر.",
+   "صلاحيات ضيقة."
+  ],
+  "should": [
+   "نسخة احتياطية قبل كل نشر.",
+   "نشر الاعتماديات محليًا ورفع vendor.",
+   "فحص .env غير مكشوف بعد كل نشر."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "استضافة مشتركة",
+   "b": "VPS",
+   "when": "إدارة جاهزة مقابل تحكم كامل."
+  },
+  {
+   "a": "FTP",
+   "b": "Git",
+   "when": "رفع ملفات مقابل نشر بإصدارات."
+  },
+  {
+   "a": "SetEnv",
+   "b": ".env",
+   "when": "إعداد في السيرفر مقابل ملف في المشروع."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اكتب فحصًا لملف .env.",
+   "hint": "curl.",
+   "solution": "curl -sI https://example.com/.env",
+   "lang": "php"
+  },
+  {
+   "level": "medium",
+   "task": "أين توضع ملفات المشروع؟",
+   "hint": "خارج الجذر.",
+   "solution": "في مجلد أعلى public_html.",
+   "lang": "php"
+  },
+  {
+   "level": "hard",
+   "task": "لماذا Options -Indexes؟",
+   "hint": "منع عرض القوائم.",
+   "solution": "لمنع سرد ملفات المجلدات لمن ليس له حق.",
+   "lang": "php"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي لازم يبقى في public_html؟",
+   "options": [
+    ".env",
+    "vendor",
+    "index.php فقط",
+    "قاعدة البيانات"
+   ],
+   "answer": 2,
+   "whyRight": "الملفات العامة فقط.",
+   "whyWrong": [
+    "سري.",
+    "خارج الجذر.",
+    "صح.",
+    "لا."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "وظيفة .htaccess هنا؟",
+   "options": [
+    "تسريع",
+    "إعادة كتابة الطلبات",
+    "ضغط الصور",
+    "نسخ احتياطي"
+   ],
+   "answer": 1,
+   "whyRight": "Rewrite.",
+   "whyWrong": [
+    "لأ.",
+    "صح.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "طلب /.env مع حماية FilesMatch؟",
+   "options": [
+    "200 مع المحتوى",
+    "403",
+    "404",
+    "500"
+   ],
+   "answer": 1,
+   "whyRight": "ممنوع.",
+   "whyWrong": [
+    "خطر.",
+    "صح.",
+    "ممكن، لكن 403 أوضح.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "صلاحيات 777 مقبولة للإنتاج.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "خطيرة.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "نشر آمن",
+  "goal": "تجهّز قائمة نشر لمشروع PHP على استضافة مشتركة.",
+  "requirements": [
+   "خطوات رفع واضحة.",
+   ".htaccess صحيح.",
+   "فحص بعد النشر."
+  ],
+  "steps": [
+   "جهّز الحزم بدون dev.",
+   "ارفع التطبيق والعام.",
+   "افحص .env والمسارات."
+  ],
+  "lang": "sh",
+  "starter": "composer install --no-dev\n",
+  "solution": "# قائمة النشر\n1. composer install --no-dev --optimize-autoloader\n2. ارفع التطبيق إلى /home/user/app\n3. ارفع public إلى /home/user/public_html\n4. اضبط .htaccess مع Rewrite إلى index.php\n5. chmod 644 للملفات و 755 للمجلدات\n6. تحقق: /.env يجب أن يرجع 403\n7. تحقق: /products/15 يجب أن يرجع 200",
+  "solutionNotes": "القائمة بترتب النشر بحيث تمنع الأخطاء الشائعة: الحزم الكاملة، والملفات السرية في الجذر العام، والصلاحيات المفتوحة.",
+  "improvements": [
+   "أضف خطوة نسخة احتياطية.",
+   "أضف فحص إصدار PHP."
+  ],
+  "deliverable": "ملف قائمة نشر جاهز للتنفيذ."
+ },
+ "summary": [
+  "الملفات العامة فقط في public_html.",
+  "Rewrite يوجّه كل شيء إلى index.php.",
+  "احمِ .env و composer.json.",
+  "صلاحيات 644 و755.",
+  "افحص بعد كل نشر."
+ ],
+ "checklist": [
+  "أعرف أرتب مجلدات النشر.",
+  "أعرف أضبط إعادة الكتابة.",
+  "أعرف أنشر بأمان.",
+  "أعرف أفحص الجاهزية."
+ ],
+ "glossary": [
+  {
+   "ar": "جذر الموقع",
+   "en": "Document root",
+   "meaning": "المجلد المكشوف للويب."
+  },
+  {
+   "ar": "إعادة كتابة",
+   "en": "Rewrite",
+   "meaning": "تحويل الطلبات لملف واحد."
+  },
+  {
+   "ar": "استضافة مشتركة",
+   "en": "Shared hosting",
+   "meaning": "سيرفر يشاركه عدة عملاء."
+  },
+  {
+   "ar": "صلاحيات",
+   "en": "Permissions",
+   "meaning": "أذونات قراءة وكتابة الملفات."
+  },
+  {
+   "ar": "متغيرات بيئة",
+   "en": "Environment variables",
+   "meaning": "إعدادات خارج الكود."
+  }
+ ],
+ "references": [
+  {
+   "title": "PHP Manual — Installation and Configuration",
+   "url": "https://www.php.net/manual/en/install.php"
+  },
+  {
+   "title": "PHP Manual — php.ini directives",
+   "url": "https://www.php.net/manual/en/ini.core.php"
+  },
+  {
+   "title": "PHP Manual — Security",
+   "url": "https://www.php.net/manual/en/security.php"
+  },
+  {
+   "title": "OWASP — Cross Site Scripting (XSS)",
+   "url": "https://owasp.org/www-community/attacks/xss"
+  },
+  {
+   "title": "OWASP — Cross Site Request Forgery (CSRF)",
+   "url": "https://owasp.org/www-community/attacks/csrf"
+  }
+ ],
+ "nextLessonId": "php_roadmap/deployment/vps",
+ "contentVersion": "3.0"
+}

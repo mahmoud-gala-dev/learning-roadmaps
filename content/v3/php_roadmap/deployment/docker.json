@@ -1,0 +1,440 @@
+{
+ "id": "php_roadmap/deployment/docker",
+ "roadmapId": "php_roadmap",
+ "sectionId": "php_testing_deployment",
+ "topicId": "deployment",
+ "lessonId": "docker",
+ "slug": "docker-deployment",
+ "titleAr": "النشر بـ Docker",
+ "titleEn": "Docker deployment",
+ "difficulty": "advanced",
+ "level": 5,
+ "estimatedMinutes": 50,
+ "prerequisites": [
+  "php_roadmap/deployment/vps"
+ ],
+ "objectives": [
+  "تكتب Dockerfile لـ PHP.",
+  "تشغّل nginx وphp وقاعدة بيانات معًا.",
+  "تفصل الإعدادات عن الصورة.",
+  "تعرف أخطاء الأمان والحجم."
+ ],
+ "introduction": "«شغال على جهازي» مشكلة حقيقية: إصدار PHP مختلف، أو إضافة ناقصة، أو مسار مش موجود على السيرفر.\n\nDocker بيحل ده بحزم المشروع مع بيئته في صورة (image) تتشغّل بنفس الشكل في أي مكان.",
+ "what": "الصورة (image) بتتبني من Dockerfile: كل سطر بيضيف طبقة. والحاوية (container) هي تشغيل للصورة. الحزم بتتشارك بين الخدمات عبر شبكة داخلية وأسماء خدمة.\n\nالتقسيم المعتاد لـ PHP: حاوية php-fpm فيها الكود، وحاوية nginx بتوصل الطلبات، وحاوية قاعدة بيانات. docker-compose بيوصف الثلاثة في ملف واحد، والإعدادات بتتمرر كمتغيرات بيئة من ملف .env خارج المستودع.",
+ "termEn": "Docker",
+ "why": "التكرار (reproducibility) أهم ميزة: نفس الصورة في التطوير والاختبار والإنتاج. وده بيلغي أعطال «الإضافة مش منصّبة».\n\nوالتشغيل بمستخدم غير جذري وبدون أسرار داخل الصورة بيقلل أثر أي اختراق.",
+ "analogy": {
+  "text": "Docker زي علبة محكمة فيها الجهاز كله: بتاخدها زي ما هي وتفتحها في أي مطبخ، وبتلاقي نفس المكونات بنفس الترتيب.",
+  "examples": [
+   {
+    "scene": "الوصفة",
+    "maps": "Dockerfile."
+   },
+   {
+    "scene": "العلبة",
+    "maps": "الصورة."
+   },
+   {
+    "scene": "المطبخ الشغال",
+    "maps": "الحاوية."
+   },
+   {
+    "scene": "قائمة المطبخ",
+    "maps": "docker-compose.yml."
+   }
+  ],
+  "diagram": "وصفة ← بناء صورة ← تشغيل حاوية.",
+  "limits": "التشبيه مابيوضحش إن الطبقات بتتخزن مؤقتًا، وإن ترتيب الأسطر بيغيّر زمن البناء بشكل كبير."
+ },
+ "terms": [
+  {
+   "ar": "صورة",
+   "en": "Image",
+   "meaning": "حزمة غير قابلة للتغيير."
+  },
+  {
+   "ar": "حاوية",
+   "en": "Container",
+   "meaning": "تشغيل للصورة."
+  },
+  {
+   "ar": "طبقة",
+   "en": "Layer",
+   "meaning": "خطوة في البناء."
+  },
+  {
+   "ar": "حجم",
+   "en": "Volume",
+   "meaning": "تخزين خارج الحاوية."
+  },
+  {
+   "ar": "بناء متعدد المراحل",
+   "en": "Multi-stage build",
+   "meaning": "مراحل لتصغير الصورة."
+  }
+ ],
+ "syntax": {
+  "code": "<?php\n// config.php: الإعدادات من البيئة لا من الكود\ndeclare(strict_types=1);\n\nfunction env(string $key, ?string $default = null): ?string\n{\n    $value = getenv($key);\n\n    return $value === false || $value === '' ? $default : $value;\n}\n\n$config = [\n    'app_env' => env('APP_ENV', 'production'),\n    'debug' => env('APP_DEBUG', '0') === '1',\n    'db_host' => env('DB_HOST', 'db'),\n    'db_name' => env('DB_NAME', 'app'),\n    'db_user' => env('DB_USER', 'app'),\n    'db_password_set' => env('DB_PASSWORD') !== null,\n];\n\necho \"البيئة: \" . $config['app_env'] . PHP_EOL;\necho \"التصحيح: \" . ($config['debug'] ? \"مفعّل\" : \"مغلق\") . PHP_EOL;\necho \"قاعدة البيانات: \" . $config['db_host'] . \"/\" . $config['db_name'] . PHP_EOL;\necho \"كلمة المرور مضبوطة؟ \" . ($config['db_password_set'] ? \"أيوه\" : \"لأ\") . PHP_EOL;",
+  "lang": "php",
+  "notes": [
+   "كل الإعدادات من البيئة.",
+   "قيم افتراضية صريحة.",
+   "مفيش أسرار في الكود.",
+   "فحص وجود السر لا قيمته."
+  ]
+ },
+ "examples": [
+  {
+   "title": "Dockerfile لـ php-fpm",
+   "difficulty": "easy",
+   "objective": "تبني صورة نظيفة بمستخدم غير جذري.",
+   "lang": "dockerfile",
+   "code": "FROM composer:2 AS vendor\nWORKDIR /app\nCOPY composer.json composer.lock ./\nRUN composer install --no-dev --no-scripts --optimize-autoloader --no-interaction\n\nFROM php:8.4-fpm-alpine AS runtime\nRUN apk add --no-cache icu-libs \\\n    && docker-php-ext-install pdo pdo_mysql opcache\n\nWORKDIR /var/www/html\nCOPY --from=vendor /app/vendor ./vendor\nCOPY . .\n\nRUN addgroup -g 1000 app && adduser -u 1000 -G app -D app \\\n    && chown -R app:app /var/www/html\n\nUSER app\nEXPOSE 9000\nCMD [\"php-fpm\"]",
+   "lines": [
+    [
+     "مرحلة vendor",
+     "بناء الاعتماديات منفصلًا."
+    ],
+    [
+     "alpine",
+     "صورة صغيرة."
+    ],
+    [
+     "USER app",
+     "بدون صلاحيات جذر."
+    ],
+    [
+     "COPY composer.json أولًا",
+     "استغلال الكاش."
+    ]
+   ],
+   "output": "$ docker build -t app-php:1.0 .\n[+] Building 42.1s (14/14) FINISHED\n => [vendor 4/4] RUN composer install --no-dev ...\n => [runtime 5/6] RUN addgroup -g 1000 app ...\n => exporting to image\n => => naming to docker.io/library/app-php:1.0\n\n$ docker run --rm app-php:1.0 id\nuid=1000(app) gid=1000(app)",
+   "experiments": [
+    {
+     "change": "تنسخ الكود قبل composer install",
+     "result": "كل تعديل بيبني الاعتماديات من جديد."
+    },
+    {
+     "change": "تشغّل كـ root",
+     "result": "أثر أي اختراق أكبر."
+    }
+   ],
+   "run": false
+  },
+  {
+   "title": "تكوين الخدمات",
+   "difficulty": "medium",
+   "objective": "تشغّل nginx وphp وقاعدة بيانات.",
+   "lang": "yaml",
+   "code": "services:\n  app:\n    build: .\n    environment:\n      APP_ENV: production\n      APP_DEBUG: \"0\"\n      DB_HOST: db\n      DB_NAME: app\n      DB_USER: app\n      DB_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - app-storage:/var/www/html/storage\n    depends_on:\n      db:\n        condition: service_healthy\n    restart: unless-stopped\n\n  web:\n    image: nginx:1.27-alpine\n    ports:\n      - \"8080:80\"\n    volumes:\n      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      - app\n\n  db:\n    image: mysql:8.4\n    environment:\n      MYSQL_DATABASE: app\n      MYSQL_USER: app\n      MYSQL_PASSWORD: ${DB_PASSWORD}\n      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}\n    volumes:\n      - db-data:/var/lib/mysql\n    healthcheck:\n      test: [\"CMD\", \"mysqladmin\", \"ping\", \"-h\", \"127.0.0.1\"]\n      interval: 10s\n      retries: 5\n\nvolumes:\n  app-storage:\n  db-data:",
+   "lines": [
+    [
+     "DB_PASSWORD من البيئة",
+     "مفيش سر في الملف."
+    ],
+    [
+     "healthcheck",
+     "البدء بعد جاهزية القاعدة."
+    ],
+    [
+     "volumes",
+     "بيانات تبقى بعد الحاوية."
+    ],
+    [
+     "restart",
+     "إعادة تشغيل تلقائية."
+    ]
+   ],
+   "output": "$ docker compose up -d\n[+] Running 4/4\n ✔ Network app_default    Created\n ✔ Container app-db-1     Healthy\n ✔ Container app-app-1    Started\n ✔ Container app-web-1    Started\n\n$ curl -s -o /dev/null -w \"%{http_code}\\n\" http://localhost:8080/health\n200",
+   "experiments": [
+    {
+     "change": "تكتب كلمة المرور في الملف",
+     "result": "هتتخزن في Git."
+    },
+    {
+     "change": "تشيل healthcheck",
+     "result": "التطبيق بيبدأ قبل القاعدة."
+    }
+   ],
+   "run": false
+  },
+  {
+   "title": "قراءة الإعدادات بأمان",
+   "difficulty": "hard",
+   "objective": "تتحقق من الإعدادات بدون كشف الأسرار.",
+   "lang": "php",
+   "code": "<?php\nputenv('APP_ENV=production');\nputenv('APP_DEBUG=0');\nputenv('DB_HOST=db');\nputenv('DB_PASSWORD=s3cret');\n\nfunction env(string $key, ?string $default = null): ?string\n{\n    $value = getenv($key);\n\n    return $value === false || $value === '' ? $default : $value;\n}\n\n$config = [\n    'app_env' => env('APP_ENV', 'production'),\n    'debug' => env('APP_DEBUG', '0') === '1',\n    'db_host' => env('DB_HOST', 'db'),\n    'db_password' => env('DB_PASSWORD'),\n];\n\n$report = [\n    'app_env' => $config['app_env'],\n    'debug' => $config['debug'],\n    'db_host' => $config['db_host'],\n    'db_password_present' => $config['db_password'] !== null,\n    'db_password_length' => $config['db_password'] === null ? 0 : strlen($config['db_password']),\n];\n\necho json_encode($report, JSON_UNESCAPED_UNICODE) . PHP_EOL;\n\necho \"---\" . PHP_EOL;\n\n$problems = [];\n\nif ($config['debug']) {\n    $problems[] = \"التصحيح مفعّل في الإنتاج\";\n}\n\nif ($config['db_password'] === null) {\n    $problems[] = \"كلمة مرور القاعدة غير مضبوطة\";\n}\n\nif (strlen((string) $config['db_password']) < 12) {\n    $problems[] = \"كلمة المرور قصيرة\";\n}\n\necho $problems === [] ? \"الإعدادات سليمة\" : \"مشاكل: \" . implode(\"، \", $problems);\necho PHP_EOL;\n\necho \"---\" . PHP_EOL;\necho \"السجل بيعرض وجود السر وطوله، مش قيمته.\" . PHP_EOL;",
+   "lines": [
+    [
+     "env مع افتراضي",
+     "قيمة آمنة عند الغياب."
+    ],
+    [
+     "طول السر",
+     "فحص بدون كشف."
+    ],
+    [
+     "قائمة مشاكل",
+     "فحص إعدادات الإنتاج."
+    ],
+    [
+     "json_encode",
+     "تقرير للقراءة الآلية."
+    ]
+   ],
+   "output": "{\"app_env\":\"production\",\"debug\":false,\"db_host\":\"db\",\"db_password_present\":true,\"db_password_length\":6}\n---\nمشاكل: كلمة المرور قصيرة\n---\nالسجل بيعرض وجود السر وطوله، مش قيمته.",
+   "experiments": [
+    {
+     "change": "تطبع قيمة السر",
+     "result": "هتتسجل في سجلات الحاوية."
+    },
+    {
+     "change": "تستخدم افتراضيًا ضعيفًا",
+     "result": "خطر في الإنتاج."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "أسرار في الصورة",
+   "wrong": "ENV DB_PASSWORD=... في Dockerfile",
+   "whyWrong": "بتتخزن في الطبقات.",
+   "error": "تسريب دائم",
+   "right": "متغيرات وقت التشغيل",
+   "prevent": "مرّرها من البيئة."
+  },
+  {
+   "title": "تشغيل كـ root",
+   "wrong": "بدون USER",
+   "whyWrong": "صلاحيات كاملة.",
+   "error": "أثر اختراق أكبر",
+   "right": "USER app",
+   "prevent": "أضف مستخدمًا."
+  },
+  {
+   "title": "بناء الاعتماديات بعد نسخ الكود",
+   "wrong": "COPY . . ثم composer install",
+   "whyWrong": "كاش بلا فايدة.",
+   "error": "بناء بطيء",
+   "right": "نسخ composer.json أولًا",
+   "prevent": "رتّب الطبقات."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الحاوية بتقف فورًا",
+   "meaning": "أمر CMD غلط أو إضافة ناقصة",
+   "fix": "docker logs لمعرفة السبب"
+  },
+  {
+   "error": "Could not resolve host db",
+   "meaning": "الخدمة في شبكة مختلفة",
+   "fix": "تأكد من أسماء الخدمات في نفس compose"
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "أسرار من البيئة لا من الصورة.",
+   "مستخدم غير جذري.",
+   "صورة صغيرة ببناء متعدد المراحل.",
+   "حجم للبيانات المهمة."
+  ],
+  "should": [
+   ".dockerignore لاستبعاد الملفات.",
+   "فحص صحة للخدمات.",
+   "تثبيت إصدارات الصور."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "صورة",
+   "b": "حاوية",
+   "when": "قالب مقابل تشغيل."
+  },
+  {
+   "a": "ENV",
+   "b": "ARG",
+   "when": "متغير تشغيل مقابل متغير بناء."
+  },
+  {
+   "a": "compose",
+   "b": "Kubernetes",
+   "when": "تطوير بسيط مقابل تنسيق واسع."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اكتب سطر المستخدم غير الجذري.",
+   "hint": "USER.",
+   "solution": "USER app",
+   "lang": "php"
+  },
+  {
+   "level": "medium",
+   "task": "كيف تمرر كلمة المرور؟",
+   "hint": "بيئة.",
+   "solution": "DB_PASSWORD: ${DB_PASSWORD}",
+   "lang": "php"
+  },
+  {
+   "level": "hard",
+   "task": "لماذا نسخ composer.json أولًا؟",
+   "hint": "الكاش.",
+   "solution": "لأن الطبقة تُعاد فقط عند تغيّر ملف الاعتماديات.",
+   "lang": "php"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي مايتكتبش في Dockerfile؟",
+   "options": [
+    "FROM",
+    "كلمات المرور",
+    "WORKDIR",
+    "COPY"
+   ],
+   "answer": 1,
+   "whyRight": "أسرار ممنوعة.",
+   "whyWrong": [
+    "مسموح.",
+    "صح.",
+    "مسموح.",
+    "مسموح."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "فايدة USER app؟",
+   "options": [
+    "سرعة",
+    "تقليل الصلاحيات",
+    "صغر الصورة",
+    "كاش"
+   ],
+   "answer": 1,
+   "whyRight": "أمان.",
+   "whyWrong": [
+    "لأ.",
+    "صح.",
+    "مش أساسًا.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "التطبيق بدأ قبل القاعدة؟",
+   "options": [
+    "مشكلة اتصال",
+    "أسرع",
+    "أأمن",
+    "مفيش مشكلة"
+   ],
+   "answer": 1,
+   "whyRight": "محتاج healthcheck.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "الحجم (volume) بيضيع مع حذف الحاوية.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "الحجم يبقى.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "حزمة نشر",
+  "goal": "تجهّز Dockerfile وcompose لتشغيل تطبيق PHP مع قاعدة بيانات.",
+  "requirements": [
+   "صورة غير جذرية.",
+   "ثلاث خدمات.",
+   "إعدادات من البيئة."
+  ],
+  "steps": [
+   "اكتب Dockerfile بمرحلتين.",
+   "اكتب compose.",
+   "افحص الإعدادات من الكود."
+  ],
+  "lang": "yaml",
+  "starter": "services:\n  app:\n    build: .\n",
+  "solution": "services:\n  app:\n    build: .\n    environment:\n      APP_ENV: production\n      DB_HOST: db\n      DB_PASSWORD: ${DB_PASSWORD}\n  db:\n    image: mysql:8.4\n    environment:\n      MYSQL_DATABASE: app\n      MYSQL_PASSWORD: ${DB_PASSWORD}\n      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}",
+  "solutionNotes": "الملف بيفصل الإعدادات عن الصورة، فالصورة نفسها تتشغّل في أي بيئة، والأسرار بتيجي من ملف بيئة مش من المستودع.",
+  "improvements": [
+   "أضف nginx كخدمة.",
+   "أضف .dockerignore."
+  ],
+  "deliverable": "ملفان Dockerfile وcompose مع تعليمات التشغيل."
+ },
+ "summary": [
+  "Docker بيحزم التطبيق مع بيئته.",
+  "Dockerfile وصورة وحاوية.",
+  "بناء متعدد المراحل بيصغّر الصورة.",
+  "الأسرار من البيئة لا الصورة.",
+  "compose بيشغّل عدة خدمات."
+ ],
+ "checklist": [
+  "أعرف أكتب Dockerfile.",
+  "أعرف أشغّل عدة خدمات.",
+  "أعرف أفصل الإعدادات.",
+  "أعرف أخطاء الأمان."
+ ],
+ "glossary": [
+  {
+   "ar": "صورة",
+   "en": "Image",
+   "meaning": "حزمة غير قابلة للتغيير."
+  },
+  {
+   "ar": "حاوية",
+   "en": "Container",
+   "meaning": "تشغيل للصورة."
+  },
+  {
+   "ar": "طبقة",
+   "en": "Layer",
+   "meaning": "خطوة في البناء."
+  },
+  {
+   "ar": "حجم",
+   "en": "Volume",
+   "meaning": "تخزين خارج الحاوية."
+  },
+  {
+   "ar": "بناء متعدد المراحل",
+   "en": "Multi-stage build",
+   "meaning": "مراحل لتصغير الصورة."
+  }
+ ],
+ "references": [
+  {
+   "title": "PHP Manual — Installation and Configuration",
+   "url": "https://www.php.net/manual/en/install.php"
+  },
+  {
+   "title": "PHP Manual — php.ini directives",
+   "url": "https://www.php.net/manual/en/ini.core.php"
+  },
+  {
+   "title": "PHP Manual — Security",
+   "url": "https://www.php.net/manual/en/security.php"
+  }
+ ],
+ "nextLessonId": "react_roadmap/html_css/html5",
+ "contentVersion": "3.0"
+}
