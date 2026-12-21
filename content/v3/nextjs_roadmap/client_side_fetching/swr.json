@@ -1,0 +1,598 @@
+{
+ "id": "nextjs_roadmap/client_side_fetching/swr",
+ "roadmapId": "nextjs_roadmap",
+ "sectionId": "client_side_fetching",
+ "topicId": "client_side_fetching",
+ "lessonId": "swr",
+ "slug": "swr",
+ "titleAr": "SWR في Next.js: إعداد واستخدام",
+ "titleEn": "SWR in Next.js",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "nextjs_roadmap/server_side_fetching/parallel_sequential"
+ ],
+ "objectives": [
+  "تثبت SWR وتستخدمه في مكوّن عميل جوه Next.js.",
+  "تعمل مزوّد مشترك بإعدادات موحّدة.",
+  "تستخدم mutate بعد تعديل بيانات.",
+  "تتعامل مع ترقيم وبحث بمفاتيح متغيرة."
+ ],
+ "introduction": "SWR اسمه من stale-while-revalidate: بيعرض البيانات المخزّنة فورًا، وبعدها بيتأكد إنها لسه صح. في Next.js هو أنسب حاجة لجلب بيانات المستخدم بعد الدخول أو بيانات بتتغير بالتفاعل، لأن بيانات السيرفر بتتجلب في السيرفر أصلًا.",
+ "what": "الاستخدام الأساسي: useSWR(key, fetcher) بيرجع data وerror وisLoading وmutate.\n\nالإعداد المشترك: SWRConfig بيسمح تحدد fetcher واحد لكل التطبيق، وإعدادات إعادة التحقق، ومعالج أخطاء موحّد. في App Router بتحط المزوّد في مكوّن عميل وتحطه في الـ layout.\n\nmutate بتستخدمها بعد تعديل: بعد POST أو PATCH بتنادي mutate() لإعادة الجلب، أو mutate(data, false) لتحديث الكاش محليًا بدون طلب.\n\nالمفتاح لازم يوصف الطلب: /api/posts?page=2 مش /api/posts.",
+ "termEn": "SWR",
+ "why": "الإعداد المشترك بيقلل التكرار ويضمن سلوك موحّد: نفس معالجة الخطأ، نفس سياسة إعادة التحقق. وmutate بعد التعديل بتمنع حالة مزعجة: المستخدم يعدّل بيانات والواجهة تفضل بتعرض القديم.",
+ "analogy": {
+  "text": "زي ما تحط إعدادات الثلاجة المشتركة مرة واحدة: درجة الحرارة، ومين بيجدد الأكل، وإيه اللي يحصل لو الأكل بايظ. كل موظف بيدخل ياخد من الثلاجة بنفس القواعد بدل ما كل واحد يعمل إعداداته.",
+  "examples": [
+   {
+    "scene": "إعداد الثلاجة مرة واحدة.",
+    "maps": "SWRConfig في الـ layout."
+   },
+   {
+    "scene": "كل موظف بياخد بنفس القواعد.",
+    "maps": "fetcher ومعالج خطأ موحّد."
+   },
+   {
+    "scene": "لما حد يغيّر حاجة بيعلّم عليها.",
+    "maps": "mutate بعد التعديل."
+   }
+  ],
+  "diagram": "SWRConfig (fetcher + إعدادات) → useSWR(key) في المكوّنات → كاش مشترك → mutate بعد التعديل.",
+  "limits": "التشبيه مفيد، لكن الكاش في SWR في الذاكرة: بيموت مع إعادة تحميل الصفحة، ومش بيتشارك مع بيانات جلبها السيرفر."
+ },
+ "terms": [
+  {
+   "ar": "مزوّد إعدادات",
+   "en": "SWRConfig",
+   "meaning": "غلاف بيحدد إعدادات SWR للتطبيق."
+  },
+  {
+   "ar": "تحديث الكاش",
+   "en": "mutate",
+   "meaning": "دالة لتحديث أو إعادة جلب بيانات مفتاح."
+  },
+  {
+   "ar": "دالة جلب",
+   "en": "fetcher",
+   "meaning": "دالة بترجع البيانات."
+  }
+ ],
+ "syntax": {
+  "code": "// app/providers.jsx\n'use client';\nimport { SWRConfig } from 'swr';\n\nconst fetcher = async (url) => {\n  const res = await fetch(url);\n  if (!res.ok) throw new Error('HTTP ' + res.status);\n  return res.json();\n};\n\nexport function Providers({ children }) {\n  return <SWRConfig value={{ fetcher, revalidateOnFocus: false }}>{children}</SWRConfig>;\n}\n\n// app/layout.jsx\nimport { Providers } from './providers';\nexport default function RootLayout({ children }) {\n  return <html><body><Providers>{children}</Providers></body></html>;\n}\n\n// مكوّن\n'use client';\nimport useSWR from 'swr';\nexport function Posts() {\n  const { data, error, isLoading } = useSWR('/api/posts');\n  if (isLoading) return <p>تحميل…</p>;\n  if (error) return <p>خطأ</p>;\n  return <ul>{data.map((p) => <li key={p.id}>{p.title}</li>)}</ul>;\n}",
+  "lang": "jsx",
+  "notes": [
+   "المزوّد لازم يكون مكوّن عميل.",
+   "لو المزوّد بيحدد fetcher، مش محتاج تمرره في كل useSWR.",
+   "revalidateOnFocus: false بيقلل الطلبات في التطبيقات الداخلية.",
+   "mutate بتستخدمها بعد أي تعديل."
+  ]
+ },
+ "examples": [
+  {
+   "title": "سلوك قديم-بينما-يعيد-التحقق",
+   "difficulty": "easy",
+   "objective": "تشوف إزاي البيانات القديمة بتتقدم فورًا وبعدها بتتحدث.",
+   "lang": "js",
+   "code": "const cache = { posts: ['مقال قديم'] };\nlet revalidated = 0;\n\nfunction read(key) {\n  if (cache[key]) {\n    console.log('قدمنا من الكاش فورًا:', cache[key]);\n    revalidated++;\n    cache[key] = ['مقال محدث'];\n    console.log('بعد إعادة التحقق:', cache[key]);\n    return;\n  }\n  cache[key] = ['مقال جديد'];\n  console.log('طلب أول:', cache[key]);\n}\n\nconst keys = ['posts', 'posts'];\nfor (const k of keys) read(k);\nconsole.log('عدد مرات إعادة التحقق:', revalidated);",
+   "lines": [
+    [
+     "const cache = { posts: ['مقال قديم'] };",
+     "كاش بسيط."
+    ],
+    [
+     "let revalidated = 0;",
+     "عدّاد إعادة التحقق."
+    ],
+    [
+     "function read(key) {",
+     "دالة قراءة بتحاكي SWR."
+    ],
+    [
+     "if (cache[key]) {",
+     "لو البيانات موجودة، بنقدمها فورًا."
+    ],
+    [
+     "console.log('قدمنا من الكاش فورًا:', cache[key]);",
+     "بنطبع النسخة القديمة."
+    ],
+    [
+     "revalidated++;",
+     "بنزوّد عدّاد إعادة التحقق."
+    ],
+    [
+     "cache[key] = ['مقال محدث'];",
+     "بنحدّث الكاش في الخلفية."
+    ],
+    [
+     "console.log('بعد إعادة التحقق:', cache[key]);",
+     "بنطبع النسخة المحدثة."
+    ],
+    [
+     "return;",
+     "بنخرج من الدالة."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "cache[key] = ['مقال جديد'];",
+     "لو مفيش كاش، بنجلب أول مرة."
+    ],
+    [
+     "console.log('طلب أول:', cache[key]);",
+     "بنطبع نتيجة أول طلب."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "const keys = ['posts', 'posts'];",
+     "قراءتين لنفس المفتاح."
+    ],
+    [
+     "for (const k of keys) read(k);",
+     "القراءة الأولى بتجلب، والتانية بتقدم الكاش وتعيد التحقق."
+    ],
+    [
+     "console.log('عدد مرات إعادة التحقق:', revalidated);",
+     "عدد مرات إعادة التحقق."
+    ]
+   ],
+   "output": "قدمنا من الكاش فورًا: [ 'مقال قديم' ]\nبعد إعادة التحقق: [ 'مقال محدث' ]\nقدمنا من الكاش فورًا: [ 'مقال محدث' ]\nبعد إعادة التحقق: [ 'مقال محدث' ]\nعدد مرات إعادة التحقق: 2",
+   "experiments": [
+    {
+     "change": "شيل تحديث الكاش",
+     "result": "البيانات هتفضل قديمة للأبد."
+    },
+    {
+     "change": "امسح الكاش بين القراءتين",
+     "result": "كل قراءة بتبقى طلب أول جديد."
+    }
+   ],
+   "related": [],
+   "run": true,
+   "runtime": "node"
+  },
+  {
+   "title": "mutate بعد تعديل",
+   "difficulty": "medium",
+   "objective": "تخلي الواجهة تطابق السيرفر بعد التعديل.",
+   "lang": "jsx",
+   "setup": "مشروع Next.js App Router مع SWR، وRoute Handler بيعدّل عنوان مقال.",
+   "code": "'use client';\n\nimport useSWR from 'swr';\n\nexport function PostTitle({ id }) {\n  const { data, mutate } = useSWR(`/api/posts/${id}`);\n\n  async function rename() {\n    await fetch(`/api/posts/${id}`, {\n      method: 'PATCH',\n      headers: { 'content-type': 'application/json' },\n      body: JSON.stringify({ title: 'عنوان جديد' })\n    });\n    await mutate();\n  }\n\n  if (!data) return <p>تحميل…</p>;\n  return (\n    <div>\n      <h2>{data.title}</h2>\n      <button onClick={rename}>تغيير العنوان</button>\n    </div>\n  );\n}",
+   "lines": [
+    [
+     "'use client';",
+     "المكوّن في المتصفح."
+    ],
+    [
+     "import useSWR from 'swr';",
+     "مكتبة الجلب."
+    ],
+    [
+     "export function PostTitle({ id }) {",
+     "مكوّن بياخد معرّف المقال."
+    ],
+    [
+     "const { data, mutate } = useSWR(`/api/posts/${id}`);",
+     "المفتاح فيه المعرّف، فكل مقال له كاش منفصل."
+    ],
+    [
+     "async function rename() {",
+     "دالة التعديل."
+    ],
+    [
+     "await fetch(`/api/posts/${id}`, {",
+     "بنبعت طلب تعديل للسيرفر."
+    ],
+    [
+     "method: 'PATCH',",
+     "نوع الطلب تعديل جزئي."
+    ],
+    [
+     "headers: { 'content-type': 'application/json' },",
+     "بنحدد إن البيانات JSON."
+    ],
+    [
+     "body: JSON.stringify({ title: 'عنوان جديد' })",
+     "البيانات المرسلة."
+    ],
+    [
+     "});",
+     "بنقفل خيارات الطلب."
+    ],
+    [
+     "await mutate();",
+     "بنعيد الجلب فتتحدث الواجهة."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "if (!data) return <p>تحميل…</p>;",
+     "حالة التحميل."
+    ],
+    [
+     "return (",
+     "بنرسم العنوان والزر."
+    ],
+    [
+     "<div>",
+     "حاوية العنوان والزر."
+    ],
+    [
+     "<h2>{data.title}</h2>",
+     "العنوان الحالي."
+    ],
+    [
+     "<button onClick={rename}>تغيير العنوان</button>",
+     "زر التعديل."
+    ],
+    [
+     "</div>",
+     "قفل العنصر."
+    ],
+    [
+     ");",
+     "قفل الرجوع."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ]
+   ],
+   "output": "بعد الضغط، الطلب بيتنفذ وmutate بتعيد الجلب، فالعنوان بيتحدث في الواجهة فورًا.",
+   "experiments": [
+    {
+     "change": "شيل await mutate()",
+     "result": "الواجهة بتفضل بالعنوان القديم لحد ما الصفحة تتعاد."
+    },
+    {
+     "change": "استخدم mutate({ ...data, title: \"عنوان جديد\" }, false)",
+     "result": "تحديث فوري في الواجهة بدون طلب، لكن ممكن يبقى مش مطابق لو السيرفر رفض."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "بحث بمفتاح متغير",
+   "difficulty": "easy",
+   "objective": "تربط الاستعلام بالمفتاح فكل بحث له كاش منفصل.",
+   "lang": "jsx",
+   "setup": "مشروع Next.js App Router، Route Handler للبحث /api/search?q=.",
+   "code": "'use client';\n\nimport { useState } from 'react';\nimport useSWR from 'swr';\n\nexport function Search() {\n  const [q, setQ] = useState('');\n  const key = q ? `/api/search?q=${encodeURIComponent(q)}` : null;\n  const { data, isLoading } = useSWR(key);\n\n  return (\n    <div>\n      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder=\"ابحث…\" />\n      {isLoading && <p>بيدوّر…</p>}\n      {data && <ul>{data.map((r) => <li key={r.id}>{r.title}</li>)}</ul>}\n    </div>\n  );\n}",
+   "lines": [
+    [
+     "'use client';",
+     "المكوّن في المتصفح."
+    ],
+    [
+     "import { useState } from 'react';",
+     "حالة نص البحث."
+    ],
+    [
+     "import useSWR from 'swr';",
+     "مكتبة الجلب."
+    ],
+    [
+     "export function Search() {",
+     "مكوّن البحث."
+    ],
+    [
+     "const [q, setQ] = useState('');",
+     "نص البحث الحالي."
+    ],
+    [
+     "const key = q ? `/api/search?q=${encodeURIComponent(q)}` : null;",
+     "المفتاح بيتغير مع الاستعلام، وnull بيمنع الطلب."
+    ],
+    [
+     "const { data, isLoading } = useSWR(key);",
+     "SWR بيجلب حسب المفتاح."
+    ],
+    [
+     "return (",
+     "بنرسم الحقل والنتائج."
+    ],
+    [
+     "<div>",
+     "حاوية البحث والنتائج."
+    ],
+    [
+     "<input value={q} onChange={(e) => setQ(e.target.value)} placeholder=\"ابحث…\" />",
+     "حقل البحث."
+    ],
+    [
+     "{isLoading && <p>بيدوّر…</p>}",
+     "مؤشر بحث."
+    ],
+    [
+     "{data && <ul>{data.map((r) => <li key={r.id}>{r.title}</li>)}</ul>}",
+     "النتائج لما توصل."
+    ],
+    [
+     "</div>",
+     "قفل العنصر."
+    ],
+    [
+     ");",
+     "قفل الرجوع."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ]
+   ],
+   "output": "كل استعلام له مفتاح خاص. لو رجعت لبحث سابق، النتائج بتظهر فورًا من الكاش مع إعادة تحقق في الخلفية.",
+   "experiments": [
+    {
+     "change": "استخدم مفتاح ثابت",
+     "result": "كل البحثات بتشارك نفس النتائج."
+    },
+    {
+     "change": "شيل null",
+     "result": "هيتبعت طلب بحقل فاضي مع أول تحميل."
+    }
+   ],
+   "related": []
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "مزوّد في مكوّن سيرفر",
+   "lang": "jsx",
+   "wrong": "export function Providers({ children }) { return <SWRConfig>{children}</SWRConfig>; }",
+   "whyWrong": "SWRConfig بيستخدم سياق عميل، فالمزوّد لازم يكون مكوّن عميل.",
+   "error": "خطأ: invalid hook/context.",
+   "right": "أضف 'use client' في ملف المزوّد",
+   "prevent": "أي مزوّد لمكتبة عميل بيتحط في ملف عميل."
+  },
+  {
+   "title": "مفتاح مش كامل",
+   "lang": "jsx",
+   "wrong": "useSWR('/api/search')",
+   "whyWrong": "بدون الاستعلام، المفتاح مش بيوصف الطلب، فالنتائج مش هتتغير.",
+   "error": "مفيش خطأ: نتائج ثابتة.",
+   "right": "حط كل معاملات الطلب في المفتاح",
+   "prevent": "المفتاح = العنوان + كل المعاملات."
+  },
+  {
+   "title": "نسيان mutate بعد الكتابة",
+   "lang": "jsx",
+   "wrong": "await fetch(url, { method: \"POST\" }); // بدون mutate",
+   "whyWrong": "الكاش بيفضل قديم والواجهة بتعرض بيانات مش مطابقة.",
+   "error": "مفيش خطأ: بيانات قديمة.",
+   "right": "mutate بعد أي كتابة",
+   "prevent": "كل عملية كتابة بتتبعت بـ mutate أو تحديث كاش."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "isLoading دايمًا true",
+   "meaning": "المفتاح null أو الـ fetcher بيرمي خطأ صامت.",
+   "fix": "تأكد من المفتاح ومن الـ fetcher."
+  },
+  {
+   "error": "البيانات مش بتتحدث بعد تعديل",
+   "meaning": "mutate مش بتتنفذ أو بتتنفذ على مفتاح تاني.",
+   "fix": "مرر نفس المفتاح لـ mutate."
+  },
+  {
+   "error": "طلبات كتير عند التنقل",
+   "meaning": "إعادة التحقق على التركيز شغالة بقوة.",
+   "fix": "اضبط revalidateOnFocus وdedupingInterval."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "حط المزوّد في layout كملف عميل.",
+   "المفتاح يشمل كل معاملات الطلب.",
+   "استخدم mutate بعد أي تعديل.",
+   "اعمل fetcher واحد بيتحقق من res.ok."
+  ],
+  "should": [
+   "اضبط revalidateOnFocus حسب طبيعة التطبيق.",
+   "استخدم مفتاح null لمنع الطلبات غير المطلوبة.",
+   "راقب عدد الطلبات في التطوير."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "SWR",
+   "b": "جلب في السيرفر",
+   "when": "SWR للبيانات الشخصية والتفاعلية. السيرفر للمحتوى المشترك."
+  },
+  {
+   "a": "mutate()",
+   "b": "mutate(data, false)",
+   "when": "الأولى بتعيد الجلب من السيرفر. التانية بتحدّث الكاش محليًا فورًا."
+  },
+  {
+   "a": "SWR",
+   "b": "useEffect يدوي",
+   "when": "SWR أقل كود وفيه كاش. اليدوي لحالة واحدة بسيطة."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أضف مزوّد SWR بfetcher موحّد في layout.",
+   "hint": "ملف عميل + 'use client'.",
+   "lang": "jsx",
+   "solution": "'use client';\nimport { SWRConfig } from 'swr';\nconst fetcher = (u) => fetch(u).then((r) => r.json());\nexport function Providers({ children }) {\n  return <SWRConfig value={{ fetcher }}>{children}</SWRConfig>;\n}"
+  },
+  {
+   "level": "medium",
+   "task": "أضف زر حذف مع mutate بعد الحذف.",
+   "hint": "DELETE ثم mutate.",
+   "lang": "jsx",
+   "solution": "async function remove(id) {\n  await fetch(`/api/posts/${id}`, { method: \"DELETE\" });\n  await mutate();\n}"
+  },
+  {
+   "level": "hard",
+   "task": "أضف بحث مع تأجيل (debounce) قبل تغيير المفتاح.",
+   "hint": "useEffect + setTimeout.",
+   "lang": "jsx",
+   "solution": "const [raw, setRaw] = useState(\"\");\nconst [q, setQ] = useState(\"\");\nuseEffect(() => {\n  const t = setTimeout(() => setQ(raw), 300);\n  return () => clearTimeout(t);\n}, [raw]);\nconst { data } = useSWR(q ? `/api/search?q=${encodeURIComponent(q)}` : null);"
+  },
+  {
+   "level": "real",
+   "task": "قارن عدد طلبات الصفحة قبل وبعد ضبط إعدادات إعادة التحقق.",
+   "hint": "Network tab.",
+   "lang": "bash",
+   "solution": "سجّل عدد الطلبات في دقيقة تنقل عادي، ثم بعد ضبط الإعدادات."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "فين بيتحط SWRConfig؟",
+   "options": [
+    "في مكوّن سيرفر",
+    "في مكوّن عميل داخل layout",
+    "في CSS",
+    "في package.json"
+   ],
+   "answer": 1,
+   "whyRight": "المزوّد مكوّن عميل بيغلف التطبيق.",
+   "whyWrong": [
+    "مش سيرفر.",
+    "صح.",
+    "مش CSS.",
+    "مش package."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "mutate بتستخدم بعد تعديل البيانات.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 0,
+   "whyRight": "لتحديث الكاش والواجهة.",
+   "whyWrong": [
+    "صح.",
+    "غلط."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه أثر مفتاح null في useSWR؟",
+   "options": [
+    "طلب دايمًا",
+    "مفيش طلب",
+    "خطأ",
+    "كاش دائم"
+   ],
+   "answer": 1,
+   "whyRight": "المفتاح null بيمنع الطلب.",
+   "whyWrong": [
+    "مش بيطلب.",
+    "صح.",
+    "مش خطأ.",
+    "مش كاش."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه أفضل مفتاح لبحث؟",
+   "options": [
+    "/api/search",
+    "/api/search?q=nextjs",
+    "search",
+    "null"
+   ],
+   "answer": 1,
+   "whyRight": "المفتاح لازم يحتوي الاستعلام.",
+   "whyWrong": [
+    "ناقص.",
+    "صح.",
+    "غامض.",
+    "بيمنع الطلب."
+   ]
+  },
+  {
+   "type": "fill",
+   "q": "أكمل: بعد تعديل بنستخدم ___ لتحديث الكاش.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "mutate.",
+   "modelAnswer": "mutate"
+  }
+ ],
+ "miniProject": {
+  "title": "قائمة مهام بـ SWR",
+  "goal": "تبني قائمة مهام بجلب في المتصفح، مع إضافة وحذف وتحديث فوري.",
+  "requirements": [
+   "مزوّد SWR بfetcher موحّد.",
+   "قائمة من Route Handler.",
+   "إضافة وحذف مع mutate."
+  ],
+  "steps": [
+   "اعمل Route Handler.",
+   "أضف المزوّد.",
+   "اكتب المكوّن.",
+   "أضف الإضافة والحذف.",
+   "اختبر التحديث.",
+   "قيس عدد الطلبات."
+  ],
+  "lang": "jsx",
+  "starter": "'use client';\nexport function Tasks() {\n  return <ul></ul>;\n}",
+  "solution": "'use client';\nimport useSWR from 'swr';\n\nexport function Tasks() {\n  const { data, mutate } = useSWR('/api/tasks');\n\n  async function add(title) {\n    await fetch('/api/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title }) });\n    await mutate();\n  }\n\n  async function remove(id) {\n    await fetch(`/api/tasks/${id}`, { method: 'DELETE' });\n    await mutate();\n  }\n\n  if (!data) return <p>تحميل…</p>;\n  return (\n    <div>\n      <button onClick={() => add('مهمة جديدة')}>إضافة</button>\n      <ul>{data.map((t) => <li key={t.id}>{t.title} <button onClick={() => remove(t.id)}>حذف</button></li>)}</ul>\n    </div>\n  );\n}",
+  "solutionNotes": "mutate بعد الإضافة والحذف بتضمن إن القائمة مطابقة للسيرفر، والمفتاح الثابت بيشارك الكاش بين كل مكان بيعرض المهام.",
+  "improvements": [
+   "أضف تحديث متفائل للحذف.",
+   "أضف حالة خطأ واضحة.",
+   "أضف عدّاد طلبات في التطوير."
+  ],
+  "deliverable": "قائمة مهام شغالة وعدد طلبات موثّق."
+ },
+ "summary": [
+  "SWR بيعرض الكاش فورًا ويعيد التحقق في الخلفية.",
+  "SWRConfig بيوحد الـ fetcher والإعدادات، ولازم يكون مكوّن عميل.",
+  "المفتاح لازم يوصف الطلب بكل معاملاته.",
+  "mutate بعد أي تعديل بتمنع بيانات قديمة في الواجهة.",
+  "مفتاح null بيمنع الطلبات غير المطلوبة."
+ ],
+ "glossary": [
+  {
+   "ar": "مزوّد",
+   "en": "Provider",
+   "meaning": "غلاف بيوفر إعدادات لكل المكوّنات."
+  },
+  {
+   "ar": "تحديث كاش",
+   "en": "mutate",
+   "meaning": "تعديل أو إعادة جلب بيانات مفتاح."
+  },
+  {
+   "ar": "تأجيل",
+   "en": "Debounce",
+   "meaning": "تأخير التنفيذ لحد توقف الإدخال."
+  }
+ ],
+ "references": [
+  {
+   "title": "SWR — Getting Started",
+   "url": "https://swr.vercel.app/docs/getting-started"
+  },
+  {
+   "title": "Next.js — Fetching data",
+   "url": "https://nextjs.org/docs/app/getting-started/fetching-data"
+  }
+ ],
+ "nextLessonId": "nextjs_roadmap/client_side_fetching/react_query",
+ "contentVersion": "3.0",
+ "checklist": [
+  "تثبت SWR وتستخدمه في مكوّن عميل جوه Next.js.",
+  "تعمل مزوّد مشترك بإعدادات موحّدة.",
+  "تستخدم mutate بعد تعديل بيانات.",
+  "تتعامل مع ترقيم وبحث بمفاتيح متغيرة."
+ ]
+}

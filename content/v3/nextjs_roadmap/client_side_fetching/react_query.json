@@ -1,0 +1,588 @@
+{
+ "id": "nextjs_roadmap/client_side_fetching/react_query",
+ "roadmapId": "nextjs_roadmap",
+ "sectionId": "client_side_fetching",
+ "topicId": "client_side_fetching",
+ "lessonId": "react_query",
+ "slug": "react-query",
+ "titleAr": "React Query في Next.js: إعداد واستخدام",
+ "titleEn": "React Query in Next.js",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 25,
+ "prerequisites": [
+  "nextjs_roadmap/client_side_fetching/swr"
+ ],
+ "objectives": [
+  "تضيف QueryClientProvider بشكل صح في App Router.",
+  "تستخدم useQuery للقراءة وuseMutation للكتابة.",
+  "تبطل كاش الاستعلامات بعد تعديل بـ invalidateQueries.",
+  "تضبط staleTime وretry حسب طبيعة البيانات."
+ ],
+ "introduction": "React Query (اسمها الحالي TanStack Query) مكتبة لإدارة البيانات اللي بتيجي من السيرفر. الفرق بينها وبين SWR إنها أوسع: mutations، تحديث متفائل، ترقيم، وأدوات تطوير. في Next.js محتاج تفهم مكان المزوّد الصح، وإمتى الكاش بيتحسب قديم.",
+ "what": "الإعداد: QueryClientProvider في مكوّن عميل بيغلف التطبيق. مهم: الكلاينت بيتعمل مرة واحدة لكل طلب في السيرفر، مش كمتغير عام، وإلا ممكن بيانات مستخدم تتسرب لمستخدم تاني.\n\nالقراءة: useQuery({ queryKey, queryFn }) وبترجع data وisPending وerror.\n\nالكتابة: useMutation({ mutationFn, onSuccess }) وبعد النجاح بتنادي queryClient.invalidateQueries({ queryKey }) لإعادة جلب البيانات المتأثرة.\n\nالضبط: staleTime بتحدد امتى البيانات تتحسب قديمة، وretry بتحدد عدد المحاولات عند الفشل.",
+ "termEn": "React Query",
+ "why": "لو عملت الكلاينت كمتغير عام في موديول، هيبقى مشترك بين كل الطلبات على السيرفر. ولو مبطلتش الاستعلامات بعد تعديل، المستخدم هيشوف بيانات قديمة ويحس إن الموقع مش شغال.",
+ "analogy": {
+  "text": "زي مخزن أدوية في عيادة: كل عيادة ليها مخزنها الخاص، ومش منطقي كل العيادات تشارك مخزن واحد. ولما توصل شحنة جديدة، بتعلّم على الأصناف المتأثرة إنها محتاجة تحديث.",
+  "examples": [
+   {
+    "scene": "كل عيادة ليها مخزن.",
+    "maps": "QueryClient لكل طلب في السيرفر."
+   },
+   {
+    "scene": "لكل صنف صلاحية.",
+    "maps": "staleTime."
+   },
+   {
+    "scene": "تعليم الأصناف المتأثرة بعد شحنة.",
+    "maps": "invalidateQueries بعد mutation."
+   }
+  ],
+  "diagram": "QueryClientProvider → useQuery (كاش) → useMutation (كتابة) → invalidateQueries → إعادة جلب.",
+  "limits": "التشبيه مفيد، لكن الكاش في الذاكرة: بيروح مع إعادة تحميل الصفحة، ومش بديل عن كاش السيرفر للبيانات المشتركة."
+ },
+ "terms": [
+  {
+   "ar": "كلاينت الاستعلام",
+   "en": "QueryClient",
+   "meaning": "الكائن اللي بيدير الكاش."
+  },
+  {
+   "ar": "تعديل",
+   "en": "Mutation",
+   "meaning": "عملية كتابة على السيرفر."
+  },
+  {
+   "ar": "إبطال استعلام",
+   "en": "invalidateQueries",
+   "meaning": "تعليم استعلامات إنها قديمة."
+  },
+  {
+   "ar": "مدة الصلاحية",
+   "en": "staleTime",
+   "meaning": "المدة اللي البيانات فيها حديثة."
+  }
+ ],
+ "syntax": {
+  "code": "// app/providers.jsx\n'use client';\nimport { QueryClient, QueryClientProvider } from '@tanstack/react-query';\nimport { useState } from 'react';\n\nexport function Providers({ children }) {\n  const [client] = useState(() => new QueryClient({\n    defaultOptions: { queries: { staleTime: 30_000, retry: 2 } }\n  }));\n  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;\n}\n\n// مكوّن\n'use client';\nimport { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';\n\nexport function Tasks() {\n  const qc = useQueryClient();\n  const { data, isPending } = useQuery({ queryKey: ['tasks'], queryFn: () => fetch('/api/tasks').then((r) => r.json()) });\n  const add = useMutation({\n    mutationFn: (title) => fetch('/api/tasks', { method: 'POST', body: JSON.stringify({ title }) }),\n    onSuccess: () => qc.invalidateQueries({ queryKey: ['tasks'] })\n  });\n  if (isPending) return <p>تحميل…</p>;\n  return <button onClick={() => add.mutate('مهمة')}>إضافة ({data.length})</button>;\n}",
+  "lang": "jsx",
+  "notes": [
+   "الكلاينت بيتعمل داخل useState لضمان نسخة واحدة.",
+   "queryKey مصفوفة، وأول عنصر اسم المجموعة.",
+   "onSuccess بيبطل الاستعلامات المتأثرة.",
+   "staleTime بيقلل الطلبات غير الضرورية."
+  ]
+ },
+ "examples": [
+  {
+   "title": "إبطال مفتاح أب بيمس الفرعي",
+   "difficulty": "easy",
+   "objective": "تفهم إزاي إبطال مجموعة بيشمل كل مفاتيحها الفرعية.",
+   "lang": "js",
+   "code": "const queries = [['tasks'], ['tasks', 1], ['tasks', 2], ['users']];\nconst invalidated = queries.filter((k) => k[0] === 'tasks');\nfor (const key of queries) {\n  const hit = invalidated.some((k) => k.join('/') === key.join('/'));\n  console.log(key.join('/'), hit ? 'اتابطل' : 'فضل زي ما هو');\n}\nconsole.log('عدد الاستعلامات المبطلة:', invalidated.length);",
+   "lines": [
+    [
+     "const queries = [['tasks'], ['tasks', 1], ['tasks', 2], ['users']];",
+     "مفاتيح استعلامات مختلفة."
+    ],
+    [
+     "const invalidated = queries.filter((k) => k[0] === 'tasks');",
+     "كل المفاتيح اللي بتبدأ بـ tasks."
+    ],
+    [
+     "for (const key of queries) {",
+     "بنلف على المفاتيح."
+    ],
+    [
+     "const hit = invalidated.some((k) => k.join('/') === key.join('/'));",
+     "بنتحقق لو المفتاح متأثر."
+    ],
+    [
+     "console.log(key.join('/'), hit ? 'اتابطل' : 'فضل زي ما هو');",
+     "بنطبع النتيجة لكل مفتاح."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "console.log('عدد الاستعلامات المبطلة:', invalidated.length);",
+     "عدد الاستعلامات اللي هتتعاد."
+    ]
+   ],
+   "output": "tasks اتابطل\ntasks/1 اتابطل\ntasks/2 اتابطل\nusers فضل زي ما هو\nعدد الاستعلامات المبطلة: 3",
+   "experiments": [
+    {
+     "change": "أبطل ['tasks', 1] بس",
+     "result": "الصفحة الأولى بس هتتعاد."
+    },
+    {
+     "change": "أبطل ['users'] كمان",
+     "result": "كل الاستعلامات هتتعاد."
+    }
+   ],
+   "related": [],
+   "run": true,
+   "runtime": "node"
+  },
+  {
+   "title": "مزوّد الاستعلامات في layout",
+   "difficulty": "medium",
+   "objective": "تضيف المزوّد بإعدادات موحّدة من غير تسريب بين الطلبات.",
+   "lang": "jsx",
+   "setup": "مشروع Next.js App Router ومكتبة @tanstack/react-query مثبتة.",
+   "code": "// app/providers.jsx\n'use client';\n\nimport { QueryClient, QueryClientProvider } from '@tanstack/react-query';\nimport { useState } from 'react';\n\nexport function Providers({ children }) {\n  const [client] = useState(\n    () => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 2 } } })\n  );\n  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;\n}\n\n// app/layout.jsx\nimport { Providers } from './providers';\n\nexport default function RootLayout({ children }) {\n  return (\n    <html lang=\"ar\">\n      <body><Providers>{children}</Providers></body>\n    </html>\n  );\n}",
+   "lines": [
+    [
+     "// app/providers.jsx",
+     "ملف المزوّد."
+    ],
+    [
+     "'use client';",
+     "المزوّد مكوّن عميل."
+    ],
+    [
+     "import { QueryClient, QueryClientProvider } from '@tanstack/react-query';",
+     "الكلاينت والمزوّد."
+    ],
+    [
+     "import { useState } from 'react';",
+     "بنحتاج حالة لتثبيت الكلاينت."
+    ],
+    [
+     "export function Providers({ children }) {",
+     "المزوّد بيغلف التطبيق."
+    ],
+    [
+     "const [client] = useState(",
+     "نسخة واحدة لكل تحميل، ومش مشتركة بين الطلبات."
+    ],
+    [
+     "() => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 2 } } })",
+     "إعدادات موحّدة: صلاحية 30 ثانية ومحاولتين."
+    ],
+    [
+     ");",
+     "قفل الرجوع."
+    ],
+    [
+     "return <QueryClientProvider client={client}>{children}</QueryClientProvider>;",
+     "بنوفر الكلاينت لكل المكوّنات."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "// app/layout.jsx",
+     "ملف الـ layout."
+    ],
+    [
+     "import { Providers } from './providers';",
+     "بنستورد المزوّد."
+    ],
+    [
+     "export default function RootLayout({ children }) {",
+     "جذر التطبيق مكوّن سيرفر."
+    ],
+    [
+     "return (",
+     "بنرسم الهيكل."
+    ],
+    [
+     "<html lang=\"ar\">",
+     "بنحدد اللغة العربية."
+    ],
+    [
+     "<body><Providers>{children}</Providers></body>",
+     "المزوّد بيغلف كل الصفحات."
+    ],
+    [
+     "</html>",
+     "قفل العنصر."
+    ],
+    [
+     ");",
+     "قفل الرجوع."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ]
+   ],
+   "output": "كل استعلام في التطبيق بيستخدم كلاينت واحد لكل تحميل، بإعدادات موحّدة، ومن غير خطر مشاركة كاش بين مستخدمين على السيرفر.",
+   "experiments": [
+    {
+     "change": "استخدم متغير عام خارج المكوّن",
+     "result": "خطر مشاركة كاش بين الطلبات على السيرفر."
+    },
+    {
+     "change": "ارفع staleTime لـ 5 دقايق",
+     "result": "طلبات أقل، لكن بيانات ممكن تبقى قديمة أكتر."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "إضافة مع إبطال الكاش",
+   "difficulty": "medium",
+   "objective": "تكتب mutation بتبطل قائمة المهام بعد النجاح.",
+   "lang": "jsx",
+   "setup": "مشروع Next.js App Router مع المزوّد وRoute Handler للمهام.",
+   "code": "'use client';\n\nimport { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';\n\nasync function postJson(url, body) {\n  const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });\n  if (!res.ok) throw new Error('HTTP ' + res.status);\n  return res.json();\n}\n\nexport function Tasks() {\n  const qc = useQueryClient();\n  const tasks = useQuery({ queryKey: ['tasks'], queryFn: () => fetch('/api/tasks').then((r) => r.json()) });\n  const add = useMutation({ mutationFn: (title) => postJson('/api/tasks', { title }), onSuccess: () => qc.invalidateQueries({ queryKey: ['tasks'] }) });\n\n  if (tasks.isPending) return <p>تحميل…</p>;\n  if (tasks.error) return <p>خطأ</p>;\n\n  return (\n    <div>\n      <button onClick={() => add.mutate('مهمة جديدة')}>إضافة</button>\n      <ul>{tasks.data.map((t) => <li key={t.id}>{t.title}</li>)}</ul>\n    </div>\n  );\n}",
+   "lines": [
+    [
+     "'use client';",
+     "المكوّن في المتصفح."
+    ],
+    [
+     "import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';",
+     "قراءة وكتابة وكلاينت."
+    ],
+    [
+     "async function postJson(url, body) {",
+     "دالة مساعدة لطلب POST."
+    ],
+    [
+     "const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });",
+     "بنبعت الطلب بالنوع والبيانات."
+    ],
+    [
+     "if (!res.ok) throw new Error('HTTP ' + res.status);",
+     "بنحوّل رد الخطأ لاستثناء."
+    ],
+    [
+     "return res.json();",
+     "بنرجع البيانات."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "export function Tasks() {",
+     "مكوّن المهام."
+    ],
+    [
+     "const qc = useQueryClient();",
+     "بنوصل لكلاينت الكاش."
+    ],
+    [
+     "const tasks = useQuery({ queryKey: ['tasks'], queryFn: () => fetch('/api/tasks').then((r) => r.json()) });",
+     "استعلام القراءة بمفتاح tasks."
+    ],
+    [
+     "const add = useMutation({ mutationFn: (title) => postJson('/api/tasks', { title }), onSuccess: () => qc.invalidateQueries({ queryKey: ['tasks'] }) });",
+     "الكتابة، وبعد النجاح بنبطل القائمة فتتعاد."
+    ],
+    [
+     "if (tasks.isPending) return <p>تحميل…</p>;",
+     "حالة التحميل."
+    ],
+    [
+     "if (tasks.error) return <p>خطأ</p>;",
+     "حالة الخطأ."
+    ],
+    [
+     "return (",
+     "بنرسم الزر والقائمة."
+    ],
+    [
+     "<div>",
+     "حاوية المكونات."
+    ],
+    [
+     "<button onClick={() => add.mutate('مهمة جديدة')}>إضافة</button>",
+     "زر الإضافة."
+    ],
+    [
+     "<ul>{tasks.data.map((t) => <li key={t.id}>{t.title}</li>)}</ul>",
+     "قائمة المهام."
+    ],
+    [
+     "</div>",
+     "قفل العنصر."
+    ],
+    [
+     ");",
+     "قفل الرجوع."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ]
+   ],
+   "output": "بعد الضغط، المهمة بتتحفظ والاستعلام بيتبطل، فالقائمة بتتعاد وتظهر المهمة الجديدة.",
+   "experiments": [
+    {
+     "change": "شيل onSuccess",
+     "result": "القائمة هتفضل قديمة لحد تحديث يدوي."
+    },
+    {
+     "change": "أضف تحديث متفائل",
+     "result": "المهمة بتظهر فورًا قبل تأكيد السيرفر، ولو فشل بتترجع."
+    }
+   ],
+   "related": []
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "كلاينت عام في موديول",
+   "lang": "jsx",
+   "wrong": "const queryClient = new QueryClient();\nexport default function Providers({ children }) { ... }",
+   "whyWrong": "في السيرفر الكلاينت هيبقى مشترك بين الطلبات، وممكن بيانات مستخدم توصل لمستخدم تاني.",
+   "error": "مفيش خطأ: خطر تسريب.",
+   "right": "اعمل الكلاينت داخل useState",
+   "prevent": "أي كائن حالة لكل طلب يتعمل جوه المكوّن."
+  },
+  {
+   "title": "نسيان المزوّد",
+   "lang": "jsx",
+   "wrong": "useQuery(...) بدون QueryClientProvider",
+   "whyWrong": "المكتبة محتاجة كلاينت في السياق.",
+   "error": "Error: No QueryClient set.",
+   "right": "أضف المزوّد في layout",
+   "prevent": "أي مكتبة سياق محتاجة مزوّد في الجذر."
+  },
+  {
+   "title": "مفتاح مش بيوصف البيانات",
+   "lang": "jsx",
+   "wrong": "useQuery({ queryKey: ['data'], queryFn: ... })",
+   "whyWrong": "مفتاح عام بيخلي استعلامات مختلفة تتشارك نفس الكاش.",
+   "error": "مفيش خطأ: بيانات مختلطة.",
+   "right": "مفتاح وصفي زي [\"tasks\", filters]",
+   "prevent": "المفتاح يعكس نوع البيانات ومعاملاتها."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "No QueryClient set",
+   "meaning": "المزوّد مش موجود أو خارج الشجرة.",
+   "fix": "أضف QueryClientProvider في layout."
+  },
+  {
+   "error": "البيانات مش بتتحدث بعد الحفظ",
+   "meaning": "الاستعلام مش مبطّل.",
+   "fix": "استخدم invalidateQueries في onSuccess."
+  },
+  {
+   "error": "طلبات كتير متكررة",
+   "meaning": "staleTime صفر وإعادة التحقق على التركيز شغالة.",
+   "fix": "اضبط staleTime وrefetchOnWindowFocus."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "اعمل QueryClient داخل useState لكل طلب.",
+   "أضف QueryClientProvider في الجذر.",
+   "استخدم مفاتيح وصفية هرمية.",
+   "أبطل الاستعلامات المتأثرة بعد أي تعديل."
+  ],
+  "should": [
+   "اضبط staleTime لتقليل الطلبات.",
+   "استخدم devtools في التطوير.",
+   "استخدم تحديث متفائل للتجارب الحساسة للسرعة."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "React Query",
+   "b": "SWR",
+   "when": "React Query أغنى في الmutations والأدوات. SWR أخف وأبسط."
+  },
+  {
+   "a": "staleTime",
+   "b": "cacheTime",
+   "when": "staleTime امتى البيانات قديمة. cacheTime امتى الكاش يتمسح بعد آخر استخدام."
+  },
+  {
+   "a": "invalidateQueries",
+   "b": "refetch",
+   "when": "الأولى تعليم للاستعلامات المتأثرة. التانية إعادة جلب فورية لاستعلام واحد."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أضف QueryClientProvider في layout بstaleTime 30 ثانية.",
+   "hint": "useState + QueryClient.",
+   "lang": "jsx",
+   "solution": "'use client';\nimport { QueryClient, QueryClientProvider } from '@tanstack/react-query';\nimport { useState } from 'react';\nexport function Providers({ children }) {\n  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 30000 } } }));\n  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;\n}"
+  },
+  {
+   "level": "medium",
+   "task": "اكتب useQuery لجلب /api/users.",
+   "hint": "queryKey وqueryFn.",
+   "lang": "jsx",
+   "solution": "const { data, isPending } = useQuery({ queryKey: ['users'], queryFn: () => fetch('/api/users').then((r) => r.json()) });"
+  },
+  {
+   "level": "hard",
+   "task": "أضف mutation لحذف مستخدم مع إبطال القائمة وتحديث متفائل.",
+   "hint": "onMutate وonError.",
+   "lang": "jsx",
+   "solution": "const del = useMutation({\n  mutationFn: (id) => fetch(`/api/users/${id}`, { method: 'DELETE' }),\n  onMutate: async (id) => {\n    await qc.cancelQueries({ queryKey: ['users'] });\n    const prev = qc.getQueryData(['users']);\n    qc.setQueryData(['users'], (old) => old.filter((u) => u.id !== id));\n    return { prev };\n  },\n  onError: (_e, _id, ctx) => qc.setQueryData(['users'], ctx.prev),\n  onSettled: () => qc.invalidateQueries({ queryKey: ['users'] })\n});"
+  },
+  {
+   "level": "real",
+   "task": "قارن عدد الطلبات بين staleTime 0 و30000 في تنقل عادي.",
+   "hint": "devtools أو Network.",
+   "lang": "bash",
+   "solution": "سجّل عدد الطلبات في دقيقة تنقل في الحالتين."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "فين يتعمل QueryClient؟",
+   "options": [
+    "متغير عام في الموديول",
+    "داخل useState في مكوّن المزوّد",
+    "في CSS",
+    "في next.config"
+   ],
+   "answer": 1,
+   "whyRight": "لضمان نسخة واحدة لكل تحميل ومنع التسريب.",
+   "whyWrong": [
+    "خطر تسريب.",
+    "صح.",
+    "مش CSS.",
+    "مش config."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "invalidateQueries بيجبر الاستعلامات على إعادة الجلب.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 0,
+   "whyRight": "بيعلمها كقديمة فبتتعاد.",
+   "whyWrong": [
+    "صح.",
+    "غلط."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه اللي يحصل بعد mutation من غير إبطال؟",
+   "options": [
+    "القائمة تتحدث فورًا",
+    "القائمة تفضل قديمة",
+    "الكاش يتمسح",
+    "الصفحة تتعاد"
+   ],
+   "answer": 1,
+   "whyRight": "مفيش إشارة للاستعلام إن بياناته قديمة.",
+   "whyWrong": [
+    "مش هتتحدث.",
+    "صح.",
+    "مش بيتمسح.",
+    "مش بتتعاد."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه فايدة staleTime؟",
+   "options": [
+    "بتمنع كل الطلبات",
+    "بتقلل الطلبات غير الضرورية",
+    "بتمسح الكاش",
+    "بتسرّع السيرفر"
+   ],
+   "answer": 1,
+   "whyRight": "البيانات الحديثة مش بتتعاد جلبها.",
+   "whyWrong": [
+    "مش بتمنع.",
+    "صح.",
+    "مش بتمسح.",
+    "مش سرعة السيرفر."
+   ]
+  },
+  {
+   "type": "fill",
+   "q": "أكمل: بعد الكتابة بنستخدم ___ لإبطال الاستعلامات.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "invalidateQueries.",
+   "modelAnswer": "invalidateQueries"
+  }
+ ],
+ "miniProject": {
+  "title": "قائمة مهام بـ React Query",
+  "goal": "تبني قائمة مهام بقراءة وكتابة وإبطال كاش وإعدادات موحّدة.",
+  "requirements": [
+   "QueryClientProvider مع staleTime.",
+   "useQuery للقائمة.",
+   "useMutation للإضافة والحذف مع إبطال."
+  ],
+  "steps": [
+   "أضف المزوّد.",
+   "اكتب useQuery.",
+   "أضف mutation للإضافة.",
+   "أضف mutation للحذف.",
+   "اختبر التحديث.",
+   "قارن عدد الطلبات."
+  ],
+  "lang": "jsx",
+  "starter": "'use client';\nexport function Tasks() {\n  return <ul></ul>;\n}",
+  "solution": "'use client';\nimport { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';\n\nexport function Tasks() {\n  const qc = useQueryClient();\n  const { data, isPending } = useQuery({\n    queryKey: ['tasks'],\n    queryFn: () => fetch('/api/tasks').then((r) => r.json())\n  });\n\n  const add = useMutation({\n    mutationFn: (title) => fetch('/api/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title }) }),\n    onSuccess: () => qc.invalidateQueries({ queryKey: ['tasks'] })\n  });\n\n  const del = useMutation({\n    mutationFn: (id) => fetch(`/api/tasks/${id}`, { method: 'DELETE' }),\n    onSuccess: () => qc.invalidateQueries({ queryKey: ['tasks'] })\n  });\n\n  if (isPending) return <p>تحميل…</p>;\n  return (\n    <div>\n      <button onClick={() => add.mutate('مهمة جديدة')}>إضافة</button>\n      <ul>{data.map((t) => <li key={t.id}>{t.title} <button onClick={() => del.mutate(t.id)}>حذف</button></li>)}</ul>\n    </div>\n  );\n}",
+  "solutionNotes": "الإبطال في onSuccess بيضمن إن القائمة مطابقة للسيرفر بعد أي كتابة، وstaleTime في المزوّد بيقلل الطلبات عند التنقل.",
+  "improvements": [
+   "أضف تحديث متفائل للحذف.",
+   "أضف ترقيم بمفتاح فيه الصفحة.",
+   "فعّل devtools في التطوير."
+  ],
+  "deliverable": "قائمة مهام شغالة وعدد طلبات موثّق قبل وبعد ضبط staleTime."
+ },
+ "summary": [
+  "QueryClient بيتعمل داخل useState، مش كمتغير عام.",
+  "useQuery للقراءة وuseMutation للكتابة.",
+  "invalidateQueries بعد الكتابة بيمنع بيانات قديمة.",
+  "المفاتيح الهرمية بتسمح بإبطال مجموعات.",
+  "staleTime بيقلل الطلبات غير الضرورية."
+ ],
+ "glossary": [
+  {
+   "ar": "كلاينت",
+   "en": "QueryClient",
+   "meaning": "مدير الكاش والاستعلامات."
+  },
+  {
+   "ar": "إبطال",
+   "en": "Invalidate",
+   "meaning": "تعليم البيانات كقديمة."
+  },
+  {
+   "ar": "تحديث متفائل",
+   "en": "Optimistic update",
+   "meaning": "تحديث الواجهة قبل تأكيد السيرفر."
+  },
+  {
+   "ar": "مفتاح",
+   "en": "Query key",
+   "meaning": "معرّف الكاش."
+  }
+ ],
+ "references": [
+  {
+   "title": "TanStack Query — Quick Start",
+   "url": "https://tanstack.com/query/latest/docs/framework/react/quick-start"
+  },
+  {
+   "title": "Next.js — Fetching data",
+   "url": "https://nextjs.org/docs/app/getting-started/fetching-data"
+  }
+ ],
+ "nextLessonId": "nextjs_roadmap/caching/request_memoization",
+ "contentVersion": "3.0",
+ "checklist": [
+  "تضيف QueryClientProvider بشكل صح في App Router.",
+  "تستخدم useQuery للقراءة وuseMutation للكتابة.",
+  "تبطل كاش الاستعلامات بعد تعديل بـ invalidateQueries.",
+  "تضبط staleTime وretry حسب طبيعة البيانات."
+ ]
+}

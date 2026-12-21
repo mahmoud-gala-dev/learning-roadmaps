@@ -1,0 +1,507 @@
+{
+ "id": "nextjs_roadmap/csr/useeffect_fetching",
+ "roadmapId": "nextjs_roadmap",
+ "sectionId": "csr",
+ "topicId": "csr",
+ "lessonId": "useeffect_fetching",
+ "slug": "useeffect-fetching",
+ "titleAr": "الجلب في المتصفح بـ useEffect",
+ "titleEn": "Client-side fetching with useEffect",
+ "difficulty": "intermediate",
+ "level": 2,
+ "estimatedMinutes": 25,
+ "prerequisites": [
+  "nextjs_roadmap/isr/on_demand_revalidation"
+ ],
+ "objectives": [
+  "تعرف إمتى يكون الجلب في المتصفح هو الاختيار الصح.",
+  "تكتب جلب بـ useEffect بشكل صح مع معالجة حالات التحميل والخطأ.",
+  "تفهم مشاكل useEffect في الجلب: طلبات مكررة وسباق الردود.",
+  "تفرّق بين الجلب في المتصفح والجلب في السيرفر في الأثر على المستخدم."
+ ],
+ "introduction": "الجلب في السيرفر هو الافتراضي المريح: الصفحة بتوصل للمستخدم وبياناتها جاهزة. لكن فيه حالات لازم فيها البيانات تتحمّل في المتصفح: بيانات المستخدم نفسه بعد تسجيل الدخول، أو محتوى بيتحدّث كل ثانية، أو تفاعل بيحصل بعد ما الصفحة ظهرت. أول أداة بتقابلها هنا useEffect، وهي أداة قوية لكن سهل تستخدمها غلط.",
+ "what": "الفكرة الأساسية: المكوّن بيرسم أول مرة بحالة تحميل، وبعد ما يتركب في المتصفح بينفّذ دالة الجلب جوه useEffect. لما البيانات توصل، بيتحدّث الحالة فيعيد الرسم بالبيانات.\n\nالشكل الصح محتاج ثلاث حالات: تحميل، خطأ، وبيانات. ومحتاج كمان إلغاء الطلب أو تجاهل الرد لو المكوّن اتفك قبل ما الرد يوصل، وإلا هيحصل تحذير أو تحديث لحالة مكوّن مش موجود.\n\nفيه مشاكل معروفة في النمط ده: طلبات مكررة في كل مرة المكوّن يتركب، وسباق الردود (رد قديم يوصل بعد الجديد فيغطي عليه)، ومفيش كاش مشترك بين المكوّنات. عشان كده فيه مكتبات مخصصة زي SWR وReact Query بتحل ده، وهنشوفها في الدرس الجاي.",
+ "termEn": "Client-side fetching",
+ "why": "لو استخدمت useEffect في مكان كان ممكن فيه الجلب في السيرفر، هتدفع تمن مفيش داعي له: المستخدم بيشوف هيكل فاضي ثم بيانات، ومحركات البحث ممكن متشوفش المحتوى، والطلب بيتبعت من جهاز المستخدم فأي مفتاح API بيبقى مكشوف.\n\nولو استخدمته صح، هو أداة معقولة لحاجات محدودة: بيانات المستخدم الشخصية بعد الدخول، محتوى تفاعلي، أو بيانات بتتغير بسرعة.",
+ "analogy": {
+  "text": "الجلب في السيرفر زي مطعم بيقدم لك الطبق جاهز على الترابيزة. الجلب في المتصفح زي مطعم بيديك المنيو فاضي، وبعدين تطلب، وتستنى، وييجي الأكل. لو الأكل كان جاهز أصلًا، إيه لزوم الانتظار؟",
+  "examples": [
+   {
+    "scene": "طبق جاهز على الترابيزة.",
+    "maps": "بيانات جاهزة في HTML الصفحة."
+   },
+   {
+    "scene": "منيو فاضي ثم طلب ثم انتظار.",
+    "maps": "حالة تحميل ثم جلب ثم رسم."
+   },
+   {
+    "scene": "طلبك بيتلغي لو قمت من الترابيزة.",
+    "maps": "إلغاء الطلب عند فك المكوّن."
+   }
+  ],
+  "diagram": "رسم أولي (تحميل) → useEffect بينفّذ → طلب fetch → رد → تحديث الحالة → رسم بالبيانات.",
+  "limits": "التشبيه مفيد، لكنه مش دقيق في حاجة: في المتصفح الطلب بيتبعت من جهاز المستخدم نفسه، فمهما حاولت تخبي المفتاح، هو موجود في الكود اللي وصل للمتصفح."
+ },
+ "terms": [
+  {
+   "ar": "جلب في المتصفح",
+   "en": "Client-side fetching",
+   "meaning": "طلب بيانات بيتنفذ في المتصفح بعد التحميل."
+  },
+  {
+   "ar": "أثر جانبي",
+   "en": "Side effect",
+   "meaning": "كود بيتنفذ بعد الرسم زي الجلب."
+  },
+  {
+   "ar": "سباق الردود",
+   "en": "Race condition",
+   "meaning": "رد قديم بيوصل بعد الأحدث فيغطي عليه."
+  },
+  {
+   "ar": "إلغاء الطلب",
+   "en": "Abort",
+   "meaning": "وقف الطلب لما المكوّن يتفك."
+  }
+ ],
+ "syntax": {
+  "code": "'use client';\nimport { useEffect, useState } from 'react';\n\nexport default function Posts() {\n  const [posts, setPosts] = useState([]);\n  const [loading, setLoading] = useState(true);\n  const [error, setError] = useState(null);\n\n  useEffect(() => {\n    const controller = new AbortController();\n    fetch('https://api.example.com/posts', { signal: controller.signal })\n      .then((r) => {\n        if (!r.ok) throw new Error('failed');\n        return r.json();\n      })\n      .then(setPosts)\n      .catch((e) => { if (e.name !== 'AbortError') setError(e); })\n      .finally(() => setLoading(false));\n    return () => controller.abort();\n  }, []);\n\n  if (loading) return <p>جاري التحميل…</p>;\n  if (error) return <p>حصل خطأ</p>;\n  return <ul>{posts.map((p) => <li key={p.id}>{p.title}</li>)}</ul>;\n}",
+  "lang": "jsx",
+  "notes": [
+   "'use client' مطلوبة لأن المكوّن بيستخدم حالة وأثر جانبي.",
+   "AbortController بيمنع تحديث حالة مكوّن اتفك.",
+   "لازم تعالج !r.ok لأن fetch مش بيرمي خطأ على 404.",
+   "المصفوفة الفاضية [] معناها التنفيذ مرة واحدة عند التركيب."
+  ]
+ },
+ "examples": [
+  {
+   "title": "محاكاة حالات الجلب الثلاث",
+   "difficulty": "easy",
+   "objective": "تتأكد إن الواجهة بتمر بالحالات الثلاث بالترتيب الصح.",
+   "lang": "js",
+   "code": "let state = 'loading';\nconst steps = ['loading', 'success'];\nfor (const next of steps) {\n  state = next;\n  console.log('الحالة:', state);\n}\nconst failed = 'error';\nconsole.log('لو الطلب فشل:', failed);\nconsole.log('عدد الحالات المطلوبة:', new Set([state, failed]).size);",
+   "lines": [
+    [
+     "let state = 'loading';",
+     "بنبدأ بحالة تحميل."
+    ],
+    [
+     "const steps = ['loading', 'success'];",
+     "تسلسل الحالات عند النجاح."
+    ],
+    [
+     "for (const next of steps) {",
+     "بنلف على الحالات."
+    ],
+    [
+     "state = next;",
+     "بنحدّث الحالة."
+    ],
+    [
+     "console.log('الحالة:', state);",
+     "بنطبع الحالة الحالية."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "const failed = 'error';",
+     "حالة الفشل."
+    ],
+    [
+     "console.log('لو الطلب فشل:', failed);",
+     "بنوضّح حالة الخطأ."
+    ],
+    [
+     "console.log('عدد الحالات المطلوبة:', new Set([state, failed]).size);",
+     "الحالات الأساسية: تحميل ونجاح وخطأ."
+    ]
+   ],
+   "output": "الحالة: loading\nالحالة: success\nلو الطلب فشل: error\nعدد الحالات المطلوبة: 2",
+   "experiments": [
+    {
+     "change": "أضف حالة empty لما البيانات فاضية",
+     "result": "الواجهة بتبقى أوضح للمستخدم من قائمة فاضية."
+    },
+    {
+     "change": "ابدأ من حالة success مباشرة",
+     "result": "المستخدم مش هيشوف مؤشر تحميل، لكن لو الطلب اتأخر هتبقى الواجهة مضللة."
+    }
+   ],
+   "related": [],
+   "run": true,
+   "runtime": "node"
+  },
+  {
+   "title": "جلب آمن مع إلغاء عند فك المكوّن",
+   "difficulty": "medium",
+   "objective": "تكتب جلب في المتصفح بيتعامل مع الخطأ والإلغاء بشكل صح.",
+   "lang": "jsx",
+   "setup": "مشروع Next.js App Router، مكوّن عميل بيعرض قائمة مقالات.",
+   "code": "'use client';\n\nimport { useEffect, useState } from 'react';\n\nexport default function Posts() {\n  const [posts, setPosts] = useState([]);\n  const [error, setError] = useState(null);\n\n  useEffect(() => {\n    const controller = new AbortController();\n\n    async function load() {\n      try {\n        const res = await fetch('https://api.example.com/posts', { signal: controller.signal });\n        if (!res.ok) throw new Error('HTTP ' + res.status);\n        setPosts(await res.json());\n      } catch (e) {\n        if (e.name !== 'AbortError') setError(e.message);\n      }\n    }\n\n    load();\n    return () => controller.abort();\n  }, []);\n\n  if (error) return <p>مش قادرين نجيب المقالات: {error}</p>;\n  return <ul>{posts.map((p) => <li key={p.id}>{p.title}</li>)}</ul>;\n}",
+   "lines": [
+    [
+     "'use client';",
+     "المكوّن ده بيشتغل في المتصفح."
+    ],
+    [
+     "import { useEffect, useState } from 'react';",
+     "بنحتاج أثر جانبي وحالة."
+    ],
+    [
+     "export default function Posts() {",
+     "مكوّن قائمة المقالات."
+    ],
+    [
+     "const [posts, setPosts] = useState([]);",
+     "حالة البيانات."
+    ],
+    [
+     "const [error, setError] = useState(null);",
+     "حالة الخطأ."
+    ],
+    [
+     "useEffect(() => {",
+     "بنشغّل الجلب بعد التركيب."
+    ],
+    [
+     "const controller = new AbortController();",
+     "أداة إلغاء الطلب."
+    ],
+    [
+     "async function load() {",
+     "دالة الجلب."
+    ],
+    [
+     "try {",
+     "بنحاول الجلب."
+    ],
+    [
+     "const res = await fetch('https://api.example.com/posts', { signal: controller.signal });",
+     "بنطلب البيانات."
+    ],
+    [
+     "if (!res.ok) throw new Error('HTTP ' + res.status);",
+     "بنحوّل رد الخطأ لاستثناء."
+    ],
+    [
+     "setPosts(await res.json());",
+     "بنحدّث الحالة بالبيانات."
+    ],
+    [
+     "} catch (e) {",
+     "بنعالج الفشل."
+    ],
+    [
+     "if (e.name !== 'AbortError') setError(e.message);",
+     "لو الإلغاء مش سبب الخطأ، بنسجّل الرسالة."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "load();",
+     "بنشغّل الجلب."
+    ],
+    [
+     "return () => controller.abort();",
+     "لو المكوّن اتفك، بنلغي الطلب."
+    ],
+    [
+     "}, []);",
+     "التبعيات فاضية: الجلب مرة واحدة عند التركيب."
+    ],
+    [
+     "if (error) return <p>مش قادرين نجيب المقالات: {error}</p>;",
+     "بنعرض رسالة الخطأ."
+    ],
+    [
+     "return <ul>{posts.map((p) => <li key={p.id}>{p.title}</li>)}</ul>;",
+     "بنرسم القائمة."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ]
+   ],
+   "output": "الصفحة بتترسم فاضية أول لحظة، بعدها المقالات بتظهر لما الرد يوصل. لو المستخدم خرج قبل الرد، الطلب بيتلغي من غير تحذير.",
+   "experiments": [
+    {
+     "change": "شيل return () => controller.abort()",
+     "result": "ممكن تحصل محاولة تحديث حالة بعد فك المكوّن."
+    },
+    {
+     "change": "شيل شرط !res.ok",
+     "result": "رد 500 هيتم تفسيره كبيانات ويدخل في القائمة."
+    }
+   ],
+   "related": []
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "جلب بيانات عامة في المتصفح",
+   "lang": "jsx",
+   "wrong": "'use client';\nuseEffect(() => { fetch('/api/posts').then(...) }, []);",
+   "whyWrong": "المحتوى كان ممكن يتولد في السيرفر، فبقى المستخدم بيستنى ومحركات البحث ممكن متشوفهوش.",
+   "error": "مفيش خطأ: محتوى أبطأ وأقل ظهورًا.",
+   "right": "اجلب في مكوّن سيرفر ومرر البيانات",
+   "prevent": "اسأل: البيانات دي بتعتمد على المستخدم؟ لو لأ، اجلبها في السيرفر."
+  },
+  {
+   "title": "مفتاح سري في كود العميل",
+   "lang": "jsx",
+   "wrong": "fetch(`https://api.example.com/posts?key=${process.env.SECRET_KEY}`);",
+   "whyWrong": "أي متغير في مكوّن عميل بيتبعت للمتصفح، فالمفتاح بقى مكشوف.",
+   "error": "مفيش خطأ: تسريب مفتاح.",
+   "right": "نادي من السيرفر أو Route Handler",
+   "prevent": "المفاتيح السرية تفضل في السيرفر بس."
+  },
+  {
+   "title": "اعتماد مصفوفة التبعيات الخطأ",
+   "lang": "jsx",
+   "wrong": "useEffect(() => { load(id); }, []);",
+   "whyWrong": "لو id اتغير، الجلب مش هيتنفذ تاني، فالصفحة بتعرض بيانات قديمة.",
+   "error": "مفيش خطأ: بيانات مش متزامنة.",
+   "right": "حط id في مصفوفة التبعيات",
+   "prevent": "كل قيمة داخلية بتتغير لازم تبقى في التبعيات."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "تحذير: cannot update state on unmounted component",
+   "meaning": "رد وصل بعد فك المكوّن.",
+   "fix": "استخدم AbortController أو راية cancelled."
+  },
+  {
+   "error": "طلبات مكررة لنفس البيانات",
+   "meaning": "المكوّن بيتركب أكتر من مرة، أو التبعيات بتتغير.",
+   "fix": "راجع التبعيات، أو استخدم مكتبة فيها كاش."
+  },
+  {
+   "error": "البيانات القديمة بتغطي الجديدة",
+   "meaning": "سباق ردود: رد أقدم وصل بعد الأحدث.",
+   "fix": "استخدم AbortController أو تحقق من معرّف الطلب قبل التحديث."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "اجلب في المتصفح بس لما البيانات بتعتمد على المستخدم أو التفاعل.",
+   "عالج حالات التحميل والخطأ والفراغ.",
+   "ألغِ الطلب عند فك المكوّن.",
+   "متحطّش أي مفتاح سري في كود العميل."
+  ],
+  "should": [
+   "استخدم مكتبة فيها كاش بدل useEffect اليدوي لما البيانات مشتركة.",
+   "راجع مصفوفة التبعيات بدقة.",
+   "متستخدمش useEffect لأثر مش محتاج أثر (زي حساب قيمة من props)."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "جلب في السيرفر",
+   "b": "جلب في المتصفح",
+   "when": "السيرفر أسرع للمستخدم ومحتواه مقروء. المتصفح مناسب للبيانات الشخصية والتفاعلية."
+  },
+  {
+   "a": "useEffect",
+   "b": "SWR/React Query",
+   "when": "الأول أبسط وأدوات أقل. التاني فيه كاش وإعادة محاولة وإلغاء جاهزة."
+  },
+  {
+   "a": "useEffect",
+   "b": "Server Action",
+   "when": "الأول للقراءة بعد التحميل. التاني للكتابة من تفاعل مستخدم."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اكتب useEffect بيجيب قائمة مقالات ويعرض حالة تحميل.",
+   "hint": "useState + useEffect.",
+   "lang": "jsx",
+   "solution": "'use client';\nimport { useEffect, useState } from 'react';\nexport default function Posts() {\n  const [posts, setPosts] = useState([]);\n  useEffect(() => {\n    fetch('/api/posts').then((r) => r.json()).then(setPosts);\n  }, []);\n  return <ul>{posts.map((p) => <li key={p.id}>{p.title}</li>)}</ul>;\n}"
+  },
+  {
+   "level": "medium",
+   "task": "أضف معالجة خطأ وإلغاء طلب للمثال السابق.",
+   "hint": "AbortController و !res.ok.",
+   "lang": "jsx",
+   "solution": "'use client';\nimport { useEffect, useState } from 'react';\nexport default function Posts() {\n  const [posts, setPosts] = useState([]);\n  const [error, setError] = useState(null);\n  useEffect(() => {\n    const c = new AbortController();\n    fetch('/api/posts', { signal: c.signal })\n      .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })\n      .then(setPosts)\n      .catch((e) => { if (e.name !== 'AbortError') setError(e.message); });\n    return () => c.abort();\n  }, []);\n  if (error) return <p>خطأ: {error}</p>;\n  return <ul>{posts.map((p) => <li key={p.id}>{p.title}</li>)}</ul>;\n}"
+  },
+  {
+   "level": "hard",
+   "task": "أضف بحث حي: كل حرف بيغير الاستعلام ويجلب نتائج، مع إلغاء الطلب السابق.",
+   "hint": "التبعيات = الاستعلام، وإلغاء في كل مرة.",
+   "lang": "jsx",
+   "solution": "'use client';\nimport { useEffect, useState } from 'react';\nexport default function Search() {\n  const [q, setQ] = useState('');\n  const [results, setResults] = useState([]);\n  useEffect(() => {\n    if (!q) return setResults([]);\n    const c = new AbortController();\n    fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: c.signal })\n      .then((r) => r.json()).then(setResults)\n      .catch((e) => { if (e.name !== 'AbortError') console.error(e); });\n    return () => c.abort();\n  }, [q]);\n  return (<div><input value={q} onChange={(e) => setQ(e.target.value)} /><ul>{results.map((r) => <li key={r.id}>{r.title}</li>)}</ul></div>);\n}"
+  },
+  {
+   "level": "real",
+   "task": "حدد في مشروعك أي بيانات بتتجلب في المتصفح وكان ممكن تتجلب في السيرفر، وقيس الفرق.",
+   "hint": "قارن وقت ظهور المحتوى.",
+   "lang": "bash",
+   "solution": "قيس وقت أول رسم مفيد قبل وبعد نقل الجلب للسيرفر، وسجّل الفرق."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إمتى الجلب في المتصفح مناسب؟",
+   "options": [
+    "لبيانات عامة بتظهر لكل الزوار",
+    "لبيانات المستخدم الشخصية بعد الدخول",
+    "لكل البيانات دايمًا",
+    "لملفات CSS"
+   ],
+   "answer": 1,
+   "whyRight": "البيانات الشخصية مش موجودة وقت البناء.",
+   "whyWrong": [
+    "الأفضل في السيرفر.",
+    "صح.",
+    "مش دايمًا.",
+    "مش للـ CSS."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "fetch بيرمي خطأ لما الرد 404.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "لازم تتحقق من res.ok بنفسك.",
+   "whyWrong": [
+    "غلط.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه اللي يحصل لو المكوّن اتفك قبل وصول الرد من غير إلغاء؟",
+   "options": [
+    "مفيش حاجة",
+    "محاولة تحديث حالة مكوّن مش موجود",
+    "الطلب يتكرر",
+    "السيرفر يقع"
+   ],
+   "answer": 1,
+   "whyRight": "وده بيسبب تحذير وسلوك غير متوقع.",
+   "whyWrong": [
+    "فيه أثر.",
+    "صح.",
+    "مش بيتكرر.",
+    "مش بيوقع السيرفر."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه أفضل حل لسباق الردود؟",
+   "options": [
+    "setTimeout",
+    "AbortController أو تحقق من معرّف الطلب",
+    "زيادة التبعيات",
+    "استخدام try/catch"
+   ],
+   "answer": 1,
+   "whyRight": "بيلغي الطلبات القديمة أو يمنع تحديثها.",
+   "whyWrong": [
+    "حل مؤقت.",
+    "صح.",
+    "بيزيد المشكلة.",
+    "مش بيحلها."
+   ]
+  },
+  {
+   "type": "fill",
+   "q": "أكمل: عشان نلغي طلب بنستخدم ___.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "AbortController.",
+   "modelAnswer": "AbortController"
+  }
+ ],
+ "miniProject": {
+  "title": "قائمة مقالات بجلب في المتصفح",
+  "goal": "تبني مكوّن عميل بيجلب المقالات مع حالات واضحة وإلغاء، وتقارنه بالجلب في السيرفر.",
+  "requirements": [
+   "مكوّن عميل بيجلب من /api/posts.",
+   "حالات تحميل وخطأ وفراغ.",
+   "إلغاء الطلب عند فك المكوّن.",
+   "قياس وقت ظهور المحتوى مقابل نسخة بتجلب في السيرفر."
+  ],
+  "steps": [
+   "اعمل Route Handler بيرجع المقالات.",
+   "اكتب المكوّن بحالات ثلاث.",
+   "أضف AbortController.",
+   "اختبر مع شبكة بطيئة.",
+   "اعمل نسخة بتجلب في السيرفر.",
+   "قارن الوقت وسجّل النتيجة."
+  ],
+  "lang": "jsx",
+  "starter": "'use client';\nexport default function Posts() {\n  return <ul></ul>;\n}",
+  "solution": "'use client';\nimport { useEffect, useState } from 'react';\n\nexport default function Posts() {\n  const [posts, setPosts] = useState(null);\n  const [error, setError] = useState(null);\n\n  useEffect(() => {\n    const c = new AbortController();\n    fetch('/api/posts', { signal: c.signal })\n      .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })\n      .then(setPosts)\n      .catch((e) => { if (e.name !== 'AbortError') setError(e.message); });\n    return () => c.abort();\n  }, []);\n\n  if (error) return <p>خطأ: {error}</p>;\n  if (!posts) return <p>جاري التحميل…</p>;\n  if (posts.length === 0) return <p>مفيش مقالات.</p>;\n  return <ul>{posts.map((p) => <li key={p.id}>{p.title}</li>)}</ul>;\n}\n\n// app/api/posts/route.js\nexport async function GET() {\n  const posts = await db.post.findMany();\n  return Response.json(posts);\n}",
+  "solutionNotes": "استخدام null كحالة أولية بيميّز «لسه مجاش» عن «فاضي»، فتقدر تعرض ثلاث حالات مختلفة بدقة.",
+  "improvements": [
+   "انقل الجلب لمكوّن سيرفر لو البيانات مش شخصية.",
+   "استخدم SWR أو React Query للكاش.",
+   "أضف إعادة محاولة عند فشل الشبكة."
+  ],
+  "deliverable": "مكوّن شغال بحالات واضحة، ومقارنة موثقة بوقت الظهور مقابل الجلب في السيرفر."
+ },
+ "summary": [
+  "الجلب في المتصفح بيتنفذ بعد تحميل الصفحة، فالمستخدم بيشوف حالة انتظار.",
+  "استخدمه للبيانات الشخصية والتفاعلية بس.",
+  "عالج التحميل والخطأ والفراغ، وألغِ الطلب عند فك المكوّن.",
+  "fetch مش بيرمي خطأ على 404، فلازم تتحقق من res.ok.",
+  "useEffect فيه مشاكل مكررة وسباقات، والمكتبات المخصصة بتحلها."
+ ],
+ "glossary": [
+  {
+   "ar": "أثر جانبي",
+   "en": "Effect",
+   "meaning": "كود بيتنفذ بعد الرسم."
+  },
+  {
+   "ar": "إلغاء",
+   "en": "Abort",
+   "meaning": "وقف طلب جاري."
+  },
+  {
+   "ar": "مصفوفة التبعيات",
+   "en": "Dependency array",
+   "meaning": "القيم اللي بتحدد إمتى الأثر يتنفذ."
+  },
+  {
+   "ar": "حالة تحميل",
+   "en": "Loading state",
+   "meaning": "حالة بتوضّح إن البيانات لسه بتيجي."
+  }
+ ],
+ "references": [
+  {
+   "title": "Next.js — Fetching data (client)",
+   "url": "https://nextjs.org/docs/app/getting-started/fetching-data"
+  },
+  {
+   "title": "Next.js — Server and Client Components",
+   "url": "https://nextjs.org/docs/app/getting-started/server-and-client-components"
+  }
+ ],
+ "nextLessonId": "nextjs_roadmap/csr/swr_react_query",
+ "contentVersion": "3.0",
+ "checklist": [
+  "تعرف إمتى يكون الجلب في المتصفح هو الاختيار الصح.",
+  "تكتب جلب بـ useEffect بشكل صح مع معالجة حالات التحميل والخطأ.",
+  "تفهم مشاكل useEffect في الجلب: طلبات مكررة وسباق الردود.",
+  "تفرّق بين الجلب في المتصفح والجلب في السيرفر في الأثر على المستخدم."
+ ]
+}
