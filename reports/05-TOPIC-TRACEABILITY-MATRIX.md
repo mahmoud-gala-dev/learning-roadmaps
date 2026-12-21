@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T20:00:57.286Z
+Generated: 2026-12-21T20:01:49.109Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -303,9 +303,9 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 295 | javascript_roadmap | هياكل البيانات | Object Methods | `javascript_roadmap/objects/object_methods` | yes | CODE_TESTED |
 | 296 | javascript_roadmap | هياكل البيانات | Object Destructuring | `javascript_roadmap/objects/object_destructuring` | yes | CODE_TESTED |
 | 297 | javascript_roadmap | هياكل البيانات | الكلمة المفتاحية this | `javascript_roadmap/objects/this_keyword` | yes | CODE_TESTED |
-| 298 | javascript_roadmap | هياكل البيانات | Map | `javascript_roadmap/other_structures/map` | yes | COMPLETE |
-| 299 | javascript_roadmap | هياكل البيانات | Set | `javascript_roadmap/other_structures/set` | yes | COMPLETE |
-| 300 | javascript_roadmap | هياكل البيانات | WeakMap و WeakSet | `javascript_roadmap/other_structures/weakmap_weakset` | — | NOT_STARTED |
+| 298 | javascript_roadmap | هياكل البيانات | Map | `javascript_roadmap/other_structures/map` | yes | CODE_TESTED |
+| 299 | javascript_roadmap | هياكل البيانات | Set | `javascript_roadmap/other_structures/set` | yes | CODE_TESTED |
+| 300 | javascript_roadmap | هياكل البيانات | WeakMap و WeakSet | `javascript_roadmap/other_structures/weakmap_weakset` | yes | COMPLETE |
 | 301 | javascript_roadmap | البرمجة الكائنية (OOP) | Class Syntax | `javascript_roadmap/classes/class_syntax` | — | NOT_STARTED |
 | 302 | javascript_roadmap | البرمجة الكائنية (OOP) | Constructor Functions | `javascript_roadmap/classes/constructor` | — | NOT_STARTED |
 | 303 | javascript_roadmap | البرمجة الكائنية (OOP) | Methods و Properties | `javascript_roadmap/classes/class_methods` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 35 with a V3 replacement, 2 complete.
+Totals: 1014 original topics, 36 with a V3 replacement, 1 complete.
