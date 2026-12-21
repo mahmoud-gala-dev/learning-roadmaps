@@ -80,30 +80,26 @@
    "objective": "تشوف إزاي تعريف واحد بيخدم 4 حاجات.",
    "lang": "python",
    "setup": null,
-   "code": "class Product(models.Model):\n    name = models.CharField(max_length=100)\n    price = models.DecimalField(max_digits=10, decimal_places=2)\n\n# 1) الجدول\npython manage.py makemigrations   # → 0001_initial.py\n# 2) الفورم\nclass ProductForm(forms.ModelForm):\n    class Meta:\n        model = Product\n        fields = [\"name\", \"price\"]\n# 3) الإدارة\nadmin.site.register(Product)\n# 4) الاستعلام\nProduct.objects.filter(price__gt=100)",
+   "code": "from django import forms\nfrom django.contrib import admin\n\nfrom store.models import Product\n\n\nclass ProductForm(forms.ModelForm):\n    class Meta:\n        model = Product\n        fields = [\"name\", \"price\"]\n\n\nprint(\"حقول الموديل:\", len(Product._meta.fields))\nprint(\"حقول الفورم:\", list(ProductForm.base_fields))\nprint(\"مسجل في اللوحة:\", Product in admin.site._registry)\nprint(\"FROM\" + str(Product.objects.filter(price__gt=1000).query).split(\"FROM\")[1])",
    "lines": [
     [
-     "class Product(models.Model)",
+     "Product",
      "التعريف الوحيد لشكل البيانات."
     ],
     [
-     "makemigrations",
-     "بيقرا الموديل ويولّد ملف ترحيل، فمفيش SQL مكتوب بإيدك."
-    ],
-    [
      "ModelForm",
-     "بياخد الحقول من الموديل، فمفيش تكرار لأسماء الحقول."
+     "بياخد الحقول من الموديل، مفيش تكرار."
     ],
     [
-     "admin.site.register",
-     "بيوفر صفحات إضافة وتعديل من غير كود."
+     "admin.site._registry",
+     "التسجيل في اللوحة من غير كود إضافي."
     ],
     [
-     "Product.objects.filter",
-     "الاستعلام بيستخدم نفس الأسماء، فمفيش تعارض."
+     "print(...query)",
+     "الاستعلام بيستخدم نفس الأسماء."
     ]
    ],
-   "output": "جدول + فورم + صفحة إدارة + استعلام، كلهم من تعريف واحد.",
+   "output": "حقول الموديل: 12\nحقول الفورم: ['name', 'price']\nمسجل في اللوحة: True\nFROM \"store_product\" WHERE \"store_product\".\"price\" > 1000 ORDER BY \"store_product\".\"created_at\" DESC, \"store_product\".\"name\" ASC",
    "experiments": [
     [
      "غيّر اسم حقل في الموديل",
@@ -115,8 +111,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "الأمان الافتراضي: CSRF كمثال",
@@ -124,26 +120,26 @@
    "objective": "تشوف حماية مفعّلة إنت مطلبتش تفعيلها.",
    "lang": "python",
    "setup": null,
-   "code": "MIDDLEWARE = [\n    \"django.middleware.security.SecurityMiddleware\",\n    \"django.middleware.csrf.CsrfViewMiddleware\",\n    \"django.contrib.auth.middleware.AuthenticationMiddleware\",\n]\n\n# أي POST من غير توكن → 403\n<form method=\"post\">{% csrf_token %}</form>",
+   "code": "from django.test import Client\n\nc = Client(enforce_csrf_checks=True)\n\nr = c.get(\"/contact/\")\nprint(\"الفورم فيه توكن:\", \"csrfmiddlewaretoken\" in r.content.decode())\n\nr = c.post(\"/contact/\", {\"name\": \"محمود\", \"email\": \"m@example.com\", \"message\": \"استفسار عن الشاشة\"})\nprint(\"POST من غير توكن:\", r.status_code)",
    "lines": [
     [
-     "SecurityMiddleware",
-     "بيضيف رؤوس حماية زي HSTS وX-Content-Type-Options."
-    ],
-    [
-     "CsrfViewMiddleware",
-     "بيرفض أي POST من غير توكن صالح."
-    ],
-    [
-     "AuthenticationMiddleware",
-     "بيربط الطلب بالمستخدم المسجل."
+     "enforce_csrf_checks=True",
+     "بيخلي التست كلاینت يفحص CSRF زي المتصفح."
     ],
     [
      "{% csrf_token %}",
-     "بيحط حقل مخفي بالتوكن اللي الـ middleware بيتأكد منه."
+     "بيحط حقل مخفي بالتوكن في الفورم."
+    ],
+    [
+     "POST من غير توكن",
+     "403 Forbidden من الـ middleware."
+    ],
+    [
+     "الفايدة",
+     "حماية شغالة من غير ما تكتب سطر."
     ]
    ],
-   "output": "فورم فيه حقل csrfmiddlewaretoken، وأي محاولة POST من موقع تاني بترجع 403.",
+   "output": "الفورم فيه توكن: True\nPOST من غير توكن: 403",
    "experiments": [
     [
      "شيل {% csrf_token %} وابعت الفورم",
@@ -155,8 +151,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "الصريح قبل الضمني: التطبيقات لازم تتسجل",
@@ -164,26 +160,26 @@
    "objective": "تفهم ليه Django مش بيكتشف التطبيقات لوحده.",
    "lang": "python",
    "setup": null,
-   "code": "INSTALLED_APPS = [\n    \"django.contrib.admin\",\n    \"django.contrib.auth\",\n    \"django.contrib.contenttypes\",\n    \"django.contrib.sessions\",\n    \"django.contrib.messages\",\n    \"django.contrib.staticfiles\",\n    \"products\",\n]\n\n# لو نسيت \"products\":\n# - موديلاته مش هتتعمل لها migrations\n# - الـ templates بتاعته مش هتتلاقي\n# - الـ admin مش هيعرفها",
+   "code": "from django.conf import settings\n\nprint(\"عدد التطبيقات:\", len(settings.INSTALLED_APPS))\nprint(\"تطبيقاتنا:\", [a for a in settings.INSTALLED_APPS if not a.startswith(\"django.\")])\n\n# تطبيق مش مسجل: مفيش موديلات ولا قوالب ولا أوامر\nprint(\"blog مسجل:\", \"blog\" in settings.INSTALLED_APPS)",
    "lines": [
     [
      "INSTALLED_APPS",
-     "قائمة صريحة بكل التطبيقات المفعلة في المشروع."
+     "قائمة صريحة بكل تطبيق مفعّل."
+    ],
+    [
+     "django.contrib.*",
+     "تطبيقات Django الأساسية بتيجي الأول."
     ],
     [
      "لو نسيت تطبيق",
-     "Django مش بيكتشفه، والنتيجة جداول ناقصة أو قوالب مش موجودة."
+     "Django مش بيكتشفه: جداول ناقصة وقوالب مش موجودة."
     ],
     [
-     "الترتيب مهم",
-     "تطبيقات Django الأساسية بتيجي الأول عشان templates override يشتغل صح."
-    ],
-    [
-     "الاسم مش المسار",
-     "بتكتب اسم الباكدج زي \"products\" مش مسار الملف."
+     "الاسم",
+     "اسم الباكدج مش مسار الملف."
     ]
    ],
-   "output": "المشروع شغال، وكل تطبيق مسجل بشكل صريح؛ أي تطبيق مش مسجل بيبقى غير موجود بالنسبة لـ Django.",
+   "output": "عدد التطبيقات: 11\nتطبيقاتنا: ['rest_framework', 'rest_framework.authtoken', 'store', 'blog', 'api']\nblog مسجل: True",
    "experiments": [
     [
      "شيل django.contrib.admin من القائمة",
@@ -195,34 +191,34 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "الاصطلاح قبل الإعداد: أسماء الملفات",
    "difficulty": "easy",
    "lang": "shell",
    "objective": "تشوف إزاي Django بيلاقي الحاجات بالأسماء الافتراضية بدون إعدادات.",
-   "code": "products/models.py        → بيتحمّل تلقائيًا\nproducts/admin.py         → بيتحمّل تلقائيًا\nproducts/templates/products/list.html → بيتلاقى بالاسم\nproducts/management/commands/seed.py  → الأمر seed",
+   "code": "import importlib\nimport os\n\nfrom django.apps import apps\n\nstore = apps.get_app_config(\"store\")\nblog = apps.get_app_config(\"blog\")\n\nprint(\"app:\", store.name, \"| الموديلات:\", len(list(store.get_models())))\nprint(\"models.py:\", store.models_module.__name__)\nprint(\"admin.py:\", importlib.import_module(\"store.admin\").__name__)\nprint(\"مجلد القوالب موجود:\", os.path.isdir(store.path + \"/templates\"))",
    "lines": [
     [
-     "models.py",
-     "اسم ثابت، Django بيدوّر عليه جوه كل تطبيق مسجل."
+     "get_app_config",
+     "Django بيلاقي التطبيقات بأسمائها."
     ],
     [
-     "admin.py",
-     "نفس الحكاية، فالتسجيل بيحصل تلقائيًا."
+     "get_models()",
+     "الموديلات بتتحمّل من models.py تلقائيًا."
     ],
     [
-     "templates/products/",
+     "templates/store/",
      "مجلد باسم التطبيق بيمنع التعارض."
     ],
     [
-     "commands/seed.py",
+     "management/commands",
      "اسم الملف هو اسم الأمر."
     ]
    ],
-   "output": "كل الملفات دي بتتشاف من غير أي إعداد، بمجرد تسجيل التطبيق.",
+   "output": "app: store | الموديلات: 8\nmodels.py: store.models\nadmin.py: store.admin\nمجلد القوالب موجود: True",
    "experiments": [
     [
      "غيّر models.py لـ data.py",
@@ -232,33 +228,35 @@
      "غيّر اسم الأمر لـ seed_data.py",
      "الأمر يبقى seed_data."
     ]
-   ]
+   ],
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "DRY في الممارسة: حقل واحد في مكان واحد",
    "difficulty": "medium",
    "lang": "python",
    "objective": "تشوف إزاي تغيير واحد بينتشر في الفورم والإدارة والترحيلات.",
-   "code": "class Product(models.Model):\n    name = models.CharField(max_length=100)\n    price = models.DecimalField(max_digits=10, decimal_places=2)\n    in_stock = models.BooleanField(default=True)",
+   "code": "from django import forms\nfrom django.contrib import admin\n\nfrom store.models import Product\n\nfield = Product._meta.get_field(\"stock\")\nprint(field.name, \"|\", field.get_internal_type(), \"|\", field.verbose_name)\n\n\nclass ProductForm(forms.ModelForm):\n    class Meta:\n        model = Product\n        fields = [\"name\", \"price\", \"stock\"]\n\n\nprint(\"في الفورم:\", \"stock\" in ProductForm.base_fields)\nprint(\"في اللوحة:\", \"stock\" in admin.site._registry[Product].list_display)",
    "lines": [
     [
-     "الحقل في الموديل",
-     "المصدر الوحيد للحقيقة."
+     "get_field",
+     "الحقل معرّف مرة واحدة في الموديل."
     ],
     [
-     "makemigrations",
-     "بيولّد ALTER TABLE تلقائيًا."
+     "get_internal_type",
+     "نوع العمود في القاعدة."
     ],
     [
      "ModelForm",
-     "بياخد الحقول من الموديل من غير تكرار."
+     "بياخد الحقل من غير ما تكتبه تاني."
     ],
     [
-     "admin",
-     "بيعرض الحقل الجديد من غير كود إضافي."
+     "list_display",
+     "اللوحة بتعرض نفس الحقل."
     ]
    ],
-   "output": "الحقل بيظهر في الفورم والإدارة، والترحيل بيتطبق بأمر واحد.",
+   "output": "stock | PositiveIntegerField | المخزون\nفي الفورم: True\nفي اللوحة: True",
    "experiments": [
     [
      "أضف الحقل للفورم بس",
@@ -268,7 +266,9 @@
      "غيّر max_length",
      "الترحيل بيتولد، والقاعدة بتتحدّث."
     ]
-   ]
+   ],
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [
