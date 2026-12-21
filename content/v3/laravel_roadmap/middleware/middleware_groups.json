@@ -1,0 +1,356 @@
+{
+ "id": "laravel_roadmap/middleware/middleware_groups",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "middleware",
+ "topicId": "middleware",
+ "lessonId": "middleware_groups",
+ "slug": "middleware-groups",
+ "titleAr": "مجموعات الوسطاء",
+ "titleEn": "Middleware Groups",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "laravel_roadmap/middleware/creating_middleware"
+ ],
+ "objectives": [
+  "تفهم مجموعة web وapi.",
+  "تضيف وسيط لمجموعة.",
+  "تتحكم في الترتيب."
+ ],
+ "introduction": "بدل ما تحط عشرة وسطاء على كل مسار، Laravel بيجمعهم في مجموعات: web للصفحات، api للواجهات. بتقدر تضيف أو تقدم وسيط في مجموعة، وتحدد أولويات لما الترتيب يهم.",
+ "what": "المجموعتان الأساسيتان:\n- web: تشفير الكوكيز، الجلسة، CSRF، ربط الموديلات، الصلاحيات.\n- api: throttle عام (بدون جلسة أو CSRF).\n\nالتخصيص (Laravel 11):\n$middleware->appendToGroup('web', TrackVisits::class);\n$middleware->prependToGroup('api', ForceJson::class);\n$middleware->web(append: [TrackVisits::class]);\n$middleware->api(prepend: [ForceJson::class]);\n\nالأولوية:\n$middleware->priority([\n    \\Illuminate\\Auth\\Middleware\\Authenticate::class,\n    \\Illuminate\\Session\\Middleware\\StartSession::class,\n]);\n\nالاستثناء: ->withoutMiddleware(ThrottleRequests::class) في مسار معين.",
+ "termEn": "Middleware Groups",
+ "why": "التعديل المباشر على كل مسار بينتج عدم اتساق: مسار فيه CSRF ومسار لا، ومسار بيرجع JSON ومسار HTML. المجموعة بتخلي القاعدة واحدة، والتخصيص بيبقى استثناء واضح. والأولوية بتمنع أخطاء غريبة زي جلسة مش بدأت قبل وسيط بيحتاجها.",
+ "analogy": {
+  "text": "المجموعة زي زي رسمي للفريق: حددت الطبقات مرة واحدة، وأي حد جديد بيلبس نفس الزي تلقائيًا.",
+  "examples": [
+   {
+    "scene": "الزي الرسمي.",
+    "maps": "المجموعة"
+   },
+   {
+    "scene": "إضافة قطعة.",
+    "maps": "appendToGroup"
+   },
+   {
+    "scene": "ترتيب اللبس.",
+    "maps": "priority"
+   }
+  ],
+  "diagram": "group web = cookies + session + csrf + bindings",
+  "limits": "التشبيه مش بيوضح إن الترتيب نفسه جزء من الصحة، فوسيط بيحتاج الجلسة لازم ييجي بعدها."
+ },
+ "terms": [
+  {
+   "ar": "مجموعة",
+   "en": "Group",
+   "meaning": "وسطاء مجتمعين."
+  },
+  {
+   "ar": "أولوية",
+   "en": "Priority",
+   "meaning": "ترتيب التنفيذ."
+  },
+  {
+   "ar": "استثناء",
+   "en": "withoutMiddleware",
+   "meaning": "إزالة وسيط لمسار."
+  }
+ ],
+ "syntax": {
+  "code": "// bootstrap/app.php\n->withMiddleware(function (Middleware $middleware) {\n    $middleware->web(append: [\n        \\App\\Http\\Middleware\\TrackVisits::class,\n    ]);\n\n    $middleware->api(prepend: [\n        \\App\\Http\\Middleware\\ForceJsonResponse::class,\n    ]);\n\n    $middleware->priority([\n        \\Illuminate\\Session\\Middleware\\StartSession::class,\n        \\Illuminate\\Auth\\Middleware\\Authenticate::class,\n    ]);\n})",
+  "lang": "php",
+  "notes": [
+   "append في الآخر.",
+   "prepend في الأول.",
+   "priority للترتيب."
+  ]
+ },
+ "examples": [
+  {
+   "title": "تركيب المجموعة",
+   "difficulty": "easy",
+   "objective": "تشوف وسطاء web وapi.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$groups = [\n    'web' => ['EncryptCookies', 'StartSession', 'VerifyCsrfToken', 'SubstituteBindings'],\n    'api' => ['ThrottleRequests', 'SubstituteBindings'],\n];\n\nforeach ($groups as $name => $middlewares) {\n    echo 'مجموعة ', $name, ' (', count($middlewares), '): ', implode(' → ', $middlewares), \"\\n\";\n}\n\necho 'في web بس: ', implode(', ', array_diff($groups['web'], $groups['api'])), \"\\n\";\necho 'مشترك: ', implode(', ', array_intersect($groups['web'], $groups['api'])), \"\\n\";",
+   "lines": [
+    [
+     "$groups = [...]",
+     "المجموعتان."
+    ],
+    [
+     "array_diff(...)",
+     "فرق المجموعات."
+    ],
+    [
+     "array_intersect(...)",
+     "المشترك."
+    ]
+   ],
+   "output": "مجموعة web (4): EncryptCookies → StartSession → VerifyCsrfToken → SubstituteBindings\nمجموعة api (2): ThrottleRequests → SubstituteBindings\nفي web بس: EncryptCookies, StartSession, VerifyCsrfToken\nمشترك: SubstituteBindings"
+  },
+  {
+   "title": "إضافة إلى مجموعة",
+   "difficulty": "medium",
+   "objective": "تضيف وسيط في الأول أو الآخر.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction appendToGroup(array $groups, string $group, string $mw): array\n{\n    $groups[$group][] = $mw;\n    return $groups;\n}\n\nfunction prependToGroup(array $groups, string $group, string $mw): array\n{\n    array_unshift($groups[$group], $mw);\n    return $groups;\n}\n\n$groups = ['api' => ['ThrottleRequests', 'SubstituteBindings']];\n\n$groups = prependToGroup($groups, 'api', 'ForceJsonResponse');\n$groups = appendToGroup($groups, 'api', 'LogRequests');\n\necho implode(' → ', $groups['api']), \"\\n\";\necho 'الأول: ', $groups['api'][0], \"\\n\";\necho 'الأخير: ', $groups['api'][count($groups['api']) - 1], \"\\n\";",
+   "lines": [
+    [
+     "function appendToGroup(...)",
+     "إضافة في الآخر."
+    ],
+    [
+     "function prependToGroup(...)",
+     "إضافة في الأول."
+    ],
+    [
+     "echo 'الأول: ...'",
+     "الترتيب الناتج."
+    ]
+   ],
+   "output": "ForceJsonResponse → ThrottleRequests → SubstituteBindings → LogRequests\nالأول: ForceJsonResponse\nالأخير: LogRequests"
+  },
+  {
+   "title": "ترتيب حسب الاعتماد",
+   "difficulty": "hard",
+   "objective": "ترتب وسطاء حسب ما يحتاجه كل واحد.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$middlewares = ['Authenticate', 'StartSession', 'ShareErrors', 'SubstituteBindings'];\n\n$priority = ['StartSession', 'ShareErrors', 'Authenticate', 'SubstituteBindings'];\n\nusort($middlewares, function ($a, $b) use ($priority) {\n    return array_search($a, $priority, true) <=> array_search($b, $priority, true);\n});\n\necho 'الترتيب بعد الأولوية: ', implode(' → ', $middlewares), \"\\n\";\n\nfunction needsSession(string $mw): bool\n{\n    return in_array($mw, ['Authenticate', 'ShareErrors'], true);\n}\n\n$sessionIndex = array_search('StartSession', $middlewares, true);\n$ok = true;\nforeach ($middlewares as $i => $mw) {\n    if (needsSession($mw) && $i < $sessionIndex) {\n        $ok = false;\n    }\n}\necho 'كل الوسطاء اللي محتاجين الجلسة بعدها؟ ', $ok ? 'أيوه' : 'لأ', \"\\n\";",
+   "lines": [
+    [
+     "$priority = [...]",
+     "الترتيب المطلوب."
+    ],
+    [
+     "usort بترتيب الأولوية",
+     "إعادة الترتيب."
+    ],
+    [
+     "$sessionIndex وneedsSession",
+     "تحقق الاعتماد."
+    ]
+   ],
+   "output": "الترتيب بعد الأولوية: StartSession → ShareErrors → Authenticate → SubstituteBindings\nكل الوسطاء اللي محتاجين الجلسة بعدها؟ أيوه"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "إضافة CSRF لمسار API",
+   "lang": "php",
+   "wrong": "appendToGroup('api', VerifyCsrfToken::class)",
+   "whyWrong": "طلبات التوكن بترجع 419.",
+   "error": "تعطل التكامل.",
+   "right": "اتركه في web فقط.",
+   "prevent": "راجع الفروق."
+  },
+  {
+   "title": "وسيط بيحتاج الجلسة قبلها",
+   "lang": "php",
+   "wrong": "Authenticate قبل StartSession",
+   "whyWrong": "الجلسة مش جاهزة.",
+   "fix": "اضبط priority.",
+   "error": "مستخدم دايماً غير مصادق.",
+   "right": "priority بالترتيب الصح.",
+   "prevent": "اختبر بعد التغيير."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "419 في API",
+   "meaning": "CSRF اتضاف للمجموعة.",
+   "fix": "شيله."
+  },
+  {
+   "error": "الجلسة فاضية في وسيط",
+   "meaning": "ترتيب غلط.",
+   "fix": "priority."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "تخصيص المجموعة بدل المسارات.",
+   "priority عند الاعتماد.",
+   "اختبار بعد التغيير."
+  ],
+  "should": [
+   "وثّق الاستثناءات.",
+   "قلل الاستثناءات."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "appendToGroup",
+   "b": "prependToGroup",
+   "when": "الأول في الآخر، والتاني في الأول."
+  },
+  {
+   "a": "group",
+   "b": "alias",
+   "when": "group مجموعة، وalias اسم لوسيط واحد."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أضف وسيط لمجموعة api.",
+   "hint": "appendToGroup",
+   "lang": "php",
+   "solution": "$middleware->appendToGroup('api', ForceJsonResponse::class);"
+  },
+  {
+   "level": "medium",
+   "task": "قدم وسيط في web.",
+   "hint": "prepend",
+   "lang": "php",
+   "solution": "$middleware->web(prepend: [ForceHttps::class]);"
+  },
+  {
+   "level": "hard",
+   "task": "اضبط أولوية الجلسة قبل المصادقة.",
+   "hint": "priority",
+   "lang": "php",
+   "solution": "$middleware->priority([StartSession::class, Authenticate::class]);"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي مش في مجموعة api؟",
+   "options": [
+    "CSRF",
+    "throttle",
+    "bindings",
+    "لا شيء"
+   ],
+   "answer": 0,
+   "whyRight": "بدون CSRF.",
+   "whyWrong": [
+    "صح.",
+    "موجود.",
+    "موجود.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيضيف في أول المجموعة؟",
+   "options": [
+    "prepend",
+    "append",
+    "push",
+    "alias"
+   ],
+   "answer": 0,
+   "whyRight": "في الأول.",
+   "whyWrong": [
+    "صح.",
+    "في الآخر.",
+    "لأ.",
+    "اسم."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "الترتيب مش مهم بين الوسطاء.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "الاعتماديات بتفرق.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "وسيط مصادقة قبل بدء الجلسة، إيه النتيجة؟",
+   "options": [
+    "مستخدم غير مصادق دايماً",
+    "يعمل",
+    "خطأ 500",
+    "بطء فقط"
+   ],
+   "answer": 0,
+   "whyRight": "الجلسة فاضية.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "مجموعة api مخصصة",
+  "goal": "خصص مجموعة api لترجع JSON دايماً وتضيف ترويسات أمان.",
+  "requirements": [
+   "prepend ForceJson.",
+   "append SecurityHeaders.",
+   "priority.",
+   "اختبار.",
+   "توثيق."
+  ],
+  "steps": [
+   "اكتب الوسيطين.",
+   "سجلهما.",
+   "اضبط الأولوية.",
+   "اختبر.",
+   "وثّق."
+  ],
+  "lang": "php",
+  "starter": "->withMiddleware(function (Middleware $middleware) { });",
+  "solution": "->withMiddleware(function (Middleware $middleware) {\n    $middleware->api(prepend: [\n        \\App\\Http\\Middleware\\ForceJsonResponse::class,\n    ]);\n\n    $middleware->api(append: [\n        \\App\\Http\\Middleware\\SecurityHeaders::class,\n    ]);\n\n    $middleware->priority([\n        \\Illuminate\\Session\\Middleware\\StartSession::class,\n        \\Illuminate\\Auth\\Middleware\\Authenticate::class,\n        \\App\\Http\\Middleware\\ForceJsonResponse::class,\n    ]);\n})",
+  "solutionNotes": "ForceJson في الأول بيضمن إن أخطاء المصادقة نفسها ترد JSON.",
+  "improvements": [
+   "أضف اختبار رد 401 JSON.",
+   "أضف توثيق.",
+   "أضف مراقبة."
+  ],
+  "deliverable": "إعداد + وسيطان + اختبار."
+ },
+ "summary": [
+  "web وapi مجموعتان.",
+  "append/prepend للتخصيص.",
+  "priority للاعتماد.",
+  "withoutMiddleware للاستثناء."
+ ],
+ "glossary": [
+  {
+   "ar": "مجموعة",
+   "en": "Group",
+   "meaning": "وسطاء مجتمعين."
+  },
+  {
+   "ar": "أولوية",
+   "en": "Priority",
+   "meaning": "ترتيب التنفيذ."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Middleware Groups",
+   "url": "https://laravel.com/docs/11.x/middleware#middleware-groups"
+  },
+  {
+   "title": "Laravel — Middleware Priority",
+   "url": "https://laravel.com/docs/11.x/middleware#sorting-middleware"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/middleware/middleware_parameters",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أفهم web وapi.",
+  "أضيف لمجموعة.",
+  "أتحكم في الترتيب."
+ ]
+}
