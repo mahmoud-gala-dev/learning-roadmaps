@@ -1,13 +1,13 @@
 # Code example validation
 
-Generated: 2026-12-21T23:43:43.661Z
+Generated: 2026-12-21T23:45:56.571Z
 
 | metric | count |
 |---|---|
-| executed | 1086 |
-| passed | 1086 |
+| executed | 1139 |
+| passed | 1139 |
 | failed | 0 |
-| not executed | 2376 |
+| not executed | 2408 |
 
 - **skipped** django_roadmap/admin_basics/admin_site example 2 (runtime django not executed here)
 - **skipped** django_roadmap/admin_basics/admin_site example 3 (runtime django not executed here)

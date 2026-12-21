@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T23:43:43.870Z
+Generated: 2026-12-21T23:45:59.524Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -648,33 +648,33 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 640 | nodejs_roadmap | قواعد البيانات | Indexing | `nodejs_roadmap/database_design/indexing` | yes | COMPLETE |
 | 641 | nodejs_roadmap | قواعد البيانات | Migrations | `nodejs_roadmap/database_design/migrations` | yes | COMPLETE |
 | 642 | nodejs_roadmap | المصادقة والأمان | JWT (JSON Web Tokens) | `nodejs_roadmap/authentication/jwt` | yes | COMPLETE |
-| 643 | nodejs_roadmap | المصادقة والأمان | Sessions و Cookies | `nodejs_roadmap/authentication/sessions` | — | NOT_STARTED |
-| 644 | nodejs_roadmap | المصادقة والأمان | Passport.js | `nodejs_roadmap/authentication/passport` | — | NOT_STARTED |
-| 645 | nodejs_roadmap | المصادقة والأمان | OAuth 2.0 | `nodejs_roadmap/authentication/oauth` | — | NOT_STARTED |
-| 646 | nodejs_roadmap | المصادقة والأمان | Password Hashing (bcrypt) | `nodejs_roadmap/security/hashing` | — | NOT_STARTED |
-| 647 | nodejs_roadmap | المصادقة والأمان | Helmet.js | `nodejs_roadmap/security/helmet` | — | NOT_STARTED |
-| 648 | nodejs_roadmap | المصادقة والأمان | CORS | `nodejs_roadmap/security/cors` | — | NOT_STARTED |
-| 649 | nodejs_roadmap | المصادقة والأمان | Rate Limiting | `nodejs_roadmap/security/rate_limiting` | — | NOT_STARTED |
-| 650 | nodejs_roadmap | المصادقة والأمان | Input Validation | `nodejs_roadmap/security/validation` | — | NOT_STARTED |
-| 651 | nodejs_roadmap | بناء REST APIs | HTTP Methods | `nodejs_roadmap/rest_principles/http_methods` | — | NOT_STARTED |
-| 652 | nodejs_roadmap | بناء REST APIs | Status Codes | `nodejs_roadmap/rest_principles/status_codes` | — | NOT_STARTED |
-| 653 | nodejs_roadmap | بناء REST APIs | REST Best Practices | `nodejs_roadmap/rest_principles/rest_best_practices` | — | NOT_STARTED |
-| 654 | nodejs_roadmap | بناء REST APIs | Pagination | `nodejs_roadmap/api_features/pagination` | — | NOT_STARTED |
-| 655 | nodejs_roadmap | بناء REST APIs | Filtering و Sorting | `nodejs_roadmap/api_features/filtering_sorting` | — | NOT_STARTED |
-| 656 | nodejs_roadmap | بناء REST APIs | API Versioning | `nodejs_roadmap/api_features/api_versioning` | — | NOT_STARTED |
-| 657 | nodejs_roadmap | بناء REST APIs | Swagger/OpenAPI | `nodejs_roadmap/api_documentation/swagger` | — | NOT_STARTED |
-| 658 | nodejs_roadmap | بناء REST APIs | Postman | `nodejs_roadmap/api_documentation/postman` | — | NOT_STARTED |
-| 659 | nodejs_roadmap | الاختبارات | Jest و Mocha | `nodejs_roadmap/testing_basics/jest_mocha` | — | NOT_STARTED |
-| 660 | nodejs_roadmap | الاختبارات | Unit Testing | `nodejs_roadmap/testing_basics/unit_testing` | — | NOT_STARTED |
-| 661 | nodejs_roadmap | الاختبارات | Integration Testing | `nodejs_roadmap/testing_basics/integration_testing` | — | NOT_STARTED |
-| 662 | nodejs_roadmap | الاختبارات | Supertest | `nodejs_roadmap/api_testing/supertest` | — | NOT_STARTED |
-| 663 | nodejs_roadmap | الاختبارات | Mocking | `nodejs_roadmap/api_testing/mocking` | — | NOT_STARTED |
-| 664 | nodejs_roadmap | الاختبارات | Test Coverage | `nodejs_roadmap/api_testing/test_coverage` | — | NOT_STARTED |
-| 665 | nodejs_roadmap | المفاهيم المتقدمة | Streams | `nodejs_roadmap/async_patterns/streams` | — | NOT_STARTED |
-| 666 | nodejs_roadmap | المفاهيم المتقدمة | Buffers | `nodejs_roadmap/async_patterns/buffers` | — | NOT_STARTED |
-| 667 | nodejs_roadmap | المفاهيم المتقدمة | Worker Threads | `nodejs_roadmap/async_patterns/worker_threads` | — | NOT_STARTED |
-| 668 | nodejs_roadmap | المفاهيم المتقدمة | Cluster Module | `nodejs_roadmap/async_patterns/cluster` | — | NOT_STARTED |
-| 669 | nodejs_roadmap | المفاهيم المتقدمة | GraphQL الأساسيات | `nodejs_roadmap/graphql/graphql_basics` | — | NOT_STARTED |
+| 643 | nodejs_roadmap | المصادقة والأمان | Sessions و Cookies | `nodejs_roadmap/authentication/sessions` | yes | COMPLETE |
+| 644 | nodejs_roadmap | المصادقة والأمان | Passport.js | `nodejs_roadmap/authentication/passport` | yes | COMPLETE |
+| 645 | nodejs_roadmap | المصادقة والأمان | OAuth 2.0 | `nodejs_roadmap/authentication/oauth` | yes | COMPLETE |
+| 646 | nodejs_roadmap | المصادقة والأمان | Password Hashing (bcrypt) | `nodejs_roadmap/security/hashing` | yes | COMPLETE |
+| 647 | nodejs_roadmap | المصادقة والأمان | Helmet.js | `nodejs_roadmap/security/helmet` | yes | COMPLETE |
+| 648 | nodejs_roadmap | المصادقة والأمان | CORS | `nodejs_roadmap/security/cors` | yes | COMPLETE |
+| 649 | nodejs_roadmap | المصادقة والأمان | Rate Limiting | `nodejs_roadmap/security/rate_limiting` | yes | COMPLETE |
+| 650 | nodejs_roadmap | المصادقة والأمان | Input Validation | `nodejs_roadmap/security/validation` | yes | COMPLETE |
+| 651 | nodejs_roadmap | بناء REST APIs | HTTP Methods | `nodejs_roadmap/rest_principles/http_methods` | yes | COMPLETE |
+| 652 | nodejs_roadmap | بناء REST APIs | Status Codes | `nodejs_roadmap/rest_principles/status_codes` | yes | COMPLETE |
+| 653 | nodejs_roadmap | بناء REST APIs | REST Best Practices | `nodejs_roadmap/rest_principles/rest_best_practices` | yes | COMPLETE |
+| 654 | nodejs_roadmap | بناء REST APIs | Pagination | `nodejs_roadmap/api_features/pagination` | yes | COMPLETE |
+| 655 | nodejs_roadmap | بناء REST APIs | Filtering و Sorting | `nodejs_roadmap/api_features/filtering_sorting` | yes | COMPLETE |
+| 656 | nodejs_roadmap | بناء REST APIs | API Versioning | `nodejs_roadmap/api_features/api_versioning` | yes | COMPLETE |
+| 657 | nodejs_roadmap | بناء REST APIs | Swagger/OpenAPI | `nodejs_roadmap/api_documentation/swagger` | yes | COMPLETE |
+| 658 | nodejs_roadmap | بناء REST APIs | Postman | `nodejs_roadmap/api_documentation/postman` | yes | COMPLETE |
+| 659 | nodejs_roadmap | الاختبارات | Jest و Mocha | `nodejs_roadmap/testing_basics/jest_mocha` | yes | COMPLETE |
+| 660 | nodejs_roadmap | الاختبارات | Unit Testing | `nodejs_roadmap/testing_basics/unit_testing` | yes | COMPLETE |
+| 661 | nodejs_roadmap | الاختبارات | Integration Testing | `nodejs_roadmap/testing_basics/integration_testing` | yes | COMPLETE |
+| 662 | nodejs_roadmap | الاختبارات | Supertest | `nodejs_roadmap/api_testing/supertest` | yes | COMPLETE |
+| 663 | nodejs_roadmap | الاختبارات | Mocking | `nodejs_roadmap/api_testing/mocking` | yes | COMPLETE |
+| 664 | nodejs_roadmap | الاختبارات | Test Coverage | `nodejs_roadmap/api_testing/test_coverage` | yes | COMPLETE |
+| 665 | nodejs_roadmap | المفاهيم المتقدمة | Streams | `nodejs_roadmap/async_patterns/streams` | yes | COMPLETE |
+| 666 | nodejs_roadmap | المفاهيم المتقدمة | Buffers | `nodejs_roadmap/async_patterns/buffers` | yes | COMPLETE |
+| 667 | nodejs_roadmap | المفاهيم المتقدمة | Worker Threads | `nodejs_roadmap/async_patterns/worker_threads` | yes | COMPLETE |
+| 668 | nodejs_roadmap | المفاهيم المتقدمة | Cluster Module | `nodejs_roadmap/async_patterns/cluster` | yes | COMPLETE |
+| 669 | nodejs_roadmap | المفاهيم المتقدمة | GraphQL الأساسيات | `nodejs_roadmap/graphql/graphql_basics` | yes | COMPLETE |
 | 670 | nodejs_roadmap | المفاهيم المتقدمة | Apollo Server | `nodejs_roadmap/graphql/apollo_server` | — | NOT_STARTED |
 | 671 | nodejs_roadmap | المفاهيم المتقدمة | Resolvers و Schemas | `nodejs_roadmap/graphql/resolvers` | — | NOT_STARTED |
 | 672 | nodejs_roadmap | المفاهيم المتقدمة | Socket.io | `nodejs_roadmap/websockets/socketio` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | yes | COMPLETE |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | yes | COMPLETE |
 
-Totals: 1014 original topics, 968 with a V3 replacement, 968 complete.
+Totals: 1014 original topics, 995 with a V3 replacement, 995 complete.
