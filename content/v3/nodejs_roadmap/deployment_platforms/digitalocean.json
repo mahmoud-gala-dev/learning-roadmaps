@@ -1,0 +1,466 @@
+{
+  "id": "nodejs_roadmap/deployment_platforms/digitalocean",
+  "roadmapId": "nodejs_roadmap",
+  "sectionId": "nodejs_deployment",
+  "topicId": "deployment_platforms",
+  "lessonId": "digitalocean",
+  "slug": "digitalocean",
+  "titleAr": "النشر على DigitalOcean",
+  "titleEn": "DigitalOcean",
+  "difficulty": "intermediate",
+  "level": 6,
+  "estimatedMinutes": 30,
+  "prerequisites": [
+    "nodejs_roadmap/deployment_platforms/aws"
+  ],
+  "objectives": [
+    "تفرق بين Droplet وApp Platform.",
+    "تكتب unit لـsystemd.",
+    "تضبط nginx كوسيط عكسي.",
+    "تمرر الهيدرات.",
+    "تستخدم HTTPS."
+  ],
+  "introduction": "DigitalOcean أبسط من AWS: خادم (Droplet) أو منصة تطبيقات (App Platform). على الخادم بتشغّل تطبيقك بخدمة systemd، وnginx بيستقبل الترافيك ويوجهه للتطبيق.\n\nملفا systemd وnginx هنا محتوى ملفات إعداد، مش كود بينفذ، وعلامتهما run:false. الأمثلة القابلة للتشغيل دوال JS بتولّد وتفحص الإعداد.",
+  "what": "المكوّنات:\n\nDroplet: خادم افتراضي.\nApp Platform: نشر من git.\nsystemd: خدمة تبدأ مع الخادم.\nnginx: وسيط عكسي وTLS.\n\nوقواعد: التطبيق على 127.0.0.1 فقط، وnginx على 80 و443، وRestart=always، ومستخدم غير root.",
+  "termEn": "DigitalOcean",
+  "why": "nginx بيخليك تخدم HTTPS وتضغط وتوازن بدون تعديل التطبيق. وsystemd بيضمن إعادة التشغيل بعد إعادة الإقلاع.\n\nولو التطبيق استمع على كل الواجهات، الناس توصل له مباشرة وتتجاوز nginx.",
+  "analogy": {
+    "text": "فكّر في nginx كموظف استقبال: بيستقبل الزوار، يتأكد من الهوية (TLS)، ويوجههم للمكتب المناسب.\n\nوsystemd زي مشرف المبنى: يفتح المكاتب كل صباح ويرجع يفتحها لو اتقفلت.",
+    "examples": [
+      {
+        "scene": "موظف استقبال.",
+        "maps": "nginx."
+      },
+      {
+        "scene": "فتح المكاتب.",
+        "maps": "systemd."
+      },
+      {
+        "scene": "باب خلفي مقفول.",
+        "maps": "127.0.0.1."
+      }
+    ],
+    "diagram": "internet -> nginx:443 -> 127.0.0.1:3000 -> node",
+    "limits": "إدارة الخادم مسؤوليتك: تحديثات وتأمين. وnginx بيحتاج صيانة شهادات. ونسخة واحدة بتقع لو الخادم وقع."
+  },
+  "terms": [
+    {
+      "ar": "خادم",
+      "en": "Droplet",
+      "meaning": "جهاز افتراضي."
+    },
+    {
+      "ar": "وسيط عكسي",
+      "en": "reverse proxy",
+      "meaning": "يستقبل ويوجه."
+    },
+    {
+      "ar": "خدمة",
+      "en": "systemd unit",
+      "meaning": "تعريف التشغيل."
+    },
+    {
+      "ar": "تمرير هيدرات",
+      "en": "proxy headers",
+      "meaning": "هيدرات العميل."
+    }
+  ],
+  "syntax": {
+    "code": "[Unit]\nDescription=books-api\nAfter=network.target\n\n[Service]\nType=simple\nUser=app\nWorkingDirectory=/srv/app\nEnvironment=NODE_ENV=production\nEnvironmentFile=/srv/app/.env\nExecStart=/usr/bin/node server.js\nRestart=always\nRestartSec=3\n\n[Install]\nWantedBy=multi-user.target",
+    "lang": "ini",
+    "notes": [
+      "User غير root.",
+      "EnvironmentFile للأسرار.",
+      "ExecStart مطلق.",
+      "Restart=always."
+    ]
+  },
+  "examples": [
+    {
+      "title": "خدمة systemd",
+      "difficulty": "medium",
+      "objective": "تعرف خدمة تبدأ مع الخادم.",
+      "lang": "ini",
+      "run": false,
+      "runtime": "systemd",
+      "setup": "محتاج خادم Linux — ده ملف unit يوضع في /etc/systemd/system ويُدار بـsystemctl، مش بيتشغل بالمشغل",
+      "code": "[Unit]\nDescription=books-api\nAfter=network.target\n\n[Service]\nType=simple\nUser=app\nWorkingDirectory=/srv/app\nEnvironment=NODE_ENV=production\nEnvironmentFile=/srv/app/.env\nExecStart=/usr/bin/node server.js\nRestart=always\nRestartSec=3\n\n[Install]\nWantedBy=multi-user.target",
+      "lines": [
+        [
+          "User",
+          "مستخدم التشغيل."
+        ],
+        [
+          "ExecStart",
+          "أمر البدء."
+        ],
+        [
+          "Restart",
+          "إعادة تشغيل."
+        ]
+      ],
+      "output": "systemctl enable --now books-api يشغّل الخدمة ويجعلها تبدأ مع الإقلاع.",
+      "experiments": [
+        {
+          "change": "شيل Restart",
+          "result": "الخدمة ما ترجعش بعد الوقوع."
+        },
+        {
+          "change": "اجعل User=root",
+          "result": "صلاحيات زائدة."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "nginx كوسيط عكسي",
+      "difficulty": "medium",
+      "objective": "توجه الترافيك وتضيف هيدرات.",
+      "lang": "nginx",
+      "run": false,
+      "runtime": "nginx",
+      "setup": "محتاج nginx — ده محتوى ملف إعداد يوضع في sites-available، مش بيتشغل بالمشغل",
+      "code": "upstream books_api {\n    server 127.0.0.1:3000;\n    keepalive 32;\n}\n\nserver {\n    listen 80;\n    server_name api.example.com;\n\n    location / {\n        proxy_pass http://books_api;\n        proxy_http_version 1.1;\n        proxy_set_header Host $host;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n        proxy_set_header X-Forwarded-Proto $scheme;\n    }\n}",
+      "lines": [
+        [
+          "upstream",
+          "مجموعة خوادم."
+        ],
+        [
+          "proxy_set_header",
+          "تمرير هيدرات."
+        ],
+        [
+          "proxy_pass",
+          "الوجهة."
+        ]
+      ],
+      "output": "nginx -t يتحقق من الملف، وsystemctl reload nginx يطبق.",
+      "experiments": [
+        {
+          "change": "شيل X-Forwarded-Proto",
+          "result": "التطبيق ما يعرفش إن الطلب HTTPS."
+        },
+        {
+          "change": "أضف خادمًا ثانيًا",
+          "result": "توزيع الحمل."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "توليد upstream",
+      "difficulty": "easy",
+      "objective": "تبني إعدادًا من بيانات.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "setup": "بدون حزم — دوال JS فقط، بتولّد نص إعداد nginx",
+      "code": "const renderUpstream = (servers, name = \"app\") => [\n  `upstream ${name} {`,\n  ...servers.map((s) => `    server ${s.host}:${s.port};`),\n  \"    keepalive 32;\",\n  \"}\"\n].join(\"\\n\");\n\nconst upstream = renderUpstream([\n  { host: \"127.0.0.1\", port: 3000 },\n  { host: \"127.0.0.1\", port: 3001 }\n]);\n\nconsole.log(upstream.split(\"\\n\").length);\nconsole.log(upstream.split(\"\\n\")[1]);\nconsole.log(upstream.includes(\"keepalive\"));",
+      "lines": [
+        [
+          "map",
+          "سطر لكل خادم."
+        ],
+        [
+          "keepalive",
+          "اتصالات مستمرة."
+        ],
+        [
+          "join",
+          "تجميع."
+        ]
+      ],
+      "output": "5\n    server 127.0.0.1:3000;\ntrue",
+      "experiments": [
+        {
+          "change": "أضف خادمًا ثالثًا",
+          "result": "سطر إضافي."
+        },
+        {
+          "change": "شيل keepalive",
+          "result": "4 أسطر."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "فحص unit",
+      "difficulty": "medium",
+      "objective": "تكتشف إعداد خدمة خطر.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "setup": "بدون حزم — دوال JS فقط، تفحص كائنًا يمثل unit",
+      "code": "const unit = {\n  User: \"app\",\n  WorkingDirectory: \"/srv/app\",\n  ExecStart: \"/usr/bin/node server.js\",\n  Restart: \"always\",\n  RestartSec: \"3\"\n};\n\nconst auditUnit = (u) => {\n  const problems = [];\n  if (!u.User || u.User === \"root\") problems.push(\"يعمل كـroot\");\n  if (!u.Restart) problems.push(\"بلا إعادة تشغيل\");\n  if (u.WorkingDirectory === \"/\") problems.push(\"مجلد عمل غير محدد\");\n  if (!u.ExecStart?.startsWith(\"/\")) problems.push(\"مسار مطلق مطلوب\");\n  return problems;\n};\n\nconsole.log(auditUnit(unit).length);\nconst bad = { User: \"root\", WorkingDirectory: \"/\", ExecStart: \"node server.js\" };\nconsole.log(auditUnit(bad).length);\nconsole.log(auditUnit(bad)[0]);",
+      "lines": [
+        [
+          "User",
+          "root خطر."
+        ],
+        [
+          "Restart",
+          "إلزامي."
+        ],
+        [
+          "ExecStart",
+          "مسار مطلق."
+        ]
+      ],
+      "output": "0\n4\nيعمل كـroot",
+      "experiments": [
+        {
+          "change": "اجعل User=app",
+          "result": "مشكلة واحدة تقل."
+        },
+        {
+          "change": "شيل Restart",
+          "result": "مشكلة إضافية."
+        }
+      ],
+      "related": []
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "التطبيق على كل الواجهات",
+      "lang": "js",
+      "wrong": "app.listen(3000, \"0.0.0.0\");",
+      "whyWrong": "الناس توصل للتطبيق مباشرة وتتجاوز nginx وTLS.",
+      "error": "تجاوز الحماية.",
+      "right": "app.listen(3000, \"127.0.0.1\");",
+      "prevent": "استمع محليًا خلف الوسيط."
+    },
+    {
+      "title": "تشغيل الخدمة كـroot",
+      "lang": "ini",
+      "wrong": "[Service]\nUser=root\nExecStart=/usr/bin/node server.js",
+      "whyWrong": "أي ثغرة تبقى صلاحية كاملة على الخادم.",
+      "error": "خطر أمني.",
+      "right": "[Service]\nUser=app\nExecStart=/usr/bin/node server.js",
+      "prevent": "مستخدم مخصص."
+    },
+    {
+      "title": "نسيان هيدر البروتوكول",
+      "lang": "nginx",
+      "wrong": "location / { proxy_pass http://127.0.0.1:3000; }",
+      "whyWrong": "التطبيق يظن أن الطلب HTTP فيولّد روابط خاطئة.",
+      "error": "إعادة توجيه لا نهائية.",
+      "right": "location / {\n    proxy_pass http://127.0.0.1:3000;\n    proxy_set_header X-Forwarded-Proto $scheme;\n}",
+      "prevent": "مرر هيدرات الوسيط."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "502 Bad Gateway",
+      "meaning": "nginx مش لاقي التطبيق.",
+      "fix": "تأكد أن التطبيق يعمل على المنفذ."
+    },
+    {
+      "error": "الخدمة ما تبدأش",
+      "meaning": "مسار ExecStart أو صلاحيات.",
+      "fix": "journalctl -u books-api."
+    },
+    {
+      "error": "حلقة إعادة توجيه",
+      "meaning": "X-Forwarded-Proto ناقص.",
+      "fix": "مرر الهيدر."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "استمع على 127.0.0.1.",
+      "مستخدم غير root.",
+      "Restart=always."
+    ],
+    "should": [
+      "TLS عبر nginx.",
+      "تمرير الهيدرات.",
+      "مراقبة الخدمة."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "Droplet",
+      "b": "App Platform",
+      "when": "الأول تحكم كامل، والتاني إدارة أبسط."
+    },
+    {
+      "a": "nginx",
+      "b": "Caddy",
+      "when": "الأول أشيع وأقوى، والتاني TLS تلقائي أبسط."
+    },
+    {
+      "a": "systemd",
+      "b": "PM2",
+      "when": "الأول على مستوى النظام، والتاني داخل Node."
+    }
+  ],
+  "exercises": [
+    {
+      "level": "easy",
+      "task": "اجعل التطبيق يستمع على 127.0.0.1 فقط.",
+      "hint": "127.0.0.1",
+      "lang": "js",
+      "solution": "app.listen(3000, \"127.0.0.1\");"
+    },
+    {
+      "level": "medium",
+      "task": "اكتب location يمرر X-Forwarded-Proto.",
+      "hint": "proxy_set_header",
+      "lang": "nginx",
+      "solution": "location / {\n    proxy_pass http://127.0.0.1:3000;\n    proxy_set_header X-Forwarded-Proto $scheme;\n}"
+    },
+    {
+      "level": "hard",
+      "task": "اكتب unit مع Restart=always ومستخدم app.",
+      "hint": "[Service]",
+      "lang": "ini",
+      "solution": "[Service]\nUser=app\nWorkingDirectory=/srv/app\nExecStart=/usr/bin/node server.js\nRestart=always\nRestartSec=3"
+    },
+    {
+      "level": "real",
+      "task": "ولّد upstream من قائمة منافذ.",
+      "hint": "map",
+      "lang": "js",
+      "solution": "const upstream = [\"upstream app {\", ...ports.map((p) => `    server 127.0.0.1:${p};`), \"}\"].join(\"\\n\");\nconsole.log(upstream);"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "على أي عنوان يستمع التطبيق خلف nginx؟",
+      "options": [
+        "0.0.0.0",
+        "127.0.0.1",
+        "::",
+        "المنفذ العام"
+      ],
+      "answer": 1,
+      "whyRight": "127.0.0.1.",
+      "whyWrong": [
+        "مكشوف.",
+        "صح.",
+        "مكشوف.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "systemd يعيد تشغيل الخدمة بعد إعادة الإقلاع تلقائيًا مع enable.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 0,
+      "whyRight": "صح.",
+      "whyWrong": [
+        "صح.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي يحصل لو X-Forwarded-Proto ناقص مع إعادة توجيه لـHTTPS؟",
+      "options": [
+        "يعمل",
+        "حلقة إعادة توجيه",
+        "يسرع",
+        "خطأ 500"
+      ],
+      "answer": 1,
+      "whyRight": "حلقة.",
+      "whyWrong": [
+        "لأ.",
+        "صح.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: proxy_set_header X-Forwarded-Proto ____",
+      "answer": 0,
+      "options": [],
+      "whyRight": "$scheme.",
+      "modelAnswer": "proxy_set_header X-Forwarded-Proto $scheme"
+    },
+    {
+      "type": "explain",
+      "q": "اشرح ليه التطبيق يستمع على 127.0.0.1 خلف وسيط.",
+      "answer": 0,
+      "whyRight": "لأن كل الترافيك يمر بالوسيط اللي بيدير TLS والضغط والحماية.",
+      "options": [],
+      "modelAnswer": "لما التطبيق يستمع على كل الواجهات، أي شخص يقدر يبعت له طلبات مباشرة على المنفذ، ويتجاوز nginx وشهادات TLS والقواعد فيه. الاستماع على 127.0.0.1 بيقفل هذا المسار، فكل الطلبات لازم تعدي على الوسيط. وده بيضمن تطبيق سياسات واحدة على كل الترافيك."
+    }
+  ],
+  "miniProject": {
+    "title": "إعداد نشر",
+    "goal": "تولّد إعداد nginx وتفحص unit.",
+    "requirements": [
+      "listen حسب TLS.",
+      "server_name.",
+      "proxy_pass.",
+      "فحص unit."
+    ],
+    "steps": [
+      "عرّف الإعداد.",
+      "ولّد النص.",
+      "افحص unit.",
+      "طبّق."
+    ],
+    "lang": "js",
+    "starter": "const nginxConfig = (c) => \"\";\n// اكتب التوليد",
+    "solution": "const config = {\n  domain: \"api.example.com\",\n  port: 3000,\n  tls: true\n};\n\nconst nginxConfig = (c) => {\n  const server = [\n    `    listen ${c.tls ? 443 : 80};`,\n    `    server_name ${c.domain};`,\n    ...(c.tls ? [`    ssl_certificate /etc/letsencrypt/live/${c.domain}/fullchain.pem;`] : []),\n    \"    location / {\",\n    `        proxy_pass http://127.0.0.1:${c.port};`,\n    \"        proxy_set_header Host $host;\",\n    \"        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\",\n    \"        proxy_set_header X-Forwarded-Proto $scheme;\",\n    \"    }\"\n  ];\n  return [\"server {\", ...server, \"}\"].join(\"\\n\");\n};\n\nconst out = nginxConfig(config);\nconsole.log(out.split(\"\\n\").length);\nconsole.log(out.includes(\"listen 443\"));\nconsole.log(out.split(\"\\n\")[2]);\n\nconst plain = nginxConfig({ ...config, tls: false });\nconsole.log(plain.includes(\"ssl_certificate\"));",
+    "solutionNotes": "التوليد بيمنع نسيان الهيدرات، والفحص بيمنع تشغيل الخدمة كـroot.",
+    "improvements": [
+      "اكتب الملف على القرص.",
+      "أضف فحص TLS.",
+      "أضف CI.",
+      "أضف تدوير سجلات."
+    ],
+    "deliverable": "ملف nginx-gen.js + مخرجات التشغيل."
+  },
+  "summary": [
+    "Droplet أو App Platform.",
+    "systemd يشغّل الخدمة.",
+    "nginx وسيط عكسي.",
+    "استمع على 127.0.0.1.",
+    "مرر الهيدرات."
+  ],
+  "checklist": [
+    "أكتب unit.",
+    "أضبط nginx.",
+    "أمرر الهيدرات.",
+    "أفحص الإعداد."
+  ],
+  "glossary": [
+    {
+      "ar": "خادم",
+      "en": "Droplet",
+      "meaning": "جهاز."
+    },
+    {
+      "ar": "وسيط",
+      "en": "reverse proxy",
+      "meaning": "يوجه."
+    },
+    {
+      "ar": "خدمة",
+      "en": "unit",
+      "meaning": "تعريف."
+    }
+  ],
+  "references": [
+    {
+      "title": "DigitalOcean — Node.js on Ubuntu",
+      "url": "https://www.digitalocean.com/community/tutorials/how-to-set-up-a-node-js-application-for-production-on-ubuntu-22-04"
+    },
+    {
+      "title": "nginx — reverse proxy",
+      "url": "https://docs.nginx.com/nginx/admin-guide/web-server/reverse-proxy/"
+    }
+  ],
+  "nextLessonId": "nodejs_roadmap/deployment_platforms/vercel_netlify",
+  "contentVersion": "3.0"
+}
