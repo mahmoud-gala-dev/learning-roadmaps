@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T22:43:56.195Z
+Generated: 2026-12-21T22:47:19.500Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -620,34 +620,34 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 612 | nodejs_roadmap | NPM وإدارة الحزم | تثبيت الحزم | `nodejs_roadmap/npm_advanced/install_packages` | yes | CONTENT_VALIDATED |
 | 613 | nodejs_roadmap | NPM وإدارة الحزم | Dependencies و DevDependencies | `nodejs_roadmap/npm_advanced/dev_dependencies` | yes | CODE_TESTED |
 | 614 | nodejs_roadmap | NPM وإدارة الحزم | NPM Scripts | `nodejs_roadmap/npm_advanced/npm_scripts` | yes | CODE_TESTED |
-| 615 | nodejs_roadmap | NPM وإدارة الحزم | Semantic Versioning | `nodejs_roadmap/npm_advanced/semantic_versioning` | — | NOT_STARTED |
-| 616 | nodejs_roadmap | NPM وإدارة الحزم | Yarn | `nodejs_roadmap/package_managers/yarn` | — | NOT_STARTED |
-| 617 | nodejs_roadmap | NPM وإدارة الحزم | pnpm | `nodejs_roadmap/package_managers/pnpm` | — | NOT_STARTED |
-| 618 | nodejs_roadmap | Express.js Framework | إعداد Express | `nodejs_roadmap/express_basics/express_setup` | — | NOT_STARTED |
-| 619 | nodejs_roadmap | Express.js Framework | Routing الأساسي | `nodejs_roadmap/express_basics/basic_routing` | — | NOT_STARTED |
-| 620 | nodejs_roadmap | Express.js Framework | Request Object | `nodejs_roadmap/express_basics/request_object` | — | NOT_STARTED |
-| 621 | nodejs_roadmap | Express.js Framework | Response Object | `nodejs_roadmap/express_basics/response_object` | — | NOT_STARTED |
-| 622 | nodejs_roadmap | Express.js Framework | مفهوم Middleware | `nodejs_roadmap/middleware/middleware_concept` | — | NOT_STARTED |
-| 623 | nodejs_roadmap | Express.js Framework | Built-in Middleware | `nodejs_roadmap/middleware/built_in_middleware` | — | NOT_STARTED |
-| 624 | nodejs_roadmap | Express.js Framework | Third-party Middleware | `nodejs_roadmap/middleware/third_party_middleware` | — | NOT_STARTED |
-| 625 | nodejs_roadmap | Express.js Framework | Custom Middleware | `nodejs_roadmap/middleware/custom_middleware` | — | NOT_STARTED |
-| 626 | nodejs_roadmap | Express.js Framework | Route Parameters | `nodejs_roadmap/routing_advanced/route_parameters` | — | NOT_STARTED |
-| 627 | nodejs_roadmap | Express.js Framework | Query Strings | `nodejs_roadmap/routing_advanced/query_strings` | — | NOT_STARTED |
-| 628 | nodejs_roadmap | Express.js Framework | Express Router | `nodejs_roadmap/routing_advanced/express_router` | — | NOT_STARTED |
-| 629 | nodejs_roadmap | Express.js Framework | Error Handling Middleware | `nodejs_roadmap/error_handling/error_middleware` | — | NOT_STARTED |
-| 630 | nodejs_roadmap | Express.js Framework | معالجة Async Errors | `nodejs_roadmap/error_handling/async_errors` | — | NOT_STARTED |
-| 631 | nodejs_roadmap | Express.js Framework | Custom Error Classes | `nodejs_roadmap/error_handling/custom_errors` | — | NOT_STARTED |
-| 632 | nodejs_roadmap | قواعد البيانات | أساسيات MongoDB | `nodejs_roadmap/mongodb/mongodb_basics` | — | NOT_STARTED |
-| 633 | nodejs_roadmap | قواعد البيانات | Mongoose ODM | `nodejs_roadmap/mongodb/mongoose` | — | NOT_STARTED |
-| 634 | nodejs_roadmap | قواعد البيانات | Schemas و Models | `nodejs_roadmap/mongodb/schemas_models` | — | NOT_STARTED |
-| 635 | nodejs_roadmap | قواعد البيانات | CRUD Operations | `nodejs_roadmap/mongodb/crud_operations` | — | NOT_STARTED |
-| 636 | nodejs_roadmap | قواعد البيانات | MySQL و PostgreSQL | `nodejs_roadmap/sql_databases/mysql_postgres` | — | NOT_STARTED |
-| 637 | nodejs_roadmap | قواعد البيانات | Sequelize ORM | `nodejs_roadmap/sql_databases/sequelize` | — | NOT_STARTED |
-| 638 | nodejs_roadmap | قواعد البيانات | Prisma | `nodejs_roadmap/sql_databases/prisma` | — | NOT_STARTED |
-| 639 | nodejs_roadmap | قواعد البيانات | Relationships | `nodejs_roadmap/database_design/relationships` | — | NOT_STARTED |
-| 640 | nodejs_roadmap | قواعد البيانات | Indexing | `nodejs_roadmap/database_design/indexing` | — | NOT_STARTED |
-| 641 | nodejs_roadmap | قواعد البيانات | Migrations | `nodejs_roadmap/database_design/migrations` | — | NOT_STARTED |
-| 642 | nodejs_roadmap | المصادقة والأمان | JWT (JSON Web Tokens) | `nodejs_roadmap/authentication/jwt` | — | NOT_STARTED |
+| 615 | nodejs_roadmap | NPM وإدارة الحزم | Semantic Versioning | `nodejs_roadmap/npm_advanced/semantic_versioning` | yes | CONTENT_VALIDATED |
+| 616 | nodejs_roadmap | NPM وإدارة الحزم | Yarn | `nodejs_roadmap/package_managers/yarn` | yes | CONTENT_VALIDATED |
+| 617 | nodejs_roadmap | NPM وإدارة الحزم | pnpm | `nodejs_roadmap/package_managers/pnpm` | yes | CONTENT_VALIDATED |
+| 618 | nodejs_roadmap | Express.js Framework | إعداد Express | `nodejs_roadmap/express_basics/express_setup` | yes | CONTENT_VALIDATED |
+| 619 | nodejs_roadmap | Express.js Framework | Routing الأساسي | `nodejs_roadmap/express_basics/basic_routing` | yes | CONTENT_VALIDATED |
+| 620 | nodejs_roadmap | Express.js Framework | Request Object | `nodejs_roadmap/express_basics/request_object` | yes | CONTENT_VALIDATED |
+| 621 | nodejs_roadmap | Express.js Framework | Response Object | `nodejs_roadmap/express_basics/response_object` | yes | CONTENT_VALIDATED |
+| 622 | nodejs_roadmap | Express.js Framework | مفهوم Middleware | `nodejs_roadmap/middleware/middleware_concept` | yes | CONTENT_VALIDATED |
+| 623 | nodejs_roadmap | Express.js Framework | Built-in Middleware | `nodejs_roadmap/middleware/built_in_middleware` | yes | CONTENT_VALIDATED |
+| 624 | nodejs_roadmap | Express.js Framework | Third-party Middleware | `nodejs_roadmap/middleware/third_party_middleware` | yes | CONTENT_VALIDATED |
+| 625 | nodejs_roadmap | Express.js Framework | Custom Middleware | `nodejs_roadmap/middleware/custom_middleware` | yes | CONTENT_VALIDATED |
+| 626 | nodejs_roadmap | Express.js Framework | Route Parameters | `nodejs_roadmap/routing_advanced/route_parameters` | yes | CONTENT_VALIDATED |
+| 627 | nodejs_roadmap | Express.js Framework | Query Strings | `nodejs_roadmap/routing_advanced/query_strings` | yes | CONTENT_VALIDATED |
+| 628 | nodejs_roadmap | Express.js Framework | Express Router | `nodejs_roadmap/routing_advanced/express_router` | yes | CONTENT_VALIDATED |
+| 629 | nodejs_roadmap | Express.js Framework | Error Handling Middleware | `nodejs_roadmap/error_handling/error_middleware` | yes | CONTENT_VALIDATED |
+| 630 | nodejs_roadmap | Express.js Framework | معالجة Async Errors | `nodejs_roadmap/error_handling/async_errors` | yes | CONTENT_VALIDATED |
+| 631 | nodejs_roadmap | Express.js Framework | Custom Error Classes | `nodejs_roadmap/error_handling/custom_errors` | yes | CONTENT_VALIDATED |
+| 632 | nodejs_roadmap | قواعد البيانات | أساسيات MongoDB | `nodejs_roadmap/mongodb/mongodb_basics` | yes | CONTENT_VALIDATED |
+| 633 | nodejs_roadmap | قواعد البيانات | Mongoose ODM | `nodejs_roadmap/mongodb/mongoose` | yes | CONTENT_VALIDATED |
+| 634 | nodejs_roadmap | قواعد البيانات | Schemas و Models | `nodejs_roadmap/mongodb/schemas_models` | yes | CONTENT_VALIDATED |
+| 635 | nodejs_roadmap | قواعد البيانات | CRUD Operations | `nodejs_roadmap/mongodb/crud_operations` | yes | CONTENT_VALIDATED |
+| 636 | nodejs_roadmap | قواعد البيانات | MySQL و PostgreSQL | `nodejs_roadmap/sql_databases/mysql_postgres` | yes | CONTENT_VALIDATED |
+| 637 | nodejs_roadmap | قواعد البيانات | Sequelize ORM | `nodejs_roadmap/sql_databases/sequelize` | yes | CONTENT_VALIDATED |
+| 638 | nodejs_roadmap | قواعد البيانات | Prisma | `nodejs_roadmap/sql_databases/prisma` | yes | CONTENT_VALIDATED |
+| 639 | nodejs_roadmap | قواعد البيانات | Relationships | `nodejs_roadmap/database_design/relationships` | yes | CONTENT_VALIDATED |
+| 640 | nodejs_roadmap | قواعد البيانات | Indexing | `nodejs_roadmap/database_design/indexing` | yes | CONTENT_VALIDATED |
+| 641 | nodejs_roadmap | قواعد البيانات | Migrations | `nodejs_roadmap/database_design/migrations` | yes | CONTENT_VALIDATED |
+| 642 | nodejs_roadmap | المصادقة والأمان | JWT (JSON Web Tokens) | `nodejs_roadmap/authentication/jwt` | yes | CONTENT_VALIDATED |
 | 643 | nodejs_roadmap | المصادقة والأمان | Sessions و Cookies | `nodejs_roadmap/authentication/sessions` | — | NOT_STARTED |
 | 644 | nodejs_roadmap | المصادقة والأمان | Passport.js | `nodejs_roadmap/authentication/passport` | — | NOT_STARTED |
 | 645 | nodejs_roadmap | المصادقة والأمان | OAuth 2.0 | `nodejs_roadmap/authentication/oauth` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 890 with a V3 replacement, 572 complete.
+Totals: 1014 original topics, 918 with a V3 replacement, 572 complete.
