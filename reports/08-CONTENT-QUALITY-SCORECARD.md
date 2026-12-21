@@ -1,21 +1,21 @@
 # 08 — Content quality scorecard
 
-Generated: 2026-12-21T20:58:32.617Z
+Generated: 2026-12-21T20:59:19.321Z
 
 Method: each lesson is scored against the brief's eight weighted criteria. Every point comes from a measurable
 fact (field lengths, counts, validator result, executed example result, rendered page). Semantic quality —
 is the Arabic clear, is the analogy honest, is the explanation correct — is **not** machine-checkable and is
 flagged as pending editorial review rather than counted as passed.
 
-Lessons scored: **290**
+Lessons scored: **304**
 
-Average structural score: **95/100** (target 90)
+Average structural score: **94/100** (target 90)
 
 | roadmap | lessons scored | average |
 |---|---|---|
-| django_roadmap | 81 | 93 |
+| django_roadmap | 88 | 93 |
 | javascript_roadmap | 75 | 96 |
-| nextjs_roadmap | 59 | 95 |
+| nextjs_roadmap | 66 | 94 |
 | react_roadmap | 75 | 94 |
 
 ## Per lesson
@@ -37,6 +37,8 @@ Average structural score: **95/100** (target 90)
 | django_roadmap/creating_apps/app_structure | 15 | 14 | 10 | 14 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/creating_apps/installed_apps | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/creating_apps/startapp | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **92** |
+| django_roadmap/custom_user/abstractbaseuser | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
+| django_roadmap/custom_user/abstractuser | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
 | django_roadmap/form_basics/django_forms | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/form_basics/form_fields | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/form_basics/form_rendering | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
@@ -49,6 +51,8 @@ Average structural score: **95/100** (target 90)
 | django_roadmap/installation/django_project | 15 | 14 | 10 | 14 | 10 | 10 | 10 | 10 | **92** |
 | django_roadmap/installation/install_django | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/installation/virtual_env | 15 | 14 | 10 | 14 | 10 | 10 | 10 | 10 | **93** |
+| django_roadmap/media_files/file_upload | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **90** |
+| django_roadmap/media_files/media_settings | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
 | django_roadmap/migrations/makemigrations | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **92** |
 | django_roadmap/migrations/migrate | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **92** |
 | django_roadmap/migrations/migration_files | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
@@ -78,6 +82,9 @@ Average structural score: **95/100** (target 90)
 | django_roadmap/relationships/foreign_key | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **92** |
 | django_roadmap/relationships/many_to_many | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
 | django_roadmap/relationships/one_to_one | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
+| django_roadmap/static_files/collectstatic | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
+| django_roadmap/static_files/static_settings | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
+| django_roadmap/static_files/static_tag | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
 | django_roadmap/template_advanced/context_processors | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **92** |
 | django_roadmap/template_advanced/custom_filters | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/template_advanced/custom_tags | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
@@ -185,11 +192,16 @@ Average structural score: **95/100** (target 90)
 | nextjs_roadmap/app_router/layouts | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/app_router/server_components | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/app_router/templates | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| nextjs_roadmap/auth_strategies/jwt_auth | 12 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **91** |
+| nextjs_roadmap/auth_strategies/session_auth | 10 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **89** |
 | nextjs_roadmap/caching/data_cache | 12 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **94** |
 | nextjs_roadmap/caching/full_route_cache | 11 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **92** |
 | nextjs_roadmap/caching/request_memoization | 13 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **95** |
 | nextjs_roadmap/client_side_fetching/react_query | 11 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **93** |
 | nextjs_roadmap/client_side_fetching/swr | 11 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **93** |
+| nextjs_roadmap/code_optimization/bundle_analyzer | 10 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **88** |
+| nextjs_roadmap/code_optimization/code_splitting | 11 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **90** |
+| nextjs_roadmap/code_optimization/dynamic_imports | 10 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **89** |
 | nextjs_roadmap/csr/swr_react_query | 14 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **95** |
 | nextjs_roadmap/csr/useeffect_fetching | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **96** |
 | nextjs_roadmap/css_in_js/emotion | 9 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **90** |
@@ -197,6 +209,8 @@ Average structural score: **95/100** (target 90)
 | nextjs_roadmap/css_methods/css_modules | 9 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **90** |
 | nextjs_roadmap/css_methods/global_css | 11 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **91** |
 | nextjs_roadmap/css_methods/sass_scss | 10 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **91** |
+| nextjs_roadmap/font_optimization/google_fonts | 10 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **89** |
+| nextjs_roadmap/font_optimization/next_font | 11 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **90** |
 | nextjs_roadmap/image_optimization/image_formats | 11 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **92** |
 | nextjs_roadmap/image_optimization/lazy_loading_images | 12 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **92** |
 | nextjs_roadmap/image_optimization/next_image | 10 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **91** |
@@ -318,4 +332,4 @@ Average structural score: **95/100** (target 90)
 - Technical accuracy is only partly measurable: it counts executed examples, valid references, mistakes and debugging coverage. It cannot prove that a sentence is correct.
 - Beginner-friendliness is proxied by prose length, not by readability. A human read is still required.
 - Lessons not yet rewritten are not scored at all (they are listed as NOT_STARTED in `06-CONTENT-REWRITE-PROGRESS.json`).
-- Every scored lesson is at or above 90 on the structural scale.
+- Lessons under 90: nextjs_roadmap/auth_strategies/session_auth (89), nextjs_roadmap/code_optimization/bundle_analyzer (88), nextjs_roadmap/code_optimization/dynamic_imports (89), nextjs_roadmap/font_optimization/google_fonts (89)
