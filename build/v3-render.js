@@ -1,0 +1,86 @@
+/* ---------- V3 lesson renderer (content version 3.0) ---------- */
+const V3LV={beginner:'مبتدئ',intermediate:'متوسط',advanced:'متقدم',easy:'سهل',medium:'متوسط',hard:'صعب',real:'تطبيق واقعي'};
+const V3T={intro:'مقدمة الدرس',prereq:'المتطلبات السابقة',obj:'أهداف التعلم',what:'ما هو المفهوم؟',why:'لماذا نحتاج إليه؟',ana:'تشبيه من الحياة',terms:'مصطلحات الدرس',syn:'الصيغة (Syntax)',ex:'أمثلة الكود وشرحها سطر بسطر',mis:'الأخطاء الشائعة',dbg:'تصحيح الأخطاء',best:'أفضل الممارسات',cmp:'مقارنات',exc:'تمارين عملية',quiz:'اختبر فهمك',proj:'مشروع صغير',sum:'الملخص',ref:'قاموس المصطلحات والمراجع'};
+function v3t(t){return icWrap(esc(t||''))}
+function v3ps(t){return String(t||'').split(/\n{2,}/).map(function(p){return '<p>'+v3t(p).replace(/\n/g,'<br>')+'</p>'}).join('')}
+function v3code(c,l,label){return '<div class="snip v3snip"><header><span>'+esc(label||'كود')+'</span><span><em>'+esc(l||'js')+'</em> <button class="btn" onclick="cp(this)">نسخ</button></span></header><pre dir="ltr"><code>'+hl(c||'',l||'js')+'</code></pre></div>'}
+function v3find(ek){for(var i=0;i<DATA.length;i++){var L=lessons(DATA[i]);for(var j=0;j<L.length;j++)if(L[j].ek===ek)return [DATA[i],j,L[j]]}return null}
+function v3link(ek){var f=v3find(ek);return f?'<a class="v3lk" href="#'+f[0].id+'/L'+f[1]+'" onclick="event.preventDefault();jump(\''+f[0].id+'\','+f[1]+')">'+v3t(f[2].title)+'</a>':'<span class="v3lk">'+v3t(ek)+'</span>'}
+function v3ex(ex,i){
+ var h='<div class="v3ex"><div class="v3exh"><b>'+v3t(ex.title)+'</b><span class="v3badge b-'+esc(ex.difficulty||'easy')+'">'+esc(V3LV[ex.difficulty]||ex.difficulty||'')+'</span></div>';
+ if(ex.objective)h+='<p class="v3obj"><b>🎯 الهدف:</b> '+v3t(ex.objective)+'</p>';
+ if(ex.setup)h+='<p class="v3obj"><b>⚙️ قبل التشغيل:</b> '+v3t(ex.setup)+'</p>';
+ h+=v3code(ex.code,ex.lang||'js','الكود');
+ if(ex.lines&&ex.lines.length)h+='<div class="v3lh"><b>سطر بسطر:</b></div><ol class="wlines v3lines">'+ex.lines.map(function(p){return '<li><code dir="ltr">'+arIso(begEsc(p[0]))+'</code><span>'+v3t(p[1])+'</span></li>'}).join('')+'</ol>';
+ if(ex.output)h+='<div class="v3out"><b>نتيجة التنفيذ</b><pre dir="ltr">'+esc(ex.output)+'</pre></div>';
+ if(ex.experiments&&ex.experiments.length)h+='<div class="v3exp"><b>🔄 جرّب تغيّر:</b><ul>'+ex.experiments.map(function(e){return '<li><span class="v3ch">غيّر:</span> <code dir="ltr">'+esc(e.change)+'</code><span class="v3rs">النتيجة: '+v3t(e.result)+'</span></li>'}).join('')+'</ul></div>';
+ if(ex.related&&ex.related.length)h+='<p class="v3rel"><b>مرتبط بـ:</b> '+ex.related.map(v3link).join(' · ')+'</p>';
+ return h+'</div>'}
+function v3mis(m){
+ return '<div class="v3mis"><div class="v3mish">'+v3t(m.title||'')+'</div>'
+ +v3code(m.wrong,m.lang||'js','❌ كود غلط')+'<p><b>ليه غلط:</b> '+v3t(m.whyWrong)+'</p><p><b>اللي بيحصل:</b> '+v3t(m.error)+'</p>'
+ +v3code(m.right,m.lang||'js','✅ الكود الصح')+'<p><b>إزاي تمنعه:</b> '+v3t(m.prevent)+'</p></div>'}
+function v3tbl(head,rows){return '<table class="v3tbl"><thead><tr>'+head.map(function(h){return '<th>'+v3t(h)+'</th>'}).join('')+'</tr></thead><tbody>'+rows.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+v3t(c)+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table>'}
+function v3q(qs){
+ var out='';
+ qs.forEach(function(q,i){
+  var opts='';
+  if(q.type==='mcq'||q.type==='predict'||q.type==='truefalse'){
+   opts=(q.options||[]).map(function(o,j){return '<button class="v3o" data-i="'+j+'" onclick="v3Pick(this)">'+v3t(o)+'</button>'}).join('');
+  }
+  out+='<div class="v3q" data-a="'+(q.answer||0)+'" data-why="'+encodeURIComponent(q.whyRight||'')+'" data-w="'+encodeURIComponent(JSON.stringify(q.whyWrong||[]))+'"><p class="v3qq"><span class="v3qn">'+(i+1)+'</span> '+v3t(q.q)+' <small class="v3qt">'+esc(q.type)+'</small></p>'
+   +opts+'<div class="v3why" hidden></div></div>';
+ });
+ return out}
+window.v3Pick=function(b){
+ var box=b.closest('.v3q');if(box.dataset.done)return;box.dataset.done='1';
+ var a=+box.dataset.a,ok=+b.dataset.i===a,why=[];
+ try{why=JSON.parse(decodeURIComponent(box.dataset.w||'%5B%5D'))}catch(e){}
+ box.querySelectorAll('.v3o').forEach(function(o){o.disabled=true;if(+o.dataset.i===a)o.classList.add('ok')});
+ if(!ok)b.classList.add('no');
+ var w=box.querySelector('.v3why');w.hidden=false;
+ var right=decodeURIComponent(box.dataset.why||'');
+ w.innerHTML=(ok?'<b class="v3ok">✅ صح. </b>'+v3t(right):'<b class="v3no">❌ مش صح.</b> '+v3t(why[+b.dataset.i]||'')+'<span class="v3wr"><b>ليه الإجابة الصح:</b> '+v3t(right)+'</span>');
+};
+function v3Card(x){
+ var L=V3[x.ek];if(!L)return '';
+ var S=[];
+ S.push(['intro',V3T.intro,v3ps(L.introduction)]);
+ S.push(['prereq',V3T.prereq,(L.prerequisites&&L.prerequisites.length)?'<div class="v3prereq">'+L.prerequisites.map(v3link).join('')+'</div>':'<p>مفيش متطلبات سابقة. الدرس ده أول خطوة في المسار.</p>']);
+ S.push(['obj',V3T.obj,'<ul class="v3ul">'+(L.objectives||[]).map(function(o){return '<li>'+v3t(o)+'</li>'}).join('')+'</ul>']);
+ S.push(['what',V3T.what,v3ps(L.what)+(L.termEn?'<p class="v3term">المصطلح بالإنجليزي: <b dir="ltr">'+esc(L.termEn)+'</b></p>':'')]);
+ S.push(['why',V3T.why,v3ps(L.why)]);
+ S.push(['ana',V3T.ana,v3ps(L.analogy.text)+(L.analogy.diagram?'<p class="v3diag">'+v3t(L.analogy.diagram)+'</p>':'')]);
+ S.push(['terms',V3T.terms,'<div class="v3gl">'+(L.terms||[]).map(function(t){return '<div class="r"><dt>'+esc(t.ar)+'</dt><dd dir="ltr">'+esc(t.en)+'</dd><dd>'+v3t(t.meaning)+'</dd></div>'}).join('')+'</div>']);
+ S.push(['syn',V3T.syn,v3code(L.syntax.code,L.syntax.lang||'js','الصيغة')+((L.syntax.notes||[]).length?'<ul class="v3ul">'+L.syntax.notes.map(function(n){return '<li>'+v3t(n)+'</li>'}).join('')+'</ul>':'')]);
+ S.push(['ex',V3T.ex,(L.examples||[]).map(v3ex).join('')]);
+ S.push(['mis',V3T.mis,(L.mistakes||[]).map(v3mis).join('')]);
+ S.push(['dbg',V3T.dbg,v3tbl(['رسالة الخطأ','معناها','إزاي تصلحها'],(L.debugging||[]).map(function(d){return [d.error,d.meaning,d.fix]}))]);
+ S.push(['best',V3T.best,'<div class="v3best"><div><h5>لازم (Must)</h5><ul class="v3ul">'+(L.bestPractices.must||[]).map(function(t){return '<li>'+v3t(t)+'</li>'}).join('')+'</ul></div><div><h5>يفضل (Should)</h5><ul class="v3ul">'+((L.bestPractices.should||[]).map(function(t){return '<li>'+v3t(t)+'</li>'}).join('')||'<li>لا يوجد</li>')+'</ul></div></div>']);
+ S.push(['cmp',V3T.cmp,v3tbl(['الأول','التاني','إمتى تستخدم كل واحد'],(L.comparisons||[]).map(function(c){return [c.a,c.b,c.when]}))]);
+ S.push(['exc',V3T.exc,(L.exercises||[]).map(function(e,i){return '<div class="v3ex"><div class="v3exh"><b>تمرين '+(i+1)+'</b><span class="v3badge b-'+esc(e.level)+'">'+esc(V3LV[e.level]||e.level)+'</span></div><p>'+v3t(e.task)+'</p><details class="v3det"><summary>💡 تلميح</summary><p>'+v3t(e.hint)+'</p></details><details class="v3det"><summary>✅ الحل</summary>'+v3code(e.solution,e.lang||'js','الحل')+'</details></div>'}).join('')]);
+ S.push(['quiz',V3T.quiz,v3q(L.quiz||[])]);
+ S.push(['proj',V3T.proj,'<div class="v3proj"><h5>'+v3t(L.miniProject.title)+'</h5><p>'+v3t(L.miniProject.goal)+'</p><ol class="v3ul">'+(L.miniProject.steps||[]).map(function(t){return '<li>'+v3t(t)+'</li>'}).join('')+'</ol><p><b>الناتج المطلوب:</b> '+v3t(L.miniProject.deliverable)+'</p></div>']);
+ S.push(['sum',V3T.sum,'<ul class="v3ul v3sum">'+(L.summary||[]).map(function(t){return '<li>'+v3t(t)+'</li>'}).join('')+'</ul>']);
+ S.push(['ref',V3T.ref,'<div class="v3gl">'+(L.glossary||[]).map(function(g){return '<div class="r"><dt>'+esc(g.ar)+'</dt><dd dir="ltr">'+esc(g.en)+'</dd><dd>'+v3t(g.meaning)+'</dd></div>'}).join('')+'</div>'
+  +'<p class="v3refs"><b>مصادر:</b> '+(L.references||[]).map(function(r){return '<a href="'+esc(r.url)+'" target="_blank" rel="noopener">'+esc(r.title)+'</a>'}).join(' · ')+'</p>'
+  +(L.nextLessonId?'<p class="v3next"><b>الدرس التالي:</b> '+v3link(L.nextLessonId)+'</p>':'')]);
+ var base='v3s-'+x.ek.replace(/[^a-z0-9]/gi,'-')+'-';
+ var toc=S.map(function(s2){return '<a class="ltoc" href="#'+base+s2[0]+'" onclick="event.preventDefault();var e=document.getElementById(\''+base+s2[0]+'\');if(e)e.scrollIntoView({behavior:\'smooth\',block:\'start\'})">'+s2[1]+'</a>'}).join('');
+ var body=S.map(function(s2){return '<section class="lsec v3sec" id="'+base+s2[0]+'"><h4>'+s2[1]+'</h4><div class="lp">'+s2[2]+'</div></section>'}).join('');
+ var meta='<div class="v3meta"><span class="v3chip lv-'+esc(L.difficulty)+'">المستوى: '+esc(V3LV[L.difficulty]||L.difficulty)+'</span><span class="v3chip">⏱ ~'+esc(String(L.estimatedMinutes))+' دقيقة</span><span class="v3chip">نسخة المحتوى '+esc(L.contentVersion)+'</span></div>';
+ return '<div class="lcard c-long v3card"><div class="lh">📚 درس كامل (محتوى 3.0)'+meta+'</div><div class="lb"><div class="ltocbar">'+toc+'</div>'+body+'</div></div>'}
+const _ltV3=lessonTab;
+lessonTab=function(r,dir){
+ _ltV3(r,dir);
+ var lc=document.querySelector('#lc');if(!lc)return;
+ var x=lessons(r)[POS[r.id]||0];if(!V3[x.ek])return;
+ var dead=lc.querySelectorAll('.c-walk,.c-ex,.c-life,.c-long,.c-quiz');
+ dead.forEach(function(n){n.remove()});
+ var dl=lc.querySelector('.c-doc .lb');
+ if(dl){var a=dl.querySelector('a.docbtn');dl.innerHTML='';if(a)dl.appendChild(a)}
+ var holder=document.createElement('div');holder.innerHTML=v3Card(x);
+ var first=holder.firstElementChild;
+ var anchor=lc.querySelector('.c-beg')||lc.querySelector('.ltitle');
+ if(anchor&&first)anchor.insertAdjacentElement('afterend',first);
+};
