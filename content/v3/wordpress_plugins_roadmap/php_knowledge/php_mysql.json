@@ -1,0 +1,554 @@
+{
+  "id": "wordpress_plugins_roadmap/php_knowledge/php_mysql",
+  "lessonId": "php_mysql",
+  "slug": "php_mysql",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "php_knowledge",
+  "topicId": "php_knowledge",
+  "titleAr": "PHP و MySQL",
+  "titleEn": "PHP and MySQL",
+  "termEn": "PDO",
+  "level": 3,
+  "difficulty": "intermediate",
+  "estimatedMinutes": 45,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/php_knowledge/php_oop"
+  ],
+  "objectives": [
+    "تفهم دورة الاتصال بقاعدة البيانات وتنفيذ استعلام.",
+    "تستخدم prepared statements لمنع حقن SQL.",
+    "تتعامل مع الأخطاء بـERRMODE_EXCEPTION.",
+    "تستخدم المعاملات (transactions) للعمليات المركبة.",
+    "تعرف شكل $wpdb->prepare في WordPress."
+  ],
+  "terms": [
+    {
+      "ar": "اتصال",
+      "en": "DSN",
+      "meaning": "نص بيوصف نوع القاعدة والمسار."
+    },
+    {
+      "ar": "استعلام محضّر",
+      "en": "prepared statement",
+      "meaning": "استعلام بمعاملات منفصلة عن النص."
+    },
+    {
+      "ar": "معاملة",
+      "en": "transaction",
+      "meaning": "مجموعة عمليات تنجح كلها أو تفشل كلها."
+    },
+    {
+      "ar": "ربط",
+      "en": "binding",
+      "meaning": "تحديد قيمة ونوع المعامل."
+    },
+    {
+      "ar": "حاقن",
+      "en": "SQL injection",
+      "meaning": "إدخال بيانات تغيّر شكل الاستعلام."
+    }
+  ],
+  "analogy": {
+    "text": "الاستعلام المحضّر زي نموذج جاهز فيه فراغات: النموذج نفسه ثابت، وأنت بتحط القيم في الفراغات. مهما كتبت في الفراغ، مش بيقدر يغيّر شكل النموذج.\n\nالدمج المباشر بقى زي ما تحط ورقة فيها كلام جوه عقد: ممكن حد يكتب سطر إضافي يغيّر بنود العقد.",
+    "examples": [
+      {
+        "scene": "نموذج فيه فراغات",
+        "maps": "prepared statement"
+      },
+      {
+        "scene": "القيمة في الفراغ",
+        "maps": "parameters"
+      },
+      {
+        "scene": "سطر مضاف في العقد",
+        "maps": "SQL injection"
+      },
+      {
+        "scene": "العمليات المركبة",
+        "maps": "transaction"
+      }
+    ],
+    "diagram": "PHP → DSN → اتصال → prepare(sql) → bind(params) → execute → fetch.",
+    "limits": "التشبيه مش بيوضح إن الـprepared statement مش بيحمي من كل حاجة: أسماء الجداول والأعمدة مش بتتقبل كمعاملات، فلازم تتحقق منها بقائمة مسموحة."
+  },
+  "what": "التعامل مع MySQL من PHP بيتم غالبًا بـPDO أو mysqli، وWordPress بتغلّفهم في $wpdb.\n\nالخطوات:\n1. DSN: mysql:host=...;dbname=...;charset=utf8mb4.\n2. الاتصال مع options: ERRMODE_EXCEPTION وEMULATE_PREPARES = false.\n3. prepare: استعلام فيه ? أو :name.\n4. bindValue / execute: القيم بتتبعت منفصلة.\n5. fetch / fetchAll: قراءة النتائج.\n\nمهم: الأعمدة والجداول مش بتتقبل معاملات، فبتتحقق بقائمة مسموحة. والـcharset=utf8mb4 ضروري للعربي والإيموجي.",
+  "why": "حقن SQL من أخطر الثغرات في إضافات WordPress، ومعظمها بييجي من دمج مدخلات في الاستعلام. الـprepared statements بتقفل الباب ده من الأساس.\n\nوالمعاملات بتمنع حالة نص-نص في قاعدة البيانات لما عملية بتتكون من أكتر من استعلام.",
+  "introduction": "الدرس ده عن تخزين بيانات إضافتك في MySQL بأمان: الاتصال، تنفيذ الاستعلامات، منع حقن SQL، والمعاملات، وشكل الكود ده جوه WordPress.",
+  "syntax": {
+    "code": "<?php\ndeclare(strict_types=1);\n\n// يحتاج امتداد pdo_mysql وقاعدة بيانات حقيقية\n$dsn = 'mysql:host=127.0.0.1;dbname=wordpress;charset=utf8mb4';\n$options = [\n    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,\n    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,\n    PDO::ATTR_EMULATE_PREPARES => false,\n];\n\ntry {\n    $pdo = new PDO($dsn, 'wp_user', 'wp_pass', $options);\n} catch (PDOException $e) {\n    exit('فشل الاتصال: ' . $e->getMessage() . PHP_EOL);\n}\n\n$stmt = $pdo->prepare('SELECT ID, post_title FROM wp_posts WHERE post_status = :status LIMIT :limit');\n$stmt->bindValue(':status', 'publish', PDO::PARAM_STR);\n$stmt->bindValue(':limit', 5, PDO::PARAM_INT);\n$stmt->execute();\n\nforeach ($stmt->fetchAll() as $row) {\n    echo $row['ID'] . ' - ' . $row['post_title'] . PHP_EOL;\n}\n\n$insert = $pdo->prepare('INSERT INTO wp_options (option_name, option_value) VALUES (?, ?)');\n$insert->execute(['my_plugin_version', '1.0.0']);\necho 'آخر ID: ' . $pdo->lastInsertId() . PHP_EOL;",
+    "lang": "php",
+    "notes": [
+      "ERRMODE_EXCEPTION بيحوّل الأخطاء لاستثناءات.",
+      "EMULATE_PREPARES = false بيدي تحضير حقيقي على السيرفر.",
+      "استخدم :name أو ? للمعاملات.",
+      "أسماء الجداول والأعمدة لازم تتحقق بقائمة مسموحة.",
+      "charset=utf8mb4 ضروري للنصوص العربية."
+    ]
+  },
+  "examples": [
+    {
+      "title": "ليه الدمج خطر",
+      "difficulty": "easy",
+      "objective": "تشوف الفرق بين الدمج والمعاملات.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// نفس فكرة الاستعلام، طريقتين لبناء النص\n$id = $_GET['id'] ?? '1';\n\n// غير آمن: دمج مباشر — المدخل بيغيّر شكل الاستعلام\n$unsafe = 'SELECT * FROM wp_posts WHERE ID = ' . $id;\n\n// آمن: تمرير كوسيط — القيمة مش بتتحول لجزء من النص\n$safe = 'SELECT * FROM wp_posts WHERE ID = ?';\n$params = [$id];\n\necho 'الاستعلام غير الآمن: ' . $unsafe . PHP_EOL;\necho 'الاستعلام الآمن: ' . $safe . PHP_EOL;\necho 'الوسائط: ' . implode(', ', $params) . PHP_EOL;\n\n$malicious = '1 OR 1=1';\necho 'لو المدخل: ' . $malicious . PHP_EOL;\necho 'بقى الاستعلام: SELECT * FROM wp_posts WHERE ID = ' . $malicious . PHP_EOL;",
+      "lines": [
+        [
+          "دمج",
+          "المدخل بيبقى جزء من النص."
+        ],
+        [
+          "?",
+          "معامل منفصل."
+        ],
+        [
+          "$params",
+          "القيم لوحدها."
+        ],
+        [
+          "حقن",
+          "بيغيّر شرط الاستعلام."
+        ]
+      ],
+      "output": "الاستعلام غير الآمن: SELECT * FROM wp_posts WHERE ID = 1\nالاستعلام الآمن: SELECT * FROM wp_posts WHERE ID = ?\nالوسائط: 1\nلو المدخل: 1 OR 1=1\nبقى الاستعلام: SELECT * FROM wp_posts WHERE ID = 1 OR 1=1",
+      "experiments": [
+        {
+          "change": "مرر '1 OR 1=1' كمعامل",
+          "result": "بيفضل قيمة، والاستعلام مايتغيرش."
+        },
+        {
+          "change": "استخدم (int) على المدخل",
+          "result": "حل جزئي للأرقام بس."
+        }
+      ]
+    },
+    {
+      "title": "دورة الاستعلام المحضّر",
+      "difficulty": "medium",
+      "objective": "تفهم prepare ثم bind ثم execute بدون قاعدة بيانات.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// محاكاة بسيطة لدورة prepared statement بدون قاعدة بيانات\nfinal class FakeStatement\n{\n    private array $params = [];\n\n    public function __construct(private string $sql) {}\n\n    public function bindValue(int $position, mixed $value): void\n    {\n        $this->params[$position] = $value;\n    }\n\n    public function execute(): array\n    {\n        return ['sql' => $this->sql, 'params' => $this->params];\n    }\n}\n\n$stmt = new FakeStatement('SELECT ID, post_title FROM wp_posts WHERE post_status = ? AND post_author = ?');\n$stmt->bindValue(1, 'publish');\n$stmt->bindValue(2, 1);\n\n$result = $stmt->execute();\necho $result['sql'] . PHP_EOL;\necho json_encode($result['params']) . PHP_EOL;\n\n// محاولة حقن بتفضل قيمة، مش جزء من الاستعلام\n$injected = new FakeStatement('SELECT * FROM wp_users WHERE user_login = ?');\n$injected->bindValue(1, \"' OR 1=1 --\");\n$out = $injected->execute();\necho $out['sql'] . PHP_EOL;\necho $out['params'][1] . PHP_EOL;",
+      "lines": [
+        [
+          "prepare",
+          "نص الاستعلام ثابت."
+        ],
+        [
+          "bindValue",
+          "القيمة منفصلة."
+        ],
+        [
+          "execute",
+          "التنفيذ بالمعاملات."
+        ],
+        [
+          "محاولة حقن",
+          "بتفضل قيمة."
+        ]
+      ],
+      "output": "SELECT ID, post_title FROM wp_posts WHERE post_status = ? AND post_author = ?\n{\"1\":\"publish\",\"2\":1}\nSELECT * FROM wp_users WHERE user_login = ?\n' OR 1=1 --",
+      "experiments": [
+        {
+          "change": "حط القيمة في نص الاستعلام",
+          "result": "بترجع لخطر الحقن."
+        },
+        {
+          "change": "أضف bindValue بنوع int",
+          "result": "تحقق نوع إضافي."
+        }
+      ]
+    },
+    {
+      "title": "اتصال PDO واستعلام",
+      "difficulty": "medium",
+      "objective": "تكتب كود اتصال كامل.",
+      "lang": "php",
+      "run": false,
+      "runtime": "php",
+      "setup": "محتاج MySQL شغّال + امتداد pdo_mysql + جدول wp_posts. شغّل: php example.php بعد تعديل بيانات الاتصال.",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// يحتاج امتداد pdo_mysql وقاعدة بيانات حقيقية\n$dsn = 'mysql:host=127.0.0.1;dbname=wordpress;charset=utf8mb4';\n$options = [\n    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,\n    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,\n    PDO::ATTR_EMULATE_PREPARES => false,\n];\n\ntry {\n    $pdo = new PDO($dsn, 'wp_user', 'wp_pass', $options);\n} catch (PDOException $e) {\n    exit('فشل الاتصال: ' . $e->getMessage() . PHP_EOL);\n}\n\n$stmt = $pdo->prepare('SELECT ID, post_title FROM wp_posts WHERE post_status = :status LIMIT :limit');\n$stmt->bindValue(':status', 'publish', PDO::PARAM_STR);\n$stmt->bindValue(':limit', 5, PDO::PARAM_INT);\n$stmt->execute();\n\nforeach ($stmt->fetchAll() as $row) {\n    echo $row['ID'] . ' - ' . $row['post_title'] . PHP_EOL;\n}\n\n$insert = $pdo->prepare('INSERT INTO wp_options (option_name, option_value) VALUES (?, ?)');\n$insert->execute(['my_plugin_version', '1.0.0']);\necho 'آخر ID: ' . $pdo->lastInsertId() . PHP_EOL;",
+      "lines": [
+        [
+          "DSN",
+          "وصف الاتصال."
+        ],
+        [
+          "ERRMODE_EXCEPTION",
+          "أخطاء كاستثناءات."
+        ],
+        [
+          "bindValue",
+          "قيم بأنواع."
+        ],
+        [
+          "lastInsertId",
+          "آخر id بعد insert."
+        ]
+      ],
+      "output": "1 - أول مقال\n2 - مقال تاني\nآخر ID: 12",
+      "experiments": [
+        {
+          "change": "استخدم ERRMODE_SILENT",
+          "result": "الأخطاء بتفشل بصمت — صعب التصحيح."
+        },
+        {
+          "change": "شيل charset",
+          "result": "العربي ممكن يتخزن غلط."
+        }
+      ]
+    },
+    {
+      "title": "معاملة",
+      "difficulty": "hard",
+      "objective": "تنفّذ عمليتين معًا أو تلغيهما.",
+      "lang": "php",
+      "run": false,
+      "runtime": "php",
+      "setup": "محتاج $pdo متصل (زي المثال السابق) وجدول wp_options.",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// يحتاج اتصال PDO جاهز ($pdo)\ntry {\n    $pdo->beginTransaction();\n\n    $pdo->prepare('UPDATE wp_options SET option_value = ? WHERE option_name = ?')\n        ->execute(['2', 'my_plugin_counter']);\n\n    $pdo->prepare('INSERT INTO wp_options (option_name, option_value) VALUES (?, ?)')\n        ->execute(['my_plugin_last_run', date('Y-m-d H:i:s')]);\n\n    $pdo->commit();\n    echo 'تم' . PHP_EOL;\n} catch (Throwable $e) {\n    $pdo->rollBack();\n    echo 'اتلغى: ' . $e->getMessage() . PHP_EOL;\n}",
+      "lines": [
+        [
+          "beginTransaction",
+          "بداية المعاملة."
+        ],
+        [
+          "commit",
+          "تثبيت الكل."
+        ],
+        [
+          "rollBack",
+          "إلغاء الكل عند الخطأ."
+        ],
+        [
+          "Throwable",
+          "يمسك أي خطأ."
+        ]
+      ],
+      "output": "تم",
+      "experiments": [
+        {
+          "change": "اعمل خطأ في الاستعلام التاني",
+          "result": "rollBack بيلغي الأول كمان."
+        },
+        {
+          "change": "انسَ commit",
+          "result": "التغييرات بتضيع في نهاية السكربت."
+        }
+      ]
+    },
+    {
+      "title": "$wpdb->prepare في WordPress",
+      "difficulty": "hard",
+      "objective": "تستخدم الطريقة الرسمية في الإضافات.",
+      "lang": "php",
+      "run": false,
+      "runtime": "php",
+      "setup": "جوه WordPress (أو ملف بيحمّل wp-load.php) مع $wpdb متاح. محتاج تثبيت WordPress وقاعدة بيانات.",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// داخل إضافة WordPress: $wpdb متاح تلقائيًا\nglobal $wpdb;\n\n$author = 'محمود';\n$limit = 5;\n\n// خطر\n$bad = $wpdb->get_results(\"SELECT * FROM {$wpdb->posts} WHERE post_author = '$author'\");\n\n// صح: بـprepare\n$sql = $wpdb->prepare(\n    \"SELECT ID, post_title FROM {$wpdb->posts} WHERE post_status = %s AND post_author = %d LIMIT %d\",\n    'publish',\n    1,\n    $limit\n);\n$rows = $wpdb->get_results($sql);\n\nforeach ($rows as $row) {\n    echo $row->post_title . PHP_EOL;\n}",
+      "lines": [
+        [
+          "$wpdb",
+          "غلاف WordPress للقاعدة."
+        ],
+        [
+          "%s %d",
+          "أنواع المعاملات."
+        ],
+        [
+          "prepare",
+          "بيمنع الحقن."
+        ],
+        [
+          "get_results",
+          "بيرجع مصفوفة كائنات."
+        ]
+      ],
+      "output": "أول مقال\nمقال تاني",
+      "experiments": [
+        {
+          "change": "استخدم $wpdb->query مباشرة",
+          "result": "خطر حقن لو فيه مدخلات."
+        },
+        {
+          "change": "استخدم %f لرقم عشري",
+          "result": "نوع مناسب للأسعار."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "دمج مدخلات في الاستعلام",
+      "lang": "php",
+      "wrong": "$wpdb->get_results(\"SELECT * FROM {$wpdb->posts} WHERE post_author = '$author'\");",
+      "whyWrong": "أي علامة تنصيص في المدخل بتكسر الاستعلام أو بتضيف شرط، وده حقن SQL كامل.",
+      "error": "SQL injection",
+      "right": "$wpdb->get_results($wpdb->prepare(\"... WHERE post_author = %s\", $author));",
+      "prevent": "أي قيمة متغيرة تمر عبر prepare."
+    },
+    {
+      "title": "تمرير اسم جدول كمعامل",
+      "lang": "php",
+      "wrong": "$pdo->prepare('SELECT * FROM ? WHERE id = ?')->execute([$table, $id]);",
+      "whyWrong": "أسماء الجداول والأعمدة مش بتتقبل معاملات، والاستعلام بيفشل.",
+      "error": "Syntax error in SQL",
+      "right": "$allowed = ['wp_posts', 'wp_options'];\n$table = in_array($table, $allowed, true) ? $table : 'wp_posts';",
+      "prevent": "تحقق بقائمة مسموحة للأسماء."
+    },
+    {
+      "title": "إخفاء الأخطاء",
+      "lang": "php",
+      "wrong": "$pdo = new PDO($dsn, $user, $pass);",
+      "whyWrong": "بدون ERRMODE_EXCEPTION الأخطاء بترجع قيم فاضية، فبتفشل الاستعلامات بصمت.",
+      "error": "بيانات ناقصة بدون سبب واضح",
+      "right": "$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);",
+      "prevent": "استخدم الاستثناءات دايمًا."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "SQLSTATE[HY000] [1045] Access denied",
+      "meaning": "بيانات مستخدم القاعدة غلط.",
+      "fix": "راجع اسم المستخدم وكلمة المرور والصلاحيات."
+    },
+    {
+      "error": "could not find driver",
+      "meaning": "امتداد pdo_mysql مش مفعّل.",
+      "fix": "فعّل الامتداد في php.ini."
+    },
+    {
+      "error": "Incorrect string value",
+      "meaning": "ترميز غلط للأحرف.",
+      "fix": "استخدم utf8mb4 في DSN والجدول."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "استخدم prepared statements لكل قيمة.",
+      "ERRMODE_EXCEPTION دايمًا.",
+      "utf8mb4 للنصوص العربية.",
+      "معاملات للعمليات المركبة."
+    ],
+    "should": [
+      "حدد أنواع المعاملات صريحًا.",
+      "استخدم أسماء معاملات واضحة.",
+      "أغلق الاتصال ضمنيًا بنهاية السكربت."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "PDO",
+      "b": "mysqli",
+      "when": "PDO بيدعم قواعد متعددة وواجهة موحدة؛ mysqli لـMySQL بس."
+    },
+    {
+      "a": "prepare",
+      "b": "query",
+      "when": "الأول مع أي قيمة متغيرة؛ التاني لاستعلام ثابت بدون مدخلات."
+    },
+    {
+      "a": "$wpdb->prepare",
+      "b": "PDO prepare",
+      "when": "الأول جوه WordPress؛ التاني لسكربتات مستقلة."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "استعلام آمن",
+      "level": "easy",
+      "task": "حوّل استعلام بدمج مباشر لاستعلام بمعامل.",
+      "hint": "? بدل المتغير.",
+      "solution": "<?php\n$sql = 'SELECT * FROM wp_posts WHERE post_status = ? AND post_author = ?';\n$stmt = $pdo->prepare($sql);\n$stmt->execute(['publish', 1]);",
+      "tests": [
+        "بدون دمج",
+        "معاملات"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "إدخال بيانات",
+      "level": "medium",
+      "task": "اكتب دالة بتضيف صف لجدول options بمعاملات وترجع الـid.",
+      "hint": "prepare + execute + lastInsertId.",
+      "solution": "<?php\nfunction addOption(PDO $pdo, string $name, string $value): int {\n    $stmt = $pdo->prepare('INSERT INTO wp_options (option_name, option_value) VALUES (?, ?)');\n    $stmt->execute([$name, $value]);\n    return (int) $pdo->lastInsertId();\n}",
+      "tests": [
+        "إدخال",
+        "إرجاع id"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "معاملة",
+      "level": "hard",
+      "task": "اكتب دالة بتنفّذ عمليتين في معاملة واحدة وترجع false عند الفشل.",
+      "hint": "try/catch + rollBack.",
+      "solution": "<?php\nfunction transfer(PDO $pdo, int $from, int $to, int $amount): bool {\n    try {\n        $pdo->beginTransaction();\n        $pdo->prepare('UPDATE accounts SET balance = balance - ? WHERE id = ?')->execute([$amount, $from]);\n        $pdo->prepare('UPDATE accounts SET balance = balance + ? WHERE id = ?')->execute([$amount, $to]);\n        $pdo->commit();\n        return true;\n    } catch (Throwable $e) {\n        $pdo->rollBack();\n        return false;\n    }\n}",
+      "tests": [
+        "نجاح",
+        "إلغاء عند الفشل"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه اللي بيمنع حقن SQL؟",
+      "options": [
+        "الدمج المباشر",
+        "prepared statements",
+        "حذف المسافات",
+        "استخدام GET"
+      ],
+      "answer": 1,
+      "whyRight": "المعاملات بتفصل القيم عن نص الاستعلام.",
+      "whyWrong": [
+        "ده السبب.",
+        "الإجابة الصحيحة.",
+        "مش كفاية.",
+        "أخطر."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إيه اللي مينفعش يبقى معامل في prepare؟",
+      "options": [
+        "قيمة نصية",
+        "رقم",
+        "اسم جدول",
+        "تاريخ"
+      ],
+      "answer": 2,
+      "whyRight": "أسماء الجداول والأعمدة لازم تتحقق بقائمة مسموحة.",
+      "whyWrong": [
+        "ينفع.",
+        "ينفع.",
+        "الإجابة الصحيحة.",
+        "ينفع."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "ERRMODE_SILENT بيوضح الأخطاء أحسن.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "بيفشل بصمت؛ الاستثناءات أوضح.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو نسيت commit في معاملة؟",
+      "options": [
+        "بتتثبت تلقائيًا",
+        "التغييرات بتضيع",
+        "بتتحول لاستعلام تاني",
+        "خطأ فوري"
+      ],
+      "answer": 1,
+      "whyRight": "بدون commit مفيش تثبيت.",
+      "whyWrong": [
+        "مش تلقائي.",
+        "الإجابة الصحيحة.",
+        "مش صحيح.",
+        "مش خطأ فوري."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: في $wpdb بنستخدم %s للنص و____ للرقم الصحيح.",
+      "answer": "%d",
+      "whyRight": "%d للـint و%f للعشري."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: استعلام بخطر حقن\n$wpdb->get_results(\"SELECT * FROM wp_posts WHERE post_author = '$author'\");",
+      "answer": "$wpdb->get_results($wpdb->prepare('SELECT * FROM wp_posts WHERE post_author = %s', $author));",
+      "whyRight": "prepare بيمنع الحقن."
+    }
+  ],
+  "miniProject": {
+    "title": "مخزن إعدادات في القاعدة",
+    "goal": "تبني كلاس بيدير إعدادات إضافة في جدول مخصص باستخدام PDO وprepare ومعاملات.",
+    "lang": "php",
+    "deliverable": "SettingsRepository.php + schema.sql + مثال.",
+    "requirements": [
+      "إنشاء جدول باسم option_name فريد.",
+      "get/set/delete بمعاملات.",
+      "set بيستخدم INSERT ... ON DUPLICATE KEY UPDATE.",
+      "تحقق من الأسماء المسموحة للأعمدة.",
+      "معاملة للعمليات المتعددة."
+    ],
+    "steps": [
+      "اكتب schema.",
+      "اكتب الاتصال بالإعدادات الصح.",
+      "نفّذ get/set/delete.",
+      "أضف المعاملة.",
+      "اختبر بحالات موجودة/جديدة."
+    ],
+    "starter": "<?php\ndeclare(strict_types=1);\n\nfinal class SettingsRepository\n{\n    public function __construct(private PDO $pdo) {}\n}\n",
+    "solution": "<?php\ndeclare(strict_types=1);\n\nfinal class SettingsRepository\n{\n    public function __construct(private PDO $pdo) {}\n\n    public function get(string $name, mixed $default = null): mixed\n    {\n        $stmt = $this->pdo->prepare('SELECT option_value FROM wp_my_settings WHERE option_name = ?');\n        $stmt->execute([$name]);\n        $value = $stmt->fetchColumn();\n        return $value === false ? $default : $value;\n    }\n\n    public function set(string $name, string $value): void\n    {\n        $stmt = $this->pdo->prepare(\n            'INSERT INTO wp_my_settings (option_name, option_value) VALUES (?, ?)\n             ON DUPLICATE KEY UPDATE option_value = VALUES(option_value)'\n        );\n        $stmt->execute([$name, $value]);\n    }\n\n    public function delete(string $name): void\n    {\n        $this->pdo->prepare('DELETE FROM wp_my_settings WHERE option_name = ?')->execute([$name]);\n    }\n\n    public function setMany(array $values): void\n    {\n        $this->pdo->beginTransaction();\n        try {\n            foreach ($values as $name => $value) {\n                $this->set($name, (string) $value);\n            }\n            $this->pdo->commit();\n        } catch (Throwable $e) {\n            $this->pdo->rollBack();\n            throw $e;\n        }\n    }\n}",
+    "solutionNotes": "الجدول له unique على option_name فالتحديث بيشتغل بـON DUPLICATE KEY، والمعاملة بتمنع حفظ نص القيم لو حصل خطأ.",
+    "improvements": [
+      "أضف كاش في الذاكرة للقراءات.",
+      "أضف تاريخ تحديث لكل صف.",
+      "أضف حذف كل الإعدادات عند إلغاء التنشيط."
+    ]
+  },
+  "summary": [
+    "PDO/MySQLi للاتصال، و$wpdb جوه WordPress.",
+    "prepared statements تمنع حقن SQL.",
+    "ERRMODE_EXCEPTION للأخطاء الواضحة.",
+    "utf8mb4 للنصوص العربية.",
+    "المعاملات للعمليات المركبة."
+  ],
+  "checklist": [
+    "أكتب DSN صحيح.",
+    "أستخدم prepare لكل قيمة.",
+    "أتحقق من أسماء الجداول بقائمة مسموحة.",
+    "أستخدم معاملات."
+  ],
+  "glossary": [
+    {
+      "ar": "اتصال",
+      "en": "DSN",
+      "meaning": "نص وصف الاتصال بالقاعدة."
+    },
+    {
+      "ar": "استعلام محضّر",
+      "en": "prepared statement",
+      "meaning": "استعلام بمعاملات منفصلة."
+    },
+    {
+      "ar": "معاملة",
+      "en": "transaction",
+      "meaning": "عمليات تنجح أو تفشل معًا."
+    }
+  ],
+  "references": [
+    {
+      "title": "PHP Manual — PDO",
+      "url": "https://www.php.net/manual/en/book.pdo.php"
+    },
+    {
+      "title": "PHP Manual — Prepared statements",
+      "url": "https://www.php.net/manual/en/pdo.prepared-statements.php"
+    },
+    {
+      "title": "WordPress — wpdb::prepare",
+      "url": "https://developer.wordpress.org/reference/classes/wpdb/prepare/"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/web_basics/html_css",
+  "nextNote": "بعد أساسيات PHP هدخل على أساسيات الويب: HTML وCSS اللي إضافتك هتستخدمهم في الواجهة.",
+  "contentVersion": "3.0"
+}

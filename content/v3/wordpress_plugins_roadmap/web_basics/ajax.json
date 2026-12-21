@@ -1,0 +1,562 @@
+{
+  "id": "wordpress_plugins_roadmap/web_basics/ajax",
+  "lessonId": "ajax",
+  "slug": "ajax",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "web_basics",
+  "topicId": "web_basics",
+  "titleAr": "AJAX في WordPress",
+  "titleEn": "AJAX in WordPress",
+  "termEn": "admin-ajax",
+  "level": 3,
+  "difficulty": "intermediate",
+  "estimatedMinutes": 45,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/web_basics/javascript_jquery"
+  ],
+  "objectives": [
+    "تفهم دورة admin-ajax: action، nonce، صلاحية، تنظيف، رد.",
+    "تسجّل معالج wp_ajax_ وwp_ajax_nopriv_ صح.",
+    "تستخدم wp_send_json_success وwp_send_json_error.",
+    "تختار بين admin-ajax وREST API بوعي.",
+    "تتعامل مع أخطاء AJAX في الواجهة."
+  ],
+  "terms": [
+    {
+      "ar": "معالج",
+      "en": "handler",
+      "meaning": "دالة بتنفّذ على action معين."
+    },
+    {
+      "ar": "رمز تحقق",
+      "en": "nonce",
+      "meaning": "قيمة تتحقق من شرعية الطلب."
+    },
+    {
+      "ar": "تنظيف",
+      "en": "sanitize",
+      "meaning": "إزالة المحتوى غير المرغوب من المدخل."
+    },
+    {
+      "ar": "صلاحية",
+      "en": "capability",
+      "meaning": "حق المستخدم في عمل معين."
+    },
+    {
+      "ar": "رد",
+      "en": "JSON response",
+      "meaning": "بيانات منظمة بترجع للمتصفح."
+    }
+  ],
+  "analogy": {
+    "text": "admin-ajax زي شباك خدمة: بتبعت ورقة فيها اسم الخدمة (action) وختم (nonce)، والموظف بيفحص الختم وصلاحيتك، بعدها بينفّذ ويرجعلك ورقة فيها النتيجة.\n\nلو الختم مش موجود أو مش من عندك، الشباك بيقفل في وشك — حتى لو الورقة مكتوبة صح.",
+    "examples": [
+      {
+        "scene": "شباك خدمة",
+        "maps": "admin-ajax.php"
+      },
+      {
+        "scene": "اسم الخدمة",
+        "maps": "action"
+      },
+      {
+        "scene": "الختم",
+        "maps": "nonce"
+      },
+      {
+        "scene": "فحص الصلاحية",
+        "maps": "current_user_can"
+      },
+      {
+        "scene": "ورقة النتيجة",
+        "maps": "wp_send_json_success"
+      }
+    ],
+    "diagram": "JS → POST admin-ajax.php (action, nonce, data) → wp_ajax_<action> → فحص nonce وصلاحية → تنظيف → تنفيذ → wp_send_json_success/error.",
+    "limits": "التشبيه مش بيوضح إن admin-ajax بيحمّل WordPress كامل لكل طلب (أبطأ من REST)، وإن ردوده لازم تخرج بـwp_die عشان مايتطبعش أي مخرج إضافي."
+  },
+  "what": "AJAX في WordPress بيدور حول admin-ajax.php:\n\n1. المتصفح بيبعت POST لـadmin_url('admin-ajax.php') مع action.\n2. WordPress بينادي wp_ajax_{action} للمستخدم المسجّل، وwp_ajax_nopriv_{action} للزائر.\n3. المعالج بيفحص nonce (check_ajax_referer)، والصلاحية (current_user_can)، وبينظّف المدخلات (sanitize_*).\n4. بيرد بـwp_send_json_success أو wp_send_json_error — بيرجّعوا {success, data} وبينهوا التنفيذ.\n\nالبديل الحديث: REST API بـregister_rest_route وpermission_callback، وده أنسب للتكاملات الخارجية.",
+  "why": "أي إضافة حديثة فيها تفاعل بدون إعادة تحميل: حفظ إعدادات، جلب قائمة، حذف صف. لو نسيت nonce أو الصلاحية، إضافتك بتبقى ثغرة أمنية (CSRF أو تصعيد صلاحيات).\n\nولو رديت بمخرج إضافي (مسافة أو تحذير PHP) قبل JSON، الرد بيتكسر والمتصفح بيفشل في تحليله.",
+  "introduction": "الدرس ده عن التواصل بين واجهة إضافتك والسيرفر: إزاي تبني معالج AJAX آمن في WordPress، وإزاي ترد بشكل منظم، وإمتى تختار REST بدل admin-ajax.",
+  "syntax": {
+    "code": "<?php\ndeclare(strict_types=1);\n\n// تسجيل معالج AJAX في WordPress\nadd_action('wp_ajax_myplugin_save', 'myplugin_handle_save');\n\nfunction myplugin_handle_save(): void\n{\n    // 1) التحقق من nonce\n    check_ajax_referer('myplugin_save', 'nonce');\n\n    // 2) التحقق من الصلاحيات\n    if (!current_user_can('manage_options')) {\n        wp_send_json_error(['message' => 'مش مسموح'], 403);\n    }\n\n    // 3) تنظيف المدخلات\n    $title = isset($_POST['title']) ? sanitize_text_field(wp_unslash($_POST['title'])) : '';\n    if ($title === '') {\n        wp_send_json_error(['message' => 'العنوان مطلوب'], 400);\n    }\n\n    // 4) تنفيذ العملية\n    update_option('myplugin_title', $title);\n\n    // 5) الرد بشكل منظم\n    wp_send_json_success(['message' => 'تم الحفظ', 'title' => $title]);\n}",
+    "lang": "php",
+    "notes": [
+      "سجّل action بـwp_ajax_ للمسجّلين وwp_ajax_nopriv_ للزوار.",
+      "check_ajax_referer أول سطر دايمًا.",
+      "current_user_can قبل أي تعديل.",
+      "sanitize_* حسب نوع البيانات.",
+      "wp_send_json_* بيطبع JSON وبينهي التنفيذ."
+    ]
+  },
+  "examples": [
+    {
+      "title": "معالج AJAX كامل",
+      "difficulty": "medium",
+      "objective": "تكتب معالج بالترتيب الصح.",
+      "lang": "php",
+      "run": false,
+      "runtime": "php",
+      "setup": "جوه إضافة WordPress مفعّلة، بعد رفع الملف وتفعيل الإضافة. محتاج تثبيت WordPress.",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// تسجيل معالج AJAX في WordPress\nadd_action('wp_ajax_myplugin_save', 'myplugin_handle_save');\n\nfunction myplugin_handle_save(): void\n{\n    // 1) التحقق من nonce\n    check_ajax_referer('myplugin_save', 'nonce');\n\n    // 2) التحقق من الصلاحيات\n    if (!current_user_can('manage_options')) {\n        wp_send_json_error(['message' => 'مش مسموح'], 403);\n    }\n\n    // 3) تنظيف المدخلات\n    $title = isset($_POST['title']) ? sanitize_text_field(wp_unslash($_POST['title'])) : '';\n    if ($title === '') {\n        wp_send_json_error(['message' => 'العنوان مطلوب'], 400);\n    }\n\n    // 4) تنفيذ العملية\n    update_option('myplugin_title', $title);\n\n    // 5) الرد بشكل منظم\n    wp_send_json_success(['message' => 'تم الحفظ', 'title' => $title]);\n}",
+      "lines": [
+        [
+          "add_action",
+          "ربط الـaction."
+        ],
+        [
+          "check_ajax_referer",
+          "فحص nonce."
+        ],
+        [
+          "current_user_can",
+          "فحص الصلاحية."
+        ],
+        [
+          "sanitize_text_field",
+          "تنظيف النص."
+        ],
+        [
+          "wp_send_json_success",
+          "الرد المنظم."
+        ]
+      ],
+      "output": "{\"success\":true,\"data\":{\"message\":\"تم الحفظ\",\"title\":\"مقال\"}}",
+      "experiments": [
+        {
+          "change": "شيل check_ajax_referer",
+          "result": "أي موقع تاني يقدر يبعت الطلب — CSRF."
+        },
+        {
+          "change": "شيل current_user_can",
+          "result": "أي مستخدم مسجّل يقدر يعدّل الإعدادات."
+        }
+      ]
+    },
+    {
+      "title": "ترتيب الفحوصات بالكود",
+      "difficulty": "medium",
+      "objective": "تشوف نتيجة كل فحص على حدة.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// نفس ترتيب الفحوصات لكن بـPHP خام لمحاكاة المنطق\nfunction handleRequest(array $post, bool $nonceOk, bool $canManage): array\n{\n    if (!$nonceOk) {\n        return ['success' => false, 'status' => 403, 'data' => ['message' => 'nonce غير صالح']];\n    }\n\n    if (!$canManage) {\n        return ['success' => false, 'status' => 403, 'data' => ['message' => 'مش مسموح']];\n    }\n\n    $title = trim((string) ($post['title'] ?? ''));\n    if ($title === '') {\n        return ['success' => false, 'status' => 400, 'data' => ['message' => 'العنوان مطلوب']];\n    }\n\n    return ['success' => true, 'status' => 200, 'data' => ['message' => 'تم الحفظ', 'title' => $title]];\n}\n\n$cases = [\n    ['nonce صالح', ['title' => ' مقال '], true, true],\n    ['nonce غلط', ['title' => 'مقال'], false, true],\n    ['بدون صلاحية', ['title' => 'مقال'], true, false],\n    ['عنوان فاضي', ['title' => '   '], true, true],\n];\n\nforeach ($cases as [$label, $post, $nonceOk, $canManage]) {\n    $res = handleRequest($post, $nonceOk, $canManage);\n    echo $label . ' => ' . $res['status'] . ' | ' . json_encode($res['data'], JSON_UNESCAPED_UNICODE) . PHP_EOL;\n}",
+      "lines": [
+        [
+          "nonce أولًا",
+          "أرخص فحص وأمنع للطلبات الغريبة."
+        ],
+        [
+          "صلاحية",
+          "بعد التحقق من الهوية."
+        ],
+        [
+          "تنظيف",
+          "قبل الاستخدام."
+        ],
+        [
+          "رد منظم",
+          "success وstatus وdata."
+        ]
+      ],
+      "output": "nonce صالح => 200 | {\"message\":\"تم الحفظ\",\"title\":\"مقال\"}\nnonce غلط => 403 | {\"message\":\"nonce غير صالح\"}\nبدون صلاحية => 403 | {\"message\":\"مش مسموح\"}\nعنوان فاضي => 400 | {\"message\":\"العنوان مطلوب\"}",
+      "experiments": [
+        {
+          "change": "قدّم الصلاحية قبل nonce",
+          "result": "بتكشف معلومات عن الصلاحيات لطلبات غير شرعية."
+        },
+        {
+          "change": "شيل trim",
+          "result": "عنوان فيه مسافات بس بيعدي."
+        }
+      ]
+    },
+    {
+      "title": "شكل الرد",
+      "difficulty": "easy",
+      "objective": "تبني رد JSON بنفس شكل WordPress.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// شكل رد wp_send_json_success / wp_send_json_error\nfunction jsonSuccess(array $data): string\n{\n    return json_encode(['success' => true, 'data' => $data], JSON_UNESCAPED_UNICODE);\n}\n\nfunction jsonError(array $data): string\n{\n    return json_encode(['success' => false, 'data' => $data], JSON_UNESCAPED_UNICODE);\n}\n\necho jsonSuccess(['message' => 'تم الحفظ', 'id' => 12]) . PHP_EOL;\necho jsonError(['message' => 'العنوان مطلوب']) . PHP_EOL;\n\n// ملاحظة: wp_send_json بيطبع الرد وبينهي التنفيذ (wp_die)\n$raw = jsonSuccess(['items' => 3]);\n$decoded = json_decode($raw, true);\necho 'success؟ ' . ($decoded['success'] ? 'true' : 'false') . PHP_EOL;\necho 'items: ' . $decoded['data']['items'] . PHP_EOL;",
+      "lines": [
+        [
+          "success: true",
+          "رد ناجح."
+        ],
+        [
+          "data",
+          "حمولة الرد."
+        ],
+        [
+          "json_decode",
+          "التحقق من الصلاحية."
+        ],
+        [
+          "wp_die",
+          "بينهي التنفيذ بعد الطباعة."
+        ]
+      ],
+      "output": "{\"success\":true,\"data\":{\"message\":\"تم الحفظ\",\"id\":12}}\n{\"success\":false,\"data\":{\"message\":\"العنوان مطلوب\"}}\nsuccess؟ true\nitems: 3",
+      "experiments": [
+        {
+          "change": "اطبع مسافة قبل JSON",
+          "result": "json.parse في المتصفح بيفشل."
+        },
+        {
+          "change": "أرجع مصفوفة بدل كائن",
+          "result": "الواجهة بتحتاج فحص success."
+        }
+      ]
+    },
+    {
+      "title": "الطلب من المتصفح",
+      "difficulty": "medium",
+      "objective": "ترسل الطلب وتتعامل مع الفشل.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "code": "// إرسال طلب AJAX من المتصفح باستخدام fetch\nasync function saveSettings(payload) {\n  const body = new URLSearchParams();\n  body.append('action', 'myplugin_save');\n  body.append('nonce', payload.nonce);\n  body.append('title', payload.title);\n\n  const res = await fetch(payload.ajaxUrl, {\n    method: 'POST',\n    credentials: 'same-origin',\n    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },\n    body\n  });\n\n  if (!res.ok) throw new Error('HTTP ' + res.status);\n\n  const json = await res.json();\n  if (!json.success) throw new Error(json.data?.message ?? 'فشل غير معروف');\n  return json.data;\n}\n\n// محاكاة الاستجابة للتحقق من المنطق\nconst fake = { success: true, data: { message: 'تم الحفظ' } };\nconsole.log(fake.success ? 'نجاح: ' + fake.data.message : 'فشل');",
+      "lines": [
+        [
+          "URLSearchParams",
+          "تشفير آمن للبيانات."
+        ],
+        [
+          "credentials",
+          "إرسال الكوكيز للتحقق."
+        ],
+        [
+          "res.ok",
+          "فحص HTTP."
+        ],
+        [
+          "json.success",
+          "فحص منطق WordPress."
+        ]
+      ],
+      "output": "نجاح: تم الحفظ",
+      "experiments": [
+        {
+          "change": "استخدم JSON.stringify مع Content-Type JSON",
+          "result": "admin-ajax مش بيقرا JSON افتراضيًا — استخدم form-urlencoded."
+        },
+        {
+          "change": "انسَ credentials",
+          "result": "الكوكيز مش بتتبعت والطلب بيبقى غير مصرح."
+        }
+      ]
+    },
+    {
+      "title": "admin-ajax ولا REST",
+      "difficulty": "hard",
+      "objective": "تختار المسار المناسب.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "code": "// admin-ajax مقابل REST: اختيار المسار\nconst routes = [\n  { task: 'حفظ إعدادات بسيطة', kind: 'ajax' },\n  { task: 'قراءة قائمة مقالات للعرض', kind: 'rest' },\n  { task: 'رفع ملف', kind: 'ajax' },\n  { task: 'تكامل مع تطبيق خارجي', kind: 'rest' }\n];\n\nfor (const r of routes) {\n  const reason = r.kind === 'ajax'\n    ? 'admin-ajax: أبسط ومباشر مع nonce'\n    : 'REST: مسار واضح وJSON ومصادقة قياسية';\n  console.log(r.task + ' → ' + reason);\n}",
+      "lines": [
+        [
+          "admin-ajax",
+          "لبساطة الإدارة."
+        ],
+        [
+          "REST",
+          "للواجهات والتكاملات."
+        ],
+        [
+          "nonce",
+          "في admin-ajax."
+        ],
+        [
+          "permission_callback",
+          "في REST."
+        ]
+      ],
+      "output": "حفظ إعدادات بسيطة → admin-ajax: أبسط ومباشر مع nonce\nقراءة قائمة مقالات للعرض → REST: مسار واضح وJSON ومصادقة قياسية\nرفع ملف → admin-ajax: أبسط ومباشر مع nonce\nتكامل مع تطبيق خارجي → REST: مسار واضح وJSON ومصادقة قياسية",
+      "experiments": [
+        {
+          "change": "استخدم REST لتطبيق خارجي",
+          "result": "أنسب — مسارات واضحة ومصادقة application passwords."
+        },
+        {
+          "change": "استخدم admin-ajax لتحميل قائمة كبيرة",
+          "result": "أثقل وأقل قابلية للكاش."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "نسيان nonce",
+      "lang": "php",
+      "wrong": "add_action('wp_ajax_myplugin_save', 'myplugin_handle_save');\nfunction myplugin_handle_save(): void {\n    update_option('myplugin_title', $_POST['title']);\n}",
+      "whyWrong": "أي موقع يقدر يخلي متصفح المدير يبعت الطلب — CSRF، وأي مستخدم يقدر يعدّل الإعدادات.",
+      "error": "ثغرة CSRF",
+      "right": "check_ajax_referer('myplugin_save', 'nonce');\nif (!current_user_can('manage_options')) { wp_send_json_error([], 403); }",
+      "prevent": "nonce وصلاحية أول سطرين في أي معالج."
+    },
+    {
+      "title": "مخرج إضافي قبل JSON",
+      "lang": "php",
+      "wrong": "echo ' ';\nwp_send_json_success(['ok' => true]);",
+      "whyWrong": "أي حرف قبل JSON بيكسر التحليل في المتصفح، والرد بيبقى غير صالح.",
+      "error": "Unexpected token in JSON",
+      "right": "wp_send_json_success(['ok' => true]); // بدون أي طباعة قبلها",
+      "prevent": "متطبعش أي شيء في معالج AJAX قبل الرد."
+    },
+    {
+      "title": "استخدام المدخل بدون تنظيف",
+      "lang": "php",
+      "wrong": "update_option('myplugin_title', $_POST['title']);",
+      "whyWrong": "المدخل ممكن يحتوي وسوم أو أحرف خطرة، وتخزينه كما هو بينشر المشكلة لكل مكان بيعرضه.",
+      "error": "XSS مخزّن",
+      "right": "$title = sanitize_text_field(wp_unslash($_POST['title']));",
+      "prevent": "نظّف على المدخل، وهرّب على المخرج."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "0 في الرد",
+      "meaning": "الـaction مش مسجل أو wp_die قبل الرد.",
+      "fix": "راجع اسم action وadd_action."
+    },
+    {
+      "error": "403",
+      "meaning": "nonce غلط أو الصلاحية ناقصة.",
+      "fix": "راجع wp_create_nonce وcurrent_user_can."
+    },
+    {
+      "error": "Unexpected token <",
+      "meaning": "الرد HTML (صفحة خطأ) مش JSON.",
+      "fix": "شغّل WP_DEBUG وشوف الخطأ الحقيقي."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "nonce وصلاحية في كل معالج.",
+      "تنظيف المدخلات.",
+      "رد بـwp_send_json_*.",
+      "تسجيل action للمسجّلين والزوار عند الحاجة."
+    ],
+    "should": [
+      "استخدم REST للتكاملات.",
+      "أرجع رسائل خطأ واضحة للمستخدم.",
+      "سجّل الأخطاء في debug.log."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "admin-ajax",
+      "b": "REST API",
+      "when": "الأول أبسط للوحة الإدارة؛ التاني أنسب للتكاملات والمسارات الواضحة."
+    },
+    {
+      "a": "check_ajax_referer",
+      "b": "check_admin_referer",
+      "when": "الأول لطلبات AJAX؛ التاني لنماذج الإدارة العادية."
+    },
+    {
+      "a": "sanitize_text_field",
+      "b": "esc_html",
+      "when": "الأول عند التخزين؛ التاني عند العرض."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "تسجيل action",
+      "level": "easy",
+      "task": "سجّل action اسمه myplugin_delete للمسجّلين بس.",
+      "hint": "wp_ajax_ prefix.",
+      "solution": "<?php\nadd_action('wp_ajax_myplugin_delete', 'myplugin_handle_delete');",
+      "tests": [
+        "الاسم الصح",
+        "بدون nopriv"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "معالج آمن",
+      "level": "medium",
+      "task": "اكتب معالج بيحفظ خيار بعد فحص nonce وصلاحية وتنظيف.",
+      "hint": "الترتيب: nonce ثم صلاحية ثم تنظيف.",
+      "solution": "<?php\nfunction myplugin_save(): void {\n    check_ajax_referer('myplugin_save', 'nonce');\n    if (!current_user_can('manage_options')) {\n        wp_send_json_error(['message' => 'مش مسموح'], 403);\n    }\n    $value = sanitize_text_field(wp_unslash($_POST['value'] ?? ''));\n    update_option('myplugin_value', $value);\n    wp_send_json_success(['value' => $value]);\n}",
+      "tests": [
+        "nonce",
+        "صلاحية",
+        "تنظيف"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "معالجة الفشل",
+      "level": "hard",
+      "task": "اكتب دالة JS بتقرا رد AJAX وترجع {ok, message}.",
+      "hint": "success وdata.message.",
+      "solution": "function readResponse(res) {\n  if (!res || typeof res !== 'object') return { ok: false, message: 'رد غير صالح' };\n  if (!res.success) return { ok: false, message: res.data?.message ?? 'فشل' };\n  return { ok: true, message: res.data?.message ?? 'تم' };\n}",
+      "tests": [
+        "نجاح",
+        "فشل",
+        "رد غلط"
+      ],
+      "lang": "js"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه أول فحص في معالج AJAX؟",
+      "options": [
+        "nonce",
+        "تنفيذ العملية",
+        "الرد",
+        "حفظ البيانات"
+      ],
+      "answer": 0,
+      "whyRight": "nonce أولًا لمنع الطلبات غير الشرعية.",
+      "whyWrong": [
+        "الإجابة الصحيحة.",
+        "لازم بعده.",
+        "في الآخر.",
+        "بعد الفحوصات."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إيه اللي بيمنع زائر غير مسجّل من تنفيذ action؟",
+      "options": [
+        "عدم تسجيل wp_ajax_nopriv_",
+        "wp_send_json",
+        "sanitize",
+        "CSS"
+      ],
+      "answer": 0,
+      "whyRight": "من غير nopriv الزائر مش هيوصله المعالج.",
+      "whyWrong": [
+        "الإجابة الصحيحة.",
+        "ده رد.",
+        "ده تنظيف.",
+        "مش علاقة."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "ينفع تطبع أي نص قبل wp_send_json_success.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "بيكسر JSON.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "شكل الرد من wp_send_json_error؟",
+      "options": [
+        "{error: true}",
+        "{success: false, data: ...}",
+        "نص عادي",
+        "HTTP 500 دايمًا"
+      ],
+      "answer": 1,
+      "whyRight": "نفس الشكل مع success false.",
+      "whyWrong": [
+        "مش كده.",
+        "الإجابة الصحيحة.",
+        "مش نص.",
+        "مش دايمًا."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: للتحقق من nonce في AJAX نستخدم ____ajax_referer.",
+      "answer": "check_",
+      "whyRight": "check_ajax_referer."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: معالج بدون فحص\nadd_action('wp_ajax_x', 'h');\nfunction h(){ update_option('a', $_POST['v']); }",
+      "answer": "function h(): void {\n    check_ajax_referer('x', 'nonce');\n    if (!current_user_can('manage_options')) { wp_send_json_error([], 403); }\n    update_option('a', sanitize_text_field(wp_unslash($_POST['v'] ?? '')));\n    wp_send_json_success();\n}",
+      "whyRight": "nonce وصلاحية وتنظيف ورد منظم."
+    }
+  ],
+  "miniProject": {
+    "title": "حذف صفوف بـAJAX",
+    "goal": "تبني ميزة حذف صف من جدول في لوحة الإدارة بـAJAX مع تأكيد ورسائل.",
+    "lang": "php",
+    "deliverable": "handler.php + admin.js + HTML للجدول.",
+    "requirements": [
+      "معالج myplugin_delete مع nonce وصلاحية.",
+      "تنظيف الـid وتحويله لرقم.",
+      "حذف الصف وإرجاع عدد الباقي.",
+      "JS: تأكيد قبل الحذف وإزالة الصف من الصفحة عند النجاح.",
+      "رسالة خطأ واضحة عند الفشل."
+    ],
+    "steps": [
+      "اكتب المعالج.",
+      "سجّل الـaction.",
+      "مرر nonce للـJS.",
+      "اربط زرار الحذف.",
+      "اختبر النجاح والفشل."
+    ],
+    "starter": "<?php\nadd_action('wp_ajax_myplugin_delete', 'myplugin_delete');\nfunction myplugin_delete(): void {\n    // اكتب التنفيذ\n}\n",
+    "solution": "<?php\nadd_action('wp_ajax_myplugin_delete', 'myplugin_delete');\n\nfunction myplugin_delete(): void\n{\n    check_ajax_referer('myplugin_delete', 'nonce');\n\n    if (!current_user_can('manage_options')) {\n        wp_send_json_error(['message' => 'مش مسموح'], 403);\n    }\n\n    $id = isset($_POST['id']) ? absint($_POST['id']) : 0;\n    if ($id <= 0) {\n        wp_send_json_error(['message' => 'معرّف غير صالح'], 400);\n    }\n\n    $rows = get_option('myplugin_rows', []);\n    $rows = array_values(array_filter($rows, static fn ($row) => (int) $row['id'] !== $id));\n    update_option('myplugin_rows', $rows);\n\n    wp_send_json_success(['message' => 'اتحذف', 'remaining' => count($rows)]);\n}",
+    "solutionNotes": "absint بيضمن رقم صحيح موجب، والفلترة بترجع مصفوفة مفهرسة من جديد، والرد بيرجع العدد الجديد لتحديث الواجهة.",
+    "improvements": [
+      "أضف صلاحية مخصصة بدل manage_options.",
+      "أضف سجل تدقيق للحذف.",
+      "استخدم REST بدل admin-ajax."
+    ]
+  },
+  "summary": [
+    "admin-ajax بيدور حول action وnonce وصلاحية.",
+    "wp_ajax_ للمسجّلين وwp_ajax_nopriv_ للزوار.",
+    "wp_send_json_* للرد المنظم.",
+    "نظّف على المدخل وهرّب على المخرج.",
+    "REST أنسب للتكاملات."
+  ],
+  "checklist": [
+    "أسجّل الـaction صح.",
+    "أفحص nonce وصلاحية.",
+    "أنظّف المدخلات.",
+    "أرد بـJSON نظيف."
+  ],
+  "glossary": [
+    {
+      "ar": "معالج",
+      "en": "handler",
+      "meaning": "دالة تنفّذ على action."
+    },
+    {
+      "ar": "رمز تحقق",
+      "en": "nonce",
+      "meaning": "قيمة تتحقق من الطلب."
+    },
+    {
+      "ar": "تنظيف",
+      "en": "sanitize",
+      "meaning": "تنقية المدخلات."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — AJAX in Plugins",
+      "url": "https://developer.wordpress.org/plugins/javascript/ajax/"
+    },
+    {
+      "title": "WordPress — check_ajax_referer",
+      "url": "https://developer.wordpress.org/reference/functions/check_ajax_referer/"
+    },
+    {
+      "title": "WordPress — wp_send_json_success",
+      "url": "https://developer.wordpress.org/reference/functions/wp_send_json_success/"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/wordpress_basics/wp_installation",
+  "nextNote": "بعد أساسيات الويب ندخل WordPress نفسه: التثبيت، لوحة التحكم، وبنية الملفات.",
+  "contentVersion": "3.0"
+}
