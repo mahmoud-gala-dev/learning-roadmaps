@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/monitoring_logging/laravel_logs",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "monitoring_logging",
+ "topicId": "monitoring_logging",
+ "lessonId": "laravel_logs",
+ "slug": "laravel-logs",
+ "titleAr": "سجلات Laravel",
+ "titleEn": "Laravel Logs",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "laravel_roadmap/deployment_platforms/vps_deployment"
+ ],
+ "objectives": [
+  "تضبط القنوات.",
+  "تستخدم المستويات.",
+  "تسجل سياقًا مفيدًا."
+ ],
+ "introduction": "السجل هو أول مكان تدور فيه لما حاجة تفشل في الإنتاج. لكن السجل اللي مليان ضجيج أو ناقص سياق بيضيع وقت أكتر ما بيساعد، والسجل اللي فيه بيانات حساسة بيبقى خطر بحد ذاته.",
+ "what": "القنوات في config/logging.php:\n- single: ملف واحد.\n- daily: ملف لكل يوم مع احتفاظ.\n- stderr: مناسب للحاويات.\n- slack: تنبيهات.\n- stack: تجميع قنوات.\n\nالمستويات: debug، info، notice، warning، error، critical، alert، emergency.\n\nالاستخدام:\nLog::info('order.placed', ['order_id' => $order->id, 'total' => $order->total]);\nLog::error('payment.failed', ['order_id' => $id, 'error' => $e->getMessage()]);\n\nقواعد:\n- سجّل معرفات مش كائنات كاملة.\n- متسجلش كلمات مرور أو توكنات أو أرقام بطاقات.\n- daily مع days للاحتفاظ.",
+ "termEn": "Laravel Logs",
+ "why": "السجل بيفرق بين تشخيص في دقيقة وتشخيص في ساعة. السياق الصحيح (المعرف، العملية، المستخدم) بيخلي الرسالة قابلة للبحث. لكن تسجيل بيانات حساسة بيحول السجل نفسه لمصدر تسريب، وده بيحصل كثير لما حد يسجل الطلب كامل.",
+ "analogy": {
+  "text": "السجل زي دفتر وردية: كل حدث بسطر واضح فيه وقت ومين وإيه، بدون ما تكتب أرقام سرية في الدفتر.",
+  "examples": [
+   {
+    "scene": "سطر لكل حدث.",
+    "maps": "Log::info"
+   },
+   {
+    "scene": "دفتر لكل يوم.",
+    "maps": "daily"
+   },
+   {
+    "scene": "بدون أسرار.",
+    "maps": "تنقية السياق"
+   }
+  ],
+  "diagram": "Log::level ← channel ← storage/logs",
+  "limits": "التشبيه مش بيوضح إن السجلات بتتضخم، فبلا احتفاظ محدود بتملا القرص."
+ },
+ "terms": [
+  {
+   "ar": "قناة",
+   "en": "Channel",
+   "meaning": "وجهة السجل."
+  },
+  {
+   "ar": "مستوى",
+   "en": "Level",
+   "meaning": "خطورة الرسالة."
+  },
+  {
+   "ar": "سياق",
+   "en": "Context",
+   "meaning": "بيانات إضافية."
+  }
+ ],
+ "syntax": {
+  "code": "// config/logging.php\n'daily' => [\n    'driver' => 'daily',\n    'path' => storage_path('logs/laravel.log'),\n    'level' => env('LOG_LEVEL', 'debug'),\n    'days' => 14,\n],\n\n// الاستخدام\nLog::info('order.placed', [\n    'order_id' => $order->id,\n    'total' => $order->total,\n    'user_id' => $order->user_id,\n]);",
+  "lang": "php",
+  "notes": [
+   "daily مع days للاحتفاظ.",
+   "المعرفات في السياق.",
+   "LOG_LEVEL من env."
+  ]
+ },
+ "examples": [
+  {
+   "title": "بناء سطر سجل",
+   "difficulty": "easy",
+   "objective": "تشوف شكل السجل المفيد.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction logLine(string $level, string $message, array $context): string\n{\n    $parts = [];\n    foreach ($context as $k => $v) {\n        $parts[] = $k . '=' . (is_scalar($v) ? $v : json_encode($v, JSON_UNESCAPED_UNICODE));\n    }\n\n    return strtoupper($level) . ' ' . $message . ' {' . implode(' ', $parts) . '}';\n}\n\necho logLine('info', 'order.placed', ['order_id' => 7, 'total' => 250]), \"\\n\";\necho logLine('error', 'payment.failed', ['order_id' => 7, 'reason' => 'timeout']), \"\\n\";\necho logLine('warning', 'stock.low', ['product_id' => 3, 'left' => 2]), \"\\n\";",
+   "lines": [
+    [
+     "function logLine(...)",
+     "بناء سطر."
+    ],
+    [
+     "foreach ($context ...)",
+     "السياق."
+    ],
+    [
+     "echo logLine(...)",
+     "ثلاث رسائل."
+    ]
+   ],
+   "output": "INFO order.placed {order_id=7 total=250}\nERROR payment.failed {order_id=7 reason=timeout}\nWARNING stock.low {product_id=3 left=2}"
+  },
+  {
+   "title": "تنقية البيانات الحساسة",
+   "difficulty": "medium",
+   "objective": "تشيل الأسرار من السياق.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction sanitize(array $context, array $sensitive = ['password', 'token', 'card', 'cvv']): array\n{\n    foreach ($context as $k => $v) {\n        if (in_array($k, $sensitive, true)) {\n            $context[$k] = '[محذوف]';\n            continue;\n        }\n        if (is_array($v)) {\n            $context[$k] = sanitize($v, $sensitive);\n        }\n    }\n    return $context;\n}\n\n$context = [\n    'email' => 's@e.com',\n    'password' => 'secret123',\n    'card' => '4111111111111111',\n    'nested' => ['token' => 'abc123', 'ok' => true],\n];\n\n$clean = sanitize($context);\necho json_encode($clean, JSON_UNESCAPED_UNICODE), \"\\n\";\necho 'الباسورد ظاهر؟ ', str_contains(json_encode($clean), 'secret123') ? 'أيوه' : 'لأ', \"\\n\";\necho 'التوكن المتداخل ظاهر؟ ', str_contains(json_encode($clean), 'abc123') ? 'أيوه' : 'لأ', \"\\n\";",
+   "lines": [
+    [
+     "function sanitize(...)",
+     "تنقية متداخلة."
+    ],
+    [
+     "in_array($k, $sensitive, true)",
+     "قائمة محظورة."
+    ],
+    [
+     "echo 'الباسورد ظاهر؟ ...'",
+     "التحقق."
+    ]
+   ],
+   "output": "{\"email\":\"s@e.com\",\"password\":\"[محذوف]\",\"card\":\"[محذوف]\",\"nested\":{\"token\":\"[محذوف]\",\"ok\":true}}\nالباسورد ظاهر؟ لأ\nالتوكن المتداخل ظاهر؟ لأ"
+  },
+  {
+   "title": "احتفاظ السجلات",
+   "difficulty": "hard",
+   "objective": "تحسب حجم السجلات وتحدد أيام الاحتفاظ.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction diskUsage(int $linesPerDay, int $bytesPerLine, int $days): array\n{\n    $perDay = $linesPerDay * $bytesPerLine;\n    return [\n        'per_day_kb' => round($perDay / 1024, 1),\n        'total_mb' => round($perDay * $days / 1024 / 1024, 1),\n    ];\n}\n\nforeach ([[1000, 200, 7], [50000, 250, 14], [500000, 300, 30]] as [$lines, $bytes, $days]) {\n    $u = diskUsage($lines, $bytes, $days);\n    echo $lines, ' سطر/يوم × ', $days, ' يوم → ', $u['per_day_kb'], ' كيلو يوميًا | ', $u['total_mb'], ' ميجا', \"\\n\";\n}\n\necho 'اختر days حسب حجم القرص والالتزامات', \"\\n\";",
+   "lines": [
+    [
+     "function diskUsage(...)",
+     "حساب الحجم."
+    ],
+    [
+     "$perDay * $days",
+     "الإجمالي."
+    ],
+    [
+     "foreach (...) ...",
+     "ثلاث حالات."
+    ]
+   ],
+   "output": "1000 سطر/يوم × 7 يوم → 195.3 كيلو يوميًا | 1.3 ميجا\n50000 سطر/يوم × 14 يوم → 12207 كيلو يوميًا | 166.9 ميجا\n500000 سطر/يوم × 30 يوم → 146484.4 كيلو يوميًا | 4291.5 ميجا\nاختر days حسب حجم القرص والالتزامات"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "تسجيل الطلب كامل",
+   "lang": "php",
+   "wrong": "Log::info('request', $request->all())",
+   "whyWrong": "بيحتوي باسورد وتوكن.",
+   "error": "تسريب أسرار.",
+   "right": "سجل حقول محددة.",
+   "prevent": "قائمة بيضاء."
+  },
+  {
+   "title": "single بدون احتفاظ",
+   "lang": "php",
+   "wrong": "'driver' => 'single' في الإنتاج",
+   "whyWrong": "ملف بيكبر بلا حد.",
+   "error": "قرص ممتلئ.",
+   "right": "daily مع days.",
+   "prevent": "احتفاظ محدد."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "السجل مش بيتكتب",
+   "meaning": "صلاحيات storage.",
+   "fix": "راجع المالك."
+  },
+  {
+   "error": "السجلات بتتمسح بسرعة",
+   "meaning": "days صغير أو logrotate.",
+   "fix": "اضبط الاحتفاظ."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "معرفات في السياق.",
+   "بلا أسرار.",
+   "daily مع days."
+  ],
+  "should": [
+   "مستوى مناسب لكل بيئة.",
+   "تنبيه على error."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "single",
+   "b": "daily",
+   "when": "الأول للتطوير، والتاني للإنتاج."
+  },
+  {
+   "a": "error",
+   "b": "critical",
+   "when": "الأول لفشل عملية، والتاني لتعطل خدمة."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "سجل حدثًا بسياق.",
+   "hint": "Log::info",
+   "lang": "php",
+   "solution": "Log::info('order.placed', ['order_id' => $order->id]);"
+  },
+  {
+   "level": "medium",
+   "task": "اضبط daily 14 يوم.",
+   "hint": "days",
+   "lang": "php",
+   "solution": "'days' => 14,"
+  },
+  {
+   "level": "hard",
+   "task": "انقِ سياقًا من الأسرار.",
+   "hint": "sanitize",
+   "lang": "php",
+   "solution": "unset($context['password'], $context['token']);"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه القناة المناسبة للإنتاج مع احتفاظ؟",
+   "options": [
+    "daily",
+    "single",
+    "errorlog",
+    "none"
+   ],
+   "answer": 0,
+   "whyRight": "ملف يومي.",
+   "whyWrong": [
+    "صح.",
+    "بلا حد.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي مينفعش يتسجل؟",
+   "options": [
+    "كلمة المرور",
+    "معرف الطلب",
+    "المدة",
+    "المسار"
+   ],
+   "answer": 0,
+   "whyRight": "سر.",
+   "whyWrong": [
+    "صح.",
+    "مفيد.",
+    "مفيد.",
+    "مفيد."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "تسجيل الطلب كامل مفيد وآمن.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "بيسرب أسرار.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "single في الإنتاج لشهور، إيه النتيجة؟",
+   "options": [
+    "ملف ضخم",
+    "لا مشكلة",
+    "بطء فقط",
+    "حذف تلقائي"
+   ],
+   "answer": 0,
+   "whyRight": "بلا تدوير.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "مش بس.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "سجلات قابلة للتشخيص",
+  "goal": "اضبط السجلات اليومية مع سياق وتنقية أسرار.",
+  "requirements": [
+   "daily.",
+   "سياق.",
+   "تنقية.",
+   "مستويات.",
+   "توثيق."
+  ],
+  "steps": [
+   "اضبط القناة.",
+   "أضف سياقًا.",
+   "أضف تنقية.",
+   "حدد المستوى.",
+   "وثّق."
+  ],
+  "lang": "php",
+  "starter": "'driver' => 'daily',",
+  "solution": "// config/logging.php\n'daily' => [\n    'driver' => 'daily',\n    'path' => storage_path('logs/laravel.log'),\n    'level' => env('LOG_LEVEL', 'info'),\n    'days' => 14,\n],\n\n// خدمة الطلبات\npublic function place(Cart $cart): Order\n{\n    $order = Order::create([...]);\n\n    Log::info('order.placed', [\n        'order_id' => $order->id,\n        'user_id' => $order->user_id,\n        'total' => $order->total,\n    ]);\n\n    return $order;\n}",
+  "solutionNotes": "مستوى info في الإنتاج بيقلل الضجيج ويسيب الأحداث المهمة.",
+  "improvements": [
+   "أضف تنبيه slack للأخطاء.",
+   "أضف مراقبة حجم.",
+   "أضف توثيق."
+  ],
+  "deliverable": "إعداد + خدمة + توثيق."
+ },
+ "summary": [
+  "daily مع احتفاظ.",
+  "المعرفات في السياق.",
+  "بلا أسرار.",
+  "مستويات مناسبة."
+ ],
+ "glossary": [
+  {
+   "ar": "قناة",
+   "en": "Channel",
+   "meaning": "وجهة السجل."
+  },
+  {
+   "ar": "سياق",
+   "en": "Context",
+   "meaning": "بيانات إضافية."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Logging",
+   "url": "https://laravel.com/docs/11.x/logging"
+  },
+  {
+   "title": "Laravel — Daily Channel",
+   "url": "https://laravel.com/docs/11.x/logging#building-log-stacks"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/monitoring_logging/error_tracking",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أضبط القنوات.",
+  "أستخدم المستويات.",
+  "أسجل سياقًا."
+ ]
+}
