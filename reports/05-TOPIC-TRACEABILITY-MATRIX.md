@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T22:41:25.403Z
+Generated: 2026-12-21T22:43:56.195Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -143,33 +143,33 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 135 | git_roadmap | مقدمة في Git | Version Control Systems | `git_roadmap/what_is_git/version_control` | yes | COMPLETE |
 | 136 | git_roadmap | مقدمة في Git | Git مقابل أنظمة أخرى | `git_roadmap/what_is_git/git_vs_others` | yes | COMPLETE |
 | 137 | git_roadmap | مقدمة في Git | فوائد استخدام Git | `git_roadmap/what_is_git/git_benefits` | yes | COMPLETE |
-| 138 | git_roadmap | مقدمة في Git | تثبيت Git | `git_roadmap/installation/install_git` | yes | COMPLETE |
-| 139 | git_roadmap | مقدمة في Git | git config | `git_roadmap/installation/git_config` | yes | COMPLETE |
-| 140 | git_roadmap | مقدمة في Git | إعداد اسم المستخدم والبريد | `git_roadmap/installation/user_setup` | yes | COMPLETE |
-| 141 | git_roadmap | الأساسيات | git init | `git_roadmap/repository/git_init` | yes | COMPLETE |
-| 142 | git_roadmap | الأساسيات | git clone | `git_roadmap/repository/git_clone` | yes | COMPLETE |
-| 143 | git_roadmap | الأساسيات | .git Directory | `git_roadmap/repository/repo_structure` | yes | COMPLETE |
-| 144 | git_roadmap | الأساسيات | git status | `git_roadmap/basic_workflow/git_status` | yes | COMPLETE |
-| 145 | git_roadmap | الأساسيات | git add | `git_roadmap/basic_workflow/git_add` | yes | COMPLETE |
-| 146 | git_roadmap | الأساسيات | git commit | `git_roadmap/basic_workflow/git_commit` | yes | COMPLETE |
-| 147 | git_roadmap | الأساسيات | Commit Messages Best Practices | `git_roadmap/basic_workflow/commit_messages` | yes | COMPLETE |
-| 148 | git_roadmap | الأساسيات | git log | `git_roadmap/viewing_history/git_log` | yes | COMPLETE |
-| 149 | git_roadmap | الأساسيات | git show | `git_roadmap/viewing_history/git_show` | yes | COMPLETE |
-| 150 | git_roadmap | الأساسيات | git diff | `git_roadmap/viewing_history/git_diff` | yes | COMPLETE |
-| 151 | git_roadmap | Branching و Merging | ما هو Branch؟ | `git_roadmap/branches/what_is_branch` | yes | COMPLETE |
-| 152 | git_roadmap | Branching و Merging | git branch | `git_roadmap/branches/git_branch` | yes | COMPLETE |
-| 153 | git_roadmap | Branching و Merging | git checkout | `git_roadmap/branches/git_checkout` | yes | COMPLETE |
-| 154 | git_roadmap | Branching و Merging | git switch (Modern) | `git_roadmap/branches/git_switch` | yes | COMPLETE |
-| 155 | git_roadmap | Branching و Merging | git merge | `git_roadmap/merging/git_merge` | yes | COMPLETE |
-| 156 | git_roadmap | Branching و Merging | Fast-Forward Merge | `git_roadmap/merging/fast_forward` | yes | COMPLETE |
-| 157 | git_roadmap | Branching و Merging | Three-Way Merge | `git_roadmap/merging/three_way_merge` | yes | COMPLETE |
-| 158 | git_roadmap | Branching و Merging | فهم Conflicts | `git_roadmap/conflicts/understanding_conflicts` | yes | COMPLETE |
-| 159 | git_roadmap | Branching و Merging | حل Conflicts | `git_roadmap/conflicts/resolving_conflicts` | yes | COMPLETE |
-| 160 | git_roadmap | Branching و Merging | Conflict Markers | `git_roadmap/conflicts/conflict_markers` | yes | COMPLETE |
-| 161 | git_roadmap | Branching و Merging | Git Flow | `git_roadmap/branching_strategies/git_flow` | yes | COMPLETE |
-| 162 | git_roadmap | Branching و Merging | GitHub Flow | `git_roadmap/branching_strategies/github_flow` | yes | COMPLETE |
-| 163 | git_roadmap | Branching و Merging | Trunk-Based Development | `git_roadmap/branching_strategies/trunk_based` | yes | COMPLETE |
-| 164 | git_roadmap | Remote Repositories | git remote | `git_roadmap/remote_basics/git_remote` | yes | CODE_TESTED |
+| 138 | git_roadmap | مقدمة في Git | تثبيت Git | `git_roadmap/installation/install_git` | yes | CONTENT_VALIDATED |
+| 139 | git_roadmap | مقدمة في Git | git config | `git_roadmap/installation/git_config` | yes | CONTENT_VALIDATED |
+| 140 | git_roadmap | مقدمة في Git | إعداد اسم المستخدم والبريد | `git_roadmap/installation/user_setup` | yes | CONTENT_VALIDATED |
+| 141 | git_roadmap | الأساسيات | git init | `git_roadmap/repository/git_init` | yes | CONTENT_VALIDATED |
+| 142 | git_roadmap | الأساسيات | git clone | `git_roadmap/repository/git_clone` | yes | CONTENT_VALIDATED |
+| 143 | git_roadmap | الأساسيات | .git Directory | `git_roadmap/repository/repo_structure` | yes | CONTENT_VALIDATED |
+| 144 | git_roadmap | الأساسيات | git status | `git_roadmap/basic_workflow/git_status` | yes | CONTENT_VALIDATED |
+| 145 | git_roadmap | الأساسيات | git add | `git_roadmap/basic_workflow/git_add` | yes | CONTENT_VALIDATED |
+| 146 | git_roadmap | الأساسيات | git commit | `git_roadmap/basic_workflow/git_commit` | yes | CONTENT_VALIDATED |
+| 147 | git_roadmap | الأساسيات | Commit Messages Best Practices | `git_roadmap/basic_workflow/commit_messages` | yes | CONTENT_VALIDATED |
+| 148 | git_roadmap | الأساسيات | git log | `git_roadmap/viewing_history/git_log` | yes | CONTENT_VALIDATED |
+| 149 | git_roadmap | الأساسيات | git show | `git_roadmap/viewing_history/git_show` | yes | CONTENT_VALIDATED |
+| 150 | git_roadmap | الأساسيات | git diff | `git_roadmap/viewing_history/git_diff` | yes | CONTENT_VALIDATED |
+| 151 | git_roadmap | Branching و Merging | ما هو Branch؟ | `git_roadmap/branches/what_is_branch` | yes | CONTENT_VALIDATED |
+| 152 | git_roadmap | Branching و Merging | git branch | `git_roadmap/branches/git_branch` | yes | CONTENT_VALIDATED |
+| 153 | git_roadmap | Branching و Merging | git checkout | `git_roadmap/branches/git_checkout` | yes | CONTENT_VALIDATED |
+| 154 | git_roadmap | Branching و Merging | git switch (Modern) | `git_roadmap/branches/git_switch` | yes | CONTENT_VALIDATED |
+| 155 | git_roadmap | Branching و Merging | git merge | `git_roadmap/merging/git_merge` | yes | CONTENT_VALIDATED |
+| 156 | git_roadmap | Branching و Merging | Fast-Forward Merge | `git_roadmap/merging/fast_forward` | yes | CONTENT_VALIDATED |
+| 157 | git_roadmap | Branching و Merging | Three-Way Merge | `git_roadmap/merging/three_way_merge` | yes | CONTENT_VALIDATED |
+| 158 | git_roadmap | Branching و Merging | فهم Conflicts | `git_roadmap/conflicts/understanding_conflicts` | yes | CONTENT_VALIDATED |
+| 159 | git_roadmap | Branching و Merging | حل Conflicts | `git_roadmap/conflicts/resolving_conflicts` | yes | CONTENT_VALIDATED |
+| 160 | git_roadmap | Branching و Merging | Conflict Markers | `git_roadmap/conflicts/conflict_markers` | yes | CONTENT_VALIDATED |
+| 161 | git_roadmap | Branching و Merging | Git Flow | `git_roadmap/branching_strategies/git_flow` | yes | CONTENT_VALIDATED |
+| 162 | git_roadmap | Branching و Merging | GitHub Flow | `git_roadmap/branching_strategies/github_flow` | yes | CONTENT_VALIDATED |
+| 163 | git_roadmap | Branching و Merging | Trunk-Based Development | `git_roadmap/branching_strategies/trunk_based` | yes | CONTENT_VALIDATED |
+| 164 | git_roadmap | Remote Repositories | git remote | `git_roadmap/remote_basics/git_remote` | yes | CONTENT_VALIDATED |
 | 165 | git_roadmap | Remote Repositories | Adding Remote | `git_roadmap/remote_basics/remote_add` | yes | CONTENT_VALIDATED |
 | 166 | git_roadmap | Remote Repositories | Origin | `git_roadmap/remote_basics/origin` | yes | CONTENT_VALIDATED |
 | 167 | git_roadmap | Remote Repositories | git push | `git_roadmap/sync_remote/git_push` | yes | CONTENT_VALIDATED |
@@ -179,13 +179,13 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 171 | git_roadmap | GitHub و Collaboration | إنشاء حساب GitHub | `git_roadmap/github_basics/github_account` | yes | COMPLETE |
 | 172 | git_roadmap | GitHub و Collaboration | SSH Keys | `git_roadmap/github_basics/ssh_keys` | yes | COMPLETE |
 | 173 | git_roadmap | GitHub و Collaboration | Personal Access Tokens | `git_roadmap/github_basics/personal_access_token` | yes | COMPLETE |
-| 174 | git_roadmap | GitHub و Collaboration | Creating Pull Requests | `git_roadmap/pull_requests/creating_pr` | yes | COMPLETE |
-| 175 | git_roadmap | GitHub و Collaboration | Reviewing PRs | `git_roadmap/pull_requests/reviewing_pr` | yes | COMPLETE |
-| 176 | git_roadmap | GitHub و Collaboration | Merging PRs | `git_roadmap/pull_requests/merging_pr` | yes | COMPLETE |
+| 174 | git_roadmap | GitHub و Collaboration | Creating Pull Requests | `git_roadmap/pull_requests/creating_pr` | yes | CONTENT_VALIDATED |
+| 175 | git_roadmap | GitHub و Collaboration | Reviewing PRs | `git_roadmap/pull_requests/reviewing_pr` | yes | CONTENT_VALIDATED |
+| 176 | git_roadmap | GitHub و Collaboration | Merging PRs | `git_roadmap/pull_requests/merging_pr` | yes | CONTENT_VALIDATED |
 | 177 | git_roadmap | GitHub و Collaboration | Fork Repository | `git_roadmap/forking/fork_repo` | yes | CONTENT_VALIDATED |
 | 178 | git_roadmap | GitHub و Collaboration | Upstream Remote | `git_roadmap/forking/upstream` | yes | CONTENT_VALIDATED |
 | 179 | git_roadmap | GitHub و Collaboration | Contributing to Open Source | `git_roadmap/forking/contributing` | yes | CONTENT_VALIDATED |
-| 180 | git_roadmap | GitHub و Collaboration | Issues | `git_roadmap/github_features/issues` | yes | COMPLETE |
+| 180 | git_roadmap | GitHub و Collaboration | Issues | `git_roadmap/github_features/issues` | yes | CONTENT_VALIDATED |
 | 181 | git_roadmap | GitHub و Collaboration | Projects | `git_roadmap/github_features/projects` | yes | COMPLETE |
 | 182 | git_roadmap | GitHub و Collaboration | GitHub Actions | `git_roadmap/github_features/github_actions` | yes | COMPLETE |
 | 183 | git_roadmap | GitHub و Collaboration | GitHub Pages | `git_roadmap/github_features/github_pages` | yes | COMPLETE |
@@ -597,25 +597,25 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 589 | nodejs_roadmap | المتطلبات الأساسية | JSON | `nodejs_roadmap/web_basics/json` | yes | COMPLETE |
 | 590 | nodejs_roadmap | مقدمة في Node.js | نظرة عامة على Node.js | `nodejs_roadmap/what_is_nodejs/nodejs_overview` | yes | COMPLETE |
 | 591 | nodejs_roadmap | مقدمة في Node.js | V8 Engine | `nodejs_roadmap/what_is_nodejs/v8_engine` | yes | COMPLETE |
-| 592 | nodejs_roadmap | مقدمة في Node.js | Event Loop | `nodejs_roadmap/what_is_nodejs/event_loop` | yes | COMPLETE |
+| 592 | nodejs_roadmap | مقدمة في Node.js | Event Loop | `nodejs_roadmap/what_is_nodejs/event_loop` | yes | CONTENT_VALIDATED |
 | 593 | nodejs_roadmap | مقدمة في Node.js | تثبيت Node.js | `nodejs_roadmap/setup/install_nodejs` | yes | COMPLETE |
 | 594 | nodejs_roadmap | مقدمة في Node.js | NPM الأساسيات | `nodejs_roadmap/setup/npm_basics` | yes | COMPLETE |
 | 595 | nodejs_roadmap | مقدمة في Node.js | package.json | `nodejs_roadmap/setup/package_json` | yes | COMPLETE |
 | 596 | nodejs_roadmap | مقدمة في Node.js | Hello World | `nodejs_roadmap/first_app/hello_world` | yes | COMPLETE |
-| 597 | nodejs_roadmap | مقدمة في Node.js | تشغيل ملفات Node.js | `nodejs_roadmap/first_app/running_files` | yes | COMPLETE |
+| 597 | nodejs_roadmap | مقدمة في Node.js | تشغيل ملفات Node.js | `nodejs_roadmap/first_app/running_files` | yes | CONTENT_VALIDATED |
 | 598 | nodejs_roadmap | مقدمة في Node.js | REPL | `nodejs_roadmap/first_app/repl` | yes | CODE_TESTED |
-| 599 | nodejs_roadmap | Core Modules | قراءة الملفات | `nodejs_roadmap/fs_module/reading_files` | yes | CODE_TESTED |
+| 599 | nodejs_roadmap | Core Modules | قراءة الملفات | `nodejs_roadmap/fs_module/reading_files` | yes | CONTENT_VALIDATED |
 | 600 | nodejs_roadmap | Core Modules | كتابة الملفات | `nodejs_roadmap/fs_module/writing_files` | yes | CODE_TESTED |
-| 601 | nodejs_roadmap | Core Modules | fs/promises | `nodejs_roadmap/fs_module/fs_promises` | yes | CODE_TESTED |
-| 602 | nodejs_roadmap | Core Modules | التعامل مع المجلدات | `nodejs_roadmap/fs_module/directories` | yes | CODE_TESTED |
+| 601 | nodejs_roadmap | Core Modules | fs/promises | `nodejs_roadmap/fs_module/fs_promises` | yes | CONTENT_VALIDATED |
+| 602 | nodejs_roadmap | Core Modules | التعامل مع المجلدات | `nodejs_roadmap/fs_module/directories` | yes | CONTENT_VALIDATED |
 | 603 | nodejs_roadmap | Core Modules | Path Methods | `nodejs_roadmap/path_module/path_methods` | yes | CODE_TESTED |
 | 604 | nodejs_roadmap | Core Modules | __dirname و __filename | `nodejs_roadmap/path_module/dirname_filename` | yes | CODE_TESTED |
-| 605 | nodejs_roadmap | Core Modules | معلومات النظام | `nodejs_roadmap/os_module/system_info` | yes | CODE_TESTED |
+| 605 | nodejs_roadmap | Core Modules | معلومات النظام | `nodejs_roadmap/os_module/system_info` | yes | CONTENT_VALIDATED |
 | 606 | nodejs_roadmap | Core Modules | OS Methods | `nodejs_roadmap/os_module/os_methods` | yes | CODE_TESTED |
 | 607 | nodejs_roadmap | Core Modules | EventEmitter | `nodejs_roadmap/events_module/event_emitter` | yes | CODE_TESTED |
 | 608 | nodejs_roadmap | Core Modules | Custom Events | `nodejs_roadmap/events_module/custom_events` | yes | CODE_TESTED |
 | 609 | nodejs_roadmap | Core Modules | إنشاء HTTP Server | `nodejs_roadmap/http_module/create_server` | yes | CODE_TESTED |
-| 610 | nodejs_roadmap | Core Modules | Request و Response | `nodejs_roadmap/http_module/request_response` | yes | CODE_TESTED |
+| 610 | nodejs_roadmap | Core Modules | Request و Response | `nodejs_roadmap/http_module/request_response` | yes | CONTENT_VALIDATED |
 | 611 | nodejs_roadmap | Core Modules | Routing الأساسي | `nodejs_roadmap/http_module/routing_basic` | yes | CODE_TESTED |
 | 612 | nodejs_roadmap | NPM وإدارة الحزم | تثبيت الحزم | `nodejs_roadmap/npm_advanced/install_packages` | yes | CONTENT_VALIDATED |
 | 613 | nodejs_roadmap | NPM وإدارة الحزم | Dependencies و DevDependencies | `nodejs_roadmap/npm_advanced/dev_dependencies` | yes | CODE_TESTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 890 with a V3 replacement, 604 complete.
+Totals: 1014 original topics, 890 with a V3 replacement, 572 complete.
