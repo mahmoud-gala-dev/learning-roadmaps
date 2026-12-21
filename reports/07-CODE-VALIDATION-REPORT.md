@@ -1,13 +1,13 @@
 # Code example validation
 
-Generated: 2026-12-21T21:02:54.207Z
+Generated: 2026-12-21T21:09:31.513Z
 
 | metric | count |
 |---|---|
-| executed | 632 |
-| passed | 632 |
+| executed | 737 |
+| passed | 737 |
 | failed | 0 |
-| not executed | 891 |
+| not executed | 1008 |
 
 - **skipped** php_roadmap/access_modifiers/private example 1 (runtime php not executed here)
 - **skipped** php_roadmap/access_modifiers/private example 2 (runtime php not executed here)

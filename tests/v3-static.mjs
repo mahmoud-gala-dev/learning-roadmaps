@@ -14,6 +14,7 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const args = process.argv.slice(2);
 const ALL = args.includes('--all');
+const DIST = args.includes('--dist');
 const ONLY = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
 const LIMIT = ALL || ONLY ? 10000 : +(args[args.indexOf('--limit') + 1] || 12);
 
@@ -52,6 +53,20 @@ function indexOf(ek) {
 const chrome = ['google-chrome', 'google-chrome-stable', 'chromium'].find(b => { try { execFileSync('which', [b]); return true; } catch { return false; } });
 if (!chrome) { results.errors.push('no chrome binary found — render test skipped'); }
 
+/* --dist renders the production split build (small page + per-roadmap JSON) instead of the
+   single-file index.html. The full build grows to ~15 MB at 1014 lessons, and chrome pays that
+   parse cost on every render; the split build keeps each render fast and exercises the real
+   production artefact at the same time. */
+let DIST_PORT = 0, distServer = null;
+if (DIST) {
+  const { spawn, execFileSync: ef } = await import('child_process');
+  ef(process.execPath, [path.join(ROOT, 'build/v3-split.mjs')], { stdio: 'ignore' });
+  DIST_PORT = 8900 + Math.floor(Math.random() * 90);
+  distServer = spawn('python3', ['-m', 'http.server', String(DIST_PORT), '--bind', '127.0.0.1'], { cwd: path.join(ROOT, 'dist'), stdio: 'ignore' });
+  await new Promise(r => setTimeout(r, 800));
+  process.on('exit', () => { try { distServer.kill('SIGKILL'); } catch {} });
+}
+
 // concurrent render: each lesson gets its own chrome profile; CONC at a time
 const CONC = Math.max(1, +(args[args.indexOf('--conc') + 1] || 1) || 1);
 const { execFile } = await import('child_process');
@@ -61,7 +76,9 @@ const run = promisify(execFile);
 async function checkOne(ek) {
   const pos = indexOf(ek);
   if (!pos) return { ek, error: 'not in inventory' };
-  const url = 'file://' + path.join(ROOT, 'index.html') + '#' + pos[0] + '/L' + pos[1];
+  const url = DIST
+    ? `http://127.0.0.1:${DIST_PORT}/index.html#` + pos[0] + '/L' + pos[1]
+    : 'file://' + path.join(ROOT, 'index.html') + '#' + pos[0] + '/L' + pos[1];
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'v3t-'));
   let dom = '';
   try {
