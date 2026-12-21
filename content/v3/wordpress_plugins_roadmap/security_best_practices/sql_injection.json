@@ -1,0 +1,461 @@
+{
+  "id": "wordpress_plugins_roadmap/security_best_practices/sql_injection",
+  "lessonId": "sql_injection",
+  "slug": "sql_injection",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "security_best_practices",
+  "topicId": "security_best_practices",
+  "titleAr": "منع حقن SQL",
+  "titleEn": "Preventing SQL Injection",
+  "termEn": "SQL injection",
+  "level": 5,
+  "difficulty": "advanced",
+  "estimatedMinutes": 50,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/capabilities/custom_roles"
+  ],
+  "objectives": [
+    "تفهم كيف يحدث حقن SQL.",
+    "تستخدم prepare مع المعاملات.",
+    "تستخدم قوائم بيضاء للأسماء.",
+    "تتجنب دمج المدخلات في النص.",
+    "تراجع استعلاماتك قبل الشحن."
+  ],
+  "terms": [
+    {
+      "ar": "حقن SQL",
+      "en": "SQL injection",
+      "meaning": "إدخال كود SQL عبر مدخل مستخدم."
+    },
+    {
+      "ar": "معامل",
+      "en": "placeholder",
+      "meaning": "علامة مكان للقيمة في الاستعلام."
+    },
+    {
+      "ar": "قائمة بيضاء",
+      "en": "allowlist",
+      "meaning": "أسماء مسموحة فقط."
+    },
+    {
+      "ar": "استعلام مُهيّأ",
+      "en": "prepared statement",
+      "meaning": "استعلام بيجهز القيم بشكل آمن."
+    }
+  ],
+  "analogy": {
+    "text": "الحقن زي حد بيكتب في استمارة: بدل ما يكتب اسمه، بيكتب جملة تخلي الموظف ينفذ أمر تاني.\n\nوالاستعلام المُهيّأ زي استمارة بخانات مطبوعة: القيمة بتتحط في الخانة، ومش بتقدر تغير نص الاستمارة.",
+    "examples": [
+      {
+        "scene": "استمارة بخانات",
+        "maps": "prepared statement"
+      },
+      {
+        "scene": "جملة بدل اسم",
+        "maps": "injection"
+      },
+      {
+        "scene": "أسماء مسموحة",
+        "maps": "allowlist"
+      }
+    ],
+    "diagram": "مدخل → %s/%d placeholders → prepare → execute → نتائج.",
+    "limits": "التشبيه مش بيوضح إن أسماء الجداول والأعمدة مش بتتقبل كمعاملات، فلازم قائمة بيضاء صريحة لها."
+  },
+  "what": "قواعد منع الحقن:\n\n- استخدم $wpdb->prepare لكل قيمة.\n- %s للنصوص، %d للأرقام، %f للأعداد العشرية.\n- أسماء الجداول والأعمدة عبر قائمة بيضاء فقط.\n- ما تدمجش متغيرات في نص الاستعلام مباشرة.\n- استخدم الدوال الجاهزة (get_posts، WP_Query) بدل SQL يدوي لما تقدر.\n- افحص الصلاحيات قبل أي استعلام حساس.\n\n$wpdb->prepare مش بديل عن التحقق من الأنواع، لكنه الحماية الأساسية.",
+  "why": "حقن SQL أخطر ثغرة في الإضافات: بيسرب بيانات وبيعدل الجداول. وحتى إضافة صغيرة ممكن تكون المدخل للثغرة.\n\nوالاستخدام الصح لـprepare بيمنعها تمامًا.",
+  "introduction": "الدرس ده عن أخطر ثغرة في قواعد البيانات: إزاي حد يقدر يكتب SQL من خلال مدخل عادي، وإزاي تحمي كل استعلام في إضافتك بالمعاملات والقوائم البيضاء.",
+  "syntax": {
+    "code": "<?php\nglobal $wpdb;\n\n// آمن: قيمة كمعامل\n$limit = 10;\n$rows = $wpdb->get_results(\n    $wpdb->prepare(\n        \"SELECT ID, post_title FROM {$wpdb->posts} WHERE post_status = %s ORDER BY ID DESC LIMIT %d\",\n        'publish',\n        $limit\n    )\n);\n\n// غير آمن\n$status = $_GET['status'];\n$rows = $wpdb->get_results(\"SELECT * FROM {$wpdb->posts} WHERE post_status = '$status'\");",
+    "lang": "php",
+    "notes": [
+      "prepare لكل قيمة.",
+      "%s و%d و%f.",
+      "قائمة بيضاء للأسماء.",
+      "ما تدمجش مدخلات.",
+      "افحص الصلاحية قبل الاستعلام."
+    ]
+  },
+  "examples": [
+    {
+      "title": "استعلام آمن",
+      "difficulty": "medium",
+      "objective": "تبني استعلامًا بمعاملات.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// بناء استعلام آمن بالمعاملات\nfunction safeQuery(string $table, int $limit, string $order): array\n{\n    $allowedOrder = ['ASC', 'DESC'];\n    $order = in_array(strtoupper($order), $allowedOrder, true) ? strtoupper($order) : 'DESC';\n    $limit = max(1, min(100, $limit));\n\n    return [\n        'sql' => \"SELECT id, title FROM {$table} ORDER BY id {$order} LIMIT %d\",\n        'params' => [$limit],\n    ];\n}\n\n$q = safeQuery('wp_posts', 10, 'asc');\necho $q['sql'] . PHP_EOL;\necho 'المعاملات: ' . json_encode($q['params']) . PHP_EOL;\n\n$bad = safeQuery('wp_posts', 10, 'asc; DROP TABLE wp_posts');\necho 'ترتيب مرفوض → ' . $bad['sql'] . PHP_EOL;",
+      "lines": [
+        [
+          "ترتيب",
+          "قائمة بيضاء."
+        ],
+        [
+          "حد",
+          "1-100."
+        ],
+        [
+          "%d",
+          "معامل رقمي."
+        ],
+        [
+          "مدخل غريب",
+          "بيرجع للافتراضي."
+        ]
+      ],
+      "output": "SELECT id, title FROM wp_posts ORDER BY id ASC LIMIT %d\nالمعاملات: [10]\nترتيب مرفوض → SELECT id, title FROM wp_posts ORDER BY id DESC LIMIT %d",
+      "experiments": [
+        {
+          "change": "مرّر ترتيب خبيث",
+          "result": "بيرجع DESC."
+        },
+        {
+          "change": "شيل الـclamp",
+          "result": "حد ضخم ممكن."
+        }
+      ]
+    },
+    {
+      "title": "مقارنة الحقن",
+      "difficulty": "hard",
+      "objective": "تشوف أثر الحقن والفرق.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// مقارنة: دمج مباشر مقابل معاملات\nfunction unsafe(string $user): string\n{\n    return \"SELECT * FROM wp_users WHERE login = '$user'\";\n}\n\nfunction safe(string $user): array\n{\n    return [\n        'sql' => 'SELECT * FROM wp_users WHERE login = %s',\n        'params' => [$user],\n    ];\n}\n\n$attacks = [\n    \"admin\",\n    \"admin' OR '1'='1\",\n    \"x'; DROP TABLE wp_users; --\",\n];\n\nforeach ($attacks as $input) {\n    echo 'المدخل: ' . $input . PHP_EOL;\n    echo '  غير آمن: ' . unsafe($input) . PHP_EOL;\n    $s = safe($input);\n    echo '  آمن: ' . $s['sql'] . ' | قيمة واحدة: ' . count($s['params']) . PHP_EOL;\n}",
+      "lines": [
+        [
+          "دمج",
+          "خطر."
+        ],
+        [
+          "معامل",
+          "قيمة واحدة."
+        ],
+        [
+          "هجوم",
+          "بيغير النص."
+        ],
+        [
+          "آمن",
+          "نص ثابت."
+        ]
+      ],
+      "output": "المدخل: admin\n  غير آمن: SELECT * FROM wp_users WHERE login = 'admin'\n  آمن: SELECT * FROM wp_users WHERE login = %s | قيمة واحدة: 1\nالمدخل: admin' OR '1'='1\n  غير آمن: SELECT * FROM wp_users WHERE login = 'admin' OR '1'='1'\n  آمن: SELECT * FROM wp_users WHERE login = %s | قيمة واحدة: 1\nالمدخل: x'; DROP TABLE wp_users; --\n  غير آمن: SELECT * FROM wp_users WHERE login = 'x'; DROP TABLE wp_users; --'\n  آمن: SELECT * FROM wp_users WHERE login = %s | قيمة واحدة: 1",
+      "experiments": [
+        {
+          "change": "استخدم %s بدل الدمج",
+          "result": "المدخل بيفضل قيمة."
+        },
+        {
+          "change": "شيل prepare",
+          "result": "الثغرة رجعت."
+        }
+      ]
+    },
+    {
+      "title": "قائمة بيضاء للأسماء",
+      "difficulty": "medium",
+      "objective": "تتحقق من الجداول والأعمدة.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// تنظيف أسماء الجداول والأعمدة: قائمة بيضاء فقط\nfunction safeIdentifier(string $name, array $allowed): ?string\n{\n    if (!in_array($name, $allowed, true)) {\n        return null;\n    }\n\n    if (!preg_match('/^[a-z_][a-z0-9_]*$/', $name)) {\n        return null;\n    }\n\n    return $name;\n}\n\n$allowedTables = ['wp_posts', 'wp_postmeta'];\n$allowedColumns = ['id', 'title', 'post_date'];\n\nforeach (['wp_posts', 'wp_users', 'wp_posts; DROP', '1wp'] as $table) {\n    $ok = safeIdentifier($table, $allowedTables);\n    echo $table . ' → ' . ($ok ?? 'مرفوض') . PHP_EOL;\n}\n\nforeach (['title', 'post_date', 'title, (SELECT 1)'] as $column) {\n    $ok = safeIdentifier($column, $allowedColumns);\n    echo $column . ' → ' . ($ok ?? 'مرفوض') . PHP_EOL;\n}",
+      "lines": [
+        [
+          "قائمة",
+          "أسماء مسموحة."
+        ],
+        [
+          "نمط",
+          "حروف وأرقام."
+        ],
+        [
+          "رفض",
+          "null."
+        ],
+        [
+          "أمان",
+          "مفيش دمج."
+        ]
+      ],
+      "output": "wp_posts → wp_posts\nwp_users → مرفوض\nwp_posts; DROP → مرفوض\n1wp → مرفوض\ntitle → title\npost_date → post_date\ntitle, (SELECT 1) → مرفوض",
+      "experiments": [
+        {
+          "change": "أضف wp_users للقائمة",
+          "result": "بقى مسموح — راجع ليه."
+        },
+        {
+          "change": "شيل النمط",
+          "result": "أسماء غريبة بتعدي."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "دمج المدخل",
+      "lang": "php",
+      "wrong": "$wpdb->get_results(\"SELECT * FROM t WHERE id = {$_GET['id']}\");",
+      "whyWrong": "مدخل خام في الاستعلام.",
+      "error": "حقن SQL",
+      "right": "$wpdb->get_results($wpdb->prepare('SELECT * FROM t WHERE id = %d', (int) $_GET['id']));",
+      "prevent": "prepare دايمًا."
+    },
+    {
+      "title": "prepare بدون معاملات",
+      "lang": "php",
+      "wrong": "$wpdb->prepare(\"SELECT * FROM t WHERE id = $id\");",
+      "whyWrong": "مفيش placeholders، فمفيش حماية.",
+      "error": "حماية وهمية",
+      "right": "$wpdb->prepare('SELECT * FROM t WHERE id = %d', $id);",
+      "prevent": "placeholders + قيم."
+    },
+    {
+      "title": "أسماء أعمدة من المستخدم",
+      "lang": "php",
+      "wrong": "$order = $_GET['order'];\n\"... ORDER BY $order\"",
+      "whyWrong": "الأسماء مش بتتقبل كمعاملات.",
+      "error": "حقن عبر الترتيب",
+      "right": "قائمة بيضاء: in_array($order, ['ASC','DESC'], true)",
+      "prevent": "allowlist."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "خطأ في الاستعلام",
+      "meaning": "placeholders مختلفة عن القيم.",
+      "fix": "طابق العدد والأنواع."
+    },
+    {
+      "error": "نتائج غريبة",
+      "meaning": "قيمة مندمجة.",
+      "fix": "استخدم prepare."
+    },
+    {
+      "error": "تحذير prepare",
+      "meaning": "مفيش placeholders.",
+      "fix": "أضف %s/%d."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "prepare لكل قيمة.",
+      "allowlist للأسماء.",
+      "cast للأرقام.",
+      "افحص الصلاحية."
+    ],
+    "should": [
+      "استخدم WP_Query.",
+      "راجع الاستعلامات قبل الشحن.",
+      "سجل الأخطاء."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "$wpdb->prepare",
+      "b": "دمج نصي",
+      "when": "الأول آمن؛ التاني ثغرة."
+    },
+    {
+      "a": "%d",
+      "b": "%s",
+      "when": "الأول أرقام؛ التاني نصوص."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "prepare",
+      "level": "easy",
+      "task": "اكتب استعلامًا آمنًا بمعامل واحد.",
+      "hint": "%s + prepare.",
+      "solution": "<?php\nglobal $wpdb;\n$rows = $wpdb->get_results($wpdb->prepare(\"SELECT * FROM {$wpdb->posts} WHERE post_status = %s\", 'publish'));",
+      "tests": [
+        "prepare",
+        "placeholder"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "رقم",
+      "level": "medium",
+      "task": "استعلم بمعرّف رقمي آمن.",
+      "hint": "%d + cast.",
+      "solution": "<?php\nglobal $wpdb;\n$id = (int) $_GET['id'];\n$row = $wpdb->get_row($wpdb->prepare(\"SELECT * FROM {$wpdb->posts} WHERE ID = %d\", $id));",
+      "tests": [
+        "%d",
+        "cast"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "قائمة",
+      "level": "hard",
+      "task": "تحقق من اسم عمود للترتيب.",
+      "hint": "in_array.",
+      "solution": "<?php\nfunction order(string $o): string {\n    $ok = ['ASC', 'DESC'];\n    $o = strtoupper($o);\n    return in_array($o, $ok, true) ? $o : 'DESC';\n}",
+      "tests": [
+        "allowlist",
+        "افتراضي"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه اللي بيحمي من الحقن؟",
+      "options": [
+        "htmlspecialchars",
+        "prepare بالمعاملات",
+        "strip_tags",
+        "nonce"
+      ],
+      "answer": 1,
+      "whyRight": "prepare.",
+      "whyWrong": [
+        "للواجهة.",
+        "الإجابة الصحيحة.",
+        "مش كفاية.",
+        "للCSRF."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إيه placeholder للنص؟",
+      "options": [
+        "%d",
+        "%s",
+        "%f",
+        "%%"
+      ],
+      "answer": 1,
+      "whyRight": "%s.",
+      "whyWrong": [
+        "أرقام.",
+        "الإجابة الصحيحة.",
+        "عشري.",
+        "نسبة."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "أسماء الأعمدة ممكن تتمرر كمعاملات.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "لازم allowlist.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو نسيت المعاملات في prepare؟",
+      "options": [
+        "بيشتغل آمن",
+        "تحذير ومفيش حماية",
+        "خطأ فادح",
+        "بيتمسح"
+      ],
+      "answer": 1,
+      "whyRight": "حماية وهمية.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لتنفيذ استعلام مُهيّأ نستخدم $wpdb->____.",
+      "answer": "prepare",
+      "whyRight": "prepare."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: \"SELECT * FROM t WHERE id = {$_GET['id']}\"",
+      "answer": "$wpdb->prepare('SELECT * FROM t WHERE id = %d', (int) $_GET['id'])",
+      "whyRight": "prepare + cast."
+    }
+  ],
+  "miniProject": {
+    "title": "استعلامات كتبي الآمنة",
+    "goal": "طبقة استعلام آمنة للإضافة.",
+    "lang": "php",
+    "deliverable": "includes/db.php.",
+    "requirements": [
+      "prepare لكل قيمة.",
+      "allowlist للأعمدة.",
+      "حد أقصى للنتائج.",
+      "فحص صلاحية قبل الاستعلام.",
+      "معالجة الأخطاء."
+    ],
+    "steps": [
+      "حدد الاستعلامات.",
+      "أضف placeholders.",
+      "أضف القوائم البيضاء.",
+      "أضف الحدود.",
+      "اختبر بمدخلات خبيثة."
+    ],
+    "starter": "<?php\n// includes/db.php\n",
+    "solution": "<?php\n// includes/db.php\n\nfunction kotobi_books_query(int $limit = 10, string $order = 'DESC'): array\n{\n    global $wpdb;\n\n    if (!current_user_can('edit_posts')) {\n        return [];\n    }\n\n    $limit = max(1, min(50, $limit));\n    $order = 'ASC' === strtoupper($order) ? 'ASC' : 'DESC';\n\n    $sql = $wpdb->prepare(\n        \"SELECT ID, post_title FROM {$wpdb->posts} WHERE post_type = %s AND post_status = %s ORDER BY post_date {$order} LIMIT %d\",\n        'kotobi_book',\n        'publish',\n        $limit\n    );\n\n    $rows = $wpdb->get_results($sql);\n\n    if ($wpdb->last_error !== '') {\n        error_log('kotobi query error: ' . $wpdb->last_error);\n        return [];\n    }\n\n    return is_array($rows) ? $rows : [];\n}",
+    "solutionNotes": "الاتجاه محصور في قيمتين، والقيم كلها معاملات، والخطأ بيتسجل مش بيتبعت للمستخدم.",
+    "improvements": [
+      "أضف كاش.",
+      "أضف دالة عدّ.",
+      "أضف اختبارات."
+    ]
+  },
+  "summary": [
+    "prepare لكل قيمة.",
+    "%s/%d/%f.",
+    "allowlist للأسماء.",
+    "مفيش دمج.",
+    "افحص الصلاحية."
+  ],
+  "checklist": [
+    "أراجع كل استعلام.",
+    "أضيف placeholders.",
+    "أضيف قوائم بيضاء.",
+    "أختبر بمدخلات خبيثة."
+  ],
+  "glossary": [
+    {
+      "ar": "حقن",
+      "en": "injection",
+      "meaning": "كود مدسوس."
+    },
+    {
+      "ar": "معامل",
+      "en": "placeholder",
+      "meaning": "علامة مكان."
+    },
+    {
+      "ar": "استعلام مُهيّأ",
+      "en": "prepared statement",
+      "meaning": "استعلام آمن."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — $wpdb->prepare",
+      "url": "https://developer.wordpress.org/reference/classes/wpdb/prepare/"
+    },
+    {
+      "title": "WordPress — Database Security",
+      "url": "https://developer.wordpress.org/plugins/security/securing-input/"
+    },
+    {
+      "title": "OWASP — SQL Injection",
+      "url": "https://owasp.org/www-community/attacks/SQL_Injection"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/security_best_practices/xss_prevention",
+  "nextNote": "الدرس الجاي عن منع XSS.",
+  "contentVersion": "3.0"
+}
