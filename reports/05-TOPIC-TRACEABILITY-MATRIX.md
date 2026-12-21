@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T20:38:41.060Z
+Generated: 2026-12-21T20:39:35.379Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -322,10 +322,10 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 314 | javascript_roadmap | البرمجة غير المتزامنة | Async Function Syntax | `javascript_roadmap/async_await/async_syntax` | yes | COMPLETE |
 | 315 | javascript_roadmap | البرمجة غير المتزامنة | Await Keyword | `javascript_roadmap/async_await/await_keyword` | yes | COMPLETE |
 | 316 | javascript_roadmap | البرمجة غير المتزامنة | معالجة الأخطاء مع try/catch | `javascript_roadmap/async_await/error_handling` | yes | COMPLETE |
-| 317 | javascript_roadmap | التعامل مع DOM | ما هو DOM؟ | `javascript_roadmap/dom_basics/what_is_dom` | — | NOT_STARTED |
-| 318 | javascript_roadmap | التعامل مع DOM | اختيار العناصر (getElementById, querySelector, etc.) | `javascript_roadmap/dom_basics/selecting_elements` | — | NOT_STARTED |
-| 319 | javascript_roadmap | التعامل مع DOM | التنقل في DOM | `javascript_roadmap/dom_basics/dom_traversal` | — | NOT_STARTED |
-| 320 | javascript_roadmap | التعامل مع DOM | إنشاء وإضافة عناصر | `javascript_roadmap/dom_manipulation/create_elements` | — | NOT_STARTED |
+| 317 | javascript_roadmap | التعامل مع DOM | ما هو DOM؟ | `javascript_roadmap/dom_basics/what_is_dom` | yes | CODE_TESTED |
+| 318 | javascript_roadmap | التعامل مع DOM | اختيار العناصر (getElementById, querySelector, etc.) | `javascript_roadmap/dom_basics/selecting_elements` | yes | CONTENT_VALIDATED |
+| 319 | javascript_roadmap | التعامل مع DOM | التنقل في DOM | `javascript_roadmap/dom_basics/dom_traversal` | yes | CONTENT_VALIDATED |
+| 320 | javascript_roadmap | التعامل مع DOM | إنشاء وإضافة عناصر | `javascript_roadmap/dom_manipulation/create_elements` | yes | CONTENT_VALIDATED |
 | 321 | javascript_roadmap | التعامل مع DOM | تعديل المحتوى والخصائص | `javascript_roadmap/dom_manipulation/modify_elements` | — | NOT_STARTED |
 | 322 | javascript_roadmap | التعامل مع DOM | حذف العناصر | `javascript_roadmap/dom_manipulation/remove_elements` | — | NOT_STARTED |
 | 323 | javascript_roadmap | التعامل مع DOM | Event Listeners | `javascript_roadmap/events/event_listeners` | — | NOT_STARTED |
@@ -528,9 +528,9 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 520 | nextjs_roadmap | Rendering Strategies | On-Demand Revalidation | `nextjs_roadmap/isr/on_demand_revalidation` | yes | COMPLETE |
 | 521 | nextjs_roadmap | Rendering Strategies | Data Fetching مع useEffect | `nextjs_roadmap/csr/useeffect_fetching` | yes | CODE_TESTED |
 | 522 | nextjs_roadmap | Rendering Strategies | SWR و React Query | `nextjs_roadmap/csr/swr_react_query` | yes | CODE_TESTED |
-| 523 | nextjs_roadmap | جلب البيانات | Fetch API | `nextjs_roadmap/server_side_fetching/fetch_api` | yes | CODE_TESTED |
-| 524 | nextjs_roadmap | جلب البيانات | Data Fetching في Server Components | `nextjs_roadmap/server_side_fetching/server_components_data` | yes | CODE_TESTED |
-| 525 | nextjs_roadmap | جلب البيانات | Parallel و Sequential Fetching | `nextjs_roadmap/server_side_fetching/parallel_sequential` | yes | CODE_TESTED |
+| 523 | nextjs_roadmap | جلب البيانات | Fetch API | `nextjs_roadmap/server_side_fetching/fetch_api` | yes | COMPLETE |
+| 524 | nextjs_roadmap | جلب البيانات | Data Fetching في Server Components | `nextjs_roadmap/server_side_fetching/server_components_data` | yes | COMPLETE |
+| 525 | nextjs_roadmap | جلب البيانات | Parallel و Sequential Fetching | `nextjs_roadmap/server_side_fetching/parallel_sequential` | yes | COMPLETE |
 | 526 | nextjs_roadmap | جلب البيانات | SWR | `nextjs_roadmap/client_side_fetching/swr` | yes | CODE_TESTED |
 | 527 | nextjs_roadmap | جلب البيانات | React Query | `nextjs_roadmap/client_side_fetching/react_query` | yes | CODE_TESTED |
 | 528 | nextjs_roadmap | جلب البيانات | Request Memoization | `nextjs_roadmap/caching/request_memoization` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 182 with a V3 replacement, 175 complete.
+Totals: 1014 original topics, 186 with a V3 replacement, 178 complete.

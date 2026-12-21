@@ -1,20 +1,20 @@
 # 08 — Content quality scorecard
 
-Generated: 2026-12-21T20:38:41.337Z
+Generated: 2026-12-21T20:39:35.657Z
 
 Method: each lesson is scored against the brief's eight weighted criteria. Every point comes from a measurable
 fact (field lengths, counts, validator result, executed example result, rendered page). Semantic quality —
 is the Arabic clear, is the analogy honest, is the explanation correct — is **not** machine-checkable and is
 flagged as pending editorial review rather than counted as passed.
 
-Lessons scored: **182**
+Lessons scored: **186**
 
 Average structural score: **95/100** (target 90)
 
 | roadmap | lessons scored | average |
 |---|---|---|
 | django_roadmap | 46 | 93 |
-| javascript_roadmap | 52 | 96 |
+| javascript_roadmap | 56 | 96 |
 | nextjs_roadmap | 39 | 96 |
 | react_roadmap | 45 | 96 |
 
@@ -83,6 +83,10 @@ Average structural score: **95/100** (target 90)
 | javascript_roadmap/control_flow/if_else | 13 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **98** |
 | javascript_roadmap/control_flow/switch | 11 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **94** |
 | javascript_roadmap/control_flow/ternary | 11 | 20 | 8 | 14 | 10 | 10 | 10 | 10 | **93** |
+| javascript_roadmap/dom_basics/dom_traversal | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **90** |
+| javascript_roadmap/dom_basics/selecting_elements | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
+| javascript_roadmap/dom_basics/what_is_dom | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **98** |
+| javascript_roadmap/dom_manipulation/create_elements | 12 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **89** |
 | javascript_roadmap/encapsulation/getters_setters | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
 | javascript_roadmap/encapsulation/private_fields | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
 | javascript_roadmap/function_advanced/callback | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **95** |
@@ -141,9 +145,9 @@ Average structural score: **95/100** (target 90)
 | nextjs_roadmap/react_knowledge/react_components | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
 | nextjs_roadmap/react_knowledge/react_hooks | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
 | nextjs_roadmap/react_knowledge/react_router | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
-| nextjs_roadmap/server_side_fetching/fetch_api | 14 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **93** |
-| nextjs_roadmap/server_side_fetching/parallel_sequential | 13 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **91** |
-| nextjs_roadmap/server_side_fetching/server_components_data | 12 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **90** |
+| nextjs_roadmap/server_side_fetching/fetch_api | 14 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **95** |
+| nextjs_roadmap/server_side_fetching/parallel_sequential | 13 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **93** |
+| nextjs_roadmap/server_side_fetching/server_components_data | 12 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **92** |
 | nextjs_roadmap/setup/create_next_app | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/setup/dev_environment | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/setup/project_structure | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
@@ -210,4 +214,4 @@ Average structural score: **95/100** (target 90)
 - Technical accuracy is only partly measurable: it counts executed examples, valid references, mistakes and debugging coverage. It cannot prove that a sentence is correct.
 - Beginner-friendliness is proxied by prose length, not by readability. A human read is still required.
 - Lessons not yet rewritten are not scored at all (they are listed as NOT_STARTED in `06-CONTENT-REWRITE-PROGRESS.json`).
-- Every scored lesson is at or above 90 on the structural scale.
+- Lessons under 90: javascript_roadmap/dom_manipulation/create_elements (89)
