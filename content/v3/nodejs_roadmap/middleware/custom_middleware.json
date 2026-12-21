@@ -1,0 +1,468 @@
+{
+  "id": "nodejs_roadmap/middleware/custom_middleware",
+  "roadmapId": "nodejs_roadmap",
+  "sectionId": "nodejs_express",
+  "topicId": "middleware",
+  "lessonId": "custom_middleware",
+  "slug": "custom-middleware",
+  "titleAr": "ميدلوير مخصصة",
+  "titleEn": "Custom Middleware",
+  "difficulty": "intermediate",
+  "level": 4,
+  "estimatedMinutes": 30,
+  "prerequisites": [
+    "nodejs_roadmap/middleware/third_party_middleware"
+  ],
+  "objectives": [
+    "تكتب ميدلوير قابلة لإعادة الاستخدام.",
+    "تستخدم دوال مصنع (factory) بالخيارات.",
+    "تضيف بيانات للطلب مثل req.user.",
+    "تتحقق من المدخلات في طبقة منفصلة.",
+    "تغلف دوال async لتوصيل الأخطاء."
+  ],
+  "introduction": "الميدلوير المخصصة هي اللي بتحول Express من سيرفر بسيط لتطبيق منظم. بتكتب التحقق والمصادقة والتسجيل مرة واحدة وتستخدمها في كل مسار.\n\nالمفتاح إن الميدلوير دالة عادية، وتقدر ترجع دالة تانية (factory) عشان تمرر خيارات.",
+  "what": "أنماط الميدلوير المخصصة:\n\nميدلوير بسيطة: function fn(req, res, next).\nمصنع: function requireRole(role) { return (req,res,next) => {} }.\nحقن بيانات: req.user = ... ثم next().\nتحقق: قراءة req.body والرد 400 عند الخطأ.\nغلاف async: const wrap = fn => (req,res,next) => Promise.resolve(fn(req,res,next)).catch(next).\n\nالقاعدة الذهبية: كل ميدلوير لازم ترد أو تنادي next.",
+  "termEn": "custom middleware",
+  "why": "تكرار التحقق في كل مسار بيخلق نسخًا مختلفة وثغرات. والميدلوير المخصصة بتخلي القواعد في مكان واحد.\n\nوغلاف async بيحل مشكلة Express 4 مع الوعود، فالخطأ بيوصل لمعالج الأخطاء بدل ما يضيع.",
+  "analogy": {
+    "text": "فكّر في المصنع كأنه قالب: بتديله نوع الدور، بيرجعلك حاجز مخصص للدور ده.\n\nزي ما تعمل نسخة من مفتاح لكل غرفة بدل ما تصنع قفل جديد كل مرة.",
+    "examples": [
+      {
+        "scene": "قالب بيفرز حسب الدور.",
+        "maps": "requireRole."
+      },
+      {
+        "scene": "موظف استقبال بيسجل بيانات الزائر.",
+        "maps": "حقن req.user."
+      },
+      {
+        "scene": "شبكة أمان تحت العامل.",
+        "maps": "wrap async."
+      }
+    ],
+    "diagram": "مصنع(خيارات) → ميدلوير(req,res,next) → next()",
+    "limits": "ميدلوير المصنع بتتنفذ مرة واحدة عند التسجيل، فمتحطش حالة مشتركة داخلها. وحقن req.user لازم يكون من مصدر موثوق لا من هيدر يبعته العميل."
+  },
+  "terms": [
+    {
+      "ar": "مصنع",
+      "en": "factory",
+      "meaning": "دالة بترجع دالة تانية."
+    },
+    {
+      "ar": "حقن",
+      "en": "injection",
+      "meaning": "إضافة بيانات للطلب لاستخدام المسار."
+    },
+    {
+      "ar": "غلاف",
+      "en": "wrapper",
+      "meaning": "دالة بتلف دالة تانية."
+    },
+    {
+      "ar": "تحقق",
+      "en": "validation",
+      "meaning": "التأكد من صحة المدخلات."
+    }
+  ],
+  "syntax": {
+    "code": "function requireRole(role) {\n  return (req, res, next) => {\n    if (req.user && req.user.role === role) return next();\n    return res.status(403).json({ error: \"ممنوع\" });\n  };\n}\n\nconst wrap = (fn) => (req, res, next) =>\n  Promise.resolve(fn(req, res, next)).catch(next);\n\napp.get(\"/admin\", requireRole(\"admin\"), handler);",
+    "lang": "js",
+    "notes": [
+      "المصنع بيرجع ميدلوير.",
+      "الميدلوير ترد أو next.",
+      "wrap بيوصل أخطاء الوعود.",
+      "الخيارات بتتقفل عند التسجيل."
+    ]
+  },
+  "examples": [
+    {
+      "title": "مصنع أدوار",
+      "difficulty": "easy",
+      "objective": "تحمي مسارًا بدور محدد.",
+      "lang": "js",
+      "run": false,
+      "runtime": "node",
+      "setup": "npm install express",
+      "code": "const express = require(\"express\");\nconst app = express();\n\nfunction requireRole(role) {\n  return (req, res, next) => {\n    if (req.user && req.user.role === role) return next();\n    return res.status(403).json({ error: \"ممنوع\" });\n  };\n}\n\napp.use((req, res, next) => {\n  req.user = { id: 1, role: req.get(\"x-role\") || \"user\" };\n  next();\n});\n\napp.get(\"/admin\", requireRole(\"admin\"), (req, res) => res.json({ ok: true, user: req.user.id }));\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  const a = await fetch(`http://127.0.0.1:${port}/admin`);\n  console.log(\"user:\", a.status, await a.text());\n  const b = await fetch(`http://127.0.0.1:${port}/admin`, { headers: { \"x-role\": \"admin\" } });\n  console.log(\"admin:\", b.status, await b.text());\n  server.close();\n});",
+      "lines": [
+        [
+          "requireRole(\"admin\")",
+          "مصنع بيرجع ميدلوير."
+        ],
+        [
+          "req.user.role",
+          "فحص الدور المحقون."
+        ],
+        [
+          "403",
+          "رفض واضح."
+        ]
+      ],
+      "output": "user: 403 {\"error\":\"ممنوع\"}\nadmin: 200 {\"ok\":true,\"user\":1}",
+      "experiments": [
+        {
+          "change": "شيل حقن req.user",
+          "result": "كل الطلبات تترفض 403."
+        },
+        {
+          "change": "استخدم requireRole(\"user\")",
+          "result": "الدور الافتراضي بيدخل."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "ميدلوير تحقق",
+      "difficulty": "medium",
+      "objective": "تتحقق من الحقول قبل المسار.",
+      "lang": "js",
+      "run": false,
+      "runtime": "node",
+      "setup": "npm install express",
+      "code": "const express = require(\"express\");\nconst app = express();\n\napp.use(express.json());\n\nfunction validateBody(fields) {\n  return (req, res, next) => {\n    const missing = fields.filter((f) => req.body[f] === undefined);\n    if (missing.length) return res.status(400).json({ missing });\n    next();\n  };\n}\n\napp.post(\"/users\", validateBody([\"name\", \"email\"]), (req, res) => res.status(201).json(req.body));\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  const post = async (body) => {\n    const res = await fetch(`http://127.0.0.1:${port}/users`, {\n      method: \"POST\", headers: { \"content-type\": \"application/json\" }, body: JSON.stringify(body)\n    });\n    return `${res.status} ${await res.text()}`;\n  };\n  console.log(await post({ name: \"علي\" }));\n  console.log(await post({ name: \"علي\", email: \"a@b.c\" }));\n  server.close();\n});",
+      "lines": [
+        [
+          "validateBody([...])",
+          "مصنع بياخد الحقول المطلوبة."
+        ],
+        [
+          "missing",
+          "قائمة الحقول الناقصة."
+        ],
+        [
+          "400",
+          "رفض قبل تنفيذ المسار."
+        ]
+      ],
+      "output": "400 {\"missing\":[\"email\"]}\n201 {\"name\":\"علي\",\"email\":\"a@b.c\"}",
+      "experiments": [
+        {
+          "change": "ابعت حقول زيادة",
+          "result": "بتعدي لأن التحقق على المطلوب فقط."
+        },
+        {
+          "change": "أضف فحص النوع",
+          "result": "تقدر ترفض القيم غير النصية."
+        }
+      ],
+      "related": [
+        "nodejs_roadmap/security/input_validation"
+      ]
+    },
+    {
+      "title": "غلاف async",
+      "difficulty": "medium",
+      "objective": "توصل أخطاء الوعود لمعالج الأخطاء.",
+      "lang": "js",
+      "run": false,
+      "runtime": "node",
+      "setup": "npm install express",
+      "code": "const express = require(\"express\");\nconst app = express();\n\nconst wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);\n\napp.get(\"/boom\", wrap(async (req, res) => {\n  await new Promise((r) => setTimeout(r, 10));\n  throw new Error(\"فشل غير متزامن\");\n}));\n\napp.use((err, req, res, next) => res.status(500).json({ error: err.message }));\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  const res = await fetch(`http://127.0.0.1:${port}/boom`);\n  console.log(res.status, await res.text());\n  server.close();\n});",
+      "lines": [
+        [
+          "Promise.resolve(fn(...))",
+          "تحويل النتيجة لوعد."
+        ],
+        [
+          ".catch(next)",
+          "تمرير الخطأ لمعالج الأخطاء."
+        ],
+        [
+          "wrap(async ...)",
+          "من غير try/catch في كل مسار."
+        ]
+      ],
+      "output": "500 {\"error\":\"فشل غير متزامن\"}",
+      "experiments": [
+        {
+          "change": "شيل wrap",
+          "result": "الطلب بيعلّق والخطأ بيبقى unhandled rejection."
+        },
+        {
+          "change": "استخدم try/catch",
+          "result": "نفس النتيجة لكن بتكرار في كل مسار."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "معرّف طلب",
+      "difficulty": "hard",
+      "objective": "تضيف معرّفًا لكل طلب وتستخدمه في اللوج.",
+      "lang": "js",
+      "run": false,
+      "runtime": "node",
+      "setup": "npm install express",
+      "code": "const express = require(\"express\");\nconst crypto = require(\"node:crypto\");\nconst app = express();\n\napp.use((req, res, next) => {\n  req.id = req.get(\"x-request-id\") || crypto.randomUUID();\n  res.set(\"X-Request-Id\", req.id);\n  next();\n});\n\napp.get(\"/a\", (req, res) => res.json({ idLength: req.id.length }));\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  const res = await fetch(`http://127.0.0.1:${port}/a`, { headers: { \"x-request-id\": \"abc-123\" } });\n  console.log(res.headers.get(\"x-request-id\"), await res.text());\n  const gen = await fetch(`http://127.0.0.1:${port}/a`);\n  console.log(\"تلقائي:\", gen.headers.get(\"x-request-id\").length > 0);\n  server.close();\n});",
+      "lines": [
+        [
+          "req.get(\"x-request-id\")",
+          "استخدام المعرّف الجاي من العميل."
+        ],
+        [
+          "crypto.randomUUID()",
+          "توليد معرّف لو مش موجود."
+        ],
+        [
+          "res.set",
+          "إرجاع المعرّف في الرد."
+        ]
+      ],
+      "output": "abc-123 {\"idLength\":7}\nتلقائي: true",
+      "experiments": [
+        {
+          "change": "شيل res.set",
+          "result": "المعرّف بيبقى داخلي بس."
+        },
+        {
+          "change": "استخدم Date.now()",
+          "result": "مش فريد مع الطلبات المتزامنة."
+        }
+      ],
+      "related": []
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "حالة مشتركة في المصنع",
+      "lang": "js",
+      "wrong": "let count = 0;\nfunction limit() { return (req,res,next) => { count++; next(); }; }",
+      "whyWrong": "count مشترك بين كل المستخدمين.",
+      "error": "حدود غلط بين المستخدمين.",
+      "right": "const seen = new Map();\nfunction limit() { return (req,res,next) => { const k = req.ip; seen.set(k, (seen.get(k)||0)+1); next(); }; }",
+      "prevent": "افصل الحالة لكل مستخدم أو استخدم مخزنًا خارجيًا."
+    },
+    {
+      "title": "حقن req.user من هيدر",
+      "lang": "js",
+      "wrong": "app.use((req,res,next)=>{ req.user={role:req.get(\"x-role\")}; next(); });",
+      "whyWrong": "العميل بيحدد دوره بنفسه.",
+      "error": "تصعيد صلاحيات.",
+      "right": "req.user = verifyToken(req.get(\"authorization\"));",
+      "prevent": "حقن المستخدم من توكن موثوق فقط."
+    },
+    {
+      "title": "async بدون غلاف",
+      "lang": "js",
+      "wrong": "app.get(\"/x\", async (req,res) => { await fail(); });",
+      "whyWrong": "الخطأ مش بيوصل لمعالج الأخطاء.",
+      "error": "unhandled rejection + طلب معلّق.",
+      "right": "app.get(\"/x\", wrap(async (req,res) => { await fail(); }));",
+      "prevent": "استخدم غلافًا لكل مسار async."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "403 غريب",
+      "meaning": "req.user مش محقون أو الدور غلط.",
+      "fix": "راجع ميدلوير الحقن وترتيبها."
+    },
+    {
+      "error": "400 دائم",
+      "meaning": "التحقق بيقرأ req.body قبل المحلل.",
+      "fix": "سجّل express.json قبل التحقق."
+    },
+    {
+      "error": "unhandled rejection",
+      "meaning": "مسار async بدون غلاف.",
+      "fix": "استخدم wrap أو try/catch."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "كل ميدلوير ترد أو next.",
+      "الحقن من مصدر موثوق.",
+      "غلاف async لكل المسارات."
+    ],
+    "should": [
+      "استخدم مصانع للخيارات.",
+      "افصل الميدلوير في ملفات.",
+      "اختبر الميدلوير منفصلة."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "ميدلوير بسيطة",
+      "b": "مصنع",
+      "when": "البسيطة بلا خيارات، والمصنع بخيارات قابلة للتكرار."
+    },
+    {
+      "a": "wrap",
+      "b": "try/catch",
+      "when": "wrap أنظف وأقل تكرارًا."
+    },
+    {
+      "a": "req.user",
+      "b": "res.locals",
+      "when": "الأول للطلب، والتاني للقوالب والرد."
+    }
+  ],
+  "exercises": [
+    {
+      "level": "easy",
+      "task": "اكتب مصنع requireRole(role).",
+      "hint": "return (req,res,next)",
+      "lang": "js",
+      "solution": "const requireRole = (role) => (req,res,next) => req.user?.role === role ? next() : res.status(403).json({error:\"ممنوع\"});"
+    },
+    {
+      "level": "medium",
+      "task": "اكتب validateBody(fields).",
+      "hint": "filter",
+      "lang": "js",
+      "solution": "const validateBody = (fields) => (req,res,next) => { const missing = fields.filter(f => req.body[f] === undefined); return missing.length ? res.status(400).json({missing}) : next(); };"
+    },
+    {
+      "level": "hard",
+      "task": "اكتب غلاف wrap للمسارات async.",
+      "hint": "Promise.resolve",
+      "lang": "js",
+      "solution": "const wrap = (fn) => (req,res,next) => Promise.resolve(fn(req,res,next)).catch(next);"
+    },
+    {
+      "level": "real",
+      "task": "أضف معرّف طلب لكل الردود في مشروعك.",
+      "hint": "randomUUID",
+      "lang": "js",
+      "solution": "app.use((req,res,next)=>{ req.id = req.get(\"x-request-id\") || crypto.randomUUID(); res.set(\"X-Request-Id\", req.id); next(); });"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه اللي بيرجعه المصنع؟",
+      "options": [
+        "وعد",
+        "ميدلوير",
+        "كائن إعدادات",
+        "رد"
+      ],
+      "answer": 1,
+      "whyRight": "بيرجع دالة (req,res,next).",
+      "whyWrong": [
+        "مش وعد.",
+        "صح.",
+        "مش إعدادات.",
+        "مش رد."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "غلاف async بيشتغل في Express 4 عشان يوصل الأخطاء.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 0,
+      "whyRight": "بيحول الرفض لـnext(err).",
+      "whyWrong": [
+        "صح.",
+        "لأ، بيشتغل."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه نتيجة حقن req.user من هيدر x-role؟",
+      "options": [
+        "أمان أعلى",
+        "تصعيد صلاحيات",
+        "أداء أفضل",
+        "لوج أوضح"
+      ],
+      "answer": 1,
+      "whyRight": "العميل بيتحكم في دوره.",
+      "whyWrong": [
+        "بالعكس.",
+        "صح.",
+        "مش علاقة.",
+        "مش علاقة."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل الغلاف: Promise.resolve(fn(req,res,next)).____(next)",
+      "answer": 0,
+      "options": [],
+      "whyRight": "الصح catch.",
+      "modelAnswer": "Promise.resolve(fn(req,res,next)).catch(next)"
+    },
+    {
+      "type": "explain",
+      "q": "اشرح ليه الميدلوير المخصصة أفضل من تكرار الكود.",
+      "answer": 0,
+      "whyRight": "لأن القاعدة بتتصان في مكان واحد وبتتختبر مرة واحدة.",
+      "options": [],
+      "modelAnswer": "لما تكرر التحقق في كل مسار، أي تعديل لازم يتعمل في كل نسخة، ونسخة واحدة ممكن تنسى فتبقى ثغرة. الميدلوير المخصصة بتجمع القاعدة في دالة واحدة قابلة للاختبار، والمصنع بيمرر الخيارات بدون تكرار. والنتيجة سلوك موحد وسهولة صيانة."
+    }
+  ],
+  "miniProject": {
+    "title": "طبقة ميدلوير مخصصة",
+    "goal": "تبني طبقة ميدلوير: معرّف طلب، حقن مستخدم، تحقق، وحاجز دور.",
+    "requirements": [
+      "معرّف طلب في كل رد.",
+      "حقن مستخدم من توكن ثابت للتوضيح.",
+      "تحقق من الحقول.",
+      "حاجز دور على مسار محمي."
+    ],
+    "steps": [
+      "اكتب المصانع.",
+      "سجّل الحقن.",
+      "أضف التحقق والحاجز.",
+      "اختبر الحالات."
+    ],
+    "lang": "js",
+    "starter": "const express = require(\"express\");\nconst app = express();\n// اكتب الميدلوير",
+    "solution": "const express = require(\"express\");\nconst crypto = require(\"node:crypto\");\nconst app = express();\napp.use(express.json());\n\napp.use((req, res, next) => {\n  req.id = req.get(\"x-request-id\") || crypto.randomUUID();\n  res.set(\"X-Request-Id\", req.id);\n  next();\n});\n\napp.use((req, res, next) => {\n  const token = req.get(\"authorization\");\n  req.user = token === \"token-admin\" ? { id: 1, role: \"admin\" } : null;\n  next();\n});\n\nconst requireRole = (role) => (req, res, next) => {\n  if (req.user && req.user.role === role) return next();\n  return res.status(403).json({ error: \"ممنوع\" });\n};\n\nconst validateBody = (fields) => (req, res, next) => {\n  const missing = fields.filter((f) => req.body[f] === undefined);\n  if (missing.length) return res.status(400).json({ missing });\n  next();\n};\n\napp.post(\"/users\", validateBody([\"name\"]), (req, res) => res.status(201).json(req.body));\napp.get(\"/admin\", requireRole(\"admin\"), (req, res) => res.json({ ok: true }));\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  const post = await fetch(`http://127.0.0.1:${port}/users`, { method: \"POST\", headers: { \"content-type\": \"application/json\" }, body: \"{}\" });\n  console.log(\"تحقق:\", post.status, await post.text());\n  const denied = await fetch(`http://127.0.0.1:${port}/admin`);\n  console.log(\"بدون توكن:\", denied.status);\n  const ok = await fetch(`http://127.0.0.1:${port}/admin`, { headers: { authorization: \"token-admin\" } });\n  console.log(\"بالتوكن:\", ok.status, ok.headers.get(\"x-request-id\") !== null);\n  server.close();\n});",
+    "solutionNotes": "كل ميدلوير ترد أو next، والحقن من توكن، والتحقق قبل المسار، والحاجز على المسار المحمي.",
+    "improvements": [
+      "استخدم JWT حقيقي.",
+      "أضف rate limit.",
+      "اختبر الميدلوير منفصلة.",
+      "أضف لوج مرتبط بمعرّف الطلب."
+    ],
+    "deliverable": "ملف custom-mw.js + مخرجات الاختبار."
+  },
+  "summary": [
+    "المصنع بيرجع ميدلوير بخيارات.",
+    "حقن req.user من مصدر موثوق فقط.",
+    "التحقق طبقة مستقلة.",
+    "غلاف async بيوصل الأخطاء.",
+    "كل ميدلوير ترد أو next."
+  ],
+  "checklist": [
+    "أكتب ميدلوير قابلة لإعادة الاستخدام.",
+    "أستخدم مصنعًا بخيارات.",
+    "أتحقق من المدخلات.",
+    "أغلف مسارات async."
+  ],
+  "glossary": [
+    {
+      "ar": "مصنع",
+      "en": "factory",
+      "meaning": "دالة بترجع دالة."
+    },
+    {
+      "ar": "غلاف",
+      "en": "wrapper",
+      "meaning": "دالة بتلف دالة."
+    },
+    {
+      "ar": "حقن",
+      "en": "injection",
+      "meaning": "إضافة بيانات للطلب."
+    }
+  ],
+  "references": [
+    {
+      "title": "Express — Writing middleware",
+      "url": "https://expressjs.com/en/guide/writing-middleware.html"
+    },
+    {
+      "title": "Express — Middleware patterns",
+      "url": "https://expressjs.com/en/guide/using-middleware.html"
+    }
+  ],
+  "nextLessonId": "nodejs_roadmap/routing_advanced/route_parameters",
+  "contentVersion": "3.0"
+}
