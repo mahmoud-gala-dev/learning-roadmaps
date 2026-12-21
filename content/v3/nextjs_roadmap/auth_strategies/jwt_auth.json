@@ -1,0 +1,478 @@
+{
+ "id": "nextjs_roadmap/auth_strategies/jwt_auth",
+ "roadmapId": "nextjs_roadmap",
+ "sectionId": "auth_strategies",
+ "topicId": "auth_strategies",
+ "lessonId": "jwt_auth",
+ "slug": "jwt-auth",
+ "titleAr": "مصادقة JWT: كيف تعمل ومتى تستخدمها",
+ "titleEn": "JWT authentication",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "nextjs_roadmap/code_optimization/bundle_analyzer"
+ ],
+ "objectives": [
+  "تفهم تركيب JWT وطريقة التحقق منه.",
+  "تعرف مكان تخزين التوكن بأمان.",
+  "تستخدم توكن قصير العمر مع تجديد.",
+  "تتجنّب أخطاء أمنية شائعة في JWT."
+ ],
+ "introduction": "JWT (JSON Web Token) توكن موقّع بيحمل بيانات الجلسة جواه. السيرفر بيتحقق من التوقيع بدون ما يسأل قاعدة البيانات، وده بيخليه سريع. لكن فيه تفاصيل أمنية مهمة لو اتجاهلت، التوكن بيبقى ثغرة.",
+ "what": "التركيب: ثلاث أجزاء مفصولة بنقطة: header.payload.signature.\n• header: نوع التوكن وخوارزمية التوقيع.\n• payload: البيانات (معرّف المستخدم، الدور، وقت الانتهاء).\n• signature: توقيع بمفتاح سري عند السيرفر.\n\nالتحقق: السيرفر بيتحقق من التوقيع والانتهاء قبل الثقة في البيانات.\n\nالاستخدام في Next.js:\n• تسجيل الدخول بيرجع توكن في كوكي HttpOnly (مش في localStorage).\n• كل طلب بيتحقق من الكوكي في السيرفر.\n• توكن قصير العمر (دقائق) مع توكن تجديد أطول.\n\nمهم: payload مقروء لأي حد، فمتتحطش فيه أسرار.",
+ "termEn": "JWT",
+ "why": "JWT بيقلل الاستعلامات وبيشتغل كويس مع الأنظمة الموزعة. لكنه مش بيتلغي بسهولة: لو التوكن اتسرق، بيفضل صالح لحد انتهاء وقته. عشان كده العمر القصير وإمكانية الإبطال مهمين.\n\nوأي تخزين في localStorage معرّض لهجمات XSS، وده سبب شائع لسرقة الجلسات.",
+ "analogy": {
+  "text": "زي تذكرة دخول مطبوعة ومختومة: الحارس بيتحقق من الختم بدل ما يتصل بالمكتب الرئيسي. لكن لو حد سرق تذكرتك، يقدر يدخل لحد ما التذكرة تنتهي، ومفيش طريقة سهلة تعرف إنها مش بتاعتك.",
+  "examples": [
+   {
+    "scene": "ختم الحارس.",
+    "maps": "التحقق من التوقيع."
+   },
+   {
+    "scene": "تاريخ انتهاء التذكرة.",
+    "maps": "exp في التوكن."
+   },
+   {
+    "scene": "تذكرة مسروقة.",
+    "maps": "توكن مسروق صالح لحد الانتهاء."
+   }
+  ],
+  "diagram": "تسجيل دخول → توكن موقّع → كوكي HttpOnly → طلب → تحقق من التوقيع والانتهاء → وصول.",
+  "limits": "التشبيه مفيد، لكن التذكرة هنا بتتبعت مع كل طلب تلقائيًا، فأي تسريب في المتصفح بيأثر على كل الطلبات."
+ },
+ "terms": [
+  {
+   "ar": "توكن ويب",
+   "en": "JWT",
+   "meaning": "توكن موقّع بيحمل بيانات."
+  },
+  {
+   "ar": "توقيع",
+   "en": "Signature",
+   "meaning": "إثبات إن التوكن من السيرفر."
+  },
+  {
+   "ar": "انتهاء",
+   "en": "Expiry",
+   "meaning": "وقت بطلان التوكن."
+  },
+  {
+   "ar": "كوكي محمي",
+   "en": "HttpOnly cookie",
+   "meaning": "كوكي مش متاح لجافاسكريبت."
+  }
+ ],
+ "syntax": {
+  "code": "import { SignJWT, jwtVerify } from 'jose';\n\nconst secret = new TextEncoder().encode(process.env.JWT_SECRET);\n\nexport async function createToken(userId) {\n  return new SignJWT({ sub: userId })\n    .setProtectedHeader({ alg: 'HS256' })\n    .setIssuedAt()\n    .setExpirationTime('15m')\n    .sign(secret);\n}\n\nexport async function verifyToken(token) {\n  try {\n    const { payload } = await jwtVerify(token, secret);\n    return payload;\n  } catch {\n    return null;\n  }\n}\n\n// في Route Handler\nexport async function GET(request) {\n  const token = request.cookies.get('session')?.value;\n  const payload = token ? await verifyToken(token) : null;\n  if (!payload) return Response.json({ error: 'غير مصرح' }, { status: 401 });\n  return Response.json({ userId: payload.sub });\n}",
+  "lang": "jsx",
+  "notes": [
+   "المفتاح السري في السيرفر بس.",
+   "التحقق من التوقيع والانتهاء ضروري.",
+   "كوكي HttpOnly بيمنع الوصول من JS.",
+   "توكن قصير العمر يقلل أثر السرقة."
+  ]
+ },
+ "examples": [
+  {
+   "title": "تركيب التوكن وأجزاؤه",
+   "difficulty": "easy",
+   "objective": "تفهم إن البيانات مقروءة والتوقيع هو الحماية.",
+   "lang": "js",
+   "code": "const parts = ['header', 'payload', 'signature'];\nconsole.log('عدد الأجزاء:', parts.length);\nconsole.log('البيانات مقروءة لأي حد؟', true);\nconsole.log('الحماية من التوقيع:', parts[2]);\nconst payload = { sub: 'u1', role: 'user', exp: 1800 };\nconsole.log('حقول نموذجية:', Object.keys(payload).join(', '));",
+   "lines": [
+    [
+     "const parts = ['header', 'payload', 'signature'];",
+     "أجزاء التوكن الثلاثة."
+    ],
+    [
+     "console.log('عدد الأجزاء:', parts.length);",
+     "ثلاثة أجزاء."
+    ],
+    [
+     "console.log('البيانات مقروءة لأي حد؟', true);",
+     "البيانات مش مشفرة."
+    ],
+    [
+     "console.log('الحماية من التوقيع:', parts[2]);",
+     "التوقيع هو اللي بيمنع التلاعب."
+    ],
+    [
+     "const payload = { sub: 'u1', role: 'user', exp: 1800 };",
+     "بيانات نموذجية."
+    ],
+    [
+     "console.log('حقول نموذجية:', Object.keys(payload).join(', '));",
+     "المعرّف والدور والانتهاء."
+    ]
+   ],
+   "output": "عدد الأجزاء: 3\nالبيانات مقروءة لأي حد؟ true\nالحماية من التوقيع: signature\nحقول نموذجية: sub, role, exp",
+   "experiments": [
+    {
+     "change": "أضف كلمة مرور للـ payload",
+     "result": "خطر: البيانات مقروءة لأي حد."
+    },
+    {
+     "change": "شيل exp",
+     "result": "التوكن صالح للأبد، وده خطر."
+    }
+   ],
+   "related": [],
+   "run": true,
+   "runtime": "node"
+  },
+  {
+   "title": "تحقق من التوكن ورد 401",
+   "difficulty": "hard",
+   "objective": "تتحقق من كوكي الجلسة في السيرفر وترد بشكل واضح.",
+   "lang": "jsx",
+   "setup": "مشروع Next.js App Router مع مكتبة jose ومتغير JWT_SECRET.",
+   "code": "import { jwtVerify } from 'jose';\n\nconst secret = new TextEncoder().encode(process.env.JWT_SECRET);\n\nexport async function getSession(request) {\n  const token = request.cookies.get('session')?.value;\n  if (!token) return null;\n  try {\n    const { payload } = await jwtVerify(token, secret, { algorithms: ['HS256'] });\n    return payload;\n  } catch {\n    return null;\n  }\n}\n\nexport async function GET(request) {\n  const session = await getSession(request);\n  if (!session) {\n    return Response.json({ error: 'غير مصرح' }, { status: 401 });\n  }\n  return Response.json({ userId: session.sub, role: session.role });\n}",
+   "lines": [
+    [
+     "import { jwtVerify } from 'jose';",
+     "دالة التحقق."
+    ],
+    [
+     "const secret = new TextEncoder().encode(process.env.JWT_SECRET);",
+     "المفتاح السري من البيئة."
+    ],
+    [
+     "export async function getSession(request) {",
+     "دالة استخراج الجلسة."
+    ],
+    [
+     "const token = request.cookies.get('session')?.value;",
+     "بنقرا الكوكي."
+    ],
+    [
+     "if (!token) return null;",
+     "مفيش توكن."
+    ],
+    [
+     "try {",
+     "بنحاول نتحقق."
+    ],
+    [
+     "const { payload } = await jwtVerify(token, secret, { algorithms: ['HS256'] });",
+     "بنحدد الخوارزمية المسموحة."
+    ],
+    [
+     "return payload;",
+     "بنرجع البيانات بعد التحقق."
+    ],
+    [
+     "} catch {",
+     "توكن غلط أو منتهي."
+    ],
+    [
+     "return null;",
+     "بنرجع null لو التحقق فشل."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "export async function GET(request) {",
+     "معالج القراءة."
+    ],
+    [
+     "const session = await getSession(request);",
+     "بنقرا الجلسة."
+    ],
+    [
+     "if (!session) {",
+     "لو مفيش جلسة صالحة."
+    ],
+    [
+     "return Response.json({ error: 'غير مصرح' }, { status: 401 });",
+     "رد 401 موحّد."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "return Response.json({ userId: session.sub, role: session.role });",
+     "بنرد بالبيانات."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ]
+   ],
+   "output": "الطلب بدون كوكي أو بتوكن غير صالح بيرجع 401، والتوكن الصالح بيرجع معرّف المستخدم ودوره.",
+   "experiments": [
+    {
+     "change": "شيل تحديد الخوارزمية",
+     "result": "مخاطر قبول خوارزمية غير متوقعة."
+    },
+    {
+     "change": "خزّن التوكن في localStorage",
+     "result": "خطر XSS وسرقة الجلسة."
+    }
+   ],
+   "related": []
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "تخزين التوكن في localStorage",
+   "lang": "jsx",
+   "wrong": "localStorage.setItem('token', token);",
+   "whyWrong": "أي ثغرة XSS بتقدر تقرا التوكن وتسربه.",
+   "error": "مفيش خطأ: خطر أمني.",
+   "right": "استخدم كوكي HttpOnly وSecure",
+   "prevent": "التوكنات في كوكي محمي."
+  },
+  {
+   "title": "بدون تحقق من الانتهاء",
+   "lang": "jsx",
+   "wrong": "jwt.decode(token)",
+   "whyWrong": "decode بيفك البيانات بدون تحقق من التوقيع أو الانتهاء.",
+   "error": "مفيش خطأ: تجاوز كامل.",
+   "right": "استخدم jwtVerify",
+   "prevent": "decode للعرض بس، والتحقق بـ verify."
+  },
+  {
+   "title": "توكن طويل العمر بدون إبطال",
+   "lang": "jsx",
+   "wrong": "setExpirationTime('365d')",
+   "whyWrong": "لو اتسرق، يفضل صالح سنة، ومفيش طريقة سهلة تبطله.",
+   "error": "مفيش خطأ: خطر ممتد.",
+   "right": "توكن قصير + توكن تجديد قابل للإبطال",
+   "prevent": "العمر القصير والإبطال ضرورة."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "401 دائمًا",
+   "meaning": "الكوكي مش بتتبعت أو المفتاح مختلف.",
+   "fix": "راجع إعدادات الكوكي والمفتاح في البيئة."
+  },
+  {
+   "error": "signature verification failed",
+   "meaning": "التوكن موقّع بمفتاح تاني.",
+   "fix": "تأكد من نفس المفتاح في كل البيئات."
+  },
+  {
+   "error": "توكن منتهي بسرعة",
+   "meaning": "مدة قصيرة جدًا أو ساعة جهاز غلط.",
+   "fix": "اضبط المدة وراجع الساعة."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "وقّع بمفتاح سري في البيئة.",
+   "تحقق من التوقيع والخوارزمية والانتهاء.",
+   "خزّن التوكن في كوكي HttpOnly وSecure.",
+   "متتحطش أسرار في payload."
+  ],
+  "should": [
+   "استخدم توكن قصير مع تجديد.",
+   "أضف إمكانية إبطال للتجديد.",
+   "سجّل محاولات الفشل بمعدل معقول."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "JWT",
+   "b": "جلسة على السيرفر",
+   "when": "JWT بدون حالة وأسرع للأنظمة الموزعة. الجلسة أسهل في الإبطال."
+  },
+  {
+   "a": "HttpOnly cookie",
+   "b": "localStorage",
+   "when": "الكوكي محمي من JS. localStorage مكشوف لـ XSS."
+  },
+  {
+   "a": "jwtVerify",
+   "b": "jwt.decode",
+   "when": "verify للتحقق الأمني. decode للعرض فقط."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اكتب دالة توقيع توكن صالح 15 دقيقة.",
+   "hint": "SignJWT.",
+   "lang": "jsx",
+   "solution": "import { SignJWT } from 'jose';\nconst secret = new TextEncoder().encode(process.env.JWT_SECRET);\nexport const createToken = (sub) => new SignJWT({ sub }).setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime('15m').sign(secret);"
+  },
+  {
+   "level": "medium",
+   "task": "أضف تحقق من الكوكي في Route Handler.",
+   "hint": "jwtVerify.",
+   "lang": "jsx",
+   "solution": "const token = request.cookies.get('session')?.value;\nif (!token) return Response.json({ error: 'غير مصرح' }, { status: 401 });\ntry { await jwtVerify(token, secret, { algorithms: ['HS256'] }); } catch { return Response.json({ error: 'غير مصرح' }, { status: 401 }); }"
+  },
+  {
+   "level": "hard",
+   "task": "اشرح خطة إبطال توكن قبل انتهائه.",
+   "hint": "denylist أو إصدار.",
+   "lang": "bash",
+   "solution": "احفظ معرّف التوكن في قائمة إبطال لحد انتهائه، أو استخدم رقم إصدار للمستخدم وبطّل التوكنات القديمة عند تغييره."
+  },
+  {
+   "level": "real",
+   "task": "راجع مكان تخزين التوكن في مشروعك وحدد المخاطر.",
+   "hint": "localStorage؟",
+   "lang": "bash",
+   "solution": "جدول: مكان التخزين، الخطر، البديل، وخطة الانتقال."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيحمي التوكن من التعديل؟",
+   "options": [
+    "التشفير",
+    "التوقيع",
+    "الطول",
+    "التاريخ"
+   ],
+   "answer": 1,
+   "whyRight": "التوقيع بيمنع التلاعب.",
+   "whyWrong": [
+    "البيانات مش مشفرة.",
+    "صح.",
+    "مش الطول.",
+    "مش التاريخ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "payload في JWT مخفي عن المستخدم.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "مقروء لأي حد يفك التوكن.",
+   "whyWrong": [
+    "غلط.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه خطر localStorage للتوكن؟",
+   "options": [
+    "بطء",
+    "سرقة عبر XSS",
+    "خطأ في التوقيع",
+    "مفيش خطر"
+   ],
+   "answer": 1,
+   "whyRight": "أي سكربت بيقدر يقراه.",
+   "whyWrong": [
+    "مش بطء.",
+    "صح.",
+    "مش توقيع.",
+    "فيه خطر."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه أفضل مكان للتوكن؟",
+   "options": [
+    "localStorage",
+    "كوكي HttpOnly",
+    "URL",
+    "sessionStorage"
+   ],
+   "answer": 1,
+   "whyRight": "محمي من JS وبيتبعت تلقائيًا.",
+   "whyWrong": [
+    "مكشوف.",
+    "صح.",
+    "بيتسجل في السجلات.",
+    "مكشوف."
+   ]
+  },
+  {
+   "type": "fill",
+   "q": "أكمل: بنستخدم jwt___ للتحقق الأمني.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "Verify.",
+   "modelAnswer": "Verify"
+  }
+ ],
+ "miniProject": {
+  "title": "جلسة JWT آمنة",
+  "goal": "تبني تسجيل دخول يرجّع كوكي HttpOnly وتحقق في السيرفر.",
+  "requirements": [
+   "توقيع بمفتاح بيئة.",
+   "كوكي HttpOnly وSecure.",
+   "تحقق في السيرفر.",
+   "401 للحالات غير الصالحة."
+  ],
+  "steps": [
+   "اكتب دالة التوقيع.",
+   "اضبط الكوكي.",
+   "اكتب التحقق.",
+   "اختبر.",
+   "سجّل.",
+   "راجع الأمان."
+  ],
+  "lang": "jsx",
+  "starter": "export async function POST() { return Response.json({}); }",
+  "solution": "import { SignJWT, jwtVerify } from 'jose';\n\nconst secret = new TextEncoder().encode(process.env.JWT_SECRET);\n\nexport async function POST(request) {\n  const { email, password } = await request.json().catch(() => ({}));\n  const user = await verifyUser(email, password);\n  if (!user) return Response.json({ error: 'بيانات غلط' }, { status: 401 });\n\n  const token = await new SignJWT({ sub: user.id, role: user.role })\n    .setProtectedHeader({ alg: 'HS256' })\n    .setIssuedAt()\n    .setExpirationTime('15m')\n    .sign(secret);\n\n  const res = Response.json({ ok: true });\n  res.headers.append('Set-Cookie', `session=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=900`);\n  return res;\n}\n\nexport async function GET(request) {\n  const token = request.cookies.get('session')?.value;\n  if (!token) return Response.json({ error: 'غير مصرح' }, { status: 401 });\n  try {\n    const { payload } = await jwtVerify(token, secret, { algorithms: ['HS256'] });\n    return Response.json({ userId: payload.sub });\n  } catch {\n    return Response.json({ error: 'غير مصرح' }, { status: 401 });\n  }\n}",
+  "solutionNotes": "التوكن موقّع بمفتاح في السيرفر، ومخزّن في كوكي محمي، والتحقق بيشمل الخوارزمية والانتهاء، والردود واضحة.",
+  "improvements": [
+   "أضف توكن تجديد.",
+   "أضف إبطال للجلسات.",
+   "أضف حد معدل لمحاولات الدخول."
+  ],
+  "deliverable": "تسجيل دخول وجلسة محمية وجدول اختبار."
+ },
+ "summary": [
+  "JWT تلات أجزاء: header وpayload وsignature.",
+  "البيانات مقروءة، والتوقيع هو الحماية.",
+  "تحقق بالتوقيع والخوارزمية والانتهاء.",
+  "التوكن في كوكي HttpOnly لا في localStorage.",
+  "توكن قصير العمر مع تجديد يقلل أثر السرقة."
+ ],
+ "glossary": [
+  {
+   "ar": "توقيع",
+   "en": "Signature",
+   "meaning": "إثبات المصدر."
+  },
+  {
+   "ar": "حامل",
+   "en": "Bearer",
+   "meaning": "من يحمل التوكن يملك صلاحيته."
+  },
+  {
+   "ar": "كوكي محمي",
+   "en": "HttpOnly",
+   "meaning": "غير متاح لجافاسكريبت."
+  }
+ ],
+ "references": [
+  {
+   "title": "Next.js — Authentication",
+   "url": "https://nextjs.org/docs/app/guides/authentication"
+  },
+  {
+   "title": "Next.js — Cookies",
+   "url": "https://nextjs.org/docs/app/api-reference/functions/cookies"
+  }
+ ],
+ "nextLessonId": "nextjs_roadmap/auth_strategies/session_auth",
+ "contentVersion": "3.0",
+ "checklist": [
+  "تفهم تركيب JWT وطريقة التحقق منه.",
+  "تعرف مكان تخزين التوكن بأمان.",
+  "تستخدم توكن قصير العمر مع تجديد.",
+  "تتجنّب أخطاء أمنية شائعة في JWT."
+ ]
+}
