@@ -81,26 +81,26 @@
    "objective": "تجرب الخمسة وتشوف الفرق.",
    "lang": "python",
    "setup": null,
-   "code": "path(\"<str:name>/\", views.v)\npath(\"<int:pk>/\", views.v)\npath(\"<slug:slug>/\", views.v)\npath(\"<uuid:token>/\", views.v)\npath(\"<path:rest>/\", views.v)\n\n# /abc/          → name=\"abc\"\n# /123/          → pk=123\n# /hello-world/  → slug=\"hello-world\"\n# /a/b/c/        → rest=\"a/b/c\" (مع path بس)",
+   "code": "import types\n\nfrom django.http import HttpResponse\nfrom django.urls import path, re_path, register_converter, resolve, reverse\n\n\ndef view(request, **kwargs):\n    return HttpResponse(\"ok\")\n\n\ndef mod(*patterns):\n    m = types.ModuleType(\"demo\")\n    m.urlpatterns = list(patterns)\n    return m\n\nm = mod(\n    path(\"<str:name>/\", view, name=\"str\"),\n    path(\"num/<int:pk>/\", view, name=\"int\"),\n    path(\"slug/<slug:slug>/\", view, name=\"slug\"),\n    path(\"rest/<path:rest>/\", view, name=\"path\"),\n)\n\nfor url in (\"/abc/\", \"/num/123/\", \"/slug/hello-world/\", \"/rest/a/b/c/\"):\n    print(url, \"→\", resolve(url, urlconf=m).kwargs)",
    "lines": [
     [
      "str",
-     "بيقبل أي نص بدون شرطة."
+     "أي نص من غير شرطة."
     ],
     [
      "int",
-     "أرقام صحيحة فقط."
+     "أرقام بس، والقيمة بتتحول لـint."
     ],
     [
      "slug",
-     "حروف وأرقام وشرطات."
+     "حروف وأرقام وشرطة."
     ],
     [
      "path",
-     "بيقبل شرطات متعددة، وهو الفرق الأساسي."
+     "بيقبل / كمان."
     ]
    ],
-   "output": "كل محوّل بيقبل شكله ويرفض الباقي بـ 404.",
+   "output": "/abc/ → {'name': 'abc'}\n/num/123/ → {'pk': 123}\n/slug/hello-world/ → {'slug': 'hello-world'}\n/rest/a/b/c/ → {'rest': 'a/b/c'}",
    "experiments": [
     [
      "استخدم str مع a/b/c",
@@ -112,8 +112,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "slug مقابل str",
@@ -121,26 +121,26 @@
    "objective": "تفهم حدود السلاج.",
    "lang": "python",
    "setup": null,
-   "code": "path(\"blog/<slug:slug>/\", views.post)\n# /blog/hello-world/  ✓\n# /blog/hello_world/  ✓\n# /blog/hello world/  ✗ (مسافة)\n# /blog/مرحبا/        ✗ (حروف عربية)\n\npath(\"blog/<str:slug>/\", views.post)\n# /blog/مرحبا/        ✓",
+   "code": "import types\n\nfrom django.http import HttpResponse\nfrom django.urls import path, re_path, register_converter, resolve, reverse\n\n\ndef view(request, **kwargs):\n    return HttpResponse(\"ok\")\n\n\ndef mod(*patterns):\n    m = types.ModuleType(\"demo\")\n    m.urlpatterns = list(patterns)\n    return m\n\nm = mod(\n    path(\"blog/<slug:slug>/\", view, name=\"post\"),\n    path(\"any/<str:term>/\", view, name=\"any\"),\n)\n\nfor url in (\"/blog/hello-world/\", \"/blog/hello_world/\", \"/blog/مرحبا/\"):\n    try:\n        print(url, \"→\", resolve(url, urlconf=m).kwargs)\n    except Exception as exc:\n        print(url, \"→\", type(exc).__name__)\n\nprint(\"/any/مرحبا/ →\", resolve(\"/any/مرحبا/\", urlconf=m).kwargs)",
    "lines": [
     [
      "slug",
-     "بيقبل [a-zA-Z0-9_-] بس."
+     "بيقبل الحروف والأرقام والشرطة والشرطة السفلية، وبيرفض العربي والمسافة."
     ],
     [
      "str",
-     "بيقبل أي نص بدون شرطة، بما فيه العربي."
+     "بيقبل العربي."
     ],
     [
-     "القرار",
-     "لو الروابط عربية، استخدم str أو سلاج مُهرَّب."
+     "الفرق",
+     "السلاج للروابط الإنجليزية."
     ],
     [
-     "الأثر",
-     "خطأ الاختيار بيسبب 404 لروابط عربية."
+     "الاختيار",
+     "حسب محتوى الموقع."
     ]
    ],
-   "output": "السلاج بيرفض العربي، وstr بيقبله.",
+   "output": "/blog/hello-world/ → {'slug': 'hello-world'}\n/blog/hello_world/ → {'slug': 'hello_world'}\n/blog/مرحبا/ → Resolver404\n/any/مرحبا/ → {'term': 'مرحبا'}",
    "experiments": [
     [
      "جرّب slug مع عنوان عربي",
@@ -152,8 +152,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "محوّل مخصص لكود منتج",
@@ -161,26 +161,26 @@
    "objective": "تعمل محوّل بصيغة محددة.",
    "lang": "python",
    "setup": null,
-   "code": "class ProductCodeConverter:\n    regex = \"[A-Z]{3}-[0-9]{4}\"\n\n    def to_python(self, value):\n        return value.upper()\n\n    def to_url(self, value):\n        return value.upper()\n\nregister_converter(ProductCodeConverter, \"pcode\")\npath(\"products/<pcode:code>/\", views.by_code, name=\"by_code\")",
+   "code": "import types\n\nfrom django.http import HttpResponse\nfrom django.urls import path, re_path, register_converter, resolve, reverse\n\n\ndef view(request, **kwargs):\n    return HttpResponse(\"ok\")\n\n\ndef mod(*patterns):\n    m = types.ModuleType(\"demo\")\n    m.urlpatterns = list(patterns)\n    return m\n\nclass ProductCodeConverter:\n    regex = \"[A-Z]{3}-[0-9]{4}\"\n\n    def to_python(self, value):\n        return value.upper()\n\n    def to_url(self, value):\n        return value.upper()\n\n\nregister_converter(ProductCodeConverter, \"pcode\")\nm = mod(path(\"products/<pcode:code>/\", view, name=\"by_code\"))\n\nprint(\"مطابق:\", resolve(\"/products/ABC-1234/\", urlconf=m).kwargs)\ntry:\n    resolve(\"/products/abc-12/\", urlconf=m)\nexcept Exception as exc:\n    print(\"غير مطابق:\", type(exc).__name__)\nprint(\"reverse:\", reverse(\"by_code\", kwargs={\"code\": \"abc-1234\"}, urlconf=m))",
    "lines": [
     [
      "regex",
-     "بيحدد الصيغة: 3 حروف و4 أرقام."
+     "شكل الكود."
     ],
     [
      "to_python",
-     "بيضمن القيمة بحروف كبيرة."
+     "تحويل القيمة الجاية من الرابط."
     ],
     [
      "to_url",
-     "بيولّد رابط صحيح في reverse."
+     "تحويل القيمة وقت توليد الرابط."
     ],
     [
      "register_converter",
-     "بيلزم المحوّل باسم pcode."
+     "بيخليها متاحة في path."
     ]
    ],
-   "output": "/products/ABC-1234/ بيشتغل، و/products/abc-12/ بيرجع 404.",
+   "output": "مطابق: {'code': 'ABC-1234'}\nغير مطابق: Resolver404\nreverse: /products/ABC-1234/",
    "experiments": [
     [
      "شيل to_url",
@@ -192,8 +192,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "المحوّل مش بديل عن التحقق",
@@ -201,26 +201,26 @@
    "objective": "تشوف الفرق بين التحقق الشكلي والمنطقي.",
    "lang": "python",
    "setup": null,
-   "code": "def archive(request, year):\n    # المحوّل ضمن إنها رقم\n    if year < 2000 or year > 2100:\n        return HttpResponse(status=400)\n    ...\n\n# ومثال تاني: int مش بيضمن موجود\ndef product(request, pk):\n    product = get_object_or_404(Product, pk=pk)",
+   "code": "import types\n\nfrom django.http import HttpResponse\nfrom django.urls import path, re_path, register_converter, resolve, reverse\n\n\ndef view(request, **kwargs):\n    return HttpResponse(\"ok\")\n\n\ndef mod(*patterns):\n    m = types.ModuleType(\"demo\")\n    m.urlpatterns = list(patterns)\n    return m\n\nm = mod(path(\"archive/<int:year>/\", view, name=\"archive\"))\n\nfor year in (2026, 1500):\n    match = resolve(\"/archive/%d/\" % year, urlconf=m)\n    year_value = match.kwargs[\"year\"]\n    print(year, \"→\", \"مقبول\" if 2000 <= year_value <= 2100 else \"400: سنة غير مدعومة\")\n\ntry:\n    resolve(\"/archive/abc/\", urlconf=m)\nexcept Exception as exc:\n    print(\"abc →\", type(exc).__name__, \"(المحوّل رفضه قبل الـview)\")",
    "lines": [
     [
      "المحوّل",
-     "بيضمن الشكل (رقم)."
+     "بيضمن إنها رقم."
     ],
     [
-     "التحقق المنطقي",
-     "بيضمن المدى والمعنى."
+     "التحقق",
+     "المدى بيتفحص في الـview."
     ],
     [
-     "get_object_or_404",
-     "بيضمن الوجود في القاعدة."
+     "404",
+     "الشكل الغلط بيتمسك قبل الكود."
     ],
     [
-     "النتيجة",
-     "404 للشكل الغلط، 400 للمدى الغلط، 404 لغير الموجود."
+     "الفايدة",
+     "كل طبقة بتمسك نوع مختلف."
     ]
    ],
-   "output": "كل طبقة بتمسك نوع مختلف من الأخطاء.",
+   "output": "2026 → مقبول\n1500 → 400: سنة غير مدعومة\nabc → Resolver404 (المحوّل رفضه قبل الـview)",
    "experiments": [
     [
      "اعتمد على المحوّل بس",
@@ -232,8 +232,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "ترتيب المحوّلات والمسارات",
@@ -241,26 +241,26 @@
    "objective": "تتعامل مع تعارض الأشكال.",
    "lang": "python",
    "setup": null,
-   "code": "# خطر: str قبل int بيمسك كل حاجة\npath(\"<str:code>/\", views.by_str)\npath(\"<int:pk>/\", views.by_pk)\n\n# أفضل\npath(\"<int:pk>/\", views.by_pk)\npath(\"new/\", views.create)\npath(\"<str:code>/\", views.by_str)",
+   "code": "import types\n\nfrom django.http import HttpResponse\nfrom django.urls import path, re_path, register_converter, resolve, reverse\n\n\ndef view(request, **kwargs):\n    return HttpResponse(\"ok\")\n\n\ndef mod(*patterns):\n    m = types.ModuleType(\"demo\")\n    m.urlpatterns = list(patterns)\n    return m\n\nbad = mod(path(\"<str:code>/\", view, name=\"by_str\"), path(\"<int:pk>/\", view, name=\"by_pk\"))\ngood = mod(path(\"<int:pk>/\", view, name=\"by_pk\"), path(\"new/\", view, name=\"create\"), path(\"<str:code>/\", view, name=\"by_str\"))\n\nfor name, m in ((\"الغلط\", bad), (\"الصح\", good)):\n    print(name, \"/12/ →\", resolve(\"/12/\", urlconf=m).url_name, \"| /new/ →\", resolve(\"/new/\", urlconf=m).url_name)",
    "lines": [
     [
-     "الأولوية",
-     "أول نمط مطابق بيفوز."
+     "str أولًا",
+     "بيمسك كل حاجة حتى الأرقام."
     ],
     [
-     "str واسع",
-     "بيمسك أي نص، فبيخفي الأنماط اللي بعده."
+     "int أولًا",
+     "الأرقام بتتوجّه صح."
     ],
     [
-     "الأنماط الثابتة الأول",
-     "new/ قبل <str:code>."
+     "new/ ثابت",
+     "قبل المسار العام."
     ],
     [
-     "النتيجة",
-     "كل مسار بيروح للـ view الصح."
+     "القاعدة",
+     "الأخص قبل الأعم."
     ]
    ],
-   "output": "بعد الترتيب، /12/ بيروح لـ by_pk و/new/ للإنشاء والباقي لـ by_str.",
+   "output": "الغلط /12/ → by_str | /new/ → by_str\nالصح /12/ → by_pk | /new/ → create",
    "experiments": [
     [
      "حط <str:code> أول",
@@ -272,8 +272,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [
