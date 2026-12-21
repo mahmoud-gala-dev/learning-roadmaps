@@ -68,7 +68,17 @@ for (const ek of sample) {
   if (!ok) results.errors.push(`${ek}: missing=${missing.join(',')} badValue=${bad}`);
 }
 
-fs.writeFileSync(path.join(ROOT, 'reports/09-website-regression.json'), JSON.stringify(results, null, 2));
+// merge with existing evidence so a --only run does not erase earlier lessons
+const regPath = path.join(ROOT, 'reports/09-website-regression.json');
+let prev = { scripts: [], lessons: [], errors: [] };
+try { prev = JSON.parse(fs.readFileSync(regPath, 'utf8')); } catch {}
+const tested = new Set(results.lessons.map(l => l.ek));
+const merged = {
+  scripts: results.scripts.length ? results.scripts : (prev.scripts || []),
+  lessons: [...(prev.lessons || []).filter(l => !tested.has(l.ek)), ...results.lessons].sort((a, b) => a.ek.localeCompare(b.ek)),
+  errors: results.errors
+};
+fs.writeFileSync(regPath, JSON.stringify(merged, null, 2));
 // the human-readable report (09-WEBSITE-REGRESSION-REPORT.md) is maintained by hand;
 // this run only refreshes the machine-readable results it cites.
 console.log(`scripts ok ${results.scripts.filter(s => s.ok).length}/${results.scripts.length}; lessons ok ${results.lessons.filter(l => l.ok).length}/${results.lessons.length}`);

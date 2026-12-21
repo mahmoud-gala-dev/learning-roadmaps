@@ -1,70 +1,74 @@
 # 08 — Content quality scorecard
 
-Generated: 2026-12-21T20:05:33.108Z
+Generated: 2026-12-21T20:09:09.916Z
 
 Method: each lesson is scored against the brief's eight weighted criteria. Every point comes from a measurable
 fact (field lengths, counts, validator result, executed example result, rendered page). Semantic quality —
 is the Arabic clear, is the analogy honest, is the explanation correct — is **not** machine-checkable and is
 flagged as pending editorial review rather than counted as passed.
 
-Lessons scored: **52**
+Lessons scored: **56**
 
-Average structural score: **94/100** (target 90)
+Average structural score: **95/100** (target 90)
 
 | roadmap | lessons scored | average |
 |---|---|---|
-| django_roadmap | 6 | 93 |
-| javascript_roadmap | 38 | 94 |
+| django_roadmap | 10 | 93 |
+| javascript_roadmap | 38 | 96 |
 | react_roadmap | 8 | 98 |
 
 ## Per lesson
 
 | lesson | beginner 15 | accuracy 20 | analogies 10 | code 15 | progression 10 | exercises 10 | practical 10 | complete 10 | total |
 |---|---|---|---|---|---|---|---|---|---|
-| django_roadmap/python_knowledge/python_basics | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 8 | **97** |
-| django_roadmap/python_knowledge/python_modules | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 8 | **97** |
-| django_roadmap/python_knowledge/python_oop | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 8 | **97** |
-| django_roadmap/web_fundamentals/databases | 15 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
-| django_roadmap/web_fundamentals/html_css | 15 | 14 | 10 | 12 | 8 | 10 | 10 | 8 | **87** |
-| django_roadmap/web_fundamentals/http_basics | 15 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
-| javascript_roadmap/arrays/array_basics | 11 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **94** |
-| javascript_roadmap/arrays/array_destructuring | 9 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
-| javascript_roadmap/arrays/array_iteration | 12 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **95** |
-| javascript_roadmap/arrays/array_methods | 11 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **94** |
-| javascript_roadmap/classes/class_syntax | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **93** |
-| javascript_roadmap/classes/constructor | 9 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
-| javascript_roadmap/control_flow/if_else | 13 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **96** |
-| javascript_roadmap/control_flow/switch | 11 | 20 | 10 | 14 | 10 | 10 | 10 | 8 | **92** |
-| javascript_roadmap/control_flow/ternary | 11 | 20 | 8 | 14 | 10 | 10 | 10 | 8 | **91** |
-| javascript_roadmap/function_advanced/callback | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **93** |
-| javascript_roadmap/function_advanced/higher_order | 11 | 20 | 10 | 14 | 10 | 10 | 10 | 8 | **92** |
-| javascript_roadmap/function_advanced/parameters | 11 | 20 | 10 | 14 | 10 | 10 | 10 | 8 | **93** |
-| javascript_roadmap/function_advanced/rest_spread | 11 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **94** |
-| javascript_roadmap/function_basics/arrow_functions | 13 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **96** |
-| javascript_roadmap/function_basics/function_declaration | 12 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **95** |
-| javascript_roadmap/function_basics/function_expression | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 8 | **96** |
-| javascript_roadmap/js_intro/js_history | 15 | 20 | 8 | 12 | 10 | 10 | 10 | 8 | **93** |
-| javascript_roadmap/js_intro/setup_environment | 15 | 20 | 8 | 12 | 10 | 10 | 10 | 8 | **93** |
-| javascript_roadmap/js_intro/what_is_js | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **98** |
-| javascript_roadmap/loops/for_in_of | 10 | 20 | 8 | 15 | 10 | 10 | 10 | 8 | **91** |
-| javascript_roadmap/loops/for_loop | 12 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **95** |
-| javascript_roadmap/loops/while_loop | 12 | 20 | 8 | 14 | 10 | 10 | 10 | 8 | **92** |
-| javascript_roadmap/objects/object_basics | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **93** |
-| javascript_roadmap/objects/object_destructuring | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **93** |
-| javascript_roadmap/objects/object_methods | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **93** |
-| javascript_roadmap/objects/this_keyword | 11 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **94** |
-| javascript_roadmap/operators/arithmetic_operators | 11 | 20 | 8 | 15 | 10 | 10 | 10 | 8 | **92** |
-| javascript_roadmap/operators/comparison_operators | 13 | 20 | 8 | 14 | 10 | 10 | 10 | 8 | **92** |
-| javascript_roadmap/operators/logical_operators | 12 | 20 | 8 | 14 | 10 | 10 | 10 | 8 | **91** |
-| javascript_roadmap/other_structures/map | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **93** |
-| javascript_roadmap/other_structures/set | 8 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
-| javascript_roadmap/other_structures/weakmap_weakset | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **93** |
-| javascript_roadmap/scope_closure/closure | 13 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **96** |
-| javascript_roadmap/scope_closure/lexical_scope | 11 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **94** |
-| javascript_roadmap/scope_closure/scope | 14 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **97** |
-| javascript_roadmap/variables/data_types | 14 | 20 | 8 | 14 | 10 | 10 | 10 | 8 | **94** |
-| javascript_roadmap/variables/type_conversion | 12 | 20 | 8 | 14 | 10 | 10 | 10 | 8 | **92** |
-| javascript_roadmap/variables/var_let_const | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **98** |
+| django_roadmap/installation/virtual_env | 15 | 14 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| django_roadmap/python_knowledge/python_basics | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
+| django_roadmap/python_knowledge/python_modules | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
+| django_roadmap/python_knowledge/python_oop | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
+| django_roadmap/web_fundamentals/databases | 15 | 14 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| django_roadmap/web_fundamentals/html_css | 15 | 14 | 10 | 12 | 8 | 10 | 10 | 10 | **89** |
+| django_roadmap/web_fundamentals/http_basics | 15 | 14 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| django_roadmap/what_is_django/django_overview | 15 | 14 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| django_roadmap/what_is_django/django_philosophy | 15 | 14 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| django_roadmap/what_is_django/mvt_pattern | 15 | 14 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| javascript_roadmap/arrays/array_basics | 11 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **96** |
+| javascript_roadmap/arrays/array_destructuring | 9 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
+| javascript_roadmap/arrays/array_iteration | 12 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **97** |
+| javascript_roadmap/arrays/array_methods | 11 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **96** |
+| javascript_roadmap/classes/class_syntax | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **95** |
+| javascript_roadmap/classes/constructor | 9 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
+| javascript_roadmap/control_flow/if_else | 13 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **98** |
+| javascript_roadmap/control_flow/switch | 11 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **94** |
+| javascript_roadmap/control_flow/ternary | 11 | 20 | 8 | 14 | 10 | 10 | 10 | 10 | **93** |
+| javascript_roadmap/function_advanced/callback | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **95** |
+| javascript_roadmap/function_advanced/higher_order | 11 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **94** |
+| javascript_roadmap/function_advanced/parameters | 11 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **95** |
+| javascript_roadmap/function_advanced/rest_spread | 11 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **96** |
+| javascript_roadmap/function_basics/arrow_functions | 13 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **98** |
+| javascript_roadmap/function_basics/function_declaration | 12 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **97** |
+| javascript_roadmap/function_basics/function_expression | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **98** |
+| javascript_roadmap/js_intro/js_history | 15 | 20 | 8 | 12 | 10 | 10 | 10 | 10 | **95** |
+| javascript_roadmap/js_intro/setup_environment | 15 | 20 | 8 | 12 | 10 | 10 | 10 | 10 | **95** |
+| javascript_roadmap/js_intro/what_is_js | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
+| javascript_roadmap/loops/for_in_of | 10 | 20 | 8 | 15 | 10 | 10 | 10 | 10 | **93** |
+| javascript_roadmap/loops/for_loop | 12 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **97** |
+| javascript_roadmap/loops/while_loop | 12 | 20 | 8 | 14 | 10 | 10 | 10 | 10 | **94** |
+| javascript_roadmap/objects/object_basics | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **95** |
+| javascript_roadmap/objects/object_destructuring | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **95** |
+| javascript_roadmap/objects/object_methods | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **95** |
+| javascript_roadmap/objects/this_keyword | 11 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **96** |
+| javascript_roadmap/operators/arithmetic_operators | 11 | 20 | 8 | 15 | 10 | 10 | 10 | 10 | **94** |
+| javascript_roadmap/operators/comparison_operators | 13 | 20 | 8 | 14 | 10 | 10 | 10 | 10 | **94** |
+| javascript_roadmap/operators/logical_operators | 12 | 20 | 8 | 14 | 10 | 10 | 10 | 10 | **93** |
+| javascript_roadmap/other_structures/map | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **95** |
+| javascript_roadmap/other_structures/set | 8 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
+| javascript_roadmap/other_structures/weakmap_weakset | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **95** |
+| javascript_roadmap/scope_closure/closure | 13 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **98** |
+| javascript_roadmap/scope_closure/lexical_scope | 11 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **96** |
+| javascript_roadmap/scope_closure/scope | 14 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **99** |
+| javascript_roadmap/variables/data_types | 14 | 20 | 8 | 14 | 10 | 10 | 10 | 10 | **96** |
+| javascript_roadmap/variables/type_conversion | 12 | 20 | 8 | 14 | 10 | 10 | 10 | 10 | **94** |
+| javascript_roadmap/variables/var_let_const | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
 | react_roadmap/html_css/css3 | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | react_roadmap/html_css/flexbox_grid | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
 | react_roadmap/html_css/html5 | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
@@ -79,4 +83,4 @@ Average structural score: **94/100** (target 90)
 - Technical accuracy is only partly measurable: it counts executed examples, valid references, mistakes and debugging coverage. It cannot prove that a sentence is correct.
 - Beginner-friendliness is proxied by prose length, not by readability. A human read is still required.
 - Lessons not yet rewritten are not scored at all (they are listed as NOT_STARTED in `06-CONTENT-REWRITE-PROGRESS.json`).
-- Lessons under 90: django_roadmap/web_fundamentals/databases (89), django_roadmap/web_fundamentals/html_css (87), django_roadmap/web_fundamentals/http_basics (89)
+- Lessons under 90: django_roadmap/web_fundamentals/html_css (89)
