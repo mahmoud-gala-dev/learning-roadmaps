@@ -1,0 +1,513 @@
+{
+ "id": "nodejs_roadmap/events_module/custom_events",
+ "roadmapId": "nodejs_roadmap",
+ "sectionId": "nodejs_core_modules",
+ "topicId": "events_module",
+ "lessonId": "custom_events",
+ "slug": "custom-events",
+ "titleAr": "أحداث مخصصة",
+ "titleEn": "Custom Events",
+ "difficulty": "intermediate",
+ "level": 2,
+ "estimatedMinutes": 25,
+ "prerequisites": [
+  "nodejs_roadmap/events_module/event_emitter"
+ ],
+ "objectives": [
+  "تعمل كلاس بيرث EventEmitter عشان يدير أحداثه.",
+  "تمرر بيانات منظمة مع الحدث.",
+  "تستخدم الأحداث في فصل منطق التطبيق عن العرض.",
+  "تتعامل مع أخطاء المستمعين غير المتزامنين.",
+  "تستخدم نمط pub/sub لتقليل الترابط بين الموديولات."
+ ],
+ "introduction": "EventEmitter الجاهز مفيد، لكن الشكل الأقوى إن مكوّنك نفسه يبقى emitter: كلاس الطلبات بيطلق order:created، وكلاس الرفع بيطلق upload:progress.\n\nده اللي بيخلي الأجزاء مستقلة: موديول الإشعارات بيسمع الحدث ومش محتاج يعرف حاجة عن موديول الطلبات. الدرس ده بيوضح الشكل ده بالأمثلة.",
+ "what": "الأحداث المخصصة معناها إنك تحدد أسماء أحداث خاصة بمجال تطبيقك:\n\nclass OrderService extends EventEmitter { create() { ... this.emit(\"order:created\", order); } }\nأسماء واضحة: domain:action (زي user:registered).\nبيانات الحدث تتبعت ككائن واحد منظم مش وسائط متفرقة.\nالمستمعين بيتسجلوا من بره الكلاس، فالكلاس مش عارف مين سامع.\n\nمهم: emit متزامن، فأي مستمع async بيرجع Promise مش بيتستنى. لو محتاج تنتظر المستمعين، استخدم دوال async أو emitAsync من مكتبة، أو استدعِ الخدمة مباشرة.",
+ "termEn": "Custom events (domain events)",
+ "why": "في التطبيقات الكبيرة، الموديولات بتتندى على بعض مباشرة وده بيخلي التعديل صعب: أي تغيير في الإشعارات بيمس منطق الطلبات. الأحداث بتقلل الترابط ده.\n\nوكمان الأحداث بتوثق سلوك النظام: قائمة الأحداث اللي بيطلقها مكوّن هي واجهته العامة. لكن الفصل الزيادة بيفقدك التتبع: صعب تعرف مين بيعمل إيه لو كل حاجة أحداث. التوازن مهم.",
+ "analogy": {
+  "text": "فكّر في الأحداث المخصصة كأنها إعلانات في مبنى إداري: قسم الطلبات بيعلّق ورقة «طلب جديد». أقسام الإشعارات والمخزون والمحاسبة بتقرأ الورقة وتتصرف.\n\nقسم الطلبات مش محتاج يعرف مين قرأ الورقة، ولا محتاج يتصل بيهم واحد واحد. لو اتضاف قسم جديد، بيبدأ يقرأ الإعلانات من غير تعديل في قسم الطلبات.",
+  "examples": [
+   {
+    "scene": "ورقة إعلان معلقة في المبنى.",
+    "maps": "emit حدث."
+   },
+   {
+    "scene": "كل قسم بيقرأ اللي يخصه.",
+    "maps": "مستمعين مختلفين على نفس الحدث."
+   },
+   {
+    "scene": "قسم جديد بيبدأ يقرأ الإعلانات.",
+    "maps": "إضافة مستمع بدون تعديل المُطلق."
+   }
+  ],
+  "diagram": "OrderService.create() ← emit('order:created', order) ← [إشعارات، مخزون، محاسبة]",
+  "limits": "الأحداث بتخفي التدفق: صعب تتبع مين بينفّذ إيه من قراءة الكود، وده بيصعّب التشخيص. والأخطاء في مستمع واحد مش بتمنع الباقي (لو مستمع رمى خطأ، التنفيذ بيتوقف للباقي فعليًا لأنه متزامن) — فلازم تفهم السلوك بدقة قبل الاعتماد عليه."
+ },
+ "terms": [
+  {
+   "ar": "حدث نطاق",
+   "en": "domain event",
+   "meaning": "حدث بيعبّر عن حقيقة حصلت في منطق التطبيق."
+  },
+  {
+   "ar": "فصل",
+   "en": "decoupling",
+   "meaning": "تقليل اعتماد المكونات على بعضها."
+  },
+  {
+   "ar": "حمولة الحدث",
+   "en": "payload",
+   "meaning": "البيانات المرفقة مع الحدث."
+  },
+  {
+   "ar": "مستمع غير متزامن",
+   "en": "async listener",
+   "meaning": "مستمع بيرجع Promise وemit مش بيستناه."
+  }
+ ],
+ "syntax": {
+  "code": "const { EventEmitter } = require(\"node:events\");\n\nclass OrderService extends EventEmitter {\n  create(items) {\n    const order = { id: Date.now(), items, total: items.length };\n    this.emit(\"order:created\", order);\n    return order;\n  }\n}\n\nconst orders = new OrderService();\norders.on(\"order:created\", ({ id, total }) => {\n  console.log(\"إشعار: طلب جديد\", id, total);\n});\norders.on(\"order:created\", (order) => {\n  console.log(\"مخزون: احجز\", order.items.length);\n});\n\norders.create([\"كتاب\", \"قلم\"]);",
+  "lang": "js",
+  "notes": [
+   "اسم الحدث domain:action بيوضح المصدر والفعل.",
+   "بيانات الحدث كائن واحد يسهّل التوسع بعدين.",
+   "الكلاس بيورّث EventEmitter وبستخدم emit جواه.",
+   "emit متزامن، فالمستمع الطويل بيأخر الباقي.",
+   "استخدم try/catch جوه المستمع لو مش عايز خطأ يوقف الباقي."
+  ]
+ },
+ "examples": [
+  {
+   "title": "كلاس بيطلق حدث",
+   "difficulty": "medium",
+   "objective": "تعمل خدمة بتطلق حدث عند الإنشاء.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "code": "const { EventEmitter } = require(\"node:events\");\n\nclass OrderService extends EventEmitter {\n  create(items) {\n    const order = { id: 1, items, total: items.length };\n    this.emit(\"order:created\", order);\n    return order;\n  }\n}\n\nconst orders = new OrderService();\norders.on(\"order:created\", (order) => console.log(\"تم إنشاء:\", order.id, order.total));\n\nconst created = orders.create([\"كتاب\", \"قلم\", \"مسطرة\"]);\nconsole.log(\"المرتجع:\", created.id);\nconsole.log(\"المستمعين:\", orders.listenerCount(\"order:created\"));",
+   "lines": [
+    [
+     "class OrderService extends EventEmitter",
+     "الكلاس بقى emitter بيطلق أحداثه."
+    ],
+    [
+     "this.emit(\"order:created\", order)",
+     "بيطلق الحدث مع بيانات الطلب."
+    ],
+    [
+     "orders.on(...)",
+     "مستمع خارجي بيتسجل من بره."
+    ],
+    [
+     "orders.create(...)",
+     "بيرجع الطلب بعد ما الحدث اتنفّذ."
+    ]
+   ],
+   "output": "تم إنشاء: 1 3\nالمرتجع: 1\nالمستمعين: 1",
+   "experiments": [
+    {
+     "change": "شيل المستمع",
+     "result": "الإنشاء بيكمل، ومفيش مخرجات للحدث."
+    },
+    {
+     "change": "أضف مستمع تاني",
+     "result": "الاتنين بيتنفّذوا بنفس الترتيب."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "أكتر من مستمع لخدمة واحدة",
+   "difficulty": "medium",
+   "objective": "تفصل الإشعارات والمخزون عن منطق الطلبات.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "code": "const { EventEmitter } = require(\"node:events\");\n\nclass OrderService extends EventEmitter {\n  create(items) {\n    const order = { id: 7, items };\n    this.emit(\"order:created\", order);\n    return order;\n  }\n}\n\nconst orders = new OrderService();\nconst log = [];\n\norders.on(\"order:created\", () => log.push(\"notify\"));\norders.on(\"order:created\", () => log.push(\"stock\"));\norders.on(\"order:created\", () => log.push(\"accounting\"));\n\norders.create([\"a\", \"b\"]);\nconsole.log(log.join(\",\"));\nconsole.log(\"عدد المستمعين:\", orders.listenerCount(\"order:created\"));",
+   "lines": [
+    [
+     "ثلاثة مستمعين",
+     "كل موديول سجّل مستمعه."
+    ],
+    [
+     "log.push",
+     "بنرصد الترتيب بدل الطباعة المتفرقة."
+    ],
+    [
+     "log.join(\",\")",
+     "الترتيب هو ترتيب التسجيل."
+    ]
+   ],
+   "output": "notify,stock,accounting\nعدد المستمعين: 3",
+   "experiments": [
+    {
+     "change": "أضف مستمع رابع",
+     "result": "بيتنفّذ في الآخر."
+    },
+    {
+     "change": "شيل مستمع المخزون",
+     "result": "الترتيب يبقى notify,accounting."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "مستمع غير متزامن: emit مش بيستنى",
+   "difficulty": "hard",
+   "objective": "تفهم سلوك المستمع async مع emit.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "code": "const { EventEmitter } = require(\"node:events\");\nconst bus = new EventEmitter();\n\nbus.on(\"job\", async () => {\n  await new Promise((r) => setTimeout(r, 10));\n  console.log(\"انتهى المستمع\");\n});\n\nbus.emit(\"job\");\nconsole.log(\"بعد emit مباشرة\");\n\nsetTimeout(() => console.log(\"بعد 20 مللي\"), 20);",
+   "lines": [
+    [
+     "bus.on(\"job\", async () => { await ... })",
+     "المستمع بيرجع Promise."
+    ],
+    [
+     "bus.emit(\"job\")",
+     "بينادي المستمع ومش بيستنى الـPromise."
+    ],
+    [
+     "console.log(\"بعد emit\")",
+     "بيتنفّذ قبل نهاية المستمع."
+    ],
+    [
+     "setTimeout",
+     "بيوضح إن المستمع خلص بعد كده."
+    ]
+   ],
+   "output": "بعد emit مباشرة\nانتهى المستمع\nبعد 20 مللي",
+   "experiments": [
+    {
+     "change": "اجمع الوعود: const ps = []; bus.on(\"job\", () => ps.push(...))",
+     "result": "تقدر تنتظرهم بـawait Promise.all(ps)."
+    },
+    {
+     "change": "استخدم setTimeout في المستمع من غير await",
+     "result": "السلوك نفسه: emit مش بيستنى."
+    }
+   ],
+   "related": [
+    "nodejs_roadmap/javascript_basics/async_js"
+   ]
+  },
+  {
+   "title": "حدث فشل مع بيانات الخطأ",
+   "difficulty": "medium",
+   "objective": "تبلّغ عن فشل كحدث بدل استثناء.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "code": "const { EventEmitter } = require(\"node:events\");\n\nclass Uploader extends EventEmitter {\n  send(file) {\n    if (!file) {\n      this.emit(\"upload:failed\", { reason: \"ملف فاضي\" });\n      return false;\n    }\n    this.emit(\"upload:done\", { file });\n    return true;\n  }\n}\n\nconst uploader = new Uploader();\nuploader.on(\"upload:failed\", (info) => console.log(\"فشل:\", info.reason));\nuploader.on(\"upload:done\", (info) => console.log(\"نجح:\", info.file));\n\nconsole.log(uploader.send(\"\"));\nconsole.log(uploader.send(\"report.pdf\"));",
+   "lines": [
+    [
+     "emit(\"upload:failed\", { reason })",
+     "حدث فشل مخصص مع بيانات."
+    ],
+    [
+     "return false",
+     "بيرجع نتيجة منطقية للمستدعي."
+    ],
+    [
+     "مستمع للفشل",
+     "بيتعامل مع الحالة بدون استثناء."
+    ]
+   ],
+   "output": "فشل: ملف فاضي\nfalse\nنجح: report.pdf\ntrue",
+   "experiments": [
+    {
+     "change": "استخدم emit(\"error\") بدل حدث مخصص",
+     "result": "لو مفيش مستمع، العملية بتقع."
+    },
+    {
+     "change": "شيل مستمع الفشل",
+     "result": "الحدث بيتجاهل والكود بيكمل."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "bus مشترك بين موديولات",
+   "difficulty": "hard",
+   "objective": "تعمل ناقل أحداث واحد تستخدمه الموديولات.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "code": "const { EventEmitter } = require(\"node:events\");\n\n// bus.js (هنا جوه نفس الملف للتجربة)\nconst bus = new EventEmitter();\nbus.setMaxListeners(50);\n\n// notifications.js\nbus.on(\"user:registered\", (user) => console.log(\"إيميل ترحيب لـ\", user.email));\n\n// analytics.js\nbus.on(\"user:registered\", (user) => console.log(\"تسجيل حدث تحليلي:\", user.id));\n\n// users.js\nconst register = (email) => {\n  const user = { id: 10, email };\n  bus.emit(\"user:registered\", user);\n  return user;\n};\n\nregister(\"a@b.com\");\nconsole.log(\"المستمعين:\", bus.listenerCount(\"user:registered\"));",
+   "lines": [
+    [
+     "const bus = new EventEmitter()",
+     "ناقل مشترك بين الموديولات."
+    ],
+    [
+     "setMaxListeners(50)",
+     "بيرفع الحد لأن الناقل بيستخدم في أماكن كتير."
+    ],
+    [
+     "register",
+     "بيطلق الحدث ومش عارف مين بيسمع."
+    ],
+    [
+     "listenerCount",
+     "بيرصد عدد المستمعين."
+    ]
+   ],
+   "output": "إيميل ترحيب لـ a@b.com\nتسجيل حدث تحليلي: 10\nالمستمعين: 2",
+   "experiments": [
+    {
+     "change": "انقل bus لموديول منفصل",
+     "result": "كل الموديولات تستورد نفس النسخة من الكاش."
+    },
+    {
+     "change": "أضف موديول تالت بيسمع",
+     "result": "بيتضاف من غير تعديل register."
+    }
+   ],
+   "related": [
+    "nodejs_roadmap/javascript_basics/modules"
+   ]
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "الاعتماد على إن emit بيستنى مستمع async",
+   "lang": "js",
+   "wrong": "await bus.emit(\"save\", data);",
+   "whyWrong": "emit بترجع boolean (هل في مستمعين)، مش Promise.",
+   "error": "await على boolean مش بيستنى أي حاجة.",
+   "right": "// اجمع الوعود من المستمعين وانتظرها",
+   "prevent": "لو محتاج انتظار، خلي المستمعين يسجلوا وعودهم في مصفوفة وانتظرها."
+  },
+  {
+   "title": "استخدام error لكل فشل",
+   "lang": "js",
+   "wrong": "this.emit(\"error\", \"فشل الرفع\");",
+   "whyWrong": "حدث error بدون مستمع بيوقف العملية، وكمان بيرمي نص مش Error.",
+   "error": "العملية بتقع أو بيطلع uncaught exception.",
+   "right": "this.emit(\"upload:failed\", { reason: \"فشل الرفع\" });",
+   "prevent": "استخدم error للأخطاء الحقيقية اللي لازم حد يتعامل معاها، وأحداث مخصصة للحالات المتوقعة."
+  },
+  {
+   "title": "ناقل عام لكل شيء",
+   "lang": "js",
+   "wrong": "bus.emit(\"anything\", payload);",
+   "whyWrong": "ناقل عام بدون أسماء منظمة بيحوّل التطبيق لفوضى مش قابلة للتتبع.",
+   "error": "صعب تعرف مين بيسمع إيه، وأخطاء صعبة التتبع.",
+   "right": "أسماء نطاق واضحة: order:created, user:registered",
+   "prevent": "حدد قائمة أحداث موثقة وأسماء ثابتة."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "حدث مخصص مش بيتنفّذ",
+   "meaning": "اسم مختلف أو مستمع اتسجل بعد الإطلاق.",
+   "fix": "اطبع eventNames() وقارن الأسماء حرفيًا."
+  },
+  {
+   "error": "emit بيرجع false",
+   "meaning": "مفيش مستمعين للحدث.",
+   "fix": "سجّل المستمع قبل الإطلاق، أو تحقق من الاسم."
+  },
+  {
+   "error": "ترتيب غير متوقع بين الموديولات",
+   "meaning": "ترتيب التسجيل بيتحدد بترتيب التحميل.",
+   "fix": "سجّل المستمعين في نقطة تهيئة واحدة واضحة."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "أسماء أحداث بنمط domain:action.",
+   "بيانات الحدث كائن واحد.",
+   "تسجيل المستمعين في نقطة تهيئة واحدة."
+  ],
+  "should": [
+   "وثّق قائمة الأحداث لكل مكوّن.",
+   "استخدم error للأخطاء الحقيقية بس.",
+   "راقب عدد المستمعين في الناقل العام."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "أحداث مخصصة",
+   "b": "استدعاء مباشر",
+   "when": "الأحداث لما تحب تفصل المكوّنات وتضيف مستمعين جدد بسهولة. الاستدعاء المباشر لما التدفق لازم يكون واضح ومتتبع."
+  },
+  {
+   "a": "emit",
+   "b": "emitAsync",
+   "when": "emit متزامن ومش بيستنى الوعود. emitAsync (مكتبة) بيجمع النتائج وينتظرها."
+  },
+  {
+   "a": "حدث مخصص",
+   "b": "حدث error",
+   "when": "حدث مخصص للحالات المتوقعة، وerror للأخطاء اللي لازم تتعامل معاها."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اعمل كلاس Counter يطلق حدث increment مع القيمة الجديدة.",
+   "hint": "extends EventEmitter",
+   "lang": "js",
+   "solution": "const { EventEmitter } = require(\"node:events\");\nclass Counter extends EventEmitter {\n  constructor() { super(); this.value = 0; }\n  inc() { this.value++; this.emit(\"increment\", this.value); }\n}"
+  },
+  {
+   "level": "medium",
+   "task": "سجّل مستمعين اثنين على order:created واطبع ترتيبهم.",
+   "hint": "ترتيب التسجيل",
+   "lang": "js",
+   "solution": "const { EventEmitter } = require(\"node:events\");\nconst bus = new EventEmitter();\nbus.on(\"order:created\", () => console.log(\"أول\"));\nbus.on(\"order:created\", () => console.log(\"تاني\"));\nbus.emit(\"order:created\");"
+  },
+  {
+   "level": "hard",
+   "task": "اكتب دالة emitAndWait(bus, event, payload) بتنتظر كل المستمعين غير المتزامنين.",
+   "hint": "listeners() + Promise.all",
+   "lang": "js",
+   "solution": "const emitAndWait = async (bus, event, payload) => {\n  const results = bus.listeners(event).map((fn) => fn(payload));\n  return Promise.all(results);\n};"
+  },
+  {
+   "level": "real",
+   "task": "في مشروعك، حدد حدث واحد ممكن يقلل الترابط بين موديولين واكتبه.",
+   "hint": "user:registered نموذج",
+   "lang": "js",
+   "solution": "الخطوات: اختر تفاعل بين موديولين، سمّي الحدث domain:action، أطلق من المصدر، وسجّل المستمع في الموديول التاني."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بترجعه emit؟",
+   "options": [
+    "Promise",
+    "boolean",
+    "بيانات الحدث",
+    "undefined"
+   ],
+   "answer": 1,
+   "whyRight": "بترجع true لو في مستمعين، وfalse لو مفيش.",
+   "whyWrong": [
+    "مش Promise.",
+    "صح.",
+    "مش بترجع البيانات.",
+    "بترجع boolean."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "emit بتستنى المستمعين غير المتزامنين.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "emit متزامن ومش بيستنى الوعود.",
+   "whyWrong": [
+    "محتاج تجمع الوعود بنفسك.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه ترتيب تنفيذ مستمعين متسجلين على نفس الحدث؟",
+   "options": [
+    "عشوائي",
+    "ترتيب التسجيل",
+    "الأسرع أولًا",
+    "الأحدث أولًا"
+   ],
+   "answer": 1,
+   "whyRight": "بيتنفّذوا بترتيب التسجيل.",
+   "whyWrong": [
+    "مش عشوائي.",
+    "صح.",
+    "مفيش ترتيب بالسرعة.",
+    "مش الأحدث."
+   ]
+  },
+  {
+   "type": "fill",
+   "q": "أكمل اسم حدث واضح لإنشاء مستخدم: \"user:____\"",
+   "answer": 0,
+   "options": [],
+   "whyRight": "الصح user:registered أو user:created.",
+   "modelAnswer": "\"user:registered\""
+  },
+  {
+   "type": "explain",
+   "q": "اشرح فايدة وعيب استخدام الأحداث المخصصة بكثرة.",
+   "answer": 0,
+   "whyRight": "الفايدة فصل المكونات، والعيب إخفاء التدفق وصعوبة التتبع.",
+   "options": [],
+   "modelAnswer": "الفايدة إن المكوّنات مابتتحاجش تعرف بعض، فتضيف موديول جديد يسمع حدث من غير تعديل المصدر، وده بيقلل الترابط. العيب إن التدفق بيبقى مخفي: مش واضح من قراءة الكود مين بينفّذ إيه، والتشخيص بيصعب، والأخطاء في مستمع مش بتمنع الباقي. عشان كده بنستخدمها في نقاط تكامل واضحة ومحدودة."
+  }
+ ],
+ "miniProject": {
+  "title": "ناقل أحداث للتطبيق",
+  "goal": "تبني bus مركزي بثلاثة موديولات تسمع أحداث المستخدم.",
+  "requirements": [
+   "bus واحد مع أسماء أحداث domain:action.",
+   "موديول تسجيل يطلق user:registered.",
+   "موديولات إشعارات وتحليلات تسمع الحدث، وموديول سجل يطبع التقرير."
+  ],
+  "steps": [
+   "أنشئ bus وارفع حد المستمعين.",
+   "اكتب دالة register تطلق الحدث.",
+   "سجّل مستمعين للترحيب والتحليلات.",
+   "شغّل التسجيل واطبع تقرير.",
+   "أضف مستمعًا رابعًا وشوف إنه بيتضاف بدون تعديل register."
+  ],
+  "lang": "js",
+  "starter": "const { EventEmitter } = require(\"node:events\");\nconst bus = new EventEmitter();\n// اكتب الموديولات",
+  "solution": "const { EventEmitter } = require(\"node:events\");\nconst bus = new EventEmitter();\nbus.setMaxListeners(50);\n\nconst events = [];\n\nbus.on(\"user:registered\", (u) => events.push(`welcome:${u.email}`));\nbus.on(\"user:registered\", (u) => events.push(`analytics:${u.id}`));\nbus.on(\"user:registered\", (u) => events.push(`audit:${u.id}`));\n\nconst register = (email) => {\n  const user = { id: 1, email };\n  bus.emit(\"user:registered\", user);\n  return user;\n};\n\nregister(\"mahmoud@example.com\");\nconsole.log(events.join(\" | \"));\nconsole.log(\"المستمعين:\", bus.listenerCount(\"user:registered\"));",
+  "solutionNotes": "كل مستمع بيسجل في مصفوفة واحدة عشان الترتيب يبان. register مش عارف حاجة عن المستمعين، وده الفصل المطلوب.",
+  "improvements": [
+   "انقل كل مستمع لموديول منفصل يستورده من bus.",
+   "أضف حدث user:deleted.",
+   "أضف try/catch جوه كل مستمع."
+  ],
+  "deliverable": "ملف app-bus.js + مخرجاته."
+ },
+ "summary": [
+  "الكلاس بيرث EventEmitter ويطلق أحداثه بنفسه.",
+  "أسماء domain:action بتوضح المصدر والفعل.",
+  "بيانات الحدث كائن واحد منظم.",
+  "emit متزامن ومش بيستنى مستمعين async.",
+  "الفصل مفيد لكنه بيخفي التدفق، فاستخدمه في نقاط واضحة."
+ ],
+ "checklist": [
+  "أعمل كلاس بيطلق أحداث.",
+  "أسجّل أكتر من مستمع وأعرف ترتيبهم.",
+  "فاهم سلوك المستمع async.",
+  "أعرف متى أفضل استدعاء مباشر بدل حدث."
+ ],
+ "glossary": [
+  {
+   "ar": "ترابط",
+   "en": "coupling",
+   "meaning": "مدى اعتماد المكونات على بعضها."
+  },
+  {
+   "ar": "ناقل أحداث",
+   "en": "event bus",
+   "meaning": "كائن مشترك بيتبادل الأحداث بين الموديولات."
+  },
+  {
+   "ar": "حمولة",
+   "en": "payload",
+   "meaning": "البيانات المرفقة بالحدث."
+  }
+ ],
+ "references": [
+  {
+   "title": "Node.js — Events: emitting events",
+   "url": "https://nodejs.org/api/events.html#emitting-events"
+  },
+  {
+   "title": "Node.js — Events: async listeners",
+   "url": "https://nodejs.org/api/events.html#capture-rejections-of-promises"
+  }
+ ],
+ "nextLessonId": "nodejs_roadmap/http_module/create_server",
+ "contentVersion": "3.0"
+}
