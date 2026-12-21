@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/api_best_practices/filtering_sorting",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "api_best_practices",
+ "topicId": "api_best_practices",
+ "lessonId": "filtering_sorting",
+ "slug": "filtering-sorting",
+ "titleAr": "الفلترة والترتيب",
+ "titleEn": "Filtering & Sorting",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 25,
+ "prerequisites": [
+  "laravel_roadmap/api_best_practices/pagination"
+ ],
+ "objectives": [
+  "تبني فلترة آمنة.",
+  "تسمح بترتيب محدود.",
+  "تمنع حقن عبر أسماء الأعمدة."
+ ],
+ "introduction": "الفلترة والترتيب من أنفع ميزات أي API، وأخطرها لو اتفتحت على العميل. لو خليت المستخدم يحدد اسم العمود أو اتجاه الترتيب كما هو، بتفتح باب حقن وأخطاء وأداء سيئ.",
+ "what": "الأسلوب الآمن:\n1. قائمة بيضاء (whitelist) للحقول المسموحة.\n2. التحقق من القيم بـvalidate أو Rule::in.\n3. when() لتطبيق الفلتر لو موجود فقط.\n4. الترتيب: عمود من قائمة بيضاء + اتجاه من {asc, desc}.\n5. بحث نصي محدود مع فهرس مناسب.\n\nمثال:\n$sort = $request->query('sort', '-created_at');\n$allowed = ['created_at', 'title', 'id'];\n$column = ltrim($sort, '-');\n$dir = str_starts_with($sort, '-') ? 'desc' : 'asc';\n\nabort_unless(in_array($column, $allowed, true), 422);",
+ "termEn": "Filtering & Sorting",
+ "why": "أسماء الأعمدة بتتحط في SQL كأجزاء مش قيم، فالتحقق العادي مش بيحميها. القائمة البيضاء هي اللي بتمنع الحقن وتمنع طلب ترتيب على عمود بدون فهرس (بطء شديد). والفلترة المحدودة بتحافظ على أداء الاستعلام مع نمو البيانات.",
+ "analogy": {
+  "text": "الفلترة زي استمارة بحث في مكتبة: فيها خانات محددة بس، ومفيش خانة اسمها \"اكتب أي رف إنت عايزه\".",
+  "examples": [
+   {
+    "scene": "خانات محددة.",
+    "maps": "قائمة بيضاء"
+   },
+   {
+    "scene": "ترتيب بالاسم أو التاريخ.",
+    "maps": "sort"
+   },
+   {
+    "scene": "بحث بالعنوان.",
+    "maps": "search"
+   }
+  ],
+  "diagram": "request ← whitelist ← when() ← orderBy ← paginate",
+  "limits": "التشبيه مش بيوضح إن كل فلتر إضافي محتاج فهرس، وإلا الاستعلام بيبطأ مع البيانات."
+ },
+ "terms": [
+  {
+   "ar": "قائمة بيضاء",
+   "en": "Whitelist",
+   "meaning": "الحقول المسموحة فقط."
+  },
+  {
+   "ar": "ترتيب",
+   "en": "Sort",
+   "meaning": "ترتيب النتائج."
+  },
+  {
+   "ar": "فلتر",
+   "en": "Filter",
+   "meaning": "تضييق النتائج."
+  }
+ ],
+ "syntax": {
+  "code": "$data = $request->validate([\n    'status' => ['nullable', 'in:draft,published'],\n    'sort' => ['nullable', 'in:created_at,-created_at,title,-title'],\n    'q' => ['nullable', 'string', 'max:100'],\n]);\n\n$posts = Post::query()\n    ->when($data['status'] ?? null, fn ($q, $s) => $q->where('status', $s))\n    ->when($data['q'] ?? null, fn ($q, $term) => $q->where('title', 'like', \"%{$term}%\"))\n    ->when($data['sort'] ?? null, function ($q, $sort) {\n        $dir = str_starts_with($sort, '-') ? 'desc' : 'asc';\n        return $q->orderBy(ltrim($sort, '-'), $dir);\n    }, fn ($q) => $q->latest('id'))\n    ->paginate(15);",
+  "lang": "php",
+  "notes": [
+   "in للقائمة البيضاء.",
+   "when للشرط.",
+   "latest كافتراضي."
+  ]
+ },
+ "examples": [
+  {
+   "title": "فلترة بقائمة بيضاء",
+   "difficulty": "easy",
+   "objective": "تطبق فلتر مسموح فقط.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$posts = [\n    ['id' => 1, 'title' => 'أول', 'status' => 'published'],\n    ['id' => 2, 'title' => 'تاني', 'status' => 'draft'],\n    ['id' => 3, 'title' => 'تالت', 'status' => 'published'],\n];\n\nfunction filter(array $rows, array $allowed, array $request): array\n{\n    foreach ($request as $key => $value) {\n        if (!array_key_exists($key, $allowed)) {\n            continue;\n        }\n        $rows = array_values(array_filter($rows, fn ($r) => $r[$key] === $value));\n    }\n    return $rows;\n}\n\n$allowed = ['status' => true];\n\n$r1 = filter($posts, $allowed, ['status' => 'published']);\n$r2 = filter($posts, $allowed, ['status' => 'draft']);\n$r3 = filter($posts, $allowed, ['id' => 1]);\n\necho 'منشور: ', count($r1), \"\\n\";\necho 'مسودة: ', count($r2), \"\\n\";\necho 'فلتر مرفوض (id) رجع الكل: ', count($r3), \"\\n\";",
+   "lines": [
+    [
+     "function filter(...)",
+     "فلترة آمنة."
+    ],
+    [
+     "if (!array_key_exists($key, $allowed))",
+     "رفض غير المسموح."
+    ],
+    [
+     "echo 'فلتر مرفوض ...'",
+     "الحقل مرفوض."
+    ]
+   ],
+   "output": "منشور: 2\nمسودة: 1\nفلتر مرفوض (id) رجع الكل: 3"
+  },
+  {
+   "title": "ترتيب آمن",
+   "difficulty": "medium",
+   "objective": "تطبق ترتيب من قائمة بيضاء.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$rows = [\n    ['id' => 3, 'title' => 'ج'],\n    ['id' => 1, 'title' => 'أ'],\n    ['id' => 2, 'title' => 'ب'],\n];\n\nfunction sortRows(array $rows, ?string $sort, array $allowed): array\n{\n    if ($sort === null) {\n        return $rows;\n    }\n\n    $column = ltrim($sort, '-');\n    if (!in_array($column, $allowed, true)) {\n        return $rows;\n    }\n\n    $desc = str_starts_with($sort, '-');\n    usort($rows, fn ($a, $b) => $desc\n        ? $b[$column] <=> $a[$column]\n        : $a[$column] <=> $b[$column]);\n\n    return $rows;\n}\n\n$allowed = ['id', 'title'];\n\nforeach ([null, 'id', '-id', 'title', 'secret'] as $s) {\n    $out = sortRows($rows, $s, $allowed);\n    echo var_export($s, true), ' → ', implode(',', array_column($out, 'id')), \"\\n\";\n}",
+   "lines": [
+    [
+     "function sortRows(...)",
+     "ترتيب بقائمة بيضاء."
+    ],
+    [
+     "!in_array($column, $allowed, true)",
+     "رفض العمود الغريب."
+    ],
+    [
+     "foreach ([null, 'id', ...])",
+     "خمس حالات."
+    ]
+   ],
+   "output": "NULL → 3,1,2\n'id' → 1,2,3\n'-id' → 3,2,1\n'title' → 1,2,3\n'secret' → 3,1,2"
+  },
+  {
+   "title": "بحث نصي",
+   "difficulty": "hard",
+   "objective": "تبني بحث مع حد أدنى للطول.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$posts = [\n    ['id' => 1, 'title' => 'مقدمة في Laravel'],\n    ['id' => 2, 'title' => 'Eloquent متقدم'],\n    ['id' => 3, 'title' => 'اختبارات Laravel'],\n];\n\nfunction search(array $rows, string $q, int $min = 3): array\n{\n    $q = trim($q);\n    if (mb_strlen($q) < $min) {\n        return [];\n    }\n    return array_values(array_filter(\n        $rows,\n        fn ($r) => mb_stripos($r['title'], $q) !== false\n    ));\n}\n\nforeach (['laravel', 'lar', 'la', ''] as $term) {\n    $found = search($posts, $term);\n    echo '[', $term, '] → ', count($found), ' نتيجة',\n        $found ? ': ' . implode(', ', array_column($found, 'id')) : '', \"\\n\";\n}",
+   "lines": [
+    [
+     "function search(...)",
+     "بحث بحد أدنى."
+    ],
+    [
+     "mb_strlen($q) < $min",
+     "رفض القصير."
+    ],
+    [
+     "mb_stripos($r['title'], $q)",
+     "بحث غير حساس لحالة الحروف."
+    ]
+   ],
+   "output": "[laravel] → 2 نتيجة: 1, 3\n[lar] → 2 نتيجة: 1, 3\n[la] → 0 نتيجة\n[] → 0 نتيجة"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "orderBy من العميل مباشرة",
+   "lang": "php",
+   "wrong": "orderBy($request->sort)",
+   "whyWrong": "حقن وأعمدة غريبة.",
+   "error": "ثغرة SQL.",
+   "right": "قائمة بيضاء.",
+   "prevent": "validate in."
+  },
+  {
+   "title": "فلتر لكل حقل",
+   "lang": "php",
+   "wrong": "فلترة على أعمدة داخلية",
+   "whyWrong": "بيكشف بنية القاعدة.",
+   "error": "تسريب بنية.",
+   "right": "الحقول المعلنة فقط.",
+   "prevent": "وثّق الفلاتر."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الفلتر مش شغال",
+   "meaning": "اسم الحقل غلط أو مش مسموح.",
+   "fix": "راجع القائمة البيضاء."
+  },
+  {
+   "error": "الاستعلام بطيء",
+   "meaning": "ترتيب على عمود بدون فهرس.",
+   "fix": "أضف فهرس أو احظر الترتيب."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "قائمة بيضاء.",
+   "تحقق من الاتجاه.",
+   "فهرس لأعمدة الترتيب."
+  ],
+  "should": [
+   "حد أدنى للبحث.",
+   "توثيق الفلاتر."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "where",
+   "b": "when",
+   "when": "where إلزامي، وwhen شرطي."
+  },
+  {
+   "a": "sort",
+   "b": "search",
+   "when": "sort للترتيب، وsearch للنص."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اقبل status فقط من قيمتين.",
+   "hint": "in",
+   "lang": "php",
+   "solution": "'status' => ['nullable', 'in:draft,published'],"
+  },
+  {
+   "level": "medium",
+   "task": "طبق ترتيب من قائمة بيضاء.",
+   "hint": "ltrim",
+   "lang": "php",
+   "solution": "$column = ltrim($sort, '-'); $dir = str_starts_with($sort, '-') ? 'desc' : 'asc'; abort_unless(in_array($column, ['created_at','id'], true), 422);"
+  },
+  {
+   "level": "hard",
+   "task": "أضف بحث بحد أدنى 3 حروف.",
+   "hint": "mb_strlen",
+   "lang": "php",
+   "solution": "if (mb_strlen(trim($q)) < 3) { return collect(); }"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيحمي من الحقن في الترتيب؟",
+   "options": [
+    "قائمة بيضاء",
+    "trim",
+    "htmlspecialchars",
+    "addslashes"
+   ],
+   "answer": 0,
+   "whyRight": "أسماء محددة.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "للعرض.",
+    "قديم وغير كافي."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيعني نازل؟",
+   "options": [
+    "- قبل الاسم",
+    "+ قبل الاسم",
+    "بدون علامة",
+    "_ بعد الاسم"
+   ],
+   "answer": 0,
+   "whyRight": "اصطلاح شائع.",
+   "whyWrong": [
+    "صح.",
+    "مش مستخدم.",
+    "ده تصاعدي.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "كل حقل في الجدول مناسب للفلترة.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "بيكشف بنية.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "ترتيب على عمود بدون فهرس في جدول كبير، إيه النتيجة؟",
+   "options": [
+    "بطء شديد",
+    "سرعة",
+    "خطأ",
+    "نتائج غلط"
+   ],
+   "answer": 0,
+   "whyRight": "فرز كامل.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "قائمة قابلة للفلترة",
+  "goal": "أضف فلترة وترتيب وبحث آمنين لقائمة مقالات.",
+  "requirements": [
+   "حقول معلنة.",
+   "قائمة بيضاء.",
+   "بحث بحد أدنى.",
+   "ترتيب افتراضي.",
+   "اختبارات."
+  ],
+  "steps": [
+   "حدد الحقول.",
+   "تحقق.",
+   "طبق when.",
+   "أضف الترتيب.",
+   "اختبر حالات غلط."
+  ],
+  "lang": "php",
+  "starter": "$posts = Post::query()->when(...)->paginate(15);",
+  "solution": "public function index(Request $request)\n{\n    $data = $request->validate([\n        'status' => ['nullable', 'in:draft,published,archived'],\n        'sort' => ['nullable', 'in:created_at,-created_at,title,-title,id,-id'],\n        'q' => ['nullable', 'string', 'min:3', 'max:100'],\n    ]);\n\n    $posts = Post::query()\n        ->when($data['status'] ?? null, fn ($q, $s) => $q->where('status', $s))\n        ->when($data['q'] ?? null, fn ($q, $term) => $q->where('title', 'like', '%' . $term . '%'))\n        ->when($data['sort'] ?? null, function ($q, $sort) {\n            $dir = str_starts_with($sort, '-') ? 'desc' : 'asc';\n            return $q->orderBy(ltrim($sort, '-'), $dir);\n        }, fn ($q) => $q->orderByDesc('id'))\n        ->paginate(15)\n        ->appends($request->query());\n\n    return PostResource::collection($posts);\n}",
+  "solutionNotes": "in على sort بتخلي أي عمود غريب مرفوض قبل ما يوصل للاستعلام.",
+  "improvements": [
+   "أضف فهارس.",
+   "أضف توثيق.",
+   "أضف اختبارات للأعمدة المرفوضة."
+  ],
+  "deliverable": "كنترولر + اختبارات."
+ },
+ "summary": [
+  "قائمة بيضاء للحقول.",
+  "التحقق من الاتجاه.",
+  "when للشرط.",
+  "فهرس لأعمدة الترتيب."
+ ],
+ "glossary": [
+  {
+   "ar": "قائمة بيضاء",
+   "en": "Whitelist",
+   "meaning": "المسموح فقط."
+  },
+  {
+   "ar": "فلتر",
+   "en": "Filter",
+   "meaning": "تضييق النتائج."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Conditional Clauses",
+   "url": "https://laravel.com/docs/11.x/queries#conditional-clauses"
+  },
+  {
+   "title": "OWASP — SQL Injection",
+   "url": "https://owasp.org/www-community/attacks/SQL_Injection"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/api_best_practices/rate_limiting",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أفلتر بأمان.",
+  "أرتب بقائمة بيضاء.",
+  "أمنع الحقن."
+ ]
+}
