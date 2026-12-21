@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T20:40:10.212Z
+Generated: 2026-12-21T20:43:22.318Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -52,23 +52,23 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 44 | django_roadmap | Models و Database | Defining Models | `django_roadmap/model_basics/defining_models` | yes | COMPLETE |
 | 45 | django_roadmap | Models و Database | Field Types | `django_roadmap/model_basics/field_types` | yes | COMPLETE |
 | 46 | django_roadmap | Models و Database | Field Options | `django_roadmap/model_basics/field_options` | yes | COMPLETE |
-| 47 | django_roadmap | Models و Database | makemigrations | `django_roadmap/migrations/makemigrations` | — | NOT_STARTED |
-| 48 | django_roadmap | Models و Database | migrate | `django_roadmap/migrations/migrate` | — | NOT_STARTED |
-| 49 | django_roadmap | Models و Database | Migration Files | `django_roadmap/migrations/migration_files` | — | NOT_STARTED |
-| 50 | django_roadmap | Models و Database | Retrieving Objects (all, get, filter) | `django_roadmap/querysets/retrieving_objects` | — | NOT_STARTED |
-| 51 | django_roadmap | Models و Database | Field Lookups | `django_roadmap/querysets/field_lookups` | — | NOT_STARTED |
-| 52 | django_roadmap | Models و Database | QuerySet Methods (order_by, exclude, etc.) | `django_roadmap/querysets/queryset_methods` | — | NOT_STARTED |
-| 53 | django_roadmap | Models و Database | ForeignKey (Many-to-One) | `django_roadmap/relationships/foreign_key` | — | NOT_STARTED |
-| 54 | django_roadmap | Models و Database | ManyToManyField | `django_roadmap/relationships/many_to_many` | — | NOT_STARTED |
-| 55 | django_roadmap | Models و Database | OneToOneField | `django_roadmap/relationships/one_to_one` | — | NOT_STARTED |
-| 56 | django_roadmap | Models و Database | Model Methods | `django_roadmap/model_advanced/model_methods` | — | NOT_STARTED |
-| 57 | django_roadmap | Models و Database | Model Meta Options | `django_roadmap/model_advanced/model_meta` | — | NOT_STARTED |
-| 58 | django_roadmap | Models و Database | Model Managers | `django_roadmap/model_advanced/managers` | — | NOT_STARTED |
-| 59 | django_roadmap | Models و Database | Custom QuerySets | `django_roadmap/model_advanced/custom_querysets` | — | NOT_STARTED |
-| 60 | django_roadmap | Forms | Django Forms | `django_roadmap/form_basics/django_forms` | — | NOT_STARTED |
-| 61 | django_roadmap | Forms | Form Fields | `django_roadmap/form_basics/form_fields` | — | NOT_STARTED |
-| 62 | django_roadmap | Forms | Rendering Forms | `django_roadmap/form_basics/form_rendering` | — | NOT_STARTED |
-| 63 | django_roadmap | Forms | ModelForm Class | `django_roadmap/modelforms/modelform_class` | — | NOT_STARTED |
+| 47 | django_roadmap | Models و Database | makemigrations | `django_roadmap/migrations/makemigrations` | yes | CONTENT_VALIDATED |
+| 48 | django_roadmap | Models و Database | migrate | `django_roadmap/migrations/migrate` | yes | CONTENT_VALIDATED |
+| 49 | django_roadmap | Models و Database | Migration Files | `django_roadmap/migrations/migration_files` | yes | CONTENT_VALIDATED |
+| 50 | django_roadmap | Models و Database | Retrieving Objects (all, get, filter) | `django_roadmap/querysets/retrieving_objects` | yes | CONTENT_VALIDATED |
+| 51 | django_roadmap | Models و Database | Field Lookups | `django_roadmap/querysets/field_lookups` | yes | CONTENT_VALIDATED |
+| 52 | django_roadmap | Models و Database | QuerySet Methods (order_by, exclude, etc.) | `django_roadmap/querysets/queryset_methods` | yes | CONTENT_VALIDATED |
+| 53 | django_roadmap | Models و Database | ForeignKey (Many-to-One) | `django_roadmap/relationships/foreign_key` | yes | CONTENT_VALIDATED |
+| 54 | django_roadmap | Models و Database | ManyToManyField | `django_roadmap/relationships/many_to_many` | yes | CONTENT_VALIDATED |
+| 55 | django_roadmap | Models و Database | OneToOneField | `django_roadmap/relationships/one_to_one` | yes | CONTENT_VALIDATED |
+| 56 | django_roadmap | Models و Database | Model Methods | `django_roadmap/model_advanced/model_methods` | yes | CONTENT_VALIDATED |
+| 57 | django_roadmap | Models و Database | Model Meta Options | `django_roadmap/model_advanced/model_meta` | yes | CONTENT_VALIDATED |
+| 58 | django_roadmap | Models و Database | Model Managers | `django_roadmap/model_advanced/managers` | yes | CONTENT_VALIDATED |
+| 59 | django_roadmap | Models و Database | Custom QuerySets | `django_roadmap/model_advanced/custom_querysets` | yes | CONTENT_VALIDATED |
+| 60 | django_roadmap | Forms | Django Forms | `django_roadmap/form_basics/django_forms` | yes | CONTENT_VALIDATED |
+| 61 | django_roadmap | Forms | Form Fields | `django_roadmap/form_basics/form_fields` | yes | CONTENT_VALIDATED |
+| 62 | django_roadmap | Forms | Rendering Forms | `django_roadmap/form_basics/form_rendering` | yes | CONTENT_VALIDATED |
+| 63 | django_roadmap | Forms | ModelForm Class | `django_roadmap/modelforms/modelform_class` | yes | CONTENT_VALIDATED |
 | 64 | django_roadmap | Forms | Meta Options | `django_roadmap/modelforms/modelform_meta` | — | NOT_STARTED |
 | 65 | django_roadmap | Forms | save() Method | `django_roadmap/modelforms/modelform_save` | — | NOT_STARTED |
 | 66 | django_roadmap | Forms | Field-level Validation | `django_roadmap/form_validation/field_validation` | — | NOT_STARTED |
@@ -322,13 +322,13 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 314 | javascript_roadmap | البرمجة غير المتزامنة | Async Function Syntax | `javascript_roadmap/async_await/async_syntax` | yes | COMPLETE |
 | 315 | javascript_roadmap | البرمجة غير المتزامنة | Await Keyword | `javascript_roadmap/async_await/await_keyword` | yes | COMPLETE |
 | 316 | javascript_roadmap | البرمجة غير المتزامنة | معالجة الأخطاء مع try/catch | `javascript_roadmap/async_await/error_handling` | yes | COMPLETE |
-| 317 | javascript_roadmap | التعامل مع DOM | ما هو DOM؟ | `javascript_roadmap/dom_basics/what_is_dom` | yes | CODE_TESTED |
-| 318 | javascript_roadmap | التعامل مع DOM | اختيار العناصر (getElementById, querySelector, etc.) | `javascript_roadmap/dom_basics/selecting_elements` | yes | CONTENT_VALIDATED |
-| 319 | javascript_roadmap | التعامل مع DOM | التنقل في DOM | `javascript_roadmap/dom_basics/dom_traversal` | yes | CONTENT_VALIDATED |
-| 320 | javascript_roadmap | التعامل مع DOM | إنشاء وإضافة عناصر | `javascript_roadmap/dom_manipulation/create_elements` | yes | CONTENT_VALIDATED |
-| 321 | javascript_roadmap | التعامل مع DOM | تعديل المحتوى والخصائص | `javascript_roadmap/dom_manipulation/modify_elements` | — | NOT_STARTED |
-| 322 | javascript_roadmap | التعامل مع DOM | حذف العناصر | `javascript_roadmap/dom_manipulation/remove_elements` | — | NOT_STARTED |
-| 323 | javascript_roadmap | التعامل مع DOM | Event Listeners | `javascript_roadmap/events/event_listeners` | — | NOT_STARTED |
+| 317 | javascript_roadmap | التعامل مع DOM | ما هو DOM؟ | `javascript_roadmap/dom_basics/what_is_dom` | yes | COMPLETE |
+| 318 | javascript_roadmap | التعامل مع DOM | اختيار العناصر (getElementById, querySelector, etc.) | `javascript_roadmap/dom_basics/selecting_elements` | yes | COMPLETE |
+| 319 | javascript_roadmap | التعامل مع DOM | التنقل في DOM | `javascript_roadmap/dom_basics/dom_traversal` | yes | COMPLETE |
+| 320 | javascript_roadmap | التعامل مع DOM | إنشاء وإضافة عناصر | `javascript_roadmap/dom_manipulation/create_elements` | yes | COMPLETE |
+| 321 | javascript_roadmap | التعامل مع DOM | تعديل المحتوى والخصائص | `javascript_roadmap/dom_manipulation/modify_elements` | yes | CONTENT_VALIDATED |
+| 322 | javascript_roadmap | التعامل مع DOM | حذف العناصر | `javascript_roadmap/dom_manipulation/remove_elements` | yes | CONTENT_VALIDATED |
+| 323 | javascript_roadmap | التعامل مع DOM | Event Listeners | `javascript_roadmap/events/event_listeners` | yes | CONTENT_VALIDATED |
 | 324 | javascript_roadmap | التعامل مع DOM | Event Object | `javascript_roadmap/events/event_object` | — | NOT_STARTED |
 | 325 | javascript_roadmap | التعامل مع DOM | Event Bubbling و Capturing | `javascript_roadmap/events/event_propagation` | — | NOT_STARTED |
 | 326 | javascript_roadmap | التعامل مع DOM | Event Delegation | `javascript_roadmap/events/event_delegation` | — | NOT_STARTED |
@@ -526,16 +526,16 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 518 | nextjs_roadmap | Rendering Strategies | مفهوم ISR | `nextjs_roadmap/isr/isr_concept` | yes | COMPLETE |
 | 519 | nextjs_roadmap | Rendering Strategies | Revalidate Option | `nextjs_roadmap/isr/revalidate` | yes | COMPLETE |
 | 520 | nextjs_roadmap | Rendering Strategies | On-Demand Revalidation | `nextjs_roadmap/isr/on_demand_revalidation` | yes | COMPLETE |
-| 521 | nextjs_roadmap | Rendering Strategies | Data Fetching مع useEffect | `nextjs_roadmap/csr/useeffect_fetching` | yes | CODE_TESTED |
-| 522 | nextjs_roadmap | Rendering Strategies | SWR و React Query | `nextjs_roadmap/csr/swr_react_query` | yes | CODE_TESTED |
+| 521 | nextjs_roadmap | Rendering Strategies | Data Fetching مع useEffect | `nextjs_roadmap/csr/useeffect_fetching` | yes | COMPLETE |
+| 522 | nextjs_roadmap | Rendering Strategies | SWR و React Query | `nextjs_roadmap/csr/swr_react_query` | yes | COMPLETE |
 | 523 | nextjs_roadmap | جلب البيانات | Fetch API | `nextjs_roadmap/server_side_fetching/fetch_api` | yes | COMPLETE |
 | 524 | nextjs_roadmap | جلب البيانات | Data Fetching في Server Components | `nextjs_roadmap/server_side_fetching/server_components_data` | yes | COMPLETE |
 | 525 | nextjs_roadmap | جلب البيانات | Parallel و Sequential Fetching | `nextjs_roadmap/server_side_fetching/parallel_sequential` | yes | COMPLETE |
-| 526 | nextjs_roadmap | جلب البيانات | SWR | `nextjs_roadmap/client_side_fetching/swr` | yes | CODE_TESTED |
-| 527 | nextjs_roadmap | جلب البيانات | React Query | `nextjs_roadmap/client_side_fetching/react_query` | yes | CODE_TESTED |
-| 528 | nextjs_roadmap | جلب البيانات | Request Memoization | `nextjs_roadmap/caching/request_memoization` | yes | CODE_TESTED |
-| 529 | nextjs_roadmap | جلب البيانات | Data Cache | `nextjs_roadmap/caching/data_cache` | yes | CODE_TESTED |
-| 530 | nextjs_roadmap | جلب البيانات | Full Route Cache | `nextjs_roadmap/caching/full_route_cache` | yes | CODE_TESTED |
+| 526 | nextjs_roadmap | جلب البيانات | SWR | `nextjs_roadmap/client_side_fetching/swr` | yes | COMPLETE |
+| 527 | nextjs_roadmap | جلب البيانات | React Query | `nextjs_roadmap/client_side_fetching/react_query` | yes | COMPLETE |
+| 528 | nextjs_roadmap | جلب البيانات | Request Memoization | `nextjs_roadmap/caching/request_memoization` | yes | COMPLETE |
+| 529 | nextjs_roadmap | جلب البيانات | Data Cache | `nextjs_roadmap/caching/data_cache` | yes | COMPLETE |
+| 530 | nextjs_roadmap | جلب البيانات | Full Route Cache | `nextjs_roadmap/caching/full_route_cache` | yes | COMPLETE |
 | 531 | nextjs_roadmap | API Routes | إنشاء API Routes | `nextjs_roadmap/api_basics/creating_apis` | — | NOT_STARTED |
 | 532 | nextjs_roadmap | API Routes | Request و Response | `nextjs_roadmap/api_basics/request_response` | — | NOT_STARTED |
 | 533 | nextjs_roadmap | API Routes | HTTP Methods | `nextjs_roadmap/api_basics/http_methods` | — | NOT_STARTED |
@@ -850,21 +850,21 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 842 | react_roadmap | React Hooks | Custom Hooks | `react_roadmap/other_hooks/custom_hooks` | yes | COMPLETE |
 | 843 | react_roadmap | التوجيه (Routing) | إعداد React Router | `react_roadmap/react_router/router_setup` | yes | COMPLETE |
 | 844 | react_roadmap | التوجيه (Routing) | Routes و Route | `react_roadmap/react_router/routes` | yes | COMPLETE |
-| 845 | react_roadmap | التوجيه (Routing) | Link و NavLink | `react_roadmap/react_router/link_navlink` | — | NOT_STARTED |
-| 846 | react_roadmap | التوجيه (Routing) | URL Parameters | `react_roadmap/router_advanced/url_parameters` | — | NOT_STARTED |
-| 847 | react_roadmap | التوجيه (Routing) | Nested Routes | `react_roadmap/router_advanced/nested_routes` | — | NOT_STARTED |
-| 848 | react_roadmap | التوجيه (Routing) | Programmatic Navigation | `react_roadmap/router_advanced/programmatic_navigation` | — | NOT_STARTED |
-| 849 | react_roadmap | التوجيه (Routing) | Protected Routes | `react_roadmap/router_advanced/protected_routes` | — | NOT_STARTED |
-| 850 | react_roadmap | التنسيق (Styling) | Inline Styles | `react_roadmap/styling_methods/inline_styles` | — | NOT_STARTED |
-| 851 | react_roadmap | التنسيق (Styling) | CSS Modules | `react_roadmap/styling_methods/css_modules` | — | NOT_STARTED |
-| 852 | react_roadmap | التنسيق (Styling) | Styled Components | `react_roadmap/styling_methods/styled_components` | — | NOT_STARTED |
-| 853 | react_roadmap | التنسيق (Styling) | Material-UI (MUI) | `react_roadmap/ui_libraries/material_ui` | — | NOT_STARTED |
-| 854 | react_roadmap | التنسيق (Styling) | Ant Design | `react_roadmap/ui_libraries/ant_design` | — | NOT_STARTED |
-| 855 | react_roadmap | التنسيق (Styling) | Chakra UI | `react_roadmap/ui_libraries/chakra_ui` | — | NOT_STARTED |
-| 856 | react_roadmap | التنسيق (Styling) | Tailwind CSS | `react_roadmap/ui_libraries/tailwind_css` | — | NOT_STARTED |
-| 857 | react_roadmap | جلب البيانات | Fetch API | `react_roadmap/api_calls/fetch_api` | — | NOT_STARTED |
-| 858 | react_roadmap | جلب البيانات | Axios | `react_roadmap/api_calls/axios` | — | NOT_STARTED |
-| 859 | react_roadmap | جلب البيانات | Async/Await مع useEffect | `react_roadmap/api_calls/async_await` | — | NOT_STARTED |
+| 845 | react_roadmap | التوجيه (Routing) | Link و NavLink | `react_roadmap/react_router/link_navlink` | yes | CODE_TESTED |
+| 846 | react_roadmap | التوجيه (Routing) | URL Parameters | `react_roadmap/router_advanced/url_parameters` | yes | CODE_TESTED |
+| 847 | react_roadmap | التوجيه (Routing) | Nested Routes | `react_roadmap/router_advanced/nested_routes` | yes | CODE_TESTED |
+| 848 | react_roadmap | التوجيه (Routing) | Programmatic Navigation | `react_roadmap/router_advanced/programmatic_navigation` | yes | CODE_TESTED |
+| 849 | react_roadmap | التوجيه (Routing) | Protected Routes | `react_roadmap/router_advanced/protected_routes` | yes | CODE_TESTED |
+| 850 | react_roadmap | التنسيق (Styling) | Inline Styles | `react_roadmap/styling_methods/inline_styles` | yes | CODE_TESTED |
+| 851 | react_roadmap | التنسيق (Styling) | CSS Modules | `react_roadmap/styling_methods/css_modules` | yes | CODE_TESTED |
+| 852 | react_roadmap | التنسيق (Styling) | Styled Components | `react_roadmap/styling_methods/styled_components` | yes | CODE_TESTED |
+| 853 | react_roadmap | التنسيق (Styling) | Material-UI (MUI) | `react_roadmap/ui_libraries/material_ui` | yes | CODE_TESTED |
+| 854 | react_roadmap | التنسيق (Styling) | Ant Design | `react_roadmap/ui_libraries/ant_design` | yes | CODE_TESTED |
+| 855 | react_roadmap | التنسيق (Styling) | Chakra UI | `react_roadmap/ui_libraries/chakra_ui` | yes | CODE_TESTED |
+| 856 | react_roadmap | التنسيق (Styling) | Tailwind CSS | `react_roadmap/ui_libraries/tailwind_css` | yes | CODE_TESTED |
+| 857 | react_roadmap | جلب البيانات | Fetch API | `react_roadmap/api_calls/fetch_api` | yes | CODE_TESTED |
+| 858 | react_roadmap | جلب البيانات | Axios | `react_roadmap/api_calls/axios` | yes | CODE_TESTED |
+| 859 | react_roadmap | جلب البيانات | Async/Await مع useEffect | `react_roadmap/api_calls/async_await` | yes | CODE_TESTED |
 | 860 | react_roadmap | جلب البيانات | React Query (TanStack Query) | `react_roadmap/data_libraries/react_query` | — | NOT_STARTED |
 | 861 | react_roadmap | جلب البيانات | SWR | `react_roadmap/data_libraries/swr` | — | NOT_STARTED |
 | 862 | react_roadmap | جلب البيانات | RTK Query | `react_roadmap/data_libraries/rtk_query` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 189 with a V3 replacement, 178 complete.
+Totals: 1014 original topics, 224 with a V3 replacement, 189 complete.
