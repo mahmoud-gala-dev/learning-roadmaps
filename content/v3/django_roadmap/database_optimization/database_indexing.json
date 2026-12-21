@@ -85,7 +85,7 @@
    "objective": "أساسي.",
    "lang": "python",
    "setup": null,
-   "code": "import os\nimport sqlite3\n\ndb = sqlite3.connect(os.environ[\"NOUR_DB\"])\n\nprint(\"الفهارس الموجودة على store_product:\")\nfor row in db.execute(\"PRAGMA index_list('store_product')\"):\n    print(\" \", row[1], \"| unique:\", row[2])\n\nprint(\"بحث بالـ sku:\")\nfor row in db.execute(\"EXPLAIN QUERY PLAN SELECT * FROM store_product WHERE sku = 'SKU-1001'\"):\n    print(\" \", row[-1])\n\nprint(\"بحث بالوصف (مفيش فهرس):\")\nfor row in db.execute(\"EXPLAIN QUERY PLAN SELECT * FROM store_product WHERE description = 'x'\"):\n    print(\" \", row[-1])",
+   "code": "import sqlite3\n\ndb = sqlite3.connect(\":memory:\")\ndb.execute(\"CREATE TABLE products (id INTEGER PRIMARY KEY, sku TEXT UNIQUE, name TEXT, description TEXT, category_id INTEGER, created_at TEXT)\")\ndb.executemany(\n    \"INSERT INTO products (id, sku, name, description, category_id, created_at) VALUES (?, ?, ?, ?, ?, ?)\",\n    [\n        (1, \"SKU-1001\", \"شاشة 27 بوصة\", \"شاشة للتصميم\", 1, \"2026-10-01\"),\n        (2, \"SKU-1002\", \"شاشة 24 بوصة\", \"شاشة مكتب\", 1, \"2026-10-05\"),\n        (3, \"SKU-2001\", \"كيبورد ميكانيكي\", \"كيبورد للألعاب\", 2, \"2026-10-09\"),\n        (4, \"SKU-2002\", \"ماوس لاسلكي\", \"ماوس صامت\", 2, \"2026-10-12\"),\n    ],\n)\n\nprint(\"الفهارس على الجدول:\")\nfor row in db.execute(\"PRAGMA index_list('products')\"):\n    print(\" \", row[1], \"| unique:\", row[2])\n\nprint(\"بحث بالـ sku (عليه فهرس من UNIQUE):\")\nfor row in db.execute(\"EXPLAIN QUERY PLAN SELECT * FROM products WHERE sku = 'SKU-1001'\"):\n    print(\" \", row[-1])\n\nprint(\"بحث بالوصف (مفيش فهرس):\")\nfor row in db.execute(\"EXPLAIN QUERY PLAN SELECT * FROM products WHERE description = 'ماوس صامت'\"):\n    print(\" \", row[-1])",
    "lines": [
     [
      "db_index=True",
@@ -104,7 +104,7 @@
      "مسح كامل للجدول، وده اللي بيتحسن بالفهرس."
     ]
    ],
-   "output": "الفهارس الموجودة على store_product:\n  idx_product_sku | unique: 0\n  store_product_category_id_574bae65 | unique: 0\n  sqlite_autoindex_store_product_2 | unique: 1\n  sqlite_autoindex_store_product_1 | unique: 1\nبحث بالـ sku:\n  SEARCH store_product USING INDEX sqlite_autoindex_store_product_2 (sku=?)\nبحث بالوصف (مفيش فهرس):\n  SCAN store_product",
+   "output": "الفهارس على الجدول:\n  sqlite_autoindex_products_1 | unique: 1\nبحث بالـ sku (عليه فهرس من UNIQUE):\n  SEARCH products USING INDEX sqlite_autoindex_products_1 (sku=?)\nبحث بالوصف (مفيش فهرس):\n  SCAN products",
    "experiments": [
     [
      "تفلتر على حقل بلا فهرس",
@@ -125,26 +125,26 @@
    "objective": "ترتيب الحقول.",
    "lang": "python",
    "setup": null,
-   "code": "import os\nimport sqlite3\n\ndb = sqlite3.connect(os.environ[\"NOUR_DB\"])\ndb.execute(\"CREATE INDEX IF NOT EXISTS cat_created_idx ON store_product(category_id, created_at DESC)\")\n\nfor row in db.execute(\"\"\"EXPLAIN QUERY PLAN\nSELECT id, name FROM store_product\nWHERE category_id = 1\nORDER BY created_at DESC\nLIMIT 20\"\"\"):\n    print(row[-1])",
+   "code": "import sqlite3\n\ndb = sqlite3.connect(\":memory:\")\ndb.execute(\"CREATE TABLE products (id INTEGER PRIMARY KEY, sku TEXT UNIQUE, name TEXT, description TEXT, category_id INTEGER, created_at TEXT)\")\ndb.executemany(\n    \"INSERT INTO products (id, sku, name, description, category_id, created_at) VALUES (?, ?, ?, ?, ?, ?)\",\n    [\n        (1, \"SKU-1001\", \"شاشة 27 بوصة\", \"شاشة للتصميم\", 1, \"2026-10-01\"),\n        (2, \"SKU-1002\", \"شاشة 24 بوصة\", \"شاشة مكتب\", 1, \"2026-10-05\"),\n        (3, \"SKU-2001\", \"كيبورد ميكانيكي\", \"كيبورد للألعاب\", 2, \"2026-10-09\"),\n        (4, \"SKU-2002\", \"ماوس لاسلكي\", \"ماوس صامت\", 2, \"2026-10-12\"),\n    ],\n)\n\ndb.execute(\"CREATE INDEX cat_created_idx ON products(category_id, created_at DESC)\")\n\nfor row in db.execute(\"\"\"\n    EXPLAIN QUERY PLAN\n    SELECT id, name FROM products\n    WHERE category_id = 1\n    ORDER BY created_at DESC\n    LIMIT 20\n\"\"\"):\n    print(row[-1])",
    "lines": [
     [
      "fields=[category, -created_at]",
-     "ترتيب الحقول هو ترتيب الاستعلام."
+     "ترتيب الحقول زي ترتيب الاستعلام."
     ],
     [
      "category_id الأول",
-     "الفلترة بتبدأ بيه، فلازم يبقى أول حقل."
+     "الفلترة بتبدأ بيه."
     ],
     [
      "created_at DESC",
-     "نفس اتجاه الترتيب في الاستعلام."
+     "نفس اتجاه الترتيب."
     ],
     [
      "LIMIT 20",
-     "الفهرس بيرجّع أول 20 صف من غير ترتيب إضافي."
+     "أول 20 صف من غير ترتيب إضافي."
     ]
    ],
-   "output": "SEARCH store_product USING INDEX cat_created_idx (category_id=?)",
+   "output": "SEARCH products USING INDEX cat_created_idx (category_id=?)",
    "experiments": [
     [
      "تعكس الترتيب",
@@ -165,26 +165,26 @@
    "objective": "قياس.",
    "lang": "python",
    "setup": null,
-   "code": "import os\nimport sqlite3\n\ndb = sqlite3.connect(os.environ[\"NOUR_DB\"])\ndb.execute(\"CREATE INDEX IF NOT EXISTS cat_created_idx ON store_product(category_id, created_at DESC)\")\n\nsql = \"\"\"SELECT id, name FROM store_product\nWHERE category_id = 1\nORDER BY created_at DESC\nLIMIT 3\"\"\"\n\nprint(\"خطة التنفيذ:\")\nfor row in db.execute(\"EXPLAIN QUERY PLAN \" + sql):\n    print(\" \", row[-1])\n\nprint(\"النتيجة:\")\nfor row in db.execute(sql):\n    print(\" \", row)",
+   "code": "import sqlite3\n\ndb = sqlite3.connect(\":memory:\")\ndb.execute(\"CREATE TABLE products (id INTEGER PRIMARY KEY, sku TEXT UNIQUE, name TEXT, description TEXT, category_id INTEGER, created_at TEXT)\")\ndb.executemany(\n    \"INSERT INTO products (id, sku, name, description, category_id, created_at) VALUES (?, ?, ?, ?, ?, ?)\",\n    [\n        (1, \"SKU-1001\", \"شاشة 27 بوصة\", \"شاشة للتصميم\", 1, \"2026-10-01\"),\n        (2, \"SKU-1002\", \"شاشة 24 بوصة\", \"شاشة مكتب\", 1, \"2026-10-05\"),\n        (3, \"SKU-2001\", \"كيبورد ميكانيكي\", \"كيبورد للألعاب\", 2, \"2026-10-09\"),\n        (4, \"SKU-2002\", \"ماوس لاسلكي\", \"ماوس صامت\", 2, \"2026-10-12\"),\n    ],\n)\n\ndb.execute(\"CREATE INDEX cat_created_idx ON products(category_id, created_at DESC)\")\n\nsql = \"\"\"SELECT id, name FROM products\nWHERE category_id = 1\nORDER BY created_at DESC\nLIMIT 2\"\"\"\n\nprint(\"خطة التنفيذ:\")\nfor row in db.execute(\"EXPLAIN QUERY PLAN \" + sql):\n    print(\" \", row[-1])\n\nprint(\"النتيجة:\")\nfor row in db.execute(sql):\n    print(\" \", row)",
    "lines": [
     [
      "EXPLAIN QUERY PLAN",
-     "بيوري الخطة اللي القاعدة اختارتها."
+     "الخطة اللي القاعدة اختارتها."
     ],
     [
      "SEARCH ... USING INDEX",
      "الفهرس اتستخدم للفلترة والترتيب."
     ],
     [
-     "LIMIT 3",
-     "القاعدة بتقف بعد أول 3 صفوف."
+     "LIMIT 2",
+     "القاعدة بتقف بعد أول صفين."
     ],
     [
      "EXPLAIN ANALYZE",
-     "نسخة Postgres اللي بتنفّذ وتقيس الزمن الفعلي."
+     "نسخة Postgres اللي بتقيس الزمن الفعلي."
     ]
    ],
-   "output": "خطة التنفيذ:\n  SEARCH store_product USING INDEX cat_created_idx (category_id=?)\nالنتيجة:\n  (2, 'شاشة 24 بوصة')\n  (1, 'شاشة 27 بوصة')",
+   "output": "خطة التنفيذ:\n  SEARCH products USING INDEX cat_created_idx (category_id=?)\nالنتيجة:\n  (2, 'شاشة 24 بوصة')\n  (1, 'شاشة 27 بوصة')",
    "experiments": [
     [
      "تفترض بلا قياس",
@@ -205,26 +205,26 @@
    "objective": "تطابق.",
    "lang": "python",
    "setup": null,
-   "code": "import os\nimport sqlite3\n\ndb = sqlite3.connect(os.environ[\"NOUR_DB\"])\ndb.execute(\"DROP INDEX IF EXISTS idx_created_only\")\ndb.execute(\"DROP INDEX IF EXISTS cat_created_idx\")\ndb.execute(\"CREATE INDEX idx_created_only ON store_product(created_at)\")\n\nsql = \"SELECT id FROM store_product WHERE category_id = 1 ORDER BY created_at DESC LIMIT 5\"\nprint(\"فهرس على created_at لوحده:\")\nfor row in db.execute(\"EXPLAIN QUERY PLAN \" + sql):\n    print(\" \", row[-1])\n\ndb.execute(\"CREATE INDEX cat_created_idx ON store_product(category_id, created_at)\")\nprint(\"فهرس مركب (category_id, created_at):\")\nfor row in db.execute(\"EXPLAIN QUERY PLAN \" + sql):\n    print(\" \", row[-1])",
+   "code": "import sqlite3\n\ndb = sqlite3.connect(\":memory:\")\ndb.execute(\"CREATE TABLE products (id INTEGER PRIMARY KEY, sku TEXT UNIQUE, name TEXT, description TEXT, category_id INTEGER, created_at TEXT)\")\ndb.executemany(\n    \"INSERT INTO products (id, sku, name, description, category_id, created_at) VALUES (?, ?, ?, ?, ?, ?)\",\n    [\n        (1, \"SKU-1001\", \"شاشة 27 بوصة\", \"شاشة للتصميم\", 1, \"2026-10-01\"),\n        (2, \"SKU-1002\", \"شاشة 24 بوصة\", \"شاشة مكتب\", 1, \"2026-10-05\"),\n        (3, \"SKU-2001\", \"كيبورد ميكانيكي\", \"كيبورد للألعاب\", 2, \"2026-10-09\"),\n        (4, \"SKU-2002\", \"ماوس لاسلكي\", \"ماوس صامت\", 2, \"2026-10-12\"),\n    ],\n)\n\nsql = \"SELECT id FROM products WHERE category_id = 1 ORDER BY created_at DESC LIMIT 3\"\n\ndb.execute(\"CREATE INDEX idx_created_only ON products(created_at)\")\nprint(\"فهرس على created_at لوحده:\")\nfor row in db.execute(\"EXPLAIN QUERY PLAN \" + sql):\n    print(\" \", row[-1])\n\ndb.execute(\"DROP INDEX idx_created_only\")\ndb.execute(\"CREATE INDEX cat_created_idx ON products(category_id, created_at)\")\nprint(\"فهرس مركب (category_id, created_at):\")\nfor row in db.execute(\"EXPLAIN QUERY PLAN \" + sql):\n    print(\" \", row[-1])",
    "lines": [
     [
      "الفهرس المفرد",
-     "بيفيد الترتيب بس، والفلترة بتحصل بعده."
+     "بيفيد الترتيب بس، والفلترة بعده."
     ],
     [
      "الفهرس المركب",
-     "بيفلتر ويرتّب في نفس الخطوة."
+     "بيفلتر ويرتّب في خطوة واحدة."
     ],
     [
      "ترتيب الحقول",
      "الحقل اللي في WHERE بييجي الأول."
     ],
     [
-     "النتيجة",
-     "الفهرس لازم يطابق شكل الاستعلام."
+     "TEMP B-TREE",
+     "ترتيب مؤقت بيظهر لما الفهرس مش مطابق."
     ]
    ],
-   "output": "فهرس على created_at لوحده:\n  SEARCH store_product USING INDEX store_product_category_id_574bae65 (category_id=?)\n  USE TEMP B-TREE FOR ORDER BY\nفهرس مركب (category_id, created_at):\n  SEARCH store_product USING COVERING INDEX cat_created_idx (category_id=?)",
+   "output": "فهرس على created_at لوحده:\n  SCAN products USING INDEX idx_created_only\nفهرس مركب (category_id, created_at):\n  SEARCH products USING COVERING INDEX cat_created_idx (category_id=?)",
    "experiments": [
     [
      "فهرس منفصل لكل حقل",
