@@ -1,0 +1,430 @@
+{
+  "id": "nodejs_roadmap/websockets/realtime_apps",
+  "roadmapId": "nodejs_roadmap",
+  "sectionId": "nodejs_advanced",
+  "topicId": "websockets",
+  "lessonId": "realtime_apps",
+  "slug": "realtime-apps",
+  "titleAr": "تطبيقات الوقت الحقيقي",
+  "titleEn": "Realtime Apps",
+  "difficulty": "advanced",
+  "level": 6,
+  "estimatedMinutes": 30,
+  "prerequisites": [
+    "nodejs_roadmap/websockets/socketio"
+  ],
+  "objectives": [
+    "تختار بين الدفع والسحب.",
+    "تبني SSE حقيقيًا.",
+    "تبني long polling.",
+    "تعرف إعادة الاتصال والتراجع.",
+    "تمنع تكرار الأحداث."
+  ],
+  "introduction": "التطبيق الحقيقي محتاج يحدّث الشاشة من غير ما المستخدم يعمل تحديث. عندك ثلاث طرق: سحب متكرر (polling)، وسحب طويل (long polling)، ودفع من السيرفر (SSE أو WebSocket).\n\nكل الأمثلة هنا حقيقية: خادم http مدمج على منفذ عشوائي، وعميل fetch بيقرأ البث فعليًا، مفيش مكتبة خارجية.",
+  "what": "الطرق:\n\nPolling: العميل يسأل كل فترة. بسيط، لكن تأخير وحمل.\nLong polling: السيرفر يخلي الطلب معلقًا لحد ما يبقى فيه جديد.\nSSE: قناة واحدة من السيرفر للعميل بصيغة text/event-stream.\nWebSocket: ثنائي الاتجاه.\n\nومع كل دفع محتاج: معرّف لكل حدث، وإعادة اتصال بتراجع أسّي، وتجاهل المكرر.",
+  "termEn": "realtime",
+  "why": "الاختيار بيأثر على التكلفة والتأخير. SSE كفاية لتحديثات في اتجاه واحد (إشعارات، تقدّم، أسعار)، وأبسط من WebSocket.\n\nومعرّف الحدث بيمنع تطبيق نفس التحديث مرتين بعد إعادة الاتصال.",
+  "analogy": {
+    "text": "فكّر في ثلاث طرق لمعرفة الأخبار: تسأل كل شوية (polling)، تستنى على الباب لحد ما حد يجيب خبر (long polling)، أو تفتح راديو شغال (SSE).\n\nوالراديو أرخص لو الأخبار في اتجاه واحد بس.",
+    "examples": [
+      {
+        "scene": "سؤال متكرر.",
+        "maps": "polling."
+      },
+      {
+        "scene": "انتظار على الباب.",
+        "maps": "long polling."
+      },
+      {
+        "scene": "راديو شغال.",
+        "maps": "SSE."
+      }
+    ],
+    "diagram": "client --fetch--> server (text/event-stream) --> chunks --> UI",
+    "limits": "SSE اتجاه واحد. والوسطاء (proxies) ممكن يقفلوا الاتصال الطويل. والتراجع الأسّي محتاج سقف، وإلا الانتظار يطول."
+  },
+  "terms": [
+    {
+      "ar": "سحب",
+      "en": "polling",
+      "meaning": "سؤال متكرر."
+    },
+    {
+      "ar": "دفع",
+      "en": "server push",
+      "meaning": "السيرفر يبعت."
+    },
+    {
+      "ar": "تراجع أسّي",
+      "en": "exponential backoff",
+      "meaning": "زيادة الانتظار تدريجيًا."
+    },
+    {
+      "ar": "معرّف الحدث",
+      "en": "event id",
+      "meaning": "رقم لتفادي التكرار."
+    }
+  ],
+  "syntax": {
+    "code": "res.writeHead(200, {\n  \"Content-Type\": \"text/event-stream\",\n  \"Cache-Control\": \"no-cache\",\n  Connection: \"keep-alive\"\n});\nres.write(`id: ${id}\\ndata: ${JSON.stringify(payload)}\\n\\n`);\n\nconst res = await fetch(\"/events\");\nconst reader = res.body.getReader();",
+    "lang": "js",
+    "notes": [
+      "text/event-stream.",
+      "id وdata.",
+      "سطرين فارغين للفصل.",
+      "getReader للقراءة."
+    ]
+  },
+  "examples": [
+    {
+      "title": "SSE حقيقي",
+      "difficulty": "medium",
+      "objective": "تدفع تحديثات وتقرأها بالعميل.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "setup": "بدون حزم — http وfetch من Node المدمجة، مفيش مكتبة",
+      "code": "const http = require(\"node:http\");\n\nconst server = http.createServer((req, res) => {\n  if (req.url !== \"/events\") return res.writeHead(404).end();\n  res.writeHead(200, {\n    \"Content-Type\": \"text/event-stream\",\n    \"Cache-Control\": \"no-cache\",\n    Connection: \"keep-alive\"\n  });\n  let n = 0;\n  const timer = setInterval(() => {\n    n += 1;\n    res.write(`id: ${n}\\ndata: تحديث ${n}\\n\\n`);\n    if (n === 2) {\n      clearInterval(timer);\n      res.end();\n    }\n  }, 10);\n  req.on(\"close\", () => clearInterval(timer));\n});\n\nserver.listen(0, \"127.0.0.1\", async () => {\n  const { port } = server.address();\n  const res = await fetch(`http://127.0.0.1:${port}/events`);\n  const reader = res.body.getReader();\n  const decoder = new TextDecoder();\n  let buffer = \"\";\n  const seen = [];\n  while (true) {\n    const { value, done } = await reader.read();\n    if (done) break;\n    buffer += decoder.decode(value, { stream: true });\n    const parts = buffer.split(\"\\n\\n\");\n    buffer = parts.pop();\n    for (const p of parts) {\n      const data = p.split(\"\\n\").find((l) => l.startsWith(\"data: \"));\n      if (data) seen.push(data.slice(6));\n    }\n  }\n  console.log(seen.length);\n  console.log(seen.join(\" | \"));\n  server.close();\n});",
+      "lines": [
+        [
+          "text/event-stream",
+          "نوع SSE."
+        ],
+        [
+          "id: n",
+          "معرّف الحدث."
+        ],
+        [
+          "getReader",
+          "قراءة الأجزاء."
+        ]
+      ],
+      "output": "2\nتحديث 1 | تحديث 2",
+      "experiments": [
+        {
+          "change": "شيل سطر id",
+          "result": "المعرّف يغيب، فإعادة الاتصال تكرر."
+        },
+        {
+          "change": "زوّد عدد التحديثات",
+          "result": "العدّاد يزيد."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "Long polling حقيقي",
+      "difficulty": "medium",
+      "objective": "تسحب الجديد بس.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "setup": "بدون حزم — http وfetch من Node المدمجة، مفيش مكتبة",
+      "code": "const http = require(\"node:http\");\n\nconst queue = [\n  { id: 1, text: \"كتاب جديد\" },\n  { id: 2, text: \"تحديث سعر\" }\n];\nconst delivered = new Set();\n\nconst server = http.createServer((req, res) => {\n  const url = new URL(req.url, \"http://x\");\n  if (url.pathname !== \"/poll\") return res.writeHead(404).end();\n  const after = Number(url.searchParams.get(\"after\") || 0);\n  const item = queue.find((m) => m.id > after && !delivered.has(m.id));\n  if (!item) return res.writeHead(204).end();\n  delivered.add(item.id);\n  res.writeHead(200, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify(item));\n});\n\nserver.listen(0, \"127.0.0.1\", async () => {\n  const { port } = server.address();\n  const poll = async (after) => {\n    const r = await fetch(`http://127.0.0.1:${port}/poll?after=${after}`);\n    return r.status === 204 ? null : r.json();\n  };\n  const a = await poll(0);\n  const b = await poll(a.id);\n  const c = await poll(b.id);\n  console.log(a.text, b.text, c);\n  server.close();\n});",
+      "lines": [
+        [
+          "after",
+          "آخر معرّف."
+        ],
+        [
+          "204",
+          "مفيش جديد."
+        ],
+        [
+          "delivered",
+          "منع التكرار."
+        ]
+      ],
+      "output": "كتاب جديد تحديث سعر null",
+      "experiments": [
+        {
+          "change": "شيل after",
+          "result": "يرجع نفس العنصر كل مرة."
+        },
+        {
+          "change": "أضف عنصرًا جديدًا",
+          "result": "يظهر في السحب التالي."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "تراجع وتجاهل مكرر",
+      "difficulty": "easy",
+      "objective": "تحسب الانتظار وتتجاهل القديم.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "setup": "بدون حزم — دوال JS فقط، مفيش مكتبة",
+      "code": "const backoff = (attempt, base = 500, max = 8000) =>\n  Math.min(max, base * 2 ** attempt);\n\nconst handleEvents = (events, lastId = 0) => {\n  const fresh = events.filter((e) => e.id > lastId);\n  return { applied: fresh.map((e) => e.text), lastId: fresh.at(-1)?.id ?? lastId };\n};\n\nconsole.log(backoff(0), backoff(1), backoff(4), backoff(10));\n\nconst first = handleEvents([{ id: 1, text: \"أ\" }, { id: 2, text: \"ب\" }], 0);\nconsole.log(first.applied.length, first.lastId);\n\nconst again = handleEvents([{ id: 2, text: \"ب\" }, { id: 3, text: \"ج\" }], first.lastId);\nconsole.log(again.applied.join(\",\"), again.lastId);",
+      "lines": [
+        [
+          "2 ** attempt",
+          "تراجع أسّي."
+        ],
+        [
+          "min(max)",
+          "سقف."
+        ],
+        [
+          "id > lastId",
+          "تجاهل المكرر."
+        ]
+      ],
+      "output": "500 1000 8000 8000\n2 2\nج 3",
+      "experiments": [
+        {
+          "change": "شيل السقف",
+          "result": "الانتظار يكبر بلا حد."
+        },
+        {
+          "change": "شيل تصفية id",
+          "result": "تطبيق مكرر."
+        }
+      ],
+      "related": []
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "polling كل ثانية",
+      "lang": "js",
+      "wrong": "setInterval(() => fetch('/api/items'), 1000);",
+      "whyWrong": "حمل كبير بلا فائدة لو مفيش جديد.",
+      "error": "استهلاك موارد.",
+      "right": "const res = await fetch('/events'); const reader = res.body.getReader();",
+      "prevent": "اختر الطريقة حسب الاتجاه."
+    },
+    {
+      "title": "إعادة اتصال فورية",
+      "lang": "js",
+      "wrong": "es.onclose = () => connect();",
+      "whyWrong": "حلقة إعادة متواصلة عند عطل السيرفر.",
+      "error": "إغراق السيرفر.",
+      "right": "const delay = Math.min(8000, 500 * 2 ** attempt);",
+      "prevent": "backoff."
+    },
+    {
+      "title": "تطبيق الحدث مرتين",
+      "lang": "js",
+      "wrong": "const apply = (e) => state.push(e);",
+      "whyWrong": "بعد إعادة الاتصال بيوصل نفس الحدث.",
+      "error": "بيانات مكررة.",
+      "right": "const apply = (e) => { if (e.id > lastId) { state.push(e); lastId = e.id; } };",
+      "prevent": "معرّف لكل حدث."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "SSE مش بيوصل",
+      "meaning": "نوع المحتوى أو وسيط بيخزّن.",
+      "fix": "text/event-stream وno-cache."
+    },
+    {
+      "error": "الاتصال يقفل بسرعة",
+      "meaning": "سيرفر أو وكيل بيقفل الخمول.",
+      "fix": "أرسل تعليقًا دوريًا."
+    },
+    {
+      "error": "تحديثات مكررة",
+      "meaning": "مفيش معرّف.",
+      "fix": "أضف id وتجاهل المكرر."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "معرّف لكل حدث.",
+      "تراجع أسّي بسقف.",
+      "اختيار الطريقة حسب الاتجاه."
+    ],
+    "should": [
+      "تعليق دوري للاتصال.",
+      "حد أقصى للاتصالات.",
+      "قياس التأخير."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "polling",
+      "b": "SSE",
+      "when": "الأول بسيط ونادر، والتاني دفع حقيقي باتجاه واحد."
+    },
+    {
+      "a": "SSE",
+      "b": "WebSocket",
+      "when": "الأول للدفع، والتاني للحوار الثنائي."
+    },
+    {
+      "a": "long polling",
+      "b": "SSE",
+      "when": "الأول توافق أوسع، والتاني كفاءة أعلى."
+    }
+  ],
+  "exercises": [
+    {
+      "level": "easy",
+      "task": "أرسل حدث SSE بمعرّف على استجابة res.",
+      "hint": "id:",
+      "lang": "js",
+      "solution": "res.write(`id: ${id}\\ndata: ${text}\\n\\n`);"
+    },
+    {
+      "level": "medium",
+      "task": "اقرأ بث fetch لحد النهاية.",
+      "hint": "getReader",
+      "lang": "js",
+      "solution": "const reader = res.body.getReader();\nwhile (true) { const { value, done } = await reader.read(); if (done) break; chunks.push(value); }"
+    },
+    {
+      "level": "hard",
+      "task": "امنع تطبيق حدث مكرر بمتغير lastId.",
+      "hint": "lastId",
+      "lang": "js",
+      "solution": "if (event.id > lastId) { apply(event); lastId = event.id; }"
+    },
+    {
+      "level": "real",
+      "task": "حوّل شاشة إشعاراتك من setInterval إلى SSE.",
+      "hint": "اتجاه",
+      "lang": "js",
+      "solution": "const es = new EventSource('/events');\nes.onmessage = (e) => render(JSON.parse(e.data));"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه نوع محتوى SSE؟",
+      "options": [
+        "application/json",
+        "text/event-stream",
+        "text/plain",
+        "multipart"
+      ],
+      "answer": 1,
+      "whyRight": "text/event-stream.",
+      "whyWrong": [
+        "لأ.",
+        "صح.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "SSE ثنائي الاتجاه.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "اتجاه واحد.",
+      "whyWrong": [
+        "لأ.",
+        "صح."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي يمنع تطبيق الحدث مرتين؟",
+      "options": [
+        "التراجع",
+        "معرّف الحدث",
+        "الغرف",
+        "الكاش"
+      ],
+      "answer": 1,
+      "whyRight": "المعرّف.",
+      "whyWrong": [
+        "لأ.",
+        "صح.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: الانتظار = min(max, base * ____)",
+      "answer": 0,
+      "options": [],
+      "whyRight": "2 ** attempt.",
+      "modelAnswer": "min(max, base * 2 ** attempt)"
+    },
+    {
+      "type": "explain",
+      "q": "اشرح متى تختار long polling بدل SSE.",
+      "answer": 0,
+      "whyRight": "لما الوسطاء أو العملاء القدام ما يدعموش SSE، أو محتاج تحكمًا في كل طلب.",
+      "options": [],
+      "modelAnswer": "SSE محتاج اتصالًا طويلًا ونوع محتوى معين؛ بعض الوكلاء القديمة أو إعدادات الاستضافة بتقطع الاتصال الطويل أو بتخزّنه. Long polling بيستخدم طلبات HTTP عادية، فتوافقه أوسع، وتقدر تتحكم في المهلة والتحقق لكل طلب. تختاره كمان لو محتاج تحسب تكلفة كل طلب أو تطبق حدودًا على مستوى الطلب."
+    }
+  ],
+  "miniProject": {
+    "title": "قناة تحديثات",
+    "goal": "تبني SSE بمعرّفات وإعادة اتصال.",
+    "requirements": [
+      "خادم SSE.",
+      "معرّفات.",
+      "عميل يقرأ.",
+      "تجاهل مكرر."
+    ],
+    "steps": [
+      "ابنِ الخادم.",
+      "أضف المعرّفات.",
+      "اقرأ بالعميل.",
+      "أعد الاتصال بتراجع."
+    ],
+    "lang": "js",
+    "starter": "const http = require(\"node:http\");\n// اكتب الخادم",
+    "solution": "const http = require(\"node:http\");\n\nconst events = [\n  { id: 1, text: \"بدأ التحليل\" },\n  { id: 2, text: \"خلص التحليل\" }\n];\n\nconst server = http.createServer((req, res) => {\n  const url = new URL(req.url, \"http://x\");\n  if (url.pathname !== \"/events\") return res.writeHead(404).end();\n  const after = Number(url.searchParams.get(\"after\") || 0);\n  res.writeHead(200, { \"Content-Type\": \"text/event-stream\", \"Cache-Control\": \"no-cache\" });\n  for (const e of events.filter((e) => e.id > after)) {\n    res.write(`id: ${e.id}\\ndata: ${e.text}\\n\\n`);\n  }\n  res.end();\n});\n\nserver.listen(0, \"127.0.0.1\", async () => {\n  const { port } = server.address();\n  const read = async (after) => {\n    const res = await fetch(`http://127.0.0.1:${port}/events?after=${after}`);\n    const text = await res.text();\n    return text.split(\"\\n\\n\").filter(Boolean).map((block) => {\n      const lines = block.split(\"\\n\");\n      return { id: Number(lines[0].slice(4)), text: lines[1].slice(6) };\n    });\n  };\n  const first = await read(0);\n  const again = await read(first.at(-1).id);\n  console.log(first.length, again.length);\n  console.log(first.map((e) => e.text).join(\" | \"));\n  server.close();\n});",
+    "solutionNotes": "الطلب التاني بـafter بياخد الجديد بس، فإعادة الاتصال ما بتكررش القديم.",
+    "improvements": [
+      "أضف تعليقًا دوريًا.",
+      "أضف تراجعًا في العميل.",
+      "أضف WebSocket للحوار.",
+      "أضف اختبارات."
+    ],
+    "deliverable": "ملف sse-demo.js + مخرجات التشغيل."
+  },
+  "summary": [
+    "ثلاث طرق للتحديث الحقيقي.",
+    "SSE قناة واحدة.",
+    "long polling توافق أوسع.",
+    "معرّف لكل حدث.",
+    "تراجع أسّي بسقف."
+  ],
+  "checklist": [
+    "أختار الطريقة.",
+    "أبني SSE.",
+    "أقرأ بثًا.",
+    "أمنع التكرار."
+  ],
+  "glossary": [
+    {
+      "ar": "سحب",
+      "en": "polling",
+      "meaning": "سؤال متكرر."
+    },
+    {
+      "ar": "حدث",
+      "en": "event",
+      "meaning": "تحديث."
+    },
+    {
+      "ar": "تراجع",
+      "en": "backoff",
+      "meaning": "زيادة الانتظار."
+    }
+  ],
+  "references": [
+    {
+      "title": "MDN — Server-sent events",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events"
+    },
+    {
+      "title": "MDN — Using readable streams",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Streams_API/Using_readable_streams"
+    }
+  ],
+  "nextLessonId": "nodejs_roadmap/caching/redis",
+  "contentVersion": "3.0"
+}
