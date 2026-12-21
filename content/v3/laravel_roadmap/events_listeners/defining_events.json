@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/events_listeners/defining_events",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "events_listeners",
+ "topicId": "events_listeners",
+ "lessonId": "defining_events",
+ "slug": "defining-events",
+ "titleAr": "تعريف الأحداث",
+ "titleEn": "Defining Events",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 20,
+ "prerequisites": [
+  "laravel_roadmap/service_container/service_providers"
+ ],
+ "objectives": [
+  "تنشئ حدثًا.",
+  "تطلقه.",
+  "تفهم فايدة الفصل."
+ ],
+ "introduction": "الحدث إعلان إن حاجة حصلت: طلب اتسجل، دفعة فشلت، مقال اتنشر. الكلاس اللي أطلق الحدث مش مسؤول عن اللي بيحصل بعده، وده اللي بيفصل المنطق.",
+ "what": "الإنشاء:\nphp artisan make:event OrderPlaced\n\nالكلاس بيحمل البيانات اللي المستمعين محتاجينها:\nclass OrderPlaced {\n    use Dispatchable;\n    public function __construct(public Order $order) {}\n}\n\nالإطلاق:\nOrderPlaced::dispatch($order);\nأو event(new OrderPlaced($order));\n\nأحداث النماذج (model events): created وupdated وdeleted وsaved — مفيدة لكنها مربوطة بدورة حياة الموديل، فحط منطق العمل في أحداثك الخاصة.\n\nالتسمية: فعل في الماضي (OrderPlaced، PaymentFailed).",
+ "termEn": "Defining Events",
+ "why": "لما الكنترولر يبعت بريد ويحدث إحصائيات ويخطر فريق، بيبقى كلاس بيعمل كل حاجة وأي إضافة جديدة بتلمس كود قديم. الحدث بيفصل: الكنترولر بيعمل الحاجة الأساسية ويعلن، وكل مستمع مسؤول عن جزء. ده بيقلل الترابط وبيخلي إضافة سلوك جديد ما بتلمسش الكود القديم.",
+ "analogy": {
+  "text": "الحدث زي إعلان في مكبر صوت المبنى: \"الطلب اتسجل\". اللي معني بالسماع يتحرك، واللي أعلن خلص شغله.",
+  "examples": [
+   {
+    "scene": "الإعلان.",
+    "maps": "الحدث"
+   },
+   {
+    "scene": "اللي سمع.",
+    "maps": "المستمع"
+   },
+   {
+    "scene": "اللي أعلن خلص.",
+    "maps": "الفصل"
+   }
+  ],
+  "diagram": "Service ← dispatch(Event) ← Listeners",
+  "limits": "التشبيه مش بيوضح إن المستمعين بيشتغلوا في نفس الطلب، فحدث تقيل بيبطأ الاستجابة."
+ },
+ "terms": [
+  {
+   "ar": "حدث",
+   "en": "Event",
+   "meaning": "إعلان حصول شيء."
+  },
+  {
+   "ar": "مستمع",
+   "en": "Listener",
+   "meaning": "كود بيتفاعل مع الحدث."
+  },
+  {
+   "ar": "إطلاق",
+   "en": "Dispatch",
+   "meaning": "بعت الحدث."
+  }
+ ],
+ "syntax": {
+  "code": "class OrderPlaced\n{\n    use Dispatchable, SerializesModels;\n\n    public function __construct(\n        public Order $order,\n    ) {}\n}\n\n// الإطلاق\nOrderPlaced::dispatch($order);\n\n// أو داخل دالة مساعدة\nevent(new OrderPlaced($order));",
+  "lang": "php",
+  "notes": [
+   "اسم في الماضي.",
+   "SerializesModels للوظائف.",
+   "dispatch للإطلاق."
+  ]
+ },
+ "examples": [
+  {
+   "title": "حدث ومستمعون",
+   "difficulty": "easy",
+   "objective": "تفهم الفصل.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nclass OrderPlaced\n{\n    public array $listeners = [];\n\n    public function __construct(public array $order) {}\n\n    public function listen(callable $l): void\n    {\n        $this->listeners[] = $l;\n    }\n\n    public function dispatch(): void\n    {\n        foreach ($this->listeners as $l) {\n            $l($this->order);\n        }\n    }\n}\n\n$event = new OrderPlaced(['id' => 7, 'total' => 250]);\n\n$event->listen(fn ($o) => print(\"إيميل للطلب {$o['id']}\\n\"));\n$event->listen(fn ($o) => print(\"إحصائية: +{$o['total']}\\n\"));\n\n$event->dispatch();\necho 'عدد المستمعين: ', count($event->listeners), \"\\n\";",
+   "lines": [
+    [
+     "class OrderPlaced",
+     "حدث بسيط."
+    ],
+    [
+     "$event->listen(...)",
+     "تسجيل مستمعين."
+    ],
+    [
+     "$event->dispatch()",
+     "الإطلاق."
+    ]
+   ],
+   "output": "إيميل للطلب 7\nإحصائية: +250\nعدد المستمعين: 2"
+  },
+  {
+   "title": "حدث بمستمع شرطي",
+   "difficulty": "medium",
+   "objective": "تنفذ سلوك حسب الحالة.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nclass PaymentFailed\n{\n    public function __construct(public array $payment) {}\n}\n\nfunction handle(PaymentFailed $e): array\n{\n    $actions = ['تسجيل الفشل'];\n\n    if ($e->payment['attempts'] >= 3) {\n        $actions[] = 'إيقاف المحاولات';\n        $actions[] = 'إشعار الدعم';\n    }\n    if ($e->payment['amount'] > 1000) {\n        $actions[] = 'مراجعة يدوية';\n    }\n\n    return $actions;\n}\n\n$cases = [\n    ['محاولة أولى', ['attempts' => 1, 'amount' => 100]],\n    ['محاولة تالتة', ['attempts' => 3, 'amount' => 100]],\n    ['مبلغ كبير', ['attempts' => 1, 'amount' => 5000]],\n];\n\nforeach ($cases as [$label, $p]) {\n    echo $label, ' → ', implode(' / ', handle(new PaymentFailed($p))), \"\\n\";\n}",
+   "lines": [
+    [
+     "class PaymentFailed",
+     "حدث فشل دفع."
+    ],
+    [
+     "if ($e->payment['attempts'] >= 3)",
+     "سلوك شرطي."
+    ],
+    [
+     "foreach ($cases ...)",
+     "ثلاث حالات."
+    ]
+   ],
+   "output": "محاولة أولى → تسجيل الفشل\nمحاولة تالتة → تسجيل الفشل / إيقاف المحاولات / إشعار الدعم\nمبلغ كبير → تسجيل الفشل / مراجعة يدوية"
+  },
+  {
+   "title": "أحداث الموديل",
+   "difficulty": "hard",
+   "objective": "تفرّق بين أحداث الموديل وأحداثك.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nclass Model\n{\n    private array $handlers = [];\n    private array $data = [];\n\n    public function on(string $event, callable $h): void\n    {\n        $this->handlers[$event][] = $h;\n    }\n\n    public function fire(string $event): void\n    {\n        foreach ($this->handlers[$event] ?? [] as $h) {\n            $h($this->data);\n        }\n    }\n\n    public function save(array $data): void\n    {\n        $this->fire('saving');\n        $this->data = $data;\n        $this->fire('saved');\n    }\n}\n\n$m = new Model();\n$m->on('saving', fn ($d) => print(\"قبل الحفظ، الحقول: \" . count($d) . \"\\n\"));\n$m->on('saved', fn ($d) => print(\"بعد الحفظ: {$d['title']}\\n\"));\n\n$m->save(['title' => 'مقال']);\n\n$m->on('saved', fn ($d) => print(\"مستمع تاني بعد الحفظ\\n\"));\n$m->save(['title' => 'مقال تاني']);",
+   "lines": [
+    [
+     "class Model",
+     "موديل بأحداث."
+    ],
+    [
+     "fire('saving') وfire('saved')",
+     "أحداث الموديل."
+    ],
+    [
+     "مستمع تاني بعد الحفظ",
+     "إضافة بدون لمس الكود."
+    ]
+   ],
+   "output": "قبل الحفظ، الحقول: 0\nبعد الحفظ: مقال\nقبل الحفظ، الحقول: 1\nبعد الحفظ: مقال تاني\nمستمع تاني بعد الحفظ"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "منطق تقيل في الحدث",
+   "lang": "php",
+   "wrong": "إرسال بريد متزامن في المستمع",
+   "whyWrong": "بيبطأ الطلب.",
+   "error": "استجابة بطيئة.",
+   "right": "مستمع في الطابور.",
+   "prevent": "استخدم ShouldQueue."
+  },
+  {
+   "title": "حدث بدون بيانات كافية",
+   "lang": "php",
+   "wrong": "new OrderPlaced() بدون الطلب",
+   "whyWrong": "المستمع بيعمل استعلام زيادة.",
+   "error": "N+1 وأخطاء.",
+   "right": "مرر البيانات المطلوبة.",
+   "prevent": "صمم الحدث على احتياج المستمعين."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "المستمع مش بيتنفذ",
+   "meaning": "مش مسجل.",
+   "fix": "راجع EventServiceProvider أو التسجيل التلقائي."
+  },
+  {
+   "error": "الحدث بيرمي خطأ",
+   "meaning": "بيانات ناقصة.",
+   "fix": "راجع الكونستركتور."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "اسم في الماضي.",
+   "بيانات كافية.",
+   "المستمع التقيل في الطابور."
+  ],
+  "should": [
+   "حدث لكل تغيير مهم.",
+   "توثيق الأحداث."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "حدث مخصص",
+   "b": "حدث موديل",
+   "when": "المخصص لمنطق العمل، وموديل لدورة الحياة."
+  },
+  {
+   "a": "dispatch",
+   "b": "event()",
+   "when": "نفس الوظيفة، dispatch أوضح."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أنشئ حدث OrderPlaced.",
+   "hint": "make:event",
+   "lang": "bash",
+   "solution": "php artisan make:event OrderPlaced"
+  },
+  {
+   "level": "medium",
+   "task": "أطلق الحدث.",
+   "hint": "dispatch",
+   "lang": "php",
+   "solution": "OrderPlaced::dispatch($order);"
+  },
+  {
+   "level": "hard",
+   "task": "مرر بيانات كافية للحدث.",
+   "hint": "كونستركتور",
+   "lang": "php",
+   "solution": "public function __construct(public Order $order, public string $source) {}"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيعمله الحدث؟",
+   "options": [
+    "يعلن حصول شيء",
+    "ينفذ كل شيء",
+    "يحفظ البيانات",
+    "يبني الواجهة"
+   ],
+   "answer": 0,
+   "whyRight": "إعلان.",
+   "whyWrong": [
+    "صح.",
+    "المستمعين.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه الاسم المناسب للحدث؟",
+   "options": [
+    "OrderPlaced",
+    "PlaceOrder",
+    "Order",
+    "Ordering"
+   ],
+   "answer": 0,
+   "whyRight": "فعل في الماضي.",
+   "whyWrong": [
+    "صح.",
+    "أمر.",
+    "اسم.",
+    "مستمر."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "أحداث الموديل كافية لكل منطق العمل.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "مرتبطة بالحفظ.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "مستمع متزامن بياخد 3 ثواني، إيه الأثر؟",
+   "options": [
+    "الطلب بيبطأ",
+    "لا أثر",
+    "بيشتغل بعد الرد",
+    "بيتجاهل"
+   ],
+   "answer": 0,
+   "whyRight": "نفس دورة الطلب.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لو في طابور.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "حدث طلب",
+  "goal": "أنشئ حدث OrderPlaced ومستمعين للإيميل والإحصاء.",
+  "requirements": [
+   "حدث.",
+   "مستمعان.",
+   "تسجيل.",
+   "إطلاق من الخدمة.",
+   "اختبار."
+  ],
+  "steps": [
+   "أنشئ الحدث.",
+   "أنشئ المستمعين.",
+   "سجلهما.",
+   "أطلق.",
+   "اختبر."
+  ],
+  "lang": "php",
+  "starter": "php artisan make:event OrderPlaced",
+  "solution": "class OrderPlaced\n{\n    use Dispatchable, SerializesModels;\n\n    public function __construct(\n        public Order $order,\n        public ?User $actor = null,\n    ) {}\n}\n\n// في خدمة الطلبات\npublic function place(Cart $cart): Order\n{\n    $order = Order::create([\n        'user_id' => $cart->user_id,\n        'total' => $cart->total(),\n    ]);\n\n    OrderPlaced::dispatch($order, auth()->user());\n\n    return $order;\n}",
+  "solutionNotes": "تمرير المنفذ (actor) بيسهل التدقيق من غير استعلام إضافي.",
+  "improvements": [
+   "أضف مستمع في الطابور.",
+   "أضف اختبار Event::fake.",
+   "أضف توثيق."
+  ],
+  "deliverable": "حدث + مستمعون + اختبار."
+ },
+ "summary": [
+  "الحدث إعلان.",
+  "dispatch للإطلاق.",
+  "مستمعون منفصلون.",
+  "اسم في الماضي."
+ ],
+ "glossary": [
+  {
+   "ar": "حدث",
+   "en": "Event",
+   "meaning": "إعلان شيء."
+  },
+  {
+   "ar": "مستمع",
+   "en": "Listener",
+   "meaning": "كود يتفاعل."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Events",
+   "url": "https://laravel.com/docs/11.x/events"
+  },
+  {
+   "title": "Laravel — Defining Events",
+   "url": "https://laravel.com/docs/11.x/events#defining-events"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/events_listeners/event_listeners",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أنشئ حدثًا.",
+  "أطلقه.",
+  "أفهم الفصل."
+ ]
+}

@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/service_container/binding",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "service_container",
+ "topicId": "service_container",
+ "lessonId": "binding",
+ "slug": "binding",
+ "titleAr": "الربط في الحاوية",
+ "titleEn": "Container Binding",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 25,
+ "prerequisites": [
+  "laravel_roadmap/middleware/middleware_parameters"
+ ],
+ "objectives": [
+  "تربط واجهة بتطبيق.",
+  "تفرّق بين bind وsingleton.",
+  "تستخدم الربط السياقي."
+ ],
+ "introduction": "حاوية الخدمات (Service Container) هي اللي بتحل الكلاسات وتبعياتها. الربط هو اللي يقول لها: لما حد يطلب الواجهة دي، اعمله كذا بالظبط. من غير ربط، الحاوية بتعمل الكلاس مباشرة.",
+ "what": "أنواع الربط:\n- app()->bind(Interface::class, Implementation::class): نسخة جديدة كل طلب.\n- app()->singleton(...): نسخة واحدة مشتركة.\n- app()->instance(...): كائن جاهز.\n- الربط بواجهة هو الأشهر: PaymentGateway ← StripeGateway.\n- الربط السياقي: نفس الواجهة بتطبيق مختلف لكل كلاس.\n- scoped: نسخة واحدة لكل دورة طلب (مناسب لـOctane).\n\nالمكان الطبيعي: ServiceProvider::register().\n\nفايدة عملية: في الاختبار بتستبدل التطبيق بـfake من غير ما تغير كود الإنتاج.",
+ "termEn": "Container Binding",
+ "why": "الكود اللي بيعمل new StripeGateway() جوه كلاس بيمنعك تستبدله في الاختبار، وبيخلق اعتماد قوي على مكتبة معينة. الربط بواجهة بيفصل الكلاس عن التنفيذ، فتقدر تبدل المزود أو تحط نسخة وهمية في الاختبار من غير لمس الكود. والفرق بين bind وsingleton بيفرق في الأداء والحالة المشتركة.",
+ "analogy": {
+  "text": "الحاوية زي موظف توريد: بتقول له \"لما حد يطلب بوابة دفع، هاته Stripe\"، وهو مسؤول يجيب النسخة الجديدة أو نفس النسخة حسب الاتفاق.",
+  "examples": [
+   {
+    "scene": "اتفاق التوريد.",
+    "maps": "bind"
+   },
+   {
+    "scene": "نسخة واحدة.",
+    "maps": "singleton"
+   },
+   {
+    "scene": "طلب مختلف لقسم مختلف.",
+    "maps": "contextual"
+   }
+  ],
+  "diagram": "Interface ← binding ← Implementation ← resolve",
+  "limits": "التشبيه مش بيوضح إن الربط بيأثر على الأداء لو كان singleton وبيحمل حالة متغيرة."
+ },
+ "terms": [
+  {
+   "ar": "حاوية",
+   "en": "Container",
+   "meaning": "محل حل التبعيات."
+  },
+  {
+   "ar": "ربط",
+   "en": "Binding",
+   "meaning": "قاعدة بناء."
+  },
+  {
+   "ar": "نسخة واحدة",
+   "en": "Singleton",
+   "meaning": "كائن مشترك."
+  }
+ ],
+ "syntax": {
+  "code": "// ServiceProvider::register\n$this->app->bind(PaymentGateway::class, StripeGateway::class);\n\n$this->app->singleton(ReportBuilder::class, function ($app) {\n    return new ReportBuilder($app['config']->get('reports.template'));\n});\n\n// ربط سياقي\n$this->app->when(AdminController::class)\n    ->needs(PaymentGateway::class)\n    ->give(fn () => new TestGateway());\n\n// الاستخدام\n$gateway = app(PaymentGateway::class);",
+  "lang": "php",
+  "notes": [
+   "bind نسخة جديدة.",
+   "singleton نسخة واحدة.",
+   "when للربط السياقي."
+  ]
+ },
+ "examples": [
+  {
+   "title": "حاوية مبسطة",
+   "difficulty": "easy",
+   "objective": "تفهم bind وsingleton.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nclass Container\n{\n    private array $bindings = [];\n    private array $instances = [];\n\n    public function bind(string $key, callable $factory): void\n    {\n        $this->bindings[$key] = $factory;\n    }\n\n    public function singleton(string $key, callable $factory): void\n    {\n        $this->bindings[$key] = function () use ($key, $factory) {\n            return $this->instances[$key] ??= $factory();\n        };\n    }\n\n    public function make(string $key)\n    {\n        return ($this->bindings[$key])();\n    }\n}\n\n$c = new Container();\n$c->bind('new', fn () => new stdClass());\n$c->singleton('shared', fn () => new stdClass());\n\necho 'bind نفس النسخة؟ ', $c->make('new') === $c->make('new') ? 'أيوه' : 'لأ', \"\\n\";\necho 'singleton نفس النسخة؟ ', $c->make('shared') === $c->make('shared') ? 'أيوه' : 'لأ', \"\\n\";",
+   "lines": [
+    [
+     "class Container",
+     "حاوية صغيرة."
+    ],
+    [
+     "$this->instances[$key] ??= $factory()",
+     "تخزين النسخة."
+    ],
+    [
+     "=== بين نسختين",
+     "الفرق بين bind وsingleton."
+    ]
+   ],
+   "output": "bind نفس النسخة؟ لأ\nsingleton نفس النسخة؟ أيوه"
+  },
+  {
+   "title": "ربط واجهة بتطبيق",
+   "difficulty": "medium",
+   "objective": "تفصل الكلاس عن التنفيذ.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\ninterface PaymentGateway\n{\n    public function charge(int $amount): string;\n}\n\nclass StripeGateway implements PaymentGateway\n{\n    public function charge(int $amount): string { return 'stripe:' . $amount; }\n}\n\nclass FakeGateway implements PaymentGateway\n{\n    public function charge(int $amount): string { return 'fake:' . $amount; }\n}\n\nclass Checkout\n{\n    public function __construct(private PaymentGateway $gateway) {}\n\n    public function pay(int $amount): string\n    {\n        return $this->gateway->charge($amount);\n    }\n}\n\n$prod = new Checkout(new StripeGateway());\n$test = new Checkout(new FakeGateway());\n\necho 'إنتاج: ', $prod->pay(100), \"\\n\";\necho 'اختبار: ', $test->pay(100), \"\\n\";",
+   "lines": [
+    [
+     "interface PaymentGateway",
+     "العقد."
+    ],
+    [
+     "class Checkout",
+     "بيعتمد على الواجهة."
+    ],
+    [
+     "new Checkout(new FakeGateway())",
+     "الاستبدال في الاختبار."
+    ]
+   ],
+   "output": "إنتاج: stripe:100\nاختبار: fake:100"
+  },
+  {
+   "title": "ربط سياقي",
+   "difficulty": "hard",
+   "objective": "تعطي تنفيذ مختلف لكل مستهلك.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\ninterface Logger\n{\n    public function log(string $m): string;\n}\n\nclass FileLogger implements Logger\n{\n    public function log(string $m): string { return 'file:' . $m; }\n}\n\nclass NullLogger implements Logger\n{\n    public function log(string $m): string { return 'null:' . $m; }\n}\n\n$contextual = [\n    'ReportService' => FileLogger::class,\n    'HealthCheck' => NullLogger::class,\n];\n\nfunction resolveFor(string $consumer, array $map): Logger\n{\n    $class = $map[$consumer] ?? FileLogger::class;\n    return new $class();\n}\n\nforeach (['ReportService', 'HealthCheck', 'OtherService'] as $consumer) {\n    echo $consumer, ' → ', resolveFor($consumer, $contextual)->log('مرحبا'), \"\\n\";\n}",
+   "lines": [
+    [
+     "$contextual = [...]",
+     "خريطة سياقية."
+    ],
+    [
+     "function resolveFor(...)",
+     "حل حسب المستهلك."
+    ],
+    [
+     "foreach (...)",
+     "ثلاث حالات."
+    ]
+   ],
+   "output": "ReportService → file:مرحبا\nHealthCheck → null:مرحبا\nOtherService → file:مرحبا"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "new داخل الكلاس",
+   "lang": "php",
+   "wrong": "public function __construct() { $this->gateway = new StripeGateway(); }",
+   "whyWrong": "مش قابل للاستبدال.",
+   "error": "اختبار صعب.",
+   "right": "حقن الواجهة.",
+   "prevent": "اعتمد على الواجهة."
+  },
+  {
+   "title": "singleton لحالة متغيرة",
+   "lang": "php",
+   "wrong": "singleton لخدمة بتحمل حالة المستخدم",
+   "whyWrong": "بتتشارك بين الطلبات.",
+   "error": "تسريب بيانات بين مستخدمين.",
+   "right": "bind أو scoped.",
+   "prevent": "اسأل: هل الحالة آمنة للمشاركة؟"
+  }
+ ],
+ "debugging": [
+  {
+   "error": "Target not instantiable",
+   "meaning": "واجهة بدون ربط.",
+   "fix": "أضف bind."
+  },
+  {
+   "error": "نفس الكائن في كل مكان",
+   "meaning": "singleton.",
+   "fix": "استخدم bind."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "الربط في ServiceProvider.",
+   "اعتمد على الواجهات.",
+   "scoped مع Octane."
+  ],
+  "should": [
+   "اختبارات بـfake.",
+   "توثيق الروابط."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "bind",
+   "b": "singleton",
+   "when": "bind نسخة كل مرة، وsingleton نسخة واحدة."
+  },
+  {
+   "a": "instance",
+   "b": "bind",
+   "when": "instance لكائن جاهز، وbind لطريقة بناء."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اربط واجهة بتطبيق.",
+   "hint": "bind",
+   "lang": "php",
+   "solution": "$this->app->bind(PaymentGateway::class, StripeGateway::class);"
+  },
+  {
+   "level": "medium",
+   "task": "اجعل الخدمة singleton.",
+   "hint": "singleton",
+   "lang": "php",
+   "solution": "$this->app->singleton(ReportBuilder::class, fn ($app) => new ReportBuilder());"
+  },
+  {
+   "level": "hard",
+   "task": "اربط سياقيًا لكنترولر.",
+   "hint": "when",
+   "lang": "php",
+   "solution": "$this->app->when(AdminController::class)->needs(PaymentGateway::class)->give(TestGateway::class);"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيرجع نفس النسخة دايماً؟",
+   "options": [
+    "singleton",
+    "bind",
+    "make",
+    "resolve"
+   ],
+   "answer": 0,
+   "whyRight": "نسخة واحدة.",
+   "whyWrong": [
+    "صح.",
+    "نسخة جديدة.",
+    "دالة حل.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيمنع new داخل الكلاس؟",
+   "options": [
+    "حقن التبعية",
+    "الوراثة",
+    "trait",
+    "facade"
+   ],
+   "answer": 0,
+   "whyRight": "تبعية من الخارج.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "singleton آمن دايماً مع حالة المستخدم.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "بتتشارك.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "طلب واجهة بدون ربط، إيه الخطأ؟",
+   "options": [
+    "Target not instantiable",
+    "404",
+    "419",
+    "لا شيء"
+   ],
+   "answer": 0,
+   "whyRight": "مش قابلة للبناء.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "بوابة دفع قابلة للتبديل",
+  "goal": "اربط واجهة دفع بتطبيق إنتاج وتطبيق وهمي للاختبار.",
+  "requirements": [
+   "واجهة.",
+   "تطبيقان.",
+   "ربط.",
+   "استبدال في الاختبار.",
+   "توثيق."
+  ],
+  "steps": [
+   "عرّف الواجهة.",
+   "اكتب التطبيقين.",
+   "اربط.",
+   "استبدل في الاختبار.",
+   "وثّق."
+  ],
+  "lang": "php",
+  "starter": "$this->app->bind(PaymentGateway::class, StripeGateway::class);",
+  "solution": "// app/Providers/AppServiceProvider.php\npublic function register(): void\n{\n    $this->app->bind(PaymentGateway::class, function ($app) {\n        return match ($app['config']->get('payments.driver')) {\n            'stripe' => new StripeGateway($app['config']->get('payments.stripe.key')),\n            'paypal' => new PayPalGateway($app['config']->get('payments.paypal.key')),\n            default => throw new RuntimeException('مزود دفع غير معروف'),\n        };\n    });\n}\n\n// في الاختبار\n$this->app->instance(PaymentGateway::class, new FakeGateway());",
+  "solutionNotes": "match على الإعداد بيخليك تبدل المزود من ملف الإعداد بدون لمس الكود.",
+  "improvements": [
+   "أضف اختبار للمزودين.",
+   "أضف تحقق من الإعداد.",
+   "أضف توثيق."
+  ],
+  "deliverable": "واجهة + ربط + اختبار."
+ },
+ "summary": [
+  "bind نسخة جديدة.",
+  "singleton مشتركة.",
+  "ربط الواجهة يفصل التنفيذ.",
+  "when للسياق."
+ ],
+ "glossary": [
+  {
+   "ar": "حاوية",
+   "en": "Container",
+   "meaning": "محل حل التبعيات."
+  },
+  {
+   "ar": "ربط",
+   "en": "Binding",
+   "meaning": "قاعدة بناء."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Service Container",
+   "url": "https://laravel.com/docs/11.x/container"
+  },
+  {
+   "title": "Laravel — Binding Basics",
+   "url": "https://laravel.com/docs/11.x/container#binding-basics"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/service_container/resolving",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أربط واجهة.",
+  "أفرق بين bind وsingleton.",
+  "أستخدم السياقي."
+ ]
+}

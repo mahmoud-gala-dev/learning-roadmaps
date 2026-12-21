@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/service_container/service_providers",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "service_container",
+ "topicId": "service_container",
+ "lessonId": "service_providers",
+ "slug": "service-providers",
+ "titleAr": "مزودات الخدمة",
+ "titleEn": "Service Providers",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 24,
+ "prerequisites": [
+  "laravel_roadmap/service_container/resolving"
+ ],
+ "objectives": [
+  "تفرّق بين register وboot.",
+  "تنشئ مزودًا.",
+  "تعرف ترتيب التحميل."
+ ],
+ "introduction": "مزود الخدمة هو المكان اللي بيتجمع فيه إعداد التطبيق: روابط الحاوية، مستمعو الأحداث، عروض مخصصة، وأوامر. Laravel بيحمل المزودات في بداية كل طلب.",
+ "what": "الميثودان:\n- register(): للربط فقط. متستخدمش فيه أي خدمة تانية، لأنها مش جاهزة.\n- boot(): بعد تسجيل كل المزودات، وهنا تربط أحداث وعروض ومسارات.\n\nالإنشاء:\nphp artisan make:provider PaymentServiceProvider\n\nالتسجيل في Laravel 11: bootstrap/providers.php\nreturn [App\\Providers\\AppServiceProvider::class, App\\Providers\\PaymentServiceProvider::class];\n\nمزود مؤجل (deferred): بيتحمل عند الحاجة فقط لو بيسجل روابط.\n\nترتيب التحميل مهم: مزود بيعتمد على ربط مزود تاني لازم يتحمل بعده.",
+ "termEn": "Service Providers",
+ "why": "خلط الربط بالإعداد داخل register بيسبب أخطاء غامضة، لأن الخدمات التانية لسه مش مسجلة. والتفريق بين register وboot بيخلي التحميل متوقع. كمان المزودات المؤجلة بتقلل عمل بدء الطلب، وده بيفرق في الأداء على كل طلب.",
+ "analogy": {
+  "text": "المزود زي قسم تجهيز في فندق: register بيسجل الطلبات اللي محتاجها، وboot بيبدأ الشغل الفعلي بعد ما كل الأقسام سجلت.",
+  "examples": [
+   {
+    "scene": "تسجيل الطلبات.",
+    "maps": "register"
+   },
+   {
+    "scene": "بدء الشغل.",
+    "maps": "boot"
+   },
+   {
+    "scene": "قسم بيتفتح عند الطلب.",
+    "maps": "deferred"
+   }
+  ],
+  "diagram": "كل register ← كل boot ← الطلب",
+  "limits": "التشبيه مش بيوضح إن أي استدعاء لخدمة داخل register ممكن يفشل بصمت لو الخدمة لسه مش مربوطة."
+ },
+ "terms": [
+  {
+   "ar": "مزود خدمة",
+   "en": "Service Provider",
+   "meaning": "مكان التسجيل والإعداد."
+  },
+  {
+   "ar": "تسجيل",
+   "en": "register",
+   "meaning": "ربط الخدمات."
+  },
+  {
+   "ar": "تشغيل",
+   "en": "boot",
+   "meaning": "إعداد بعد التسجيل."
+  }
+ ],
+ "syntax": {
+  "code": "class PaymentServiceProvider extends ServiceProvider\n{\n    public function register(): void\n    {\n        $this->app->singleton(PaymentGateway::class, function ($app) {\n            return new StripeGateway($app['config']->get('payments.key'));\n        });\n    }\n\n    public function boot(): void\n    {\n        Event::listen(PaymentFailed::class, NotifyAdmin::class);\n\n        Blade::directive('money', fn ($expr) => \"<?php echo number_format($expr, 2); ?>\");\n    }\n}",
+  "lang": "php",
+  "notes": [
+   "register للربط.",
+   "boot للأحداث والعروض.",
+   "bootstrap/providers.php للتسجيل."
+  ]
+ },
+ "examples": [
+  {
+   "title": "ترتيب التحميل",
+   "difficulty": "easy",
+   "objective": "تشوف إن كل register قبل كل boot.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nclass Provider\n{\n    public function __construct(public string $name) {}\n\n    public function register(): string { return $this->name . ':register'; }\n    public function boot(): string { return $this->name . ':boot'; }\n}\n\n$providers = [new Provider('App'), new Provider('Payment'), new Provider('Auth')];\n\n$log = [];\nforeach ($providers as $p) {\n    $log[] = $p->register();\n}\nforeach ($providers as $p) {\n    $log[] = $p->boot();\n}\n\necho implode(\"\\n\", $log), \"\\n\";",
+   "lines": [
+    [
+     "class Provider",
+     "مزود مبسط."
+    ],
+    [
+     "foreach الأول",
+     "كل register."
+    ],
+    [
+     "foreach التاني",
+     "كل boot."
+    ]
+   ],
+   "output": "App:register\nPayment:register\nAuth:register\nApp:boot\nPayment:boot\nAuth:boot"
+  },
+  {
+   "title": "ربط داخل مزود",
+   "difficulty": "medium",
+   "objective": "تسجل خدمة في register.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nclass App\n{\n    private array $bindings = [];\n    private array $config = ['payments.key' => 'sk_test_123'];\n\n    public function bind(string $key, callable $f): void { $this->bindings[$key] = $f; }\n    public function config(string $key) { return $this->config[$key] ?? null; }\n    public function make(string $key) { return ($this->bindings[$key])(); }\n}\n\nclass Gateway\n{\n    public function __construct(private string $key) {}\n    public function describe(): string { return 'بوابة بمفتاح طوله ' . strlen($this->key); }\n}\n\n$app = new App();\n\n$app->bind(Gateway::class, fn () => new Gateway($app->config('payments.key')));\n\necho $app->make(Gateway::class)->describe(), \"\\n\";\n\n$gateway = $app->make(Gateway::class);\necho 'الحل رجع كائن من النوع الصح؟ ', $gateway instanceof Gateway ? 'أيوه' : 'لأ', \"\\n\";",
+   "lines": [
+    [
+     "class App",
+     "حاوية مع إعداد."
+    ],
+    [
+     "$app->bind(Gateway::class, ...)",
+     "ربط في register."
+    ],
+    [
+     "$app->make(...)",
+     "حل بعد التسجيل."
+    ]
+   ],
+   "output": "بوابة بمفتاح طوله 11\nالحل رجع كائن من النوع الصح؟ أيوه"
+  },
+  {
+   "title": "مزود مؤجل",
+   "difficulty": "hard",
+   "objective": "تقيس توفير التحميل.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$loaded = [];\n\nclass LazyProvider\n{\n    public bool $loaded = false;\n\n    public function __construct(private string $name, private bool $needed) {}\n\n    public function maybeLoad(array &$loaded): void\n    {\n        if ($this->needed) {\n            $this->loaded = true;\n            $loaded[] = $this->name;\n        }\n    }\n}\n\n$providers = [\n    new LazyProvider('Payment', false),\n    new LazyProvider('Reports', true),\n    new LazyProvider('Search', false),\n];\n\nforeach ($providers as $p) {\n    $p->maybeLoad($loaded);\n}\n\necho 'اتحمل: ', implode(', ', $loaded) ?: 'لا شيء', \"\\n\";\necho 'عدد المحمل: ', count($loaded), ' من ', count($providers), \"\\n\";",
+   "lines": [
+    [
+     "class LazyProvider",
+     "مزود مؤجل."
+    ],
+    [
+     "if ($this->needed)",
+     "تحميل عند الحاجة."
+    ],
+    [
+     "echo 'عدد المحمل ...'",
+     "وفر في بدء الطلب."
+    ]
+   ],
+   "output": "اتحمل: Reports\nعدد المحمل: 1 من 3"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "استخدام خدمة داخل register",
+   "lang": "php",
+   "wrong": "config()->get() أو resolve داخل register قبل التسجيل",
+   "whyWrong": "الخدمة مش جاهزة.",
+   "error": "خطأ عند الإقلاع.",
+   "right": "استخدم $app['config'] أو انقل لـboot.",
+   "prevent": "register للربط فقط."
+  },
+  {
+   "title": "مسارات داخل مزود",
+   "lang": "php",
+   "wrong": "Route::get في register",
+   "whyWrong": "المسارات بتتحمل في مكان تاني.",
+   "error": "مسارات مكررة أو مفقودة.",
+   "right": "استخدم withRouting أو boot بحذر.",
+   "prevent": "اتبع هيكل Laravel 11."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "خدمة غير موجودة عند الإقلاع",
+   "meaning": "ترتيب مزودات.",
+   "fix": "راجع bootstrap/providers.php."
+  },
+  {
+   "error": "ربط مش شغال",
+   "meaning": "المزود مش مسجل.",
+   "fix": "أضفه للقائمة."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "register للربط فقط.",
+   "boot للإعداد.",
+   "مزودات مؤجلة عند الحاجة."
+  ],
+  "should": [
+   "مزود لكل نطاق.",
+   "اختبارات للربط."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "register",
+   "b": "boot",
+   "when": "register للربط، وboot للإعداد."
+  },
+  {
+   "a": "مزود عام",
+   "b": "مؤجل",
+   "when": "العام لكل طلب، والمؤجل عند الحاجة."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أنشئ مزودًا.",
+   "hint": "make:provider",
+   "lang": "bash",
+   "solution": "php artisan make:provider PaymentServiceProvider"
+  },
+  {
+   "level": "medium",
+   "task": "اربط خدمة في register.",
+   "hint": "singleton",
+   "lang": "php",
+   "solution": "$this->app->singleton(PaymentGateway::class, fn ($app) => new StripeGateway());"
+  },
+  {
+   "level": "hard",
+   "task": "سجل مستمع في boot.",
+   "hint": "Event::listen",
+   "lang": "php",
+   "solution": "Event::listen(PaymentFailed::class, NotifyAdmin::class);"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيتعمل في register؟",
+   "options": [
+    "ربط الخدمات",
+    "الأحداث",
+    "العروض",
+    "المسارات"
+   ],
+   "answer": 0,
+   "whyRight": "تسجيل الروابط.",
+   "whyWrong": [
+    "صح.",
+    "في boot.",
+    "في boot.",
+    "في withRouting."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إين تسجل المزودات في Laravel 11؟",
+   "options": [
+    "bootstrap/providers.php",
+    "config/app.php",
+    "composer.json",
+    "routes/web.php"
+   ],
+   "answer": 0,
+   "whyRight": "الملف الجديد.",
+   "whyWrong": [
+    "صح.",
+    "كان قديمًا.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "كل register بيشتغل قبل أي boot.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 0,
+   "whyRight": "ترتيب الإقلاع.",
+   "whyWrong": [
+    "صح.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "استخدام خدمة تانية جوه register، إيه الخطر؟",
+   "options": [
+    "مش جاهزة بعد",
+    "بتشتغل دايماً",
+    "خطأ 500 فقط",
+    "بطء"
+   ],
+   "answer": 0,
+   "whyRight": "ترتيب التسجيل.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "مزود دفع",
+  "goal": "أنشئ مزود خدمة يربط بوابة الدفع ويستمع لحدث الفشل.",
+  "requirements": [
+   "register للربط.",
+   "boot للحدث.",
+   "تسجيل في providers.php.",
+   "اختبار.",
+   "توثيق."
+  ],
+  "steps": [
+   "أنشئ المزود.",
+   "اربط.",
+   "سجل الحدث.",
+   "أضفه للقائمة.",
+   "اختبر."
+  ],
+  "lang": "php",
+  "starter": "php artisan make:provider PaymentServiceProvider",
+  "solution": "class PaymentServiceProvider extends ServiceProvider\n{\n    public function register(): void\n    {\n        $this->app->singleton(PaymentGateway::class, function ($app) {\n            return new StripeGateway(\n                $app['config']->get('payments.stripe.key'),\n                $app['config']->get('payments.stripe.timeout', 10),\n            );\n        });\n    }\n\n    public function boot(): void\n    {\n        Event::listen(PaymentFailed::class, SendPaymentFailureNotice::class);\n    }\n}\n\n// bootstrap/providers.php\nreturn [\n    App\\Providers\\AppServiceProvider::class,\n    App\\Providers\\PaymentServiceProvider::class,\n];",
+  "solutionNotes": "الربط في register بيضمن إن البوابة جاهزة لأي خدمة تطلبها في boot.",
+  "improvements": [
+   "أضف اختبار ربط.",
+   "أضف تحقق من المفتاح.",
+   "أضف توثيق."
+  ],
+  "deliverable": "مزود + تسجيل + اختبار."
+ },
+ "summary": [
+  "register للربط.",
+  "boot للإعداد.",
+  "providers.php للتسجيل.",
+  "المؤجل عند الحاجة."
+ ],
+ "glossary": [
+  {
+   "ar": "مزود خدمة",
+   "en": "Service Provider",
+   "meaning": "مكان التسجيل."
+  },
+  {
+   "ar": "تشغيل",
+   "en": "boot",
+   "meaning": "إعداد بعد التسجيل."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Service Providers",
+   "url": "https://laravel.com/docs/11.x/providers"
+  },
+  {
+   "title": "Laravel — Deferred Providers",
+   "url": "https://laravel.com/docs/11.x/providers#deferred-providers"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/events_listeners/defining_events",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أفرق register وboot.",
+  "أنشئ مزودًا.",
+  "أعرف الترتيب."
+ ]
+}

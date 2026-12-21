@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/service_container/resolving",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "service_container",
+ "topicId": "service_container",
+ "lessonId": "resolving",
+ "slug": "resolving",
+ "titleAr": "حل التبعيات",
+ "titleEn": "Resolving Dependencies",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "laravel_roadmap/service_container/binding"
+ ],
+ "objectives": [
+  "تفهم الحقن التلقائي.",
+  "تحل خدمات يدويًا.",
+  "تعرف حدود الحقن."
+ ],
+ "introduction": "الحاوية مش بس بتربط: هي كمان بتحل. لما تكتب نوع في باراميتر الكنترولر أو الكلاس، Laravel بيعمل الكلاس وتبعياته تلقائيًا. الفهم ده بيخليك تكتب كود أقل وأوضح.",
+ "what": "أنواع الحقن:\n- حقن في الكنترولر: public function store(StorePostRequest $request, PostService $service).\n- حقن في الكلاس: public function __construct(private PostService $service).\n- حل يدوي: app(PostService::class) أو resolve(PostService::class).\n- في الأوامر والوظائف: handle(PostService $service).\n\nمتى يفشل الحقن التلقائي:\n- نوع غير كلاس (مصفوفة، عدد) — لازم قيمة افتراضية أو ربط.\n- واجهة بدون ربط.\n- كلاس محتاج إعداد من config.\n\nفي Laravel 11 فيه خصائص سياقية زي #[Config('app.name')] و#[CurrentUser].",
+ "termEn": "Resolving Dependencies",
+ "why": "فهم الحل التلقائي بيقلل استخدام app() في كل مكان، وده اللي بيخلي التبعيات صريحة وقابلة للاختبار. والحقن في الميثود بيخليك تستخدم الخدمة عند الحاجة فقط بدل ما تحملها على الكلاس كله. كمان معرفة أسباب فشل الحل بتوفر وقت تصحيح كبير.",
+ "analogy": {
+  "text": "الحاوية زي طاقم تحضير: لو طلبت أداة بتعرف تجيبها ومعاها اللي محتاجاه، لكن لو الأداة ناقصة في المخزن لازم تقول لها البديل.",
+  "examples": [
+   {
+    "scene": "طلب أداة جاهزة.",
+    "maps": "حقن تلقائي"
+   },
+   {
+    "scene": "أداة ناقصة.",
+    "maps": "ربط مطلوب"
+   },
+   {
+    "scene": "طلب وقت الحاجة.",
+    "maps": "method injection"
+   }
+  ],
+  "diagram": "type-hint ← container ← new + dependencies",
+  "limits": "التشبيه مش بيوضح إن الحل التلقائي مش سحري مع الأنواع البدائية، فمحتاج قيمة افتراضية أو ربط."
+ },
+ "terms": [
+  {
+   "ar": "حقن",
+   "en": "Injection",
+   "meaning": "تمرير التبعية من الخارج."
+  },
+  {
+   "ar": "حل",
+   "en": "Resolve",
+   "meaning": "بناء كائن من الحاوية."
+  },
+  {
+   "ar": "بدائي",
+   "en": "Primitive",
+   "meaning": "نوع أساسي مثل نص أو رقم."
+  }
+ ],
+ "syntax": {
+  "code": "// حقن في الكنترولر\npublic function store(StorePostRequest $request, PostService $service)\n{\n    $post = $service->create($request->validated());\n}\n\n// حل يدوي\n$service = app(PostService::class);\n$service = resolve(PostService::class);\n\n// مع معامل\n$service = app()->make(ReportService::class, ['format' => 'pdf']);\n\n// خصائص سياقية\npublic function index(#[CurrentUser] User $user) { }",
+  "lang": "php",
+  "notes": [
+   "type-hint يكفي.",
+   "make مع معاملات.",
+   "#[CurrentUser] في Laravel 11."
+  ]
+ },
+ "examples": [
+  {
+   "title": "حقن تلقائي مبسط",
+   "difficulty": "easy",
+   "objective": "تفهم بناء التبعيات.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nclass Logger\n{\n    public function log(string $m): string { return '[log] ' . $m; }\n}\n\nclass Mailer\n{\n    public function __construct(private Logger $logger) {}\n\n    public function send(string $to): string\n    {\n        return $this->logger->log('sent to ' . $to);\n    }\n}\n\nclass Container\n{\n    private array $made = [];\n\n    public function make(string $class)\n    {\n        $ref = new ReflectionClass($class);\n        $ctor = $ref->getConstructor();\n\n        if ($ctor === null || $ctor->getNumberOfParameters() === 0) {\n            return new $class();\n        }\n\n        $deps = [];\n        foreach ($ctor->getParameters() as $p) {\n            $type = $p->getType()?->getName();\n            $deps[] = $type ? $this->make($type) : $p->getDefaultValue();\n        }\n\n        return $ref->newInstanceArgs($deps);\n    }\n}\n\n$c = new Container();\n$mailer = $c->make(Mailer::class);\necho $mailer->send('sara@e.com'), \"\\n\";",
+   "lines": [
+    [
+     "class Container",
+     "حاوية بتحل بالانعكاس."
+    ],
+    [
+     "$ctor->getParameters()",
+     "قراءة التبعيات."
+    ],
+    [
+     "$c->make(Mailer::class)",
+     "بناء تلقائي."
+    ]
+   ],
+   "output": "[log] sent to sara@e.com"
+  },
+  {
+   "title": "تمرير معامل",
+   "difficulty": "medium",
+   "objective": "تحل خدمة بقيمة من الإعداد.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nclass ReportService\n{\n    public function __construct(private string $format = 'html') {}\n\n    public function render(): string\n    {\n        return 'تقرير بصيغة ' . $this->format;\n    }\n}\n\nfunction make(array $params): ReportService\n{\n    $format = $params['format'] ?? 'html';\n    $allowed = ['html', 'pdf', 'csv'];\n\n    if (!in_array($format, $allowed, true)) {\n        throw new InvalidArgumentException('صيغة غير مدعومة');\n    }\n\n    return new ReportService($format);\n}\n\necho make(['format' => 'pdf'])->render(), \"\\n\";\necho make([])->render(), \"\\n\";\n\ntry {\n    make(['format' => 'exe']);\n} catch (InvalidArgumentException $e) {\n    echo 'مرفوض: ', $e->getMessage(), \"\\n\";\n}",
+   "lines": [
+    [
+     "function make(...)",
+     "حل مع تحقق."
+    ],
+    [
+     "in_array($format, $allowed, true)",
+     "قائمة بيضاء."
+    ],
+    [
+     "catch (InvalidArgumentException ...)",
+     "رفض الصيغة الغلط."
+    ]
+   ],
+   "output": "تقرير بصيغة pdf\nتقرير بصيغة html\nمرفوض: صيغة غير مدعومة"
+  },
+  {
+   "title": "حل كسول",
+   "difficulty": "hard",
+   "objective": "تؤجل بناء الخدمة لحد الاستخدام.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$built = 0;\n\nclass Expensive\n{\n    public function __construct()\n    {\n        global $built;\n        $built++;\n    }\n\n    public function run(): string { return 'تم التنفيذ'; }\n}\n\nfunction lazy(callable $factory): callable\n{\n    $instance = null;\n    return function () use (&$instance, $factory) {\n        $instance ??= $factory();\n        return $instance;\n    };\n}\n\n$service = lazy(fn () => new Expensive());\necho 'عدد البناء قبل الاستخدام: ', $built, \"\\n\";\n\necho $service()->run(), \"\\n\";\necho 'بعد أول استخدام: ', $built, \"\\n\";\n\necho $service()->run(), \"\\n\";\necho 'بعد تاني استخدام: ', $built, \"\\n\";",
+   "lines": [
+    [
+     "function lazy(...)",
+     "تأجيل البناء."
+    ],
+    [
+     "$instance ??= $factory()",
+     "بناء مرة واحدة."
+    ],
+    [
+     "echo 'عدد البناء ...'",
+     "البناء اتأجل."
+    ]
+   ],
+   "output": "عدد البناء قبل الاستخدام: 0\nتم التنفيذ\nبعد أول استخدام: 1\nتم التنفيذ\nبعد تاني استخدام: 1"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "app() في كل مكان",
+   "lang": "php",
+   "wrong": "$service = app(PostService::class) داخل ميثود",
+   "whyWrong": "تبعيات مخفية.",
+   "error": "اختبار صعب.",
+   "right": "حقن في الباراميتر.",
+   "prevent": "الحقن أولًا."
+  },
+  {
+   "title": "نوع بدائي بدون افتراضي",
+   "lang": "php",
+   "wrong": "__construct(private string $format)",
+   "whyWrong": "الحاوية مش بتعرف القيمة.",
+   "error": "خطأ حل.",
+   "right": "قيمة افتراضية أو ربط.",
+   "prevent": "مرر الإعداد صريحًا."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "Unresolvable dependency",
+   "meaning": "نوع بدائي بدون قيمة.",
+   "fix": "أضف افتراضي أو ربط."
+  },
+  {
+   "error": "Target not instantiable",
+   "meaning": "واجهة بدون ربط.",
+   "fix": "أضف bind."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "الحقن بدل app().",
+   "قيم افتراضية للبدائي.",
+   "تحقق من الإعداد."
+  ],
+  "should": [
+   "حقن الميثود عند الحاجة.",
+   "اختبارات."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "app()",
+   "b": "حقن",
+   "when": "app للسكربتات، والحقن للكلاسات."
+  },
+  {
+   "a": "make",
+   "b": "resolve",
+   "when": "نفس الوظيفة، resolve اختصار."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "احقن خدمة في كنترولر.",
+   "hint": "type-hint",
+   "lang": "php",
+   "solution": "public function store(PostService $service) { }"
+  },
+  {
+   "level": "medium",
+   "task": "احل خدمة بمعامل.",
+   "hint": "make",
+   "lang": "php",
+   "solution": "$service = app()->make(ReportService::class, ['format' => 'pdf']);"
+  },
+  {
+   "level": "hard",
+   "task": "استخدم #[CurrentUser].",
+   "hint": "attribute",
+   "lang": "php",
+   "solution": "public function index(#[CurrentUser] User $user) { }"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيحل التبعيات تلقائيًا؟",
+   "options": [
+    "type-hint في الباراميتر",
+    "new",
+    "static",
+    "global"
+   ],
+   "answer": 0,
+   "whyRight": "الحاوية بتقرأ النوع.",
+   "whyWrong": [
+    "صح.",
+    "بناء يدوي.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيفشل مع الأنواع البدائية؟",
+   "options": [
+    "الحقن التلقائي",
+    "الوراثة",
+    "trait",
+    "الواجهات"
+   ],
+   "answer": 0,
+   "whyRight": "مش كلاس.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "app() أفضل من الحقن دايماً.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "تبعيات مخفية.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "كلاس بيطلب string في الكونستركتور بدون افتراضي، إيه النتيجة؟",
+   "options": [
+    "خطأ حل",
+    "يعمل بـ''",
+    "null",
+    "يعمل بـ0"
+   ],
+   "answer": 0,
+   "whyRight": "مفيش قيمة.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "خدمة قابلة للحقن",
+  "goal": "حوّل خدمة من app() داخلي إلى حقن كامل مع اختبار.",
+  "requirements": [
+   "حذف app().",
+   "حقن في الكونستركتور.",
+   "قيمة افتراضية للبدائي.",
+   "اختبار.",
+   "توثيق."
+  ],
+  "steps": [
+   "حدد التبعيات.",
+   "احقنها.",
+   "اضبط الإعداد.",
+   "اختبر.",
+   "وثّق."
+  ],
+  "lang": "php",
+  "starter": "public function __construct(private PostService $service)",
+  "solution": "class ReportController extends Controller\n{\n    public function __construct(\n        private ReportService $reports,\n        private LoggerInterface $logger,\n    ) {}\n\n    public function show(Request $request, int $id)\n    {\n        $this->logger->info('report.view', ['id' => $id]);\n\n        return $this->reports->render($id, $request->query('format', 'html'));\n    }\n}",
+  "solutionNotes": "الحقن في الكونستركتور بيخلي التبعيات ظاهرة في التوقيع، فتعرف الكنترولر محتاج إيه من نظرة.",
+  "improvements": [
+   "أضف اختبار وحدة.",
+   "أضف واجهة للخدمة.",
+   "أضف توثيق."
+  ],
+  "deliverable": "كنترولر + اختبار."
+ },
+ "summary": [
+  "الحقن التلقائي من النوع.",
+  "make للحل اليدوي.",
+  "البدائي محتاج افتراضي.",
+  "الواجهة محتاجة ربط."
+ ],
+ "glossary": [
+  {
+   "ar": "حقن",
+   "en": "Injection",
+   "meaning": "تمرير تبعية."
+  },
+  {
+   "ar": "حل",
+   "en": "Resolve",
+   "meaning": "بناء كائن."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Resolving",
+   "url": "https://laravel.com/docs/11.x/container#resolving"
+  },
+  {
+   "title": "Laravel — Method Injection",
+   "url": "https://laravel.com/docs/11.x/container#method-invocation-and-injection"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/service_container/service_providers",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أفهم الحقن.",
+  "أحل يدويًا.",
+  "أعرف الحدود."
+ ]
+}
