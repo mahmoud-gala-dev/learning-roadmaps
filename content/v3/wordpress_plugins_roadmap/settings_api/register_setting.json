@@ -1,0 +1,453 @@
+{
+  "id": "wordpress_plugins_roadmap/settings_api/register_setting",
+  "lessonId": "register_setting",
+  "slug": "register_setting",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "settings_api",
+  "topicId": "settings_api",
+  "titleAr": "تسجيل إعداد",
+  "titleEn": "register_setting()",
+  "termEn": "register_setting",
+  "level": 4,
+  "difficulty": "advanced",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/admin_pages/settings_pages"
+  ],
+  "objectives": [
+    "تسجّل إعدادًا بمجموعته الصحيحة.",
+    "تكتب sanitize_callback محترف.",
+    "تفهم type وdefault وshow_in_rest.",
+    "تتعامل مع المدخلات غير الصالحة.",
+    "تتجنب التسجيل المكرر."
+  ],
+  "terms": [
+    {
+      "ar": "مجموعة",
+      "en": "settings group",
+      "meaning": "اسم بيجمع إعدادات صفحة واحدة."
+    },
+    {
+      "ar": "دالة تنظيف",
+      "en": "sanitize_callback",
+      "meaning": "دالة بتأمّن القيمة قبل الحفظ."
+    },
+    {
+      "ar": "مخطط",
+      "en": "schema",
+      "meaning": "وصف شكل القيمة."
+    },
+    {
+      "ar": "تسجيل",
+      "en": "register",
+      "meaning": "إعلام WordPress بالإعداد."
+    }
+  ],
+  "analogy": {
+    "text": "register_setting زي تسجيل موظف جديد في الأرشيف: بتقول اسمه، ومين مسؤول عنه، وإيه شكل أوراقه المقبولة. لو مسجلتش، الأرشيف بيرفض أوراقه.\n\nودالة التنظيف زي موظف المراجعة على البوابة: أي ورقة غلط بتتصحح أو تترفض.",
+    "examples": [
+      {
+        "scene": "تسجيل في الأرشيف",
+        "maps": "register_setting"
+      },
+      {
+        "scene": "موظف المراجعة",
+        "maps": "sanitize_callback"
+      },
+      {
+        "scene": "شكل الورقة",
+        "maps": "type/schema"
+      }
+    ],
+    "diagram": "admin_init → register_setting(group, name, args) → options.php → sanitize_callback → تخزين.",
+    "limits": "التشبيه مش بيوضح إن المجموعة (group) هي اللي بتربط الفورم بالحفظ: لو اسم المجموعة مختلف بين register_setting وsettings_fields، الحفظ بيتم تجاهله بصمت."
+  },
+  "what": "register_setting:\n\n- group: لازم يطابق settings_fields في الفورم.\n- option_name: اسم الخيار في القاعدة.\n- args: type، description، sanitize_callback، default، show_in_rest.\n\nقواعد:\n- التسجيل على admin_init.\n- sanitize_callback لازم يتعامل مع أي نوع مدخل.\n- show_in_rest لو هتستخدم REST أو المحرر الحديث.\n- default مش بيتحفظ، بيتطبق عند القراءة.\n- التسجيل المكرر لنفس الاسم بيتجاهل التاني.",
+  "why": "بدون تسجيل، options.php بيرفض الحفظ. وبدون تنظيف، أي قيمة بتتحفظ زي ما هي. التسجيل الصح + تنظيف قوي = إعدادات آمنة.\n\nوده أساس كل صفحة إعدادات محترمة.",
+  "introduction": "هنا ندخل في قلب Settings API: إزاي تسجّل إعدادًا وتربطه بالمجموعة الصح، وإزاي تكتب دالة تنظيف تتعامل مع أي مدخل بدون ما تكسر الإضافة أو تفتح ثغرة.",
+  "syntax": {
+    "code": "<?php\nadd_action('admin_init', 'kotobi_register_settings');\n\nfunction kotobi_register_settings(): void\n{\n    register_setting(\n        'kotobi_group',\n        'kotobi_settings',\n        [\n            'type' => 'object',\n            'sanitize_callback' => 'kotobi_sanitize_settings',\n            'default' => ['per_page' => 10, 'currency' => 'EGP'],\n            'show_in_rest' => true,\n        ]\n    );\n}\n\nfunction kotobi_sanitize_settings(mixed $input): array\n{\n    if (!is_array($input)) {\n        return ['per_page' => 10, 'currency' => 'EGP'];\n    }\n\n    return [\n        'per_page' => max(1, min(50, (int) ($input['per_page'] ?? 10))),\n        'currency' => in_array($input['currency'] ?? '', ['EGP', 'USD'], true) ? $input['currency'] : 'EGP',\n    ];\n}",
+    "lang": "php",
+    "notes": [
+      "admin_init للتسجيل.",
+      "المجموعة تطابق الفورم.",
+      "sanitize_callback إلزامي عمليًا.",
+      "default عند القراءة.",
+      "show_in_rest لو محتاج REST."
+    ]
+  },
+  "examples": [
+    {
+      "title": "وسائط التسجيل",
+      "difficulty": "easy",
+      "objective": "تبني الوسائط وتفهمها.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// وسائط register_setting\nfunction settingArgs(string $type, mixed $default, ?callable $sanitize = null): array\n{\n    return [\n        'type' => $type,\n        'description' => 'إعدادات الإضافة',\n        'sanitize_callback' => $sanitize ?? 'rest_sanitize_value_from_schema',\n        'default' => $default,\n        'show_in_rest' => true,\n    ];\n}\n\n$args = settingArgs('object', ['per_page' => 10]);\n\necho 'النوع: ' . $args['type'] . PHP_EOL;\necho 'افتراضي: ' . json_encode($args['default'], JSON_UNESCAPED_UNICODE) . PHP_EOL;\necho 'REST: ' . ($args['show_in_rest'] ? 'مفعّل' : 'مقفول') . PHP_EOL;\necho 'فيه تنظيف: ' . (!empty($args['sanitize_callback']) ? 'أيوة' : 'لأ') . PHP_EOL;",
+      "lines": [
+        [
+          "type",
+          "شكل القيمة."
+        ],
+        [
+          "default",
+          "قيمة القراءة."
+        ],
+        [
+          "sanitize",
+          "دالة التنظيف."
+        ],
+        [
+          "REST",
+          "الظهور في API."
+        ]
+      ],
+      "output": "النوع: object\nافتراضي: {\"per_page\":10}\nREST: مفعّل\nفيه تنظيف: أيوة",
+      "experiments": [
+        {
+          "change": "استخدم type string",
+          "result": "القيمة بتبقى نص — غلط للمصفوفة."
+        },
+        {
+          "change": "شيل show_in_rest",
+          "result": "مش هيظهر في REST."
+        }
+      ]
+    },
+    {
+      "title": "تنظيف كامل",
+      "difficulty": "hard",
+      "objective": "تأمّن كل قيمة بحدود.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// دالة تنظيف كاملة للإعدادات\nfunction sanitizeSettings(mixed $input): array\n{\n    $defaults = ['per_page' => 10, 'show_excerpt' => true, 'currency' => 'EGP'];\n    $allowedCurrencies = ['EGP', 'USD', 'SAR'];\n\n    if (!is_array($input)) {\n        return $defaults;\n    }\n\n    $perPage = isset($input['per_page']) ? abs((int) $input['per_page']) : $defaults['per_page'];\n    $perPage = max(1, min(50, $perPage));\n\n    $currency = isset($input['currency']) ? strtoupper(trim((string) $input['currency'])) : '';\n    if (!in_array($currency, $allowedCurrencies, true)) {\n        $currency = $defaults['currency'];\n    }\n\n    return [\n        'per_page' => $perPage,\n        'show_excerpt' => !empty($input['show_excerpt']),\n        'currency' => $currency,\n    ];\n}\n\nforeach ([\n    ['per_page' => '12', 'show_excerpt' => '1', 'currency' => 'usd'],\n    ['per_page' => '-5', 'currency' => 'GBP'],\n    'not-an-array',\n] as $i => $input) {\n    $out = sanitizeSettings($input);\n    echo 'حالة ' . ($i + 1) . ': ' . json_encode($out, JSON_UNESCAPED_UNICODE) . PHP_EOL;\n}",
+      "lines": [
+        [
+          "is_array",
+          "فحص النوع."
+        ],
+        [
+          "clamp",
+          "حدود العدد."
+        ],
+        [
+          "قائمة",
+          "عملات مسموحة."
+        ],
+        [
+          "bool",
+          "تحويل."
+        ]
+      ],
+      "output": "حالة 1: {\"per_page\":12,\"show_excerpt\":true,\"currency\":\"USD\"}\nحالة 2: {\"per_page\":5,\"show_excerpt\":false,\"currency\":\"EGP\"}\nحالة 3: {\"per_page\":10,\"show_excerpt\":true,\"currency\":\"EGP\"}",
+      "experiments": [
+        {
+          "change": "مرّر مصفوفة فاضية",
+          "result": "القيم الافتراضية."
+        },
+        {
+          "change": "شيل is_array",
+          "result": "تحذيرات وأخطاء."
+        }
+      ]
+    },
+    {
+      "title": "منع التكرار",
+      "difficulty": "medium",
+      "objective": "تسجّل مرة واحدة لكل مجموعة.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// تسجيل عدة إعدادات بترتيب ومرة واحدة\nfinal class SettingsRegistrar\n{\n    private array $registered = [];\n\n    public function register(string $group, string $name, array $args): bool\n    {\n        $key = $group . '|' . $name;\n\n        if (isset($this->registered[$key])) {\n            return false;\n        }\n\n        $this->registered[$key] = $args;\n        return true;\n    }\n\n    public function list(): array\n    {\n        return array_keys($this->registered);\n    }\n}\n\n$r = new SettingsRegistrar();\n$r->register('kotobi_group', 'kotobi_settings', ['type' => 'object']);\n$r->register('kotobi_group', 'kotobi_settings', ['type' => 'object']);\n$r->register('kotobi_group', 'kotobi_version', ['type' => 'integer']);\n$r->register('kotobi_other', 'kotobi_settings', ['type' => 'object']);\n\nforeach ($r->list() as $item) {\n    echo $item . PHP_EOL;\n}\necho 'عدد المسجل: ' . count($r->list()) . PHP_EOL;",
+      "lines": [
+        [
+          "مفتاح",
+          "مجموعة|اسم."
+        ],
+        [
+          "فحص",
+          "موجود؟"
+        ],
+        [
+          "نتيجة",
+          "تجاهل المكرر."
+        ]
+      ],
+      "output": "kotobi_group|kotobi_settings\nkotobi_group|kotobi_version\nkotobi_other|kotobi_settings\nعدد المسجل: 3",
+      "experiments": [
+        {
+          "change": "سجّل نفس الاسم بمجموعة مختلفة",
+          "result": "بيتسجل — لكن الخيار واحد في القاعدة."
+        },
+        {
+          "change": "شيل الفحص",
+          "result": "تسجيل مكرر."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "مجموعة مختلفة عن الفورم",
+      "lang": "php",
+      "wrong": "register_setting('kotobi_group', 'kotobi_settings');\nsettings_fields('other_group');",
+      "whyWrong": "الحفظ بيتم تجاهله بدون رسالة واضحة.",
+      "error": "الإعدادات مش بتتحفظ",
+      "right": "نفس المجموعة في الاتنين.",
+      "prevent": "ثابت واحد لاسم المجموعة."
+    },
+    {
+      "title": "بدون sanitize_callback",
+      "lang": "php",
+      "wrong": "register_setting('kotobi_group', 'kotobi_settings', ['type' => 'object']);",
+      "whyWrong": "قيم خام بتتحفظ.",
+      "error": "بيانات غير آمنة",
+      "right": "أضف sanitize_callback.",
+      "prevent": "تنظيف دائمًا."
+    },
+    {
+      "title": "افتراض أن المدخل مصفوفة",
+      "lang": "php",
+      "wrong": "function s($i) { return ['per_page' => (int) $i['per_page']]; }",
+      "whyWrong": "لو المدخل نص، بيحصل خطأ.",
+      "error": "TypeError",
+      "right": "if (!is_array($i)) { return $defaults; }",
+      "prevent": "افحص النوع أولًا."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "الحفظ مش شغال",
+      "meaning": "المجموعة أو الاسم غلط.",
+      "fix": "طابق group وoption_name."
+    },
+    {
+      "error": "القيمة بترجع نص",
+      "meaning": "type غلط.",
+      "fix": "اضبط type."
+    },
+    {
+      "error": "REST مش شايف الإعداد",
+      "meaning": "show_in_rest مقفول.",
+      "fix": "فعّله."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "admin_init.",
+      "مجموعة مطابقة.",
+      "sanitize_callback.",
+      "default واضح."
+    ],
+    "should": [
+      "show_in_rest.",
+      "schema دقيق.",
+      "فحص نوع المدخل."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "register_setting",
+      "b": "update_option مباشر",
+      "when": "الأول للفورم الآمن؛ التاني للكود الداخلي."
+    },
+    {
+      "a": "sanitize_callback",
+      "b": "تنظيف يدوي",
+      "when": "الأول مضمون في كل حفظ."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "تسجيل",
+      "level": "easy",
+      "task": "سجّل إعداد kotobi_settings.",
+      "hint": "admin_init + register_setting.",
+      "solution": "<?php\nadd_action('admin_init', function (): void {\n    register_setting('kotobi_group', 'kotobi_settings', ['type' => 'object', 'sanitize_callback' => 'sanitize_text_field']);\n});",
+      "tests": [
+        "هوك",
+        "args"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "تنظيف",
+      "level": "medium",
+      "task": "اكتب تنظيف لعدد بين 1 و50.",
+      "hint": "abs + clamp.",
+      "solution": "<?php\nfunction s(mixed $i): int {\n    $n = abs((int) $i);\n    return max(1, min(50, $n));\n}",
+      "tests": [
+        "حدود",
+        "نوع"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "مصفوفة",
+      "level": "hard",
+      "task": "اكتب تنظيف لمصفوفة إعدادات كاملة.",
+      "hint": "is_array + قيم مسموحة.",
+      "solution": "<?php\nfunction s(mixed $i): array {\n    $d = ['per_page' => 10, 'currency' => 'EGP'];\n    if (!is_array($i)) return $d;\n    return [\n        'per_page' => max(1, min(50, (int) ($i['per_page'] ?? 10))),\n        'currency' => in_array($i['currency'] ?? '', ['EGP','USD'], true) ? $i['currency'] : 'EGP',\n    ];\n}",
+      "tests": [
+        "is_array",
+        "قائمة"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه اللي لازم يطابق settings_fields؟",
+      "options": [
+        "option_name",
+        "group",
+        "type",
+        "default"
+      ],
+      "answer": 1,
+      "whyRight": "المجموعة.",
+      "whyWrong": [
+        "اسم الخيار.",
+        "الإجابة الصحيحة.",
+        "نوع القيمة.",
+        "قيمة بديلة."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إمتى بيتنفذ sanitize_callback؟",
+      "options": [
+        "عند القراءة",
+        "عند الحفظ",
+        "عند التفعيل",
+        "أبدًا"
+      ],
+      "answer": 1,
+      "whyRight": "قبل التخزين.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "default بيتحفظ في القاعدة أول مرة.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "بيتطبق عند القراءة.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو مجموعة الفورم مختلفة؟",
+      "options": [
+        "بيتحفظ",
+        "بيتم تجاهل الحفظ",
+        "خطأ فادح",
+        "بيتمسح"
+      ],
+      "answer": 1,
+      "whyRight": "بيتم تجاهله.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لعرض الإعداد في REST نستخدم show_in____.",
+      "answer": "_rest",
+      "whyRight": "show_in_rest."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: register_setting('a', 'kotobi_settings'); settings_fields('b');",
+      "answer": "register_setting('kotobi_group', 'kotobi_settings', ['sanitize_callback' => 'kotobi_sanitize']);\nsettings_fields('kotobi_group');",
+      "whyRight": "نفس المجموعة + تنظيف."
+    }
+  ],
+  "miniProject": {
+    "title": "تسجيل إعدادات كتبي",
+    "goal": "تسجيل كامل بمجموعة وتنظيف ودعم REST.",
+    "lang": "php",
+    "deliverable": "includes/settings.php.",
+    "requirements": [
+      "تسجيل على admin_init.",
+      "مجموعة ثابتة.",
+      "تنظيف شامل.",
+      "default واضح.",
+      "show_in_rest."
+    ],
+    "steps": [
+      "عرّف الثوابت.",
+      "سجّل الإعداد.",
+      "اكتب التنظيف.",
+      "اربط الفورم.",
+      "اختبر الحفظ."
+    ],
+    "starter": "<?php\nadd_action('admin_init', 'kotobi_settings_init');\n",
+    "solution": "<?php\ndefine('KOTOBI_GROUP', 'kotobi_group');\ndefine('KOTOBI_OPTION', 'kotobi_settings');\n\nadd_action('admin_init', 'kotobi_settings_init');\n\nfunction kotobi_settings_init(): void\n{\n    register_setting(\n        KOTOBI_GROUP,\n        KOTOBI_OPTION,\n        [\n            'type' => 'object',\n            'description' => 'إعدادات إضافة كتبي',\n            'sanitize_callback' => 'kotobi_sanitize_settings',\n            'default' => [\n                'per_page' => 10,\n                'show_excerpt' => true,\n                'currency' => 'EGP',\n            ],\n            'show_in_rest' => true,\n        ]\n    );\n}\n\nfunction kotobi_sanitize_settings(mixed $input): array\n{\n    $defaults = ['per_page' => 10, 'show_excerpt' => true, 'currency' => 'EGP'];\n\n    if (!is_array($input)) {\n        return $defaults;\n    }\n\n    $currency = strtoupper(trim((string) ($input['currency'] ?? '')));\n\n    return [\n        'per_page' => max(1, min(50, abs((int) ($input['per_page'] ?? $defaults['per_page'])))),\n        'show_excerpt' => !empty($input['show_excerpt']),\n        'currency' => in_array($currency, ['EGP', 'USD', 'SAR'], true) ? $currency : $defaults['currency'],\n    ];\n}",
+    "solutionNotes": "الثوابت بتمنع اختلاف الأسماء، والتنظيف بيرجع الشكل الكامل دائمًا حتى لو المدخل ناقص.",
+    "improvements": [
+      "أضف تحقق من الحد الأعلى ديناميكيًا.",
+      "أضف سجل تغييرات.",
+      "أضف تصدير/استيراد."
+    ]
+  },
+  "summary": [
+    "admin_init للتسجيل.",
+    "المجموعة تطابق الفورم.",
+    "تنظيف دائمًا.",
+    "default عند القراءة.",
+    "show_in_rest للـREST."
+  ],
+  "checklist": [
+    "أسجّل على admin_init.",
+    "أطابق المجموعة.",
+    "أكتب التنظيف.",
+    "أختبر أنواع مدخلات مختلفة."
+  ],
+  "glossary": [
+    {
+      "ar": "مجموعة",
+      "en": "group",
+      "meaning": "ربط الفورم بالحفظ."
+    },
+    {
+      "ar": "تنظيف",
+      "en": "sanitize_callback",
+      "meaning": "تأمين القيمة."
+    },
+    {
+      "ar": "مخطط",
+      "en": "schema",
+      "meaning": "وصف الشكل."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — register_setting",
+      "url": "https://developer.wordpress.org/reference/functions/register_setting/"
+    },
+    {
+      "title": "WordPress — Settings API",
+      "url": "https://developer.wordpress.org/plugins/settings/settings-api/"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/settings_api/add_settings_section",
+  "nextNote": "الدرس الجاي عن أقسام صفحة الإعدادات.",
+  "contentVersion": "3.0"
+}
