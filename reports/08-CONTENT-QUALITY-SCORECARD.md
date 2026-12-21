@@ -1,25 +1,27 @@
 # 08 — Content quality scorecard
 
-Generated: 2026-12-21T19:54:28.535Z
+Generated: 2026-12-21T19:56:16.034Z
 
 Method: each lesson is scored against the brief's eight weighted criteria. Every point comes from a measurable
 fact (field lengths, counts, validator result, executed example result, rendered page). Semantic quality —
 is the Arabic clear, is the analogy honest, is the explanation correct — is **not** machine-checkable and is
 flagged as pending editorial review rather than counted as passed.
 
-Lessons scored: **27**
+Lessons scored: **29**
 
 Average structural score: **94/100** (target 90)
 
 | roadmap | lessons scored | average |
 |---|---|---|
-| javascript_roadmap | 27 | 94 |
+| javascript_roadmap | 29 | 94 |
 
 ## Per lesson
 
 | lesson | beginner 15 | accuracy 20 | analogies 10 | code 15 | progression 10 | exercises 10 | practical 10 | complete 10 | total |
 |---|---|---|---|---|---|---|---|---|---|
 | javascript_roadmap/arrays/array_basics | 11 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **96** |
+| javascript_roadmap/arrays/array_destructuring | 9 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
+| javascript_roadmap/arrays/array_iteration | 12 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **97** |
 | javascript_roadmap/arrays/array_methods | 11 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **96** |
 | javascript_roadmap/control_flow/if_else | 13 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **96** |
 | javascript_roadmap/control_flow/switch | 11 | 20 | 10 | 14 | 10 | 10 | 10 | 8 | **92** |
