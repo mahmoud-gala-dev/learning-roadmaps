@@ -40,10 +40,16 @@ const executed = exRows.filter((r) => r.status === 'pass').length;
 const uiVerified = (renders.lessons || []).filter((l) => l.ok && (l.sections || 0) >= 18).length;
 
 // build the split artefact
+let splitRan = true;
 try {
   execFileSync(process.execPath, [path.join(ROOT, 'build/v3-split.mjs')], { stdio: 'ignore' });
 } catch (e) {
-  console.error('split build failed:', e.signal || e.code || e.message);
+  // a degraded sandbox can refuse to fork; fall back to the dist/ already on disk, but say so
+  splitRan = false;
+  console.warn('split build did not run (' + (e.signal || e.code || e.message) + ') — using existing dist/');
+}
+if (!fs.existsSync(path.join(ROOT, 'dist/v3-data/index.json'))) {
+  console.error('no dist/ to release: run node build/v3-split.mjs first');
   process.exit(1);
 }
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'dist/v3-data/index.json'), 'utf8'));
@@ -57,6 +63,7 @@ if (manifest.lessonCount !== merged) problems.push(`build has ${manifest.lessonC
 if (merged < planned && !ALLOW_PARTIAL) problems.push(`only ${merged} of ${planned} lessons written`);
 
 const mb = (n) => (n / 1048576).toFixed(2) + ' MB';
+if (!splitRan) console.log('  note: dist/ is from an earlier split build, not this run');
 console.log('release checklist');
 console.log(`  lessons in build      ${manifest.lessonCount} of ${planned} planned`);
 console.log(`  validated             ${merged - errors} ok, ${errors} error(s)`);
