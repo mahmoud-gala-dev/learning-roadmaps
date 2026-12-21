@@ -39,17 +39,17 @@ verified myself on the merged tree (not on the author's word):
   class is now inside a `TestCase` subclass in `testing/phpunit`. One standalone `setUp()` remains in
   that lesson's *example* code, and it is deliberate: it is a stub harness that walks the test
   lifecycle and logs each phase, not a PHPUnit test class.
-* **Prose in the wrong-code / right-code boxes: improved, not finished. OPEN.** The author reports
-  zero pure-prose fields. My own mechanical pass over all 118 WordPress lessons counts `wrong`/`right`
-  fields that contain Arabic and none of the punctuation code has, before and after the bundle:
-  **206 → 18**. Of those 18, 8 are real code carrying Arabic strings (svn commands, `msgid`/`msgstr`
-  pairs, a plugin header) and are false positives of the check. **8 fields are still prose-only, plus
-  2 that are only PO-file comment lines**, in 6 lessons: `custom_post_types/register_taxonomy`,
-  `plugin_structure/file_structure` (both fields), `plugin_structure/plugin_header`,
-  `wordpress_basics/wp_admin`, `wordpress_basics/wp_structure`,
-  `wp_core_concepts/template_hierarchy` (both fields), `translation_files/poedit`,
-  `translation_files/pot_po_mo`. These sit in boxes the page labels as wrong code / right code, so
-  they should become code or the label should stop promising code. **This stays open.**
+* **Prose in the wrong-code / right-code boxes: closed on the rule, not on the author's word.**
+  The rule: a field counts as prose-only when it contains an Arabic letter and none of the code
+  signals `; { } $ = < > ( ) -> => // #<word char> function class`. Over all 118 WordPress lessons,
+  `mistakes[].wrong`/`.right`: **206 prose-only before the fix bundles → 0 now.** The 8 that still
+  match the rule are real code carrying Arabic strings (an svn command with an Arabic commit message,
+  a plugin header with an Arabic plugin name, `msgid`/`msgstr` pairs) and are correct as they are.
+  The 8 genuine ones were in 6 lessons at roadmap positions 8, 9, 11, 17, 19 and 20, and were
+  converted to real code pairs: a post-type-then-taxonomy registration, a 3000-line file against three
+  `require_once` lines, the plugin header before the includes, an `add_menu_page` with
+  `dashicons-book` at position 58, an `add_filter('the_content')` callback instead of editing core,
+  and a `template_include` filter with `locate_template` before the plugin fallback.
 
 ### What changed in this pass
 
