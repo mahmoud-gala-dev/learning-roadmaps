@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/monitoring_logging/error_tracking",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "monitoring_logging",
+ "topicId": "monitoring_logging",
+ "lessonId": "error_tracking",
+ "slug": "error-tracking",
+ "titleAr": "تتبع الأخطاء",
+ "titleEn": "Error Tracking",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "laravel_roadmap/monitoring_logging/laravel_logs"
+ ],
+ "objectives": [
+  "تربط خدمة تتبع.",
+  "تضيف سياقًا.",
+  "تقلل الضجيج."
+ ],
+ "introduction": "تتبع الأخطاء بيجمع الاستثناءات من الإنتاج في مكان واحد مع السياق والتكرار. الفرق عن السجل إنه بيجمع الأخطاء المتشابهة ويبعت تنبيه عند ظهور خطأ جديد.",
+ "what": "التكامل (Sentry مثالًا):\ncomposer require sentry/sentry-laravel\nphp artisan sentry:publish --dsn=...\n\nفي معالج الاستثناءات:\npublic function register(): void {\n    $this->reportable(function (Throwable $e) {\n        if (app()->bound('sentry')) {\n            app('sentry')->captureException($e);\n        }\n    });\n}\n\nتحسين الجودة:\n- dontReport للأخطاء المتوقعة (تحقق، 404).\n- context: user id، route، release.\n- التنبيه على الخطأ الجديد مش كل تكرار.\n- release/commit عشان تعرف أي نشر سبب المشكلة.",
+ "termEn": "Error Tracking",
+ "why": "السجل بيسجل كل شيء، لكنه مش بيقولك إن فيه خطأ جديد بيحصل 200 مرة في الساعة. التتبع بيجمع التكرار ويبعت تنبيه، فتعرف المشكلة قبل ما المستخدمين يشتكوا. وربط الخطأ بالإصدار بيحدد النشر المسؤول في دقايق، والسياق بيسرع الإصلاح.",
+ "analogy": {
+  "text": "التتبع زي نظام إنذار بيجمع كل الشكاوى المتشابهة في بلاغ واحد ويقولك إمتى بدأت ومين متأثر.",
+  "examples": [
+   {
+    "scene": "بلاغ واحد.",
+    "maps": "تجميع"
+   },
+   {
+    "scene": "وقت البداية.",
+    "maps": "release"
+   },
+   {
+    "scene": "بيانات المتضرر.",
+    "maps": "context"
+   }
+  ],
+  "diagram": "exception ← handler ← tracker ← alert",
+  "limits": "التشبيه مش بيوضح إن التنبيه لكل خطأ بيخلق ضجيج بيخلي الفريق يتجاهل التنبيهات."
+ },
+ "terms": [
+  {
+   "ar": "استثناء",
+   "en": "Exception",
+   "meaning": "خطأ وقت التنفيذ."
+  },
+  {
+   "ar": "إصدار",
+   "en": "Release",
+   "meaning": "نسخة الكود المنشورة."
+  },
+  {
+   "ar": "سياق",
+   "en": "Context",
+   "meaning": "بيانات عن الخطأ."
+  }
+ ],
+ "syntax": {
+  "code": "// bootstrap/app.php\n->withExceptions(function (Exceptions $exceptions) {\n    $exceptions->report(function (Throwable $e) {\n        if (app()->bound('sentry')) {\n            app('sentry')->captureException($e);\n        }\n    });\n\n    $exceptions->dontReport([\n        ValidationException::class,\n        AuthenticationException::class,\n    ]);\n})\n\n// سياق\n\\Sentry\\configureScope(function ($scope) {\n    $scope->setUser(['id' => auth()->id()]);\n    $scope->setTag('release', config('app.version'));\n});",
+  "lang": "php",
+  "notes": [
+   "report للإرسال.",
+   "dontReport لتقليل الضجيج.",
+   "setUser للسياق."
+  ]
+ },
+ "examples": [
+  {
+   "title": "تصنيف الأخطاء",
+   "difficulty": "easy",
+   "objective": "تفرق بين المتوقع والمفاجئ.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction shouldReport(Throwable $e): bool\n{\n    if ($e instanceof InvalidArgumentException) {\n        return false;\n    }\n    if ($e instanceof RuntimeException && str_contains($e->getMessage(), '404')) {\n        return false;\n    }\n    return true;\n}\n\n$cases = [\n    new InvalidArgumentException('بيانات غير صحيحة'),\n    new RuntimeException('404 not found'),\n    new RuntimeException('timeout من بوابة الدفع'),\n    new LogicException('خطأ برمجي'),\n];\n\n$reported = 0;\nforeach ($cases as $e) {\n    $report = shouldReport($e);\n    echo (new ReflectionClass($e))->getShortName(), ': ', $report ? 'يتبعت' : 'متوقع، متبعتش', \"\\n\";\n    if ($report) {\n        $reported++;\n    }\n}\n\necho 'عدد البلاغات: ', $reported, ' من ', count($cases), \"\\n\";",
+   "lines": [
+    [
+     "function shouldReport(...)",
+     "قاعدة الإرسال."
+    ],
+    [
+     "if ($e instanceof InvalidArgumentException)",
+     "استثناءات متوقعة."
+    ],
+    [
+     "foreach ($cases ...)",
+     "أربع حالات."
+    ]
+   ],
+   "output": "InvalidArgumentException: متوقع، متبعتش\nRuntimeException: متوقع، متبعتش\nRuntimeException: يتبعت\nLogicException: يتبعت\nعدد البلاغات: 2 من 4"
+  },
+  {
+   "title": "تجميع التكرار",
+   "difficulty": "medium",
+   "objective": "تفهم تجميع الأخطاء المتشابهة.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$events = [\n    ['message' => 'Undefined variable $x', 'file' => 'HomeController.php', 'line' => 42],\n    ['message' => 'Undefined variable $x', 'file' => 'HomeController.php', 'line' => 42],\n    ['message' => 'Undefined variable $x', 'file' => 'HomeController.php', 'line' => 42],\n    ['message' => 'Undefined variable $y', 'file' => 'CartController.php', 'line' => 17],\n];\n\n$groups = [];\nforeach ($events as $e) {\n    $key = $e['file'] . ':' . $e['line'] . ':' . $e['message'];\n    $groups[$key] = ($groups[$key] ?? 0) + 1;\n}\n\necho 'عدد الأحداث: ', count($events), \"\\n\";\necho 'عدد البلاغات المجمعة: ', count($groups), \"\\n\";\narsort($groups);\nforeach ($groups as $k => $count) {\n    echo $count, '× ', $k, \"\\n\";\n}\necho 'الترتيب حسب التكرار بيحدد الأولوية', \"\\n\";",
+   "lines": [
+    [
+     "$events = [...]",
+     "أحداث متكررة."
+    ],
+    [
+     "$key = file:line:message",
+     "مفتاح التجميع."
+    ],
+    [
+     "arsort($groups)",
+     "الأكثر تكرارًا أولًا."
+    ]
+   ],
+   "output": "عدد الأحداث: 4\nعدد البلاغات المجمعة: 2\n3× HomeController.php:42:Undefined variable $x\n1× CartController.php:17:Undefined variable $y\nالترتيب حسب التكرار بيحدد الأولوية"
+  },
+  {
+   "title": "ربط الخطأ بالإصدار",
+   "difficulty": "hard",
+   "objective": "تحدد النشر المسؤول.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$releases = [\n    ['version' => 'v1.4.0', 'deployed_at' => 100],\n    ['version' => 'v1.5.0', 'deployed_at' => 200],\n    ['version' => 'v1.5.1', 'deployed_at' => 300],\n];\n\nfunction releaseAt(array $releases, int $time): string\n{\n    $current = 'unknown';\n    foreach ($releases as $r) {\n        if ($r['deployed_at'] <= $time) {\n            $current = $r['version'];\n        }\n    }\n    return $current;\n}\n\nfunction firstSeen(array $events, string $message): int\n{\n    $times = array_column(array_filter($events, fn ($e) => $e['message'] === $message), 'at');\n    return $times ? min($times) : 0;\n}\n\n$events = [\n    ['message' => 'payment.timeout', 'at' => 150],\n    ['message' => 'payment.timeout', 'at' => 260],\n    ['message' => 'payment.timeout', 'at' => 310],\n];\n\n$first = firstSeen($events, 'payment.timeout');\necho 'أول ظهور عند: ', $first, \"\\n\";\necho 'الإصدار وقتها: ', releaseAt($releases, $first), \"\\n\";\necho 'الاستنتاج: المشكلة ظهرت بعد v1.4.0 وقبل v1.5.0', \"\\n\";",
+   "lines": [
+    [
+     "function releaseAt(...)",
+     "الإصدار وقت الحدث."
+    ],
+    [
+     "function firstSeen(...)",
+     "أول ظهور."
+    ],
+    [
+     "echo 'الاستنتاج ...'",
+     "ربط السبب."
+    ]
+   ],
+   "output": "أول ظهور عند: 150\nالإصدار وقتها: v1.4.0\nالاستنتاج: المشكلة ظهرت بعد v1.4.0 وقبل v1.5.0"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "إرسال كل استثناء",
+   "lang": "php",
+   "wrong": "report كل Throwable",
+   "whyWrong": "ضجيج من أخطاء متوقعة.",
+   "error": "تنبيهات بتتجاهل.",
+   "right": "dontReport للمتوقع.",
+   "prevent": "صنّف الأخطاء."
+  },
+  {
+   "title": "بدون إصدار",
+   "lang": "php",
+   "wrong": "تتبع بدون release",
+   "whyWrong": "مش عارف أي نشر سبب.",
+   "error": "تشخيص أبطأ.",
+   "right": "اربط release.",
+   "prevent": "أضف الإصدار للسياق."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الأخطاء مش بتوصل",
+   "meaning": "DSN أو reportable مش مضبوط.",
+   "fix": "اختبر بخطأ متعمد."
+  },
+  {
+   "error": "تنبيهات كثيرة",
+   "meaning": "بدون تصنيف.",
+   "fix": "dontReport وحدود التنبيه."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "تصنيف الأخطاء.",
+   "سياق مستخدم.",
+   "ربط الإصدار."
+  ],
+  "should": [
+   "تنبيه للجديد فقط.",
+   "مراجعة أسبوعية."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "log",
+   "b": "tracking",
+   "when": "السجل لكل شيء، والتتبع للأخطاء المهمة."
+  },
+  {
+   "a": "error",
+   "b": "critical",
+   "when": "الأول فشل عملية، والتاني تعطل."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أضف dontReport للتحقق.",
+   "hint": "dontReport",
+   "lang": "php",
+   "solution": "$exceptions->dontReport([ValidationException::class]);"
+  },
+  {
+   "level": "medium",
+   "task": "أضف سياق المستخدم.",
+   "hint": "setUser",
+   "lang": "php",
+   "solution": "$scope->setUser(['id' => auth()->id()]);"
+  },
+  {
+   "level": "hard",
+   "task": "اربط الإصدار.",
+   "hint": "tag",
+   "lang": "php",
+   "solution": "$scope->setTag('release', config('app.version'));"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيقلل الضجيج؟",
+   "options": [
+    "dontReport",
+    "captureException",
+    "setUser",
+    "report"
+   ],
+   "answer": 0,
+   "whyRight": "استثناء المتوقع.",
+   "whyWrong": [
+    "صح.",
+    "إرسال.",
+    "سياق.",
+    "إرسال."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيربط الخطأ بالنشر؟",
+   "options": [
+    "release",
+    "user",
+    "route",
+    "level"
+   ],
+   "answer": 0,
+   "whyRight": "إصدار.",
+   "whyWrong": [
+    "صح.",
+    "مستخدم.",
+    "مسار.",
+    "مستوى."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "كل خطأ لازم يبعت تنبيه.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "بيخلق تجاهل.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "خطأ ظهر بعد نشر v1.5.0، إيه أول شك؟",
+   "options": [
+    "تغيير في v1.5.0",
+    "الخادم",
+    "الشبكة",
+    "المستخدم"
+   ],
+   "answer": 0,
+   "whyRight": "توقيت مطابق.",
+   "whyWrong": [
+    "صح.",
+    "احتمال أقل.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "تتبع أخطاء الإنتاج",
+  "goal": "اضبط تتبعًا بسياق وتصنيف وتنبيه للجديد.",
+  "requirements": [
+   "تكامل.",
+   "dontReport.",
+   "سياق.",
+   "إصدار.",
+   "اختبار."
+  ],
+  "steps": [
+   "ثبت الحزمة.",
+   "اضبط DSN.",
+   "أضف التصنيف.",
+   "أضف السياق.",
+   "اختبر بخطأ."
+  ],
+  "lang": "php",
+  "starter": "composer require sentry/sentry-laravel",
+  "solution": "->withExceptions(function (Exceptions $exceptions) {\n    $exceptions->dontReport([\n        ValidationException::class,\n        AuthenticationException::class,\n        ModelNotFoundException::class,\n    ]);\n\n    $exceptions->report(function (Throwable $e) {\n        if (!app()->bound('sentry')) {\n            return;\n        }\n\n        app('sentry')->captureException($e);\n    });\n})\n\n// AppServiceProvider::boot\nif (app()->bound('sentry') && auth()->check()) {\n    \\Sentry\\configureScope(function ($scope) {\n        $scope->setUser(['id' => auth()->id()]);\n        $scope->setTag('release', config('app.version'));\n    });\n}",
+  "solutionNotes": "استثناء أخطاء التحقق و404 بيمنع إغراق النظام ببلاغات مش أخطاء حقيقية.",
+  "improvements": [
+   "أضف تنبيه.",
+   "أضف اختبار.",
+   "أضف توثيق."
+  ],
+  "deliverable": "إعداد + توثيق."
+ },
+ "summary": [
+  "التتبع للأخطاء المهمة.",
+  "dontReport للضجيج.",
+  "سياق وإصدار.",
+  "تنبيه للجديد."
+ ],
+ "glossary": [
+  {
+   "ar": "استثناء",
+   "en": "Exception",
+   "meaning": "خطأ تنفيذ."
+  },
+  {
+   "ar": "إصدار",
+   "en": "Release",
+   "meaning": "نسخة منشورة."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Error Handling",
+   "url": "https://laravel.com/docs/11.x/errors"
+  },
+  {
+   "title": "Sentry for Laravel",
+   "url": "https://docs.sentry.io/platforms/php/guides/laravel/"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/monitoring_logging/performance_monitoring",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أربط خدمة.",
+  "أضيف سياقًا.",
+  "أقلل الضجيج."
+ ]
+}

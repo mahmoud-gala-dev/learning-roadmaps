@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/monitoring_logging/performance_monitoring",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "monitoring_logging",
+ "topicId": "monitoring_logging",
+ "lessonId": "performance_monitoring",
+ "slug": "performance-monitoring",
+ "titleAr": "مراقبة الأداء",
+ "titleEn": "Performance Monitoring",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 24,
+ "prerequisites": [
+  "laravel_roadmap/monitoring_logging/error_tracking"
+ ],
+ "objectives": [
+  "تقيس زمن الاستجابة.",
+  "تراقب عدد الاستعلامات.",
+  "تضع ميزانية أداء."
+ ],
+ "introduction": "مراقبة الأداء بتقيس سرعة التطبيق في الإنتاج: زمن الاستجابة، عدد الاستعلامات، نسبة إصابة الكاش، وتأخر الطوابير. القياس بيحول الإحساس البطيء إلى أرقام تعرف بها أين المشكلة.",
+ "what": "أدوات:\n- Laravel Telescope: تتبع محلي لكل طلب واستعلام.\n- Laravel Pulse: لوحة أداء في الإنتاج (استعلامات، طوابير، كاش، مستخدمون بطيئون).\n- APM خارجي: New Relic أو Scout أو Blackfire.\n\nمقاييس تحفظها:\n- زمن الاستجابة p50/p95/p99.\n- عدد الاستعلامات للطلب.\n- نسبة إصابة الكاش.\n- تأخر الطابور (أقدم مهمة واقفة).\n\nميزانية أداء: حد لكل مقياس، وتنبيه عند تجاوزه.",
+ "termEn": "Performance Monitoring",
+ "why": "المستخدم بيحس بالبطء قبل ما تظهر أي أخطاء في السجل. القياس المستمر بيكشف التدهور التدريجي زي زيادة الاستعلامات بعد كل ميزة جديدة، وبيفرق بين بطء من قاعدة البيانات وبطء من كود أو من خدمة خارجية، فتصلح السبب مش الأثر.",
+ "analogy": {
+  "text": "المراقبة زي عدّاد سرعة في العربية: مش بيصلح العطل، لكنه بيقولك إنك بطيت قبل ما توقف.",
+  "examples": [
+   {
+    "scene": "عدّاد السرعة.",
+    "maps": "زمن الاستجابة"
+   },
+   {
+    "scene": "عداد الوقود.",
+    "maps": "نسبة الكاش"
+   },
+   {
+    "scene": "تنبيه صيانة.",
+    "maps": "ميزانية الأداء"
+   }
+  ],
+  "diagram": "request → measure → dashboard → alert → fix",
+  "limits": "التشبيه مش بيوضح إن القياس نفسه له تكلفة، فماينفعش تقيس كل شيء بكل تفصيل في الإنتاج."
+ },
+ "terms": [
+  {
+   "ar": "المئين",
+   "en": "Percentile",
+   "meaning": "القيمة اللي تحتها نسبة من الطلبات."
+  },
+  {
+   "ar": "ميزانية أداء",
+   "en": "Performance Budget",
+   "meaning": "حد أعلى مقبول لمقياس."
+  },
+  {
+   "ar": "تأخر الطابور",
+   "en": "Queue Lag",
+   "meaning": "مدة انتظار أقدم مهمة."
+  }
+ ],
+ "syntax": {
+  "code": "// في Pulse أو في ميدلوير قياس\n$start = microtime(true);\n\n$response = $next($request);\n\n$duration = (microtime(true) - $start) * 1000;\n\nLog::channel('perf')->info('request', [\n    'route' => $request->route()?->getName(),\n    'ms' => round($duration, 1),\n    'queries' => count(DB::getQueryLog()),\n]);\n\nreturn $response;",
+  "lang": "php",
+  "notes": [
+   "سجّل الزمن والاستعلامات.",
+   "قارن مع الميزانية.",
+   "نبّه عند التجاوز."
+  ]
+ },
+ "examples": [
+  {
+   "title": "حساب المئين",
+   "difficulty": "easy",
+   "objective": "تحسب p95 من أزمنة حقيقية.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$times = [120, 95, 210, 88, 140, 1500, 130, 102, 99, 175];\n\nfunction percentile(array $values, float $p): float\n{\n    sort($values);\n    $index = (int) ceil($p / 100 * count($values)) - 1;\n    return (float) $values[max(0, $index)];\n}\n\necho 'عدد الطلبات: ', count($times), \"\\n\";\necho 'p50: ', percentile($times, 50), \" مللي\\n\";\necho 'p95: ', percentile($times, 95), \" مللي\\n\";\necho 'المتوسط: ', round(array_sum($times) / count($times), 1), \" مللي\\n\";\necho 'المتوسط بيخبي الحالات البطيئة، والمئين بيظهرها', \"\\n\";",
+   "lines": [
+    [
+     "function percentile(...)",
+     "ترتيب وأخذ الموضع."
+    ],
+    [
+     "$index = ceil(p/100*n) - 1",
+     "حساب الموضع."
+    ],
+    [
+     "echo 'المتوسط ...'",
+     "الفرق بين المقياسين."
+    ]
+   ],
+   "output": "عدد الطلبات: 10\np50: 120 مللي\np95: 1500 مللي\nالمتوسط: 265.9 مللي\nالمتوسط بيخبي الحالات البطيئة، والمئين بيظهرها"
+  },
+  {
+   "title": "ميزانية الاستعلامات",
+   "difficulty": "medium",
+   "objective": "تكشف طلبًا تجاوز عدد الاستعلامات.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$budget = 10;\n\n$requests = [\n    ['route' => 'orders.index', 'queries' => 4, 'ms' => 120],\n    ['route' => 'orders.show', 'queries' => 32, 'ms' => 640],\n    ['route' => 'cart.view', 'queries' => 9, 'ms' => 210],\n    ['route' => 'reports.monthly', 'queries' => 18, 'ms' => 1800],\n];\n\n$violations = [];\nforeach ($requests as $r) {\n    if ($r['queries'] > $budget) {\n        $violations[] = $r;\n    }\n}\n\necho 'الميزانية: ', $budget, ' استعلام لكل طلب', \"\\n\";\necho 'طلبات متجاوزة: ', count($violations), ' من ', count($requests), \"\\n\";\nforeach ($violations as $v) {\n    $extra = $v['queries'] - $budget;\n    echo '- ', $v['route'], ': ', $v['queries'], ' استعلام (+', $extra, ')، ', $v['ms'], \" مللي\\n\";\n}\necho 'الاستعلامات الزائدة غالبًا N+1 وتتحل بـ with()', \"\\n\";",
+   "lines": [
+    [
+     "$budget = 10",
+     "الحد المسموح."
+    ],
+    [
+     "if ($r['queries'] > $budget)",
+     "رصد التجاوز."
+    ],
+    [
+     "$extra = queries - budget",
+     "حجم الفرق."
+    ]
+   ],
+   "output": "الميزانية: 10 استعلام لكل طلب\nطلبات متجاوزة: 2 من 4\n- orders.show: 32 استعلام (+22)، 640 مللي\n- reports.monthly: 18 استعلام (+8)، 1800 مللي\nالاستعلامات الزائدة غالبًا N+1 وتتحل بـ with()"
+  },
+  {
+   "title": "كاش وتأخر الطابور",
+   "difficulty": "hard",
+   "objective": "تقيّم مقياسين معًا بقرار تنبيه.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$stats = ['hits' => 6800, 'misses' => 800];\n$lagSeconds = 45;\n\n$hitRatio = $stats['hits'] / ($stats['hits'] + $stats['misses']);\n$alerts = [];\n\nif ($hitRatio < 0.9) {\n    $alerts[] = 'نسبة إصابة الكاش منخفضة: ' . round($hitRatio * 100, 1) . '%';\n}\n\nif ($lagSeconds > 30) {\n    $alerts[] = 'تأخر الطابور ' . $lagSeconds . ' ثانية، أضف عاملًا (Worker)';\n}\n\necho 'نسبة الإصابة: ', round($hitRatio * 100, 1), \"%\\n\";\necho 'تأخر الطابور: ', $lagSeconds, \" ثانية\\n\";\necho 'التنبيهات: ', count($alerts) ? implode(' | ', $alerts) : 'لا شيء', \"\\n\";\n\necho 'الترتيب: الطابور المتأخر يوقف مهام المستخدم فورًا، والكاش يبطئ تدريجيًا', \"\\n\";",
+   "lines": [
+    [
+     "$hitRatio = hits/(hits+misses)",
+     "نسبة الإصابة."
+    ],
+    [
+     "if ($lagSeconds > 30)",
+     "حد التأخر."
+    ],
+    [
+     "implode(' | ', $alerts)",
+     "تجميع التنبيهات."
+    ]
+   ],
+   "output": "نسبة الإصابة: 89.5%\nتأخر الطابور: 45 ثانية\nالتنبيهات: نسبة إصابة الكاش منخفضة: 89.5% | تأخر الطابور 45 ثانية، أضف عاملًا (Worker)\nالترتيب: الطابور المتأخر يوقف مهام المستخدم فورًا، والكاش يبطئ تدريجيًا"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "متوسط فقط",
+   "lang": "php",
+   "wrong": "مراقبة المتوسط",
+   "whyWrong": "بيخبي الحالات البطيئة.",
+   "error": "بطء لمستخدمين.",
+   "right": "راقب p95.",
+   "prevent": "استخدم المئين."
+  },
+  {
+   "title": "قياس في الإنتاج بتفصيل كامل",
+   "lang": "php",
+   "wrong": "تسجيل كل استعلام دائمًا",
+   "whyWrong": "تكلفة وضجيج.",
+   "error": "بطء من القياس نفسه.",
+   "right": "عينة أو تشغيل محدود.",
+   "prevent": "حدد نسبة العينة."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الصفحة بطيئة",
+   "meaning": "استعلامات N+1 أو استعلام بدون فهرس.",
+   "fix": "with() وأضف فهرسًا."
+  },
+  {
+   "error": "الطابور متأخر",
+   "meaning": "عامل واحد أو مهام ثقيلة.",
+   "fix": "أضف عوامل وافصل الطوابير."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "راقب p95.",
+   "حدد ميزانية.",
+   "تابع تأخر الطابور."
+  ],
+  "should": [
+   "لوحة Pulse.",
+   "مراجعة أسبوعية."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "average",
+   "b": "p95",
+   "when": "المتوسط للاتجاه، وp95 لتجربة أسوأ مستخدم."
+  },
+  {
+   "a": "telescope",
+   "b": "pulse",
+   "when": "الأول للتطوير، والتاني للإنتاج."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "احسب p95 لخمس قيم.",
+   "hint": "sort",
+   "lang": "php",
+   "solution": "$v = [10, 20, 30, 40, 50]; sort($v); echo $v[4];"
+  },
+  {
+   "level": "medium",
+   "task": "اكتب فحص ميزانية الاستعلامات.",
+   "hint": "if",
+   "lang": "php",
+   "solution": "if ($queries > 10) { report(); }"
+  },
+  {
+   "level": "hard",
+   "task": "نبّه على تأخر الطابور.",
+   "hint": "Queue::size",
+   "lang": "php",
+   "solution": "if ($lag > 30) { Log::warning('queue lag'); }"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه الأنسب لقياس تجربة أسوأ مستخدم؟",
+   "options": [
+    "p95",
+    "المتوسط",
+    "الوسيط فقط",
+    "أعلى قيمة مرة"
+   ],
+   "answer": 0,
+   "whyRight": "بيغطي الحالات البطيئة.",
+   "whyWrong": [
+    "صح.",
+    "بيخبيها.",
+    "قريب لكن بيخفي الذيل.",
+    "متطرف."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "طلب فيه 32 استعلامًا لـ10 عناصر، إيه السبب؟",
+   "options": [
+    "N+1",
+    "كاش",
+    "فهرس",
+    "طابور"
+   ],
+   "answer": 0,
+   "whyRight": "استعلام لكل عنصر.",
+   "whyWrong": [
+    "صح.",
+    "الكاش بيقلل.",
+    "الفهرس بيسرع.",
+    "الطابور منفصل."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "قياس كل شيء دائمًا في الإنتاج فكرة جيدة.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "له تكلفة.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "نسبة الكاش 70%، إيه النتيجة؟",
+   "options": [
+    "حمل أكبر على القاعدة",
+    "لا تأثير",
+    "أسرع",
+    "أخطاء"
+   ],
+   "answer": 0,
+   "whyRight": "إصابات أقل.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "العكس.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "ميزانية أداء للتطبيق",
+  "goal": "تقيس وتنبّه على زمن الاستجابة والاستعلامات والطابور.",
+  "requirements": [
+   "قياس زمن.",
+   "عدد استعلامات.",
+   "نسبة كاش.",
+   "تأخر طابور.",
+   "تنبيه."
+  ],
+  "steps": [
+   "شغّل Pulse.",
+   "حدد الميزانية.",
+   "أضف ميدلوير قياس.",
+   "اربط تنبيهًا.",
+   "راجع أسبوعيًا."
+  ],
+  "lang": "php",
+  "starter": "composer require laravel/pulse",
+  "solution": "// ميدلوير قياس\npublic function handle($request, Closure $next)\n{\n    $start = microtime(true);\n    $response = $next($request);\n    $ms = (microtime(true) - $start) * 1000;\n\n    if ($ms > 500) {\n        Log::channel('perf')->warning('slow request', [\n            'route' => $request->route()?->getName(),\n            'ms' => round($ms, 1),\n        ]);\n    }\n\n    return $response;\n}\n\n// فحص دوري\nSchedule::call(function () {\n    $lag = now()->timestamp - (int) DB::table('jobs')->min('available_at');\n    if ($lag > 30) {\n        Log::warning('queue lag', ['seconds' => $lag]);\n    }\n})->everyFiveMinutes();",
+  "solutionNotes": "التنبيه على تجاوز الميزانية بيحوّل المشكلة لمعلومة قبل ما يشتكي المستخدم.",
+  "improvements": [
+   "أضف لوحة.",
+   "أضف اختبار حمل.",
+   "أضف توثيق."
+  ],
+  "deliverable": "قياس + ميزانية + تنبيه."
+ },
+ "summary": [
+  "p95 أدق من المتوسط.",
+  "عدد الاستعلامات يكشف N+1.",
+  "نسبة الكاش وتأخر الطابور مؤشران أساسيان.",
+  "ميزانية أداء مع تنبيه."
+ ],
+ "glossary": [
+  {
+   "ar": "مئين",
+   "en": "Percentile",
+   "meaning": "قيمة تحتها نسبة من الطلبات."
+  },
+  {
+   "ar": "تأخر الطابور",
+   "en": "Queue Lag",
+   "meaning": "انتظار أقدم مهمة."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel Pulse",
+   "url": "https://laravel.com/docs/11.x/pulse"
+  },
+  {
+   "title": "Laravel Telescope",
+   "url": "https://laravel.com/docs/11.x/telescope"
+  }
+ ],
+ "nextLessonId": "",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أقيس p95.",
+  "أراقب الاستعلامات.",
+  "أضع ميزانية."
+ ]
+}
