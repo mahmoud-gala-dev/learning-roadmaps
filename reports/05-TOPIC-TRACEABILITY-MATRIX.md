@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T22:38:36.169Z
+Generated: 2026-12-21T22:41:25.403Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -170,21 +170,21 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 162 | git_roadmap | Branching و Merging | GitHub Flow | `git_roadmap/branching_strategies/github_flow` | yes | COMPLETE |
 | 163 | git_roadmap | Branching و Merging | Trunk-Based Development | `git_roadmap/branching_strategies/trunk_based` | yes | COMPLETE |
 | 164 | git_roadmap | Remote Repositories | git remote | `git_roadmap/remote_basics/git_remote` | yes | CODE_TESTED |
-| 165 | git_roadmap | Remote Repositories | Adding Remote | `git_roadmap/remote_basics/remote_add` | yes | CODE_TESTED |
-| 166 | git_roadmap | Remote Repositories | Origin | `git_roadmap/remote_basics/origin` | yes | CODE_TESTED |
-| 167 | git_roadmap | Remote Repositories | git push | `git_roadmap/sync_remote/git_push` | yes | CODE_TESTED |
-| 168 | git_roadmap | Remote Repositories | git pull | `git_roadmap/sync_remote/git_pull` | yes | CODE_TESTED |
-| 169 | git_roadmap | Remote Repositories | git fetch | `git_roadmap/sync_remote/git_fetch` | yes | CODE_TESTED |
-| 170 | git_roadmap | Remote Repositories | fetch vs pull | `git_roadmap/sync_remote/fetch_vs_pull` | yes | CODE_TESTED |
+| 165 | git_roadmap | Remote Repositories | Adding Remote | `git_roadmap/remote_basics/remote_add` | yes | CONTENT_VALIDATED |
+| 166 | git_roadmap | Remote Repositories | Origin | `git_roadmap/remote_basics/origin` | yes | CONTENT_VALIDATED |
+| 167 | git_roadmap | Remote Repositories | git push | `git_roadmap/sync_remote/git_push` | yes | CONTENT_VALIDATED |
+| 168 | git_roadmap | Remote Repositories | git pull | `git_roadmap/sync_remote/git_pull` | yes | CONTENT_VALIDATED |
+| 169 | git_roadmap | Remote Repositories | git fetch | `git_roadmap/sync_remote/git_fetch` | yes | CONTENT_VALIDATED |
+| 170 | git_roadmap | Remote Repositories | fetch vs pull | `git_roadmap/sync_remote/fetch_vs_pull` | yes | CONTENT_VALIDATED |
 | 171 | git_roadmap | GitHub و Collaboration | إنشاء حساب GitHub | `git_roadmap/github_basics/github_account` | yes | COMPLETE |
 | 172 | git_roadmap | GitHub و Collaboration | SSH Keys | `git_roadmap/github_basics/ssh_keys` | yes | COMPLETE |
 | 173 | git_roadmap | GitHub و Collaboration | Personal Access Tokens | `git_roadmap/github_basics/personal_access_token` | yes | COMPLETE |
 | 174 | git_roadmap | GitHub و Collaboration | Creating Pull Requests | `git_roadmap/pull_requests/creating_pr` | yes | COMPLETE |
 | 175 | git_roadmap | GitHub و Collaboration | Reviewing PRs | `git_roadmap/pull_requests/reviewing_pr` | yes | COMPLETE |
 | 176 | git_roadmap | GitHub و Collaboration | Merging PRs | `git_roadmap/pull_requests/merging_pr` | yes | COMPLETE |
-| 177 | git_roadmap | GitHub و Collaboration | Fork Repository | `git_roadmap/forking/fork_repo` | yes | COMPLETE |
-| 178 | git_roadmap | GitHub و Collaboration | Upstream Remote | `git_roadmap/forking/upstream` | yes | COMPLETE |
-| 179 | git_roadmap | GitHub و Collaboration | Contributing to Open Source | `git_roadmap/forking/contributing` | yes | COMPLETE |
+| 177 | git_roadmap | GitHub و Collaboration | Fork Repository | `git_roadmap/forking/fork_repo` | yes | CONTENT_VALIDATED |
+| 178 | git_roadmap | GitHub و Collaboration | Upstream Remote | `git_roadmap/forking/upstream` | yes | CONTENT_VALIDATED |
+| 179 | git_roadmap | GitHub و Collaboration | Contributing to Open Source | `git_roadmap/forking/contributing` | yes | CONTENT_VALIDATED |
 | 180 | git_roadmap | GitHub و Collaboration | Issues | `git_roadmap/github_features/issues` | yes | COMPLETE |
 | 181 | git_roadmap | GitHub و Collaboration | Projects | `git_roadmap/github_features/projects` | yes | COMPLETE |
 | 182 | git_roadmap | GitHub و Collaboration | GitHub Actions | `git_roadmap/github_features/github_actions` | yes | COMPLETE |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 890 with a V3 replacement, 607 complete.
+Totals: 1014 original topics, 890 with a V3 replacement, 604 complete.

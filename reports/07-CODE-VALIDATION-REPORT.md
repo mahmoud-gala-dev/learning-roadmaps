@@ -1,12 +1,12 @@
 # Code example validation
 
-Generated: 2026-12-21T22:35:29.453Z
+Generated: 2026-12-21T22:41:20.360Z
 
 | metric | count |
 |---|---|
 | executed | 1062 |
-| passed | 1062 |
-| failed | 0 |
+| passed | 1041 |
+| failed | 21 |
 | not executed | 2142 |
 
 - **skipped** django_roadmap/admin_basics/admin_site example 2 (runtime django not executed here)
@@ -22,6 +22,35 @@ Generated: 2026-12-21T22:35:29.453Z
 - **skipped** django_roadmap/drf_viewsets/viewsets example 3 (runtime django not executed here)
 - **skipped** django_roadmap/drf_viewsets/viewsets example 4 (runtime django not executed here)
 - **skipped** django_roadmap/drf_viewsets/viewsets example 5 (runtime django not executed here)
+- **skipped** django_roadmap/form_basics/django_forms example 1 (runtime django not executed here)
+- **skipped** django_roadmap/form_basics/django_forms example 2 (runtime django not executed here)
+- **skipped** django_roadmap/form_basics/django_forms example 3 (runtime django not executed here)
+- **skipped** django_roadmap/form_basics/django_forms example 4 (runtime django not executed here)
+- **skipped** django_roadmap/form_basics/django_forms example 5 (runtime django not executed here)
+- **skipped** django_roadmap/form_basics/form_fields example 1 (runtime django not executed here)
+- **skipped** django_roadmap/form_basics/form_fields example 2 (runtime django not executed here)
+- **skipped** django_roadmap/form_basics/form_fields example 3 (runtime django not executed here)
+- **skipped** django_roadmap/form_basics/form_fields example 4 (runtime django not executed here)
+- **skipped** django_roadmap/form_basics/form_fields example 5 (runtime django not executed here)
+- **skipped** django_roadmap/form_basics/form_rendering example 1 (runtime django not executed here)
+- **skipped** django_roadmap/form_basics/form_rendering example 2 (runtime django not executed here)
+- **skipped** django_roadmap/form_basics/form_rendering example 3 (runtime django not executed here)
+- **skipped** django_roadmap/form_basics/form_rendering example 4 (runtime django not executed here)
+- **skipped** django_roadmap/form_basics/form_rendering example 5 (runtime django not executed here)
+- **skipped** django_roadmap/form_validation/custom_validators example 1 (runtime django not executed here)
+- **skipped** django_roadmap/form_validation/custom_validators example 2 (runtime django not executed here)
+- **skipped** django_roadmap/form_validation/custom_validators example 3 (runtime django not executed here)
+- **skipped** django_roadmap/form_validation/custom_validators example 4 (runtime django not executed here)
+- **skipped** django_roadmap/form_validation/custom_validators example 5 (runtime django not executed here)
+- **skipped** django_roadmap/form_validation/field_validation example 1 (runtime django not executed here)
+- **skipped** django_roadmap/form_validation/field_validation example 2 (runtime django not executed here)
+- **skipped** django_roadmap/form_validation/field_validation example 3 (runtime django not executed here)
+- **skipped** django_roadmap/form_validation/field_validation example 4 (runtime django not executed here)
+- **skipped** django_roadmap/form_validation/field_validation example 5 (runtime django not executed here)
+- **skipped** django_roadmap/form_validation/form_validation_clean example 1 (runtime django not executed here)
+- **skipped** django_roadmap/form_validation/form_validation_clean example 2 (runtime django not executed here)
+- **skipped** django_roadmap/form_validation/form_validation_clean example 3 (runtime django not executed here)
+- **skipped** django_roadmap/form_validation/form_validation_clean example 4 (runtime django not executed here)
 - **skipped** django_roadmap/model_basics/defining_models example 1 (runtime django not executed here)
 - **skipped** django_roadmap/model_basics/defining_models example 2 (runtime django not executed here)
 - **skipped** django_roadmap/model_basics/defining_models example 3 (runtime django not executed here)
@@ -37,6 +66,21 @@ Generated: 2026-12-21T22:35:29.453Z
 - **skipped** django_roadmap/model_basics/field_types example 3 (runtime django not executed here)
 - **skipped** django_roadmap/model_basics/field_types example 4 (runtime django not executed here)
 - **skipped** django_roadmap/model_basics/field_types example 5 (runtime django not executed here)
+- **skipped** django_roadmap/modelforms/modelform_class example 1 (runtime django not executed here)
+- **skipped** django_roadmap/modelforms/modelform_class example 2 (runtime django not executed here)
+- **skipped** django_roadmap/modelforms/modelform_class example 3 (runtime django not executed here)
+- **skipped** django_roadmap/modelforms/modelform_class example 4 (runtime django not executed here)
+- **skipped** django_roadmap/modelforms/modelform_class example 5 (runtime django not executed here)
+- **skipped** django_roadmap/modelforms/modelform_meta example 1 (runtime django not executed here)
+- **skipped** django_roadmap/modelforms/modelform_meta example 2 (runtime django not executed here)
+- **skipped** django_roadmap/modelforms/modelform_meta example 3 (runtime django not executed here)
+- **skipped** django_roadmap/modelforms/modelform_meta example 4 (runtime django not executed here)
+- **skipped** django_roadmap/modelforms/modelform_meta example 5 (runtime django not executed here)
+- **skipped** django_roadmap/modelforms/modelform_save example 1 (runtime django not executed here)
+- **skipped** django_roadmap/modelforms/modelform_save example 2 (runtime django not executed here)
+- **skipped** django_roadmap/modelforms/modelform_save example 3 (runtime django not executed here)
+- **skipped** django_roadmap/modelforms/modelform_save example 4 (runtime django not executed here)
+- **skipped** django_roadmap/modelforms/modelform_save example 5 (runtime django not executed here)
 - **skipped** django_roadmap/project_structure/settings_py example 1 (runtime django not executed here)
 - **skipped** django_roadmap/project_structure/settings_py example 5 (runtime django not executed here)
 - **skipped** django_roadmap/project_structure/urls_py example 1 (runtime django not executed here)
@@ -75,6 +119,26 @@ Generated: 2026-12-21T22:35:29.453Z
 - **skipped** django_roadmap/relationships/one_to_one example 3 (runtime django not executed here)
 - **skipped** django_roadmap/relationships/one_to_one example 4 (runtime django not executed here)
 - **skipped** django_roadmap/relationships/one_to_one example 5 (runtime django not executed here)
+- **skipped** django_roadmap/template_basics/filters example 1 (runtime django not executed here)
+- **skipped** django_roadmap/template_basics/filters example 2 (runtime django not executed here)
+- **skipped** django_roadmap/template_basics/filters example 3 (runtime django not executed here)
+- **skipped** django_roadmap/template_basics/filters example 4 (runtime django not executed here)
+- **skipped** django_roadmap/template_basics/filters example 5 (runtime django not executed here)
+- **skipped** django_roadmap/template_basics/tags example 1 (runtime django not executed here)
+- **skipped** django_roadmap/template_basics/tags example 2 (runtime django not executed here)
+- **skipped** django_roadmap/template_basics/tags example 3 (runtime django not executed here)
+- **skipped** django_roadmap/template_basics/tags example 4 (runtime django not executed here)
+- **skipped** django_roadmap/template_basics/tags example 5 (runtime django not executed here)
+- **skipped** django_roadmap/template_basics/template_syntax example 1 (runtime django not executed here)
+- **skipped** django_roadmap/template_basics/template_syntax example 2 (runtime django not executed here)
+- **skipped** django_roadmap/template_basics/template_syntax example 3 (runtime django not executed here)
+- **skipped** django_roadmap/template_basics/template_syntax example 4 (runtime django not executed here)
+- **skipped** django_roadmap/template_basics/template_syntax example 5 (runtime django not executed here)
+- **skipped** django_roadmap/template_basics/variables example 1 (runtime django not executed here)
+- **skipped** django_roadmap/template_basics/variables example 2 (runtime django not executed here)
+- **skipped** django_roadmap/template_basics/variables example 3 (runtime django not executed here)
+- **skipped** django_roadmap/template_basics/variables example 4 (runtime django not executed here)
+- **skipped** django_roadmap/template_basics/variables example 5 (runtime django not executed here)
 - **skipped** django_roadmap/web_fundamentals/databases example 3 (runtime django not executed here)
 - **skipped** django_roadmap/web_fundamentals/html_css example 5 (runtime django not executed here)
 - **skipped** django_roadmap/web_fundamentals/http_basics example 1 (runtime django not executed here)
@@ -130,6 +194,78 @@ Generated: 2026-12-21T22:35:29.453Z
 - **skipped** git_roadmap/common_issues/push_rejected example 1 (runtime git not executed here)
 - **skipped** git_roadmap/feature_branch/feature_best_practices example 1 (runtime git not executed here)
 - **skipped** git_roadmap/feature_branch/feature_concept example 1 (runtime git not executed here)
+- **error** git_roadmap/forking/contributing example 3 — got: node:child_process:991
+    throw err;
+    ^
+
+Error: Command failed: git push -q -u origin main
+error: cannot fork() for unpack-objects: Resource temporarily unavailable
+error: remote unpack failed: unpack-objects abnormal exit
+To /tmp/base-dMc4aD/original.git
+ ! [remote rejected] main -> main (unpacker error)
+error: failed to push some refs to '/tmp/base-dMc4aD/original.git'
+
+    at genericNodeErr
+- **error** git_roadmap/forking/fork_repo example 1 — got: node:child_process:991
+    throw err;
+    ^
+
+Error: Command failed: git push -q -u origin main
+error: cannot fork() for unpack-objects: Resource temporarily unavailable
+error: remote unpack failed: unpack-objects abnormal exit
+To /tmp/base-ChQg53/original.git
+ ! [remote rejected] main -> main (unpacker error)
+error: failed to push some refs to '/tmp/base-ChQg53/original.git'
+
+    at genericNodeErr
+- **error** git_roadmap/forking/fork_repo example 2 — got: node:child_process:991
+    throw err;
+    ^
+
+Error: Command failed: git push -q -u origin main
+error: cannot fork() for unpack-objects: Resource temporarily unavailable
+error: remote unpack failed: unpack-objects abnormal exit
+To /tmp/base-Bl3M2r/original.git
+ ! [remote rejected] main -> main (unpacker error)
+error: failed to push some refs to '/tmp/base-Bl3M2r/original.git'
+
+    at genericNodeErr
+- **error** git_roadmap/forking/upstream example 1 — got: node:child_process:991
+    throw err;
+    ^
+
+Error: Command failed: git push -q -u origin main
+error: cannot fork() for unpack-objects: Resource temporarily unavailable
+error: remote unpack failed: unpack-objects abnormal exit
+To /tmp/base-OtqjJH/original.git
+ ! [remote rejected] main -> main (unpacker error)
+error: failed to push some refs to '/tmp/base-OtqjJH/original.git'
+
+    at genericNodeErr
+- **error** git_roadmap/forking/upstream example 2 — got: node:child_process:991
+    throw err;
+    ^
+
+Error: Command failed: git push -q -u origin main
+error: cannot fork() for unpack-objects: Resource temporarily unavailable
+error: remote unpack failed: unpack-objects abnormal exit
+To /tmp/base-52R6ip/original.git
+ ! [remote rejected] main -> main (unpacker error)
+error: failed to push some refs to '/tmp/base-52R6ip/original.git'
+
+    at genericNodeErr
+- **error** git_roadmap/forking/upstream example 3 — got: node:child_process:991
+    throw err;
+    ^
+
+Error: Command failed: git push -q -u origin main
+error: cannot fork() for unpack-objects: Resource temporarily unavailable
+error: remote unpack failed: unpack-objects abnormal exit
+To /tmp/base-ntqzir/original.git
+ ! [remote rejected] main -> main (unpacker error)
+error: failed to push some refs to '/tmp/base-ntqzir/original.git'
+
+    at genericNodeErr
 - **skipped** git_roadmap/forking_workflow/forking_concept example 1 (runtime git not executed here)
 - **skipped** git_roadmap/forking_workflow/open_source example 1 (runtime git not executed here)
 - **skipped** git_roadmap/gitflow_workflow/gitflow_branches example 1 (runtime git not executed here)
@@ -162,6 +298,54 @@ Generated: 2026-12-21T22:35:29.453Z
 - **skipped** git_roadmap/reflog/git_reflog example 2 (runtime git not executed here)
 - **skipped** git_roadmap/reflog/recovering_commits example 1 (runtime git not executed here)
 - **skipped** git_roadmap/reflog/recovering_commits example 2 (runtime git not executed here)
+- **error** git_roadmap/remote_basics/origin example 1 — got: node:child_process:991
+    throw err;
+    ^
+
+Error: Command failed: git push -q -u origin main
+error: cannot fork() for unpack-objects: Resource temporarily unavailable
+error: remote unpack failed: unpack-objects abnormal exit
+To /tmp/base-izzRVK/remote.git
+ ! [remote rejected] main -> main (unpacker error)
+error: failed to push some refs to '/tmp/base-izzRVK/remote.git'
+
+    at genericNodeError (
+- **error** git_roadmap/remote_basics/origin example 2 — got: node:child_process:991
+    throw err;
+    ^
+
+Error: Command failed: git push -q -u origin main
+error: cannot fork() for unpack-objects: Resource temporarily unavailable
+error: remote unpack failed: unpack-objects abnormal exit
+To /tmp/base-9rQvYz/remote.git
+ ! [remote rejected] main -> main (unpacker error)
+error: failed to push some refs to '/tmp/base-9rQvYz/remote.git'
+
+    at genericNodeError (
+- **error** git_roadmap/remote_basics/remote_add example 1 — got: node:child_process:991
+    throw err;
+    ^
+
+Error: Command failed: git push -q -u origin main
+error: cannot fork() for unpack-objects: Resource temporarily unavailable
+error: remote unpack failed: unpack-objects abnormal exit
+To /tmp/base-kqTzr1/remote.git
+ ! [remote rejected] main -> main (unpacker error)
+error: failed to push some refs to '/tmp/base-kqTzr1/remote.git'
+
+    at genericNodeError (
+- **error** git_roadmap/remote_basics/remote_add example 2 — got: node:child_process:991
+    throw err;
+    ^
+
+Error: Command failed: git push -q origin main
+error: cannot fork() for unpack-objects: Resource temporarily unavailable
+error: remote unpack failed: unpack-objects abnormal exit
+To /tmp/base-MszKBW/remote.git
+ ! [remote rejected] main -> main (unpacker error)
+error: failed to push some refs to '/tmp/base-MszKBW/remote.git'
+
+    at genericNodeError (nod
 - **skipped** git_roadmap/server_hooks/post_receive example 1 (runtime git not executed here)
 - **skipped** git_roadmap/server_hooks/pre_receive example 1 (runtime git not executed here)
 - **skipped** git_roadmap/server_hooks/update example 1 (runtime git not executed here)
@@ -176,6 +360,137 @@ Generated: 2026-12-21T22:35:29.453Z
 - **skipped** git_roadmap/submodules/adding_submodule example 1 (runtime git not executed here)
 - **skipped** git_roadmap/submodules/git_submodule example 1 (runtime git not executed here)
 - **skipped** git_roadmap/submodules/updating_submodule example 1 (runtime git not executed here)
+- **error** git_roadmap/sync_remote/fetch_vs_pull example 1 — got: node:child_process:991
+    throw err;
+    ^
+
+Error: Command failed: git push -q -u origin main
+error: cannot fork() for unpack-objects: Resource temporarily unavailable
+error: cannot fork() for gc: Resource temporarily unavailable
+error: remote unpack failed: unpack-objects abnormal exit
+To /tmp/base-wtybeM/remote.git
+ ! [remote rejected] main -> main (unpacker error)
+error: failed to push some re
+- **error** git_roadmap/sync_remote/fetch_vs_pull example 2 — got: node:child_process:991
+    throw err;
+    ^
+
+Error: Command failed: git push -q -u origin main
+error: cannot fork() for unpack-objects: Resource temporarily unavailable
+error: remote unpack failed: unpack-objects abnormal exit
+To /tmp/base-mdBsIG/remote.git
+ ! [remote rejected] main -> main (unpacker error)
+error: failed to push some refs to '/tmp/base-mdBsIG/remote.git'
+
+    at genericNodeError (
+- **error** git_roadmap/sync_remote/git_fetch example 1 — got: node:child_process:991
+    throw err;
+    ^
+
+Error: Command failed: git push -q -u origin main
+error: cannot fork() for unpack-objects: Resource temporarily unavailable
+error: remote unpack failed: unpack-objects abnormal exit
+To /tmp/base-fAPzPS/remote.git
+ ! [remote rejected] main -> main (unpacker error)
+error: failed to push some refs to '/tmp/base-fAPzPS/remote.git'
+
+    at genericNodeError (
+- **error** git_roadmap/sync_remote/git_fetch example 2 — got: node:child_process:991
+    throw err;
+    ^
+
+Error: Command failed: git push -q -u origin main
+error: cannot fork() for unpack-objects: Resource temporarily unavailable
+error: remote unpack failed: unpack-objects abnormal exit
+To /tmp/base-axU187/remote.git
+ ! [remote rejected] main -> main (unpacker error)
+error: failed to push some refs to '/tmp/base-axU187/remote.git'
+
+    at genericNodeError (
+- **error** git_roadmap/sync_remote/git_fetch example 3 — got: node:child_process:991
+    throw err;
+    ^
+
+Error: Command failed: git push -q -u origin main
+error: cannot fork() for unpack-objects: Resource temporarily unavailable
+error: remote unpack failed: unpack-objects abnormal exit
+To /tmp/base-razzVx/remote.git
+ ! [remote rejected] main -> main (unpacker error)
+error: failed to push some refs to '/tmp/base-razzVx/remote.git'
+
+    at genericNodeError (
+- **error** git_roadmap/sync_remote/git_pull example 1 — got: node:child_process:991
+    throw err;
+    ^
+
+Error: Command failed: git push -q -u origin main
+error: cannot fork() for unpack-objects: Resource temporarily unavailable
+error: remote unpack failed: unpack-objects abnormal exit
+To /tmp/base-B6wPtO/remote.git
+ ! [remote rejected] main -> main (unpacker error)
+error: failed to push some refs to '/tmp/base-B6wPtO/remote.git'
+
+    at genericNodeError (
+- **error** git_roadmap/sync_remote/git_pull example 2 — got: node:child_process:991
+    throw err;
+    ^
+
+Error: Command failed: git push -q -u origin main
+error: cannot fork() for unpack-objects: Resource temporarily unavailable
+error: remote unpack failed: unpack-objects abnormal exit
+To /tmp/base-RkFI9E/remote.git
+ ! [remote rejected] main -> main (unpacker error)
+error: failed to push some refs to '/tmp/base-RkFI9E/remote.git'
+
+    at genericNodeError (
+- **error** git_roadmap/sync_remote/git_pull example 3 — got: node:child_process:991
+    throw err;
+    ^
+
+Error: Command failed: git push -q -u origin main
+error: cannot fork() for unpack-objects: Resource temporarily unavailable
+error: remote unpack failed: unpack-objects abnormal exit
+To /tmp/base-XTRZBF/remote.git
+ ! [remote rejected] main -> main (unpacker error)
+error: failed to push some refs to '/tmp/base-XTRZBF/remote.git'
+
+    at genericNodeError (
+- **error** git_roadmap/sync_remote/git_push example 1 — got: node:child_process:991
+    throw err;
+    ^
+
+Error: Command failed: git push -q -u origin main
+error: cannot fork() for unpack-objects: Resource temporarily unavailable
+error: remote unpack failed: unpack-objects abnormal exit
+To /tmp/base-tZmJN8/remote.git
+ ! [remote rejected] main -> main (unpacker error)
+error: failed to push some refs to '/tmp/base-tZmJN8/remote.git'
+
+    at genericNodeError (
+- **error** git_roadmap/sync_remote/git_push example 2 — got: node:child_process:991
+    throw err;
+    ^
+
+Error: Command failed: git push -q -u origin main
+error: cannot fork() for unpack-objects: Resource temporarily unavailable
+error: remote unpack failed: unpack-objects abnormal exit
+To /tmp/base-0L3xUJ/remote.git
+ ! [remote rejected] main -> main (unpacker error)
+error: failed to push some refs to '/tmp/base-0L3xUJ/remote.git'
+
+    at genericNodeError (
+- **error** git_roadmap/sync_remote/git_push example 3 — got: node:child_process:991
+    throw err;
+    ^
+
+Error: Command failed: git push -q -u origin main
+error: cannot fork() for unpack-objects: Resource temporarily unavailable
+error: remote unpack failed: unpack-objects abnormal exit
+To /tmp/base-v1OMq1/remote.git
+ ! [remote rejected] main -> main (unpacker error)
+error: failed to push some refs to '/tmp/base-v1OMq1/remote.git'
+
+    at genericNodeError (
 - **skipped** git_roadmap/tag_basics/annotated_tag example 1 (runtime git not executed here)
 - **skipped** git_roadmap/tag_basics/lightweight_tag example 1 (runtime git not executed here)
 - **skipped** git_roadmap/tag_basics/what_is_tag example 1 (runtime git not executed here)
