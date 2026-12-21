@@ -1,24 +1,26 @@
 # 08 — Content quality scorecard
 
-Generated: 2026-12-21T18:49:50.642Z
+Generated: 2026-12-21T18:52:51.226Z
 
 Method: each lesson is scored against the brief's eight weighted criteria. Every point comes from a measurable
 fact (field lengths, counts, validator result, executed example result, rendered page). Semantic quality —
 is the Arabic clear, is the analogy honest, is the explanation correct — is **not** machine-checkable and is
 flagged as pending editorial review rather than counted as passed.
 
-Lessons scored: **9**
+Lessons scored: **11**
 
 Average structural score: **95/100** (target 90)
 
 | roadmap | lessons scored | average |
 |---|---|---|
-| javascript_roadmap | 9 | 95 |
+| javascript_roadmap | 11 | 95 |
 
 ## Per lesson
 
 | lesson | beginner 15 | accuracy 20 | analogies 10 | code 15 | progression 10 | exercises 10 | practical 10 | complete 10 | total |
 |---|---|---|---|---|---|---|---|---|---|
+| javascript_roadmap/control_flow/if_else | 13 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **96** |
+| javascript_roadmap/control_flow/switch | 11 | 20 | 10 | 14 | 10 | 10 | 10 | 8 | **92** |
 | javascript_roadmap/js_intro/js_history | 15 | 20 | 8 | 12 | 10 | 10 | 10 | 10 | **95** |
 | javascript_roadmap/js_intro/setup_environment | 15 | 20 | 8 | 12 | 10 | 10 | 10 | 10 | **95** |
 | javascript_roadmap/js_intro/what_is_js | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
