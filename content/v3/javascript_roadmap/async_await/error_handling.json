@@ -1,0 +1,550 @@
+{
+  "id": "javascript_roadmap/async_await/error_handling",
+  "lessonId": "error_handling",
+  "slug": "error_handling",
+  "roadmapId": "javascript_roadmap",
+  "sectionId": "async_await",
+  "topicId": "async_await",
+  "titleAr": "معالجة الأخطاء مع try/catch",
+  "titleEn": "Error Handling with try/catch",
+  "termEn": "Async error handling",
+  "level": 3,
+  "difficulty": "intermediate",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "javascript_roadmap/async_await/await_keyword"
+  ],
+  "objectives": [
+    "تستخدم try/catch/finally حوالين await وتمسك الرفض كاستثناء عادي.",
+    "تعرف إيه اللي بيتشك وإيه اللي بيفلت: الخطأ المتزامن، الرفض، والخطأ اللي جوه setTimeout أو callback.",
+    "تتعامل مع Promise.all وPromise.allSettled في وجود الأخطاء.",
+    "تبني معالجة أخطاء عملية: إعادة المحاولة، وتطبيع الأخطاء، وتسجيل مفيد."
+  ],
+  "terms": [
+    {
+      "ar": "محاولة وإمساك",
+      "en": "try/catch",
+      "meaning": "بلوك بيجرّب كود، وبلوك بيمسك الاستثناء اللي بيحصل فيه."
+    },
+    {
+      "ar": "رفض غير معالج",
+      "en": "Unhandled rejection",
+      "meaning": "وعد اترفض ومحدش استقبل الخطأ، فبيظهر كتحذير أو بيوقف العملية."
+    },
+    {
+      "ar": "إعادة محاولة",
+      "en": "Retry",
+      "meaning": "إعادة تنفيذ العملية عند الفشل عدد مرات محدود."
+    },
+    {
+      "ar": "تطبيع الخطأ",
+      "en": "Error normalization",
+      "meaning": "تحويل أي سبب فشل (نص أو كائن) لكائن Error موحّد."
+    }
+  ],
+  "analogy": {
+    "text": "تخيل إنك بتبعت مندوب يخلّص مشوار. لو المشوار فشل، المندوب بيرجعلك ويقولك إيه اللي حصل — ده الرفض اللي اتحول لاستثناء عند await.\n\nلكن لو المندوب رمى الورقة في الشارع وانت مشيت (من غير await)، مش هتعرف إن المشوار فشل. ولو حصلت مشكلة في مكان تاني خالص (setTimeout) ومحدش مسؤول عنها، مش هتوصلك.",
+    "examples": [
+      {
+        "scene": "المندوب رجع وقالك المشكلة",
+        "maps": "await بيحوّل الرفض لاستثناء"
+      },
+      {
+        "scene": "بلوك try بيغطي المشوار",
+        "maps": "try/catch حوالين await"
+      },
+      {
+        "scene": "ورقة في الشارع ومحدش عارف",
+        "maps": "رفض غير معالج"
+      },
+      {
+        "scene": "مشكلة في مكان تاني خالص",
+        "maps": "خطأ جوه setTimeout مش بيتمسك"
+      },
+      {
+        "scene": "تبعت المندوب تاني",
+        "maps": "إعادة المحاولة"
+      }
+    ],
+    "diagram": "await p → لو p اترفض → الاستثناء بيدخل catch → finally بيتنفّذ → الكود بيكمل بعد البلوك.",
+    "limits": "التشبيه بالمندوب بيوحي إن كل خطأ بيوصلك، لكن في الحقيقة الأخطاء اللي بتحصل في كود مؤجل أو callbacks منفصلة مش بتمسكها نفس الـtry، ولازم معالجة في المكان اللي بتتنفّذ فيه."
+  },
+  "what": "مع await، الرفض بيتحول لاستثناء عادي جوه الدالة async، فتقدر تمسكه بـtry/catch زي أي خطأ متزامن. ده أهم مكسب لـasync/await: مسار أخطاء واحد للكود المتزامن وغير المتزامن.\n\nلكن فيه حالات بتفلت: خطأ جوه setTimeout أو callback مش جزء من الوعد، فمش بيتمسك بالـtry حوالين await. وكمان لو استخدمت Promise.all وفيه رفض، الوعد كله بيرفض، فمحتاج تقرر: توقف الكل (all + catch) ولا تكمل (allSettled).\n\nفي الإنتاج، المحتاج أكتر من try/catch: تسجيل مفيد (اسم العملية + معرف الطلب)، إعادة محاولة للفشل العابر، وتطبيع أي سبب فشل لكائن Error موحّد قبل ما يعلى.",
+  "why": "معالجة الأخطاء هي الفرق بين تطبيق بيوقف تمامًا وواحد بيقول للمستخدم \"مش قادرين نجيب البيانات، جرّب تاني\".\n\nوأخطر نمط هو الرفض غير المعالج: في Node بيطبع تحذير وممكن يوقف العملية، وفي المتصفح بيضيع في الـconsole. الدرس ده بيوريك إزاي تسد كل الفتحات دي.",
+  "introduction": "كتبت await وربطت خطوات، لكن إيه اللي بيحصل لما خطوة تفشل؟ الدرس ده عن الأخطاء في الكود غير المتزامن: إيه اللي بيتشك، وإيه اللي بيفلت من إيدك.",
+  "syntax": {
+    "code": "async function load() {\n  try {\n    const user = await fetchUser(1);      // لو اترفض → استثناء هنا\n    const orders = await fetchOrders(user.id);\n    return orders;\n  } catch (err) {\n    console.error(\"فشل التحميل:\", err.message);\n    throw err;                              // لو عايز تصعّد الخطأ\n  } finally {\n    hideSpinner();\n  }\n}\n\n// إعادة محاولة بسيطة\nasync function retry(fn, times = 3) {\n  let last;\n  for (let i = 0; i < times; i++) {\n    try {\n      return await fn();\n    } catch (e) {\n      last = e;\n      await new Promise((r) => setTimeout(r, 100 * (i + 1)));\n    }\n  }\n  throw last;\n}",
+    "lang": "js",
+    "notes": [
+      "await بيحوّل الرفض لاستثناء، فـtry/catch بيشتغل طبيعي.",
+      "الخطأ اللي جوه setTimeout/callback مش بيتمسك بالـtry حوالين await.",
+      "finally بيتنفّذ قبل الخروج في كل الحالات.",
+      "إعادة المحاولة محتاجة حد أقصى وتأخير متزايد عشان متضربش السيرفر."
+    ]
+  },
+  "examples": [
+    {
+      "title": "try/catch حوالين await",
+      "difficulty": "easy",
+      "objective": "تمسك رفض وعد كأنه استثناء عادي.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "code": "const fail = (ms, m) => new Promise((_, rej) => setTimeout(() => rej(new Error(m)), ms));\nconst ok = (ms, v) => new Promise((res) => setTimeout(() => res(v), ms));\n\nasync function run(shouldFail) {\n  try {\n    const v = shouldFail ? await fail(5, \"سيرفر وقع\") : await ok(5, \"بيانات\");\n    console.log(\"نجح:\", v);\n  } catch (e) {\n    console.log(\"اتمسك:\", e.message);\n  } finally {\n    console.log(\"انتهى المحاولة\");\n  }\n}\n\n(async () => {\n  await run(false);\n  await run(true);\n})();",
+      "lines": [
+        [
+          "await fail(...)",
+          "الرفض بيتحول لاستثناء في نفس السطر."
+        ],
+        [
+          "catch (e)",
+          "بيمسك الخطأ كأنه متزامن."
+        ],
+        [
+          "finally",
+          "بتتنفّذ في الحالتين."
+        ],
+        [
+          "await run(false) ثم run(true)",
+          "بنشغل الحالتين بالترتيب عشان المخرجات واضحة."
+        ]
+      ],
+      "output": "نجح: بيانات\nانتهى المحاولة\nاتمسك: سيرفر وقع\nانتهى المحاولة",
+      "experiments": [
+        {
+          "change": "شيل await قبل fail",
+          "result": "الـtry مش هيمسك الرفض، والخطأ هيبقى رفض غير معالج."
+        },
+        {
+          "change": "أضف throw e في catch",
+          "result": "الخطأ بيكمل للي استدعى run، والـcatch بتاعه هو اللي هيمسكه."
+        }
+      ]
+    },
+    {
+      "title": "أخطاء بتفلت من try",
+      "difficulty": "medium",
+      "objective": "تشوف الحالات اللي الـtry مش بيمسكها.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "code": "async function leaks() {\n  try {\n    setTimeout(() => {\n      throw new Error(\"خطأ في مؤقت\");\n    }, 5);\n    console.log(\"الـtry خلص\");\n  } catch (e) {\n    console.log(\"مش هيوصل هنا:\", e.message);\n  }\n}\n\nprocess.on(\"uncaughtException\", (e) => console.log(\"uncaught:\", e.message));\n\nleaks();\n\nsetTimeout(() => {\n  console.log(\"الكود كمّل عادي\");\n}, 20);",
+      "lines": [
+        [
+          "setTimeout(() => { throw ... })",
+          "الكود ده بيتنفّذ بعد ما الـtry خلص، فمش جزء منه."
+        ],
+        [
+          "console.log(\"الـtry خلص\")",
+          "بيتنفّذ عادي."
+        ],
+        [
+          "catch",
+          "مش بيتمسك لأن الخطأ حصل في سياق تاني."
+        ],
+        [
+          "process.on(\"uncaughtException\")",
+          "المكان الوحيد اللي بيشوف الخطأ في Node (والمتصفح بيطبع في console)."
+        ]
+      ],
+      "output": "الـtry خلص\nuncaught: خطأ في مؤقت\nالكود كمّل عادي",
+      "experiments": [
+        {
+          "change": "غلّف جسم setTimeout بـtry/catch جوه نفس الكولباك",
+          "result": "ده الصح: المعالجة في المكان اللي الكود بيتنفّذ فيه."
+        },
+        {
+          "change": "استخدم await new Promise((res, rej) => setTimeout(() => rej(new Error(...)), 5))",
+          "result": "دلوقتي الخطأ جزء من الوعد، فالـtry هيمسكه."
+        }
+      ]
+    },
+    {
+      "title": "Promise.all ومسارات الأخطاء",
+      "difficulty": "medium",
+      "objective": "تقرر بين إيقاف الكل أو تقرير كامل حسب أهمية كل عملية.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "code": "const ok = (ms, v) => new Promise((res) => setTimeout(() => res(v), ms));\nconst fail = (ms, m) => new Promise((_, rej) => setTimeout(() => rej(new Error(m)), ms));\n\nasync function allOrNothing() {\n  try {\n    const r = await Promise.all([ok(5, \"مستخدم\"), fail(10, \"طلبات فشلت\")]);\n    console.log(\"نجح:\", r);\n  } catch (e) {\n    console.log(\"كل العملية فشلت:\", e.message);\n  }\n}\n\nasync function partial() {\n  const results = await Promise.allSettled([ok(5, \"مستخدم\"), fail(10, \"طلبات فشلت\")]);\n  const good = results.filter((r) => r.status === \"fulfilled\").map((r) => r.value);\n  const bad = results.filter((r) => r.status === \"rejected\").map((r) => r.reason.message);\n  console.log(\"نجح:\", good.join(\"،\"), \"| فشل:\", bad.join(\"،\"));\n}\n\n(async () => {\n  await allOrNothing();\n  await partial();\n})();",
+      "lines": [
+        [
+          "Promise.all + try/catch",
+          "أول رفض بيوقف الكل، والـcatch بتستقبل سببه."
+        ],
+        [
+          "Promise.allSettled",
+          "بترجّع تقرير كامل من غير رمي."
+        ],
+        [
+          "filter(status)",
+          "بتفصل الناجح عن الفاشل."
+        ],
+        [
+          "await allOrNothing() ثم partial()",
+          "بنقارن السلوكين بالترتيب."
+        ]
+      ],
+      "output": "كل العملية فشلت: طلبات فشلت\nنجح: مستخدم | فشل: طلبات فشلت",
+      "experiments": [
+        {
+          "change": "غلّف الطلب الفاشل بـcatch بيرجّع بديل",
+          "result": "Promise.all هتنجح، والنتيجة البديل بدل الخطأ."
+        },
+        {
+          "change": "استخدم allSettled دايماً",
+          "result": "مش دايماً صح: لو كل الأجزاء أساسية، الفشل الجماعي أوضح."
+        }
+      ]
+    },
+    {
+      "title": "إعادة محاولة بسيطة",
+      "difficulty": "hard",
+      "objective": "تبني retry بحد أقصى وتأخير متزايد، وتشوف عدد المحاولات.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "code": "let attempts = 0;\nconst flaky = () => {\n  attempts++;\n  return attempts < 3\n    ? Promise.reject(new Error(\"فشل عابر رقم \" + attempts))\n    : Promise.resolve(\"نجح في المحاولة \" + attempts);\n};\n\nasync function retry(fn, times = 3, baseDelay = 5) {\n  let last;\n  for (let i = 0; i < times; i++) {\n    try {\n      return await fn();\n    } catch (e) {\n      last = e;\n      console.log(\"محاولة\", i + 1, \"فشلت:\", e.message);\n      if (i < times - 1) await new Promise((r) => setTimeout(r, baseDelay * (i + 1)));\n    }\n  }\n  throw last;\n}\n\n(async () => {\n  try {\n    console.log(await retry(flaky));\n  } catch (e) {\n    console.log(\"فشلت كل المحاولات:\", e.message);\n  }\n})();",
+      "lines": [
+        [
+          "let attempts = 0",
+          "حالة خارجية بتحاكي فشل عابر."
+        ],
+        [
+          "for (let i = 0; i < times; i++)",
+          "حد أقصى للمحاولات."
+        ],
+        [
+          "return await fn()",
+          "أول نجاح بيرجّع على طول."
+        ],
+        [
+          "await new Promise(...)",
+          "تأخير متزايد بين المحاولات."
+        ],
+        [
+          "throw last",
+          "لو كل المحاولات فشلت، بنرمي آخر خطأ."
+        ]
+      ],
+      "output": "محاولة 1 فشلت: فشل عابر رقم 1\nمحاولة 2 فشلت: فشل عابر رقم 2\nنجح في المحاولة 3",
+      "experiments": [
+        {
+          "change": "قلل times لـ2",
+          "result": "هتفشل كل المحاولات وتطبع رسالة الفشل النهائية."
+        },
+        {
+          "change": "أعد المحاولة على خطأ 404",
+          "result": "خطأ مش عابر — المفروض متعيدش المحاولة عليه أصلًا."
+        }
+      ]
+    },
+    {
+      "title": "تطبيع الأخطاء",
+      "difficulty": "hard",
+      "objective": "تتعامل مع أسباب فشل بأشكال مختلفة وتحوّلها لشكل واحد.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "code": "function toError(reason) {\n  if (reason instanceof Error) return reason;\n  if (typeof reason === \"string\") return new Error(reason);\n  return new Error(\"سبب فشل غير معروف: \" + JSON.stringify(reason));\n}\n\nasync function safeRun(fn) {\n  try {\n    return { ok: true, value: await fn() };\n  } catch (reason) {\n    const e = toError(reason);\n    return { ok: false, error: e };\n  }\n}\n\n(async () => {\n  const r1 = await safeRun(() => Promise.reject(\"نص مش Error\"));\n  console.log(r1.ok, r1.error.message);\n  const r = await safeRun(() => Promise.reject({ code: 500 }));\n  console.log(r.ok, r.error.message);\n  const ok = await safeRun(() => Promise.resolve(7));\n  console.log(ok.ok, ok.value);\n})();",
+      "lines": [
+        [
+          "toError(reason)",
+          "بيحول أي شكل لـError موحّد."
+        ],
+        [
+          "safeRun(fn)",
+          "بيرجّع نتيجة بدل ما يرمي — نمط شائع في الـAPIs."
+        ],
+        [
+          "{ ok: true, value }",
+          "شكل موحّد للنجاح والفشل."
+        ],
+        [
+          "Promise.reject(\"نص\")",
+          "مثال على سبب فشل مش Error، وبعد التطبيع بقى Error برسالة مفهومة."
+        ]
+      ],
+      "output": "false نص مش Error\nfalse سبب فشل غير معروف: {\"code\":500}\ntrue 7",
+      "experiments": [
+        {
+          "change": "استخدم reason.message من غير تطبيع",
+          "result": "undefined — الأسباب غير الـError مش ليها message."
+        },
+        {
+          "change": "أضف error.code في toError",
+          "result": "تسجيل أدق وتصنيف أفضل للأخطاء."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "try/catch من غير await",
+      "lang": "js",
+      "wrong": "try {\n  saveOrder(order);\n} catch (e) {\n  console.log(\"فشل\");\n}",
+      "whyWrong": "من غير await، الاستدعاء بيرجّع وعد فورًا، والـtry مش شايف الفشل اللي بيحصل بعدين.",
+      "error": "UnhandledPromiseRejection ومفيش معالجة",
+      "right": "try {\n  await saveOrder(order);\n} catch (e) {\n  console.log(\"فشل:\", e.message);\n}",
+      "prevent": "أي استدعاء متوقع يفشل لازم await جوه try، أو catch على الوعد."
+    },
+    {
+      "title": "الاعتقاد إن try بيمسك أخطاء setTimeout",
+      "lang": "js",
+      "wrong": "try {\n  setTimeout(() => {\n    throw new Error(\"فشل\");\n  }, 10);\n} catch (e) {\n  console.log(e.message);\n}",
+      "whyWrong": "الكولباك بيتنفّذ بعد ما الـtry خلص، في سياق مختلف، فمش بيتمسك.",
+      "error": "uncaughtException / خطأ غير معالج في الـconsole",
+      "right": "await new Promise((res, rej) => {\n  setTimeout(() => {\n    try {\n      throw new Error(\"فشل\");\n    } catch (e) {\n      rej(e);\n    }\n  }, 10);\n});",
+      "prevent": "حوّل الكود المؤجل لوعد وارفضه، أو اعمل try/catch جوه الكولباك نفسه."
+    },
+    {
+      "title": "إعادة محاولة على أخطاء مش عابرة",
+      "lang": "js",
+      "wrong": "for (let i = 0; i < 5; i++) {\n  try { return await fetchUser(id); } catch {}\n}",
+      "whyWrong": "أخطاء زي 404 أو 401 مش هتتحسن بإعادة المحاولة، وإنت كده بتضغط على السيرفر وبتأخر الفشل الواضح.",
+      "error": "تأخير في إظهار خطأ نهائي + حمل زيادة على السيرفر",
+      "right": "if (e.status >= 500 || e.code === \"ETIMEDOUT\") {\n  return retry(fn);\n}\nthrow e;",
+      "prevent": "أعد المحاولة على الأخطاء العابرة بس (5xx، timeout، شبكة)، وبحد أقصى مع تأخير متزايد."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "UnhandledPromiseRejection",
+      "meaning": "وعد اترفض ومحدش استقبله.",
+      "fix": "await جوه try/catch أو catch على الوعد."
+    },
+    {
+      "error": "catch مش بيمسك الخطأ",
+      "meaning": "الخطأ حصل في كود مؤجل أو callback منفصل.",
+      "fix": "حوّل الكود المؤجل لوعد، أو اتعامل جوه الكولباك."
+    },
+    {
+      "error": "البرنامج بيوقف بعد خطأ واحد في Promise.all",
+      "meaning": "استخدمت all مع أجزاء مش كلها أساسية.",
+      "fix": "استخدم allSettled أو غلّف الأجزاء الثانوية بـcatch بيرجّع بديل."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "await جوه try/catch لأي استدعاء متوقع يفشل.",
+      "متسيبش وعد من غير مسار خطأ.",
+      "أعد المحاولة على الأخطاء العابرة بس، وبحد أقصى."
+    ],
+    "should": [
+      "سجّل اسم العملية ومعرف الطلب مع الخطأ.",
+      "طبّع أسباب الفشل لكائن Error موحّد.",
+      "استخدم finally لإخفاء مؤشرات التحميل وإغلاق الموارد."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "try/catch + await",
+      "b": ".catch()",
+      "when": "try/catch أوضح للخطوات المتسلسلة. catch مناسب لو عندك وعد لوحده أو سلسلة قصيرة."
+    },
+    {
+      "a": "Promise.all",
+      "b": "Promise.allSettled",
+      "when": "all لما كل جزء أساسي. allSettled لما محتاج تقرير كامل وتكمل بالناجح."
+    },
+    {
+      "a": "إعادة المحاولة",
+      "b": "الفشل السريع",
+      "when": "إعادة المحاولة للفشل العابر. الفشل السريع لأخطاء منطقية زي 400/404."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "امسك الرفض",
+      "level": "easy",
+      "task": "استدعِ دالة async اسمها load() جوه try/catch واطبع رسالة الخطأ لو فشلت، و\"تم\" لو نجحت.",
+      "hint": "await جوه try.",
+      "solution": "try {\n  await load();\n  console.log(\"تم\");\n} catch (e) {\n  console.log(\"فشل:\", e.message);\n}",
+      "tests": [
+        "تم أو رسالة الخطأ"
+      ],
+      "lang": "js"
+    },
+    {
+      "title": "تقرير جزئي",
+      "level": "medium",
+      "task": "شغّل 3 وعود (واحد فاشل) واستخدم allSettled عشان تطبع تقرير نهائي وتكمل بالناجح.",
+      "hint": "status وvalue/reason.",
+      "solution": "const rs = await Promise.allSettled([a(), b(), c()]);\nconst good = rs.filter((r) => r.status === \"fulfilled\").map((r) => r.value);\nconst bad = rs.filter((r) => r.status === \"rejected\").map((r) => r.reason.message);\nconsole.log(\"نجح:\", good, \"فشل:\", bad);",
+      "tests": [
+        "تقرير كامل",
+        "الكود بيكمل"
+      ],
+      "lang": "js"
+    },
+    {
+      "title": "إعادة محاولة ذكية",
+      "level": "hard",
+      "task": "اكتب retry(fn, times) بيعيد المحاولة على أخطاء الشبكة بس، ويرمي فورًا على خطأ 400. اطبع عدد المحاولات.",
+      "hint": "افحص e.code أو e.status قبل ما تعيد.",
+      "solution": "async function retry(fn, times = 3) {\n  for (let i = 0; i < times; i++) {\n    try {\n      return await fn();\n    } catch (e) {\n      const transient = e.code === \"ETIMEDOUT\" || e.status >= 500;\n      if (!transient || i === times - 1) throw e;\n      console.log(\"إعادة محاولة بعد\", e.message);\n    }\n  }\n}",
+      "tests": [
+        "خطأ 400 بيرمي فورًا",
+        "خطأ شبكة بيتعاد"
+      ],
+      "lang": "js"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه اللي بيخلي try/catch يمسك رفض الوعد؟",
+      "options": [
+        "إنك تستخدم catch على الوعد",
+        "وجود await جوه try",
+        "إن الوعد يبقى محلول",
+        "setTimeout"
+      ],
+      "answer": 1,
+      "whyRight": "await بيحوّل الرفض لاستثناء جوه الدالة async، فالـtry بيمسكه.",
+      "whyWrong": [
+        "دي طريقة تانية مش try/catch.",
+        "الإجابة الصحيحة.",
+        "الحل مش له علاقة بالمسك.",
+        "المؤقت بيأجل ومش بيمسك."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "خطأ جوه setTimeout جوه try — هل بيتمسك؟",
+      "options": [
+        "أيوه",
+        "لأ، لأنه بيتنفّذ بعد ما الـtry خلص",
+        "بس لو فيه await",
+        "بس في المتصفح"
+      ],
+      "answer": 1,
+      "whyRight": "الكود المؤجل بيتنفّذ في سياق مختلف، فمش جزء من بلوك الـtry.",
+      "whyWrong": [
+        "مش بيتمسك.",
+        "الإجابة الصحيحة.",
+        "await مش بيغير حاجة لو الخطأ مش جزء من الوعد.",
+        "نفس السلوك في الاتنين."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "finally بيتنفّذ حتى لو الـtry رمى خطأ.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 0,
+      "whyRight": "finally مخصص للتنظيف وبيتنفّذ في كل الحالات.",
+      "whyWrong": [
+        "الإجابة الصحيحة.",
+        "غلط — بيتنفّذ دايماً."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه الناتج؟\ntry { await Promise.reject(new Error(\"x\")); } catch (e) { console.log(\"ممسوك\"); } finally { console.log(\"تنظيف\"); }",
+      "options": [
+        "ممسوك",
+        "تنظيف",
+        "ممسوك ثم تنظيف",
+        "مفيش ناتج"
+      ],
+      "answer": 2,
+      "whyRight": "الـcatch بيمسك، وfinally بيتنفّذ بعده.",
+      "whyWrong": [
+        "finally كمان بيتنفّذ.",
+        "الـcatch بيتمسك الأول.",
+        "الإجابة الصحيحة.",
+        "فيه طباعة."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لما وعد يترفض ومحدش يستقبل الخطأ، الحالة اسمها ____ rejection.",
+      "answer": "unhandled",
+      "whyRight": "UnhandledPromiseRejection هي الحالة اللي لازم تتجنبها."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: الكود مش بيمسك الخطأ\nasync function f() { try { save(); } catch (e) { console.log(e); } }",
+      "answer": "async function f() {\n  try {\n    await save();\n  } catch (e) {\n    console.log(e.message);\n  }\n}",
+      "whyRight": "await لازم عشان الـtry يشوف رفض الوعد."
+    }
+  ],
+  "miniProject": {
+    "title": "طبقة تحميل موثوقة",
+    "goal": "تبني دالة loadProfile بتجيب مستخدم وطلباته، مع إعادة محاولة للفشل العابر، ومعالجة خطأ واضحة، وتقرير جزئي لو قسم ثانوي فشل.",
+    "lang": "js",
+    "deliverable": "ملف profile-loader.js فيه الدوال + ثلاث سيناريوهات (نجاح، فشل عابر بيتحل، فشل نهائي).",
+    "requirements": [
+      "إعادة محاولة للفشل العابر بحد أقصى 3 وتأخير بسيط.",
+      "الأخطاء الغير عابرة ترمي فورًا.",
+      "القسم الثانوي بـallSettled وبديل واضح.",
+      "finally لإخفاء مؤشر التحميل.",
+      "تسجيل واضح لكل محاولة."
+    ],
+    "steps": [
+      "اكتب fetchUser وfetchStats بمحاكاة فشل قابل للتحكم.",
+      "اكتب retry بحد أقصى.",
+      "اكتب loadProfile بـtry/catch/finally.",
+      "شغّل السيناريوهات الثلاثة.",
+      "راجع المخرجات واتأكد إن كل سيناريو واضح."
+    ],
+    "starter": "const wait = (ms, v) => new Promise((r) => setTimeout(() => r(v), ms));\n",
+    "solution": "const wait = (ms, v) => new Promise((r) => setTimeout(() => r(v), ms));\nconst failWith = (ms, m, code) =>\n  new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error(m), { code })), ms));\n\nasync function retry(fn, times = 3) {\n  let last;\n  for (let i = 0; i < times; i++) {\n    try {\n      return await fn();\n    } catch (e) {\n      last = e;\n      const transient = e.code === \"ETIMEDOUT\" || e.code === \"ENET\";\n      console.log(\"محاولة\", i + 1, \"فشلت:\", e.message);\n      if (!transient) throw e;\n      if (i < times - 1) await wait(5);\n    }\n  }\n  throw last;\n}\n\nasync function loadProfile(makeUser) {\n  console.log(\"تحميل...\");\n  try {\n    const user = await retry(makeUser);\n    const stats = await Promise.allSettled([wait(5, { visits: 3 }), failWith(5, \"إحصائيات مش متاحة\", \"ESRV\")]);\n    console.log(\"مستخدم:\", user.name);\n    stats.forEach((s, i) => console.log(\"قسم\", i, s.status === \"fulfilled\" ? s.value : \"بديل\"));\n  } catch (e) {\n    console.log(\"فشل نهائي:\", e.message);\n  } finally {\n    console.log(\"إخفاء التحميل\");\n  }\n}\n\n(async () => {\n  await loadProfile(() => wait(5, { name: \"محمود\" }));\n  await loadProfile(() => failWith(5, \"مشكلة منطقية\", \"E404\"));\n})();",
+    "solutionNotes": "الناتج: تحميل / مستخدم: محمود / قسم 0 { visits: 3 } / قسم 1 بديل / إخفاء التحميل، وبعدها السيناريو الفاشل بيرمي فورًا من غير إعادة محاولة.",
+    "improvements": [
+      "أضف تأخير متزايد (exponential backoff).",
+      "صنّف الأخطاء في كائن واحد (AppError).",
+      "أضف معرف طلب (requestId) في كل سطر تسجيل."
+    ]
+  },
+  "summary": [
+    "await بيحوّل رفض الوعد لاستثناء، فـtry/catch بيشتغل طبيعي.",
+    "أخطاء setTimeout وcallbacks مش بتتمسك بالـtry حوالين await.",
+    "finally بيتنفّذ دايماً، ومفيد للتنظيف.",
+    "all بتوقف الكل بأول فشل؛ allSettled بتديك تقرير كامل.",
+    "إعادة المحاولة للفشل العابر بس، وبحد أقصى وتأخير."
+  ],
+  "checklist": [
+    "أعرف أمسك رفض الوعد بـtry/catch.",
+    "أعرف الحالات اللي بتفلت من الـtry وأصلحها.",
+    "أختار بين all وallSettled حسب أهمية الأجزاء.",
+    "أبني retry آمن من غير ما أضرب السيرفر."
+  ],
+  "glossary": [
+    {
+      "ar": "محاولة وإمساك",
+      "en": "try/catch",
+      "meaning": "بلوك لتجربة كود وإمساك أخطائه."
+    },
+    {
+      "ar": "رفض غير معالج",
+      "en": "Unhandled rejection",
+      "meaning": "رفض وعد من غير أي معالجة."
+    },
+    {
+      "ar": "إعادة محاولة",
+      "en": "Retry",
+      "meaning": "إعادة العملية عند الفشل العابر."
+    }
+  ],
+  "references": [
+    {
+      "title": "MDN — try...catch",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/try...catch"
+    },
+    {
+      "title": "MDN — Error handling",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Control_flow_and_error_handling"
+    },
+    {
+      "title": "Node.js — Error handling",
+      "url": "https://nodejs.org/en/learn/asynchronous-work/understanding-processnexttick"
+    }
+  ],
+  "nextLessonId": "javascript_roadmap/dom_basics/what_is_dom",
+  "nextNote": "خلصنا البرمجة غير المتزامنة. الدرس الجاي يفتح باب المتصفح: يعني إيه DOM، وإزاي JavaScript بتحوّل الصفحة لشجرة كائنات بتتعامل معاها.",
+  "contentVersion": "3.0"
+}
