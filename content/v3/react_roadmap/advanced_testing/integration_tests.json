@@ -1,0 +1,358 @@
+{
+ "id": "react_roadmap/advanced_testing/integration_tests",
+ "roadmapId": "react_roadmap",
+ "sectionId": "testing",
+ "topicId": "advanced_testing",
+ "lessonId": "integration_tests",
+ "slug": "integration-tests",
+ "titleAr": "Integration Tests",
+ "titleEn": "Integration Tests",
+ "difficulty": "advanced",
+ "level": 5,
+ "estimatedMinutes": 30,
+ "prerequisites": ["react_roadmap/testing_basics/unit_tests"],
+ "objectives": [
+  "تختبر تدفق كامل عبر عدة مكوّنات.",
+  "تستخدم msw لمحاكاة الشبكة.",
+  "تتعامل مع الحالات غير المتزامنة.",
+  "تعرف حدود اختبار التكامل.",
+  "تختار بين وحدة وتكامل وE2E."
+ ],
+ "introduction": "اختبار التكامل بيركب عدة مكوّنات مع بعض (نموذج + قائمة + مزود حالة) ويتأكد إن التدفق بيشتغل. هو أقرب للثقة اللي المستخدم محتاجها من اختبار الوحدة، وأسرع من E2E.",
+ "what": "التدفق النموذجي:\n1. ترندر شجرة فيها المزوّدات (Provider/QueryClient/Router).\n2. تحاكي الشبكة بـ msw أو mock لدالة API.\n3. تتفاعل بـ userEvent.\n4. تنتظر النتيجة بـ findBy.\n\nمفاهيم:\n- msw: خادم وهمي بيشتغل على مستوى الشبكة، فالكود الحقيقي بيتنفذ.\n- setupServer في الاختبارات، وhandlers لكل حالة.\n- لازم تختبر: النجاح، الفشل، الحالة الفارغة، الحالة أثناء التحميل.",
+ "termEn": "Integration Tests",
+ "why": "أخطاء التكامل (props غلط، مزود ناقص، مسار API مختلف) بتظهر هنا، ومش بتظهر في اختبارات الوحدة. والتكامل بيدي ثقة عالية بتكلفة أقل من E2E، فبيبقى أفضل استثمار في أغلب المشاريع.",
+ "analogy": {
+  "text": "فكّر في اختبار التكامل كأنك بتجرّب جهاز بعد تركيب قطعه: مش بتفحص كل قطعة لوحدها، بتشغّل الجهاز وتشوفه بيشتغل.",
+  "examples": [
+   {
+    "scene": "تشغيل الجهاز كامل.",
+    "maps": "تدفق متكامل"
+   },
+   {
+    "scene": "محاكاة الكهرباء.",
+    "maps": "msw"
+   },
+   {
+    "scene": "الجهاز بيشتغل بعد التركيب.",
+    "maps": "تدفق ناجح"
+   }
+  ],
+  "diagram": "render(Providers) ← تفاعل ← طلب محاكى ← نتيجة ← توقّع",
+  "limits": "التشبيه بيفترض إن الجهاز هو المنتج النهائي، لكن اختبار التكامل مش بيغطي المتصفح الحقيقي ولا الشبكة الحقيقية زي E2E."
+ },
+ "terms": [
+  {
+   "ar": "اختبار تكامل",
+   "en": "Integration Test",
+   "meaning": "اختبار عدة وحدات مع بعض."
+  },
+  {
+   "ar": "خادم وهمي",
+   "en": "msw",
+   "meaning": "محاكاة الشبكة على مستوى الطلبات."
+  },
+  {
+   "ar": "معالج",
+   "en": "handler",
+   "meaning": "تعريف استجابة لمسار."
+  },
+  {
+   "ar": "مزوّدات",
+   "en": "Providers",
+   "meaning": "أغلفة السياق اللازمة للاختبار."
+  }
+ ],
+ "syntax": {
+  "code": "import { render, screen } from \"@testing-library/react\";\nimport userEvent from \"@testing-library/user-event\";\nimport { setupServer } from \"msw/node\";\nimport { http, HttpResponse } from \"msw\";\n\nconst server = setupServer(\n  http.get(\"/api/users\", () => HttpResponse.json([{ id: 1, name: \"منى\" }])),\n  http.post(\"/api/users\", async ({ request }) => {\n    const body = await request.json();\n    return HttpResponse.json({ id: 2, ...body }, { status: 201 });\n  })\n);\n\nbeforeAll(() => server.listen());\nafterEach(() => server.resetHandlers());\nafterAll(() => server.close());\n\ntest(\"إضافة مستخدم بتظهر في القائمة\", async () => {\n  const user = userEvent.setup();\n  render(<App />);\n\n  expect(await screen.findByText(\"منى\")).toBeInTheDocument();\n\n  await user.type(screen.getByLabelText(\"الاسم\"), \"سارة\");\n  await user.click(screen.getByRole(\"button\", { name: \"أضف\" }));\n\n  expect(await screen.findByText(\"سارة\")).toBeInTheDocument();\n});",
+  "lang": "jsx",
+  "notes": [
+   "msw بيحاكي الشبكة بدون تغيير الكود.",
+   "resetHandlers بين الاختبارات للعزل.",
+   "findBy للانتظار.",
+   "التدفق كامل: عرض ثم إضافة."
+  ]
+ },
+ "examples": [
+  {
+   "title": "محاكاة مسار شبكة",
+   "difficulty": "easy",
+   "objective": "تفهم شكل المعالج.",
+   "lang": "js", "run": true, "runtime": "node",
+   "code": "const handlers = {\n  \"GET /api/users\": () => ({ status: 200, body: [{ id: 1, name: \"منى\" }] }),\n  \"POST /api/users\": (req) => ({ status: 201, body: { id: 2, name: req.body.name } })\n};\n\nfunction request(method, url, body) {\n  const key = `${method} ${url}`;\n  const handler = handlers[key];\n  if (!handler) return { status: 404, body: null };\n  return handler({ body });\n}\n\nconsole.log(JSON.stringify(request(\"GET\", \"/api/users\")));\nconsole.log(JSON.stringify(request(\"POST\", \"/api/users\", { name: \"سارة\" })));\nconsole.log(JSON.stringify(request(\"GET\", \"/api/none\")));",
+   "lines": [
+    ["const handlers = {...}", "لكل مسار استجابة محددة."],
+    ["const key = `${method} ${url}`;", "المفتاح بيحدد المعالج."],
+    ["console.log(JSON.stringify(request(\"GET\", \"/api/none\")));", "مسار مش معرّف بيرجّع 404."]
+   ],
+   "output": "{\"status\":200,\"body\":[{\"id\":1,\"name\":\"منى\"}]}\n{\"status\":201,\"body\":{\"id\":2,\"name\":\"سارة\"}}\n{\"status\":404,\"body\":null}",
+   "experiments": [
+    {"change": "أضف معالج بترجّع 500", "result": "بتختبر حالة الفشل في الواجهة."}
+   ],
+   "related": ["react_roadmap/advanced_testing/mocking"]
+  },
+  {
+   "title": "تدفق نجاح وتدفق فشل",
+   "difficulty": "medium",
+   "objective": "تغطي الحالتين.",
+   "lang": "js", "run": true, "runtime": "node",
+   "code": "async function loadUsers(fetchImpl) {\n  try {\n    const res = await fetchImpl();\n    if (!res.ok) return { state: \"error\", message: `فشل: ${res.status}` };\n    return { state: \"ready\", items: res.data };\n  } catch (e) {\n    return { state: \"error\", message: e.message };\n  }\n}\n\n(async () => {\n  console.log(JSON.stringify(await loadUsers(async () => ({ ok: true, data: [\"منى\"] }))));\n  console.log(JSON.stringify(await loadUsers(async () => ({ ok: false, status: 500 }))));\n  console.log(JSON.stringify(await loadUsers(async () => { throw new Error(\"شبكة\"); })));\n})();",
+   "lines": [
+    ["if (!res.ok) return { state: \"error\", ... }", "الفشل بحالة واضحة."],
+    ["catch (e) { return { state: \"error\", ... } }", "أخطاء الشبكة كذلك."],
+    ["console.log(JSON.stringify(await loadUsers(...)))", "ثلاث حالات مختبرة."]
+   ],
+   "output": "{\"state\":\"ready\",\"items\":[\"منى\"]}\n{\"state\":\"error\",\"message\":\"فشل: 500\"}\n{\"state\":\"error\",\"message\":\"شبكة\"}",
+   "experiments": [
+    {"change": "أضف حالة فارغة", "result": "لازم تفرّق بين \"مفيش بيانات\" و\"خطأ\" في الواجهة."}
+   ],
+   "related": ["react_roadmap/api_calls/async_await"]
+  },
+  {
+   "title": "عزل الاختبارات",
+   "difficulty": "hard",
+   "objective": "تفهم resetHandlers.",
+   "lang": "js", "run": true, "runtime": "node",
+   "code": "let handlers = [{ url: \"/api/users\", status: 200 }];\n\nfunction resetHandlers() {\n  handlers = [{ url: \"/api/users\", status: 200 }];\n}\n\nfunction addOnce(failure) {\n  handlers = [{ url: \"/api/users\", status: failure ? 500 : 200 }];\n}\n\nconsole.log(\"اختبار 1:\", handlers[0].status);\naddOnce(true);\nconsole.log(\"تغيير مؤقت:\", handlers[0].status);\nresetHandlers();\nconsole.log(\"اختبار 2:\", handlers[0].status);",
+   "lines": [
+    ["function resetHandlers()", "بيرجّع الحالة الأصلية."],
+    ["addOnce(true)", "تغيير خاص باختبار واحد."],
+    ["console.log(\"اختبار 2:\", ...)", "الاختبار التاني مش متأثر."]
+   ],
+   "output": "اختبار 1: 200\nتغيير مؤقت: 500\nاختبار 2: 200",
+   "experiments": [
+    {"change": "شيل resetHandlers", "result": "الاختبار التاني بيفشل بسبب حالة الأول."}
+   ],
+   "related": ["react_roadmap/testing_basics/jest"]
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "اختبار التكامل بدون مزوّدات",
+   "lang": "jsx",
+   "wrong": "render(<Users />); // بدون QueryClientProvider",
+   "whyWrong": "المكوّن محتاج سياق.",
+   "error": "No QueryClient set.",
+   "right": "render(<QueryClientProvider client={qc}><Users /></QueryClientProvider>);",
+   "prevent": "استخدم دالة render مساعدة تضيف المزوّدات."
+  },
+  {
+   "title": "الاعتماد على الشبكة الحقيقية",
+   "lang": "jsx",
+   "wrong": "// طلب حقيقي لسيرفر التطوير",
+   "whyWrong": "الاختبار بيبقى بطيء وغير حتمي.",
+   "error": "فشل في CI.",
+   "right": "msw أو mock.",
+   "prevent": "الشبكة محاكاة دايماً."
+  },
+  {
+   "title": "نسيان الحالة الفارغة",
+   "lang": "jsx",
+   "wrong": "// اختبار النجاح بس",
+   "whyWrong": "الواجهة الفاضية سلوك مختلف ومهم.",
+   "error": "شاشة فاضية بدون رسالة.",
+   "right": "أضف اختبار لقائمة فاضية.",
+   "prevent": "غطّي: نجاح، فشل، فارغ، تحميل."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "No QueryClient set",
+   "meaning": "مزوّد ناقص في الاختبار.",
+   "fix": "أضف المزوّدات في render مساعد."
+  },
+  {
+   "error": "findBy بينتهي بالمهلة",
+   "meaning": "الطلب المحاكى مش مطابق أو الواجهة مش بتحدث.",
+   "fix": "راجع المسار في msw واستخدم await."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "مزوّدات في render مساعد.",
+   "msw للشبكة.",
+   "reset بين الاختبارات.",
+   "تغطية الحالات الأربع."
+  ],
+  "should": [
+   "اختبارات على مستوى الصفحة.",
+   "أسماء بتوصف التدفق.",
+   "عدد معقول من الاختبارات."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "تكامل",
+   "b": "وحدة",
+   "when": "التكامل بيكشف مشاكل التركيب، والوحدة بتحدد المكان بسرعة."
+  },
+  {
+   "a": "تكامل",
+   "b": "E2E",
+   "when": "التكامل أسرع وأرخص، وE2E بيغطي المتصفح الحقيقي."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أضف render مساعد فيه المزوّدات.",
+   "hint": "wrapper",
+   "lang": "jsx",
+   "solution": "function renderWithProviders(ui) {\n  return render(\n    <QueryClientProvider client={qc}>\n      <MemoryRouter>{ui}</MemoryRouter>\n    </QueryClientProvider>\n  );\n}"
+  },
+  {
+   "level": "medium",
+   "task": "أضف معالج msw لمسار فاشل.",
+   "hint": "HttpResponse",
+   "lang": "js",
+   "solution": "server.use(\n  http.get(\"/api/users\", () => HttpResponse.json({ message: \"خطأ\" }, { status: 500 }))\n);"
+  },
+  {
+   "level": "hard",
+   "task": "اختبر تدفق إضافة عنصر وتأكد من ظهوره في القائمة.",
+   "hint": "findByText",
+   "lang": "jsx",
+   "solution": "await user.type(screen.getByLabelText(\"الاسم\"), \"سارة\");\nawait user.click(screen.getByRole(\"button\", { name: \"أضف\" }));\nexpect(await screen.findByText(\"سارة\")).toBeInTheDocument();"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه فايدة msw؟",
+   "options": [
+    "محاكاة الشبكة بدون تغيير كود التطبيق",
+    "تسريع البناء",
+    "توليد بيانات",
+    "قياس الأداء"
+   ],
+   "answer": 0,
+   "whyRight": "بيشتغل على مستوى الطلب.",
+   "whyWrong": [
+    "صح.",
+    "مش ده.",
+    "مش ده.",
+    "مش ده."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي لازم يتعمل بين الاختبارات؟",
+   "options": [
+    "resetHandlers",
+    "إعادة تشغيل السيرفر",
+    "مسح node_modules",
+    "إعادة البناء"
+   ],
+   "answer": 0,
+   "whyRight": "العزل مطلوب.",
+   "whyWrong": [
+    "صح.",
+    "مش عملي.",
+    "مش ده.",
+    "مش ده."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "اختبار التكامل بيغطي المتصفح الحقيقي.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "ده شغل E2E.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه اللي بيحصل لو الاختبار اعتمد على سيرفر حقيقي؟",
+   "options": [
+    "فشل متقطع في CI",
+    "أداء أفضل",
+    "ثقة أعلى",
+    "مفيش فرق"
+   ],
+   "answer": 0,
+   "whyRight": "الشبكة مش حتمية.",
+   "whyWrong": [
+    "صح.",
+    "العكس.",
+    "مش مضمونة.",
+    "فيه فرق."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "اختبار تدفق قائمة مستخدمين",
+  "goal": "اختبر عرض قائمة، وإضافة مستخدم، وحالة فشل، وحالة فارغة باستخدام msw.",
+  "requirements": [
+   "render مساعد بالمزوّدات.",
+   "msw لثلاث حالات.",
+   "اختبار نجاح الإضافة.",
+   "اختبار الفشل والفارغ."
+  ],
+  "steps": [
+   "أعد msw server.",
+   "اكتب render مساعد.",
+   "اختبر العرض.",
+   "اختبر الإضافة.",
+   "اختبر الفشل.",
+   "اختبر الحالة الفارغة."
+  ],
+  "lang": "jsx",
+  "starter": "const server = setupServer(/* handlers */);",
+  "solution": "const server = setupServer(\n  http.get(\"/api/users\", () => HttpResponse.json([{ id: 1, name: \"منى\" }]))\n);\n\nbeforeAll(() => server.listen());\nafterEach(() => server.resetHandlers());\nafterAll(() => server.close());\n\ntest(\"بيعرض القائمة\", async () => {\n  renderWithProviders(<UsersPage />);\n  expect(await screen.findByText(\"منى\")).toBeInTheDocument();\n});\n\ntest(\"بيضيف مستخدم\", async () => {\n  server.use(\n    http.post(\"/api/users\", async ({ request }) => {\n      const body = await request.json();\n      return HttpResponse.json({ id: 2, ...body }, { status: 201 });\n    })\n  );\n  const user = userEvent.setup();\n  renderWithProviders(<UsersPage />);\n  await user.type(screen.getByLabelText(\"الاسم\"), \"سارة\");\n  await user.click(screen.getByRole(\"button\", { name: \"أضف\" }));\n  expect(await screen.findByText(\"سارة\")).toBeInTheDocument();\n});\n\ntest(\"بيعرض خطأ\", async () => {\n  server.use(http.get(\"/api/users\", () => HttpResponse.json({}, { status: 500 })));\n  renderWithProviders(<UsersPage />);\n  expect(await screen.findByRole(\"alert\")).toBeInTheDocument();\n});",
+  "solutionNotes": "كل اختبار بيحاكي شبكته، والعزل مضمون، والتدفق من العرض للإضافة مختبر.",
+  "improvements": [
+   "أضف اختبار حالة فارغة.",
+   "أضف اختبار تحميل.",
+   "أضف تغطية للمسارات."
+  ],
+  "deliverable": "ملف UsersPage.test.jsx + setup msw."
+ },
+ "summary": [
+  "التكامل بيختبر عدة مكوّنات مع بعض.",
+  "msw بيحاكي الشبكة.",
+  "reset بين الاختبارات.",
+  "غطّي نجاح وفشل وفارغ وتحميل.",
+  "أرخص من E2E وأقرب من الوحدة."
+ ],
+ "glossary": [
+  {
+   "ar": "اختبار تكامل",
+   "en": "Integration Test",
+   "meaning": "اختبار عدة وحدات."
+  },
+  {
+   "ar": "خادم وهمي",
+   "en": "msw",
+   "meaning": "محاكاة الشبكة."
+  },
+  {
+   "ar": "معالج",
+   "en": "handler",
+   "meaning": "استجابة لمسار."
+  }
+ ],
+ "references": [
+  {
+   "title": "msw — Getting started",
+   "url": "https://mswjs.io/docs/getting-started"
+  },
+  {
+   "title": "Testing Library — Example",
+   "url": "https://testing-library.com/docs/react-testing-library/example-intro"
+  }
+ ],
+ "nextLessonId": "react_roadmap/advanced_testing/e2e_testing",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أكتب اختبار تكامل.",
+  "أستخدم msw.",
+  "أعزل الاختبارات.",
+  "أغطي الحالات الأربع."
+ ]
+}
