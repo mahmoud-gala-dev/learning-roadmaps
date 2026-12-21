@@ -132,10 +132,14 @@ let prev = { scripts: [], lessons: [], errors: [] };
 try { prev = JSON.parse(fs.readFileSync(regPath, 'utf8')); } catch {}
 const tested = new Set(results.lessons.map(l => l.ek));
 const merged = {
+  // keep any provenance block a previous run recorded; dropping it silently un-verifies every
+  // lesson in the file
+  ...(prev.verifiedWith ? { verifiedWith: prev.verifiedWith } : {}),
   scripts: results.scripts.length ? results.scripts : (prev.scripts || []),
   lessons: [...(prev.lessons || []).filter(l => !tested.has(l.ek)), ...results.lessons].sort((a, b) => a.ek.localeCompare(b.ek)),
   errors: results.errors
 };
+if (results.lessons.length) delete merged.verifiedWith;  // a partial run cannot speak for the whole file
 if (distServer) { try { distServer.close(); } catch {} }
 fs.writeFileSync(regPath, JSON.stringify(merged, null, 2));
 // the human-readable report (09-WEBSITE-REGRESSION-REPORT.md) is maintained by hand;
