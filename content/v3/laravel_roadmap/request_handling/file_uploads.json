@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/request_handling/file_uploads",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "request_handling",
+ "topicId": "request_handling",
+ "lessonId": "file_uploads",
+ "slug": "file-uploads",
+ "titleAr": "رفع الملفات",
+ "titleEn": "File Uploads",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 25,
+ "prerequisites": [
+  "laravel_roadmap/request_handling/request_methods"
+ ],
+ "objectives": [
+  "تستقبل ملف من نموذج.",
+  "تتحقق من النوع والحجم.",
+  "تخزن باسم آمن."
+ ],
+ "introduction": "رفع الملفات أخطر مدخل في أي تطبيق: اسم الملف بييجي من المستخدم، ونوعه ممكن يكون مزيف. لازم تتحقق من النوع الحقيقي والحجم، وتخزن باسم تولده إنت.",
+ "what": "الأساسيات:\n- الفورم لازم enctype=\"multipart/form-data\".\n- $request->file('avatar') بيرجع UploadedFile.\n- $request->hasFile('avatar') للفحص.\n- store('avatars', 'public') بيحفظ باسم عشوائي.\n- storeAs('avatars', 'name.jpg', 'public') باسم تحدده.\n- التحقق: 'avatar' => 'required|image|max:2048' (الكيلوبايت).\n- getClientOriginalName للاسم الأصلي، وextension() وmimeType().\n\nمتثقش في الاسم الأصلي ولا الامتداد وحده.",
+ "termEn": "File Uploads",
+ "why": "ملف مرفوع بيشتغل بصلاحيات السيرفر، فملف PHP أو SVG مرفوع ممكن ينفذ كود أو يسرق كوكيز. التحقق من النوع الحقيقي والحجم، وتوليد اسم عشوائي، وتخزين الملفات خارج المسار القابل للتنفيذ، بيمنع أشهر هجمات الرفع. والأسماء المولدة بتمنع تعارض الأسماء وتجاوز المسارات.",
+ "analogy": {
+  "text": "الملف المرفوع زي شنطة حد غريب بتدخل مخزنك: بتفتشها، وبتشيل الاسم اللي عليها وبتكتب رقم جديد إنت اخترته، وبتخزنها في رف مش في غرفة التشغيل.",
+  "examples": [
+   {
+    "scene": "تفتيش الشنطة.",
+    "maps": "التحقق"
+   },
+   {
+    "scene": "رقم جديد إنت كتبته.",
+    "maps": "اسم مولّد"
+   },
+   {
+    "scene": "رف بعيد عن غرفة التشغيل.",
+    "maps": "تخزين خارج public"
+   }
+  ],
+  "diagram": "فورم ← validate ← store باسم عشوائي ← قرص خاص",
+  "limits": "التشبيه مش بيوضح إن نوع الملف بيتم تحديده من محتواه مش من امتداده، وده الفحص الحقيقي."
+ },
+ "terms": [
+  {
+   "ar": "ملف مرفوع",
+   "en": "UploadedFile",
+   "meaning": "كائن الملف في الطلب."
+  },
+  {
+   "ar": "نوع المحتوى",
+   "en": "MIME type",
+   "meaning": "نوع الملف من محتواه."
+  },
+  {
+   "ar": "اسم مولّد",
+   "en": "Hashed name",
+   "meaning": "اسم عشوائي آمن."
+  }
+ ],
+ "syntax": {
+  "code": "$request->validate([\n    'avatar' => 'required|image|mimes:jpg,png|max:2048',\n]);\n\n$path = $request->file('avatar')->store('avatars', 'public');\n\n// أو باسم محدد\n$request->file('cv')->storeAs('cvs', 'user-'.$id.'.pdf', 'private');",
+  "lang": "php",
+  "notes": [
+   "image للصور فقط.",
+   "max بالكيلوبايت.",
+   "store بيرجع المسار."
+  ]
+ },
+ "examples": [
+  {
+   "title": "فحص ملف قبل التخزين",
+   "difficulty": "easy",
+   "objective": "تتحقق من الحجم والامتداد.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$allowed = ['jpg', 'png', 'pdf'];\n$maxBytes = 2 * 1024 * 1024;\n\n$files = [\n    ['name' => 'photo.jpg', 'size' => 500000],\n    ['name' => 'script.php', 'size' => 1200],\n    ['name' => 'huge.pdf', 'size' => 5000000],\n];\n\nforeach ($files as $f) {\n    $ext = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));\n    $okExt = in_array($ext, $allowed, true);\n    $okSize = $f['size'] <= $maxBytes;\n    echo $f['name'], ' → ', $okExt && $okSize ? 'مقبول' : 'مرفوض', \"\\n\";\n}",
+   "lines": [
+    [
+     "$allowed = [...]",
+     "الامتدادات المسموحة."
+    ],
+    [
+     "pathinfo($f['name'], PATHINFO_EXTENSION)",
+     "استخراج الامتداد."
+    ],
+    [
+     "echo $f['name'], ' → ...'",
+     "القرار."
+    ]
+   ],
+   "output": "photo.jpg → مقبول\nscript.php → مرفوض\nhuge.pdf → مرفوض"
+  },
+  {
+   "title": "اسم آمن للملف",
+   "difficulty": "medium",
+   "objective": "تولّد اسم عشوائي وتحفظ الامتداد.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction safeName(string $original): string\n{\n    $ext = strtolower(pathinfo($original, PATHINFO_EXTENSION));\n    $base = bin2hex(random_bytes(8));\n    return $base . '.' . $ext;\n}\n\n$names = ['my photo.JPG', '../../etc/passwd', 'report.pdf'];\nforeach ($names as $n) {\n    $safe = safeName($n);\n    echo 'الأصلي: ', $n, ' → ', strlen($safe), ' حرف، فيه ..؟ ', str_contains($safe, '..') ? 'أيوه' : 'لأ', \"\\n\";\n}",
+   "lines": [
+    [
+     "function safeName(...)",
+     "توليد الاسم."
+    ],
+    [
+     "bin2hex(random_bytes(8))",
+     "اسم عشوائي."
+    ],
+    [
+     "str_contains($safe, '..')",
+     "تأكيد عدم وجود تجاوز مسار."
+    ]
+   ],
+   "output": "الأصلي: my photo.JPG → 20 حرف، فيه ..؟ لأ\nالأصلي: ../../etc/passwd → 17 حرف، فيه ..؟ لأ\nالأصلي: report.pdf → 20 حرف، فيه ..؟ لأ"
+  },
+  {
+   "title": "فحص النوع من المحتوى",
+   "difficulty": "hard",
+   "objective": "تتحقق من MIME الحقيقي مش الامتداد.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$tmp = tempnam(sys_get_temp_dir(), 'up');\nfile_put_contents($tmp, 'هذا نص عادي وليس صورة');\n\n$finfo = new finfo(FILEINFO_MIME_TYPE);\n$mime = $finfo->file($tmp);\n\necho 'الامتداد المزعوم: photo.jpg', \"\\n\";\necho 'النوع الحقيقي: ', $mime, \"\\n\";\necho 'صورة؟ ', str_starts_with($mime, 'image/') ? 'أيوه' : 'لأ', \"\\n\";\n\nunlink($tmp);\necho 'تم حذف الملف المؤقت', \"\\n\";",
+   "lines": [
+    [
+     "tempnam(...)",
+     "ملف مؤقت للاختبار."
+    ],
+    [
+     "new finfo(FILEINFO_MIME_TYPE)",
+     "كاشف النوع."
+    ],
+    [
+     "str_starts_with($mime, 'image/')",
+     "فحص المحتوى."
+    ]
+   ],
+   "output": "الامتداد المزعوم: photo.jpg\nالنوع الحقيقي: text/plain\nصورة؟ لأ\nتم حذف الملف المؤقت"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "الثقة بالامتداد",
+   "lang": "php",
+   "wrong": "if (pathinfo($name, PATHINFO_EXTENSION) === 'jpg')",
+   "whyWrong": "سهل التزوير.",
+   "error": "رفع ملفات خطرة.",
+   "right": "فحص MIME + image rule.",
+   "prevent": "mimes + النوع الحقيقي."
+  },
+  {
+   "title": "اسم المستخدم في المسار",
+   "lang": "php",
+   "wrong": "$file->storeAs('up', $file->getClientOriginalName())",
+   "whyWrong": "ممكن يحتوي .. أو شرطة.",
+   "error": "تجاوز مسار.",
+   "right": "اسم مولّد.",
+   "prevent": "hash أو random_bytes."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الملف مش واصل",
+   "meaning": "نسيت enctype.",
+   "fix": "multipart/form-data."
+  },
+  {
+   "error": "الملف مرفوض بحجم صحيح",
+   "meaning": "حد php.ini أصغر.",
+   "fix": "upload_max_filesize وpost_max_size."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "validate image/mimes/max.",
+   "اسم مولّد.",
+   "قرص خاص."
+  ],
+  "should": [
+   "فحص المحتوى.",
+   "حد للحجم في السيرفر."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "store",
+   "b": "storeAs",
+   "when": "store باسم عشوائي، وstoreAs باسم تحدده."
+  },
+  {
+   "a": "mimes",
+   "b": "mimetypes",
+   "when": "mimes بالامتداد، وmimetypes بالنوع الحقيقي."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "تحقق من صورة بحد 2 ميجا.",
+   "hint": "image|max",
+   "lang": "php",
+   "solution": "$request->validate(['avatar' => 'required|image|max:2048']);"
+  },
+  {
+   "level": "medium",
+   "task": "خزن الملف باسم عشوائي.",
+   "hint": "store",
+   "lang": "php",
+   "solution": "$path = $request->file('avatar')->store('avatars', 'public');"
+  },
+  {
+   "level": "hard",
+   "task": "اشرح ليه الامتداد مش كفاية.",
+   "hint": "MIME",
+   "lang": "text",
+   "solution": "الامتداد نص بيبعته المستخدم، فيقدر يسمي ملف PHP بـ photo.jpg. فحص MIME من محتوى الملف (أو قاعدة image) بيكشف النوع الحقيقي، والتخزين خارج المسار العام بيمنع التنفيذ لو حصل تجاوز."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي لازم يكون في الفورم؟",
+   "options": [
+    "multipart/form-data",
+    "application/json",
+    "text/plain",
+    "بدون enctype"
+   ],
+   "answer": 0,
+   "whyRight": "شرط رفع الملفات.",
+   "whyWrong": [
+    "صح.",
+    "مش للرفع.",
+    "لأ.",
+    "هيفشل."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه وحدة max في التحقق؟",
+   "options": [
+    "كيلوبايت",
+    "بايت",
+    "ميجابايت",
+    "جيجابايت"
+   ],
+   "answer": 0,
+   "whyRight": "max بالكيلوبايت.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "اسم الملف الأصلي آمن للاستخدام مباشرة.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "ممكن يحتوي تجاوز مسار.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "لو خزنت ملف مرفوع في public/uploads، إيه الخطر؟",
+   "options": [
+    "تنفيذ كود",
+    "بطء فقط",
+    "لا خطر",
+    "حجم أكبر"
+   ],
+   "answer": 0,
+   "whyRight": "ملف قابل للتنفيذ.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "رفع صورة بروفايل",
+  "goal": "استقبل صورة، تحقق منها، خزنها باسم آمن، واحفظ المسار.",
+  "requirements": [
+   "تحقق نوع وحجم.",
+   "اسم مولّد.",
+   "قرص خاص أو عام.",
+   "حفظ المسار.",
+   "حذف القديم."
+  ],
+  "steps": [
+   "تحقق.",
+   "خزن.",
+   "احفظ المسار.",
+   "احذف القديم.",
+   "اختبر ملف مزيف."
+  ],
+  "lang": "php",
+  "starter": "$request->validate([...]);",
+  "solution": "$request->validate([\n    'avatar' => 'required|image|mimes:jpg,png,webp|max:2048',\n]);\n\n$old = $request->user()->avatar;\n$path = $request->file('avatar')->store('avatars', 'public');\n\n$request->user()->update(['avatar' => $path]);\n\nif ($old) {\n    Storage::disk('public')->delete($old);\n}",
+  "solutionNotes": "حذف القديم بيمنع تراكم ملفات مش مستخدمة.",
+  "improvements": [
+   "أضف قص أبعاد.",
+   "أضف فحص فيروس.",
+   "أضف اختبار ملف مزيف."
+  ],
+  "deliverable": "كنترولر + اختبار."
+ },
+ "summary": [
+  "enctype ضروري.",
+  "validate قبل التخزين.",
+  "store باسم عشوائي.",
+  "متثقش في الامتداد."
+ ],
+ "glossary": [
+  {
+   "ar": "ملف مرفوع",
+   "en": "UploadedFile",
+   "meaning": "كائن الملف."
+  },
+  {
+   "ar": "نوع المحتوى",
+   "en": "MIME type",
+   "meaning": "نوع الملف الحقيقي."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — File Uploads",
+   "url": "https://laravel.com/docs/11.x/requests#files"
+  },
+  {
+   "title": "Laravel — File Storage",
+   "url": "https://laravel.com/docs/11.x/filesystem#file-uploads"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/validation/validation_basics",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أستقبل ملف.",
+  "أتحقق منه.",
+  "أخزنه بأمان."
+ ]
+}
