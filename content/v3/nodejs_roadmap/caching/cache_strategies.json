@@ -1,0 +1,430 @@
+{
+ "id": "nodejs_roadmap/caching/cache_strategies",
+ "roadmapId": "nodejs_roadmap",
+ "sectionId": "nodejs_advanced",
+ "topicId": "caching",
+ "lessonId": "cache_strategies",
+ "slug": "cache-strategies",
+ "titleAr": "استراتيجيات الكاش",
+ "titleEn": "Cache Strategies",
+ "difficulty": "advanced",
+ "level": 6,
+ "estimatedMinutes": 30,
+ "prerequisites": [
+  "nodejs_roadmap/caching/redis"
+ ],
+ "objectives": [
+  "تفرق بين read-through وwrite-through.",
+  "تفهم write-behind.",
+  "تبطل الكاش صح.",
+  "تمنع انهيار الكاش.",
+  "تضيف عشوائية للمهلة."
+ ],
+ "introduction": "الكاش مفيد بس استراتيجيته هي اللي تحدد جودته. الاختيار بين قراءة تعبئة الكاش أو كتابة تحدّثه، وإبطال صحيح عند التغيير، وحماية من الطلبات المتزامنة.\n\nالأمثلة دوال JS حقيقية على Map، لأنها بتوضح المنطق بدون خادم كاش. نفس المنطق بيتنقل لـRedis.",
+ "what": "الأنماط:\n\nCache-aside: التطبيق يقرأ الكاش، ولو مفيش يجيب من المصدر ويخزن.\nRead-through: طبقة الكاش تجيب من المصدر.\nWrite-through: الكتابة للكاش والمصدر معًا.\nWrite-behind: الكتابة للكاش ثم للمصدر لاحقًا.\n\nومعاها: إبطال عند التحديث، ونسخة (version)، وعشوائية في المهلة، ومنع تكرار التحميل (single-flight).",
+ "termEn": "cache strategy",
+ "why": "كل نمط له مقايضة: write-through أبطأ كتابة بس متسق، وwrite-behind أسرع بس معرّض لفقدان. والإبطال الغلط بيخلي المستخدم يشوف بيانات قديمة.\n\nوالانهيار (stampede) بيحصل لما مفتاح شهير ينتهي، فكل الطلبات تنزل للمصدر مرة واحدة.",
+ "analogy": {
+  "text": "فكّر في ثلاجة صغيرة جانب المطبخ: لو الأكل خلص تنزل السوق (read-through)، ولو اشتريت جديد تحطه في التلاجة والمخزن مع بعض (write-through)، أو تحطه في التلاجة وتنزل السوق بعدين (write-behind).\n\nوالعشوائية في المهلة زي إنك تشتري في أوقات مختلفة، عشان ما تخلصش كل حاجة في نفس اللحظة.",
+  "examples": [
+   {
+    "scene": "نزول السوق عند النقص.",
+    "maps": "cache-aside."
+   },
+   {
+    "scene": "تخزين في مكانين.",
+    "maps": "write-through."
+   },
+   {
+    "scene": "تأجيل النزول.",
+    "maps": "write-behind."
+   }
+  ],
+  "diagram": "read: app -> cache hit? -> yes: return / no: source -> cache -> return",
+  "limits": "write-behind بيحتاج طابور متين. والنسخ بتزيد التعقيد. والعشوائية بتقلل الانهيار مش بتمنعه."
+ },
+ "terms": [
+  {
+   "ar": "كاش جانبي",
+   "en": "cache-aside",
+   "meaning": "التطبيق يدير الكاش."
+  },
+  {
+   "ar": "كتابة متزامنة",
+   "en": "write-through",
+   "meaning": "كتابة للكاش والمصدر."
+  },
+  {
+   "ar": "انهيار",
+   "en": "stampede",
+   "meaning": "طلبات متزامنة على مفتاح منتهي."
+  },
+  {
+   "ar": "طلب واحد",
+   "en": "single-flight",
+   "meaning": "تحميل واحد مشترك."
+  }
+ ],
+ "syntax": {
+  "code": "const cached = await cache.get(key);\nif (cached) return JSON.parse(cached);\n\nconst row = await db.find(key);\nawait cache.setEx(key, ttlWithJitter(60), JSON.stringify(row));\nreturn row;",
+  "lang": "js",
+  "notes": [
+   "اقرأ الكاش أولًا.",
+   "املأ بعد القراءة.",
+   "مهلة بعشوائية.",
+   "أبطل عند التحديث."
+  ]
+ },
+ "examples": [
+  {
+   "title": "read وwrite through",
+   "difficulty": "medium",
+   "objective": "تقارن القراءة والكتابة المتزامنة.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "setup": "بدون حزم — دوال JS فقط، مفيش خادم كاش",
+   "code": "const db = new Map([[\"1\", { id: \"1\", title: \"Node\" }]]);\nconst cache = new Map();\nconst log = [];\n\nconst readThrough = async (id) => {\n  if (cache.has(id)) {\n    log.push(\"hit\");\n    return cache.get(id);\n  }\n  log.push(\"miss\");\n  const row = db.get(id) ?? null;\n  cache.set(id, row);\n  return row;\n};\n\nconst writeThrough = async (id, patch) => {\n  const next = { ...db.get(id), ...patch };\n  db.set(id, next);\n  cache.set(id, next);\n  log.push(\"write\");\n  return next;\n};\n\n(async () => {\n  console.log((await readThrough(\"1\")).title);\n  console.log(log.join(\",\"));\n  await writeThrough(\"1\", { title: \"Node 22\" });\n  console.log((await readThrough(\"1\")).title);\n  console.log(log.join(\",\"));\n})();",
+   "lines": [
+    [
+     "hit/miss",
+     "قياس."
+    ],
+    [
+     "writeThrough",
+     "كتابة في المكانين."
+    ],
+    [
+     "log",
+     "تتبع الترتيب."
+    ]
+   ],
+   "output": "Node\nmiss\nNode 22\nmiss,write,hit",
+   "experiments": [
+    {
+     "change": "اقرأ قبل الكتابة",
+     "result": "يبقى hit قبل write."
+    },
+    {
+     "change": "اكتب في المصدر بس",
+     "result": "الكاش يبقى قديمًا."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "write-behind",
+   "difficulty": "hard",
+   "objective": "تؤجل الكتابة للمصدر.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "setup": "بدون حزم — دوال JS فقط، مفيش طابور حقيقي",
+   "code": "const db = new Map([[\"1\", { id: \"1\", title: \"Node\" }]]);\nconst cache = new Map([[\"1\", { id: \"1\", title: \"قديم\" }]]);\nconst queue = [];\n\nconst writeBehind = async (id, patch) => {\n  cache.set(id, { ...cache.get(id), ...patch });\n  queue.push({ id, patch });\n};\n\nconst flush = async () => {\n  const batch = queue.splice(0);\n  for (const item of batch) {\n    db.set(item.id, { ...db.get(item.id), ...item.patch });\n  }\n  return batch.length;\n};\n\n(async () => {\n  await writeBehind(\"1\", { title: \"جديد\" });\n  await writeBehind(\"1\", { title: \"أجدد\" });\n  console.log(cache.get(\"1\").title);\n  console.log(db.get(\"1\").title);\n  console.log(await flush());\n  console.log(db.get(\"1\").title);\n})();",
+   "lines": [
+    [
+     "queue",
+     "طابور الكتابة."
+    ],
+    [
+     "flush",
+     "تفريغ دفعة."
+    ],
+    [
+     "آخر قيمة",
+     "آخر كتابة تفوز."
+    ]
+   ],
+   "output": "أجدد\nNode\n2\nأجدد",
+   "experiments": [
+    {
+     "change": "شيل flush",
+     "result": "المصدر يفضل قديمًا."
+    },
+    {
+     "change": "اطبع بعد كل كتابة",
+     "result": "ترتيب مختلف."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "عشوائية ومنع تكرار",
+   "difficulty": "hard",
+   "objective": "تمنع انهيار الكاش.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "setup": "بدون حزم — دوال JS فقط، مفيش خادم كاش",
+   "code": "const ttlWithJitter = (baseMs, jitterRatio = 0.2, random = Math.random) =>\n  Math.round(baseMs * (1 + (random() * 2 - 1) * jitterRatio));\n\nconst inflight = new Map();\nconst store = new Map();\n\nconst loadOnce = async (key, loader) => {\n  if (store.has(key)) return { value: store.get(key), loaded: false };\n  if (inflight.has(key)) return { value: await inflight.get(key), loaded: false };\n  const p = loader().then((v) => {\n    store.set(key, v);\n    inflight.delete(key);\n    return v;\n  });\n  inflight.set(key, p);\n  return { value: await p, loaded: true };\n};\n\nlet calls = 0;\nconst loader = async () => {\n  calls += 1;\n  return \"قيمة\";\n};\n\n(async () => {\n  console.log(ttlWithJitter(60_000, 0.2, () => 0));\n  console.log(ttlWithJitter(60_000, 0.2, () => 1));\n  const results = await Promise.all([loadOnce(\"k\", loader), loadOnce(\"k\", loader)]);\n  console.log(results.map((r) => r.loaded).join(\",\"));\n  console.log(calls);\n})();",
+   "lines": [
+    [
+     "jitter",
+     "عشوائية المهلة."
+    ],
+    [
+     "inflight",
+     "تحميل مشترك."
+    ],
+    [
+     "calls",
+     "عدد التحميلات."
+    ]
+   ],
+   "output": "48000\n72000\ntrue,false\n1",
+   "experiments": [
+    {
+     "change": "شيل inflight",
+     "result": "التحميل يتكرر."
+    },
+    {
+     "change": "شيل العشوائية",
+     "result": "كل المفاتيح تنتهي معًا."
+    }
+   ],
+   "related": []
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "إبطال قبل الكتابة",
+   "lang": "js",
+   "wrong": "await cache.del(key);\nawait db.update(id, patch);",
+   "whyWrong": "طلب قارئ بين الاتنين بيملأ الكاش بالقديم.",
+   "error": "قيمة قديمة تبقى.",
+   "right": "await db.update(id, patch);\nawait cache.del(key);",
+   "prevent": "أبطل بعد الكتابة."
+  },
+  {
+   "title": "مهلة ثابتة لكل المفاتيح",
+   "lang": "js",
+   "wrong": "await cache.setEx(key, 60, value);",
+   "whyWrong": "كل المفاتيح تنتهي مع بعض في نفس اللحظة.",
+   "error": "انهيار الكاش.",
+   "right": "await cache.setEx(key, ttlWithJitter(60), value);",
+   "prevent": "عشوائية في المهلة."
+  },
+  {
+   "title": "write-behind بدون طابور متين",
+   "lang": "js",
+   "wrong": "cache.set(key, next);\nsetTimeout(() => db.set(key, next), 1000);",
+   "whyWrong": "لو العملية ماتت، الكتابة تضيع.",
+   "error": "فقدان بيانات.",
+   "right": "await queue.add({ key, next });",
+   "prevent": "طابور دائم مع إعادة محاولة."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "مستخدم يشوف بيانات قديمة",
+   "meaning": "إبطال ناقص أو ترتيبه غلط.",
+   "fix": "أبطل بعد الكتابة وأضف نسخة."
+  },
+  {
+   "error": "حمل مفاجئ على المصدر",
+   "meaning": "انهيار كاش.",
+   "fix": "عشوائية + single-flight."
+  },
+  {
+   "error": "كتابات مفقودة",
+   "meaning": "write-behind بدون طابور.",
+   "fix": "طابور متين."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "إبطال بعد الكتابة.",
+   "عشوائية في المهلة.",
+   "single-flight للمفاتيح الشهيرة."
+  ],
+  "should": [
+   "نسخة في القيمة.",
+   "قياس hit ratio.",
+   "طابور لـwrite-behind."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "write-through",
+   "b": "write-behind",
+   "when": "الأول اتساق، والتاني سرعة كتابة."
+  },
+  {
+   "a": "cache-aside",
+   "b": "read-through",
+   "when": "الأول التطبيق يدير، والتاني مكتبة."
+  },
+  {
+   "a": "TTL",
+   "b": "إبطال صريح",
+   "when": "الأول انتهاء طبيعي، والتاني عند التغيير."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اقرأ الكاش ثم املأه عند الغياب.",
+   "hint": "get/set",
+   "lang": "js",
+   "solution": "const cached = await cache.get(key);\nif (cached) return JSON.parse(cached);\nconst row = await db.find(key);\nawait cache.setEx(key, 60, JSON.stringify(row));\nreturn row;"
+  },
+  {
+   "level": "medium",
+   "task": "اكتب write-through لدالة update.",
+   "hint": "set",
+   "lang": "js",
+   "solution": "const next = { ...db.get(id), ...patch };\ndb.set(id, next);\ncache.set(id, next);\nreturn next;"
+  },
+  {
+   "level": "hard",
+   "task": "امنع انهيار الكاش بمفتاح inflight.",
+   "hint": "Map",
+   "lang": "js",
+   "solution": "if (inflight.has(key)) return inflight.get(key);\nconst p = loader().finally(() => inflight.delete(key));\ninflight.set(key, p);\nreturn p;"
+  },
+  {
+   "level": "real",
+   "task": "أضف إبطالًا لمسار تحديث عندك.",
+   "hint": "del",
+   "lang": "js",
+   "solution": "app.patch(\"/books/:id\", async (req, res) => {\n  const book = await db.books.update(req.params.id, req.body);\n  await cache.del(`book:${req.params.id}`);\n  res.json(book);\n});"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه النمط اللي بيكتب في الكاش والمصدر معًا؟",
+   "options": [
+    "cache-aside",
+    "write-through",
+    "write-behind",
+    "read-through"
+   ],
+   "answer": 1,
+   "whyRight": "write-through.",
+   "whyWrong": [
+    "لأ.",
+    "صح.",
+    "مؤجل.",
+    "للقراءة."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "الإبطال قبل الكتابة أسلم.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "بعد الكتابة.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه اللي يمنع انهيار الكاش؟",
+   "options": [
+    "TTL ثابت",
+    "single-flight",
+    "حذف المفتاح",
+    "نسخة"
+   ],
+   "answer": 1,
+   "whyRight": "single-flight.",
+   "whyWrong": [
+    "بالعكس.",
+    "صح.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "fill",
+   "q": "أكمل: await cache.____(key) للإبطال",
+   "answer": 0,
+   "options": [],
+   "whyRight": "del.",
+   "modelAnswer": "await cache.del(key)"
+  },
+  {
+   "type": "explain",
+   "q": "اشرح مقايضة write-behind.",
+   "answer": 0,
+   "whyRight": "أسرع كتابة لكن معرّض لفقدان البيانات لو الطابور مش متين.",
+   "options": [],
+   "modelAnswer": "write-behind بيرجع للمستخدم بمجرد الكتابة في الكاش، والكتابة للمصدر بتتأجل، فزمن الاستجابة بيقل. المقايضة إن فيه فترة الكاش والمصدر مختلفين، ولو العملية وقعت قبل التفريغ الكتابة تضيع. عشان كده محتاج طابورًا دائمًا مع إعادة محاولة ومراقبة تأخر التفريغ، ويُفضل في بيانات ما تفقدش."
+  }
+ ],
+ "miniProject": {
+  "title": "كاش بنسخة وإبطال",
+  "goal": "تبني كاشًا لا يعرض قيمة قديمة.",
+  "requirements": [
+   "قراءة من الكاش.",
+   "نسخة في القيمة.",
+   "إبطال عند التحديث.",
+   "قياس hit/miss."
+  ],
+  "steps": [
+   "عرّف النسخة.",
+   "اقرأ وطابق.",
+   "أبطل بعد الكتابة.",
+   "اقيس."
+  ],
+  "lang": "js",
+  "starter": "const cache = new Map();\n// اكتب get وupdate",
+  "solution": "const db = new Map([[\"1\", { id: \"1\", title: \"Node\", version: 1 }]]);\nconst cache = new Map();\nconst stats = { hit: 0, miss: 0 };\n\nconst get = async (id) => {\n  const cached = cache.get(id);\n  if (cached && cached.version === db.get(id)?.version) {\n    stats.hit += 1;\n    return cached;\n  }\n  stats.miss += 1;\n  const row = db.get(id) ?? null;\n  if (row) cache.set(id, row);\n  else cache.delete(id);\n  return row;\n};\n\nconst update = async (id, patch) => {\n  const current = db.get(id);\n  const next = { ...current, ...patch, version: current.version + 1 };\n  db.set(id, next);\n  cache.delete(id);\n  return next;\n};\n\n(async () => {\n  await get(\"1\");\n  await get(\"1\");\n  console.log(stats.hit, stats.miss);\n  await update(\"1\", { title: \"Node 22\" });\n  const after = await get(\"1\");\n  console.log(after.title, after.version);\n  console.log(stats.hit, stats.miss);\n})();",
+  "solutionNotes": "بعد التحديث النسخة بتزيد والكاش بيتمسح، فالقراءة الجديدة بترجع القيمة الصح.",
+  "improvements": [
+   "استخدم Redis.",
+   "أضف عشوائية للمهلة.",
+   "أضف single-flight.",
+   "أضف مقاييس."
+  ],
+  "deliverable": "ملف cache-strategy.js + مخرجات التشغيل."
+ },
+ "summary": [
+  "أربع استراتيجيات.",
+  "الإبطال بعد الكتابة.",
+  "العشوائية تمنع التزامن.",
+  "single-flight يمنع الانهيار.",
+  "write-behind يحتاج طابورًا."
+ ],
+ "checklist": [
+  "أختار نمطًا.",
+  "أبطل صح.",
+  "أضيف عشوائية.",
+  "أمنع التكرار."
+ ],
+ "glossary": [
+  {
+   "ar": "انهيار",
+   "en": "stampede",
+   "meaning": "طلبات متزامنة."
+  },
+  {
+   "ar": "إبطال",
+   "en": "invalidation",
+   "meaning": "حذف مفتاح."
+  },
+  {
+   "ar": "نسخة",
+   "en": "version",
+   "meaning": "رقم يمنع القديم."
+  }
+ ],
+ "references": [
+  {
+   "title": "AWS — Caching best practices",
+   "url": "https://aws.amazon.com/caching/best-practices/"
+  },
+  {
+   "title": "Redis — Client-side caching",
+   "url": "https://redis.io/docs/latest/develop/clients/client-side-caching/"
+  }
+ ],
+ "nextLessonId": "nodejs_roadmap/process_management/pm2",
+ "contentVersion": "3.0"
+}
