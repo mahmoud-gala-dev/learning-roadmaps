@@ -81,26 +81,26 @@
    "objective": "تفرّق بين الرجوع الكامل والفلترة.",
    "lang": "python",
    "setup": null,
-   "code": "qs = Product.objects.all()\nqs.count()                      # 5\n\ncheap = Product.objects.filter(stock=0)\ncheap.count()                   # 2\nlist(cheap.values_list(\"name\", flat=True))\n# ['قلم', 'ممحاة']",
+   "code": "from store.models import Product\n\nqs = Product.objects.all()\nprint(\"الكل:\", qs.count())\n\ncheap = Product.objects.filter(stock=0)\nprint(\"ناقص:\", cheap.count())\nprint(list(cheap.values_list(\"name\", flat=True)))",
    "lines": [
     [
-     "all",
+     "all()",
      "كل الصفوف."
     ],
     [
-     "filter",
+     "filter()",
      "الصفوف المطابقة."
     ],
     [
-     "count",
-     "استعلام عدد."
+     "count()",
+     "استعلام عدد خفيف."
     ],
     [
      "values_list",
      "قيم عمود واحد."
     ]
    ],
-   "output": "قائمتان: كل المنتجات، والمنتجات الناقصة.",
+   "output": "الكل: 6\nناقص: 2\n['سماعة بلوتوث', 'شاشة 24 بوصة']",
    "experiments": [
     [
      "filter بقيمة غير موجودة",
@@ -112,8 +112,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "get والاستثناءات",
@@ -121,26 +121,26 @@
    "objective": "تتعامل مع الصف الواحد.",
    "lang": "python",
    "setup": null,
-   "code": "from products.models import Product\n\ntry:\n    product = Product.objects.get(pk=99)\nexcept Product.DoesNotExist:\n    product = None\n\n# أو الأسهل\nproduct = Product.objects.filter(pk=99).first()\nif product is None:\n    print(\"المنتج غير موجود\")",
+   "code": "from store.models import Product\n\ntry:\n    product = Product.objects.get(pk=999)\nexcept Product.DoesNotExist:\n    print(\"get رفع DoesNotExist\")\n\nproduct = Product.objects.filter(pk=999).first()\nprint(\"first:\", product)\n\ntry:\n    Product.objects.get(stock=0)\nexcept Product.MultipleObjectsReturned:\n    print(\"أكتر من صف: MultipleObjectsReturned\")",
    "lines": [
     [
      "get",
-     "بيرفع DoesNotExist."
+     "صف واحد بالظبط أو استثناء."
+    ],
+    [
+     "DoesNotExist",
+     "مفيش نتيجة."
     ],
     [
      "MultipleObjectsReturned",
-     "لو الفلتر رجّع أكتر من صف."
+     "أكتر من صف."
     ],
     [
-     "first",
-     "بيرجع None بأمان."
-    ],
-    [
-     "الاختيار",
-     "get لما تكون متأكد من التفرد."
+     "first()",
+     "بيرجع None بدل استثناء."
     ]
    ],
-   "output": "تعالج الغياب بدون صفحة خطأ 500.",
+   "output": "get رفع DoesNotExist\nfirst: None\nأكتر من صف: MultipleObjectsReturned",
    "experiments": [
     [
      "get(sku=\"\") وفيه صفوف كتير",
@@ -152,8 +152,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "التقييم الكسول",
@@ -161,26 +161,30 @@
    "objective": "تشوف إمتى الاستعلام بيتنفذ.",
    "lang": "python",
    "setup": null,
-   "code": "qs = Product.objects.filter(stock=0)\nprint(\"لم يتم التنفيذ بعد\")\n\nfor p in qs:            # هنا يتنفذ\n    print(p.name)\n\nlist(qs)                # لا يعيد الاستعلام (cached)\nqs.filter(name=\"قلم\")   # استعلام جديد",
+   "code": "from django.db import connection\nfrom django.test.utils import CaptureQueriesContext\n\nfrom store.models import Product\n\nqs = Product.objects.filter(stock=0)\nprint(\"لسه مفيش استعلام\")\n\nwith CaptureQueriesContext(connection) as ctx:\n    print(\"أول تقييم:\", len(qs))\n    print(\"استعلامات:\", len(ctx.captured_queries))\n\nwith CaptureQueriesContext(connection) as ctx2:\n    list(qs)\n    print(\"استعلامات بعد list تاني:\", len(ctx2.captured_queries))\n\nwith CaptureQueriesContext(connection) as ctx3:\n    len(qs.filter(name=\"شاشة\"))\n    print(\"استعلامات filter جديد:\", len(ctx3.captured_queries))",
    "lines": [
     [
-     "الإنشاء",
-     "مفيش استعلام."
+     "QuerySet",
+     "كسول: مفيش استعلام عند الإنشاء."
     ],
     [
-     "loop",
-     "تنفيذ واحد."
+     "len()",
+     "أول تقييم بينفّذ الاستعلام."
     ],
     [
-     "list تاني",
-     "من الكاش."
+     "الكاش",
+     "التقييم التاني بيستخدم نفس النتيجة."
     ],
     [
      "filter على QuerySet",
-     "استعلام جديد."
+     "استعلام جديد مش من الكاش."
+    ],
+    [
+     "المقياس",
+     "عدد الاستعلامات قبل وبعد."
     ]
    ],
-   "output": "استعلام واحد بدل عدة استعلامات.",
+   "output": "لسه مفيش استعلام\nأول تقييم: 2\nاستعلامات: 1\nاستعلامات بعد list تاني: 0\nاستعلامات filter جديد: 1",
    "experiments": [
     [
      "استخدم qs[0] داخل loop كبير",
@@ -192,8 +196,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "get_or_create وupdate_or_create",
@@ -201,7 +205,7 @@
    "objective": "تدمج القراءة والكتابة.",
    "lang": "python",
    "setup": null,
-   "code": "product, created = Product.objects.get_or_create(\n    sku=\"SKU-1\",\n    defaults={\"name\": \"قلم\", \"stock\": 10},\n)\nprint(created)   # True أول مرة، False بعد كده\n\nProduct.objects.update_or_create(\n    sku=\"SKU-1\",\n    defaults={\"stock\": 12},\n)",
+   "code": "from store.models import Product\n\np, created = Product.objects.get_or_create(\n    sku=\"SKU-7001\",\n    defaults={\"name\": \"تابلت\", \"slug\": \"tablt\", \"price\": 5000, \"stock\": 2, \"category_id\": 1},\n)\nprint(\"أول مرة:\", created, \"| الاسم:\", p.name)\n\np2, created2 = Product.objects.get_or_create(\n    sku=\"SKU-7001\",\n    defaults={\"name\": \"اسم تاني\", \"slug\": \"x\", \"price\": 1, \"stock\": 0, \"category_id\": 1},\n)\nprint(\"تاني مرة:\", created2, \"| الاسم:\", p2.name)\n\nobj, created3 = Product.objects.update_or_create(sku=\"SKU-7001\", defaults={\"stock\": 12})\nprint(\"تحديث:\", created3, \"| المخزون:\", obj.stock)",
    "lines": [
     [
      "get_or_create",
@@ -209,7 +213,7 @@
     ],
     [
      "defaults",
-     "قيم الإنشاء."
+     "قيم بتتحط عند الإنشاء بس."
     ],
     [
      "update_or_create",
@@ -220,7 +224,7 @@
      "مش ذري في كل الحالات، فممكن IntegrityError."
     ]
    ],
-   "output": "إنشاء أو تحديث بدون استعلامين في الكود.",
+   "output": "أول مرة: True | الاسم: تابلت\nتاني مرة: False | الاسم: تابلت\nتحديث: False | المخزون: 12",
    "experiments": [
     [
      "تستخدمه مع unique وم concurrently",
@@ -232,8 +236,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "exists وcount وfirst",
@@ -241,7 +245,7 @@
    "objective": "تختار الاستعلام الأخف.",
    "lang": "python",
    "setup": null,
-   "code": "Product.objects.filter(stock=0).exists()   # True/False\nProduct.objects.filter(stock=0).count()    # 2\nProduct.objects.first()                    # أول صف أو None\nProduct.objects.order_by(\"-id\").first()    # الأحدث",
+   "code": "from store.models import Product\n\nprint(\"exists:\", Product.objects.filter(stock=0).exists())\nprint(\"count:\", Product.objects.filter(stock=0).count())\nprint(\"first:\", Product.objects.first().name)\nprint(\"الأحدث بالـid:\", Product.objects.order_by(\"-id\").first().name)\nprint(\"SQL exists:\", str(Product.objects.filter(stock=0).values(\"id\")[:1].query)[:60])",
    "lines": [
     [
      "exists",
@@ -260,7 +264,7 @@
      "الأحدث أولًا."
     ]
    ],
-   "output": "تستخدم exists للتحقق وcount للعرض.",
+   "output": "exists: True\ncount: 2\nfirst: ميكروفون USB\nالأحدث بالـid: ميكروفون USB\nSQL exists: SELECT \"store_product\".\"id\" AS \"id\" FROM \"store_product\" WHE",
    "experiments": [
     [
      "استخدم len(qs) للتحقق",
@@ -272,8 +276,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [
