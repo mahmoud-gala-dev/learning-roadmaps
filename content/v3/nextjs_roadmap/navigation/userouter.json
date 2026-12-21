@@ -1,0 +1,563 @@
+{
+ "id": "nextjs_roadmap/navigation/userouter",
+ "roadmapId": "nextjs_roadmap",
+ "sectionId": "navigation",
+ "topicId": "navigation",
+ "lessonId": "userouter",
+ "slug": "userouter",
+ "titleAr": "useRouter وHooks التنقّل في App Router",
+ "titleEn": "useRouter Hook",
+ "difficulty": "intermediate",
+ "level": 2,
+ "estimatedMinutes": 25,
+ "prerequisites": [
+  "nextjs_roadmap/navigation/link_component"
+ ],
+ "objectives": [
+  "تستخدم useRouter للتنقّل بالكود: push وreplace وback وrefresh.",
+  "تقرا المسار والاستعلامات والبارامترات بـ usePathname وuseSearchParams وuseParams.",
+  "تفهم الفرق بين Hooks التنقّل في App Router وPages Router.",
+  "تبني مكوّن عميل بيتفاعل مع المسار من غير ما تكسر التقسيم بين السيرفر والعميل."
+ ],
+ "introduction": "مش كل تنقّل بيحصل بضغطة لينك. فيه حالات لازم تنقل المستخدم من الكود: بعد نجاح تسجيل دخول، بعد إتمام طلب، أو لما تختار فلتر في صفحة بحث. وكمان محتاج تقرا المسار الحالي عشان توضّح الصفحة النشطة أو تعرض نتيجة حسب الاستعلام. الهوكس دي بتديك القدرة على القراءة والتنقّل من جوه مكوّن العميل.",
+ "what": "في App Router الهوكس بتتستورد من next/navigation: useRouter بيرجّع كائن فيه push وreplace وback وforward وrefresh وprefetch. push بيضيف للسجل، وreplace بيستبدل الحالي، وrefresh بيعيد جلب بيانات السيرفر للصفحة الحالية.\n\nusePathname بيرجّع المسار الحالي كنص، وuseSearchParams بيرجّع الاستعلامات ككائن قراءة (ReadonlyURLSearchParams)، وuseParams بيرجّع بارامترات المسار الديناميكي. كل الهوكس دي محتاجة مكوّن عميل، أي ملف يبدأ بـ \"use client\".\n\nمهم تفرّق: في Pages Router بتستورد useRouter من next/router وبتلاقي فيه pathname وquery. في App Router الاستيراد من next/navigation والقراءة من هوكس منفصلة. الخلط بينهم بيدي أخطاء وقت التشغيل.",
+ "termEn": "next/navigation",
+ "why": "من غير الهوكس دي، التنقّل البرمجي كان محتاج وصول مباشر لـ window.location، وده بيكسر التنقّل من جهة العميل وبيعمل تحميل كامل. والقراءة من window في الرسم بتسبب اختلاف بين السيرفر والمتصفح، فتظهر أخطاء الترطيب.\n\nمع الهوكس، التنقّل بيحصل بالطريقة الصحيحة، والقراءة بتشتغل في العميل بشكل متزامن مع المسار. وكمان تقدر تبني مكوّنات صغيرة معزولة (شريط تنقّل، فلتر، زرار رجوع) وتخلي باقي الصفحة مكوّن سيرفر، فتحافظ على حجم حزمة صغير.",
+ "analogy": {
+  "text": "فكّر في الهوكس كأنها لوحة تحكم في مصعد: زرار بيوديك لدور (push)، وزرار بيوديك ويشيل الدور الحالي من السجل (replace)، وزرار رجوع، وشاشة بتقول انت في أي دور (pathname)، ولوحة صغيرة بتقول انت داخل بأي رقم أوضة (params)، ولوحة استعلامات بتقول إيه اللي طلبته (searchParams).",
+  "examples": [
+   {
+    "scene": "زرار في المصعد بيوديك لدور ويضيفه للسجل.",
+    "maps": "router.push: تنقّل بيضيف للسجل."
+   },
+   {
+    "scene": "زرار بيوديك لدور ويستبدل الدور الحالي في السجل.",
+    "maps": "router.replace بعد تسجيل الدخول."
+   },
+   {
+    "scene": "شاشة صغيرة بتقول انت في أي دور الآن.",
+    "maps": "usePathname لمعرفة الصفحة الحالية."
+   }
+  ],
+  "diagram": "مكوّن عميل → usePathname/useParams/useSearchParams يقرأوا الحالة → useRouter.push/replace يغيّروا المسار → الصفحة بتتحدث بدون تحميل كامل.",
+  "limits": "التشبيه بالمصعد مفيد، لكنه مش دقيق في نقطة: useSearchParams في بعض الحالات بيحتاج حد Suspense حواليه وقت البناء، لأن قيم الاستعلامات مش معروفة قبل الطلب."
+ },
+ "terms": [
+  {
+   "ar": "تنقّل برمجي",
+   "en": "Programmatic navigation",
+   "meaning": "تغيير المسار من الكود بدل ضغط لينك."
+  },
+  {
+   "ar": "استعلامات",
+   "en": "Search params",
+   "meaning": "القيم بعد علامة الاستفهام في الرابط."
+  },
+  {
+   "ar": "بارامترات",
+   "en": "Params",
+   "meaning": "أجزاء المسار الديناميكي."
+  },
+  {
+   "ar": "تحديث",
+   "en": "refresh",
+   "meaning": "إعادة جلب بيانات السيرفر للصفحة الحالية."
+  }
+ ],
+ "syntax": {
+  "code": "'use client';\nimport { useRouter, usePathname, useSearchParams, useParams } from 'next/navigation';\n\nexport default function Toolbar() {\n  const router = useRouter();\n  const pathname = usePathname();\n  const searchParams = useSearchParams();\n  const params = useParams();\n  return (\n    <div>\n      <p>المسار: {pathname}</p>\n      <p>الاستعلام: {searchParams.get('q') || '—'}</p>\n      <p>المعرّف: {params.id || '—'}</p>\n      <button onClick={() => router.push('/products')}>المنتجات</button>\n      <button onClick={() => router.replace('/login')}>دخول</button>\n      <button onClick={() => router.back()}>رجوع</button>\n      <button onClick={() => router.refresh()}>تحديث</button>\n    </div>\n  );\n}",
+  "lang": "jsx",
+  "notes": [
+   "كل الهوكس من next/navigation في App Router.",
+   "searchParams.get بترجّع نص أو null، فمحتاج قيمة افتراضية.",
+   "params بترجّع كائن بأسماء الأقواس في الشجرة، وقيمها نصوص أو مصفوفات.",
+   "router.refresh بيعيد جلب بيانات السيرفر بدون فقدان حالة العميل."
+  ]
+ },
+ "examples": [
+  {
+   "title": "قراءة المسار والاستعلام: منطق بسيط",
+   "difficulty": "easy",
+   "objective": "تفهم شكل القراءة من المسار والاستعلامات قبل استخدام الهوكس.",
+   "lang": "js",
+   "code": "const url = new URL('https://shop.example/products/42?tab=reviews&sort=new');\nconst pathname = url.pathname;\nconst segments = pathname.split('/').filter(Boolean);\nconst params = { id: segments[1] };\nconst searchParams = url.searchParams;\nconsole.log('المسار:', pathname);\nconsole.log('البارامترات:', params);\nconsole.log('tab:', searchParams.get('tab'), '| sort:', searchParams.get('sort'));\nconsole.log('missing:', searchParams.get('page'));",
+   "lines": [
+    [
+     "const url = new URL('https://shop.example/products/42?tab=reviews&sort=new');",
+     "بنحلل رابط كامل زي ما المتصفح بيعمل."
+    ],
+    [
+     "const pathname = url.pathname;",
+     "المسار من غير الاستعلامات."
+    ],
+    [
+     "const segments = pathname.split('/').filter(Boolean);",
+     "بنقسّم المسار لأجزاء."
+    ],
+    [
+     "const params = { id: segments[1] };",
+     "بنستخرج البارامتر من مكانه في المسار."
+    ],
+    [
+     "const searchParams = url.searchParams;",
+     "بنقرا الاستعلامات."
+    ],
+    [
+     "console.log('المسار:', pathname);",
+     "شكل المسار اللي بتقراه usePathname."
+    ],
+    [
+     "console.log('البارامترات:', params);",
+     "شكل اللي بترجّعه useParams."
+    ],
+    [
+     "console.log('tab:', searchParams.get('tab'), '| sort:', searchParams.get('sort'));",
+     "قراءة قيمتين من الاستعلامات."
+    ],
+    [
+     "console.log('missing:', searchParams.get('page'));",
+     "قيمة مش موجودة بترجّع null."
+    ]
+   ],
+   "output": "المسار: /products/42\nالبارامترات: { id: '42' }\ntab: reviews | sort: new\nmissing: null",
+   "experiments": [
+    {
+     "change": "شيل tab من الرابط",
+     "result": "searchParams.get(\"tab\") بترجّع null، فمحتاج قيمة افتراضية في الكود."
+    },
+    {
+     "change": "ضيف جزء تالت للمسار",
+     "result": "المصفوفة بتكبر، ولازم تحدّد مكان البارامتر بدقة."
+    }
+   ],
+   "related": [],
+   "run": true,
+   "runtime": "node"
+  },
+  {
+   "title": "زرار رجوع وتنقّل بعد عملية",
+   "difficulty": "medium",
+   "objective": "تنقل المستخدم بعد إتمام عملية وتستخدم replace عشان الرجوع ميرجعش للفورم.",
+   "lang": "jsx",
+   "setup": "مشروع Next.js، مكوّن عميل في app/checkout/done-button.jsx.",
+   "code": "'use client';\nimport { useRouter } from 'next/navigation';\nimport { useState } from 'react';\n\nexport default function DoneButton({ orderId }) {\n  const router = useRouter();\n  const [saving, setSaving] = useState(false);\n  const finish = async () => {\n    setSaving(true);\n    await new Promise((r) => setTimeout(r, 600));\n    router.replace(`/orders/${orderId}`);\n  };\n  return <button onClick={finish} disabled={saving}>{saving ? 'جارٍ الحفظ…' : 'تم'}</button>;\n}",
+   "lines": [
+    [
+     "'use client';",
+     "بنستخدم useRouter وحالة، فالمكوّن عميل."
+    ],
+    [
+     "import { useRouter } from 'next/navigation';",
+     "بنجيب الهوك من next/navigation."
+    ],
+    [
+     "import { useState } from 'react';",
+     "حالة بسيطة للزرار."
+    ],
+    [
+     "export default function DoneButton({ orderId }) {",
+     "المكوّن بياخد رقم الطلب."
+    ],
+    [
+     "const router = useRouter();",
+     "بنعمل نسخة من الراوتر."
+    ],
+    [
+     "const [saving, setSaving] = useState(false);",
+     "الحالة بتبدأ false."
+    ],
+    [
+     "const finish = async () => {",
+     "دالة التنفيذ بعد العملية."
+    ],
+    [
+     "setSaving(true);",
+     "بنقفل الزرار أثناء الشغل."
+    ],
+    [
+     "await new Promise((r) => setTimeout(r, 600));",
+     "بنحاكي عملية شبكة بسيطة."
+    ],
+    [
+     "router.replace(`/orders/${orderId}`);",
+     "بنستبدل السجل، فالرجوع مش هيرجع للفورم."
+    ],
+    [
+     "};",
+     "قفل دالة التنفيذ."
+    ],
+    [
+     "return <button onClick={finish} disabled={saving}>{saving ? 'جارٍ الحفظ…' : 'تم'}</button>;",
+     "زرار معطّل أثناء الحفظ."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ]
+   ],
+   "output": "الضغط على «تم» بيقفل الزرار ويظهر «جارٍ الحفظ…»، وبعدها بيتنقل لصفحة الطلب. لو دوس رجوع في المتصفح، مش هيرجع لصفحة الدفع لأن replace استبدلتها.",
+   "experiments": [
+    {
+     "change": "استخدم router.push بدل replace",
+     "result": "الرجوع هيرجع لصفحة الدفع، وده خطر لو المستخدم دفع بالفعل."
+    },
+    {
+     "change": "شيل disabled",
+     "result": "المستخدم يقدر يدوس مرتين ويعمل عمليتين — لازم تمنع التكرار."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "فلتر بحث بيحدّث الاستعلامات",
+   "difficulty": "medium",
+   "objective": "تحدّث الاستعلامات في المسار من غير ما تفقد باقي القيم.",
+   "lang": "jsx",
+   "setup": "مشروع Next.js، صفحة /products فيها قائمة، ومكوّن عميل للفلتر.",
+   "code": "'use client';\nimport { usePathname, useRouter, useSearchParams } from 'next/navigation';\n\nexport default function SortSelect() {\n  const router = useRouter();\n  const pathname = usePathname();\n  const searchParams = useSearchParams();\n  const onChange = (e) => {\n    const params = new URLSearchParams(searchParams.toString());\n    params.set('sort', e.target.value);\n    router.push(`${pathname}?${params.toString()}`);\n  };\n  return (\n    <select defaultValue={searchParams.get('sort') || 'new'} onChange={onChange}>\n      <option value=\"new\">الأحدث</option>\n      <option value=\"price\">الأرخص</option>\n    </select>\n  );\n}",
+   "lines": [
+    [
+     "'use client';",
+     "المكوّن عميل لأنه بيستخدم هوكس وتفاعل."
+    ],
+    [
+     "import { usePathname, useRouter, useSearchParams } from 'next/navigation';",
+     "بنحتاج التلاتة: المسار والراوتر والاستعلامات."
+    ],
+    [
+     "export default function SortSelect() {",
+     "مكوّن الفلتر، وهو عميل."
+    ],
+    [
+     "const router = useRouter();",
+     "للتنقّل."
+    ],
+    [
+     "const pathname = usePathname();",
+     "المسار الحالي من غير استعلامات."
+    ],
+    [
+     "const searchParams = useSearchParams();",
+     "الاستعلامات الحالية."
+    ],
+    [
+     "const onChange = (e) => {",
+     "معالج تغيير القيمة."
+    ],
+    [
+     "const params = new URLSearchParams(searchParams.toString());",
+     "بننسخ الاستعلامات الحالية عشان محتفظين بالباقي."
+    ],
+    [
+     "params.set('sort', e.target.value);",
+     "بنحدّث قيمة واحدة."
+    ],
+    [
+     "router.push(`${pathname}?${params.toString()}`);",
+     "بنضيف للسجل عشان الرجوع يرجّع الفلتر السابق."
+    ],
+    [
+     "};",
+     "قفل معالج التغيير."
+    ],
+    [
+     "return (",
+     "بنبدأ الرجوع بالشكل."
+    ],
+    [
+     "<select defaultValue={searchParams.get('sort') || 'new'} onChange={onChange}>",
+     "قائمة اختيار، والقيمة الافتراضية من المسار."
+    ],
+    [
+     "<option value=\"new\">الأحدث</option>",
+     "خيار الترتيب الافتراضي."
+    ],
+    [
+     "<option value=\"price\">الأرخص</option>",
+     "خيار الترتيب بالسعر."
+    ],
+    [
+     "</select>",
+     "قفل العنصر."
+    ],
+    [
+     ");",
+     "قفل الرجوع."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ]
+   ],
+   "output": "لو انت في /products?page=2 واخترت «الأرخص»، المسار بيبقى /products?page=2&sort=price، فالصفحة بتحافظ على رقم الصفحة. والرجوع في المتصفح بيرجع للفلتر السابق.",
+   "experiments": [
+    {
+     "change": "استخدم params.set على كائن جديد فاضي",
+     "result": "باقي الاستعلامات بتضيع، وده أشهر خطأ في الفلاتر."
+    },
+    {
+     "change": "استخدم router.replace بدل push",
+     "result": "الرجوع مش هيرجع للفلتر السابق، لأن السجل بيتبدل."
+    }
+   ],
+   "related": []
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "استيراد useRouter من next/router",
+   "lang": "jsx",
+   "wrong": "import { useRouter } from 'next/router';",
+   "whyWrong": "ده استيراد Pages Router. في App Router بيتستخدم next/navigation، والخلط بيدي أخطاء وقت التشغيل.",
+   "error": "Error: NextRouter was not mounted أو undefined is not a function.",
+   "right": "import { useRouter } from 'next/navigation';",
+   "prevent": "في App Router: next/navigation. في Pages Router: next/router."
+  },
+  {
+   "title": "استخدام هوكس التنقّل في مكوّن سيرفر",
+   "lang": "jsx",
+   "wrong": "export default function Page() {\n  const router = useRouter();\n}",
+   "whyWrong": "الهوكس دي محتاجة مكوّن عميل لأنها بتعتمد على حالة المتصفح.",
+   "error": "You're importing a component that needs useRouter. It only works in a Client Component.",
+   "right": "'use client';\nexport default function Toolbar() {\n  const router = useRouter();\n  return null;\n}",
+   "prevent": "الهوكس في ملف عميل صغير، والصفحة تفضل مكوّن سيرفر."
+  },
+  {
+   "title": "بناء فلتر بيضيّع الاستعلامات",
+   "lang": "jsx",
+   "wrong": "router.push(`/products?sort=${value}`);",
+   "whyWrong": "الرابط الجديد بيمسح باقي الاستعلامات زي page وq، فالمستخدم بيفقد سياقه.",
+   "error": "مفيش خطأ: الفلتر شغال لكن رقم الصفحة بيرجع 1 والقيم التانية بتضيع.",
+   "right": "const params = new URLSearchParams(searchParams.toString());\nparams.set('sort', value);\nrouter.push(`/products?${params.toString()}`);",
+   "prevent": "انسخ الاستعلامات الحالية وحدّث القيمة المطلوبة فقط."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "NextRouter was not mounted",
+   "meaning": "بتحاول تستخدم هوكس Pages Router في App Router.",
+   "fix": "استورد من next/navigation."
+  },
+  {
+   "error": "useSearchParams() should be wrapped in a suspense boundary",
+   "meaning": "الاستعلامات مستخدمة في جزء بيتبني بشكل ثابت بدون حد Suspense.",
+   "fix": "لفّ المكوّن في Suspense أو انقله لمكان بيتعامل مع الطلب."
+  },
+  {
+   "error": "Cannot read properties of null (reading 'get')",
+   "meaning": "بتحاول تقرا استعلام من قيمة غير موجودة.",
+   "fix": "استخدم useSearchParams مباشرة، وتحقق من null قبل الاستخدام."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "استورد هوكس التنقّل من next/navigation في App Router.",
+   "الهوكس في مكوّن عميل صغير، مش في الصفحة كلها.",
+   "انسخ الاستعلامات الحالية وحدّث القيمة المطلوبة فقط."
+  ],
+  "should": [
+   "استخدم replace بعد العمليات اللي مش المفروض يرجع لها المستخدم.",
+   "استخدم refresh بعد تغيير بيانات على السيرفر لو محتاج تحديث العرض.",
+   "خلي زرار التنقّل معطّل أثناء العمليات لمنع التكرار."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "next/navigation",
+   "b": "next/router",
+   "when": "الأول لـ App Router (useRouter, usePathname, useParams, useSearchParams). التاني لـ Pages Router (useRouter)."
+  },
+  {
+   "a": "push",
+   "b": "replace",
+   "when": "push بيضيف للسجل. replace بيستبدل الحالي، مناسب بعد تسجيل الدخول والدفع."
+  },
+  {
+   "a": "router.refresh",
+   "b": "إعادة تحميل الصفحة",
+   "when": "refresh بيعيد جلب بيانات السيرفر مع الحفاظ على حالة العميل. إعادة التحميل بتفقد كل الحالة."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اعمل مكوّن عميل بزرار «رجوع» واعرض المسار الحالي.",
+   "hint": "router.back وusePathname.",
+   "lang": "jsx",
+   "solution": "'use client';\nimport { useRouter, usePathname } from 'next/navigation';\n\nexport default function BackBar() {\n  const router = useRouter();\n  const pathname = usePathname();\n  return <div><p>{pathname}</p><button onClick={() => router.back()}>رجوع</button></div>;\n}"
+  },
+  {
+   "level": "medium",
+   "task": "اعمل مكوّن بيعرض بارامتر id من المسار، ويظهر «غير موجود» لو مش موجود.",
+   "hint": "useParams.",
+   "lang": "jsx",
+   "solution": "'use client';\nimport { useParams } from 'next/navigation';\n\nexport default function IdBadge() {\n  const params = useParams();\n  return <p>المعرّف: {params?.id || 'غير موجود'}</p>;\n}"
+  },
+  {
+   "level": "hard",
+   "task": "اعمل فلترين (ترتيب وعدد) بيحدّثوا الاستعلامات مع الحفاظ على القيم التانية، مع زر «مسح الفلاتر».",
+   "hint": "URLSearchParams + push.",
+   "lang": "jsx",
+   "solution": "'use client';\nimport { usePathname, useRouter, useSearchParams } from 'next/navigation';\n\nexport default function Filters() {\n  const router = useRouter();\n  const pathname = usePathname();\n  const sp = useSearchParams();\n  const update = (key, value) => {\n    const params = new URLSearchParams(sp.toString());\n    if (value) params.set(key, value); else params.delete(key);\n    router.push(`${pathname}?${params.toString()}`);\n  };\n  return (\n    <div>\n      <select defaultValue={sp.get('sort') || ''} onChange={(e) => update('sort', e.target.value)}>\n        <option value=\"\">بدون ترتيب</option><option value=\"price\">الأرخص</option>\n      </select>\n      <select defaultValue={sp.get('limit') || '10'} onChange={(e) => update('limit', e.target.value)}>\n        <option value=\"10\">10</option><option value=\"20\">20</option>\n      </select>\n      <button onClick={() => router.push(pathname)}>مسح الفلاتر</button>\n    </div>\n  );\n}"
+  },
+  {
+   "level": "real",
+   "task": "في مشروعك، ابحث عن أي وسم a أو window.location للتنقّل، وحوّله لـ router.push أو Link.",
+   "hint": "grep على window.location.",
+   "lang": "bash",
+   "solution": "grep -rn \"window.location\" app — كل مكان بيستخدمه للتنقّل الداخلي يتحوّل لـ router.push أو Link."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "من فين بنستورد useRouter في App Router؟",
+   "options": [
+    "next/router",
+    "next/navigation",
+    "react-router-dom",
+    "next/link"
+   ],
+   "answer": 1,
+   "whyRight": "App Router بيستخدم next/navigation.",
+   "whyWrong": [
+    "ده Pages Router.",
+    "صح.",
+    "مش في Next.js.",
+    "Link مكوّن مش هوك."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "router.refresh بتفقد حالة مكوّنات العميل.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "refresh بيعيد جلب بيانات السيرفر مع الحفاظ على حالة العميل.",
+   "whyWrong": [
+    "غلط.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "لو بنيت فلتر جديد من غير ما تنسخ الاستعلامات، إيه اللي يحصل لـ page=2؟",
+   "options": [
+    "بيفضل زي ما هو",
+    "بيضيع ويرجع 1",
+    "بيتحول لنص",
+    "بيتكرر"
+   ],
+   "answer": 1,
+   "whyRight": "الرابط الجديد بيمسح الاستعلامات القديمة، فالصفحة بترجع للافتراضي.",
+   "whyWrong": [
+    "مش بيفضل.",
+    "صح.",
+    "مفيش تحويل.",
+    "مش بيتكرر."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إمتى تستخدم replace؟",
+   "options": [
+    "في كل تنقّل",
+    "بعد عملية مكتملة مش المفروض يرجع لها المستخدم",
+    "للينكات الخارجية",
+    "للفلاتر"
+   ],
+   "answer": 1,
+   "whyRight": "replace بتمنع الرجوع للصفحة السابقة، وده مناسب بعد الدفع أو الدخول.",
+   "whyWrong": [
+    "مش دايماً.",
+    "صح.",
+    "الخارجي بـ a.",
+    "الفلتر عادة push عشان الرجوع يرجّع الفلتر السابق."
+   ]
+  },
+  {
+   "type": "fill",
+   "q": "أكمل: لقراءة الاستعلامات بنستخدم هوك use___.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "useSearchParams.",
+   "modelAnswer": "useSearchParams"
+  }
+ ],
+ "miniProject": {
+  "title": "شريط أدوات تنقّل كامل",
+  "goal": "تبني مكوّن عميل فيه تنقّل برمجي وقراءة للمسار والاستعلامات والبارامترات.",
+  "requirements": [
+   "زرار «رجوع» وزرار «تحديث» شغالين.",
+   "يعرض المسار الحالي، وبارامتر id لو موجود، وقيمة q من الاستعلامات.",
+   "فلتر بسيط بيحدّث الاستعلامات مع الحفاظ على الباقي."
+  ],
+  "steps": [
+   "اعمل app/toolbar.jsx بـ \"use client\".",
+   "استورد الهوكس الأربعة من next/navigation.",
+   "اعرض pathname وparams.id وsearchParams.get(\"q\").",
+   "ضيف أزرار back وrefresh.",
+   "ضيف فلتر بيستخدم URLSearchParams.",
+   "اختبر: تنقّل، فلتر، رجوع، وتأكد إن القيم مش بتضيع."
+  ],
+  "lang": "jsx",
+  "starter": "'use client';\nimport { useRouter, usePathname, useSearchParams, useParams } from 'next/navigation';\n\nexport default function Toolbar() {\n  return <div>{/* اعرض المسار والأزرار هنا */}</div>;\n}",
+  "solution": "'use client';\nimport { useRouter, usePathname, useSearchParams, useParams } from 'next/navigation';\n\nexport default function Toolbar() {\n  const router = useRouter();\n  const pathname = usePathname();\n  const searchParams = useSearchParams();\n  const params = useParams();\n\n  const setSort = (value) => {\n    const next = new URLSearchParams(searchParams.toString());\n    next.set('sort', value);\n    router.push(`${pathname}?${next.toString()}`);\n  };\n\n  return (\n    <div>\n      <p>المسار: {pathname}</p>\n      <p>المعرّف: {params?.id || '—'}</p>\n      <p>البحث: {searchParams.get('q') || '—'}</p>\n      <button onClick={() => router.back()}>رجوع</button>\n      <button onClick={() => router.refresh()}>تحديث</button>\n      <select defaultValue={searchParams.get('sort') || ''} onChange={(e) => setSort(e.target.value)}>\n        <option value=\"\">بدون ترتيب</option>\n        <option value=\"price\">الأرخص</option>\n      </select>\n    </div>\n  );\n}",
+  "solutionNotes": "النسخ من searchParams بيمنع ضياع القيم، وreplace/push لكل حالة استخدامها الصح. المكوّن صغير وعميل، والصفحة تفضل سيرفر.",
+  "improvements": [
+   "ضيف debounce للفلتر لو بيتبعت مع كل حرف.",
+   "ضيف aria-live لتحديث حالة الفلتر.",
+   "ضيف زرار «مسح الفلاتر»."
+  ],
+  "deliverable": "شريط أدوات شغال، واختبار يوضح إن الاستعلامات بتتحافظ، وإن الرجوع والتحديث بيعملوا الصح."
+ },
+ "summary": [
+  "هوكس التنقّل في App Router بتتستورد من next/navigation.",
+  "useRouter فيه push وreplace وback وforward وrefresh وprefetch.",
+  "usePathname وuseParams وuseSearchParams للقراءة، وكلهم في مكوّن عميل.",
+  "انسخ الاستعلامات الحالية عند التحديث عشان القيم التانية متضيعش.",
+  "replace بعد العمليات المكتملة، وpush لما الرجوع يكون مفيد."
+ ],
+ "glossary": [
+  {
+   "ar": "استعلامات",
+   "en": "Search params",
+   "meaning": "قيم في الرابط بعد علامة الاستفهام."
+  },
+  {
+   "ar": "سجل",
+   "en": "History",
+   "meaning": "قائمة الصفحات اللي بيتحكم فيها الرجوع والتقدّم."
+  },
+  {
+   "ar": "تحديث",
+   "en": "Refresh",
+   "meaning": "إعادة جلب بيانات السيرفر مع الحفاظ على حالة العميل."
+  },
+  {
+   "ar": "قراءة فقط",
+   "en": "Read-only",
+   "meaning": "كائن بتقرا منه بس ومبتعدّلش فيه مباشرة."
+  }
+ ],
+ "references": [
+  {
+   "title": "Next.js — useRouter",
+   "url": "https://nextjs.org/docs/app/api-reference/functions/use-router"
+  },
+  {
+   "title": "Next.js — Linking and Navigating",
+   "url": "https://nextjs.org/docs/app/getting-started/linking-and-navigating"
+  }
+ ],
+ "nextLessonId": "nextjs_roadmap/navigation/redirect",
+ "contentVersion": "3.0",
+ "checklist": [
+  "تستخدم useRouter للتنقّل بالكود: push وreplace وback وrefresh.",
+  "تقرا المسار والاستعلامات والبارامترات بـ usePathname وuseSearchParams وuseParams.",
+  "تفهم الفرق بين Hooks التنقّل في App Router وPages Router.",
+  "تبني مكوّن عميل بيتفاعل مع المسار من غير ما تكسر التقسيم بين السيرفر والعميل."
+ ]
+}
