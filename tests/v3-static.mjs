@@ -32,7 +32,7 @@ const v3m = /\/\*V3-DATA:BEGIN\*\/const V3=([\s\S]*?);\/\*V3-DATA:END\*\//.exec(
 const V3 = v3m ? JSON.parse(v3m[1]) : {};
 const keys = Object.keys(V3);
 const sample = keys.slice(0, LIMIT);
-const HEADS = ['مقدمة الدرس', 'المتطلبات السابقة', 'أهداف التعلم', 'ما هو المفهوم؟', 'لماذا نحتاج إليه؟', 'تشبيه من الحياة', 'مصطلحات الدرس', 'الصيغة (Syntax)', 'أمثلة الكود وشرحها سطر بسطر', 'الأخطاء الشائعة', 'تصحيح الأخطاء', 'أفضل الممارسات', 'مقارنات', 'تمارين عملية', 'اختبر فهمك', 'مشروع صغير', 'الملخص', 'قاموس المصطلحات والمراجع'];
+const HEADS = ['مقدمة الدرس', 'المتطلبات السابقة', 'أهداف التعلم', 'ما هو المفهوم؟', 'لماذا نحتاج إليه؟', 'تشبيهات من الحياة', 'مصطلحات الدرس', 'الصيغة (Syntax)', 'أمثلة الكود وشرحها سطر بسطر', 'الأخطاء الشائعة', 'تصحيح الأخطاء', 'أفضل الممارسات', 'مقارنات', 'تمارين عملية', 'اختبر فهمك', 'مشروع صغير', 'الملخص', 'قاموس المصطلحات والمراجع'];
 
 const DATA = eval('(' + (function block(i) { let d = 0, j = i, q = null, e = false; for (; j < html.length; j++) { const c = html[j]; if (q) { if (e) e = false; else if (c === '\\') e = true; else if (c === q) q = null; } else { if (c === '"' || c === "'") q = c; else if (c === '[' || c === '{') d++; else if (c === ']' || c === '}') { d--; if (!d) { j++; break; } } } } return html.slice(i, j); })(/const DATA\s*=\s*([\[{])/.exec(html).index + /const DATA\s*=\s*([\[{])/.exec(html)[0].length - 1) + ')');
 
@@ -67,11 +67,11 @@ for (const ek of sample) {
   if (!ok) results.errors.push(`${ek}: missing=${missing.join(',')} badValue=${bad}`);
 }
 
-fs.writeFileSync(path.join(ROOT, 'reports/site-tests.json'), JSON.stringify(results, null, 2));
+fs.writeFileSync(path.join(ROOT, 'reports/09-website-regression.json'), JSON.stringify(results, null, 2));
 const md = ['# Site tests', '', `Generated: ${new Date().toISOString()}`, '',
   `Inline scripts parsed: **${results.scripts.filter(s => s.ok).length}/${results.scripts.length}**`, '',
   `Lessons rendered and checked: **${results.lessons.filter(l => l.ok).length}/${results.lessons.length}**`, '',
   ...(results.errors.length ? results.errors.map(e => '- ❌ ' + e) : ['No failures.'])];
-fs.writeFileSync(path.join(ROOT, 'reports/site-tests.md'), md.join('\n') + '\n');
+fs.writeFileSync(path.join(ROOT, 'reports/09-WEBSITE-REGRESSION-REPORT.md'), md.join('\n') + '\n');
 console.log(`scripts ok ${results.scripts.filter(s => s.ok).length}/${results.scripts.length}; lessons ok ${results.lessons.filter(l => l.ok).length}/${results.lessons.length}`);
 if (results.errors.length) { results.errors.slice(0, 20).forEach(e => console.log('  ' + e)); process.exit(1); }

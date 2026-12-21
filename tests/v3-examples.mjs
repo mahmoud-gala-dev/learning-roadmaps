@@ -39,10 +39,10 @@ for (const f of walk(CDIR).sort()) {
   });
 }
 const report = { generatedAt: new Date().toISOString(), ran, passed, failed, skipped, rows };
-fs.writeFileSync(path.join(ROOT, 'reports/code-examples.json'), JSON.stringify(report, null, 2));
+fs.writeFileSync(path.join(ROOT, 'reports/07-code-validation.json'), JSON.stringify(report, null, 2));
 const md = ['# Code example validation', '', `Generated: ${report.generatedAt}`, '',
   `| metric | count |`, `|---|---|`, `| executed | ${ran} |`, `| passed | ${passed} |`, `| failed | ${failed} |`, `| not executed | ${skipped} |`, '',
   ...rows.filter(r => r.status !== 'pass').map(r => `- **${r.status}** ${r.lesson} example ${r.ex}${r.got ? ` — got: ${r.got}` : ''}${r.want ? ` — expected: ${r.want}` : ''}${r.note ? ` (${r.note})` : ''}`)];
-fs.writeFileSync(path.join(ROOT, 'reports/code-examples.md'), md.join('\n') + '\n');
+fs.writeFileSync(path.join(ROOT, 'reports/07-CODE-VALIDATION-REPORT.md'), md.join('\n') + '\n');
 console.log(`examples: ran ${ran}, passed ${passed}, failed ${failed}, skipped ${skipped}`);
 if (failed) process.exit(1);

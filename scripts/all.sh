@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 node build/v3-merge.mjs
 node build/v3-validate.mjs
+node build/v3-progress.mjs
 node tests/v3-examples.mjs
 node tests/v3-static.mjs --all
 echo "all gates passed"
