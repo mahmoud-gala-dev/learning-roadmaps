@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/authorization/middleware_auth",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "authorization",
+ "topicId": "authorization",
+ "lessonId": "middleware_auth",
+ "slug": "middleware-auth",
+ "titleAr": "وسيط المصادقة",
+ "titleEn": "Auth Middleware",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "laravel_roadmap/authorization/policies"
+ ],
+ "objectives": [
+  "تحمي مسارات بـauth.",
+  "تنشئ middleware.",
+  "تستخدم verified وguest."
+ ],
+ "introduction": "الوسيط (Middleware) طبقة بتعدي عليها الطلبات قبل الكنترولر. وسيط auth هو اللي بيرفض الزوار، وverified بيرفض الحسابات غير المؤكدة، ويمكنك تكتب وسيط خاص لشروط إضافية.",
+ "what": "الأنواع الجاهزة:\n- auth: مستخدم مسجل.\n- guest: زائر غير مسجل (لصفحة الدخول).\n- verified: بريد مؤكد.\n- can: تفويض فعل معين.\n- throttle: حد الطلبات.\n\nالاستخدام:\nRoute::middleware(['auth', 'verified'])->group(...);\nأو في الكنترولر: $this->middleware('auth')->except('index');\n\nوسيط مخصص:\nphp artisan make:middleware EnsureUserIsActive\npublic function handle($request, Closure $next) { ... return $next($request); }\n\nتسجيله في bootstrap/app.php (Laravel 11) كـ alias.\n\nالترتيب مهم: auth قبل can، لأن can محتاج مستخدم.",
+ "termEn": "Auth Middleware",
+ "why": "نسيان وسيط auth على مسار واحد بيفتح كل البيانات. تجميع المسارات المحمية في group واحد بيقلل احتمال النسيان، والوسيط المخصص بيخلي الشروط المشتركة (حساب موقوف، اشتراك منتهي) في مكان واحد بدل تكرارها. والترتيب الصح بيمنع أخطاء غامضة زي 403 بدل تحويل للدخول.",
+ "analogy": {
+  "text": "الوسيط زي بوابة أمن على مدخل الجناح: كل واحد بيعدي بيتشاف قبل ما يوصل للمكتب، ولو مش مسموح بيرجع من عنده.",
+  "examples": [
+   {
+    "scene": "بوابة الدخول.",
+    "maps": "auth"
+   },
+   {
+    "scene": "تصريح إضافي.",
+    "maps": "verified"
+   },
+   {
+    "scene": "بوابة مخصصة.",
+    "maps": "middleware مخصص"
+   }
+  ],
+  "diagram": "Request ← auth ← verified ← can ← Controller",
+  "limits": "التشبيه مش بيوضح إن الوسيط بيشتغل على الطلبات كلها في المجموعة، فأي مسار جديد جواها محمي تلقائيًا."
+ },
+ "terms": [
+  {
+   "ar": "وسيط",
+   "en": "Middleware",
+   "meaning": "طبقة تعالج الطلب."
+  },
+  {
+   "ar": "مجموعة",
+   "en": "Group",
+   "meaning": "مسارات بنفس الوسطاء."
+  },
+  {
+   "ar": "مؤكد",
+   "en": "verified",
+   "meaning": "بريد مؤكد."
+  }
+ ],
+ "syntax": {
+  "code": "Route::middleware(['auth', 'verified'])->group(function () {\n    Route::get('/dashboard', [DashboardController::class, 'index']);\n    Route::resource('posts', PostController::class);\n});\n\nRoute::middleware('guest')->group(function () {\n    Route::get('/login', [LoginController::class, 'create'])->name('login');\n});\n\n// وسيط مخصص\nclass EnsureUserIsActive\n{\n    public function handle(Request $request, Closure $next): Response\n    {\n        if ($request->user()?->is_suspended) {\n            abort(403, 'الحساب موقوف');\n        }\n        return $next($request);\n    }\n}",
+  "lang": "php",
+  "notes": [
+   "group للمسارات المحمية.",
+   "guest لصفحة الدخول.",
+   "next لتمرير الطلب."
+  ]
+ },
+ "examples": [
+  {
+   "title": "خط أنابيب الوسطاء",
+   "difficulty": "easy",
+   "objective": "تفهم ترتيب التنفيذ.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction pipeline(array $middlewares, callable $controller): string\n{\n    $run = $controller;\n    foreach (array_reverse($middlewares) as $mw) {\n        $next = $run;\n        $run = fn () => $mw($next);\n    }\n    return $run();\n}\n\n$auth = fn (callable $next) => $next();\n$log = fn (callable $next) => '[' . $next() . ']';\n$controller = fn () => 'رد';\n\necho pipeline([$auth, $log], $controller), \"\\n\";\necho pipeline([$log, $auth], $controller), \"\\n\";",
+   "lines": [
+    [
+     "function pipeline(...)",
+     "بناء سلسلة."
+    ],
+    [
+     "array_reverse($middlewares)",
+     "الترتيب الصح."
+    ],
+    [
+     "echo pipeline(...)",
+     "نتيجتين حسب الترتيب."
+    ]
+   ],
+   "output": "[رد]\n[رد]"
+  },
+  {
+   "title": "وسيط يرفض",
+   "difficulty": "medium",
+   "objective": "تقلد auth وverified.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction run(array $request): string\n{\n    if (empty($request['user'])) {\n        return 'تحويل إلى /login';\n    }\n    if (empty($request['user']['email_verified'])) {\n        return 'تحويل إلى /verify-email';\n    }\n    if (!empty($request['user']['is_suspended'])) {\n        return '403 الحساب موقوف';\n    }\n    return 'عرض اللوحة';\n}\n\n$cases = [\n    ['زائر', []],\n    ['غير مؤكد', ['user' => ['id' => 1, 'email_verified' => false]]],\n    ['موقوف', ['user' => ['id' => 2, 'email_verified' => true, 'is_suspended' => true]]],\n    ['سليم', ['user' => ['id' => 3, 'email_verified' => true]]],\n];\n\nforeach ($cases as [$label, $req]) {\n    echo $label, ' → ', run($req), \"\\n\";\n}",
+   "lines": [
+    [
+     "function run(...)",
+     "ثلاث طبقات."
+    ],
+    [
+     "empty($request['user'])",
+     "auth."
+    ],
+    [
+     "foreach ($cases ...)",
+     "أربع حالات."
+    ]
+   ],
+   "output": "زائر → تحويل إلى /login\nغير مؤكد → تحويل إلى /verify-email\nموقوف → 403 الحساب موقوف\nسليم → عرض اللوحة"
+  },
+  {
+   "title": "حد الطلبات",
+   "difficulty": "hard",
+   "objective": "تفهم throttle.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction rateLimit(array &$hits, string $key, int $now, int $max = 5, int $perSeconds = 60): array\n{\n    $recent = array_values(array_filter($hits[$key] ?? [], fn ($t) => $now - $t < $perSeconds));\n    $allowed = count($recent) < $max;\n\n    if ($allowed) {\n        $recent[] = $now;\n    }\n    $hits[$key] = $recent;\n\n    return [$allowed, max(0, $max - count($recent))];\n}\n\n$hits = [];\nfor ($i = 1; $i <= 7; $i++) {\n    [$ok, $left] = rateLimit($hits, 'ip:1.2.3.4', $i);\n    echo 'طلب ', $i, ' → ', $ok ? 'مسموح' : '429 محجوب', ' | متبقي ', $left, \"\\n\";\n}\n",
+   "lines": [
+    [
+     "function rateLimit(array &$hits, ...)",
+     "الحالة بالمرجع عشان تتراكم."
+    ],
+    [
+     "count($recent) < $max",
+     "فحص الحد."
+    ],
+    [
+     "for ($i = 1; $i <= 7; $i++)",
+     "سبعة طلبات: آخر اتنين محجوبين."
+    ]
+   ],
+   "output": "طلب 1 → مسموح | متبقي 4\nطلب 2 → مسموح | متبقي 3\nطلب 3 → مسموح | متبقي 2\nطلب 4 → مسموح | متبقي 1\nطلب 5 → مسموح | متبقي 0\nطلب 6 → 429 محجوب | متبقي 0\nطلب 7 → 429 محجوب | متبقي 0"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "مسار محمي خارج المجموعة",
+   "lang": "php",
+   "wrong": "Route::get('/admin', ...) بدون auth",
+   "whyWrong": "مفتوح للجميع.",
+   "error": "تسريب بيانات.",
+   "right": "داخل group محمي.",
+   "prevent": "راجع كل مسار جديد."
+  },
+  {
+   "title": "ترتيب can قبل auth",
+   "lang": "php",
+   "wrong": "middleware(['can:update,post', 'auth'])",
+   "whyWrong": "can بيحتاج مستخدم.",
+   "error": "403 بدل تحويل.",
+   "right": "auth أولًا.",
+   "prevent": "ترتيب واضح."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "تحويل دائم للدخول",
+   "meaning": "الجلسة مش شغالة.",
+   "fix": "راجع session driver والمسار."
+  },
+  {
+   "error": "403 على مسار مسموح",
+   "meaning": "can فاشلة أو السياسة غلط.",
+   "fix": "اختبر السياسة لوحدها."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "group للمحمي.",
+   "auth قبل can.",
+   "وسيط للشروط المشتركة."
+  ],
+  "should": [
+   "throttle للدخول.",
+   "اختبار المسارات."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "auth",
+   "b": "guest",
+   "when": "auth للمسجلين، وguest للزوار."
+  },
+  {
+   "a": "middleware",
+   "b": "authorize",
+   "when": "middleware للمسار، وauthorize للعنصر."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "احمِ مجموعة مسارات.",
+   "hint": "middleware",
+   "lang": "php",
+   "solution": "Route::middleware('auth')->group(function () { Route::get('/dashboard', ...); });"
+  },
+  {
+   "level": "medium",
+   "task": "أنشئ وسيط.",
+   "hint": "make:middleware",
+   "lang": "bash",
+   "solution": "php artisan make:middleware EnsureUserIsActive"
+  },
+  {
+   "level": "hard",
+   "task": "اكتب وسيط يرفض الحساب الموقوف.",
+   "hint": "abort(403)",
+   "lang": "php",
+   "solution": "public function handle(Request $request, Closure $next) {\n    if ($request->user()?->is_suspended) { abort(403); }\n    return $next($request);\n}"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيمرر الطلب للطبقة التالية؟",
+   "options": [
+    "$next($request)",
+    "return true",
+    "abort",
+    "redirect"
+   ],
+   "answer": 0,
+   "whyRight": "الدالة التالية.",
+   "whyWrong": [
+    "صح.",
+    "مش كافي.",
+    "بيرفض.",
+    "بيحول."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه كود تجاوز الحد؟",
+   "options": [
+    "429",
+    "403",
+    "401",
+    "500"
+   ],
+   "answer": 0,
+   "whyRight": "Too Many Requests.",
+   "whyWrong": [
+    "صح.",
+    "ممنوع.",
+    "غير مصادق.",
+    "خطأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "guest middleware بيمنع المسجلين من صفحة الدخول.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 0,
+   "whyRight": "وظيفته.",
+   "whyWrong": [
+    "صح.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "مسار داخل group auth بدون تسجيل دخول، إيه النتيجة؟",
+   "options": [
+    "تحويل لـ login",
+    "200",
+    "404",
+    "500"
+   ],
+   "answer": 0,
+   "whyRight": "auth بيحول.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "لوحة محمية بشروط",
+  "goal": "احمِ لوحة تحكم بـauth وverified ووسيط للحساب النشط.",
+  "requirements": [
+   "group.",
+   "verified.",
+   "وسيط نشاط.",
+   "throttle للدخول.",
+   "اختبارات."
+  ],
+  "steps": [
+   "اكتب الوسيط.",
+   "سجله.",
+   "جمّع المسارات.",
+   "اختبر الحالات.",
+   "وثّق."
+  ],
+  "lang": "php",
+  "starter": "Route::middleware(['auth', 'verified'])->group(...);",
+  "solution": "// bootstrap/app.php (Laravel 11)\n->withMiddleware(function (Middleware $middleware) {\n    $middleware->alias([\n        'active' => \\App\\Http\\Middleware\\EnsureUserIsActive::class,\n    ]);\n})\n\n// routes/web.php\nRoute::middleware(['auth', 'verified', 'active'])->group(function () {\n    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');\n    Route::resource('posts', PostController::class);\n});\n\nRoute::middleware('throttle:5,1')->group(function () {\n    Route::post('/login', [LoginController::class, 'store']);\n});",
+  "solutionNotes": "throttle:5,1 معناها 5 محاولات في الدقيقة، وده بيحد من تخمين كلمات المرور.",
+  "improvements": [
+   "أضف تسجيل محاولات.",
+   "أضف إشعار للحساب الموقوف.",
+   "أضف اختبارات."
+  ],
+  "deliverable": "وسيط + مسارات + اختبارات."
+ },
+ "summary": [
+  "auth وguest وverified.",
+  "group للمحمي.",
+  "next لتمرير الطلب.",
+  "throttle للحد."
+ ],
+ "glossary": [
+  {
+   "ar": "وسيط",
+   "en": "Middleware",
+   "meaning": "طبقة طلب."
+  },
+  {
+   "ar": "مجموعة",
+   "en": "Group",
+   "meaning": "مسارات بوسطاء."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Middleware",
+   "url": "https://laravel.com/docs/11.x/middleware"
+  },
+  {
+   "title": "Laravel — Protecting Routes",
+   "url": "https://laravel.com/docs/11.x/authentication#protecting-routes"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/api_auth/sanctum",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أحمي المسارات.",
+  "أنشئ وسيط.",
+  "أستخدم verified."
+ ]
+}
