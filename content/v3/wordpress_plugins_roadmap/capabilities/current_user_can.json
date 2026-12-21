@@ -1,0 +1,457 @@
+{
+  "id": "wordpress_plugins_roadmap/capabilities/current_user_can",
+  "lessonId": "current_user_can",
+  "slug": "current_user_can",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "capabilities",
+  "topicId": "capabilities",
+  "titleAr": "فحص صلاحيات المستخدم",
+  "titleEn": "current_user_can()",
+  "termEn": "capability",
+  "level": 5,
+  "difficulty": "advanced",
+  "estimatedMinutes": 45,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/data_validation/validation_functions"
+  ],
+  "objectives": [
+    "تفحص صلاحية المستخدم قبل أي عملية.",
+    "تفهم الفرق بين صلاحية عامة وصلاحية عنصر.",
+    "تختار أقل صلاحية تكفي.",
+    "تتجنب الفحص المتأخر أو الناقص.",
+    "تبني خرائط أفعال إلى صلاحيات."
+  ],
+  "terms": [
+    {
+      "ar": "صلاحية",
+      "en": "capability",
+      "meaning": "إذن محدد زي edit_posts."
+    },
+    {
+      "ar": "دور",
+      "en": "role",
+      "meaning": "مجموعة صلاحيات للمستخدم."
+    },
+    {
+      "ar": "فحص عنصر",
+      "en": "meta capability",
+      "meaning": "فحص مرتبط بعنصر معين."
+    },
+    {
+      "ar": "أقل صلاحية",
+      "en": "least privilege",
+      "meaning": "أضيق إذن يكفي للعمل."
+    }
+  ],
+  "analogy": {
+    "text": "الصلاحية زي مفتاح لغرفة معينة: مش كل من في المبنى عنده مفتاح كل الغرف.\n\nوالفحص المتأخر زي ما تدخل الزائر الغرفة الأول وبعدين تسأله عن التصريح: الضرر حصل بالفعل.",
+    "examples": [
+      {
+        "scene": "مفتاح لغرفة",
+        "maps": "capability"
+      },
+      {
+        "scene": "تصريح قبل الدخول",
+        "maps": "check before action"
+      },
+      {
+        "scene": "غرفة معينة",
+        "maps": "meta capability"
+      }
+    ],
+    "diagram": "طلب → current_user_can(cap) → مسموح → تنفيذ | مرفوض → wp_die/استجابة 403.",
+    "limits": "التشبيه مش بيوضح إن الأدوار بتورّث صلاحيات، وإن فحص العنصر (edit_post) بيعتمد على ملكية العنصر وحالته."
+  },
+  "what": "current_user_can:\n\n- current_user_can('manage_options'): صلاحية عامة.\n- current_user_can('edit_post', $id): صلاحية عنصر.\n- بترجع true/false.\n- لازم تُفحص قبل تنفيذ العملية مش بعدها.\n- في REST استخدم permission_callback.\n- في AJAX افحص داخل الدالة.\n\nقاعدة: أقل صلاحية تكفي، والفحص أول سطر في المعالج.",
+  "why": "دي الحماية الأساسية في WordPress: أي عملية بدون فحص صلاحية معناها ثغرة تصعيد امتيازات.\n\nوالفحص الصح بيمنع مستخدمًا عاديًا من تغيير إعدادات أو حذف محتوى.",
+  "introduction": "الدرس ده عن بوابة الأمان في WordPress: إزاي تفحص صلاحية المستخدم قبل أي عملية، تفرّق بين الفحص العام وفحص العنصر، وتختار أقل صلاحية تكفي بدون ما تكسر تجربة المستخدم.",
+  "syntax": {
+    "code": "<?php\n// فحص عام\nif (!current_user_can('manage_options')) {\n    wp_die(esc_html__('غير مصرح لك بالوصول.', 'kotobi'), 403);\n}\n\n// فحص عنصر\n$post_id = 42;\nif (!current_user_can('edit_post', $post_id)) {\n    wp_die(esc_html__('مش مسموح تعدل المقال ده.', 'kotobi'), 403);\n}\n\n// في AJAX\nfunction kotobi_ajax_save(): void\n{\n    check_ajax_referer('kotobi_save', 'nonce');\n\n    if (!current_user_can('edit_posts')) {\n        wp_send_json_error(['message' => 'غير مصرح'], 403);\n    }\n\n    wp_send_json_success(['saved' => true]);\n}",
+    "lang": "php",
+    "notes": [
+      "الفحص أول سطر.",
+      "wp_die بحالة 403.",
+      "فحص عنصر لما يتعلق بمقال.",
+      "nonce + صلاحية مع بعض.",
+      "أقل صلاحية تكفي."
+    ]
+  },
+  "examples": [
+    {
+      "title": "أدوار وصلاحيات",
+      "difficulty": "medium",
+      "objective": "تفهم وراثة الصلاحيات.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// محاكاة current_user_can مع أدوار وصلاحيات\nfunction can(array $user, string $cap, array $roleCaps, array $extra = []): bool\n{\n    $granted = $roleCaps[$user['role']] ?? [];\n    $caps = array_merge($granted, $user['caps'] ?? [], $extra);\n\n    return in_array($cap, $caps, true);\n}\n\n$roleCaps = [\n    'administrator' => ['read', 'edit_posts', 'manage_options'],\n    'editor' => ['read', 'edit_posts', 'publish_posts'],\n    'subscriber' => ['read'],\n];\n\n$users = [\n    ['name' => 'مدير', 'role' => 'administrator', 'caps' => []],\n    ['name' => 'محرر', 'role' => 'editor', 'caps' => []],\n    ['name' => 'مشترك', 'role' => 'subscriber', 'caps' => ['upload_files']],\n];\n\nforeach ($users as $user) {\n    echo $user['name'] . ': ';\n    echo 'manage_options=' . (can($user, 'manage_options', $roleCaps) ? 'نعم' : 'لأ');\n    echo ' | edit_posts=' . (can($user, 'edit_posts', $roleCaps) ? 'نعم' : 'لأ');\n    echo ' | upload_files=' . (can($user, 'upload_files', $roleCaps) ? 'نعم' : 'لأ') . PHP_EOL;\n}",
+      "lines": [
+        [
+          "دور",
+          "صلاحيات."
+        ],
+        [
+          "دمج",
+          "خاص + دور."
+        ],
+        [
+          "فحص",
+          "in_array."
+        ],
+        [
+          "نتيجة",
+          "لكل مستخدم."
+        ]
+      ],
+      "output": "مدير: manage_options=نعم | edit_posts=نعم | upload_files=لأ\nمحرر: manage_options=لأ | edit_posts=نعم | upload_files=لأ\nمشترك: manage_options=لأ | edit_posts=لأ | upload_files=نعم",
+      "experiments": [
+        {
+          "change": "أضف manage_options للمحرر",
+          "result": "بقى مدير عمليًا."
+        },
+        {
+          "change": "شيل read من المشترك",
+          "result": "مش هيقدر يدخل لوحة التحكم."
+        }
+      ]
+    },
+    {
+      "title": "فحص عنصر",
+      "difficulty": "hard",
+      "objective": "تفحص صلاحية تعديل مقال.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// فحص صلاحية لعنصر محدد\nfunction canEditPost(array $user, array $post, array $roleCaps): array\n{\n    $errors = [];\n\n    $isOwner = (int) $post['author'] === (int) $user['id'];\n    $canEditOthers = in_array('edit_others_posts', $roleCaps[$user['role']] ?? [], true);\n    $canEdit = in_array('edit_posts', $roleCaps[$user['role']] ?? [], true);\n\n    if (!$canEdit) {\n        $errors[] = 'مفيش صلاحية تعديل مقالات';\n    } elseif (!$isOwner && !$canEditOthers) {\n        $errors[] = 'مش صاحب المقال ومفيش صلاحية تعديل مقالات الآخرين';\n    }\n\n    if ($post['status'] === 'publish' && !in_array('edit_published_posts', $roleCaps[$user['role']] ?? [], true)) {\n        $errors[] = 'مفيش صلاحية تعديل مقال منشور';\n    }\n\n    return $errors;\n}\n\n$roleCaps = [\n    'editor' => ['edit_posts', 'edit_others_posts', 'edit_published_posts'],\n    'author' => ['edit_posts', 'edit_published_posts'],\n];\n\n$post = ['author' => 5, 'status' => 'publish'];\n\n$cases = [\n    ['id' => 5, 'role' => 'author'],\n    ['id' => 9, 'role' => 'author'],\n    ['id' => 9, 'role' => 'editor'],\n];\n\nforeach ($cases as $user) {\n    $errors = canEditPost($user, $post, $roleCaps);\n    echo 'مستخدم ' . $user['id'] . ' (' . $user['role'] . '): ' . ($errors === [] ? 'مسموح' : implode(' | ', $errors)) . PHP_EOL;\n}",
+      "lines": [
+        [
+          "ملكية",
+          "author."
+        ],
+        [
+          "آخرين",
+          "edit_others_posts."
+        ],
+        [
+          "منشور",
+          "edit_published_posts."
+        ],
+        [
+          "رسائل",
+          "واضحة."
+        ]
+      ],
+      "output": "مستخدم 5 (author): مسموح\nمستخدم 9 (author): مش صاحب المقال ومفيش صلاحية تعديل مقالات الآخرين\nمستخدم 9 (editor): مسموح",
+      "experiments": [
+        {
+          "change": "خلّي المقال مسودة",
+          "result": "شرط المنشور مش بيتطبق."
+        },
+        {
+          "change": "شيل edit_published_posts",
+          "result": "المقال المنشور يترفض."
+        }
+      ]
+    },
+    {
+      "title": "خريطة أفعال",
+      "difficulty": "easy",
+      "objective": "تربط كل فعل بصلاحيته.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// خرائط الصلاحيات: من فعل إلى صلاحية\nfunction requiredCap(string $action): string\n{\n    $map = [\n        'view_admin' => 'manage_options',\n        'edit_settings' => 'manage_options',\n        'create_post' => 'edit_posts',\n        'delete_post' => 'delete_posts',\n        'upload' => 'upload_files',\n    ];\n\n    return $map[$action] ?? 'manage_options';\n}\n\n$actions = ['view_admin', 'create_post', 'upload', 'unknown_action'];\n\nforeach ($actions as $action) {\n    echo $action . ' → ' . requiredCap($action) . PHP_EOL;\n}",
+      "lines": [
+        [
+          "خريطة",
+          "فعل → صلاحية."
+        ],
+        [
+          "افتراضي",
+          "أضيق صلاحية."
+        ],
+        [
+          "فعل مجهول",
+          "manage_options."
+        ]
+      ],
+      "output": "view_admin → manage_options\ncreate_post → edit_posts\nupload → upload_files\nunknown_action → manage_options",
+      "experiments": [
+        {
+          "change": "اجعل الافتراضي edit_posts",
+          "result": "خطر تصعيد."
+        },
+        {
+          "change": "أضف فعل جديد",
+          "result": "بيحتاج تحديث الخريطة."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "فحص بعد التنفيذ",
+      "lang": "php",
+      "wrong": "delete_post($id);\nif (!current_user_can('delete_post', $id)) { return; }",
+      "whyWrong": "العملية اتنفذت قبل الفحص.",
+      "error": "ثغرة حقيقية",
+      "right": "if (!current_user_can('delete_post', $id)) { return; }\ndelete_post($id);",
+      "prevent": "الفحص أول سطر."
+    },
+    {
+      "title": "صلاحية فضفاضة",
+      "lang": "php",
+      "wrong": "if (!current_user_can('read')) { return; }",
+      "whyWrong": "أي مشترك يقدر يعمل العملية.",
+      "error": "تصعيد امتيازات",
+      "right": "if (!current_user_can('manage_options')) { return; }",
+      "prevent": "أقل صلاحية تكفي."
+    },
+    {
+      "title": "الاعتماد على is_admin",
+      "lang": "php",
+      "wrong": "if (is_admin()) { /* نفّذ */ }",
+      "whyWrong": "is_admin معناها سياق الطلب مش هوية المستخدم.",
+      "error": "حماية وهمية",
+      "right": "if (is_admin() && current_user_can('manage_options')) { /* نفّذ */ }",
+      "prevent": "is_admin + current_user_can."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "المستخدم مش شايف الصفحة",
+      "meaning": "صلاحية ناقصة.",
+      "fix": "راجع الدور أو امنح الصلاحية."
+    },
+    {
+      "error": "أي حد يقدر ينفذ",
+      "meaning": "فحص ناقص أو متأخر.",
+      "fix": "current_user_can أولًا."
+    },
+    {
+      "error": "فحص بيفشل للمالك",
+      "meaning": "فحص عام بدل عنصر.",
+      "fix": "مرّر معرّف العنصر."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "فحص قبل التنفيذ.",
+      "أقل صلاحية.",
+      "wp_die أو استجابة 403.",
+      "فحص العنصر لما يلزم."
+    ],
+    "should": [
+      "خريطة أفعال.",
+      "رسائل واضحة.",
+      "اختبار بأدوار مختلفة."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "current_user_can",
+      "b": "is_user_logged_in",
+      "when": "الأول للإذن؛ التاني للدخول فقط."
+    },
+    {
+      "a": "فحص عام",
+      "b": "فحص عنصر",
+      "when": "الثاني لما يتعلق بمقال معين."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "فحص",
+      "level": "easy",
+      "task": "امنع الوصول بدون manage_options.",
+      "hint": "current_user_can + wp_die.",
+      "solution": "<?php\nif (!current_user_can('manage_options')) {\n    wp_die(esc_html__('غير مصرح', 'kotobi'), 403);\n}",
+      "tests": [
+        "فحص",
+        "خروج"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "عنصر",
+      "level": "medium",
+      "task": "افحص صلاحية تعديل مقال بمعرّفه.",
+      "hint": "current_user_can('edit_post', $id).",
+      "solution": "<?php\nif (!current_user_can('edit_post', $post_id)) {\n    return;\n}",
+      "tests": [
+        "معرّف",
+        "صلاحية"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "خريطة",
+      "level": "hard",
+      "task": "ابنِ خريطة فعل → صلاحية مع افتراضي آمن.",
+      "hint": "مصفوفة + ??.",
+      "solution": "<?php\nfunction cap(string $a): string {\n    $m = ['view' => 'read', 'edit' => 'edit_posts', 'settings' => 'manage_options'];\n    return $m[$a] ?? 'manage_options';\n}",
+      "tests": [
+        "خريطة",
+        "افتراضي"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إمتى تفحص الصلاحية؟",
+      "options": [
+        "بعد التنفيذ",
+        "قبل التنفيذ",
+        "في القالب",
+        "أبدًا"
+      ],
+      "answer": 1,
+      "whyRight": "قبل.",
+      "whyWrong": [
+        "متأخر.",
+        "الإجابة الصحيحة.",
+        "مش مكانه.",
+        "ثغرة."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إيه معنى is_admin؟",
+      "options": [
+        "المستخدم مدير",
+        "سياق الطلب في لوحة التحكم",
+        "المستخدم مسجل",
+        "صلاحية"
+      ],
+      "answer": 1,
+      "whyRight": "سياق مش هوية.",
+      "whyWrong": [
+        "مش كده.",
+        "الإجابة الصحيحة.",
+        "مش كده.",
+        "مش كده."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "current_user_can('read') كفاية لحماية الإعدادات.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "فضفاضة جدًا.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بترجعه current_user_can لمستخدم غير مسجل؟",
+      "options": [
+        "true",
+        "false",
+        "خطأ",
+        "null"
+      ],
+      "answer": 1,
+      "whyRight": "false.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لفحص صلاحية عامة نستخدم current_user____.",
+      "answer": "_can",
+      "whyRight": "current_user_can."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: delete_post($id); if (!current_user_can('delete_post', $id)) return;",
+      "answer": "if (!current_user_can('delete_post', $id)) {\n    return;\n}\ndelete_post($id);",
+      "whyRight": "الفحص أولًا."
+    }
+  ],
+  "miniProject": {
+    "title": "حماية صفحة كتبي",
+    "goal": "تحمي صفحة الإعدادات وعمليات الحفظ بصلاحيات مناسبة.",
+    "lang": "php",
+    "deliverable": "includes/capabilities.php.",
+    "requirements": [
+      "فحص في عرض الصفحة.",
+      "فحص في معالج الحفظ.",
+      "أقل صلاحية تكفي.",
+      "استجابة 403 واضحة.",
+      "خريطة أفعال."
+    ],
+    "steps": [
+      "حدد الأفعال.",
+      "اربط كل فعل بصلاحية.",
+      "أضف الفحص في كل مدخل.",
+      "اختبر بأدوار.",
+      "راجع الرسائل."
+    ],
+    "starter": "<?php\n// includes/capabilities.php\n",
+    "solution": "<?php\n// includes/capabilities.php\n\nfunction kotobi_cap_for(string $action): string\n{\n    $map = [\n        'view_settings' => 'manage_options',\n        'save_settings' => 'manage_options',\n        'view_books' => 'edit_posts',\n        'delete_book' => 'delete_posts',\n    ];\n\n    return $map[$action] ?? 'manage_options';\n}\n\nfunction kotobi_require(string $action): void\n{\n    if (!current_user_can(kotobi_cap_for($action))) {\n        wp_die(esc_html__('غير مصرح لك بهذا الإجراء.', 'kotobi'), 403);\n    }\n}\n\nfunction kotobi_render_dashboard(): void\n{\n    kotobi_require('view_settings');\n\n    echo '<div class=\"wrap\"><h1>' . esc_html(get_admin_page_title()) . '</h1></div>';\n}\n\nfunction kotobi_handle_save(): void\n{\n    if (!isset($_POST['kotobi_nonce']) || !wp_verify_nonce($_POST['kotobi_nonce'], 'kotobi_save')) {\n        wp_die(esc_html__('طلب غير صالح.', 'kotobi'), 400);\n    }\n\n    kotobi_require('save_settings');\n\n    update_option('kotobi_settings', kotobi_sanitize($_POST['kotobi_settings'] ?? []));\n\n    wp_safe_redirect(admin_url('admin.php?page=kotobi&updated=1'));\n    exit;\n}",
+    "solutionNotes": "دالة واحدة للفحص، وخريطة أفعال واضحة، والnonce بيتفحص قبل الصلاحية في مسار الحفظ.",
+    "improvements": [
+      "أضف صلاحيات مخصصة.",
+      "أضف سجل تدقيق.",
+      "أضف رسائل مخصصة لكل دور."
+    ]
+  },
+  "summary": [
+    "الفحص قبل التنفيذ.",
+    "أقل صلاحية.",
+    "فحص العنصر للمقالات.",
+    "is_admin مش حماية.",
+    "403 واضحة."
+  ],
+  "checklist": [
+    "أحدد الأفعال.",
+    "أربط الصلاحيات.",
+    "أفحص في كل مدخل.",
+    "أختبر بالأدوار."
+  ],
+  "glossary": [
+    {
+      "ar": "صلاحية",
+      "en": "capability",
+      "meaning": "إذن."
+    },
+    {
+      "ar": "دور",
+      "en": "role",
+      "meaning": "مجموعة صلاحيات."
+    },
+    {
+      "ar": "أقل صلاحية",
+      "en": "least privilege",
+      "meaning": "أضيق إذن."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — current_user_can",
+      "url": "https://developer.wordpress.org/reference/functions/current_user_can/"
+    },
+    {
+      "title": "WordPress — Roles and Capabilities",
+      "url": "https://wordpress.org/documentation/article/roles-and-capabilities/"
+    },
+    {
+      "title": "WordPress — Plugin Security",
+      "url": "https://developer.wordpress.org/plugins/security/"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/capabilities/custom_capabilities",
+  "nextNote": "الدرس الجاي عن إنشاء صلاحيات مخصصة.",
+  "contentVersion": "3.0"
+}
