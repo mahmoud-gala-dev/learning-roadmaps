@@ -1,0 +1,354 @@
+{
+ "id": "git_roadmap/github_basics/personal_access_token",
+ "roadmapId": "git_roadmap",
+ "sectionId": "github_basics",
+ "topicId": "github_basics",
+ "lessonId": "personal_access_token",
+ "slug": "personal-access-token",
+ "titleAr": "توكنات الوصول الشخصي",
+ "titleEn": "Personal Access Tokens",
+ "difficulty": "beginner",
+ "level": 2,
+ "estimatedMinutes": 20,
+ "prerequisites": [
+  "git_roadmap/github_basics/ssh_keys"
+ ],
+ "objectives": [
+  "تنشئ توكن بأقل صلاحية.",
+  "تستخدمه في HTTPS.",
+  "تعرف مخاطر تسريبه."
+ ],
+ "introduction": "GitHub مبيقبلش كلمة السر في HTTPS، بيقبل توكن. التوكن زي كلمة سر مؤقتة بصلاحيات محددة وتاريخ انتهاء. أهم قاعدة: أقل صلاحية وأقصر مدة، ويتمسح بعد الاستخدام.",
+ "what": "الخطوات:\n1. Settings → Developer settings → Personal access tokens.\n2. اختر Fine-grained token وحدد المستودع والصلاحيات (Contents: Read/Write مثلًا).\n3. حدد مدة انتهاء قصيرة.\n4. استخدمه ككلمة سر في HTTPS، أو خزنه في مدير أسرار.\n\nممنوع: كتابة التوكن في الكود أو في remote URL داخل المستودع، لأنه بيتسرب في التاريخ.",
+ "termEn": "Personal Access Token",
+ "why": "التوكن صلاحية كاملة على ما تحده له، ولو اتسرب بيفضل شغال لحد انتهاء مدته. اختيار صلاحية ضيقة ومدة قصيرة بيقلل الأثر لو حصل تسريب، وتخزينه في مدير أسرار أو متغير بيئة بيمنع دخوله في تاريخ Git أو في سجلات CI، وهي أشهر طرق التسريب.",
+ "analogy": {
+  "text": "التوكن زي تصريح دخول مؤقت لمبنى: مكتوب فيه أنهي أدوار مسموح لك، وبيخلص بعد فترة، ولو ضاع لازم يتلغي فوراً.",
+  "examples": [
+   {
+    "scene": "تصريح محدد الأدوار.",
+    "maps": "الصلاحيات"
+   },
+   {
+    "scene": "تاريخ انتهاء.",
+    "maps": "مدة التوكن"
+   },
+   {
+    "scene": "إلغاء التصريح.",
+    "maps": "revoke"
+   }
+  ],
+  "diagram": "إنشاء ← صلاحيات ← مدة ← تخزين آمن ← إلغاء",
+  "limits": "التشبيه مش بيوضح إن التوكن المسرب ممكن يستخدم من أي مكان في العالم بدون أي إشارة، فالمتابعة بعد التسريب صعبة."
+ },
+ "terms": [
+  {
+   "ar": "توكن",
+   "en": "Token",
+   "meaning": "بديل كلمة السر بصلاحيات محددة."
+  },
+  {
+   "ar": "صلاحية دقيقة",
+   "en": "Fine-grained",
+   "meaning": "توكن مخصص لمستودع وصلاحيات معينة."
+  },
+  {
+   "ar": "إلغاء",
+   "en": "Revoke",
+   "meaning": "إبطال التوكن فوراً."
+  }
+ ],
+ "syntax": {
+  "code": "# استخدام التوكن ككلمة سر مرة واحدة\ngit clone https://github.com/user/repo.git\n# Username: اسم المستخدم\n# Password: التوكن\n\n# تخزين آمن محلي\ngit config --global credential.helper store   # نص عادي، بحذر\n\n# الأفضل: مدير أسرار أو متغير بيئة في CI\nexport GITHUB_TOKEN=...",
+  "lang": "bash",
+  "notes": [
+   "التوكن بدل كلمة السر.",
+   "credential.helper store بيخزنه نصاً.",
+   "في CI استخدم secrets."
+  ]
+ },
+ "examples": [
+  {
+   "title": "فحص صلاحيات التوكن",
+   "difficulty": "easy",
+   "objective": "تقارن صلاحيات واسعة وضيقة.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "code": "const tokens = [\n  { name: \"واسع\", scopes: [\"repo\", \"admin:org\", \"delete:packages\"] },\n  { name: \"ضيق\", scopes: [\"contents:read\"] }\n];\n\nfor (const t of tokens) console.log(t.name, \"→\", t.scopes.length, \"صلاحية:\", t.scopes.join(\", \"));\nconst narrow = tokens.filter(t => t.scopes.length === 1).length;\nconsole.log(\"توكنات ضيقة:\", narrow);",
+   "lines": [
+    [
+     "const tokens = [...]",
+     "توكنان."
+    ],
+    [
+     "for (const t of tokens) ...",
+     "الصلاحيات."
+    ],
+    [
+     "console.log(\"توكنات ضيقة:\", ...)",
+     "1."
+    ]
+   ],
+   "output": "واسع → 3 صلاحية: repo, admin:org, delete:packages\nضيق → 1 صلاحية: contents:read\nتوكنات ضيقة: 1"
+  },
+  {
+   "title": "منع التسريب في الرابط",
+   "difficulty": "medium",
+   "objective": "تكتشف توكن داخل رابط.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "code": "const urls = [\n  \"https://github.com/user/repo.git\",\n  \"https://user:ghp_abc123@github.com/user/repo.git\"\n];\n\nconst leaks = (u) => /\\/\\/[^/]+:[^@]+@/.test(u);\nfor (const u of urls) console.log(u.replace(/ghp_\\w+/, \"ghp_***\"), \"→\", leaks(u) ? \"فيه سر مكشوف\" : \"نظيف\");\nconsole.log(\"عدد الروابط المسربة:\", urls.filter(leaks).length);",
+   "lines": [
+    [
+     "const leaks = ...",
+     "كشف user:token@"
+    ],
+    [
+     "for (const u of urls) ...",
+     "فحص كل رابط."
+    ],
+    [
+     "console.log(\"عدد ...\")",
+     "1."
+    ]
+   ],
+   "output": "https://github.com/user/repo.git → نظيف\nhttps://user:ghp_***@github.com/user/repo.git → فيه سر مكشوف\nعدد الروابط المسربة: 1"
+  },
+  {
+   "title": "خطة الاستجابة للتسريب",
+   "difficulty": "hard",
+   "objective": "ترتب خطوات الإلغاء.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "code": "const steps = [\n  \"إلغاء التوكن فوراً\",\n  \"إنشاء توكن جديد بصلاحية أضيق\",\n  \"مراجعة سجلات الاستخدام\",\n  \"إزالة التوكن من الكود والتاريخ\",\n  \"تنبيه الفريق\"\n];\n\nsteps.forEach((s, i) => console.log(i + 1 + \". \" + s));\nconsole.log(\"عدد الخطوات:\", steps.length);\nconsole.log(\"أول خطوة دايماً:\", steps[0]);",
+   "lines": [
+    [
+     "const steps = [...]",
+     "خطوات مرتبة."
+    ],
+    [
+     "steps.forEach(...)",
+     "العرض بالترتيب."
+    ],
+    [
+     "console.log(\"أول خطوة ...\")",
+     "الإلغاء أولاً."
+    ]
+   ],
+   "output": "1. إلغاء التوكن فوراً\n2. إنشاء توكن جديد بصلاحية أضيق\n3. مراجعة سجلات الاستخدام\n4. إزالة التوكن من الكود والتاريخ\n5. تنبيه الفريق\nعدد الخطوات: 5\nأول خطوة دايماً: إلغاء التوكن فوراً"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "توكن في الرابط",
+   "lang": "bash",
+   "wrong": "git remote add origin https://user:TOKEN@github.com/...",
+   "whyWrong": "التوكن بيتخزن في .git/config.",
+   "error": "تسريب دائم.",
+   "right": "استخدم مدير أسرار.",
+   "prevent": "فحص الروابط قبل الحفظ."
+  },
+  {
+   "title": "صلاحية كاملة",
+   "lang": "bash",
+   "wrong": "توكن بكل الصلاحيات",
+   "whyWrong": "أثر التسريب أكبر.",
+   "error": "وصول واسع.",
+   "right": "أقل صلاحية مطلوبة.",
+   "prevent": "مراجعة الصلاحيات دورياً."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "Authentication failed",
+   "meaning": "توكن غلط أو منتهي.",
+   "fix": "أنشئ توكن جديد."
+  },
+  {
+   "error": "Resource not accessible",
+   "meaning": "صلاحية ناقصة.",
+   "fix": "عدّل صلاحيات التوكن."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "أقل صلاحية.",
+   "مدة قصيرة.",
+   "متخزنش التوكن في الكود.",
+   "ألغِ عند الشك."
+  ],
+  "should": [
+   "استخدم fine-grained.",
+   "خزنه في مدير أسرار."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "توكن",
+   "b": "SSH",
+   "when": "التوكن للـ HTTPS والسكربتات، وSSH للاستخدام اليومي."
+  },
+  {
+   "a": "توكن واسع",
+   "b": "توكن ضيق",
+   "when": "الضيق أأمن دايماً."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اذكر 3 صلاحيات لا تحتاجها لرفع كود.",
+   "hint": "admin",
+   "lang": "text",
+   "solution": "admin:org، delete:packages، admin:repo_hook — كلها مش محتاجة لرفع كود."
+  },
+  {
+   "level": "medium",
+   "task": "اكتب أمر يخزن بيانات الدخول محلياً.",
+   "hint": "credential.helper",
+   "lang": "bash",
+   "solution": "git config --global credential.helper store"
+  },
+  {
+   "level": "hard",
+   "task": "اكتب خطة استجابة لتسريب توكن.",
+   "hint": "إلغاء أولاً",
+   "lang": "text",
+   "solution": "1. إلغاء التوكن فوراً.\n2. إنشاء بديل أضيق.\n3. مراجعة السجلات.\n4. تنظيف الكود والتاريخ.\n5. تنبيه الفريق."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه أفضل نوع توكن؟",
+   "options": [
+    "fine-grained بصلاحية ضيقة",
+    "توكن بكل الصلاحيات",
+    "توكن بدون انتهاء",
+    "كلمة السر"
+   ],
+   "answer": 0,
+   "whyRight": "أقل صلاحية.",
+   "whyWrong": [
+    "صح.",
+    "واسع جداً.",
+    "خطر دائم.",
+    "GitHub بيرفضها."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه أول خطوة عند التسريب؟",
+   "options": [
+    "إلغاء التوكن",
+    "تغيير الاسم",
+    "حذف المستودع",
+    "إضافة توكن جديد فقط"
+   ],
+   "answer": 0,
+   "whyRight": "الإلغاء بيوقف الأثر.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "مش لازم.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "التوكن في رابط remote بيتخزن في .git/config.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 0,
+   "whyRight": "بيتخزن نصاً.",
+   "whyWrong": [
+    "صح.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "لو التوكن منتهي، إيه اللي بيحصل للرفع؟",
+   "options": [
+    "بيفشل بمصادقة",
+    "بينجح",
+    "بيبطأ",
+    "بيتجاهل"
+   ],
+   "answer": 0,
+   "whyRight": "التوكن مش صالح.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "سياسة توكنات",
+  "goal": "اكتب سياسة للفريق: أنواع التوكنات، الصلاحيات، التخزين، والإلغاء.",
+  "requirements": [
+   "أنواع.",
+   "صلاحيات محددة.",
+   "طريقة تخزين.",
+   "خطة إلغاء."
+  ],
+  "steps": [
+   "حدد الأنواع.",
+   "حدد الصلاحيات.",
+   "حدد التخزين.",
+   "اكتب خطة الإلغاء."
+  ],
+  "lang": "text",
+  "starter": "السياسة: ...",
+  "solution": "الأنواع: fine-grained فقط، لكل استخدام توكن منفصل.\nالصلاحيات: contents:read افتراضياً، وwrite عند الحاجة فقط.\nالتخزين: مدير أسرار محلي أو secrets في CI، ممنوع في الكود.\nالإلغاء: فوراً عند الشك، ومراجعة ربع سنوية للتوكنات النشطة.",
+  "solutionNotes": "السياسة بتمنع التسريب وبتخلي الأثر محدود لو حصل.",
+  "improvements": [
+   "أضف فحص أسرار في CI.",
+   "أضف تذكير انتهاء.",
+   "أضف سجل توكنات."
+  ],
+  "deliverable": "وثيقة سياسة."
+ },
+ "summary": [
+  "التوكن بدل كلمة السر.",
+  "أقل صلاحية وأقصر مدة.",
+  "متخزنش في الرابط.",
+  "ألغِ فوراً عند الشك."
+ ],
+ "glossary": [
+  {
+   "ar": "توكن",
+   "en": "Token",
+   "meaning": "بديل كلمة السر."
+  },
+  {
+   "ar": "إلغاء",
+   "en": "Revoke",
+   "meaning": "إبطال فوري."
+  }
+ ],
+ "references": [
+  {
+   "title": "GitHub — Managing personal access tokens",
+   "url": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens"
+  },
+  {
+   "title": "Git — Credential helpers",
+   "url": "https://git-scm.com/docs/gitcredentials"
+  }
+ ],
+ "nextLessonId": "git_roadmap/pull_requests/creating_pr",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أنشئ توكن ضيق.",
+  "أخزنه بأمان.",
+  "أعرف خطة الإلغاء."
+ ]
+}
