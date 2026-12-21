@@ -1,0 +1,430 @@
+{
+  "id": "nodejs_roadmap/logging_monitoring/monitoring_tools",
+  "roadmapId": "nodejs_roadmap",
+  "sectionId": "nodejs_deployment",
+  "topicId": "logging_monitoring",
+  "lessonId": "monitoring_tools",
+  "slug": "monitoring-tools",
+  "titleAr": "أدوات المراقبة",
+  "titleEn": "Monitoring Tools",
+  "difficulty": "advanced",
+  "level": 6,
+  "estimatedMinutes": 30,
+  "prerequisites": [
+    "nodejs_roadmap/logging_monitoring/morgan"
+  ],
+  "objectives": [
+    "تفرق بين السجل والمقياس.",
+    "تستخدم عدادًا ومؤشرًا.",
+    "تحسب النسب المئوية.",
+    "تصيغ مقاييس نصية.",
+    "تضبط قاعدة تنبيه."
+  ],
+  "introduction": "المراقبة مش سجلات بس. المقياس رقم يتقاس بمرور الوقت (عدد الطلبات، مدة الاستجابة، عمق الطابور)، والتنبيه شرط على مقياس لمدة معينة.\n\nالأمثلة هنا محاكاة لمكتبة مقاييس وخادم تصدير في نفس العملية، لأن أدوات مثل prom-client وخادم Prometheus مش مثبتة في بيئة الشرح. الشكل والمفاتيح زي الحقيقي.",
+  "what": "الأنواع:\n\nCounter: يزيد فقط.\nGauge: يزيد وينقص.\nHistogram: توزيع قيم (نسب مئوية).\n\nوالسلسلة:\n\nالتطبيق يعرض /metrics.\nالمجمع يسحبها دوريًا.\nقاعدة تنبيه تقيّم الشرط لمدة for.\nالتنبيه يروح للفريق.\n\nومعاها تتبع موزع (traces) لربط الخطوات.",
+  "termEn": "monitoring",
+  "why": "السجل بيقول إيه اللي حصل لطلب واحد، والمقياس بيقول إيه اللي بيحصل للنظام كله. التنبيه بدون شرط زمني بيرن على كل ارتفاع لحظي.\n\nونسبة p95 أدق من المتوسط لأن المتوسط بيخفي الحالات البطيئة.",
+  "analogy": {
+    "text": "فكّر في السجل كدفتر أحداث، والمقياس كعدّاد في السيارة: السرعة والحرارة.\n\nوالتنبيه زي لمبة التحذير: لازم الشرط يستمر شوية قبل ما تنور، وإلا هتنور على كل مطب.",
+    "examples": [
+      {
+        "scene": "دفتر أحداث.",
+        "maps": "سجل."
+      },
+      {
+        "scene": "عدّاد السيارة.",
+        "maps": "مقياس."
+      },
+      {
+        "scene": "لمبة تحذير.",
+        "maps": "تنبيه بشرط زمني."
+      }
+    ],
+    "diagram": "app /metrics -> collector -> rules -> alerts",
+    "limits": "المقاييس بتاخد مكان. والبطاقات (labels) الكتير بتضخم العدد. والتنبيهات الكتير بتخلي الفريق يتجاهلها."
+  },
+  "terms": [
+    {
+      "ar": "مقياس",
+      "en": "metric",
+      "meaning": "رقم بمرور الوقت."
+    },
+    {
+      "ar": "عداد",
+      "en": "counter",
+      "meaning": "يزيد فقط."
+    },
+    {
+      "ar": "مؤشر",
+      "en": "gauge",
+      "meaning": "يزيد وينقص."
+    },
+    {
+      "ar": "نسبة مئوية",
+      "en": "percentile",
+      "meaning": "قيمة عند نسبة."
+    }
+  ],
+  "syntax": {
+    "code": "const client = require(\"prom-client\");\n\nconst requests = new client.Counter({\n  name: \"http_requests_total\",\n  help: \"Total HTTP requests\",\n  labelNames: [\"route\", \"status\"]\n});\n\nconst duration = new client.Histogram({\n  name: \"http_request_duration_ms\",\n  help: \"Request duration\",\n  buckets: [10, 50, 100, 500, 1000]\n});\n\napp.get(\"/metrics\", async (req, res) => {\n  res.set(\"Content-Type\", client.register.contentType);\n  res.end(await client.register.metrics());\n});",
+    "lang": "js",
+    "notes": [
+      "Counter للعدد.",
+      "Histogram للمدة.",
+      "labelNames للتفصيل.",
+      "/metrics للتصدير."
+    ]
+  },
+  "examples": [
+    {
+      "title": "عداد ونسب مئوية",
+      "difficulty": "medium",
+      "objective": "تقيس عددًا وتوزيع مدة.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "setup": "بدون حزم — محاكاة بديلة عن prom-client (عدادات في الذاكرة)",
+      "code": "// محاكاة بديلة عن مكتبة مقاييس (prom-client): عدادات في الذاكرة\nconst makeMetrics = () => {\n  const counters = new Map();\n  const durations = [];\n  return {\n    inc(name, labels = {}) {\n      const key = `${name}${JSON.stringify(labels)}`;\n      counters.set(key, (counters.get(key) || 0) + 1);\n    },\n    observe(ms) {\n      durations.push(ms);\n    },\n    percentile(p) {\n      const sorted = [...durations].sort((a, b) => a - b);\n      const idx = Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1);\n      return sorted[idx];\n    },\n    snapshot() {\n      return { counters: counters.size, samples: durations.length };\n    }\n  };\n};\n\nconst m = makeMetrics();\nm.inc(\"http_requests_total\", { route: \"/books\", status: 200 });\nm.inc(\"http_requests_total\", { route: \"/books\", status: 200 });\nm.inc(\"http_requests_total\", { route: \"/books\", status: 500 });\n[10, 20, 30, 40, 500].forEach((ms) => m.observe(ms));\n\nconsole.log(m.snapshot().counters, m.snapshot().samples);\nconsole.log(m.percentile(50), m.percentile(95));",
+      "lines": [
+        [
+          "inc",
+          "زيادة."
+        ],
+        [
+          "observe",
+          "تسجيل مدة."
+        ],
+        [
+          "percentile",
+          "ترتيب."
+        ]
+      ],
+      "output": "2 5\n30 500",
+      "experiments": [
+        {
+          "change": "شيل القيمة 500",
+          "result": "p95 ينزل."
+        },
+        {
+          "change": "أضف بطاقة status",
+          "result": "عدد السلاسل يزيد."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "صيغة التصدير",
+      "difficulty": "medium",
+      "objective": "تبني نص مقاييس.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "setup": "بدون حزم — محاكاة بديلة عن صيغة Prometheus النصية",
+      "code": "// محاكاة بديلة عن صيغة Prometheus النصية: بناء نص من قيم في الذاكرة\nconst render = (metrics) => metrics\n  .map(({ name, type, help, samples }) => {\n    const head = [`# HELP ${name} ${help}`, `# TYPE ${name} ${type}`];\n    const body = samples.map(({ labels = {}, value }) => {\n      const pairs = Object.entries(labels).map(([k, v]) => `${k}=\"${v}\"`).join(\",\");\n      return pairs ? `${name}{${pairs}} ${value}` : `${name} ${value}`;\n    });\n    return [...head, ...body].join(\"\\n\");\n  })\n  .join(\"\\n\");\n\nconst text = render([\n  {\n    name: \"http_requests_total\",\n    type: \"counter\",\n    help: \"Total HTTP requests\",\n    samples: [\n      { labels: { route: \"/books\", status: \"200\" }, value: 2 },\n      { labels: { route: \"/books\", status: \"500\" }, value: 1 }\n    ]\n  },\n  { name: \"process_uptime_seconds\", type: \"gauge\", help: \"Uptime\", samples: [{ value: 42 }] }\n]);\n\nconsole.log(text.split(\"\\n\").length);\nconsole.log(text.split(\"\\n\")[1]);\nconsole.log(text.split(\"\\n\")[2]);",
+      "lines": [
+        [
+          "# HELP",
+          "وصف."
+        ],
+        [
+          "# TYPE",
+          "النوع."
+        ],
+        [
+          "labels",
+          "بطاقات."
+        ]
+      ],
+      "output": "7\n# TYPE http_requests_total counter\nhttp_requests_total{route=\"/books\",status=\"200\"} 2",
+      "experiments": [
+        {
+          "change": "شيل labels",
+          "result": "سطر بدون أقواس."
+        },
+        {
+          "change": "أضف gauge",
+          "result": "قسم إضافي."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "قاعدة تنبيه",
+      "difficulty": "hard",
+      "objective": "تقيّم شرطًا لمدة.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "setup": "بدون حزم — محاكاة بديلة عن قواعد تنبيه Prometheus",
+      "code": "// محاكاة بديلة عن قواعد تنبيه (Prometheus rules): تقييم شروط في الذاكرة\nconst evaluate = (rule, series, now) => {\n  const window = series.filter((s) => now - s.at <= rule.forMs);\n  const breaching = window.length > 0 && window.every((s) => s.value > rule.threshold);\n  return { state: breaching ? \"firing\" : \"ok\", samples: window.length };\n};\n\nconst rule = { metric: \"error_rate\", threshold: 0.05, forMs: 60_000 };\nconst series = [\n  { at: 0, value: 0.02 },\n  { at: 30_000, value: 0.09 },\n  { at: 60_000, value: 0.08 },\n  { at: 90_000, value: 0.07 }\n];\n\nconsole.log(evaluate(rule, series, 60_000).state);\nconsole.log(evaluate(rule, series, 90_000).state);\nconsole.log(evaluate(rule, series, 90_000).samples);",
+      "lines": [
+        [
+          "forMs",
+          "مدة الاستمرار."
+        ],
+        [
+          "every",
+          "كل العينات."
+        ],
+        [
+          "state",
+          "حالة التنبيه."
+        ]
+      ],
+      "output": "ok\nfiring\n3",
+      "experiments": [
+        {
+          "change": "شيل الشرط الزمني",
+          "result": "يرن على أول ارتفاع."
+        },
+        {
+          "change": "أضف عينة منخفضة",
+          "result": "يرجع ok."
+        }
+      ],
+      "related": []
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "متوسط بدل نسبة مئوية",
+      "lang": "js",
+      "wrong": "const avg = durations.reduce((a, b) => a + b, 0) / durations.length;",
+      "whyWrong": "المتوسط بيخفي الحالات البطيئة القليلة.",
+      "error": "بطء غير مكتشف.",
+      "right": "const p95 = sorted[Math.ceil(0.95 * sorted.length) - 1];",
+      "prevent": "استخدم p95 وp99."
+    },
+    {
+      "title": "بطاقة عالية التنوع",
+      "lang": "js",
+      "wrong": "requests.inc({ route: req.path, userId: req.user.id });",
+      "whyWrong": "كل مستخدم بيعمل سلسلة جديدة.",
+      "error": "انفجار بطاقات وذاكرة.",
+      "right": "requests.inc({ route: req.route.path, status: res.statusCode });",
+      "prevent": "بطاقات محدودة القيم."
+    },
+    {
+      "title": "تنبيه بلا مدة",
+      "lang": "js",
+      "wrong": "if (errorRate > 0.05) alert(\"errors\");",
+      "whyWrong": "أي ارتفاع لحظي بيرن.",
+      "error": "إرهاق التنبيهات.",
+      "right": "const firing = window.every((s) => s.value > 0.05);",
+      "prevent": "شرط لمدة for."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "/metrics بطيء",
+      "meaning": "حساب ثقيل عند كل طلب.",
+      "fix": "احسب مسبقًا وخزّن."
+    },
+    {
+      "error": "أرقام غريبة",
+      "meaning": "عداد اتغير أو سلسلة مكررة.",
+      "fix": "راجع أسماء البطاقات."
+    },
+    {
+      "error": "تنبيهات كتير",
+      "meaning": "حدود ضيقة أو بلا مدة.",
+      "fix": "اضبط العتبة والمدة."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "مقاييس بأنواع صحيحة.",
+      "p95 لا متوسط.",
+      "تنبيه بشرط زمني."
+    ],
+    "should": [
+      "بطاقات محدودة.",
+      "لوحة واحدة.",
+      "ربط مع السجلات."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "سجل",
+      "b": "مقياس",
+      "when": "الأول لتفاصيل حدث، والتاني لحالة النظام."
+    },
+    {
+      "a": "counter",
+      "b": "gauge",
+      "when": "الأول يزيد فقط، والتاني يزيد وينقص."
+    },
+    {
+      "a": "p95",
+      "b": "متوسط",
+      "when": "الأول يكشف البطيء، والتاني يخفيه."
+    }
+  ],
+  "exercises": [
+    {
+      "level": "easy",
+      "task": "أنشئ عدادًا وزدّه مرتين.",
+      "hint": "inc",
+      "lang": "js",
+      "solution": "const requests = new client.Counter({ name: \"http_requests_total\", help: \"Total\" });\nrequests.inc();\nrequests.inc();"
+    },
+    {
+      "level": "medium",
+      "task": "احسب p95 من مصفوفة مدد.",
+      "hint": "sort",
+      "lang": "js",
+      "solution": "const sorted = [...durations].sort((a, b) => a - b);\nconst p95 = sorted[Math.ceil(0.95 * sorted.length) - 1];"
+    },
+    {
+      "level": "hard",
+      "task": "اكتب قاعدة تنبيه بشرط 60 ثانية.",
+      "hint": "forMs",
+      "lang": "js",
+      "solution": "const firing = series.filter((s) => now - s.at <= 60_000).every((s) => s.value > 0.05);"
+    },
+    {
+      "level": "real",
+      "task": "أضف مسار /metrics لتطبيقك.",
+      "hint": "register",
+      "lang": "js",
+      "solution": "app.get(\"/metrics\", async (req, res) => {\n  res.set(\"Content-Type\", client.register.contentType);\n  res.end(await client.register.metrics());\n});"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه النوع اللي بيزيد وينقص؟",
+      "options": [
+        "counter",
+        "gauge",
+        "histogram",
+        "summary"
+      ],
+      "answer": 1,
+      "whyRight": "gauge.",
+      "whyWrong": [
+        "يزيد فقط.",
+        "صح.",
+        "توزيع.",
+        "توزيع."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "المتوسط يكشف الحالات البطيئة.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "p95 يكشفها.",
+      "whyWrong": [
+        "لأ.",
+        "صح."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي يحصل لو لكل مستخدم بطاقة؟",
+      "options": [
+        "دقة أعلى",
+        "انفجار سلاسل",
+        "أسرع",
+        "لا شيء"
+      ],
+      "answer": 1,
+      "whyRight": "انفجار بطاقات.",
+      "whyWrong": [
+        "لأ.",
+        "صح.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: res.set(\"Content-Type\", client.register.____)",
+      "answer": 0,
+      "options": [],
+      "whyRight": "contentType.",
+      "modelAnswer": "res.set(\"Content-Type\", client.register.contentType)"
+    },
+    {
+      "type": "explain",
+      "q": "اشرح ليه التنبيه محتاج شرطًا زمنيًا.",
+      "answer": 0,
+      "whyRight": "لأن الارتفاعات اللحظية طبيعية، والشرط الزمني يفصل المشكلة الحقيقية.",
+      "options": [],
+      "modelAnswer": "أي نظام فيه تقلبات لحظية: إعادة تشغيل، نشر، طلب بطيء واحد. لو التنبيه رنّ على أول تجاوز، الفريق هيستقبل عشرات التنبيهات الكاذبة ويتجاهلها، وبعدها يفوت التنبيه الحقيقي. شرط لمدة (for) بيطلب أن الشرط يتحقق في كل العينات خلال نافذة زمنية، فبيرفع الضجيج ويسيب المشاكل المستمرة."
+    }
+  ],
+  "miniProject": {
+    "title": "سجل مقاييس",
+    "goal": "تبني سجل مقاييس مع تصدير نصي.",
+    "requirements": [
+      "عداد.",
+      "مؤشر.",
+      "تصدير نصي.",
+      "لقطة حالة."
+    ],
+    "steps": [
+      "عرّف السجل.",
+      "أضف عدادًا ومؤشرًا.",
+      "اصدر النص.",
+      "اختبر."
+    ],
+    "lang": "js",
+    "starter": "const registry = { counters: new Map(), gauges: new Map() };\n// اكتب الدوال",
+    "solution": "// محاكاة بديلة عن خادم مقاييس: عدادات ومؤشرات في الذاكرة\nconst registry = { counters: new Map(), gauges: new Map() };\n\nconst inc = (name, labels = {}) => {\n  const key = `${name}${JSON.stringify(labels)}`;\n  registry.counters.set(key, (registry.counters.get(key) || 0) + 1);\n};\n\nconst set = (name, value) => registry.gauges.set(name, value);\n\nconst snapshot = () => ({\n  requests: [...registry.counters.values()].reduce((a, b) => a + b, 0),\n  series: registry.counters.size,\n  queue: registry.gauges.get(\"queue_depth\") ?? 0\n});\n\ninc(\"http_requests_total\", { route: \"/books\", status: 200 });\ninc(\"http_requests_total\", { route: \"/books\", status: 200 });\ninc(\"http_requests_total\", { route: \"/orders\", status: 500 });\nset(\"queue_depth\", 3);\n\nconst snap = snapshot();\nconsole.log(snap.requests, snap.series, snap.queue);\nconsole.log([...registry.counters.keys()][0]);",
+    "solutionNotes": "العدادات بتتجمع في سلاسل حسب البطاقات، والمؤشر بيحتفظ بآخر قيمة، واللقطة بتلخص الحالة لمسار /metrics.",
+    "improvements": [
+      "استخدم prom-client.",
+      "أضف histogram.",
+      "أضف تجميعًا.",
+      "أضف تنبيهات."
+    ],
+    "deliverable": "ملف metrics.js + مخرجات التشغيل."
+  },
+  "summary": [
+    "المقياس رقم بمرور الوقت.",
+    "counter وgauge وhistogram.",
+    "p95 لا متوسط.",
+    "تصدير نصي للمجمع.",
+    "تنبيه بشرط زمني."
+  ],
+  "checklist": [
+    "أختار النوع.",
+    "أحسب نسبة مئوية.",
+    "أصدر النص.",
+    "أضبط تنبيهًا."
+  ],
+  "glossary": [
+    {
+      "ar": "عداد",
+      "en": "counter",
+      "meaning": "يزيد فقط."
+    },
+    {
+      "ar": "مؤشر",
+      "en": "gauge",
+      "meaning": "قيمة حالية."
+    },
+    {
+      "ar": "بطاقة",
+      "en": "label",
+      "meaning": "تفصيل."
+    }
+  ],
+  "references": [
+    {
+      "title": "prom-client — Docs",
+      "url": "https://github.com/siimon/prom-client"
+    },
+    {
+      "title": "Prometheus — Alerting rules",
+      "url": "https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/"
+    }
+  ],
+  "nextLessonId": "nodejs_roadmap/deployment_platforms/heroku",
+  "contentVersion": "3.0"
+}
