@@ -16,6 +16,7 @@ inspected). Anything not yet covered is listed as pending, not as passed.
 | Render: every written lesson renders its full card | `node tests/v3-static.mjs --dist --missing --max 10 --conc 3` | **918 entries verified on the served split build** (tree 2ed1b52); the 20 WordPress lessons merged at 5073733 are **pending a delta render** |
 | The render checker can fail | `node tests/v3-checker.test.mjs` | **7/7**, fixtures are real Chrome dumps; negative controls: a page that rendered nothing, a lesson with no V3 content, another lesson's card, a card with one section removed |
 | Lesson chain (`nextLessonId` vs site order) | `node build/v3-release.mjs` (dry run) | **0 chain defects** |
+| Mobile bar's التالي goes where the desktop pager goes | `node tests/v3-bbar.test.mjs` | **1014/1014 lessons correct**, and the item is dropped at the end of the whole path |
 | Release gate | `node build/v3-release.mjs` | **BLOCKING on one item only:** "only 938 of 1014 lessons written". Validation, examples and lesson count otherwise clean. |
 
 ### What changed in this pass
@@ -29,6 +30,11 @@ inspected). Anything not yet covered is listed as pending, not as passed.
 * **End of the path.** The last lesson of the whole path used to show a dead "التالي ←" button with an
   empty label and no closing line. The pager now renders no next button there at all, and the card's
   `.v3next` always renders, with a true sentence when there is no next lesson.
+* **The same defect on the phone.** The mobile bottom bar was untouched by the first fix: its التالي
+  called `goL(i+1)`, which does nothing at a roadmap end, so a phone reader was stuck while the
+  desktop pager one tap away exited into the next roadmap. The bar now uses the pager's destination
+  (`nextRoadmapStart`) and drops the item at the end of the whole path. The other three items are
+  unchanged.
 * **The gate no longer crashes on a chain defect.** `build/v3-release.mjs` pushed into `problems`
   before declaring it, so any chain defect would have thrown instead of being reported.
 * Numbers in an earlier version of this report (7/7 lessons, 25 examples) came from an early tree and
