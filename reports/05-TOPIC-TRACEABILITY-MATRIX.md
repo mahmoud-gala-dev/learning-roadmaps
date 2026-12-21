@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T23:20:03.915Z
+Generated: 2026-12-21T23:27:44.154Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -990,26 +990,26 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 982 | wordpress_plugins_roadmap | الميزات المتقدمة | PHPMailer Integration | `wordpress_plugins_roadmap/email/phpmailer` | yes | COMPLETE |
 | 983 | wordpress_plugins_roadmap | Gutenberg Block Editor | ما هو Gutenberg؟ | `wordpress_plugins_roadmap/block_basics/what_is_gutenberg` | yes | COMPLETE |
 | 984 | wordpress_plugins_roadmap | Gutenberg Block Editor | Block Anatomy | `wordpress_plugins_roadmap/block_basics/block_anatomy` | yes | COMPLETE |
-| 985 | wordpress_plugins_roadmap | Gutenberg Block Editor | register_block_type() | `wordpress_plugins_roadmap/custom_blocks/register_block_type` | — | NOT_STARTED |
-| 986 | wordpress_plugins_roadmap | Gutenberg Block Editor | Block Attributes | `wordpress_plugins_roadmap/custom_blocks/block_attributes` | — | NOT_STARTED |
-| 987 | wordpress_plugins_roadmap | Gutenberg Block Editor | Block Editor Components | `wordpress_plugins_roadmap/custom_blocks/block_editor` | — | NOT_STARTED |
-| 988 | wordpress_plugins_roadmap | Gutenberg Block Editor | register_block_pattern() | `wordpress_plugins_roadmap/block_patterns/register_pattern` | — | NOT_STARTED |
-| 989 | wordpress_plugins_roadmap | Gutenberg Block Editor | Block Templates | `wordpress_plugins_roadmap/block_patterns/block_templates` | — | NOT_STARTED |
-| 990 | wordpress_plugins_roadmap | Internationalization (i18n) | Text Domain | `wordpress_plugins_roadmap/i18n_basics/text_domain` | — | NOT_STARTED |
-| 991 | wordpress_plugins_roadmap | Internationalization (i18n) | __(), _e(), _x(), _n() | `wordpress_plugins_roadmap/i18n_basics/translation_functions` | — | NOT_STARTED |
-| 992 | wordpress_plugins_roadmap | Internationalization (i18n) | load_plugin_textdomain() | `wordpress_plugins_roadmap/i18n_basics/load_plugin_textdomain` | — | NOT_STARTED |
-| 993 | wordpress_plugins_roadmap | Internationalization (i18n) | .pot, .po, .mo Files | `wordpress_plugins_roadmap/translation_files/pot_po_mo` | — | NOT_STARTED |
-| 994 | wordpress_plugins_roadmap | Internationalization (i18n) | Poedit | `wordpress_plugins_roadmap/translation_files/poedit` | — | NOT_STARTED |
-| 995 | wordpress_plugins_roadmap | Testing و Debugging | WP_DEBUG | `wordpress_plugins_roadmap/debugging/wp_debug` | — | NOT_STARTED |
-| 996 | wordpress_plugins_roadmap | Testing و Debugging | Debug Log | `wordpress_plugins_roadmap/debugging/debug_log` | — | NOT_STARTED |
-| 997 | wordpress_plugins_roadmap | Testing و Debugging | Query Monitor Plugin | `wordpress_plugins_roadmap/debugging/query_monitor` | — | NOT_STARTED |
-| 998 | wordpress_plugins_roadmap | Testing و Debugging | PHPUnit | `wordpress_plugins_roadmap/testing/phpunit` | — | NOT_STARTED |
-| 999 | wordpress_plugins_roadmap | Testing و Debugging | WordPress Unit Tests | `wordpress_plugins_roadmap/testing/wp_unit_tests` | — | NOT_STARTED |
-| 1000 | wordpress_plugins_roadmap | Distribution و Publishing | Submission Process | `wordpress_plugins_roadmap/plugin_repository/submission_process` | — | NOT_STARTED |
-| 1001 | wordpress_plugins_roadmap | Distribution و Publishing | SVN Usage | `wordpress_plugins_roadmap/plugin_repository/svn_usage` | — | NOT_STARTED |
-| 1002 | wordpress_plugins_roadmap | Distribution و Publishing | readme.txt File | `wordpress_plugins_roadmap/plugin_repository/readme_txt` | — | NOT_STARTED |
-| 1003 | wordpress_plugins_roadmap | Distribution و Publishing | Version Control | `wordpress_plugins_roadmap/updates/version_control` | — | NOT_STARTED |
-| 1004 | wordpress_plugins_roadmap | Distribution و Publishing | Plugin Update API | `wordpress_plugins_roadmap/updates/update_api` | — | NOT_STARTED |
+| 985 | wordpress_plugins_roadmap | Gutenberg Block Editor | register_block_type() | `wordpress_plugins_roadmap/custom_blocks/register_block_type` | yes | COMPLETE |
+| 986 | wordpress_plugins_roadmap | Gutenberg Block Editor | Block Attributes | `wordpress_plugins_roadmap/custom_blocks/block_attributes` | yes | COMPLETE |
+| 987 | wordpress_plugins_roadmap | Gutenberg Block Editor | Block Editor Components | `wordpress_plugins_roadmap/custom_blocks/block_editor` | yes | COMPLETE |
+| 988 | wordpress_plugins_roadmap | Gutenberg Block Editor | register_block_pattern() | `wordpress_plugins_roadmap/block_patterns/register_pattern` | yes | COMPLETE |
+| 989 | wordpress_plugins_roadmap | Gutenberg Block Editor | Block Templates | `wordpress_plugins_roadmap/block_patterns/block_templates` | yes | COMPLETE |
+| 990 | wordpress_plugins_roadmap | Internationalization (i18n) | Text Domain | `wordpress_plugins_roadmap/i18n_basics/text_domain` | yes | COMPLETE |
+| 991 | wordpress_plugins_roadmap | Internationalization (i18n) | __(), _e(), _x(), _n() | `wordpress_plugins_roadmap/i18n_basics/translation_functions` | yes | COMPLETE |
+| 992 | wordpress_plugins_roadmap | Internationalization (i18n) | load_plugin_textdomain() | `wordpress_plugins_roadmap/i18n_basics/load_plugin_textdomain` | yes | COMPLETE |
+| 993 | wordpress_plugins_roadmap | Internationalization (i18n) | .pot, .po, .mo Files | `wordpress_plugins_roadmap/translation_files/pot_po_mo` | yes | COMPLETE |
+| 994 | wordpress_plugins_roadmap | Internationalization (i18n) | Poedit | `wordpress_plugins_roadmap/translation_files/poedit` | yes | COMPLETE |
+| 995 | wordpress_plugins_roadmap | Testing و Debugging | WP_DEBUG | `wordpress_plugins_roadmap/debugging/wp_debug` | yes | COMPLETE |
+| 996 | wordpress_plugins_roadmap | Testing و Debugging | Debug Log | `wordpress_plugins_roadmap/debugging/debug_log` | yes | COMPLETE |
+| 997 | wordpress_plugins_roadmap | Testing و Debugging | Query Monitor Plugin | `wordpress_plugins_roadmap/debugging/query_monitor` | yes | COMPLETE |
+| 998 | wordpress_plugins_roadmap | Testing و Debugging | PHPUnit | `wordpress_plugins_roadmap/testing/phpunit` | yes | COMPLETE |
+| 999 | wordpress_plugins_roadmap | Testing و Debugging | WordPress Unit Tests | `wordpress_plugins_roadmap/testing/wp_unit_tests` | yes | COMPLETE |
+| 1000 | wordpress_plugins_roadmap | Distribution و Publishing | Submission Process | `wordpress_plugins_roadmap/plugin_repository/submission_process` | yes | COMPLETE |
+| 1001 | wordpress_plugins_roadmap | Distribution و Publishing | SVN Usage | `wordpress_plugins_roadmap/plugin_repository/svn_usage` | yes | COMPLETE |
+| 1002 | wordpress_plugins_roadmap | Distribution و Publishing | readme.txt File | `wordpress_plugins_roadmap/plugin_repository/readme_txt` | yes | COMPLETE |
+| 1003 | wordpress_plugins_roadmap | Distribution و Publishing | Version Control | `wordpress_plugins_roadmap/updates/version_control` | yes | COMPLETE |
+| 1004 | wordpress_plugins_roadmap | Distribution و Publishing | Plugin Update API | `wordpress_plugins_roadmap/updates/update_api` | yes | COMPLETE |
 | 1005 | wordpress_plugins_roadmap | Distribution و Publishing | Changelog | `wordpress_plugins_roadmap/updates/changelog` | — | NOT_STARTED |
 | 1006 | wordpress_plugins_roadmap | Distribution و Publishing | Licensing Systems | `wordpress_plugins_roadmap/premium_plugins/licensing` | — | NOT_STARTED |
 | 1007 | wordpress_plugins_roadmap | Distribution و Publishing | Auto Updates | `wordpress_plugins_roadmap/premium_plugins/auto_updates` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 938 with a V3 replacement, 938 complete.
+Totals: 1014 original topics, 958 with a V3 replacement, 958 complete.
