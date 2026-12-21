@@ -1,31 +1,36 @@
 # 08 — Content quality scorecard
 
-Generated: 2026-12-21T20:17:22.989Z
+Generated: 2026-12-21T20:20:26.794Z
 
 Method: each lesson is scored against the brief's eight weighted criteria. Every point comes from a measurable
 fact (field lengths, counts, validator result, executed example result, rendered page). Semantic quality —
 is the Arabic clear, is the analogy honest, is the explanation correct — is **not** machine-checkable and is
 flagged as pending editorial review rather than counted as passed.
 
-Lessons scored: **79**
+Lessons scored: **104**
 
-Average structural score: **95/100** (target 90)
+Average structural score: **96/100** (target 90)
 
 | roadmap | lessons scored | average |
 |---|---|---|
-| django_roadmap | 14 | 94 |
+| django_roadmap | 18 | 93 |
 | javascript_roadmap | 41 | 95 |
-| react_roadmap | 24 | 97 |
+| nextjs_roadmap | 15 | 97 |
+| react_roadmap | 30 | 96 |
 
 ## Per lesson
 
 | lesson | beginner 15 | accuracy 20 | analogies 10 | code 15 | progression 10 | exercises 10 | practical 10 | complete 10 | total |
 |---|---|---|---|---|---|---|---|---|---|
+| django_roadmap/creating_apps/app_structure | 15 | 14 | 10 | 14 | 10 | 10 | 10 | 10 | **93** |
+| django_roadmap/creating_apps/startapp | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **92** |
 | django_roadmap/installation/django_project | 15 | 14 | 10 | 14 | 10 | 10 | 10 | 10 | **92** |
 | django_roadmap/installation/install_django | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/installation/virtual_env | 15 | 14 | 10 | 14 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/project_structure/manage_py | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/project_structure/settings_py | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
+| django_roadmap/project_structure/urls_py | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
+| django_roadmap/project_structure/wsgi_asgi | 14 | 14 | 10 | 14 | 10 | 10 | 10 | 10 | **92** |
 | django_roadmap/python_knowledge/python_basics | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
 | django_roadmap/python_knowledge/python_modules | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
 | django_roadmap/python_knowledge/python_oop | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
@@ -76,10 +81,31 @@ Average structural score: **95/100** (target 90)
 | javascript_roadmap/variables/data_types | 14 | 20 | 8 | 14 | 10 | 10 | 10 | 10 | **96** |
 | javascript_roadmap/variables/type_conversion | 12 | 20 | 8 | 14 | 10 | 10 | 10 | 10 | **94** |
 | javascript_roadmap/variables/var_let_const | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
+| nextjs_roadmap/pages_router/dynamic_routes | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| nextjs_roadmap/pages_router/file_based_routing | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| nextjs_roadmap/pages_router/pages_directory | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| nextjs_roadmap/react_knowledge/react_components | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
+| nextjs_roadmap/react_knowledge/react_hooks | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
+| nextjs_roadmap/react_knowledge/react_router | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
+| nextjs_roadmap/setup/create_next_app | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| nextjs_roadmap/setup/dev_environment | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| nextjs_roadmap/setup/project_structure | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| nextjs_roadmap/web_fundamentals/html_css_js | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
+| nextjs_roadmap/web_fundamentals/http_basics | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| nextjs_roadmap/web_fundamentals/rest_apis | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| nextjs_roadmap/what_is_nextjs/benefits | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| nextjs_roadmap/what_is_nextjs/nextjs_overview | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| nextjs_roadmap/what_is_nextjs/nextjs_vs_react | 15 | 14 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
 | react_roadmap/components/class_components | 13 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **95** |
 | react_roadmap/components/component_composition | 15 | 14 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
 | react_roadmap/components/functional_components | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | react_roadmap/events/event_handling | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| react_roadmap/events/event_object | 14 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **94** |
+| react_roadmap/events/passing_arguments | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **95** |
+| react_roadmap/forms/controlled_components | 14 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **95** |
+| react_roadmap/forms/form_validation | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **95** |
+| react_roadmap/forms/multiple_inputs | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **95** |
+| react_roadmap/forms/uncontrolled_components | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **94** |
 | react_roadmap/html_css/css3 | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | react_roadmap/html_css/flexbox_grid | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
 | react_roadmap/html_css/html5 | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |

@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T20:17:22.813Z
+Generated: 2026-12-21T20:20:26.610Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -20,10 +20,10 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 12 | django_roadmap | مقدمة في Django | إنشاء Django Project | `django_roadmap/installation/django_project` | yes | COMPLETE |
 | 13 | django_roadmap | مقدمة في Django | manage.py | `django_roadmap/project_structure/manage_py` | yes | COMPLETE |
 | 14 | django_roadmap | مقدمة في Django | settings.py | `django_roadmap/project_structure/settings_py` | yes | COMPLETE |
-| 15 | django_roadmap | مقدمة في Django | urls.py | `django_roadmap/project_structure/urls_py` | — | NOT_STARTED |
-| 16 | django_roadmap | مقدمة في Django | wsgi.py و asgi.py | `django_roadmap/project_structure/wsgi_asgi` | — | NOT_STARTED |
-| 17 | django_roadmap | Django Apps | django-admin startapp | `django_roadmap/creating_apps/startapp` | — | NOT_STARTED |
-| 18 | django_roadmap | Django Apps | App Structure | `django_roadmap/creating_apps/app_structure` | — | NOT_STARTED |
+| 15 | django_roadmap | مقدمة في Django | urls.py | `django_roadmap/project_structure/urls_py` | yes | COMPLETE |
+| 16 | django_roadmap | مقدمة في Django | wsgi.py و asgi.py | `django_roadmap/project_structure/wsgi_asgi` | yes | COMPLETE |
+| 17 | django_roadmap | Django Apps | django-admin startapp | `django_roadmap/creating_apps/startapp` | yes | COMPLETE |
+| 18 | django_roadmap | Django Apps | App Structure | `django_roadmap/creating_apps/app_structure` | yes | COMPLETE |
 | 19 | django_roadmap | Django Apps | INSTALLED_APPS | `django_roadmap/creating_apps/installed_apps` | — | NOT_STARTED |
 | 20 | django_roadmap | Views | Basic Views | `django_roadmap/function_based_views/basic_views` | — | NOT_STARTED |
 | 21 | django_roadmap | Views | HttpRequest Object | `django_roadmap/function_based_views/http_request` | — | NOT_STARTED |
@@ -494,21 +494,21 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 486 | laravel_roadmap | Deployment و Production | Laravel Logging | `laravel_roadmap/monitoring_logging/laravel_logs` | — | NOT_STARTED |
 | 487 | laravel_roadmap | Deployment و Production | Error Tracking (Sentry, Bugsnag) | `laravel_roadmap/monitoring_logging/error_tracking` | — | NOT_STARTED |
 | 488 | laravel_roadmap | Deployment و Production | Performance Monitoring | `laravel_roadmap/monitoring_logging/performance_monitoring` | — | NOT_STARTED |
-| 489 | nextjs_roadmap | المتطلبات الأساسية | React Hooks | `nextjs_roadmap/react_knowledge/react_hooks` | — | NOT_STARTED |
-| 490 | nextjs_roadmap | المتطلبات الأساسية | Components و Props | `nextjs_roadmap/react_knowledge/react_components` | — | NOT_STARTED |
-| 491 | nextjs_roadmap | المتطلبات الأساسية | React Router | `nextjs_roadmap/react_knowledge/react_router` | — | NOT_STARTED |
-| 492 | nextjs_roadmap | المتطلبات الأساسية | HTML, CSS, JavaScript | `nextjs_roadmap/web_fundamentals/html_css_js` | — | NOT_STARTED |
-| 493 | nextjs_roadmap | المتطلبات الأساسية | HTTP/HTTPS | `nextjs_roadmap/web_fundamentals/http_basics` | — | NOT_STARTED |
-| 494 | nextjs_roadmap | المتطلبات الأساسية | REST APIs | `nextjs_roadmap/web_fundamentals/rest_apis` | — | NOT_STARTED |
-| 495 | nextjs_roadmap | مقدمة في Next.js | نظرة عامة على Next.js | `nextjs_roadmap/what_is_nextjs/nextjs_overview` | — | NOT_STARTED |
-| 496 | nextjs_roadmap | مقدمة في Next.js | مميزات Next.js | `nextjs_roadmap/what_is_nextjs/benefits` | — | NOT_STARTED |
-| 497 | nextjs_roadmap | مقدمة في Next.js | الفرق بين Next.js و React | `nextjs_roadmap/what_is_nextjs/nextjs_vs_react` | — | NOT_STARTED |
-| 498 | nextjs_roadmap | مقدمة في Next.js | Create Next App | `nextjs_roadmap/setup/create_next_app` | — | NOT_STARTED |
-| 499 | nextjs_roadmap | مقدمة في Next.js | هيكل المشروع | `nextjs_roadmap/setup/project_structure` | — | NOT_STARTED |
-| 500 | nextjs_roadmap | مقدمة في Next.js | بيئة التطوير | `nextjs_roadmap/setup/dev_environment` | — | NOT_STARTED |
-| 501 | nextjs_roadmap | Pages و App Router | Pages Directory | `nextjs_roadmap/pages_router/pages_directory` | — | NOT_STARTED |
-| 502 | nextjs_roadmap | Pages و App Router | File-based Routing | `nextjs_roadmap/pages_router/file_based_routing` | — | NOT_STARTED |
-| 503 | nextjs_roadmap | Pages و App Router | Dynamic Routes | `nextjs_roadmap/pages_router/dynamic_routes` | — | NOT_STARTED |
+| 489 | nextjs_roadmap | المتطلبات الأساسية | React Hooks | `nextjs_roadmap/react_knowledge/react_hooks` | yes | COMPLETE |
+| 490 | nextjs_roadmap | المتطلبات الأساسية | Components و Props | `nextjs_roadmap/react_knowledge/react_components` | yes | COMPLETE |
+| 491 | nextjs_roadmap | المتطلبات الأساسية | React Router | `nextjs_roadmap/react_knowledge/react_router` | yes | COMPLETE |
+| 492 | nextjs_roadmap | المتطلبات الأساسية | HTML, CSS, JavaScript | `nextjs_roadmap/web_fundamentals/html_css_js` | yes | COMPLETE |
+| 493 | nextjs_roadmap | المتطلبات الأساسية | HTTP/HTTPS | `nextjs_roadmap/web_fundamentals/http_basics` | yes | COMPLETE |
+| 494 | nextjs_roadmap | المتطلبات الأساسية | REST APIs | `nextjs_roadmap/web_fundamentals/rest_apis` | yes | COMPLETE |
+| 495 | nextjs_roadmap | مقدمة في Next.js | نظرة عامة على Next.js | `nextjs_roadmap/what_is_nextjs/nextjs_overview` | yes | COMPLETE |
+| 496 | nextjs_roadmap | مقدمة في Next.js | مميزات Next.js | `nextjs_roadmap/what_is_nextjs/benefits` | yes | COMPLETE |
+| 497 | nextjs_roadmap | مقدمة في Next.js | الفرق بين Next.js و React | `nextjs_roadmap/what_is_nextjs/nextjs_vs_react` | yes | COMPLETE |
+| 498 | nextjs_roadmap | مقدمة في Next.js | Create Next App | `nextjs_roadmap/setup/create_next_app` | yes | COMPLETE |
+| 499 | nextjs_roadmap | مقدمة في Next.js | هيكل المشروع | `nextjs_roadmap/setup/project_structure` | yes | COMPLETE |
+| 500 | nextjs_roadmap | مقدمة في Next.js | بيئة التطوير | `nextjs_roadmap/setup/dev_environment` | yes | COMPLETE |
+| 501 | nextjs_roadmap | Pages و App Router | Pages Directory | `nextjs_roadmap/pages_router/pages_directory` | yes | COMPLETE |
+| 502 | nextjs_roadmap | Pages و App Router | File-based Routing | `nextjs_roadmap/pages_router/file_based_routing` | yes | COMPLETE |
+| 503 | nextjs_roadmap | Pages و App Router | Dynamic Routes | `nextjs_roadmap/pages_router/dynamic_routes` | yes | COMPLETE |
 | 504 | nextjs_roadmap | Pages و App Router | Catch-all Routes | `nextjs_roadmap/pages_router/catch_all_routes` | — | NOT_STARTED |
 | 505 | nextjs_roadmap | Pages و App Router | App Directory | `nextjs_roadmap/app_router/app_directory` | — | NOT_STARTED |
 | 506 | nextjs_roadmap | Pages و App Router | Layouts | `nextjs_roadmap/app_router/layouts` | — | NOT_STARTED |
@@ -829,12 +829,12 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 821 | react_roadmap | State والأحداث | تحديث State | `react_roadmap/state_management/state_updates` | yes | COMPLETE |
 | 822 | react_roadmap | State والأحداث | إدارة عدة States | `react_roadmap/state_management/multiple_states` | yes | COMPLETE |
 | 823 | react_roadmap | State والأحداث | Event Handlers | `react_roadmap/events/event_handling` | yes | COMPLETE |
-| 824 | react_roadmap | State والأحداث | Event Object في React | `react_roadmap/events/event_object` | — | NOT_STARTED |
-| 825 | react_roadmap | State والأحداث | تمرير المعاملات للأحداث | `react_roadmap/events/passing_arguments` | — | NOT_STARTED |
-| 826 | react_roadmap | State والأحداث | Controlled Components | `react_roadmap/forms/controlled_components` | — | NOT_STARTED |
-| 827 | react_roadmap | State والأحداث | Uncontrolled Components | `react_roadmap/forms/uncontrolled_components` | — | NOT_STARTED |
-| 828 | react_roadmap | State والأحداث | Form Validation | `react_roadmap/forms/form_validation` | — | NOT_STARTED |
-| 829 | react_roadmap | State والأحداث | التعامل مع عدة Inputs | `react_roadmap/forms/multiple_inputs` | — | NOT_STARTED |
+| 824 | react_roadmap | State والأحداث | Event Object في React | `react_roadmap/events/event_object` | yes | CODE_TESTED |
+| 825 | react_roadmap | State والأحداث | تمرير المعاملات للأحداث | `react_roadmap/events/passing_arguments` | yes | CODE_TESTED |
+| 826 | react_roadmap | State والأحداث | Controlled Components | `react_roadmap/forms/controlled_components` | yes | CODE_TESTED |
+| 827 | react_roadmap | State والأحداث | Uncontrolled Components | `react_roadmap/forms/uncontrolled_components` | yes | CODE_TESTED |
+| 828 | react_roadmap | State والأحداث | Form Validation | `react_roadmap/forms/form_validation` | yes | CODE_TESTED |
+| 829 | react_roadmap | State والأحداث | التعامل مع عدة Inputs | `react_roadmap/forms/multiple_inputs` | yes | CODE_TESTED |
 | 830 | react_roadmap | React Hooks | أساسيات useEffect | `react_roadmap/useeffect/useeffect_basics` | — | NOT_STARTED |
 | 831 | react_roadmap | React Hooks | Dependency Array | `react_roadmap/useeffect/dependency_array` | — | NOT_STARTED |
 | 832 | react_roadmap | React Hooks | Cleanup Function | `react_roadmap/useeffect/cleanup` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 79 with a V3 replacement, 78 complete.
+Totals: 1014 original topics, 104 with a V3 replacement, 97 complete.
