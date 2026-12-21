@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/database_testing/database_migrations_testing",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "database_testing",
+ "topicId": "database_testing",
+ "lessonId": "database_migrations_testing",
+ "slug": "database-migrations-testing",
+ "titleAr": "اختبار الترحيلات",
+ "titleEn": "Testing Migrations",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "laravel_roadmap/database_testing/seeders"
+ ],
+ "objectives": [
+  "تختبر الترحيلات.",
+  "تعرف طرق تهيئة القاعدة.",
+  "تتحقق من القيود."
+ ],
+ "introduction": "الترحيلات (Migrations) هي تعريف قاعدة البيانات، ولو فيها خطأ الاختبارات كلها بتفشل. اختبارها مباشرة بيكشف القيود الناقصة والتراجع المكسور.",
+ "what": "طرق التهيئة في الاختبار:\n- RefreshDatabase: ترحيل مرة واحدة ثم معاملة لكل اختبار (الأسرع).\n- DatabaseMigrations: migrate وrollback لكل اختبار (أبطأ وأدق).\n- DatabaseTruncation: يفرّغ الجداول فقط.\n\nإعداد سريع في phpunit.xml:\n<env name=\"DB_CONNECTION\" value=\"sqlite\"/>\n<env name=\"DB_DATABASE\" value=\":memory:\"/>\n\nتأكيدات:\n- assertDatabaseHas / assertDatabaseMissing / assertDatabaseCount.\n- Schema::hasColumn وhasTable لفحص البنية.\n\nاختبار الترحيل نفسه: شغل migrate، أضف صفًا، شغل rollback، تأكد إن الجدول اختفى.",
+ "termEn": "Testing Migrations",
+ "why": "ترحيل بلا قيد فريد أو بلا عمود nullable بيسبب أخطاء تظهر في الإنتاج مش في الاختبارات. واختبار rollback بيكشف الترحيل اللي بيمسح بيانات أو بيفشل عند التراجع، وده اللي بيخلي النشر الآمن ممكن. الذاكرة المؤقتة للاختبارات بتخلي كل ده سريع.",
+ "analogy": {
+  "text": "اختبار الترحيل زي فحص أساس البيت قبل البناء: لو الأساس مايل أو ناقص عمود، كل اللي فوقه هيقع، ومهما صلحت في الطلاء مش هينفع.",
+  "examples": [
+   {
+    "scene": "الأساس.",
+    "maps": "migrate"
+   },
+   {
+    "scene": "الرجوع للخلف.",
+    "maps": "rollback"
+   },
+   {
+    "scene": "فحص العمود.",
+    "maps": "hasColumn"
+   }
+  ],
+  "diagram": "migrate ← test ← rollback ← assert",
+  "limits": "التشبيه مش بيوضح إن بعض قواعد البيانات بتتصرف مختلف عن sqlite، فاختبارات الترحيل مش بديل عن تجربة القاعدة الحقيقية."
+ },
+ "terms": [
+  {
+   "ar": "ترحيل",
+   "en": "Migration",
+   "meaning": "تغيير في بنية القاعدة."
+  },
+  {
+   "ar": "تراجع",
+   "en": "Rollback",
+   "meaning": "إلغاء ترحيل."
+  },
+  {
+   "ar": "ذاكرة",
+   "en": "In-memory",
+   "meaning": "قاعدة مؤقتة في الذاكرة."
+  }
+ ],
+ "syntax": {
+  "code": "// اختبار ترحيل\npublic function test_posts_table_has_required_columns(): void\n{\n    $this->assertTrue(Schema::hasTable('posts'));\n    $this->assertTrue(Schema::hasColumns('posts', ['id', 'title', 'user_id', 'created_at']));\n}\n\npublic function test_slug_is_unique(): void\n{\n    Post::factory()->create(['slug' => 'a']);\n\n    $this->expectException(QueryException::class);\n\n    Post::factory()->create(['slug' => 'a']);\n}",
+  "lang": "php",
+  "notes": [
+   "Schema::hasColumn للبنية.",
+   "QueryException للقيد.",
+   "RefreshDatabase للسرعة."
+  ]
+ },
+ "examples": [
+  {
+   "title": "بنية الجدول",
+   "difficulty": "easy",
+   "objective": "تفحص الأعمدة المطلوبة.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$schema = [\n    'posts' => ['id', 'title', 'slug', 'body', 'user_id', 'created_at', 'updated_at'],\n    'users' => ['id', 'name', 'email', 'password', 'created_at'],\n];\n\nfunction hasColumns(array $schema, string $table, array $columns): bool\n{\n    if (!isset($schema[$table])) {\n        return false;\n    }\n\n    foreach ($columns as $c) {\n        if (!in_array($c, $schema[$table], true)) {\n            return false;\n        }\n    }\n    return true;\n}\n\necho 'posts فيه الأعمدة الأساسية؟ ', hasColumns($schema, 'posts', ['id', 'title', 'user_id']) ? 'أيوه' : 'لأ', \"\\n\";\necho 'posts فيه deleted_at؟ ', hasColumns($schema, 'posts', ['deleted_at']) ? 'أيوه' : 'لأ', \"\\n\";\necho 'جدول مش موجود؟ ', hasColumns($schema, 'comments', ['id']) ? 'أيوه' : 'لأ', \"\\n\";",
+   "lines": [
+    [
+     "$schema = [...]",
+     "بنية متوقعة."
+    ],
+    [
+     "function hasColumns(...)",
+     "فحص أعمدة."
+    ],
+    [
+     "hasColumns($schema, 'posts', ['deleted_at'])",
+     "عمود ناقص."
+    ]
+   ],
+   "output": "posts فيه الأعمدة الأساسية؟ أيوه\nposts فيه deleted_at؟ لأ\nجدول مش موجود؟ لأ"
+  },
+  {
+   "title": "قيد فريد",
+   "difficulty": "medium",
+   "objective": "تختبر القيد بفشل متوقع.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nclass UniqueViolation extends RuntimeException {}\n\nclass Table\n{\n    private array $rows = [];\n\n    public function __construct(private array $unique) {}\n\n    public function insert(array $row): void\n    {\n        foreach ($this->unique as $col) {\n            foreach ($this->rows as $existing) {\n                if ($existing[$col] === $row[$col]) {\n                    throw new UniqueViolation('قيمة مكررة في ' . $col);\n                }\n            }\n        }\n        $this->rows[] = $row;\n    }\n\n    public function count(): int { return count($this->rows); }\n}\n\n$posts = new Table(['slug']);\n$posts->insert(['slug' => 'a', 'title' => 'أول']);\n\ntry {\n    $posts->insert(['slug' => 'a', 'title' => 'تاني']);\n    echo 'فشل الاختبار: مفيش استثناء', \"\\n\";\n} catch (UniqueViolation $e) {\n    echo 'نجح: القيد اشتغل - ', $e->getMessage(), \"\\n\";\n}\n\necho 'عدد الصفوف: ', $posts->count(), \"\\n\";",
+   "lines": [
+    [
+     "class Table",
+     "جدول بقيد."
+    ],
+    [
+     "throw new UniqueViolation(...)",
+     "القيد."
+    ],
+    [
+     "try/catch",
+     "اختبار الفشل المتوقع."
+    ]
+   ],
+   "output": "نجح: القيد اشتغل - قيمة مكررة في slug\nعدد الصفوف: 1"
+  },
+  {
+   "title": "ترحيل وتراجع",
+   "difficulty": "hard",
+   "objective": "تتحقق من أن التراجع شغال.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$db = ['tables' => []];\n\nfunction migrate(array &$db, string $table, array $columns): void\n{\n    $db['tables'][$table] = $columns;\n}\n\nfunction rollback(array &$db, string $table): void\n{\n    unset($db['tables'][$table]);\n}\n\nmigrate($db, 'posts', ['id', 'title']);\nmigrate($db, 'comments', ['id', 'post_id']);\n\necho 'بعد migrate: ', implode(', ', array_keys($db['tables'])), \"\\n\";\n\nrollback($db, 'comments');\necho 'بعد rollback: ', implode(', ', array_keys($db['tables'])), \"\\n\";\necho 'comments اتشال؟ ', isset($db['tables']['comments']) ? 'لأ' : 'أيوه', \"\\n\";\necho 'posts لسه موجود؟ ', isset($db['tables']['posts']) ? 'أيوه' : 'لأ', \"\\n\";\n\n// ترحيل بيتحذف فيه عمود مستخدم في بيانات\nfunction rollbackColumn(array &$db, string $table, string $column): string\n{\n    if (!isset($db['tables'][$table]) || !in_array($column, $db['tables'][$table], true)) {\n        return 'العمود مش موجود، التراجع آمن';\n    }\n    $db['tables'][$table] = array_values(array_diff($db['tables'][$table], [$column]));\n    return 'العمود اتحذف';\n}\n\necho rollbackColumn($db, 'posts', 'title'), \"\\n\";\necho 'أعمدة posts: ', implode(', ', $db['tables']['posts']), \"\\n\";",
+   "lines": [
+    [
+     "function migrate(...)",
+     "إنشاء جدول."
+    ],
+    [
+     "function rollback(...)",
+     "حذف جدول."
+    ],
+    [
+     "rollbackColumn(...)",
+     "تراجع آمن لعمود."
+    ]
+   ],
+   "output": "بعد migrate: posts, comments\nبعد rollback: posts\ncomments اتشال؟ أيوه\nposts لسه موجود؟ أيوه\nالعمود اتحذف\nأعمدة posts: id"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "الاعتماد على sqlite فقط",
+   "lang": "php",
+   "wrong": "اختبارات على sqlite والتنفيذ على MySQL",
+   "whyWrong": "سلوك القيود مختلف.",
+   "error": "أخطاء في الإنتاج.",
+   "right": "شغل اختبارات على نفس المحرك في CI.",
+   "prevent": "بيئة مطابقة."
+  },
+  {
+   "title": "ترحيل بلا rollback",
+   "lang": "php",
+   "wrong": "down() فاضية",
+   "whyWrong": "التراجع بيفشل.",
+   "error": "نشر مش قابل للرجوع.",
+   "right": "اكتب down() صح.",
+   "prevent": "اختبر rollback."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "جدول مش موجود في الاختبار",
+   "meaning": "RefreshDatabase ناقص.",
+   "fix": "أضف الـtrait."
+  },
+  {
+   "error": "قيد أجنبي بيفشل",
+   "meaning": "ترتيب الحذف أو المفاتيح.",
+   "fix": "راجع foreign keys والترتيب."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "RefreshDatabase.",
+   "down() صحيحة.",
+   "فحص البنية."
+  ],
+  "should": [
+   "اختبار القيود.",
+   "CI على نفس المحرك."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "RefreshDatabase",
+   "b": "DatabaseMigrations",
+   "when": "الأول أسرع، والتاني أدق مع الترحيلات."
+  },
+  {
+   "a": "hasTable",
+   "b": "hasColumn",
+   "when": "الأول للجدول، والتاني للعمود."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "افحص وجود جدول.",
+   "hint": "hasTable",
+   "lang": "php",
+   "solution": "$this->assertTrue(Schema::hasTable('posts'));"
+  },
+  {
+   "level": "medium",
+   "task": "افحص أعمدة.",
+   "hint": "hasColumns",
+   "lang": "php",
+   "solution": "$this->assertTrue(Schema::hasColumns('posts', ['id', 'title']));"
+  },
+  {
+   "level": "hard",
+   "task": "اختبر قيدًا فريدًا.",
+   "hint": "expectException",
+   "lang": "php",
+   "solution": "$this->expectException(QueryException::class); Post::factory()->create(['slug' => 'a']);"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه أسرع طريقة تهيئة؟",
+   "options": [
+    "RefreshDatabase",
+    "DatabaseMigrations",
+    "migrate:fresh يدوي",
+    "rollback"
+   ],
+   "answer": 0,
+   "whyRight": "ترحيل مرة ومعاملة.",
+   "whyWrong": [
+    "صح.",
+    "لكل اختبار.",
+    "بطيء.",
+    "عكس."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيفحص عمود؟",
+   "options": [
+    "hasColumn",
+    "hasTable",
+    "hasIndex",
+    "exists"
+   ],
+   "answer": 0,
+   "whyRight": "عمود.",
+   "whyWrong": [
+    "صح.",
+    "جدول.",
+    "فهرس.",
+    "صف."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "sqlite كافي لتأكيد سلوك MySQL.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "السلوك مختلف.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "ترحيل بدون down، إيه المشكلة؟",
+   "options": [
+    "التراجع بيفشل",
+    "لا مشكلة",
+    "بطء",
+    "تكرار"
+   ],
+   "answer": 0,
+   "whyRight": "مفيش عكس.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "اختبار ترحيل",
+  "goal": "اختبر بنية جدول وقيوده وتراجعه.",
+  "requirements": [
+   "فحص بنية.",
+   "فحص قيد.",
+   "فحص تراجع.",
+   "RefreshDatabase.",
+   "تشغيل."
+  ],
+  "steps": [
+   "اكتب الاختبارات.",
+   "أضف الفحص.",
+   "اختبر القيد.",
+   "اختبر التراجع.",
+   "شغل."
+  ],
+  "lang": "php",
+  "starter": "public function test_schema(): void { }",
+  "solution": "class MigrationTest extends TestCase\n{\n    use RefreshDatabase;\n\n    public function test_posts_schema(): void\n    {\n        $this->assertTrue(Schema::hasTable('posts'));\n        $this->assertTrue(Schema::hasColumns('posts', [\n            'id', 'user_id', 'title', 'slug', 'body', 'published_at', 'created_at', 'updated_at',\n        ]));\n    }\n\n    public function test_slug_unique(): void\n    {\n        Post::factory()->create(['slug' => 'same-slug']);\n\n        $this->expectException(QueryException::class);\n\n        Post::factory()->create(['slug' => 'same-slug']);\n    }\n\n    public function test_published_scope_column_nullable(): void\n    {\n        $post = Post::factory()->create(['published_at' => null]);\n\n        $this->assertNull($post->fresh()->published_at);\n    }\n}",
+  "solutionNotes": "اختبار القيد بيثبت إن الحماية في قاعدة البيانات، مش في كود PHP بس.",
+  "improvements": [
+   "أضف اختبار rollback.",
+   "أضف اختبار فهارس.",
+   "أضف تغطية."
+  ],
+  "deliverable": "ملف اختبار + تشغيل ناجح."
+ },
+ "summary": [
+  "RefreshDatabase الأسرع.",
+  "فحص البنية.",
+  "اختبر القيود.",
+  "down() صحيحة."
+ ],
+ "glossary": [
+  {
+   "ar": "ترحيل",
+   "en": "Migration",
+   "meaning": "تغيير بنية."
+  },
+  {
+   "ar": "تراجع",
+   "en": "Rollback",
+   "meaning": "إلغاء ترحيل."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Database Testing",
+   "url": "https://laravel.com/docs/11.x/database-testing"
+  },
+  {
+   "title": "Laravel — Migrations",
+   "url": "https://laravel.com/docs/11.x/migrations"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/popular_packages/livewire",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أختبر الترحيلات.",
+  "أعرف طرق التهيئة.",
+  "أتحقق من القيود."
+ ]
+}

@@ -1,0 +1,356 @@
+{
+ "id": "laravel_roadmap/deployment_platforms/vps_deployment",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "deployment_platforms",
+ "topicId": "deployment_platforms",
+ "lessonId": "vps_deployment",
+ "slug": "vps-deployment",
+ "titleAr": "النشر على سيرفر VPS",
+ "titleEn": "VPS Deployment",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 25,
+ "prerequisites": [
+  "laravel_roadmap/deployment_platforms/shared_hosting"
+ ],
+ "objectives": [
+  "تجهز سيرفرًا.",
+  "تضبط Nginx وPHP-FPM.",
+  "تؤمن الخدمات."
+ ],
+ "introduction": "VPS بيديك سيرفر كامل تحت مسؤوليتك: بتثبت PHP وNginx وقاعدة البيانات، وتضبط الصلاحيات والجدار الناري والنسخ الاحتياطي. الحرية كاملة، والمسؤولية كذلك.",
+ "what": "الحد الأدنى:\n1. مستخدم غير root للنشر.\n2. SSH بمفاتيح فقط وتعطيل كلمة المرور.\n3. جدار ناري (ufw) يسمح 22 و80 و443.\n4. Nginx بجذر public/.\n5. PHP-FPM بإصدار محدد.\n6. Supervisor لعمال الطابور.\n7. certbot لشهادة SSL وتجديد تلقائي.\n8. نسخ احتياطي مجدول ومختبر.\n9. تحديثات أمنية تلقائية.\n\nتسريب شائع: صلاحيات 777 على storage، أو .env مقروء للجميع.",
+ "termEn": "VPS Deployment",
+ "why": "السيرفر اللي مش مؤمن بيتخترق في أيام: SSH بكلمة مرور، خدمات مفتوحة، وصلاحيات فضفاضة. والنسخ الاحتياطي غير المختبر مش نسخ احتياطي. الالتزام بقائمة تحقق قصيرة بيمنع معظم الحوادث، وبيخلي استرجاع الخدمة ممكن بدل كارثة.",
+ "analogy": {
+  "text": "VPS زي مبنى إنت مالكه: إنت اللي بتركب الأبواب والحراسة والتأمين، ومحدش هيعمله بدالك.",
+  "examples": [
+   {
+    "scene": "الأبواب.",
+    "maps": "ufw وSSH"
+   },
+   {
+    "scene": "الحراسة.",
+    "maps": "fail2ban"
+   },
+   {
+    "scene": "التأمين.",
+    "maps": "نسخ احتياطي"
+   }
+  ],
+  "diagram": "Nginx ← PHP-FPM ← app ← DB ← backup",
+  "limits": "التشبيه مش بيوضح إن التحديثات الأمنية لازم تفضل شغالة، فالسيرفر بيتقادم حتى لو إعداداته صح."
+ },
+ "terms": [
+  {
+   "ar": "جدار ناري",
+   "en": "Firewall",
+   "meaning": "تحكم في المنافذ."
+  },
+  {
+   "ar": "خدمة تطبيق",
+   "en": "PHP-FPM",
+   "meaning": "مشغل PHP."
+  },
+  {
+   "ar": "شهادة",
+   "en": "SSL",
+   "meaning": "تشفير الاتصال."
+  }
+ ],
+ "syntax": {
+  "code": "# Nginx\nserver {\n    listen 443 ssl;\n    server_name example.com;\n    root /home/deploy/app/public;\n\n    index index.php;\n\n    location / {\n        try_files $uri $uri/ /index.php?$query_string;\n    }\n\n    location ~ \\.php$ {\n        fastcgi_pass unix:/run/php/php8.3-fpm.sock;\n        include fastcgi_params;\n        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;\n    }\n\n    location ~ /\\.(?!well-known).* { deny all; }\n}",
+  "lang": "bash",
+  "notes": [
+   "root على public.",
+   "منع الوصول للملفات المخفية.",
+   "fastcgi_pass للـFPM."
+  ]
+ },
+ "examples": [
+  {
+   "title": "قائمة تحقق الأمان",
+   "difficulty": "easy",
+   "objective": "تفحص إعدادات أساسية.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$checks = [\n    ['SSH بمفاتيح فقط', true],\n    ['تعطيل دخول root', true],\n    ['جدار ناري مفعل', true],\n    ['SSL مفعل', true],\n    ['صلاحيات .env 600', true],\n    ['نسخ احتياطي مجدول', false],\n    ['تحديثات أمنية تلقائية', false],\n];\n\n$failed = 0;\nforeach ($checks as [$label, $ok]) {\n    echo $ok ? '✓ ' : '✗ ', $label, \"\\n\";\n    if (!$ok) {\n        $failed++;\n    }\n}\n\necho 'عدد النواقص: ', $failed, \"\\n\";\necho $failed === 0 ? 'السيرفر جاهز' : 'لازم تكمل النواقص قبل الإنتاج', \"\\n\";",
+   "lines": [
+    [
+     "$checks = [...]",
+     "قائمة تحقق."
+    ],
+    [
+     "if (!$ok) $failed++",
+     "عدّ النواقص."
+    ],
+    [
+     "echo $failed === 0 ? ...",
+     "القرار."
+    ]
+   ],
+   "output": "✓ SSH بمفاتيح فقط\n✓ تعطيل دخول root\n✓ جدار ناري مفعل\n✓ SSL مفعل\n✓ صلاحيات .env 600\n✗ نسخ احتياطي مجدول\n✗ تحديثات أمنية تلقائية\nعدد النواقص: 2\nلازم تكمل النواقص قبل الإنتاج"
+  },
+  {
+   "title": "صلاحيات الملفات",
+   "difficulty": "medium",
+   "objective": "تحدد الصلاحية الصح لكل نوع.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction shouldBe(string $path): array\n{\n    if (str_ends_with($path, '.env')) {\n        return ['mode' => '0600', 'owner' => 'deploy'];\n    }\n    if (str_contains($path, 'storage/') || str_contains($path, 'bootstrap/cache')) {\n        return ['mode' => '0775', 'owner' => 'deploy:www-data'];\n    }\n    return ['mode' => '0644', 'owner' => 'deploy'];\n}\n\n$paths = ['.env', 'storage/logs/laravel.log', 'bootstrap/cache/config.php', 'public/index.php'];\n\nforeach ($paths as $p) {\n    $r = shouldBe($p);\n    echo $p, ' → ', $r['mode'], ' (', $r['owner'], ')', \"\\n\";\n}\n\necho 'القاعدة: أقل صلاحية ممكنة، والمالك مستخدم النشر', \"\\n\";",
+   "lines": [
+    [
+     "function shouldBe(...)",
+     "قاعدة الصلاحيات."
+    ],
+    [
+     "str_ends_with($path, '.env')",
+     "ملف حساس."
+    ],
+    [
+     "foreach ($paths ...)",
+     "أربعة مسارات."
+    ]
+   ],
+   "output": ".env → 0600 (deploy)\nstorage/logs/laravel.log → 0775 (deploy:www-data)\nbootstrap/cache/config.php → 0775 (deploy:www-data)\npublic/index.php → 0644 (deploy)\nالقاعدة: أقل صلاحية ممكنة، والمالك مستخدم النشر"
+  },
+  {
+   "title": "نسخ احتياطي مجدول",
+   "difficulty": "hard",
+   "objective": "تخطط للاحتفاظ والاختبار.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$backups = [];\n$day = 0;\n\nfor ($day = 1; $day <= 30; $day++) {\n    $backups[] = ['day' => $day, 'size_mb' => 120 + ($day % 5)];\n}\n\nfunction keepPolicy(array $backups, int $daily = 7, int $weekly = 4): array\n{\n    $kept = [];\n    foreach ($backups as $b) {\n        if ($b['day'] > 30 - $daily) {\n            $kept[] = $b;\n        } elseif ($b['day'] % 7 === 0 && count(array_filter($kept, fn ($k) => $k['day'] % 7 === 0)) < $weekly) {\n            $kept[] = $b;\n        }\n    }\n    return $kept;\n}\n\n$kept = keepPolicy($backups);\necho 'كل النسخ: ', count($backups), \"\\n\";\necho 'المحتفظ بها: ', count($kept), \"\\n\";\necho 'المساحة: ', array_sum(array_column($kept, 'size_mb')), ' ميجا', \"\\n\";\necho 'اختبار الاسترجاع مطلوب: نسخة غير مختبرة مش نسخة', \"\\n\";",
+   "lines": [
+    [
+     "for ($day = 1; ...)",
+     "ثلاثين يوم نسخ."
+    ],
+    [
+     "function keepPolicy(...)",
+     "سياسة احتفاظ."
+    ],
+    [
+     "array_sum(array_column(...))",
+     "المساحة المطلوبة."
+    ]
+   ],
+   "output": "كل النسخ: 30\nالمحتفظ بها: 10\nالمساحة: 1221 ميجا\nاختبار الاسترجاع مطلوب: نسخة غير مختبرة مش نسخة"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "دخول root بكلمة مرور",
+   "lang": "bash",
+   "wrong": "PermitRootLogin yes",
+   "whyWrong": "هدف للتخمين.",
+   "error": "اختراق كامل.",
+   "right": "مفاتيح فقط وتعطيل root.",
+   "prevent": "راجع sshd_config."
+  },
+  {
+   "title": "صلاحيات 777",
+   "lang": "bash",
+   "wrong": "chmod -R 777 storage",
+   "whyWrong": "أي مستخدم يكتب.",
+   "error": "تلاعب بالملفات.",
+   "right": "775 مع مالك صحيح.",
+   "prevent": "صلاحيات محددة."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "502 من Nginx",
+   "meaning": "PHP-FPM واقف أو socket غلط.",
+   "fix": "راجع الخدمة والمسار."
+  },
+  {
+   "error": "الموقع بيفتح لكن بيبيض",
+   "meaning": "صلاحيات storage.",
+   "fix": "راجع المالك والصلاحيات."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "SSH بمفاتيح.",
+   "جدار ناري.",
+   "نسخ احتياطي مختبر."
+  ],
+  "should": [
+   "fail2ban.",
+   "تحديثات تلقائية."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "VPS",
+   "b": "shared",
+   "when": "VPS تحكم كامل ومسؤولية، والمشترك أسهل ومقيد."
+  },
+  {
+   "a": "nginx",
+   "b": "apache",
+   "when": "الاثنان يعملان، والاختيار حسب الخبرة والإعداد."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "فعّل الجدار الناري.",
+   "hint": "ufw",
+   "lang": "bash",
+   "solution": "ufw allow OpenSSH && ufw allow 'Nginx Full' && ufw enable"
+  },
+  {
+   "level": "medium",
+   "task": "اضبط جذر Nginx.",
+   "hint": "root",
+   "lang": "bash",
+   "solution": "root /home/deploy/app/public;"
+  },
+  {
+   "level": "hard",
+   "task": "أنشئ شهادة SSL.",
+   "hint": "certbot",
+   "lang": "bash",
+   "solution": "certbot --nginx -d example.com -d www.example.com"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيشغل PHP مع Nginx؟",
+   "options": [
+    "PHP-FPM",
+    "Apache",
+    "Supervisor",
+    "certbot"
+   ],
+   "answer": 0,
+   "whyRight": "خدمة PHP.",
+   "whyWrong": [
+    "صح.",
+    "سيرفر تاني.",
+    "عمال.",
+    "شهادات."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه جذر المستند الصح؟",
+   "options": [
+    "public",
+    "المشروع",
+    "storage",
+    "app"
+   ],
+   "answer": 0,
+   "whyRight": "الملفات العامة فقط.",
+   "whyWrong": [
+    "صح.",
+    "بيكشف الكود.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "نسخة احتياطية غير مختبرة كافية.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "لازم اختبار استرجاع.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "storage بصلاحيات 777، إيه الخطر؟",
+   "options": [
+    "أي مستخدم يعدل الملفات",
+    "بطء",
+    "لا خطر",
+    "خطأ 500"
+   ],
+   "answer": 0,
+   "whyRight": "كتابة عامة.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "سيرفر إنتاج",
+  "goal": "جهز VPS لتطبيق Laravel بقائمة تحقق كاملة.",
+  "requirements": [
+   "مستخدم نشر.",
+   "SSH مفاتيح.",
+   "Nginx.",
+   "SSL.",
+   "نسخ احتياطي."
+  ],
+  "steps": [
+   "أنشئ المستخدم.",
+   "أمن SSH.",
+   "ثبت Nginx وPHP.",
+   "اضبط الجذر.",
+   "أضف SSL.",
+   "أضف نسخًا."
+  ],
+  "lang": "bash",
+  "starter": "adduser deploy",
+  "solution": "# 1) مستخدم\nadduser deploy\nusermod -aG www-data deploy\n\n# 2) SSH\n# /etc/ssh/sshd_config\n# PermitRootLogin no\n# PasswordAuthentication no\nsystemctl restart ssh\n\n# 3) جدار ناري\nufw allow OpenSSH\nufw allow 'Nginx Full'\nufw enable\n\n# 4) Nginx\n# root /home/deploy/app/public;\n\n# 5) SSL\ncertbot --nginx -d example.com\n\n# 6) نسخ احتياطي يومي\n# 0 3 * * * mysqldump app | gzip > /backups/app-$(date +\\%F).sql.gz",
+  "solutionNotes": "تعطيل كلمة المرور في SSH هو أهم خطوة واحدة في تأمين السيرفر.",
+  "improvements": [
+   "أضف fail2ban.",
+   "أضف تحديثات تلقائية.",
+   "أضف مراقبة."
+  ],
+  "deliverable": "إعدادات + قائمة تحقق."
+ },
+ "summary": [
+  "VPS مسؤوليتك.",
+  "Nginx وPHP-FPM.",
+  "SSH مفاتيح وجدار ناري.",
+  "نسخ احتياطي مختبر."
+ ],
+ "glossary": [
+  {
+   "ar": "جدار ناري",
+   "en": "Firewall",
+   "meaning": "تحكم منافذ."
+  },
+  {
+   "ar": "شهادة",
+   "en": "SSL",
+   "meaning": "تشفير."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Deployment",
+   "url": "https://laravel.com/docs/11.x/deployment"
+  },
+  {
+   "title": "Nginx — Laravel Configuration",
+   "url": "https://laravel.com/docs/11.x/deployment#nginx"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/monitoring_logging/laravel_logs",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أجهز سيرفرًا.",
+  "أضبط Nginx.",
+  "أؤمن الخدمات."
+ ]
+}

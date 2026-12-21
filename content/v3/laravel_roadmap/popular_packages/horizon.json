@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/popular_packages/horizon",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "popular_packages",
+ "topicId": "popular_packages",
+ "lessonId": "horizon",
+ "slug": "horizon",
+ "titleAr": "Horizon",
+ "titleEn": "Laravel Horizon",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "laravel_roadmap/popular_packages/inertia"
+ ],
+ "objectives": [
+  "تثبت Horizon.",
+  "تضبط المشرفين.",
+  "تراقب الطوابير."
+ ],
+ "introduction": "Horizon لوحة تحكم وإدارة لعمال الطابور على Redis. بدل ما تدير Supervisor يدويًا، بتحدد الطوابير وعدد العمال في ملف إعداد، وHorizon بيدير الباقي ويعرض المقاييس.",
+ "what": "التثبيت:\ncomposer require laravel/horizon\nphp artisan horizon:install\nphp artisan horizon\n\nالإعداد في config/horizon.php:\n'defaults' => ['supervisor-1' => ['connection' => 'redis', 'queue' => ['default'], 'balance' => 'auto', 'maxProcesses' => 10]],\n\nميزات:\n- لوحة /horizon مع حماية Gate.\n- مقاييس الإنتاجية وأزمنة الانتظار.\n- إعادة المحاولة وحذف الوظائف من الواجهة.\n- الوسوم (tags) لتصنيف الوظائف.\n- horizon:snapshot كل خمس دقايق للمقاييس.\n\nبعد النشر: php artisan horizon:terminate لإعادة التحميل بالكود الجديد.",
+ "termEn": "Laravel Horizon",
+ "why": "بدون مراقبة، الطابور بيفشل بصمت: وظائف بتتراكم وزمن انتظار بيزيد والمستخدم بيستنى. Horizon بيدي أرقام حقيقية عن الانتظار والإنتاجية، والتوازن التلقائي بيوزع العمال على الطوابير حسب الحمل. وده بيقلل الحاجة للتخمين في عدد العمال.",
+ "analogy": {
+  "text": "Horizon زي لوحة مطار: بتشوف كل الطوابير والكباتن المتاحين، وبتوزع الرحلات حسب الزحمة بدل ما كل بوابه تستنى لوحدها.",
+  "examples": [
+   {
+    "scene": "اللوحة.",
+    "maps": "dashboard"
+   },
+   {
+    "scene": "توزيع الكباتن.",
+    "maps": "balance auto"
+   },
+   {
+    "scene": "أرقام الانتظار.",
+    "maps": "metrics"
+   }
+  ],
+  "diagram": "Redis queues ← Horizon supervisors ← workers ← dashboard",
+  "limits": "التشبيه مش بيوضح إن Horizon بيراقب Redis بس، فمش بيدير طوابير على SQS أو database بنفس الطريقة."
+ },
+ "terms": [
+  {
+   "ar": "مشرف",
+   "en": "Supervisor",
+   "meaning": "مجموعة عمال بإعداد."
+  },
+  {
+   "ar": "توازن",
+   "en": "Balance",
+   "meaning": "توزيع العمال."
+  },
+  {
+   "ar": "لقطة",
+   "en": "Snapshot",
+   "meaning": "حفظ مقاييس."
+  }
+ ],
+ "syntax": {
+  "code": "// config/horizon.php\n'environments' => [\n    'production' => [\n        'supervisor-1' => [\n            'connection' => 'redis',\n            'queue' => ['high', 'default', 'low'],\n            'balance' => 'auto',\n            'minProcesses' => 1,\n            'maxProcesses' => 20,\n            'balanceMaxShift' => 1,\n            'tries' => 3,\n        ],\n    ],\n],\n\n// الحماية\nGate::define('viewHorizon', fn (User $u) => $u->is_admin);",
+  "lang": "php",
+  "notes": [
+   "balance auto توزيع تلقائي.",
+   "maxProcesses حد أعلى.",
+   "Gate لحماية اللوحة."
+  ]
+ },
+ "examples": [
+  {
+   "title": "توزيع العمال",
+   "difficulty": "easy",
+   "objective": "تفهم balance auto.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$queues = ['high' => 120, 'default' => 40, 'low' => 5];\n$totalWorkers = 10;\n\nfunction autoBalance(array $waiting, int $workers): array\n{\n    $total = array_sum($waiting);\n    $allocation = [];\n    $assigned = 0;\n\n    foreach ($waiting as $q => $count) {\n        $share = $total > 0 ? (int) round($workers * $count / $total) : 0;\n        $allocation[$q] = $share;\n        $assigned += $share;\n    }\n\n    while ($assigned < $workers) {\n        arsort($waiting);\n        $first = array_key_first($waiting);\n        $allocation[$first]++;\n        $assigned++;\n    }\n\n    return $allocation;\n}\n\n$allocation = autoBalance($queues, $totalWorkers);\nforeach ($allocation as $q => $n) {\n    echo $q, ': ', $n, ' عامل', \"\\n\";\n}\necho 'الإجمالي: ', array_sum($allocation), \"\\n\";",
+   "lines": [
+    [
+     "function autoBalance(...)",
+     "توزيع حسب الحمل."
+    ],
+    [
+     "$workers * $count / $total",
+     "نصيب كل طابور."
+    ],
+    [
+     "while ($assigned < $workers)",
+     "توزيع المتبقي."
+    ]
+   ],
+   "output": "high: 8 عامل\ndefault: 2 عامل\nlow: 0 عامل\nالإجمالي: 10"
+  },
+  {
+   "title": "زمن الانتظار",
+   "difficulty": "medium",
+   "objective": "تحسب زمن الانتظار المتوقع.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction waitSeconds(int $waiting, int $workers, float $avgJobSeconds): float\n{\n    if ($workers <= 0) {\n        return INF;\n    }\n    return round($waiting * $avgJobSeconds / $workers, 1);\n}\n\n$cases = [\n    ['سريع', 10, 5, 2.0],\n    ['متراكم', 500, 5, 2.0],\n    ['عمال زيادة', 100, 20, 2.0],\n    ['بدون عمال', 10, 0, 2.0],\n];\n\nforeach ($cases as [$label, $waiting, $workers, $avg]) {\n    $w = waitSeconds($waiting, $workers, $avg);\n    echo $label, ': ', $w === INF ? 'لا نهائي (مفيش عمال)' : $w . ' ثانية', \"\\n\";\n}",
+   "lines": [
+    [
+     "function waitSeconds(...)",
+     "زمن الانتظار."
+    ],
+    [
+     "if ($workers <= 0)",
+     "حماية من القسمة."
+    ],
+    [
+     "foreach ($cases ...)",
+     "أربع حالات."
+    ]
+   ],
+   "output": "سريع: 4 ثانية\nمتراكم: 200 ثانية\nعمال زيادة: 10 ثانية\nبدون عمال: لا نهائي (مفيش عمال)"
+  },
+  {
+   "title": "إعادة التشغيل بعد النشر",
+   "difficulty": "hard",
+   "objective": "تفهم أثر النشر على العمال.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$workers = [\n    ['id' => 1, 'code' => 'v1', 'busy' => false],\n    ['id' => 2, 'code' => 'v1', 'busy' => true],\n    ['id' => 3, 'code' => 'v1', 'busy' => false],\n];\n\nfunction terminate(array $workers): array\n{\n    foreach ($workers as &$w) {\n        if (!$w['busy']) {\n            $w['code'] = 'v2';\n            $w['busy'] = true;\n        }\n    }\n    return $workers;\n}\n\necho 'قبل النشر: ';\nforeach ($workers as $w) {\n    echo 'عامل ', $w['id'], '=', $w['code'], ' ';\n}\necho \"\\n\";\n\n$workers = terminate($workers);\n\necho 'بعد terminate: ';\nforeach ($workers as $w) {\n    echo 'عامل ', $w['id'], '=', $w['code'], ' ';\n}\necho \"\\n\";\n\n$busy = count(array_filter($workers, fn ($w) => $w['code'] === 'v1'));\necho 'عمال لسه على الكود القديم: ', $busy, \"\\n\";\necho 'ملاحظة: العامل المشغول بيكمل وظيفته الحالية قبل إعادة التحميل', \"\\n\";",
+   "lines": [
+    [
+     "function terminate(...)",
+     "إعادة تحميل العمال."
+    ],
+    [
+     "if (!$w['busy'])",
+     "المشغول بيكمل."
+    ],
+    [
+     "echo 'عمال لسه ...'",
+     "الباقي على القديم."
+    ]
+   ],
+   "output": "قبل النشر: عامل 1=v1 عامل 2=v1 عامل 3=v1 \nبعد terminate: عامل 1=v2 عامل 2=v1 عامل 3=v2 \nعمال لسه على الكود القديم: 1\nملاحظة: العامل المشغول بيكمل وظيفته الحالية قبل إعادة التحميل"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "لوحة بدون حماية",
+   "lang": "php",
+   "wrong": "viewHorizon بدون Gate",
+   "whyWrong": "أي حد يشوف الوظائف والبيانات.",
+   "error": "تسريب معلومات.",
+   "right": "Gate للمديرين فقط.",
+   "prevent": "احمِ اللوحة."
+  },
+  {
+   "title": "نسيان horizon:terminate",
+   "lang": "bash",
+   "wrong": "نشر بدون terminate",
+   "whyWrong": "الكود القديم شغال.",
+   "error": "أخطاء بعد النشر.",
+   "right": "أضفه لسكربت النشر.",
+   "prevent": "خطوة إلزامية."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "Horizon مش بيشتغل",
+   "meaning": "Redis مش مضبوط.",
+   "fix": "راجع QUEUE_CONNECTION=redis."
+  },
+  {
+   "error": "الوظائف بتتراكم",
+   "meaning": "maxProcesses قليل.",
+   "fix": "زد العدد أو راجع balance."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "حماية اللوحة.",
+   "terminate بعد النشر.",
+   "snapshot للمقاييس."
+  ],
+  "should": [
+   "tags للوظائف.",
+   "تنبيه على الانتظار الطويل."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "Horizon",
+   "b": "Supervisor",
+   "when": "Horizon لـRedis بلوحة، وSupervisor لأي طابور."
+  },
+  {
+   "a": "auto",
+   "b": "simple",
+   "when": "auto بيوزع حسب الحمل، وsimple عدد ثابت."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "ثبت Horizon.",
+   "hint": "composer",
+   "lang": "bash",
+   "solution": "composer require laravel/horizon && php artisan horizon:install"
+  },
+  {
+   "level": "medium",
+   "task": "احمِ اللوحة.",
+   "hint": "Gate",
+   "lang": "php",
+   "solution": "Gate::define('viewHorizon', fn (User $u) => $u->is_admin);"
+  },
+  {
+   "level": "hard",
+   "task": "أضف terminate للنشر.",
+   "hint": "artisan",
+   "lang": "bash",
+   "solution": "php artisan horizon:terminate"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيعيد تحميل العمال؟",
+   "options": [
+    "horizon:terminate",
+    "horizon",
+    "queue:restart",
+    "config:clear"
+   ],
+   "answer": 0,
+   "whyRight": "إعادة تشغيل Horizon.",
+   "whyWrong": [
+    "صح.",
+    "تشغيل.",
+    "لغير Horizon.",
+    "كاش."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيوزع العمال حسب الحمل؟",
+   "options": [
+    "balance auto",
+    "simple",
+    "tries",
+    "timeout"
+   ],
+   "answer": 0,
+   "whyRight": "توازن تلقائي.",
+   "whyWrong": [
+    "صح.",
+    "عدد ثابت.",
+    "محاولات.",
+    "وقت."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "Horizon بيدير طوابير SQS.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "Redis.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "لوحة Horizon بدون Gate، إيه الخطر؟",
+   "options": [
+    "كشف بيانات الطابور",
+    "بطء",
+    "لا خطر",
+    "تعطل"
+   ],
+   "answer": 0,
+   "whyRight": "معلومات داخلية.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "إعداد Horizon",
+  "goal": "اضبط مشرفين لثلاث طوابير مع حماية ومراقبة.",
+  "requirements": [
+   "إعداد مشرف.",
+   "ثلاث طوابير.",
+   "Gate.",
+   "snapshot.",
+   "terminate."
+  ],
+  "steps": [
+   "ثبت.",
+   "اضبط المشرف.",
+   "أضف Gate.",
+   "أضف snapshot.",
+   "أضف terminate للنشر."
+  ],
+  "lang": "php",
+  "starter": "composer require laravel/horizon",
+  "solution": "// config/horizon.php\n'environments' => [\n    'production' => [\n        'supervisor-high' => [\n            'connection' => 'redis',\n            'queue' => ['high'],\n            'balance' => 'simple',\n            'processes' => 5,\n            'tries' => 3,\n        ],\n        'supervisor-default' => [\n            'connection' => 'redis',\n            'queue' => ['default', 'low'],\n            'balance' => 'auto',\n            'minProcesses' => 1,\n            'maxProcesses' => 10,\n            'tries' => 3,\n        ],\n    ],\n],\n\n// AppServiceProvider::boot\nGate::define('viewHorizon', fn (User $user) => $user->is_admin);\n\n// scheduler\n$schedule->command('horizon:snapshot')->everyFiveMinutes();",
+  "solutionNotes": "طابور مستعجل بعمال ثابتين، والباقي بتوازن تلقائي، فالمهام الحرجة مش بتتأخر.",
+  "improvements": [
+   "أضف تنبيه انتظار.",
+   "أضف tags.",
+   "أضف توثيق."
+  ],
+  "deliverable": "إعداد + Gate + توثيق."
+ },
+ "summary": [
+  "Horizon لـRedis.",
+  "balance auto.",
+  "لوحة محمية.",
+  "terminate بعد النشر."
+ ],
+ "glossary": [
+  {
+   "ar": "مشرف",
+   "en": "Supervisor",
+   "meaning": "مجموعة عمال."
+  },
+  {
+   "ar": "توازن",
+   "en": "Balance",
+   "meaning": "توزيع."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel Horizon",
+   "url": "https://laravel.com/docs/11.x/horizon"
+  },
+  {
+   "title": "Horizon — Configuration",
+   "url": "https://laravel.com/docs/11.x/horizon#configuration"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/popular_packages/telescope",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أثبت Horizon.",
+  "أضبط المشرفين.",
+  "أراقب الطوابير."
+ ]
+}

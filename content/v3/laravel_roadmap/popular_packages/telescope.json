@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/popular_packages/telescope",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "popular_packages",
+ "topicId": "popular_packages",
+ "lessonId": "telescope",
+ "slug": "telescope",
+ "titleAr": "Telescope",
+ "titleEn": "Laravel Telescope",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 20,
+ "prerequisites": [
+  "laravel_roadmap/popular_packages/horizon"
+ ],
+ "objectives": [
+  "تثبت Telescope.",
+  "تستخدم المراقبات.",
+  "تحميه وتنظفه."
+ ],
+ "introduction": "Telescope أداة تشخيص للتطوير: بتسجل الطلبات والاستعلامات والوظائف والبريد والاستثناءات، فتشوف بالظبط إيه اللي حصل في كل طلب.",
+ "what": "التثبيت:\ncomposer require laravel/telescope --dev\nphp artisan telescope:install\nphp artisan migrate\n\nالمراقبات (watchers):\n- request: كل طلب وزمنه.\n- query: كل استعلام وزمنه.\n- job وmail وexception وlog وcache وredis.\n\nالضبط في config/telescope.php:\n- enabled: تفعيل/تعطيل.\n- only_paths: مسارات محددة.\n- ignore_paths: استثناء.\n- التخزين: database أو redis.\n\nالتنظيف: telescope:prune كل يوم.\n\nقاعدة: Telescope للتطوير فقط. في الإنتاج بيبطأ وبيخزن بيانات حساسة.",
+ "termEn": "Laravel Telescope",
+ "why": "الأخطاء في التطوير بتضيع وقت لأنك مش شايف الاستعلامات اللي اتنفذت ولا الوقت اللي كل خطوة خدته. Telescope بيدي صورة كاملة للطلب، فتلاقي سبب البطء أو الاستثناء في دقايق. لكن تفعيله في الإنتاج بيجمع بيانات شخصية ويكلف أداء، فلازم يبقى مقيد أو مقفول.",
+ "analogy": {
+  "text": "Telescope زي كاميرا مراقبة في المخزن: بتشوف كل حركة ووقتها، لكن مش بتحطها في مكان مفتوح للناس.",
+  "examples": [
+   {
+    "scene": "الكاميرا.",
+    "maps": "watchers"
+   },
+   {
+    "scene": "الوقت.",
+    "maps": "زمن الاستعلام"
+   },
+   {
+    "scene": "غرفة مقفولة.",
+    "maps": "تطوير فقط"
+   }
+  ],
+  "diagram": "request ← watchers ← storage ← /telescope",
+  "limits": "التشبيه مش بيوضح إن التسجيل نفسه بيضيف تكلفة، فتفعيل كل المراقبات بيبطأ التطبيق."
+ },
+ "terms": [
+  {
+   "ar": "مراقب",
+   "en": "Watcher",
+   "meaning": "مسجل لنوع حدث."
+  },
+  {
+   "ar": "تنظيف",
+   "en": "Prune",
+   "meaning": "حذف السجلات القديمة."
+  },
+  {
+   "ar": "مسار",
+   "en": "Path",
+   "meaning": "جزء من الرابط."
+  }
+ ],
+ "syntax": {
+  "code": "// config/telescope.php\n'enabled' => env('TELESCOPE_ENABLED', false),\n\n'watchers' => [\n    Watchers\\RequestWatcher::class => [\n        'enabled' => env('TELESCOPE_REQUEST_WATCHER', true),\n        'ignore_paths' => ['nova-api/*', 'horizon/*'],\n    ],\n    Watchers\\QueryWatcher::class => [\n        'enabled' => true,\n        'slow' => 100,\n    ],\n],\n\n// التنظيف\n$schedule->command('telescope:prune --hours=48')->daily();",
+  "lang": "php",
+  "notes": [
+   "enabled من env.",
+   "slow لحد الاستعلام البطيء.",
+   "prune للتنظيف."
+  ]
+ },
+ "examples": [
+  {
+   "title": "فلترة المسارات",
+   "difficulty": "easy",
+   "objective": "تسجل ما يهم فقط.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction shouldRecord(string $path, array $only, array $ignore): bool\n{\n    foreach ($ignore as $pattern) {\n        $regex = '#^' . str_replace('\\*', '.*', preg_quote($pattern, '#')) . '$#';\n        if (preg_match($regex, $path)) {\n            return false;\n        }\n    }\n\n    if ($only === []) {\n        return true;\n    }\n\n    foreach ($only as $pattern) {\n        $regex = '#^' . str_replace('\\*', '.*', preg_quote($pattern, '#')) . '$#';\n        if (preg_match($regex, $path)) {\n            return true;\n        }\n    }\n\n    return false;\n}\n\n$only = ['api/*'];\n$ignore = ['api/health', 'horizon/*'];\n\nforeach (['api/posts', 'api/health', 'horizon/jobs', 'web/home'] as $p) {\n    echo $p, ' → ', shouldRecord($p, $only, $ignore) ? 'يتسجل' : 'مستبعد', \"\\n\";\n}",
+   "lines": [
+    [
+     "function shouldRecord(...)",
+     "قرار التسجيل."
+    ],
+    [
+     "preg_quote ثم تحويل النجمة",
+     "مطابقة نمط."
+    ],
+    [
+     "foreach (...) ...",
+     "أربع مسارات."
+    ]
+   ],
+   "output": "api/posts → يتسجل\napi/health → مستبعد\nhorizon/jobs → مستبعد\nweb/home → مستبعد"
+  },
+  {
+   "title": "كشف الاستعلامات البطيئة",
+   "difficulty": "medium",
+   "objective": "تحسب التكرار والزمن.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$queries = [\n    ['sql' => 'select * from posts where id = ?', 'ms' => 12],\n    ['sql' => 'select * from posts where id = ?', 'ms' => 15],\n    ['sql' => 'select * from posts where id = ?', 'ms' => 11],\n    ['sql' => 'select * from users where id = ?', 'ms' => 4],\n];\n\n$threshold = 10;\n$grouped = [];\n\nforeach ($queries as $q) {\n    $grouped[$q['sql']][] = $q['ms'];\n}\n\nforeach ($grouped as $sql => $times) {\n    $total = array_sum($times);\n    $avg = round($total / count($times), 1);\n    echo count($times), '× ', $sql, ' | متوسط ', $avg, ' مللي', $total / count($times) >= $threshold ? ' ← بطيء' : '', \"\\n\";\n}\n\necho 'إجمالي الزمن: ', array_sum(array_column($queries, 'ms')), ' مللي', \"\\n\";",
+   "lines": [
+    [
+     "$grouped[$q['sql']][] = $q['ms']",
+     "تجميع حسب الاستعلام."
+    ],
+    [
+     "$total / count($times)",
+     "المتوسط."
+    ],
+    [
+     "$total / count($times) >= $threshold",
+     "كشف البطيء."
+    ]
+   ],
+   "output": "3× select * from posts where id = ? | متوسط 12.7 مللي ← بطيء\n1× select * from users where id = ? | متوسط 4 مللي\nإجمالي الزمن: 42 مللي"
+  },
+  {
+   "title": "تنظيف السجلات",
+   "difficulty": "hard",
+   "objective": "تحذف القديم وتحافظ على المهم.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$now = 1000000;\n$entries = [\n    ['type' => 'request', 'age_hours' => 2],\n    ['type' => 'request', 'age_hours' => 60],\n    ['type' => 'exception', 'age_hours' => 300],\n    ['type' => 'query', 'age_hours' => 70],\n];\n\nfunction prune(array $entries, int $keepHours, array $alwaysKeep): array\n{\n    return array_values(array_filter($entries, function ($e) use ($keepHours, $alwaysKeep) {\n        if (in_array($e['type'], $alwaysKeep, true)) {\n            return true;\n        }\n        return $e['age_hours'] <= $keepHours;\n    }));\n}\n\n$kept = prune($entries, 48, ['exception']);\necho 'قبل: ', count($entries), ' | بعد: ', count($kept), \"\\n\";\nforeach ($kept as $e) {\n    echo $e['type'], ' (', $e['age_hours'], ' ساعة)', \"\\n\";\n}\necho 'الاستثناء القديم اتحفظ؟ ', in_array('exception', array_column($kept, 'type'), true) ? 'أيوه' : 'لأ', \"\\n\";",
+   "lines": [
+    [
+     "function prune(...)",
+     "تنظيف باحتفاظ."
+    ],
+    [
+     "in_array($e['type'], $alwaysKeep, true)",
+     "استثناء مهم."
+    ],
+    [
+     "echo 'الاستثناء القديم ...'",
+     "اتحفظ."
+    ]
+   ],
+   "output": "قبل: 4 | بعد: 2\nrequest (2 ساعة)\nexception (300 ساعة)\nالاستثناء القديم اتحفظ؟ أيوه"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "Telescope في الإنتاج",
+   "lang": "php",
+   "wrong": "'enabled' => true دايماً",
+   "whyWrong": "بطء وتخزين بيانات حساسة.",
+   "error": "مخاطر خصوصية.",
+   "right": "env معطّل افتراضيًا.",
+   "prevent": "قيد البيئة."
+  },
+  {
+   "title": "عدم التنظيف",
+   "lang": "bash",
+   "wrong": "بدون telescope:prune",
+   "whyWrong": "جدول بيكبر بلا حد.",
+   "error": "قاعدة بيانات ممتلئة.",
+   "right": "prune مجدول.",
+   "prevent": "جدولة التنظيف."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الصفحة فاضية",
+   "meaning": "المراقب معطّل أو المسار مستبعد.",
+   "fix": "راجع config/telescope.php."
+  },
+  {
+   "error": "بطء في التطوير",
+   "meaning": "مراقبات كثيرة.",
+   "fix": "عطّل غير المستخدم."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "تطوير فقط.",
+   "prune مجدول.",
+   "فلترة المسارات."
+  ],
+  "should": [
+   "only_paths للتركيز.",
+   "تعطيل المراقبات غير المستخدمة."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "Telescope",
+   "b": "Horizon",
+   "when": "Telescope للتشخيص الشامل، وHorizon للطوابير."
+  },
+  {
+   "a": "only_paths",
+   "b": "ignore_paths",
+   "when": "الأول تضييق، والتاني استثناء."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "ثبت Telescope.",
+   "hint": "composer",
+   "lang": "bash",
+   "solution": "composer require laravel/telescope --dev && php artisan telescope:install"
+  },
+  {
+   "level": "medium",
+   "task": "عطّله في الإنتاج.",
+   "hint": "env",
+   "lang": "php",
+   "solution": "'enabled' => env('TELESCOPE_ENABLED', false),"
+  },
+  {
+   "level": "hard",
+   "task": "أضف تنظيف يومي.",
+   "hint": "prune",
+   "lang": "php",
+   "solution": "$schedule->command('telescope:prune --hours=48')->daily();"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إين ينفع Telescope؟",
+   "options": [
+    "التطوير",
+    "الإنتاج",
+    "الاتنين",
+    "لا مكان"
+   ],
+   "answer": 0,
+   "whyRight": "أداة تشخيص.",
+   "whyWrong": [
+    "صح.",
+    "بطء وخصوصية.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيحذف السجلات القديمة؟",
+   "options": [
+    "telescope:prune",
+    "telescope:clear",
+    "telescope:install",
+    "queue:flush"
+   ],
+   "answer": 0,
+   "whyRight": "تنظيف.",
+   "whyWrong": [
+    "صح.",
+    "مسح فوري.",
+    "تثبيت.",
+    "طابور."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "كل المراقبات لازم تكون مفعّلة.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "بتضيف تكلفة.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "ignore_paths فيها api/health، هل هيتسجل؟",
+   "options": [
+    "لأ",
+    "أيوه",
+    "أحيانًا",
+    "خطأ"
+   ],
+   "answer": 0,
+   "whyRight": "مستبعد.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "تشخيص طلب بطيء",
+  "goal": "استخدم Telescope لتحديد سبب بطء مسار، وسجل النتيجة.",
+  "requirements": [
+   "تثبيت.",
+   "فلترة.",
+   "كشف استعلامات.",
+   "تنظيف.",
+   "توثيق."
+  ],
+  "steps": [
+   "ثبت.",
+   "اضبط الفلترة.",
+   "افتح الطلب.",
+   "اقرأ الاستعلامات.",
+   "وثّق الحل."
+  ],
+  "lang": "php",
+  "starter": "composer require laravel/telescope --dev",
+  "solution": "// config/telescope.php\n'enabled' => env('TELESCOPE_ENABLED', false),\n\n'watchers' => [\n    Watchers\\RequestWatcher::class => [\n        'enabled' => true,\n        'ignore_paths' => ['horizon/*', 'telescope/*'],\n    ],\n    Watchers\\QueryWatcher::class => [\n        'enabled' => true,\n        'slow' => 100,\n    ],\n    Watchers\\ExceptionWatcher::class => ['enabled' => true],\n],\n\n// AppServiceProvider::boot أو routes/console.php\n// Schedule::command('telescope:prune --hours=48')->daily();",
+  "solutionNotes": "حد slow بيخلي الاستعلامات البطيئة تبان فورًا بدل تصفح كل الاستعلامات.",
+  "improvements": [
+   "أضف مقارنة قبل وبعد.",
+   "أضف فهرس.",
+   "أضف توثيق."
+  ],
+  "deliverable": "إعداد + تقرير تشخيص."
+ },
+ "summary": [
+  "Telescope للتشخيص.",
+  "watchers للمراقبة.",
+  "فلترة المسارات.",
+  "prune وenv."
+ ],
+ "glossary": [
+  {
+   "ar": "مراقب",
+   "en": "Watcher",
+   "meaning": "مسجل حدث."
+  },
+  {
+   "ar": "تنظيف",
+   "en": "Prune",
+   "meaning": "حذف قديم."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel Telescope",
+   "url": "https://laravel.com/docs/11.x/telescope"
+  },
+  {
+   "title": "Telescope — Watchers",
+   "url": "https://laravel.com/docs/11.x/telescope#watchers"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/package_development/creating_packages",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أثبت Telescope.",
+  "أستخدم المراقبات.",
+  "أحميه وأنظفه."
+ ]
+}

@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/deployment_platforms/laravel_vapor",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "deployment_platforms",
+ "topicId": "deployment_platforms",
+ "lessonId": "laravel_vapor",
+ "slug": "laravel-vapor",
+ "titleAr": "Laravel Vapor",
+ "titleEn": "Laravel Vapor",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "laravel_roadmap/deployment_platforms/laravel_forge"
+ ],
+ "objectives": [
+  "تفهم serverless.",
+  "تعرف قيود Vapor.",
+  "تقرر متى تستخدمه."
+ ],
+ "introduction": "Vapor بيشغل Laravel على AWS Lambda بدون سيرفرات تديرها. بيتوسع تلقائيًا مع الحمل، لكنه بيفرض قيود مهمة: مفيش ملفات محلية دائمة، وكل طلب بيبدأ من جديد.",
+ "what": "المتطلبات:\ncomposer require laravel/vapor-core\nnpm install -D laravel-vapor\nvapor init\n\nملف vapor.yaml بيحدد:\n- id وname وenvironments.\n- storage: S3 bucket.\n- database: RDS.\n- cache وqueue (SQS).\n- assets للـCDN.\n\nالنشر: vapor deploy production\n\nقيود لازم تعرفها:\n- الملفات المحلية مش دائمة → استخدم S3.\n- الجلسات والكاش لازم خارجيين (Redis/DB).\n- وقت التنفيذ محدود → الوظائف الطويلة للطابور.\n- بدء بارد (cold start) بيضيف زمن.",
+ "termEn": "Laravel Vapor",
+ "why": "التوسع التلقائي بيمنع تعطل عند الحمل المفاجئ، وده مكسب حقيقي. لكن نقل تطبيق مكتوب على افتراض سيرفر دائم بيفشل: كتابة ملفات محلية بتضيع، والجلسات على القرص بتتلغي. الفهم المسبق للقيود هو اللي بيفرق بين ترحيل ناجح وأعطال متكررة في الإنتاج.",
+ "analogy": {
+  "text": "Vapor زي استئجار غرفة في فندق: بتيجي تلاقيها مجهزة، ولما تمشي مفيش حاجة من حاجتك بتفضل في الدرج.",
+  "examples": [
+   {
+    "scene": "غرفة جاهزة.",
+    "maps": "Lambda"
+   },
+   {
+    "scene": "مفيش درج ليك.",
+    "maps": "بدون ملفات محلية"
+   },
+   {
+    "scene": "حجز تلقائي للزحمة.",
+    "maps": "توسع"
+   }
+  ],
+  "diagram": "request ← Lambda ← S3 + RDS + SQS",
+  "limits": "التشبيه مش بيوضح إن كل طلب ممكن يبدأ في نسخة مختلفة، فالحالة لازم تكون خارجية بالكامل."
+ },
+ "terms": [
+  {
+   "ar": "بلا سيرفر",
+   "en": "Serverless",
+   "meaning": "تشغيل بدون إدارة سيرفر."
+  },
+  {
+   "ar": "بدء بارد",
+   "en": "Cold start",
+   "meaning": "تأخير أول تشغيل."
+  },
+  {
+   "ar": "توسع تلقائي",
+   "en": "Auto scaling",
+   "meaning": "زيادة نسخ حسب الحمل."
+  }
+ ],
+ "syntax": {
+  "code": "// vapor.yaml\nid: 1234\nname: my-app\nenvironments:\n  production:\n    storage: my-app-storage\n    database: my-app-db\n    cache: my-app-cache\n    queue: my-app-queue\n    build:\n      - 'composer install --no-dev'\n      - 'php artisan migrate --force'\n\n// النشر\n// vapor deploy production",
+  "lang": "php",
+  "notes": [
+   "storage على S3.",
+   "cache خارجي.",
+   "build خطوات البناء."
+  ]
+ },
+ "examples": [
+  {
+   "title": "ملفات مؤقتة",
+   "difficulty": "easy",
+   "objective": "تفهم مشكلة التخزين المحلي.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction storeLocal(string $file, array &$instanceFiles): string\n{\n    $instanceFiles[$file] = true;\n    return 'محفوظ في نسخة الطلب';\n}\n\nfunction nextRequest(array &$instanceFiles): array\n{\n    // كل طلب ممكن يبدأ في نسخة جديدة\n    $instanceFiles = [];\n    return $instanceFiles;\n}\n\n$files = [];\nstoreLocal('report.pdf', $files);\necho 'داخل نفس الطلب: ', count($files), ' ملف', \"\\n\";\n\n$files = nextRequest($files);\necho 'في الطلب التالي: ', count($files), ' ملف', \"\\n\";\necho 'الحل: S3 عبر Storage::disk(\\'s3\\')', \"\\n\";",
+   "lines": [
+    [
+     "function storeLocal(...)",
+     "تخزين محلي."
+    ],
+    [
+     "nextRequest يعيد التهيئة",
+     "نسخة جديدة."
+    ],
+    [
+     "echo 'الحل: S3 ...'",
+     "التخزين الخارجي."
+    ]
+   ],
+   "output": "داخل نفس الطلب: 1 ملف\nفي الطلب التالي: 0 ملف\nالحل: S3 عبر Storage::disk('s3')"
+  },
+  {
+   "title": "توسع تلقائي",
+   "difficulty": "medium",
+   "objective": "تقارن التكلفة والتوسع.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction instances(int $requestsPerSecond, int $perInstance = 10, int $max = 200): int\n{\n    return min($max, (int) ceil($requestsPerSecond / $perInstance));\n}\n\nforeach ([5, 50, 500, 5000] as $rps) {\n    echo $rps, ' طلب/ثانية → ', instances($rps), ' نسخة', \"\\n\";\n}\n\necho 'ملاحظة: التوسع بيقلل الانتظار لكن التكلفة بتزيد مع عدد الطلبات', \"\\n\";",
+   "lines": [
+    [
+     "function instances(...)",
+     "حساب النسخ."
+    ],
+    [
+     "min($max, ceil(...))",
+     "حد أقصى."
+    ],
+    [
+     "foreach ([5, 50, 500, 5000])",
+     "أربع أحمال."
+    ]
+   ],
+   "output": "5 طلب/ثانية → 1 نسخة\n50 طلب/ثانية → 5 نسخة\n500 طلب/ثانية → 50 نسخة\n5000 طلب/ثانية → 200 نسخة\nملاحظة: التوسع بيقلل الانتظار لكن التكلفة بتزيد مع عدد الطلبات"
+  },
+  {
+   "title": "اختيار المنصة",
+   "difficulty": "hard",
+   "objective": "تقرر حسب متطلبات التطبيق.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction choose(array $needs): string\n{\n    if (!empty($needs['local_files']) || !empty($needs['long_running'])) {\n        return 'سيرفر تقليدي (Forge / VPS)';\n    }\n    if (!empty($needs['unpredictable_traffic'])) {\n        return 'Vapor (serverless)';\n    }\n    if (!empty($needs['low_ops'])) {\n        return 'منصة مُدارة';\n    }\n    return 'Forge';\n}\n\n$cases = [\n    ['فيديوهات محلية', ['local_files' => true]],\n    ['حمل متغير', ['unpredictable_traffic' => true]],\n    ['مهام طويلة', ['long_running' => true]],\n    ['تطبيق عادي', []],\n];\n\nforeach ($cases as [$label, $needs]) {\n    echo $label, ' → ', choose($needs), \"\\n\";\n}",
+   "lines": [
+    [
+     "function choose(...)",
+     "قرار المنصة."
+    ],
+    [
+     "if (!empty($needs['local_files']) ...)",
+     "قيود أولًا."
+    ],
+    [
+     "foreach ($cases ...)",
+     "أربع حالات."
+    ]
+   ],
+   "output": "فيديوهات محلية → سيرفر تقليدي (Forge / VPS)\nحمل متغير → Vapor (serverless)\nمهام طويلة → سيرفر تقليدي (Forge / VPS)\nتطبيق عادي → Forge"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "كتابة ملفات محلية",
+   "lang": "php",
+   "wrong": "Storage::disk('local')->put(...)",
+   "whyWrong": "بتضيع بعد الطلب.",
+   "error": "ملفات مفقودة.",
+   "right": "قرص s3.",
+   "prevent": "كل التخزين خارجي."
+  },
+  {
+   "title": "مهام طويلة في الطلب",
+   "lang": "php",
+   "wrong": "تقرير ثقيل متزامن",
+   "whyWrong": "وقت التنفيذ محدود.",
+   "error": "طلب بيفشل.",
+   "right": "وظيفة في الطابور.",
+   "prevent": "استخدم queue."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الجلسات بتضيع",
+   "meaning": "تخزين محلي.",
+   "fix": "استخدم redis أو database."
+  },
+  {
+   "error": "طلب بطيء أول مرة",
+   "meaning": "cold start.",
+   "fix": "زد الذاكرة أو قلل التبعيات."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "تخزين خارجي.",
+   "طابور للمهام الطويلة.",
+   "جلسات خارجية."
+  ],
+  "should": [
+   "assets على CDN.",
+   "مراقبة cold start."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "Vapor",
+   "b": "Forge",
+   "when": "Vapor بلا سيرفر، وForge سيرفر ثابت."
+  },
+  {
+   "a": "lambda",
+   "b": "container",
+   "when": "الأول لحظي، والتاني لعملية مستمرة."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "جهز Vapor.",
+   "hint": "vapor init",
+   "lang": "bash",
+   "solution": "composer require laravel/vapor-core && vapor init"
+  },
+  {
+   "level": "medium",
+   "task": "انشر للبيئة.",
+   "hint": "deploy",
+   "lang": "bash",
+   "solution": "vapor deploy production"
+  },
+  {
+   "level": "hard",
+   "task": "حوّل التخزين لـS3.",
+   "hint": "disk",
+   "lang": "php",
+   "solution": "Storage::disk('s3')->put($path, $contents);"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه أكبر قيد في Vapor؟",
+   "options": [
+    "مفيش ملفات محلية دائمة",
+    "لا يدعم MySQL",
+    "لا يدعم HTTPS",
+    "بدون طابور"
+   ],
+   "answer": 0,
+   "whyRight": "نسخة جديدة لكل طلب.",
+   "whyWrong": [
+    "صح.",
+    "مدعوم.",
+    "مدعوم.",
+    "SQS."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إين تحفظ الملفات؟",
+   "options": [
+    "S3",
+    "storage/app",
+    "public",
+    "tmp"
+   ],
+   "answer": 0,
+   "whyRight": "تخزين خارجي.",
+   "whyWrong": [
+    "صح.",
+    "محلي مؤقت.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "Vapor مناسب لمعالجة فيديو طويلة متزامنة.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "وقت محدود.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "كتابة ملف محلي ثم طلب تاني، إيه النتيجة؟",
+   "options": [
+    "الملف مش موجود",
+    "موجود",
+    "بطء",
+    "خطأ 500"
+   ],
+   "answer": 0,
+   "whyRight": "نسخة مختلفة.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "ترحيل لـVapor",
+  "goal": "قائمة تغييرات مطلوبة لترحيل تطبيق من سيرفر إلى Vapor.",
+  "requirements": [
+   "تخزين خارجي.",
+   "جلسات خارجية.",
+   "طابور.",
+   "build.",
+   "توثيق."
+  ],
+  "steps": [
+   "احصر الملفات المحلية.",
+   "حوّلها لـS3.",
+   "اضبط الجلسات.",
+   "اضبط الطابور.",
+   "انشر."
+  ],
+  "lang": "php",
+  "starter": "vapor init",
+  "solution": "// vapor.yaml\nid: 1234\nname: my-app\nenvironments:\n  production:\n    storage: my-app-storage\n    database: my-app-db\n    cache: my-app-cache\n    queue: my-app-queue\n    build:\n      - 'composer install --no-dev --optimize-autoloader'\n      - 'php artisan migrate --force'\n\n// .env\nFILESYSTEM_DISK=s3\nSESSION_DRIVER=redis\nCACHE_STORE=redis\nQUEUE_CONNECTION=sqs",
+  "solutionNotes": "تحويل الأقراص والجلسات لخدمات خارجية هو الخطوة الأساسية، والباقي تفاصيل.",
+  "improvements": [
+   "أضف CDN للأصول.",
+   "أضف مراقبة.",
+   "أضف اختبار."
+  ],
+  "deliverable": "إعداد + قائمة تغييرات."
+ },
+ "summary": [
+  "Vapor serverless.",
+  "S3 للتخزين.",
+  "جلسات خارجية.",
+  "قيود الوقت."
+ ],
+ "glossary": [
+  {
+   "ar": "بلا سيرفر",
+   "en": "Serverless",
+   "meaning": "بدون إدارة سيرفر."
+  },
+  {
+   "ar": "بدء بارد",
+   "en": "Cold start",
+   "meaning": "تأخير أول تشغيل."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel Vapor",
+   "url": "https://docs.vapor.build/introduction"
+  },
+  {
+   "title": "Vapor — Requirements",
+   "url": "https://docs.vapor.build/1.0/projects/environments"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/deployment_platforms/shared_hosting",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أفهم serverless.",
+  "أعرف القيود.",
+  "أقرر المنصة."
+ ]
+}
