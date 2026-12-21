@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T21:28:10.145Z
+Generated: 2026-12-21T21:42:11.886Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -116,7 +116,7 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 108 | django_roadmap | Django REST Framework | Pagination | `django_roadmap/drf_advanced/pagination` | yes | COMPLETE |
 | 109 | django_roadmap | Django REST Framework | Filtering و Searching | `django_roadmap/drf_advanced/filtering` | yes | COMPLETE |
 | 110 | django_roadmap | Django REST Framework | Throttling | `django_roadmap/drf_advanced/throttling` | yes | COMPLETE |
-| 111 | django_roadmap | Testing | unittest Framework | `django_roadmap/testing_basics/unittest` | yes | CONTENT_VALIDATED |
+| 111 | django_roadmap | Testing | unittest Framework | `django_roadmap/testing_basics/unittest` | yes | CODE_TESTED |
 | 112 | django_roadmap | Testing | TestCase Class | `django_roadmap/testing_basics/testcase` | yes | CONTENT_VALIDATED |
 | 113 | django_roadmap | Testing | Running Tests | `django_roadmap/testing_basics/running_tests` | yes | CONTENT_VALIDATED |
 | 114 | django_roadmap | Testing | Test Client | `django_roadmap/testing_advanced/test_client` | yes | CONTENT_VALIDATED |
@@ -178,17 +178,17 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 170 | git_roadmap | Remote Repositories | fetch vs pull | `git_roadmap/sync_remote/fetch_vs_pull` | yes | CODE_TESTED |
 | 171 | git_roadmap | GitHub و Collaboration | إنشاء حساب GitHub | `git_roadmap/github_basics/github_account` | yes | CODE_TESTED |
 | 172 | git_roadmap | GitHub و Collaboration | SSH Keys | `git_roadmap/github_basics/ssh_keys` | yes | CODE_TESTED |
-| 173 | git_roadmap | GitHub و Collaboration | Personal Access Tokens | `git_roadmap/github_basics/personal_access_token` | — | NOT_STARTED |
-| 174 | git_roadmap | GitHub و Collaboration | Creating Pull Requests | `git_roadmap/pull_requests/creating_pr` | — | NOT_STARTED |
-| 175 | git_roadmap | GitHub و Collaboration | Reviewing PRs | `git_roadmap/pull_requests/reviewing_pr` | — | NOT_STARTED |
-| 176 | git_roadmap | GitHub و Collaboration | Merging PRs | `git_roadmap/pull_requests/merging_pr` | — | NOT_STARTED |
-| 177 | git_roadmap | GitHub و Collaboration | Fork Repository | `git_roadmap/forking/fork_repo` | — | NOT_STARTED |
-| 178 | git_roadmap | GitHub و Collaboration | Upstream Remote | `git_roadmap/forking/upstream` | — | NOT_STARTED |
-| 179 | git_roadmap | GitHub و Collaboration | Contributing to Open Source | `git_roadmap/forking/contributing` | — | NOT_STARTED |
-| 180 | git_roadmap | GitHub و Collaboration | Issues | `git_roadmap/github_features/issues` | — | NOT_STARTED |
-| 181 | git_roadmap | GitHub و Collaboration | Projects | `git_roadmap/github_features/projects` | — | NOT_STARTED |
-| 182 | git_roadmap | GitHub و Collaboration | GitHub Actions | `git_roadmap/github_features/github_actions` | — | NOT_STARTED |
-| 183 | git_roadmap | GitHub و Collaboration | GitHub Pages | `git_roadmap/github_features/github_pages` | — | NOT_STARTED |
+| 173 | git_roadmap | GitHub و Collaboration | Personal Access Tokens | `git_roadmap/github_basics/personal_access_token` | yes | CODE_TESTED |
+| 174 | git_roadmap | GitHub و Collaboration | Creating Pull Requests | `git_roadmap/pull_requests/creating_pr` | yes | CODE_TESTED |
+| 175 | git_roadmap | GitHub و Collaboration | Reviewing PRs | `git_roadmap/pull_requests/reviewing_pr` | yes | CODE_TESTED |
+| 176 | git_roadmap | GitHub و Collaboration | Merging PRs | `git_roadmap/pull_requests/merging_pr` | yes | CODE_TESTED |
+| 177 | git_roadmap | GitHub و Collaboration | Fork Repository | `git_roadmap/forking/fork_repo` | yes | CODE_TESTED |
+| 178 | git_roadmap | GitHub و Collaboration | Upstream Remote | `git_roadmap/forking/upstream` | yes | CODE_TESTED |
+| 179 | git_roadmap | GitHub و Collaboration | Contributing to Open Source | `git_roadmap/forking/contributing` | yes | CODE_TESTED |
+| 180 | git_roadmap | GitHub و Collaboration | Issues | `git_roadmap/github_features/issues` | yes | CODE_TESTED |
+| 181 | git_roadmap | GitHub و Collaboration | Projects | `git_roadmap/github_features/projects` | yes | CODE_TESTED |
+| 182 | git_roadmap | GitHub و Collaboration | GitHub Actions | `git_roadmap/github_features/github_actions` | yes | CODE_TESTED |
+| 183 | git_roadmap | GitHub و Collaboration | GitHub Pages | `git_roadmap/github_features/github_pages` | yes | CODE_TESTED |
 | 184 | git_roadmap | Undoing Changes | git restore | `git_roadmap/basic_undo/git_restore` | — | NOT_STARTED |
 | 185 | git_roadmap | Undoing Changes | git reset | `git_roadmap/basic_undo/git_reset` | — | NOT_STARTED |
 | 186 | git_roadmap | Undoing Changes | Reset Modes (--soft, --mixed, --hard) | `git_roadmap/basic_undo/reset_modes` | — | NOT_STARTED |
@@ -368,34 +368,34 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 360 | javascript_roadmap | المستوى المتقدم والاحتراف | Babel | `javascript_roadmap/tooling/babel` | yes | CODE_TESTED |
 | 361 | javascript_roadmap | المستوى المتقدم والاحتراف | ESLint | `javascript_roadmap/tooling/eslint` | yes | CODE_TESTED |
 | 362 | javascript_roadmap | المستوى المتقدم والاحتراف | NPM و Yarn | `javascript_roadmap/tooling/npm_yarn` | yes | CODE_TESTED |
-| 363 | laravel_roadmap | المتطلبات الأساسية | PHP OOP | `laravel_roadmap/php_knowledge/php_oop` | — | NOT_STARTED |
-| 364 | laravel_roadmap | المتطلبات الأساسية | Namespaces | `laravel_roadmap/php_knowledge/php_namespaces` | — | NOT_STARTED |
-| 365 | laravel_roadmap | المتطلبات الأساسية | Composer | `laravel_roadmap/php_knowledge/composer` | — | NOT_STARTED |
-| 366 | laravel_roadmap | المتطلبات الأساسية | MVC Pattern | `laravel_roadmap/web_basics/mvc_pattern` | — | NOT_STARTED |
-| 367 | laravel_roadmap | المتطلبات الأساسية | HTTP Methods | `laravel_roadmap/web_basics/http_methods` | — | NOT_STARTED |
-| 368 | laravel_roadmap | المتطلبات الأساسية | REST API Basics | `laravel_roadmap/web_basics/rest_api` | — | NOT_STARTED |
-| 369 | laravel_roadmap | مقدمة في Laravel | نظرة عامة على Laravel | `laravel_roadmap/what_is_laravel/laravel_overview` | — | NOT_STARTED |
-| 370 | laravel_roadmap | مقدمة في Laravel | مميزات Laravel | `laravel_roadmap/what_is_laravel/laravel_features` | — | NOT_STARTED |
-| 371 | laravel_roadmap | مقدمة في Laravel | Laravel Ecosystem | `laravel_roadmap/what_is_laravel/laravel_ecosystem` | — | NOT_STARTED |
-| 372 | laravel_roadmap | مقدمة في Laravel | Laravel Installer | `laravel_roadmap/installation/laravel_installer` | — | NOT_STARTED |
-| 373 | laravel_roadmap | مقدمة في Laravel | Laravel Sail (Docker) | `laravel_roadmap/installation/laravel_sail` | — | NOT_STARTED |
-| 374 | laravel_roadmap | مقدمة في Laravel | هيكل المشروع | `laravel_roadmap/installation/project_structure` | — | NOT_STARTED |
-| 375 | laravel_roadmap | مقدمة في Laravel | .env File | `laravel_roadmap/configuration/env_file` | — | NOT_STARTED |
-| 376 | laravel_roadmap | مقدمة في Laravel | Config Files | `laravel_roadmap/configuration/config_files` | — | NOT_STARTED |
-| 377 | laravel_roadmap | مقدمة في Laravel | Application Key | `laravel_roadmap/configuration/app_key` | — | NOT_STARTED |
-| 378 | laravel_roadmap | Routing | Route Definition | `laravel_roadmap/basic_routing/route_definition` | — | NOT_STARTED |
-| 379 | laravel_roadmap | Routing | Route Methods (GET, POST, PUT, DELETE) | `laravel_roadmap/basic_routing/route_methods` | — | NOT_STARTED |
-| 380 | laravel_roadmap | Routing | Route Parameters | `laravel_roadmap/basic_routing/route_parameters` | — | NOT_STARTED |
-| 381 | laravel_roadmap | Routing | Named Routes | `laravel_roadmap/advanced_routing/named_routes` | — | NOT_STARTED |
-| 382 | laravel_roadmap | Routing | Route Groups | `laravel_roadmap/advanced_routing/route_groups` | — | NOT_STARTED |
-| 383 | laravel_roadmap | Routing | Route Middleware | `laravel_roadmap/advanced_routing/route_middleware` | — | NOT_STARTED |
-| 384 | laravel_roadmap | Routing | Resource Routes | `laravel_roadmap/advanced_routing/resource_routes` | — | NOT_STARTED |
-| 385 | laravel_roadmap | Controllers | Creating Controllers | `laravel_roadmap/basic_controllers/creating_controllers` | — | NOT_STARTED |
-| 386 | laravel_roadmap | Controllers | Controller Methods | `laravel_roadmap/basic_controllers/controller_methods` | — | NOT_STARTED |
+| 363 | laravel_roadmap | المتطلبات الأساسية | PHP OOP | `laravel_roadmap/php_knowledge/php_oop` | yes | CONTENT_VALIDATED |
+| 364 | laravel_roadmap | المتطلبات الأساسية | Namespaces | `laravel_roadmap/php_knowledge/php_namespaces` | yes | CONTENT_VALIDATED |
+| 365 | laravel_roadmap | المتطلبات الأساسية | Composer | `laravel_roadmap/php_knowledge/composer` | yes | CONTENT_VALIDATED |
+| 366 | laravel_roadmap | المتطلبات الأساسية | MVC Pattern | `laravel_roadmap/web_basics/mvc_pattern` | yes | CONTENT_VALIDATED |
+| 367 | laravel_roadmap | المتطلبات الأساسية | HTTP Methods | `laravel_roadmap/web_basics/http_methods` | yes | CONTENT_VALIDATED |
+| 368 | laravel_roadmap | المتطلبات الأساسية | REST API Basics | `laravel_roadmap/web_basics/rest_api` | yes | CONTENT_VALIDATED |
+| 369 | laravel_roadmap | مقدمة في Laravel | نظرة عامة على Laravel | `laravel_roadmap/what_is_laravel/laravel_overview` | yes | CONTENT_VALIDATED |
+| 370 | laravel_roadmap | مقدمة في Laravel | مميزات Laravel | `laravel_roadmap/what_is_laravel/laravel_features` | yes | CONTENT_VALIDATED |
+| 371 | laravel_roadmap | مقدمة في Laravel | Laravel Ecosystem | `laravel_roadmap/what_is_laravel/laravel_ecosystem` | yes | CONTENT_VALIDATED |
+| 372 | laravel_roadmap | مقدمة في Laravel | Laravel Installer | `laravel_roadmap/installation/laravel_installer` | yes | CONTENT_VALIDATED |
+| 373 | laravel_roadmap | مقدمة في Laravel | Laravel Sail (Docker) | `laravel_roadmap/installation/laravel_sail` | yes | CONTENT_VALIDATED |
+| 374 | laravel_roadmap | مقدمة في Laravel | هيكل المشروع | `laravel_roadmap/installation/project_structure` | yes | CONTENT_VALIDATED |
+| 375 | laravel_roadmap | مقدمة في Laravel | .env File | `laravel_roadmap/configuration/env_file` | yes | CONTENT_VALIDATED |
+| 376 | laravel_roadmap | مقدمة في Laravel | Config Files | `laravel_roadmap/configuration/config_files` | yes | CONTENT_VALIDATED |
+| 377 | laravel_roadmap | مقدمة في Laravel | Application Key | `laravel_roadmap/configuration/app_key` | yes | CONTENT_VALIDATED |
+| 378 | laravel_roadmap | Routing | Route Definition | `laravel_roadmap/basic_routing/route_definition` | yes | CONTENT_VALIDATED |
+| 379 | laravel_roadmap | Routing | Route Methods (GET, POST, PUT, DELETE) | `laravel_roadmap/basic_routing/route_methods` | yes | CONTENT_VALIDATED |
+| 380 | laravel_roadmap | Routing | Route Parameters | `laravel_roadmap/basic_routing/route_parameters` | yes | CONTENT_VALIDATED |
+| 381 | laravel_roadmap | Routing | Named Routes | `laravel_roadmap/advanced_routing/named_routes` | yes | CONTENT_VALIDATED |
+| 382 | laravel_roadmap | Routing | Route Groups | `laravel_roadmap/advanced_routing/route_groups` | yes | CONTENT_VALIDATED |
+| 383 | laravel_roadmap | Routing | Route Middleware | `laravel_roadmap/advanced_routing/route_middleware` | yes | CONTENT_VALIDATED |
+| 384 | laravel_roadmap | Routing | Resource Routes | `laravel_roadmap/advanced_routing/resource_routes` | yes | CONTENT_VALIDATED |
+| 385 | laravel_roadmap | Controllers | Creating Controllers | `laravel_roadmap/basic_controllers/creating_controllers` | yes | CONTENT_VALIDATED |
+| 386 | laravel_roadmap | Controllers | Controller Methods | `laravel_roadmap/basic_controllers/controller_methods` | yes | CONTENT_VALIDATED |
 | 387 | laravel_roadmap | Controllers | Single Action Controllers | `laravel_roadmap/basic_controllers/single_action_controllers` | — | NOT_STARTED |
-| 388 | laravel_roadmap | Controllers | RESTful Resources | `laravel_roadmap/resource_controllers/restful_resources` | — | NOT_STARTED |
-| 389 | laravel_roadmap | Controllers | Resource Methods (index, create, store, etc.) | `laravel_roadmap/resource_controllers/resource_methods` | — | NOT_STARTED |
-| 390 | laravel_roadmap | Controllers | API Resource Controllers | `laravel_roadmap/resource_controllers/api_resources` | — | NOT_STARTED |
+| 388 | laravel_roadmap | Controllers | RESTful Resources | `laravel_roadmap/resource_controllers/restful_resources` | yes | CONTENT_VALIDATED |
+| 389 | laravel_roadmap | Controllers | Resource Methods (index, create, store, etc.) | `laravel_roadmap/resource_controllers/resource_methods` | yes | CONTENT_VALIDATED |
+| 390 | laravel_roadmap | Controllers | API Resource Controllers | `laravel_roadmap/resource_controllers/api_resources` | yes | CONTENT_VALIDATED |
 | 391 | laravel_roadmap | Controllers | Constructor Injection | `laravel_roadmap/dependency_injection/constructor_injection` | — | NOT_STARTED |
 | 392 | laravel_roadmap | Controllers | Method Injection | `laravel_roadmap/dependency_injection/method_injection` | — | NOT_STARTED |
 | 393 | laravel_roadmap | Views و Blade Templates | Blade Syntax | `laravel_roadmap/blade_basics/blade_syntax` | — | NOT_STARTED |
@@ -417,26 +417,26 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 409 | laravel_roadmap | Database و Eloquent ORM | Retrieving Models | `laravel_roadmap/eloquent_basics/retrieving_models` | — | NOT_STARTED |
 | 410 | laravel_roadmap | Database و Eloquent ORM | Inserting و Updating Models | `laravel_roadmap/eloquent_basics/inserting_updating` | — | NOT_STARTED |
 | 411 | laravel_roadmap | Database و Eloquent ORM | Deleting Models | `laravel_roadmap/eloquent_basics/deleting_models` | — | NOT_STARTED |
-| 412 | laravel_roadmap | Database و Eloquent ORM | One to One | `laravel_roadmap/eloquent_relationships/one_to_one` | — | NOT_STARTED |
-| 413 | laravel_roadmap | Database و Eloquent ORM | One to Many | `laravel_roadmap/eloquent_relationships/one_to_many` | — | NOT_STARTED |
-| 414 | laravel_roadmap | Database و Eloquent ORM | Many to Many | `laravel_roadmap/eloquent_relationships/many_to_many` | — | NOT_STARTED |
-| 415 | laravel_roadmap | Database و Eloquent ORM | Polymorphic Relationships | `laravel_roadmap/eloquent_relationships/polymorphic` | — | NOT_STARTED |
-| 416 | laravel_roadmap | Database و Eloquent ORM | Accessors و Mutators | `laravel_roadmap/eloquent_advanced/accessors_mutators` | — | NOT_STARTED |
-| 417 | laravel_roadmap | Database و Eloquent ORM | Query Scopes | `laravel_roadmap/eloquent_advanced/scopes` | — | NOT_STARTED |
-| 418 | laravel_roadmap | Database و Eloquent ORM | Eloquent Events | `laravel_roadmap/eloquent_advanced/events` | — | NOT_STARTED |
-| 419 | laravel_roadmap | Database و Eloquent ORM | Eloquent Collections | `laravel_roadmap/eloquent_advanced/collections` | — | NOT_STARTED |
-| 420 | laravel_roadmap | Forms و Validation | Accessing Input | `laravel_roadmap/request_handling/accessing_input` | — | NOT_STARTED |
-| 421 | laravel_roadmap | Forms و Validation | Request Methods | `laravel_roadmap/request_handling/request_methods` | — | NOT_STARTED |
-| 422 | laravel_roadmap | Forms و Validation | File Uploads | `laravel_roadmap/request_handling/file_uploads` | — | NOT_STARTED |
-| 423 | laravel_roadmap | Forms و Validation | Validation Basics | `laravel_roadmap/validation/validation_basics` | — | NOT_STARTED |
-| 424 | laravel_roadmap | Forms و Validation | Validation Rules | `laravel_roadmap/validation/validation_rules` | — | NOT_STARTED |
-| 425 | laravel_roadmap | Forms و Validation | Form Request Validation | `laravel_roadmap/validation/form_requests` | — | NOT_STARTED |
-| 426 | laravel_roadmap | Forms و Validation | Custom Validation Rules | `laravel_roadmap/validation/custom_validation` | — | NOT_STARTED |
-| 427 | laravel_roadmap | Authentication و Authorization | Laravel Breeze | `laravel_roadmap/authentication/laravel_breeze` | — | NOT_STARTED |
-| 428 | laravel_roadmap | Authentication و Authorization | Laravel Jetstream | `laravel_roadmap/authentication/laravel_jetstream` | — | NOT_STARTED |
-| 429 | laravel_roadmap | Authentication و Authorization | Manual Authentication | `laravel_roadmap/authentication/manual_auth` | — | NOT_STARTED |
-| 430 | laravel_roadmap | Authentication و Authorization | Password Reset | `laravel_roadmap/authentication/password_reset` | — | NOT_STARTED |
-| 431 | laravel_roadmap | Authentication و Authorization | Gates | `laravel_roadmap/authorization/gates` | — | NOT_STARTED |
+| 412 | laravel_roadmap | Database و Eloquent ORM | One to One | `laravel_roadmap/eloquent_relationships/one_to_one` | yes | CONTENT_VALIDATED |
+| 413 | laravel_roadmap | Database و Eloquent ORM | One to Many | `laravel_roadmap/eloquent_relationships/one_to_many` | yes | CONTENT_VALIDATED |
+| 414 | laravel_roadmap | Database و Eloquent ORM | Many to Many | `laravel_roadmap/eloquent_relationships/many_to_many` | yes | CONTENT_VALIDATED |
+| 415 | laravel_roadmap | Database و Eloquent ORM | Polymorphic Relationships | `laravel_roadmap/eloquent_relationships/polymorphic` | yes | CONTENT_VALIDATED |
+| 416 | laravel_roadmap | Database و Eloquent ORM | Accessors و Mutators | `laravel_roadmap/eloquent_advanced/accessors_mutators` | yes | CONTENT_VALIDATED |
+| 417 | laravel_roadmap | Database و Eloquent ORM | Query Scopes | `laravel_roadmap/eloquent_advanced/scopes` | yes | CONTENT_VALIDATED |
+| 418 | laravel_roadmap | Database و Eloquent ORM | Eloquent Events | `laravel_roadmap/eloquent_advanced/events` | yes | CONTENT_VALIDATED |
+| 419 | laravel_roadmap | Database و Eloquent ORM | Eloquent Collections | `laravel_roadmap/eloquent_advanced/collections` | yes | CONTENT_VALIDATED |
+| 420 | laravel_roadmap | Forms و Validation | Accessing Input | `laravel_roadmap/request_handling/accessing_input` | yes | CONTENT_VALIDATED |
+| 421 | laravel_roadmap | Forms و Validation | Request Methods | `laravel_roadmap/request_handling/request_methods` | yes | CONTENT_VALIDATED |
+| 422 | laravel_roadmap | Forms و Validation | File Uploads | `laravel_roadmap/request_handling/file_uploads` | yes | CONTENT_VALIDATED |
+| 423 | laravel_roadmap | Forms و Validation | Validation Basics | `laravel_roadmap/validation/validation_basics` | yes | CONTENT_VALIDATED |
+| 424 | laravel_roadmap | Forms و Validation | Validation Rules | `laravel_roadmap/validation/validation_rules` | yes | CONTENT_VALIDATED |
+| 425 | laravel_roadmap | Forms و Validation | Form Request Validation | `laravel_roadmap/validation/form_requests` | yes | CONTENT_VALIDATED |
+| 426 | laravel_roadmap | Forms و Validation | Custom Validation Rules | `laravel_roadmap/validation/custom_validation` | yes | CONTENT_VALIDATED |
+| 427 | laravel_roadmap | Authentication و Authorization | Laravel Breeze | `laravel_roadmap/authentication/laravel_breeze` | yes | CONTENT_VALIDATED |
+| 428 | laravel_roadmap | Authentication و Authorization | Laravel Jetstream | `laravel_roadmap/authentication/laravel_jetstream` | yes | CONTENT_VALIDATED |
+| 429 | laravel_roadmap | Authentication و Authorization | Manual Authentication | `laravel_roadmap/authentication/manual_auth` | yes | CONTENT_VALIDATED |
+| 430 | laravel_roadmap | Authentication و Authorization | Password Reset | `laravel_roadmap/authentication/password_reset` | yes | CONTENT_VALIDATED |
+| 431 | laravel_roadmap | Authentication و Authorization | Gates | `laravel_roadmap/authorization/gates` | yes | CONTENT_VALIDATED |
 | 432 | laravel_roadmap | Authentication و Authorization | Policies | `laravel_roadmap/authorization/policies` | — | NOT_STARTED |
 | 433 | laravel_roadmap | Authentication و Authorization | Authorization Middleware | `laravel_roadmap/authorization/middleware_auth` | — | NOT_STARTED |
 | 434 | laravel_roadmap | Authentication و Authorization | Laravel Sanctum | `laravel_roadmap/api_auth/sanctum` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 624 with a V3 replacement, 365 complete.
+Totals: 1014 original topics, 682 with a V3 replacement, 365 complete.

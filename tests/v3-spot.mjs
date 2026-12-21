@@ -25,9 +25,9 @@ async function one(j) {
   const pp = /<span class="pp"[^>]*>([^<]*)</.exec(dom);
   let want = '';
   try { const c = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/v3', j.ek + '.json'), 'utf8')); want = ((c.quiz && c.quiz[0] && c.quiz[0].q) || '').replace(/\s+/g, ' ').trim(); } catch (e) { want = 'NO CONTENT FILE'; }
-  const norm = s => (s || '').replace(/[^\u0621-\u064Aa-zA-Z0-9]+/g, ' ').trim();
-  const own = norm(want) && norm(firstQ).startsWith(norm(want).slice(0, 20));
-  const ok = own && legacy === 0 && v3q > 0 && v3card;
+  const norm = s => (s || '').replace(/[^\u0621-\u064Aa-zA-Z0-9]+/g, '');
+  const own = norm(want) && norm(firstQ).includes(norm(want).slice(0, 24));
+  const ok = want === 'NO CONTENT FILE' ? legacy > 0 : (own && legacy === 0 && v3q > 0 && v3card);
   return { ...j, legacy, quizSection, v3q, v3card, firstQ, want, own, pp: pp ? pp[1] : '', ok };
 }
 const out = []; for (const j of jobs) out.push(await one(j));

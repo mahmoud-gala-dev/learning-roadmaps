@@ -14,7 +14,7 @@ function v3ex(ex,i){
  h+=v3code(ex.code,ex.lang||'js','الكود');
  if(ex.lines&&ex.lines.length)h+='<div class="v3lh"><b>سطر بسطر:</b></div><ol class="wlines v3lines">'+ex.lines.map(function(p){return '<li><code dir="ltr">'+arIso(begEsc(p[0]))+'</code><span>'+v3t(p[1])+'</span></li>'}).join('')+'</ol>';
  if(ex.output)h+='<div class="v3out"><b>نتيجة التنفيذ</b><pre dir="ltr">'+esc(ex.output)+'</pre></div>';
- if(ex.experiments&&ex.experiments.length)h+='<div class="v3exp"><b>🔄 جرّب تغيّر:</b><ul>'+ex.experiments.map(function(e){return '<li><span class="v3ch">غيّر:</span> <code dir="ltr">'+esc(e.change)+'</code><span class="v3rs">النتيجة: '+v3t(e.result)+'</span></li>'}).join('')+'</ul></div>';
+ if(ex.experiments&&ex.experiments.length)h+='<div class="v3exp"><b>🔄 جرّب تغيّر:</b><ul>'+ex.experiments.map(function(e){var ch=Array.isArray(e)?e[0]:e.change,rs=Array.isArray(e)?e[1]:e.result;return '<li><span class="v3ch">غيّر:</span> <code dir="ltr">'+esc(ch)+'</code><span class="v3rs">النتيجة: '+v3t(rs)+'</span></li>'}).join('')+'</ul></div>';
  if(ex.related&&ex.related.length)h+='<p class="v3rel"><b>مرتبط بـ:</b> '+ex.related.map(v3link).join(' · ')+'</p>';
  return h+'</div>'}
 function v3mis(m){
@@ -31,13 +31,14 @@ function v3q(qs,ek){
   }else{
    opts='<details class="v3det"><summary>✍️ اكتب إجابتك الأول، وبعدين اعرض النموذج</summary><p>'+v3t(q.modelAnswer||q.whyRight)+'</p></details>';
   }
-  out+='<div class="v3q" data-a="'+(q.answer||0)+'" data-why="'+encodeURIComponent(q.whyRight||'')+'" data-w="'+encodeURIComponent(JSON.stringify(q.whyWrong||[]))+'"><p class="v3qq"><span class="v3qn">'+(i+1)+'</span> '+v3t(q.q)+' <small class="v3qt">'+esc(q.type)+'</small></p>'
+  out+='<div class="v3q" data-ek="'+esc(ek)+'" data-a="'+(q.answer||0)+'" data-why="'+encodeURIComponent(q.whyRight||'')+'" data-w="'+encodeURIComponent(JSON.stringify(q.whyWrong||[]))+'"><p class="v3qq"><span class="v3qn">'+(i+1)+'</span> '+v3t(q.q)+' <small class="v3qt">'+esc(q.type)+'</small></p>'
    +opts+'<div class="v3why" hidden></div></div>';
  });
  return out}
 window.v3Pick=function(b){
  var box=b.closest('.v3q');if(box.dataset.done)return;box.dataset.done='1';
  var a=+box.dataset.a,ok=+b.dataset.i===a,why=[];
+ try{var QS=JSON.parse(localStorage.getItem('rm_quiz')||'{}');QS[box.dataset.ek]=ok?1:0;localStorage.setItem('rm_quiz',JSON.stringify(QS))}catch(e){}
  try{why=JSON.parse(decodeURIComponent(box.dataset.w||'%5B%5D'))}catch(e){}
  box.querySelectorAll('.v3o').forEach(function(o){o.disabled=true;if(+o.dataset.i===a)o.classList.add('ok')});
  if(!ok)b.classList.add('no');
@@ -119,12 +120,13 @@ window.search=function(q){
   return '<div class="hit" onclick="jump(\''+r.id+'\','+i+')">'+META[r.id][0]+' <b>'+esc(l.title)+'</b><br><small>'+META[r.id][1]+' · '+esc(l.sec||'')+(l.topic?' › '+esc(l.topic):'')+'</small></div>';
  }).join(''):'<p>مفيش نتائج. جرّب كلمة تانية أو كلمة إنجليزي زي map.</p>');
 };
+try{window.__v3dbg={v3Card:v3Card,v3ps:v3ps,v3t:v3t}}catch(e){}
 const _ltV3=lessonTab;
 lessonTab=function(r,dir){
  _ltV3(r,dir);
  var lc=document.querySelector('#lc');if(!lc)return;
  var x=lessons(r)[POS[r.id]||0];if(!V3[x.ek])return;
- var cardHtml;try{cardHtml=v3Card(x)}catch(e){if(window.console)console.error('v3Card failed',x.ek,e);return}
+ var cardHtml;try{cardHtml=v3Card(x)}catch(e){if(window.console)console.error('v3Card failed',x.ek,e&&e.stack||e);return}
  var dead=lc.querySelectorAll('.c-walk,.c-ex,.c-life,.c-long,.c-quiz');
  dead.forEach(function(n){n.remove()});
  var dl=lc.querySelector('.c-doc .lb');
