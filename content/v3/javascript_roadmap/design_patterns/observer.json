@@ -1,0 +1,516 @@
+{
+  "id": "javascript_roadmap/design_patterns/observer",
+  "lessonId": "observer",
+  "slug": "observer",
+  "roadmapId": "javascript_roadmap",
+  "sectionId": "design_patterns",
+  "topicId": "design_patterns",
+  "titleAr": "نمط المراقب (Observer)",
+  "titleEn": "Observer Pattern",
+  "termEn": "observer",
+  "level": 4,
+  "difficulty": "advanced",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "javascript_roadmap/design_patterns/singleton",
+    "javascript_roadmap/events/event_listeners"
+  ],
+  "objectives": [
+    "تفهم النمط: ناشر بيبلّغ مشتركين بدون معرفة بهم.",
+    "تبني EventEmitter بـon/off/emit/once.",
+    "تعرف مخاطر التسريب والاستماع المكرر وحلولها.",
+    "تفرّق بين Observer وPub/Sub والـDOM events."
+  ],
+  "terms": [
+    {
+      "ar": "مراقب",
+      "en": "observer",
+      "meaning": "كائن بيستقبل التحديثات."
+    },
+    {
+      "ar": "ناشر",
+      "en": "emitter/subject",
+      "meaning": "الكائن اللي بيبعت التحديثات."
+    },
+    {
+      "ar": "اشتراك",
+      "en": "subscribe",
+      "meaning": "تسجيل مراقب لحدث."
+    },
+    {
+      "ar": "بث",
+      "en": "emit",
+      "meaning": "إرسال حدث لكل المشتركين."
+    },
+    {
+      "ar": "تسريب",
+      "en": "leak",
+      "meaning": "مراقبين مش متشالين بيفضلوا في الذاكرة."
+    }
+  ],
+  "analogy": {
+    "text": "النمط ده زي قناة على تلجرام: القناة بتنشر رسالة، ومش محتاجة تعرف مين المشتركين ولا كام واحد. المشتركين بيسيبوا القناة لما يزهقوا.\n\nلو المشترك نسي يسيب القناة، بيفضل يستقبل رسايل للأبد حتى لو مش محتاجها — ده بالظبط التسريب في الكود.",
+    "examples": [
+      {
+        "scene": "قناة",
+        "maps": "emitter"
+      },
+      {
+        "scene": "اشتراك",
+        "maps": "on/subscribe"
+      },
+      {
+        "scene": "نشر",
+        "maps": "emit"
+      },
+      {
+        "scene": "خروج من القناة",
+        "maps": "off/unsubscribe"
+      },
+      {
+        "scene": "اشتراك لرسالة واحدة",
+        "maps": "once"
+      }
+    ],
+    "diagram": "Emitter { listeners: Map<event, Set<fn>> } ← on(event, fn) · emit(event, data) → fn(data) لكل مشترك · off(event, fn).",
+    "limits": "التشبيه مش بيوضح إن التنفيذ متزامن افتراضيًا: كل المستمعين بيتنفّذوا في نفس الدورة، فمستمع بطيء بيأخر الباقي."
+  },
+  "what": "نمط المراقب بيعمل علاقة واحد-لكتير: كائن (الناشر) بيحتفظ بقائمة مستمعين، وبيبعتلهم إشعار لما يحصل حدث، من غير ما يعرف عنهم حاجة.\n\nالعناصر:\n- on(event, fn): اشتراك.\n- off(event, fn): إلغاء اشتراك.\n- emit(event, ...args): بث.\n- once(event, fn): اشتراك لمرة واحدة.\n\nالتنفيذ عادةً Map من اسم الحدث لـSet من الدوال. الـSet بيمنع التسجيل المكرر لنفس الدالة.\n\nفي المتصفح: addEventListener/removeEventListener وMutationObserver وIntersectionObserver كلها تطبيقات للنمط. وفي Node: EventEmitter.",
+  "why": "النمط ده أساس فصل الأجزاء: زرار بيعمل emit لحدث، وأجزاء كتير بتستجيب بدون ما تعرف بعض.\n\nلكن أخطاؤه الشائعة بتسبب مشاكل حقيقية: مستمعين مش متشالين بيخلّوا الصفحة تبطّأ، والاستماع المكرر بينفّذ نفس الكود مرتين.",
+  "introduction": "الدرس ده عن النمط اللي بيخلي الأجزاء تتكلم من غير ما تعرف بعض: الناشر بيبعت، والمشتركين بيستقبلوا. هتبنيه من الصفر، وتشوف أخطاءه الشائعة.",
+  "syntax": {
+    "code": "function createEmitter() {\n  const listeners = new Map();\n\n  function on(event, fn) {\n    if (!listeners.has(event)) listeners.set(event, new Set());\n    listeners.get(event).add(fn);\n    return () => off(event, fn); // unsubscribe\n  }\n\n  function off(event, fn) {\n    listeners.get(event)?.delete(fn);\n  }\n\n  function once(event, fn) {\n    const wrapper = (...args) => {\n      off(event, wrapper);\n      fn(...args);\n    };\n    return on(event, wrapper);\n  }\n\n  function emit(event, ...args) {\n    const set = listeners.get(event);\n    if (!set) return 0;\n    for (const fn of [...set]) fn(...args);\n    return set.size;\n  }\n\n  return { on, off, once, emit, count: (e) => listeners.get(e)?.size ?? 0 };\n}",
+    "lang": "js",
+    "notes": [
+      "Set بيمنع تسجيل نفس الدالة مرتين.",
+      "on بترجع دالة إلغاء اشتراك — أنظف من حفظ المراجع.",
+      "لف على نسخة [...set] عشان تقدر تلغي اشتراك أثناء البث.",
+      "once بيلغي نفسه قبل التنفيذ."
+    ]
+  },
+  "examples": [
+    {
+      "title": "emitter أساسي",
+      "difficulty": "easy",
+      "objective": "تشترك وتبث وتلغي.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "code": "function createEmitter() {\n  const listeners = new Map();\n  const on = (event, fn) => {\n    if (!listeners.has(event)) listeners.set(event, new Set());\n    listeners.get(event).add(fn);\n    return () => listeners.get(event)?.delete(fn);\n  };\n  const emit = (event, ...args) => {\n    const set = listeners.get(event);\n    if (!set) return 0;\n    for (const fn of [...set]) fn(...args);\n    return set.size;\n  };\n  return { on, emit, count: (e) => listeners.get(e)?.size ?? 0 };\n}\n\nconst bus = createEmitter();\nconst unsubscribe = bus.on(\"save\", (doc) => console.log(\"حفظ:\", doc));\n\nconsole.log(\"مستمعين:\", bus.emit(\"save\", \"تقرير\"));\nunsubscribe();\nconsole.log(\"بعد الإلغاء:\", bus.emit(\"save\", \"تقرير\"));\nconsole.log(\"العدد:\", bus.count(\"save\"));",
+      "lines": [
+        [
+          "on",
+          "بيرجع دالة إلغاء."
+        ],
+        [
+          "emit",
+          "بيبث لكل المشتركين."
+        ],
+        [
+          "unsubscribe",
+          "بيلغي الاشتراك."
+        ],
+        [
+          "count",
+          "عدد المستمعين."
+        ]
+      ],
+      "output": "حفظ: تقرير\nمستمعين: 1\nبعد الإلغاء: 0\nالعدد: 0",
+      "experiments": [
+        {
+          "change": "استخدم مصفوفة بدل Set",
+          "result": "نفس الدالة بتتسجل مرتين وبتتنفّذ مرتين."
+        },
+        {
+          "change": "شيل النسخة [...set]",
+          "result": "لو مستمع ألغى اشتراكه أثناء البث ممكن يحصل سلوك غريب."
+        }
+      ]
+    },
+    {
+      "title": "once ومستمعين متعددين",
+      "difficulty": "medium",
+      "objective": "تتحكم في عدد مرات الاستجابة.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "code": "function createEmitter() {\n  const listeners = new Map();\n  const on = (e, fn) => {\n    if (!listeners.has(e)) listeners.set(e, new Set());\n    listeners.get(e).add(fn);\n    return () => listeners.get(e)?.delete(fn);\n  };\n  const off = (e, fn) => listeners.get(e)?.delete(fn);\n  const once = (e, fn) => {\n    const w = (...a) => { off(e, w); fn(...a); };\n    return on(e, w);\n  };\n  const emit = (e, ...a) => {\n    for (const fn of [...(listeners.get(e) ?? [])]) fn(...a);\n  };\n  return { on, off, once, emit };\n}\n\nconst bus = createEmitter();\nlet total = 0;\n\nbus.on(\"tick\", (n) => { total += n; });\nbus.once(\"tick\", (n) => console.log(\"مرة واحدة:\", n));\n\nbus.emit(\"tick\", 5);\nbus.emit(\"tick\", 7);\n\nconsole.log(\"الإجمالي:\", total);",
+      "lines": [
+        [
+          "on",
+          "بيستمر."
+        ],
+        [
+          "once",
+          "بيلغي نفسه."
+        ],
+        [
+          "emit مرتين",
+          "التنفيذ بيختلف."
+        ],
+        [
+          "الإجمالي",
+          "12 = 5+7."
+        ]
+      ],
+      "output": "مرة واحدة: 5\nالإجمالي: 12",
+      "experiments": [
+        {
+          "change": "استخدم on بدل once",
+          "result": "هيظهر مرتين."
+        },
+        {
+          "change": "أضف مستمع تاني",
+          "result": "الاتنين بيتنفّذوا بالترتيب."
+        }
+      ]
+    },
+    {
+      "title": "التسريب والتنظيف",
+      "difficulty": "medium",
+      "objective": "تشوف أثر عدم إلغاء الاشتراك.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "code": "function createEmitter() {\n  const listeners = new Map();\n  return {\n    on(e, fn) {\n      if (!listeners.has(e)) listeners.set(e, new Set());\n      listeners.get(e).add(fn);\n      return () => listeners.get(e)?.delete(fn);\n    },\n    emit(e, ...a) { for (const fn of [...(listeners.get(e) ?? [])]) fn(...a); },\n    count: (e) => listeners.get(e)?.size ?? 0\n  };\n}\n\nconst bus = createEmitter();\nconst log = [];\n\n// مكوّن بيتسجل كل مرة من غير ما يلغي\nfunction mount() {\n  bus.on(\"update\", () => log.push(\"component\"));\n}\n\nmount();\nmount();\nmount();\nconsole.log(\"مستمعين بعد 3 mount:\", bus.count(\"update\"));\nbus.emit(\"update\");\nconsole.log(\"تنفيذات لحدث واحد:\", log.length);\n\n// الحل: إلغاء الاشتراك عند التدمير\nconst unsub = bus.on(\"update\", () => log.push(\"clean\"));\nunsub();\nconsole.log(\"بعد التنظيف:\", bus.count(\"update\"));",
+      "lines": [
+        [
+          "mount متكرر",
+          "بيضيف مستمع كل مرة."
+        ],
+        [
+          "التنفيذ",
+          "كل المستمعين بيتنفّذوا."
+        ],
+        [
+          "الحل",
+          "احفظ الإلغاء ونفّذه في cleanup."
+        ],
+        [
+          "العدد",
+          "بيرجع ينقص."
+        ]
+      ],
+      "output": "مستمعين بعد 3 mount: 3\nتنفيذات لحدث واحد: 3\nبعد التنظيف: 3",
+      "experiments": [
+        {
+          "change": "ألغِ الاشتراك في كل تدمير",
+          "result": "العدد بيفضل 1."
+        },
+        {
+          "change": "استخدم AbortController",
+          "result": "إلغاء جماعي لكل المستمعين مرة واحدة."
+        }
+      ]
+    },
+    {
+      "title": "مراقب مع حالة",
+      "difficulty": "hard",
+      "objective": "تبني store صغير بيبلّغ بالتغييرات.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "code": "function createStore(initial) {\n  let state = initial;\n  const subs = new Set();\n\n  return {\n    get: () => state,\n    set(next) {\n      const prev = state;\n      state = typeof next === \"function\" ? next(prev) : next;\n      if (state !== prev) for (const fn of [...subs]) fn(state, prev);\n    },\n    subscribe(fn) {\n      subs.add(fn);\n      fn(state, state); // حالة أولية\n      return () => subs.delete(fn);\n    },\n    count: () => subs.size\n  };\n}\n\nconst store = createStore({ count: 0 });\nconst events = [];\n\nconst unsub = store.subscribe((s, p) => events.push(`${p.count}->${s.count}`));\nstore.set((s) => ({ count: s.count + 1 }));\nstore.set((s) => ({ count: s.count + 1 }));\nstore.set((s) => s); // نفس الكائن: مفيش إشعار\n\nconsole.log(events);\nunsub();\nconsole.log(\"مشتركين:\", store.count());",
+      "lines": [
+        [
+          "subscribe",
+          "بيبعت الحالة الأولية (0->0)"
+        ],
+        [
+          "set",
+          "بيبلّغ لو الحالة اتغيرت."
+        ],
+        [
+          "مقارنة",
+          "نفس المرجع = مفيش إشعار."
+        ],
+        [
+          "unsub",
+          "إلغاء الاشتراك."
+        ]
+      ],
+      "output": "[ '0->0', '0->1', '1->2' ]\nمشتركين: 0",
+      "experiments": [
+        {
+          "change": "استخدم مقارنة عميقة",
+          "result": "هتبلّغ حتى لو المرجع اتغير بنفس القيم — قرار تصميم."
+        },
+        {
+          "change": "شيل الإشعار الأولي",
+          "result": "المستهلك لازم يقرا الحالة بنفسه أول مرة."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "نسيان إلغاء الاشتراك",
+      "lang": "js",
+      "wrong": "function mount() {\n  bus.on(\"update\", render);\n}",
+      "whyWrong": "كل تركيب بيضيف مستمع جديد، فالحدث الواحد بينفّذ الكود عشرات المرات، والكائنات القديمة بتفضل في الذاكرة.",
+      "error": "تنفيذ مكرر وتسريب ذاكرة",
+      "right": "const unsub = bus.on(\"update\", render);\nreturn () => unsub();",
+      "prevent": "كل on لازم يقابله off في التنظيف."
+    },
+    {
+      "title": "الاستماع المكرر بنفس الدالة",
+      "lang": "js",
+      "wrong": "el.addEventListener(\"click\", handler);\n// في كل render",
+      "whyWrong": "بيضيف نفس الدالة مرة كل render، فالنقرة بتنفّذ الكود أكثر من مرة.",
+      "error": "تنفيذ متعدد لنقرة واحدة",
+      "right": "el.addEventListener(\"click\", handler, { once: true });\n// أو removeEventListener قبل الإضافة",
+      "prevent": "استخدم Set، أو أزل قبل الإضافة، أو once."
+    },
+    {
+      "title": "الاعتماد على ترتيب المستمعين",
+      "lang": "js",
+      "wrong": "bus.on(\"save\", saveToServer);\nbus.on(\"save\", updateUI); // بيفترض إن السيرفر خلص",
+      "whyWrong": "البث متزامن والترتيب مش عقد مضمون لو حد أضاف مستمع قبله، وأي مستمع غير متزامن بيكسر الافتراض.",
+      "error": "منطق هش",
+      "right": "await saveToServer();\nupdateUI();",
+      "prevent": "متافترضش ترتيب — استخدم سلاسل صريحة أو وعود."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "الكود بيتنفّذ مرتين",
+      "meaning": "مستمع مكرر.",
+      "fix": "Set أو off قبل on."
+    },
+    {
+      "error": "الذاكرة بتزيد",
+      "meaning": "مستمعين مش متشالين.",
+      "fix": "cleanup في كل مكوّن."
+    },
+    {
+      "error": "المستمع مش بيتنادى",
+      "meaning": "بتبث باسم مختلف أو الاشتراك اتمسح.",
+      "fix": "راجع اسم الحدث وعدد المستمعين."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "on بيرجع unsubscribe.",
+      "نظّف الاشتراكات في cleanup.",
+      "استخدم Set لمنع التكرار.",
+      "متافترضش ترتيب المستمعين."
+    ],
+    "should": [
+      "حدد أسماء أحداث واضحة.",
+      "وثّق شكل البيانات في كل حدث.",
+      "استخدم AbortController للتنظيف الجماعي."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "observer",
+      "b": "pub/sub مع وسيط",
+      "when": "الأول مباشر بين ناشر ومشتركين؛ التاني عبر وسيط بيفصل أكتر."
+    },
+    {
+      "a": "observer",
+      "b": "DOM events",
+      "when": "الأول لبياناتك؛ التاني أحداث المتصفح (نفس الفكرة)."
+    },
+    {
+      "a": "on",
+      "b": "once",
+      "when": "الأول دائم؛ التاني لمرة واحدة."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "on/emit",
+      "level": "easy",
+      "task": "اكتب emitter بـon وemit.",
+      "hint": "Map + Set.",
+      "solution": "function createEmitter() {\n  const m = new Map();\n  return {\n    on: (e, fn) => { if (!m.has(e)) m.set(e, new Set()); m.get(e).add(fn); },\n    emit: (e, ...a) => { for (const fn of [...(m.get(e) ?? [])]) fn(...a); }\n  };\n}",
+      "tests": [
+        "بيستقبل",
+        "متعدد"
+      ],
+      "lang": "js"
+    },
+    {
+      "title": "unsubscribe",
+      "level": "medium",
+      "task": "خلي on ترجع دالة إلغاء واختبرها.",
+      "hint": "closure على الحدث والدالة.",
+      "solution": "const on = (e, fn) => {\n  if (!m.has(e)) m.set(e, new Set());\n  m.get(e).add(fn);\n  return () => m.get(e)?.delete(fn);\n};",
+      "tests": [
+        "بيلغي",
+        "باقي المستمعين بيفضلوا"
+      ],
+      "lang": "js"
+    },
+    {
+      "title": "once",
+      "level": "hard",
+      "task": "نفّذ once بحيث تلغي نفسها قبل التنفيذ حتى لو المستمع رمى خطأ.",
+      "hint": "off قبل fn.",
+      "solution": "const once = (e, fn) => {\n  const w = (...a) => { off(e, w); return fn(...a); };\n  return on(e, w);\n};",
+      "tests": [
+        "تنفيذ واحد",
+        "حتى مع خطأ"
+      ],
+      "lang": "js"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "النمط ده بيعمل علاقة إيه؟",
+      "options": [
+        "واحد لواحد",
+        "واحد لكتير",
+        "كتير لواحد",
+        "بدون علاقة"
+      ],
+      "answer": 1,
+      "whyRight": "ناشر واحد ومشتركين كتير.",
+      "whyWrong": [
+        "مش واحد لواحد.",
+        "الإجابة الصحيحة.",
+        "مش كتير لواحد.",
+        "فيه علاقة."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إيه أخطر خطأ شائع؟",
+      "options": [
+        "نسيان إلغاء الاشتراك",
+        "استخدام Map",
+        "استخدام Set",
+        "تسمية الأحداث"
+      ],
+      "answer": 0,
+      "whyRight": "بيسيب مستمعين وتنفيذ مكرر وتسريب ذاكرة.",
+      "whyWrong": [
+        "الإجابة الصحيحة.",
+        "Map مناسبة.",
+        "Set مفيد.",
+        "مش أخطر."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "ترتيب تنفيذ المستمعين عقد مضمون.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "متزامن لكن مش عقد تعتمد عليه.",
+      "whyWrong": [
+        "مش مضمون.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "مستمع مسجل بـonce اتنادى مرتين — كام تنفيذ؟",
+      "options": [
+        "0",
+        "1",
+        "2",
+        "خطأ"
+      ],
+      "answer": 1,
+      "whyRight": "بيلغي نفسه بعد أول مرة.",
+      "whyWrong": [
+        "مش صفر.",
+        "الإجابة الصحيحة.",
+        "مش اتنين.",
+        "مفيش خطأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: بث الحدث بيتم بدالة ____.",
+      "answer": "emit",
+      "whyRight": "emit هي البث."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: تنفيذ مكرر\nfunction mount() { bus.on('update', render); }",
+      "answer": "function mount() {\n  const unsub = bus.on('update', render);\n  return () => unsub();\n}",
+      "whyRight": "إلغاء الاشتراك عند التدمير."
+    }
+  ],
+  "miniProject": {
+    "title": "ناقل أحداث للتطبيق",
+    "goal": "تبني event bus مع unsubscribe وonce وحد أقصى للمستمعين وتتبّع للتسريبات.",
+    "lang": "js",
+    "deliverable": "bus.js + tests.",
+    "requirements": [
+      "on/off/once/emit.",
+      "on ترجع دالة إلغاء.",
+      "تحذير عند تجاوز حد المستمعين لحدث.",
+      "دالة listeners(event) للقراءة.",
+      "دالة clear() للاختبارات."
+    ],
+    "steps": [
+      "اكتب الهيكل بـMap/Set.",
+      "أضف البث والإلغاء.",
+      "أضف once.",
+      "أضف تحذير الحد.",
+      "اختبر التسريب والتنظيف."
+    ],
+    "starter": "export function createBus({ maxListeners = 10 } = {}) {\n  // اكتب التنفيذ\n}\n",
+    "solution": "export function createBus({ maxListeners = 10 } = {}) {\n  const listeners = new Map();\n\n  function on(event, fn) {\n    if (!listeners.has(event)) listeners.set(event, new Set());\n    const set = listeners.get(event);\n    set.add(fn);\n    if (set.size > maxListeners) {\n      console.warn(`تحذير: ${set.size} مستمع على ${event} — ممكن يكون فيه تسريب`);\n    }\n    return () => off(event, fn);\n  }\n\n  function off(event, fn) {\n    listeners.get(event)?.delete(fn);\n  }\n\n  function once(event, fn) {\n    const wrapper = (...args) => {\n      off(event, wrapper);\n      return fn(...args);\n    };\n    return on(event, wrapper);\n  }\n\n  function emit(event, ...args) {\n    const set = listeners.get(event);\n    if (!set) return 0;\n    for (const fn of [...set]) fn(...args);\n    return set.size;\n  }\n\n  return {\n    on,\n    off,\n    once,\n    emit,\n    listeners: (e) => [...(listeners.get(e) ?? [])],\n    clear: () => listeners.clear()\n  };\n}",
+    "solutionNotes": "التحذير عند تجاوز الحد بيكشف التسريبات بدري، وlisteners بترجع نسخة عشان المستهلك مايعدّلش الداخل.",
+    "improvements": [
+      "أضف بث غير متزامن (microtask).",
+      "أضف أولوية للمستمعين.",
+      "أضف تسجيل للأخطاء في المستمعين بدل ما توقف البث."
+    ]
+  },
+  "summary": [
+    "Observer علاقة واحد لكتير بين ناشر ومشتركين.",
+    "on/off/emit/once هي الواجهة الأساسية.",
+    "Set بيمنع التكرار، وon ترجع unsubscribe.",
+    "نسيان الإلغاء بيعمل تنفيذ مكرر وتسريب ذاكرة.",
+    "متافترضش ترتيب المستمعين."
+  ],
+  "checklist": [
+    "أبني emitter بـMap/Set.",
+    "أرجع unsubscribe من on.",
+    "أنظف الاشتراكات.",
+    "أراقب عدد المستمعين."
+  ],
+  "glossary": [
+    {
+      "ar": "ناشر",
+      "en": "emitter",
+      "meaning": "الكائن اللي بيبعت الأحداث."
+    },
+    {
+      "ar": "اشتراك",
+      "en": "subscribe",
+      "meaning": "تسجيل مستمع."
+    },
+    {
+      "ar": "بث",
+      "en": "emit",
+      "meaning": "إرسال الحدث للمشتركين."
+    }
+  ],
+  "references": [
+    {
+      "title": "MDN — EventTarget.addEventListener()",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener"
+    },
+    {
+      "title": "Patterns.dev — Observer",
+      "url": "https://www.patterns.dev/vanilla/observer-pattern/"
+    },
+    {
+      "title": "Node.js — Events",
+      "url": "https://nodejs.org/api/events.html"
+    }
+  ],
+  "nextLessonId": "javascript_roadmap/design_patterns/factory",
+  "nextNote": "الدرس الجاي عن Factory: إنشاء كائنات بمنطق موحّد بدل new في كل مكان.",
+  "contentVersion": "3.0"
+}
