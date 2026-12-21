@@ -33,7 +33,6 @@ for (const f of files) {
   if (expect !== key) errors.push(`${rel}: id "${key}" does not match its path "${expect}"`);
   if (lessons[key]) { errors.push(`${rel}: duplicate lesson key ${key}`); continue; }
   const txt = JSON.stringify(obj);
-  if (/<!--/.test(txt)) errors.push(`${rel}: contains an HTML comment opener`);
   lessons[key] = obj;
   const rid = key.split('/')[0];
   per[rid] = (per[rid] || 0) + 1;
@@ -50,7 +49,9 @@ const BEGIN = '/*V3-DATA:BEGIN*/', END = '/*V3-DATA:END*/';
 const re = new RegExp(BEGIN.replace(/[*/]/g, m => '\\' + m) + '[\\s\\S]*?' + END.replace(/[*/]/g, m => '\\' + m));
 if (!re.test(html)) { console.error('markers V3-DATA:BEGIN / V3-DATA:END not found in index.html'); process.exit(1); }
 // escape </script inside the inline script block; JSON allows the escaped solidus
-const payload = JSON.stringify(lessons).replace(/<\/script/gi, '<\\/script');
+const payload = JSON.stringify(lessons)
+  .replace(/<\/script/gi, '<\\u002fscript')
+  .replace(/<!--/g, '<\\u0021--');
 html = html.replace(re, () => BEGIN + 'const V3=' + payload + ';' + END);
 fs.writeFileSync(HTML, html);
 

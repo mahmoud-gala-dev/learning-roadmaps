@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T18:18:23.546Z
+Generated: 2026-12-21T18:20:38.458Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -271,11 +271,11 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 263 | git_roadmap | Troubleshooting | Recovering Deleted Branches | `git_roadmap/recovery/recover_deleted_branch` | — | NOT_STARTED |
 | 264 | git_roadmap | Troubleshooting | Undoing Mistakes | `git_roadmap/recovery/undo_mistakes` | — | NOT_STARTED |
 | 265 | javascript_roadmap | الأساسيات | ما هي JavaScript؟ | `javascript_roadmap/js_intro/what_is_js` | yes | COMPLETE |
-| 266 | javascript_roadmap | الأساسيات | تاريخ JavaScript | `javascript_roadmap/js_intro/js_history` | — | NOT_STARTED |
-| 267 | javascript_roadmap | الأساسيات | إعداد بيئة التطوير | `javascript_roadmap/js_intro/setup_environment` | — | NOT_STARTED |
-| 268 | javascript_roadmap | الأساسيات | var, let, const | `javascript_roadmap/variables/var_let_const` | — | NOT_STARTED |
-| 269 | javascript_roadmap | الأساسيات | أنواع البيانات (String, Number, Boolean, Null, Undefined) | `javascript_roadmap/variables/data_types` | — | NOT_STARTED |
-| 270 | javascript_roadmap | الأساسيات | تحويل الأنواع | `javascript_roadmap/variables/type_conversion` | — | NOT_STARTED |
+| 266 | javascript_roadmap | الأساسيات | تاريخ JavaScript | `javascript_roadmap/js_intro/js_history` | yes | CODE_TESTED |
+| 267 | javascript_roadmap | الأساسيات | إعداد بيئة التطوير | `javascript_roadmap/js_intro/setup_environment` | yes | CODE_TESTED |
+| 268 | javascript_roadmap | الأساسيات | var, let, const | `javascript_roadmap/variables/var_let_const` | yes | CODE_TESTED |
+| 269 | javascript_roadmap | الأساسيات | أنواع البيانات (String, Number, Boolean, Null, Undefined) | `javascript_roadmap/variables/data_types` | yes | CODE_TESTED |
+| 270 | javascript_roadmap | الأساسيات | تحويل الأنواع | `javascript_roadmap/variables/type_conversion` | yes | CODE_TESTED |
 | 271 | javascript_roadmap | الأساسيات | المعاملات الحسابية | `javascript_roadmap/operators/arithmetic_operators` | — | NOT_STARTED |
 | 272 | javascript_roadmap | الأساسيات | معاملات المقارنة | `javascript_roadmap/operators/comparison_operators` | — | NOT_STARTED |
 | 273 | javascript_roadmap | الأساسيات | المعاملات المنطقية | `javascript_roadmap/operators/logical_operators` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 1 with a V3 replacement, 1 complete.
+Totals: 1014 original topics, 6 with a V3 replacement, 1 complete.
