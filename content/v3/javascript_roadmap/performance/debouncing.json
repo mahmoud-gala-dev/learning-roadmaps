@@ -1,0 +1,510 @@
+{
+  "id": "javascript_roadmap/performance/debouncing",
+  "lessonId": "debouncing",
+  "slug": "debouncing",
+  "roadmapId": "javascript_roadmap",
+  "sectionId": "performance",
+  "topicId": "performance",
+  "titleAr": "التأخير الذكي (Debouncing)",
+  "titleEn": "Debouncing",
+  "termEn": "debounce",
+  "level": 3,
+  "difficulty": "intermediate",
+  "estimatedMinutes": 35,
+  "prerequisites": [
+    "javascript_roadmap/scope_closure/closure"
+  ],
+  "objectives": [
+    "تفهم المشكلة: أحداث متكررة بسرعة بتشغّل كود أغلى من اللازم.",
+    "تكتب debounce بنفسك بـclosure وsetTimeout.",
+    "تفرّق بين debounce وthrottle وتختار المناسب.",
+    "تضيف خيارات leading وtrailing وتلغي النداء المعلّق."
+  ],
+  "terms": [
+    {
+      "ar": "تأخير ذكي",
+      "en": "debounce",
+      "meaning": "تنفيذ الدالة بعد توقف الأحداث لمدة معينة."
+    },
+    {
+      "ar": "تقييد",
+      "en": "throttle",
+      "meaning": "تنفيذ الدالة بأقصى معدل ثابت."
+    },
+    {
+      "ar": "مؤقت",
+      "en": "timer",
+      "meaning": "معرّف setTimeout."
+    },
+    {
+      "ar": "إغلاق",
+      "en": "closure",
+      "meaning": "دالة بتحفظ متغيرات محيطها."
+    },
+    {
+      "ar": "نداء أخير",
+      "en": "trailing",
+      "meaning": "التنفيذ بعد آخر حدث."
+    }
+  ],
+  "analogy": {
+    "text": "تخيل إنك بتستقبل رسايل متتابعة على واتساب من نفس الشخص: \"انت فين\" \"انا تحت\" \"طالع\" \"مستنيك\".\n\nلو رديت على كل رسالة لوحدها، هتكتب أربع ردود. الـdebounce زي إنك تستنى 10 ثواني لحد ما الرسايل تهدى، وبعدين ترد مرة واحدة على آخر نسخة من الموقف. أما لو الاستنى ده بلا نهاية، مش هترد أصلًا — عشان كده لازم توقف الأحداث.",
+    "examples": [
+      {
+        "scene": "رسايل متتابعة",
+        "maps": "أحداث متكررة"
+      },
+      {
+        "scene": "تستنى لحد ما تهدى",
+        "maps": "reset للمؤقت"
+      },
+      {
+        "scene": "ترد مرة واحدة",
+        "maps": "تنفيذ واحد"
+      },
+      {
+        "scene": "لو فضلت بتكتب للأبد",
+        "maps": "مفيش تنفيذ — محتاج maxWait"
+      }
+    ],
+    "diagram": "حدث ─┐ حدث ─┤ حدث ─┐ ── سكوت 300ms ──> تنفيذ واحد.",
+    "limits": "التشبيه مش بيوضح إن الـdebounce بيأخّر الاستجابة: لو المستخدم بطيء في الكتابة، مش هيشوف نتيجة إلا بعد ما يوقف. ومش مناسب لحاجات محتاجة تحديث مستمر زي شريط تقدم."
+  },
+  "what": "الـdebounce تقنية بتأجّل تنفيذ دالة لحد ما الأحداث تهدى لمدة معينة. كل حدث جديد بيلغي المؤقت القديم وبيبدأ واحد جديد.\n\nالاستخدامات: بحث أثناء الكتابة، حفظ تلقائي، تحقق من صحة إدخال، إعادة حساب تخطيط عند تغيير حجم النافذة.\n\nالتنفيذ الأساسي محتاج closure بيحفظ:\n- timer: معرّف setTimeout الحالي.\n- الدالة الأصلية.\n- المدة.\n\nوتقدر تضيف: leading (تنفيذ فوري أول مرة)، trailing (تنفيذ بعد السكوت)، cancel (إلغاء النداء المعلّق)، flush (تنفيذ فوري للنداء المعلّق).",
+  "why": "كل حرف في مربع بحث ممكن يعمل طلب شبكة. بدون debounce، كتابة 10 حروف = 10 طلبات، معظمها ملوش لازمة وردودها ممكن ترجع بترتيب غلط.\n\nوالـdebounce أرخص حل: سطرين كود بيرجعوا عدد الطلبات من 10 لواحد، وبيحسّن الإحساس بالسرعة.",
+  "introduction": "الدرس ده عن واحدة من أهم تقنيات الأداء في الواجهات: إزاي تمنع كود غالي من إنه يتنفّذ عشرات المرات في الثانية، وتنفّذه مرة واحدة بعد ما المستخدم يخلص.",
+  "syntax": {
+    "code": "function debounce(fn, wait = 300, { leading = false } = {}) {\n  let timer = null;\n\n  function debounced(...args) {\n    const callNow = leading && timer === null;\n    if (timer) clearTimeout(timer);\n    timer = setTimeout(() => {\n      timer = null;\n      if (!leading) fn.apply(this, args);\n    }, wait);\n    if (callNow) fn.apply(this, args);\n  }\n\n  debounced.cancel = () => {\n    if (timer) clearTimeout(timer);\n    timer = null;\n  };\n\n  debounced.flush = (...args) => {\n    if (timer) {\n      clearTimeout(timer);\n      timer = null;\n      fn(...args);\n    }\n  };\n\n  return debounced;\n}\n\nconst onSearch = debounce((q) => console.log(\"بحث:\", q), 300);\ninput.addEventListener(\"input\", (e) => onSearch(e.target.value));",
+    "lang": "js",
+    "notes": [
+      "كل حدث جديد بيلغي المؤقت السابق.",
+      "closure بيحفظ المؤقت بين النداءات.",
+      "cancel ضروري عند إزالة المستمع أو تفريغ الحقل.",
+      "leading مفيد لو عايز استجابة فورية أول مرة."
+    ]
+  },
+  "examples": [
+    {
+      "title": "debounce أساسي بمؤقت وهمي",
+      "difficulty": "easy",
+      "objective": "تشوف إلغاء المؤقت والتنفيذ مرة واحدة.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "code": "function debounce(fn, wait) {\n  let timer = null;\n  return function (...args) {\n    if (timer) clearTimeout(timer);\n    timer = setTimeout(() => {\n      timer = null;\n      fn(...args);\n    }, wait);\n  };\n}\n\nconst log = [];\nconst search = debounce((q) => log.push(q), 50);\n\nsearch(\"j\");\nsearch(\"ja\");\nsearch(\"jav\");\nsearch(\"java\");\n\nsetTimeout(() => console.log(\"الطلبات:\", log), 120);",
+      "lines": [
+        [
+          "timer",
+          "محفوظ في closure."
+        ],
+        [
+          "clearTimeout",
+          "بيلغي النداء السابق."
+        ],
+        [
+          "setTimeout",
+          "بيبدأ مؤقت جديد."
+        ],
+        [
+          "النتيجة",
+          "تنفيذ واحد بآخر قيمة."
+        ]
+      ],
+      "output": "الطلبات: [ 'java' ]",
+      "experiments": [
+        {
+          "change": "شيل clearTimeout",
+          "result": "أربع تنفيذات — مفيش debounce."
+        },
+        {
+          "change": "كبّر wait لـ500",
+          "result": "نفس النتيجة لكن أبطأ."
+        }
+      ]
+    },
+    {
+      "title": "مقارنة بدون debounce ومعاه",
+      "difficulty": "medium",
+      "objective": "تقيس عدد التنفيذات في الحالتين.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "code": "function debounce(fn, wait) {\n  let timer = null;\n  return (...args) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...args), wait);\n  };\n}\n\nlet plainCalls = 0;\nlet debouncedCalls = 0;\n\nconst plain = () => plainCalls++;\nconst debounced = debounce(() => debouncedCalls++, 40);\n\n// محاكاة 6 أحداث متتابعة كل 10ms\nlet i = 0;\nconst interval = setInterval(() => {\n  plain();\n  debounced();\n  if (++i === 6) {\n    clearInterval(interval);\n    setTimeout(() => {\n      console.log(\"بدون:\", plainCalls);\n      console.log(\"مع debounce:\", debouncedCalls);\n    }, 80);\n  }\n}, 10);",
+      "lines": [
+        [
+          "plain",
+          "بتنفّذ كل مرة."
+        ],
+        [
+          "debounced",
+          "بتنفّذ بعد السكوت."
+        ],
+        [
+          "setInterval",
+          "محاكاة أحداث متتابعة."
+        ],
+        [
+          "الفرق",
+          "6 مقابل 1."
+        ]
+      ],
+      "output": "بدون: 6\nمع debounce: 1",
+      "experiments": [
+        {
+          "change": "خلي الفاصل 100ms وwait 40",
+          "result": "التنفيذ بيحصل كل حدث — الأحداث مش متتابعة بسرعة كفاية."
+        },
+        {
+          "change": "قلل wait لـ5",
+          "result": "تنفيذات أكتر."
+        }
+      ]
+    },
+    {
+      "title": "leading وcancel",
+      "difficulty": "medium",
+      "objective": "تتحكم في توقيت التنفيذ وإلغاء المعلّق.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "code": "function debounce(fn, wait, { leading = false } = {}) {\n  let timer = null;\n  const debounced = (...args) => {\n    const callNow = leading && timer === null;\n    clearTimeout(timer);\n    timer = setTimeout(() => {\n      timer = null;\n      if (!leading) fn(...args);\n    }, wait);\n    if (callNow) fn(...args);\n  };\n  debounced.cancel = () => {\n    clearTimeout(timer);\n    timer = null;\n  };\n  return debounced;\n}\n\nconst out = [];\nconst trailing = debounce((v) => out.push(\"trailing:\" + v), 30);\nconst leading = debounce((v) => out.push(\"leading:\" + v), 30, { leading: true });\n\ntrailing(\"a\");\nleading(\"a\");\nleading(\"b\");\nleading(\"c\");\n\ntrailing.cancel();\n\nsetTimeout(() => console.log(out), 80);",
+      "lines": [
+        [
+          "trailing",
+          "بيتنفّذ بعد السكوت."
+        ],
+        [
+          "leading",
+          "بيتنفّذ فورًا أول مرة."
+        ],
+        [
+          "cancel",
+          "بيلغي النداء المعلّق."
+        ],
+        [
+          "النتيجة",
+          "trailing اتلغى، leading مرة واحدة."
+        ]
+      ],
+      "output": "[ 'leading:a' ]",
+      "experiments": [
+        {
+          "change": "شيل cancel",
+          "result": "trailing:a هيظهر كمان."
+        },
+        {
+          "change": "خلي leading مع trailing (both)",
+          "result": "تنفيذ في الأول والآخر — محتاج تنفيذ إضافي."
+        }
+      ]
+    },
+    {
+      "title": "debounce في الواجهة",
+      "difficulty": "hard",
+      "objective": "تستخدمه على حدث input مع إلغاء عند التدمير.",
+      "lang": "js",
+      "run": false,
+      "runtime": "browser",
+      "setup": "صفحة فيها <input id=\"q\"> وافتح Console.",
+      "code": "function debounce(fn, wait) {\n  let timer = null;\n  const d = (...a) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...a), wait);\n  };\n  d.cancel = () => clearTimeout(timer);\n  return d;\n}\n\nconst input = document.querySelector(\"#q\");\nlet aborter = null;\n\nconst search = debounce(async (q) => {\n  if (!q.trim()) return;\n  aborter?.abort();\n  aborter = new AbortController();\n  try {\n    const res = await fetch(\"/api/search?q=\" + encodeURIComponent(q), { signal: aborter.signal });\n    console.log(\"نتائج:\", await res.json());\n  } catch (e) {\n    if (e.name !== \"AbortError\") console.error(e.message);\n  }\n}, 300);\n\ninput.addEventListener(\"input\", (e) => search(e.target.value));\n\n// عند مغادرة الصفحة\nwindow.addEventListener(\"beforeunload\", () => search.cancel());",
+      "lines": [
+        [
+          "debounce 300",
+          "طلب واحد بعد الكتابة."
+        ],
+        [
+          "AbortController",
+          "بيلغي الطلب القديم."
+        ],
+        [
+          "cancel",
+          "تنظيف عند الخروج."
+        ],
+        [
+          "encodeURIComponent",
+          "أمان الـquery."
+        ]
+      ],
+      "output": "نتائج: [{ id: 1, title: 'JavaScript' }]",
+      "experiments": [
+        {
+          "change": "شيل debounce",
+          "result": "طلب لكل حرف وردود بترتيب عشوائي."
+        },
+        {
+          "change": "شيل abort",
+          "result": "ردود قديمة ممكن تستبدل الأحدث."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "إنشاء دالة debounce داخل معالج الحدث",
+      "lang": "js",
+      "wrong": "input.addEventListener(\"input\", (e) => {\n  debounce(() => search(e.target.value), 300)();\n});",
+      "whyWrong": "كل حدث بيعمل debounce جديد بمؤقت جديد، فمفيش إلغاء للقديم — تنفيذ لكل حدث.",
+      "error": "debounce مش بيعمل حاجة",
+      "right": "const onInput = debounce((v) => search(v), 300);\ninput.addEventListener(\"input\", (e) => onInput(e.target.value));",
+      "prevent": "أنشئ الدالة مرة واحدة بره المعالج."
+    },
+    {
+      "title": "استخدام debounce للشريط أو التقدم",
+      "lang": "js",
+      "wrong": "window.addEventListener(\"scroll\", debounce(updateProgress, 200));",
+      "whyWrong": "شريط التقدم لازم يتحدث باستمرار؛ التأخير بيخليه يتقفز.",
+      "error": "تجربة سيئة",
+      "right": "window.addEventListener(\"scroll\", throttle(updateProgress, 100));",
+      "prevent": "debounce لما يهمك النتيجة النهائية، throttle لما يهمك تحديث مستمر."
+    },
+    {
+      "title": "نسيان cancel عند التدمير",
+      "lang": "js",
+      "wrong": "const save = debounce(saveDraft, 500);\n// الصفحة بتتقفل",
+      "whyWrong": "النداء المعلّق ممكن ميشتغلش، والمسودة بتضيع.",
+      "error": "فقدان بيانات",
+      "right": "window.addEventListener(\"beforeunload\", () => save.flush());",
+      "prevent": "أضف flush/cancel في التنظيف."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "الدالة مش بتتنفّذ أبدًا",
+      "meaning": "المؤقت بيتجدد باستمرار أو الـdebounce بيتعمل من جديد.",
+      "fix": "أنشئه مرة واحدة وتحقق من السكوت."
+    },
+    {
+      "error": "تنفيذ متأخر بعد مغادرة الصفحة",
+      "meaning": "نداء معلّق.",
+      "fix": "cancel أو flush في beforeunload."
+    },
+    {
+      "error": "this غلط جوه الدالة",
+      "meaning": "استخدمت arrow ومش محتاج this أو العكس.",
+      "fix": "استخدم function مع apply للحفاظ على this."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "أنشئ الدالة الملفوفة مرة واحدة.",
+      "أضف cancel/flush.",
+      "اختار debounce أو throttle حسب الهدف."
+    ],
+    "should": [
+      "استخدم 250-400ms للبحث.",
+      "ألغِ الطلبات القديمة بـAbortController.",
+      "اختبر بسرعة كتابة حقيقية."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "debounce",
+      "b": "throttle",
+      "when": "الأول بعد السكوت (بحث)؛ التاني بمعدل ثابت (scroll)."
+    },
+    {
+      "a": "leading",
+      "b": "trailing",
+      "when": "الأول تنفيذ فوري؛ التاني بعد آخر حدث."
+    },
+    {
+      "a": "debounce",
+      "b": "بدون",
+      "when": "الأول بيقلل الطلبات؛ التاني مناسب للأحداث النادرة."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "debounce بسيط",
+      "level": "easy",
+      "task": "اكتب debounce(fn, wait).",
+      "hint": "closure + clearTimeout.",
+      "solution": "function debounce(fn, wait) {\n  let t;\n  return (...a) => {\n    clearTimeout(t);\n    t = setTimeout(() => fn(...a), wait);\n  };\n}",
+      "tests": [
+        "تنفيذ واحد",
+        "بآخر قيمة"
+      ],
+      "lang": "js"
+    },
+    {
+      "title": "cancel",
+      "level": "medium",
+      "task": "أضف cancel للنسخة السابقة.",
+      "hint": "دالة مساعدة على الكائن.",
+      "solution": "d.cancel = () => { clearTimeout(t); t = null; };",
+      "tests": [
+        "بيلغي المعلّق"
+      ],
+      "lang": "js"
+    },
+    {
+      "title": "both",
+      "level": "hard",
+      "task": "اكتب debounce بينفّذ في البداية والنهاية مع منع التكرار.",
+      "hint": "تتبع هل اتنفّذ في البداية.",
+      "solution": "function debounceBoth(fn, wait) {\n  let t = null;\n  let called = false;\n  return (...a) => {\n    if (!t) { fn(...a); called = true; }\n    clearTimeout(t);\n    t = setTimeout(() => {\n      t = null;\n      if (!called) fn(...a);\n      called = false;\n    }, wait);\n  };\n}",
+      "tests": [
+        "تنفيذ أول",
+        "تنفيذ أخير"
+      ],
+      "lang": "js"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "الـdebounce بينفّذ الدالة إمتى؟",
+      "options": [
+        "كل حدث",
+        "بعد توقف الأحداث لمدة",
+        "بمعدل ثابت",
+        "مرة واحدة بس للأبد"
+      ],
+      "answer": 1,
+      "whyRight": "بعد السكوت لمدة wait.",
+      "whyWrong": [
+        "ده بدون debounce.",
+        "الإجابة الصحيحة.",
+        "ده throttle.",
+        "مش صح."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "أنهي حالة مناسبة لـdebounce؟",
+      "options": [
+        "شريط تقدم scroll",
+        "بحث أثناء الكتابة",
+        "رسم متحرك",
+        "عدّاد ثواني"
+      ],
+      "answer": 1,
+      "whyRight": "البحث محتاج النتيجة النهائية بس.",
+      "whyWrong": [
+        "محتاج throttle.",
+        "الإجابة الصحيحة.",
+        "محتاج تحديث مستمر.",
+        "محتاج دقة."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "ينفع تعمل debounce جوه معالج الحدث كل مرة.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "كل مرة بيبقى مؤقت جديد ومفيش إلغاء.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "نداءات: a,b,c بفاصل 10ms وwait=50. كام تنفيذ؟",
+      "options": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "answer": 1,
+      "whyRight": "تنفيذ واحد بعد السكوت بقيمة c.",
+      "whyWrong": [
+        "مش صفر.",
+        "الإجابة الصحيحة.",
+        "مش اتنين.",
+        "مش تلاتة."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: عشان نلغي النداء المعلّق بنستخدم ____.",
+      "answer": "cancel",
+      "whyRight": "cancel بيلغي المؤقت المعلّق."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: debounce مش شغال\nel.addEventListener('input', e => debounce(fn, 300)(e.target.value));",
+      "answer": "const onInput = debounce(fn, 300);\nel.addEventListener('input', (e) => onInput(e.target.value));",
+      "whyRight": "لازم نفس النسخة الملفوفة تتنادى في كل حدث."
+    }
+  ],
+  "miniProject": {
+    "title": "بحث ذكي",
+    "goal": "تبني مربع بحث بـdebounce وإلغاء طلبات قديمة وحالات تحميل/فراغ/خطأ.",
+    "lang": "js",
+    "deliverable": "search.js + HTML.",
+    "requirements": [
+      "debounce 300ms.",
+      "AbortController لإلغاء الطلب السابق.",
+      "حالات: تحميل، نتائج، فاضي، خطأ.",
+      "تجاهل الردود القديمة.",
+      "cancel عند التدمير."
+    ],
+    "steps": [
+      "اكتب debounce مع cancel.",
+      "اكتب دالة الجلب مع abort.",
+      "أضف حالات الواجهة.",
+      "اربط الحدث.",
+      "اختبر بكتابة سريعة وقطع الشبكة."
+    ],
+    "starter": "export function setupSearch({ input, onState }) {\n  // اكتب التنفيذ\n}\n",
+    "solution": "function debounce(fn, wait) {\n  let t = null;\n  const d = (...a) => {\n    clearTimeout(t);\n    t = setTimeout(() => fn(...a), wait);\n  };\n  d.cancel = () => clearTimeout(t);\n  return d;\n}\n\nexport function setupSearch({ input, onState, url = \"/api/search\" }) {\n  let aborter = null;\n  let seq = 0;\n\n  const run = debounce(async (q) => {\n    if (!q.trim()) return onState({ kind: \"empty\" });\n    aborter?.abort();\n    aborter = new AbortController();\n    const mySeq = ++seq;\n    onState({ kind: \"loading\" });\n    try {\n      const res = await fetch(`${url}?q=${encodeURIComponent(q)}`, { signal: aborter.signal });\n      if (!res.ok) throw new Error(\"HTTP \" + res.status);\n      const items = await res.json();\n      if (mySeq !== seq) return; // رد قديم\n      onState({ kind: items.length ? \"results\" : \"empty\", items });\n    } catch (e) {\n      if (e.name === \"AbortError\") return;\n      onState({ kind: \"error\", message: e.message });\n    }\n  }, 300);\n\n  input.addEventListener(\"input\", (e) => run(e.target.value));\n  window.addEventListener(\"beforeunload\", () => { run.cancel(); aborter?.abort(); });\n\n  return { cancel: () => { run.cancel(); aborter?.abort(); } };\n}",
+    "solutionNotes": "الـseq بيمنع الردود القديمة من الكتابة فوق الأحدث، وabort بيوقف الطلبات غير اللازمة.",
+    "improvements": [
+      "أضف كاش للاستعلامات المتكررة.",
+      "أضف تمييز النص في النتائج.",
+      "أضف دعم لوحة المفاتيح للتنقل."
+    ]
+  },
+  "summary": [
+    "debounce بيأجّل التنفيذ لحد السكوت.",
+    "كل حدث بيلغي المؤقت السابق، فالتنفيذ واحد.",
+    "debounce للنتيجة النهائية، throttle للتحديث المستمر.",
+    "أضف cancel/flush، وأنشئ الدالة مرة واحدة.",
+    "اقرنه بـAbortController للطلبات."
+  ],
+  "checklist": [
+    "أكتب debounce بـclosure.",
+    "أعرف الفرق عن throttle.",
+    "أضيف cancel.",
+    "أختبر بسرعة كتابة حقيقية."
+  ],
+  "glossary": [
+    {
+      "ar": "تأخير ذكي",
+      "en": "debounce",
+      "meaning": "تنفيذ بعد توقف الأحداث."
+    },
+    {
+      "ar": "إغلاق",
+      "en": "closure",
+      "meaning": "دالة بتحفظ محيطها."
+    },
+    {
+      "ar": "نداء أخير",
+      "en": "trailing",
+      "meaning": "تنفيذ بعد آخر حدث."
+    }
+  ],
+  "references": [
+    {
+      "title": "MDN — setTimeout()",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout"
+    },
+    {
+      "title": "web.dev — Debounce",
+      "url": "https://web.dev/articles/debounce-your-input-handlers"
+    },
+    {
+      "title": "MDN — AbortController",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController"
+    }
+  ],
+  "nextLessonId": "javascript_roadmap/performance/throttling",
+  "nextNote": "الدرس الجاي عن throttle: نفس فكرة الحد من التنفيذ لكن بمعدل ثابت بدل الانتظار للسكوت.",
+  "contentVersion": "3.0"
+}
