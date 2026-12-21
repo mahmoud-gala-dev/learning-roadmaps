@@ -1,0 +1,365 @@
+{
+ "id": "react_roadmap/deployment/ci_cd",
+ "roadmapId": "react_roadmap",
+ "sectionId": "deployment",
+ "topicId": "deployment",
+ "lessonId": "ci_cd",
+ "slug": "ci-cd",
+ "titleAr": "CI/CD",
+ "titleEn": "CI/CD",
+ "difficulty": "advanced",
+ "level": 6,
+ "estimatedMinutes": 35,
+ "prerequisites": ["react_roadmap/deployment/deployment_platforms"],
+ "objectives": [
+  "تفهم معنى CI و CD.",
+  "تكتب workflow على GitHub Actions.",
+  "تشغل الفحوصات قبل النشر.",
+  "تستخدم الكاش والأسرار بأمان.",
+  "تضيف نشر تلقائي بشرط"
+ ],
+ "introduction": "لحد دلوقتي إنت اللي بتعمل build وtest وdeploy بإيدك. الـ CI/CD بيخلي الجهاز يعمل ده في كل push: يشغل الاختبارات والفحوصات، ولو كله تمام ينشر. يعني أخطاء أقل وثقة أكتر.",
+ "what": "الفرق:\n1. CI (التكامل المستمر): كل push بيتشغل عليه تثبيت وفحص واختبار وبناء.\n2. CD (النشر المستمر/التسليم المستمر): بعد نجاح CI، النشر بيتعمل تلقائي أو بموافقة.\n\nمكونات GitHub Actions:\n- workflow: ملف في .github/workflows/*.yml.\n- on: الحدث (push, pull_request).\n- jobs: مهام بتشتغل على runners.\n- steps: خطوات جوه المهمة.\n- uses / run: إجراء جاهز أو أمر.\n\nمهم: cache للـ dependencies، matrix لإصدارات متعددة، secrets للأسرار، وشرط النشر على الفرع الرئيسي فقط.",
+ "termEn": "CI/CD",
+ "why": "الـ CI/CD بيضمن إن كل تغيير بيتفحص بنفس الطريقة قبل ما يوصل للمستخدمين، فبتمنع إن كود مكسور يوصل للإنتاج. وكمان بيوفر وقت المراجعة اليدوية، لأن نتيجة الفحص ظاهرة على الـ PR قبل الدمج، والخطأ بيظهر في دقائق مش بعد أيام.",
+ "analogy": {
+  "text": "الـ CI/CD زي خط إنتاج في مصنع: كل قطعة بتعدي على محطات فحص، ولو محطة رفضت القطعة مبتكملش للشحن.",
+  "examples": [
+   {
+    "scene": "فحص عند كل قطعة.",
+    "maps": "CI"
+   },
+   {
+    "scene": "شحن تلقائي بعد الفحص.",
+    "maps": "CD"
+   },
+   {
+    "scene": "محطة رفض توقف الخط.",
+    "maps": "فشل الفحص بيمنع النشر"
+   }
+  ],
+  "diagram": "push ← تثبيت ← lint ← test ← build ← نشر",
+  "limits": "التشبيه بيفترض إن الفحص بيغطي كل العيوب، لكن الفحوصات بتغطي اللي اتكتب لها اختبار بس، والحالات الغريبة ممكن تفوت."
+ },
+ "terms": [
+  {
+   "ar": "تكامل مستمر",
+   "en": "CI",
+   "meaning": "فحص وبناء تلقائي لكل تغيير."
+  },
+  {
+   "ar": "نشر مستمر",
+   "en": "CD",
+   "meaning": "نشر تلقائي بعد النجاح."
+  },
+  {
+   "ar": "سير عمل",
+   "en": "Workflow",
+   "meaning": "ملف يوصف الخطوات."
+  },
+  {
+   "ar": "سر",
+   "en": "Secret",
+   "meaning": "قيمة مشفرة للخطوات."
+  },
+  {
+   "ar": "مصفوفة",
+   "en": "Matrix",
+   "meaning": "تشغيل نفس المهمة بإعدادات متعددة."
+  }
+ ],
+ "syntax": {
+  "code": "# .github/workflows/ci.yml\nname: CI\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\njobs:\n  build:\n    runs-on: ubuntu-latest\n    strategy:\n      matrix:\n        node: [20, 22]\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with:\n          node-version: ${{ matrix.node }}\n          cache: npm\n      - run: npm ci\n      - run: npm run lint\n      - run: npm test -- --run\n      - run: npm run build\n      - uses: actions/upload-artifact@v4\n        with:\n          name: dist\n          path: dist\n\n  deploy:\n    needs: build\n    if: github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/download-artifact@v4\n        with:\n          name: dist\n      - run: echo \"نشر بسيط\"\n        env:\n          TOKEN: ${{ secrets.DEPLOY_TOKEN }}",
+  "lang": "yaml",
+  "notes": [
+   "npm ci أسرع وأدق من npm install.",
+   "cache: npm بيقلل وقت التثبيت.",
+   "needs: build بيمنع النشر لو البناء فشل.",
+   "if على الفرع الرئيسي فقط."
+  ]
+ },
+ "examples": [
+  {
+   "title": "محاكاة خط الفحص",
+   "difficulty": "easy",
+   "objective": "تشوف إزاي فشل خطوة بيوقف الباقي.",
+   "lang": "js", "run": true, "runtime": "node",
+   "code": "const steps = [\n  { name: \"تثبيت\", ok: true },\n  { name: \"lint\", ok: true },\n  { name: \"test\", ok: false },\n  { name: \"build\", ok: true },\n  { name: \"نشر\", ok: true }\n];\n\nlet passed = true;\nfor (const s of steps) {\n  if (!passed) {\n    console.log(\"تخطي:\", s.name);\n    continue;\n  }\n  passed = s.ok;\n  console.log(s.name, s.ok ? \"نجح\" : \"فشل\");\n}\n\nconsole.log(\"النشر اتعمل؟\", false);",
+   "lines": [
+    ["let passed = true;", "حالة الخط."],
+    ["if (!passed) { ... continue; }", "بعد الفشل مفيش تنفيذ."],
+    ["console.log(\"النشر اتعمل؟\", false);", "النتيجة النهائية."]
+   ],
+   "output": "تثبيت نجح\nlint نجح\ntest فشل\nتخطي: build\nتخطي: نشر\nالنشر اتعمل؟ false",
+   "experiments": [
+    {"change": "اجعل test ناجح", "result": "الخطوة اللي بعده بتكمل، والنشر بيتنفذ."}
+   ],
+   "related": ["react_roadmap/testing_basics/unit_tests"]
+  },
+  {
+   "title": "شرط النشر",
+   "difficulty": "medium",
+   "objective": "تطبق شرط الفرع.",
+   "lang": "js", "run": true, "runtime": "node",
+   "code": "function shouldDeploy(event) {\n  if (event.branch !== \"main\") return \"تخطي: مش الفرع الرئيسي\";\n  if (!event.testsPassed) return \"تخطي: الاختبارات فشلت\";\n  return \"نشر\";\n}\n\nconst events = [\n  { branch: \"feature/x\", testsPassed: true },\n  { branch: \"main\", testsPassed: false },\n  { branch: \"main\", testsPassed: true }\n];\n\nfor (const e of events) {\n  console.log(e.branch, e.testsPassed, \"→\", shouldDeploy(e));\n}",
+   "lines": [
+    ["if (event.branch !== \"main\") ...", "شرط الفرع."],
+    ["if (!event.testsPassed) ...", "شرط الاختبارات."],
+    ["for (const e of events)", "ثلاث حالات."]
+   ],
+   "output": "feature/x true → تخطي: مش الفرع الرئيسي\nmain false → تخطي: الاختبارات فشلت\nmain true → نشر",
+   "experiments": [
+    {"change": "اسمح بالنشر من release أيضاً", "result": "الشرط بقى يشمل فرعين، ولازم تختبره بحالات إضافية."}
+   ],
+   "related": ["react_roadmap/deployment/deployment_platforms"]
+  },
+  {
+   "title": "مصفوفة إصدارات",
+   "difficulty": "hard",
+   "objective": "تشغّل نفس الفحص على نسختين.",
+   "lang": "js", "run": true, "runtime": "node",
+   "code": "const matrix = { node: [20, 22] };\nconst results = [];\n\nfor (const v of matrix.node) {\n  const supported = v >= 20;\n  results.push({ v, supported });\n  console.log(\"node\", v, supported ? \"مدعوم\" : \"غير مدعوم\");\n}\n\nconst allOk = results.every(r => r.supported);\nconsole.log(\"عدد النسخ:\", results.length);\nconsole.log(\"كل النسخ مدعومة؟\", allOk);",
+   "lines": [
+    ["const matrix = { node: [20, 22] };", "تعريف المصفوفة."],
+    ["for (const v of matrix.node)", "تشغيل على كل نسخة."],
+    ["const allOk = results.every(...)", "شرط النجاح الكلي."]
+   ],
+   "output": "node 20 مدعوم\nnode 22 مدعوم\nعدد النسخ: 2\nكل النسخ مدعومة؟ true",
+   "experiments": [
+    {"change": "أضف 18 للمصفوفة", "result": "18 غير مدعوم، فالمصفوفة كلها تفشل، وده بيكشف عدم التوافق بدري."}
+   ],
+   "related": ["react_roadmap/deployment/build_optimization"]
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "سر مكتوب في الملف",
+   "lang": "yaml",
+   "wrong": "env:\n  TOKEN: abc123",
+   "whyWrong": "الملف مكشوف في المستودع.",
+   "error": "تسريب مفتاح.",
+   "right": "TOKEN: ${{ secrets.DEPLOY_TOKEN }}",
+   "prevent": "استخدم secrets دائماً."
+  },
+  {
+   "title": "نشر بدون فحص",
+   "lang": "yaml",
+   "wrong": "run: npm run deploy",
+   "whyWrong": "بيتجاوز الاختبارات والبناء.",
+   "error": "كود مكسور في الإنتاج.",
+   "right": "needs: build مع خطوات فحص قبلها.",
+   "prevent": "خلّي النشر تابع للبناء الناجح."
+  },
+  {
+   "title": "نشر من أي فرع",
+   "lang": "yaml",
+   "wrong": "on: push",
+   "whyWrong": "أي push هينشر.",
+   "error": "نشر تجريبي فوق الإنتاج.",
+   "right": "on: push: branches: [main]",
+   "prevent": "حدد الفروع والنشر بشرط."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "npm ci فشل",
+   "meaning": "lockfile مش متزامن.",
+   "fix": "شغل npm install محلياً وارفع package-lock."
+  },
+  {
+   "error": "خطوة النشر ممنوعة",
+   "meaning": "سر مش موجود أو صلاحية ناقصة.",
+   "fix": "راجع الأسرار وصلاحيات المنصة."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "CI على كل PR.",
+   "npm ci.",
+   "أسرار في secrets.",
+   "نشر بعد نجاح البناء فقط."
+  ],
+  "should": [
+   "cache للـ dependencies.",
+   "matrix لإصدارات Node.",
+   "رفع الحزمة كـ artifact.",
+   "حد أقصى لزمن المهمة."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "npm ci",
+   "b": "npm install",
+   "when": "ci أسرع وأدق في CI، install للتطوير المحلي."
+  },
+  {
+   "a": "CI",
+   "b": "CD",
+   "when": "CI بيفحص، وCD بينشر بعد النجاح."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أضف workflow يشغل الاختبارات على PR.",
+   "hint": "on: pull_request",
+   "lang": "yaml",
+   "solution": "name: CI\non: [pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with: { node-version: 20, cache: npm }\n      - run: npm ci\n      - run: npm test -- --run"
+  },
+  {
+   "level": "medium",
+   "task": "أضف خطوة بناء ترفع dist كـ artifact.",
+   "hint": "upload-artifact",
+   "lang": "yaml",
+   "solution": "- run: npm run build\n- uses: actions/upload-artifact@v4\n  with:\n    name: dist\n    path: dist"
+  },
+  {
+   "level": "hard",
+   "task": "أضف job نشر تابع للبناء ويشتغل على main فقط.",
+   "hint": "needs + if",
+   "lang": "yaml",
+   "solution": "deploy:\n  needs: build\n  if: github.ref == 'refs/heads/main'\n  runs-on: ubuntu-latest\n  steps:\n    - uses: actions/download-artifact@v4\n      with: { name: dist }\n    - run: echo نشر"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه وظيفة CI؟",
+   "options": [
+    "فحص وبناء تلقائي لكل تغيير",
+    "تصميم الواجهات",
+    "إدارة قاعدة البيانات",
+    "كتابة الاختبارات"
+   ],
+   "answer": 0,
+   "whyRight": "ده معناه التكامل المستمر.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيمنع النشر لو البناء فشل؟",
+   "options": [
+    "needs: build",
+    "uses: checkout",
+    "cache: npm",
+    "runs-on"
+   ],
+   "answer": 0,
+   "whyRight": "needs بيربط المهام بالنجاح.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "الأسرار تنكتب في ملف الـ workflow مباشرة.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "لازم secrets.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "لو فشل اختبار في CI، إيه اللي بيحصل للخطوات اللي بعده؟",
+   "options": [
+    "بتتخطى",
+    "بتكمل عادي",
+    "بتشتغل مرتين",
+    "بتتحول لـ build"
+   ],
+   "answer": 0,
+   "whyRight": "الخط بيقف عند الفشل.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "خط نشر كامل",
+  "goal": "اعمل workflow: فحص، اختبار، بناء، رفع artifact، ونشر على main فقط، مع كاش ومصفوفة إصدارات.",
+  "requirements": [
+   "CI على PR وpush.",
+   "lint وtest وbuild.",
+   "cache وmatrix.",
+   "نشر بشرط main وneeds.",
+   "أسرار من secrets."
+  ],
+  "steps": [
+   "أنشئ الملف.",
+   "اضبط on.",
+   "أضف خطوات الفحص.",
+   "أضف البناء والـ artifact.",
+   "أضف مهمة النشر.",
+   "جرّب على فرع ثم على main."
+  ],
+  "lang": "yaml",
+  "starter": "name: CI\non: [push, pull_request]\njobs:\n  build:\n    steps: []",
+  "solution": "name: CI\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\njobs:\n  build:\n    runs-on: ubuntu-latest\n    strategy:\n      matrix:\n        node: [20, 22]\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with:\n          node-version: ${{ matrix.node }}\n          cache: npm\n      - run: npm ci\n      - run: npm run lint\n      - run: npm test -- --run\n      - run: npm run build\n      - uses: actions/upload-artifact@v4\n        with:\n          name: dist\n          path: dist\n\n  deploy:\n    needs: build\n    if: github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/download-artifact@v4\n        with:\n          name: dist\n      - run: echo نشر\n        env:\n          TOKEN: ${{ secrets.DEPLOY_TOKEN }}",
+  "solutionNotes": "الخط بيمنع النشر عند أي فشل، ويشتغل على نسختين من Node، والكاش بيقلل الزمن، والسر مش مكتوب في الملف.",
+  "improvements": [
+   "أضف فحص حجم الحزمة.",
+   "أضف تقرير تغطية.",
+   "أضف بيئة staging بموافقة."
+  ],
+  "deliverable": "ملف workflow + رابط تشغيل ناجح + رابط تشغيل فاشل متعمد."
+ },
+ "summary": [
+  "CI بيفحص وCD بينشر.",
+  "نشر بعد needs فقط.",
+  "secrets للأسرار.",
+  "cache وmatrix.",
+  "شرط الفرع للنشر."
+ ],
+ "glossary": [
+  {
+   "ar": "تكامل مستمر",
+   "en": "CI",
+   "meaning": "فحص تلقائي."
+  },
+  {
+   "ar": "نشر مستمر",
+   "en": "CD",
+   "meaning": "نشر تلقائي."
+  },
+  {
+   "ar": "سير عمل",
+   "en": "Workflow",
+   "meaning": "ملف خطوات."
+  }
+ ],
+ "references": [
+  {
+   "title": "GitHub Actions — Quickstart",
+   "url": "https://docs.github.com/en/actions/quickstart"
+  },
+  {
+   "title": "GitHub Actions — Workflow syntax",
+   "url": "https://docs.github.com/en/actions/reference/workflow-syntax-for-github-actions"
+  }
+ ],
+ "nextLessonId": "nextjs_roadmap/react_knowledge/react_hooks",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أفهم CI وCD.",
+  "أكتب workflow.",
+  "أمنع النشر عند الفشل.",
+  "أستخدم secrets."
+ ]
+}
