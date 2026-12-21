@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/http_testing/testing_routes",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "http_testing",
+ "topicId": "http_testing",
+ "lessonId": "testing_routes",
+ "slug": "testing-routes",
+ "titleAr": "اختبار المسارات",
+ "titleEn": "Testing Routes",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "laravel_roadmap/testing_basics/unit_tests"
+ ],
+ "objectives": [
+  "تختبر مسارًا بكل الطرق.",
+  "تتحقق من الحالة والتحويل.",
+  "تتبع التحويلات."
+ ],
+ "introduction": "اختبار المسار بيتأكد إن الرابط بيرد بالشكل المتوقع: 200 لصفحة موجودة، 404 لغير موجودة، و302 للمحمي. الاختبار ده بيحمي المسارات من التغيير الصامت.",
+ "what": "الطرق:\n$this->get('/posts');\n$this->post('/posts', $data);\n$this->put('/posts/1', $data);\n$this->delete('/posts/1');\n\nالتأكيدات:\n- assertStatus(200) وassertOk وassertNotFound.\n- assertRedirect('/posts') وassertRedirectToRoute('posts.index').\n- assertSee('نص') وassertSeeText.\n- assertSessionHasErrors('title').\n\nأدوات:\n- withHeaders([...]) لتمرير ترويسات.\n- from('/posts')->get(...) لتحديد الصفحة السابقة.\n- followingRedirects() لتتبع التحويل.\n- withoutExceptionHandling() لكشف الاستثناءات الحقيقية في الاختبار.",
+ "termEn": "Testing Routes",
+ "why": "المسار بيتغير بسهولة: اسم، وسيط، أو تحقق. الاختبار بيثبت السلوك الظاهر للمستخدم، فلو حد غير المسار بالغلط الاختبار بيفشل فورًا. وfollowingRedirects بيكشف أخطاء بتظهر بعد التحويل، وهي أخطاء مش بتظهر لو اكتفيت بفحص كود 302.",
+ "analogy": {
+  "text": "اختبار المسار زي تجربة باب: بتدق وتشوف هل بيفتح فعلًا، ولو مقفول بتشوف بيوديك فين، وبتفتح الباب اللي بعده تتأكد إن اللي جوه هو اللي متوقع.",
+  "examples": [
+   {
+    "scene": "دق الباب.",
+    "maps": "get"
+   },
+   {
+    "scene": "الباب المقفول.",
+    "maps": "302"
+   },
+   {
+    "scene": "الرحلة كاملة.",
+    "maps": "followingRedirects"
+   }
+  ],
+  "diagram": "test ← request ← middleware ← response ← assert",
+  "limits": "التشبيه مش بيوضح إن الاختبار بيشتغل على بيئة اختبار، مش على بيانات حقيقية."
+ },
+ "terms": [
+  {
+   "ar": "حالة",
+   "en": "Status",
+   "meaning": "كود الرد."
+  },
+  {
+   "ar": "تحويل",
+   "en": "Redirect",
+   "meaning": "رد 302 لمسار آخر."
+  },
+  {
+   "ar": "ترويسة",
+   "en": "Header",
+   "meaning": "بيانات مع الطلب."
+  }
+ ],
+ "syntax": {
+  "code": "public function test_posts_index(): void\n{\n    $response = $this->get('/posts');\n\n    $response->assertOk();\n    $response->assertSee('المقالات');\n}\n\npublic function test_missing_post(): void\n{\n    $this->get('/posts/999')->assertNotFound();\n}\n\npublic function test_redirect_after_create(): void\n{\n    $this->actingAs(User::factory()->create())\n        ->post('/posts', ['title' => 'عنوان'])\n        ->assertRedirect('/posts');\n}",
+  "lang": "php",
+  "notes": [
+   "assertOk يعني 200.",
+   "assertNotFound يعني 404.",
+   "assertRedirect للتحويل."
+  ]
+ },
+ "examples": [
+  {
+   "title": "جدول مسارات",
+   "difficulty": "easy",
+   "objective": "تختبر حالات مختلفة.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction route(string $method, string $path): array\n{\n    $routes = [\n        'GET /posts' => ['status' => 200, 'body' => 'المقالات'],\n        'GET /posts/1' => ['status' => 200, 'body' => 'مقال واحد'],\n        'POST /posts' => ['status' => 302, 'location' => '/posts'],\n    ];\n\n    $key = $method . ' ' . $path;\n\n    return $routes[$key] ?? ['status' => 404, 'body' => 'غير موجود'];\n}\n\n$tests = [\n    ['GET', '/posts', 200],\n    ['GET', '/posts/1', 200],\n    ['POST', '/posts', 302],\n    ['GET', '/posts/999', 404],\n];\n\nforeach ($tests as [$m, $p, $expected]) {\n    $r = route($m, $p);\n    echo $m, ' ', $p, ' → ', $r['status'], $r['status'] === $expected ? ' نجح' : ' فشل', \"\\n\";\n}",
+   "lines": [
+    [
+     "function route(...)",
+     "جدول مسارات."
+    ],
+    [
+     "$routes[$key] ?? 404",
+     "الافتراضي 404."
+    ],
+    [
+     "foreach ($tests ...)",
+     "أربع حالات."
+    ]
+   ],
+   "output": "GET /posts → 200 نجح\nGET /posts/1 → 200 نجح\nPOST /posts → 302 نجح\nGET /posts/999 → 404 نجح"
+  },
+  {
+   "title": "تتبع التحويل",
+   "difficulty": "medium",
+   "objective": "تتحقق من الوجهة.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction handle(string $path, bool $authenticated): array\n{\n    if ($path === '/dashboard' && !$authenticated) {\n        return ['status' => 302, 'location' => '/login'];\n    }\n    if ($path === '/login' && !$authenticated) {\n        return ['status' => 200, 'body' => 'شاشة الدخول'];\n    }\n    if ($path === '/dashboard') {\n        return ['status' => 200, 'body' => 'لوحة التحكم'];\n    }\n    return ['status' => 404, 'body' => 'غير موجود'];\n}\n\nfunction follow(string $path, bool $auth): array\n{\n    $hops = [];\n    $current = $path;\n\n    for ($i = 0; $i < 5; $i++) {\n        $r = handle($current, $auth);\n        $hops[] = $current . ' (' . $r['status'] . ')';\n\n        if ($r['status'] !== 302) {\n            break;\n        }\n        $current = $r['location'];\n    }\n\n    return ['hops' => $hops, 'final' => $r];\n}\n\n$guest = follow('/dashboard', false);\necho 'زائر: ', implode(' ← ', $guest['hops']), ' | النهاية: ', $guest['final']['body'], \"\\n\";\n\n$user = follow('/dashboard', true);\necho 'مسجل: ', implode(' ← ', $user['hops']), ' | النهاية: ', $user['final']['body'], \"\\n\";",
+   "lines": [
+    [
+     "function handle(...)",
+     "محاكاة مسارات."
+    ],
+    [
+     "function follow(...)",
+     "تتبع التحويل."
+    ],
+    [
+     "$guest = follow('/dashboard', false)",
+     "رحلة الزائر."
+    ]
+   ],
+   "output": "زائر: /dashboard (302) ← /login (200) | النهاية: شاشة الدخول\nمسجل: /dashboard (200) | النهاية: لوحة التحكم"
+  },
+  {
+   "title": "أخطاء التحقق",
+   "difficulty": "hard",
+   "objective": "تتحقق من رسائل الأخطاء.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction store(array $data): array\n{\n    $errors = [];\n\n    if (empty($data['title'])) {\n        $errors['title'][] = 'العنوان مطلوب';\n    }\n    if (!empty($data['email']) && !filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {\n        $errors['email'][] = 'البريد غير صالح';\n    }\n\n    return $errors ? ['status' => 422, 'errors' => $errors] : ['status' => 201];\n}\n\nfunction assertSessionHasErrors(array $r, string $field): bool\n{\n    return ($r['status'] ?? 0) === 422 && isset($r['errors'][$field]);\n}\n\n$r1 = store([]);\n$r2 = store(['title' => 'عنوان', 'email' => 'bad']);\n$r3 = store(['title' => 'عنوان', 'email' => 's@e.com']);\n\necho 'بدون عنوان: ', assertSessionHasErrors($r1, 'title') ? 'نجح' : 'فشل', \"\\n\";\necho 'بريد غلط: ', assertSessionHasErrors($r2, 'email') ? 'نجح' : 'فشل', \"\\n\";\necho 'بيانات سليمة: ', $r3['status'] === 201 ? 'نجح' : 'فشل', \"\\n\";\necho 'عنوان مش فيه خطأ في الحالة السليمة: ', assertSessionHasErrors($r3, 'title') ? 'فشل' : 'نجح', \"\\n\";",
+   "lines": [
+    [
+     "function store(...)",
+     "تحقق مبسط."
+    ],
+    [
+     "function assertSessionHasErrors(...)",
+     "فحص الخطأ."
+    ],
+    [
+     "$r3 = store([...])",
+     "حالة سليمة."
+    ]
+   ],
+   "output": "بدون عنوان: نجح\nبريد غلط: نجح\nبيانات سليمة: نجح\nعنوان مش فيه خطأ في الحالة السليمة: نجح"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "الاكتفاء بكود 200",
+   "lang": "php",
+   "wrong": "assertStatus(200) فقط",
+   "whyWrong": "الصفحة ممكن تكون فاضية أو رسالة خطأ.",
+   "error": "اختبار ضعيف.",
+   "right": "أضف assertSee.",
+   "prevent": "اختبر المحتوى."
+  },
+  {
+   "title": "نسيان البيانات المطلوبة",
+   "lang": "php",
+   "wrong": "post بدون الحقول الإلزامية",
+   "whyWrong": "الرد 422 مش 201.",
+   "error": "اختبار فاشل بلا سبب واضح.",
+   "right": "بيانات كاملة.",
+   "prevent": "استخدم factories."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "302 في اختبار متوقع 200",
+   "meaning": "مستخدم غير مسجل.",
+   "fix": "actingAs."
+  },
+  {
+   "error": "404 في اختبار",
+   "meaning": "مسار غلط أو بادئة.",
+   "fix": "php artisan route:list."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "اختبر المحتوى لا الكود فقط.",
+   "actingAs للمحمي.",
+   "اختبر 404."
+  ],
+  "should": [
+   "followingRedirects.",
+   "أسماء معبرة."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "assertStatus",
+   "b": "assertOk",
+   "when": "الأول أي كود، والتاني 200 تحديدًا."
+  },
+  {
+   "a": "assertSee",
+   "b": "assertSeeText",
+   "when": "الأول مع HTML، والتاني نص خام."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اختبر صفحة عامة.",
+   "hint": "assertOk",
+   "lang": "php",
+   "solution": "$this->get('/posts')->assertOk();"
+  },
+  {
+   "level": "medium",
+   "task": "اختبر تحويل.",
+   "hint": "assertRedirect",
+   "lang": "php",
+   "solution": "$this->post('/posts', $data)->assertRedirect('/posts');"
+  },
+  {
+   "level": "hard",
+   "task": "اختبر خطأ تحقق.",
+   "hint": "assertSessionHasErrors",
+   "lang": "php",
+   "solution": "$this->post('/posts', [])->assertSessionHasErrors('title');"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه معنى assertOk؟",
+   "options": [
+    "200",
+    "204",
+    "302",
+    "404"
+   ],
+   "answer": 0,
+   "whyRight": "نجاح.",
+   "whyWrong": [
+    "صح.",
+    "بدون محتوى.",
+    "تحويل.",
+    "غير موجود."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيتابع التحويل؟",
+   "options": [
+    "followingRedirects",
+    "withHeaders",
+    "from",
+    "assertSee"
+   ],
+   "answer": 0,
+   "whyRight": "تتبع.",
+   "whyWrong": [
+    "صح.",
+    "ترويسات.",
+    "صفحة سابقة.",
+    "محتوى."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "assertStatus(200) كفاية لاختبار صفحة.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "محتاج محتوى.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "زائر على مسار محمي في اختبار، إيه الرد؟",
+   "options": [
+    "302",
+    "200",
+    "404",
+    "500"
+   ],
+   "answer": 0,
+   "whyRight": "تحويل للدخول.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "اختبار مسارات مقالات",
+  "goal": "اختبر القائمة والتفاصيل والإنشاء و404.",
+  "requirements": [
+   "قائمة.",
+   "تفاصيل.",
+   "إنشاء.",
+   "404.",
+   "تحقق محتوى."
+  ],
+  "steps": [
+   "اكتب الاختبارات.",
+   "أضف actingAs.",
+   "أضف assertSee.",
+   "شغل.",
+   "وثّق."
+  ],
+  "lang": "php",
+  "starter": "public function test_index(): void { }",
+  "solution": "class PostRoutesTest extends TestCase\n{\n    use RefreshDatabase;\n\n    public function test_index_shows_posts(): void\n    {\n        Post::factory()->create(['title' => 'مقال مميز']);\n\n        $this->get('/posts')\n            ->assertOk()\n            ->assertSee('مقال مميز');\n    }\n\n    public function test_missing_post_returns_404(): void\n    {\n        $this->get('/posts/999')->assertNotFound();\n    }\n\n    public function test_create_requires_auth(): void\n    {\n        $this->post('/posts', ['title' => 'عنوان'])->assertRedirect('/login');\n    }\n\n    public function test_create_redirects_after_success(): void\n    {\n        $user = User::factory()->create();\n\n        $this->actingAs($user)\n            ->post('/posts', ['title' => 'عنوان', 'body' => 'نص'])\n            ->assertRedirect('/posts');\n    }\n}",
+  "solutionNotes": "اختبار 404 مهم لأنه بيكشف تغيير في ربط الموديل أو المسار.",
+  "improvements": [
+   "أضف اختبار تحديث.",
+   "أضف اختبار حذف.",
+   "أضف تغطية."
+  ],
+  "deliverable": "ملف اختبار + تشغيل ناجح."
+ },
+ "summary": [
+  "get/post/put/delete.",
+  "assertOk وassertNotFound.",
+  "assertRedirect للتحويل.",
+  "followingRedirects."
+ ],
+ "glossary": [
+  {
+   "ar": "حالة",
+   "en": "Status",
+   "meaning": "كود الرد."
+  },
+  {
+   "ar": "تحويل",
+   "en": "Redirect",
+   "meaning": "302."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — HTTP Tests",
+   "url": "https://laravel.com/docs/11.x/http-tests#making-requests"
+  },
+  {
+   "title": "Laravel — Assertions",
+   "url": "https://laravel.com/docs/11.x/http-tests#available-assertions"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/http_testing/testing_json",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أختبر الطرق.",
+  "أتحقق من الحالة.",
+  "أتابع التحويل."
+ ]
+}

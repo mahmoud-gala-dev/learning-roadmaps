@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/storage_filesystem/file_operations",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "storage_filesystem",
+ "topicId": "storage_filesystem",
+ "lessonId": "file_operations",
+ "slug": "file-operations",
+ "titleAr": "عمليات الملفات",
+ "titleEn": "File Operations",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "laravel_roadmap/storage_filesystem/cloud_storage"
+ ],
+ "objectives": [
+  "تنقل وتنسخ الملفات.",
+  "تسرد المجلدات.",
+  "تنظف الملفات القديمة."
+ ],
+ "introduction": "التخزين مش كتابة وقراءة بس: فيه نسخ ونقل وحذف وسرد وتنظيف. العمليات دي بتتنفذ على أي قرص بنفس الواجهة، وده اللي بيخلي الكود يشتغل محليًا وعلى السحابة.",
+ "what": "العمليات:\nStorage::copy('a.txt', 'b.txt');\nStorage::move('a.txt', 'archive/a.txt');\nStorage::delete(['a.txt', 'b.txt']);\nStorage::deleteDirectory('old');\nStorage::makeDirectory('reports/2026');\nStorage::files('reports');        // ملفات فقط\nStorage::allFiles('reports');     // متداخل\nStorage::directories('reports');\nStorage::size('a.txt');\nStorage::lastModified('a.txt');\nStorage::download($path);\n\nالرفع: $request->file('doc')->store('docs', 's3') — اسم عشوائي آمن.",
+ "termEn": "File Operations",
+ "why": "الملفات القديمة بتتراكم وتستهلك تكلفة ومساحة، والنسخ والنقل بدون تحقق من الوجود بيفشل بصمت. السرد والتنظيف الدوري بيخلوا التخزين متحكم فيه. وأي عملية حذف جماعي لازم تكون محددة النطاق، لأن حذف مجلد غلط في الإنتاج مش قابل للتراجع.",
+ "analogy": {
+  "text": "العمليات دي زي أمين مخزن: بينقل الصناديق، بيكتب على الرفوف، وكل فترة بيرمي اللي انتهى أجله بقائمة محددة.",
+  "examples": [
+   {
+    "scene": "النقل.",
+    "maps": "move"
+   },
+   {
+    "scene": "الرفوف.",
+    "maps": "directories"
+   },
+   {
+    "scene": "تنظيف الأجل.",
+    "maps": "deleteDirectory"
+   }
+  ],
+  "diagram": "Storage ← عمليات ← قرص (محلي أو سحابي)",
+  "limits": "التشبيه مش بيوضح إن الحذف على السحابة نهائي غالبًا، فمحتاج نسخ احتياطي أو نسخ مؤجل."
+ },
+ "terms": [
+  {
+   "ar": "سرد",
+   "en": "List",
+   "meaning": "قراءة محتويات مجلد."
+  },
+  {
+   "ar": "نقل",
+   "en": "Move",
+   "meaning": "تغيير المسار."
+  },
+  {
+   "ar": "تنظيف",
+   "en": "Cleanup",
+   "meaning": "حذف غير المستخدم."
+  }
+ ],
+ "syntax": {
+  "code": "use Illuminate\\Support\\Facades\\Storage;\n\nStorage::makeDirectory('reports/2026');\nStorage::copy('reports/draft.txt', 'reports/2026/final.txt');\nStorage::move('reports/2026/final.txt', 'archive/2026/final.txt');\n\nforeach (Storage::files('archive/2026') as $file) {\n    if (Storage::lastModified($file) < now()->subYear()->timestamp) {\n        Storage::delete($file);\n    }\n}",
+  "lang": "php",
+  "notes": [
+   "copy وmove.",
+   "files وallFiles.",
+   "lastModified للتنظيف."
+  ]
+ },
+ "examples": [
+  {
+   "title": "نسخ ونقل",
+   "difficulty": "easy",
+   "objective": "تنفذ العمليات على ملفات حقيقية.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$base = sys_get_temp_dir() . '/ops-demo';\n@mkdir($base . '/archive', 0775, true);\n\n$src = $base . '/draft.txt';\nfile_put_contents($src, 'مسودة التقرير');\n\n$copy = $base . '/copy.txt';\ncopy($src, $copy);\n\necho 'النسخة موجودة؟ ', file_exists($copy) ? 'أيوه' : 'لأ', \"\\n\";\n\necho 'حذف الأصل: ', unlink($src) ? 'تم' : 'فشل', \"\\n\";\necho 'النسخة لسه موجودة؟ ', file_exists($copy) ? 'أيوه' : 'لأ', \"\\n\";\n\nrename($copy, $base . '/archive/final.txt');\necho 'بعد النقل في الأرشيف؟ ', file_exists($base . '/archive/final.txt') ? 'أيوه' : 'لأ', \"\\n\";\n\nunlink($base . '/archive/final.txt');\nrmdir($base . '/archive');\nrmdir($base);",
+   "lines": [
+    [
+     "copy($src, $copy)",
+     "نسخ."
+    ],
+    [
+     "unlink($src)",
+     "حذف الأصل."
+    ],
+    [
+     "rename($copy, ...)",
+     "نقل."
+    ]
+   ],
+   "output": "النسخة موجودة؟ أيوه\nحذف الأصل: تم\nالنسخة لسه موجودة؟ أيوه\nبعد النقل في الأرشيف؟ أيوه"
+  },
+  {
+   "title": "سرد وتصنيف",
+   "difficulty": "medium",
+   "objective": "تسرد الملفات وتصنفها.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$base = sys_get_temp_dir() . '/list-demo';\n@mkdir($base, 0775, true);\n\nforeach (['a.pdf', 'b.pdf', 'c.jpg', 'd.txt'] as $f) {\n    file_put_contents($base . '/' . $f, 'x');\n}\n\n$files = array_map('basename', glob($base . '/*'));\nsort($files);\n\n$byExt = [];\nforeach ($files as $f) {\n    $ext = pathinfo($f, PATHINFO_EXTENSION);\n    $byExt[$ext][] = $f;\n}\n\necho 'الملفات: ', implode(', ', $files), \"\\n\";\nforeach ($byExt as $ext => $list) {\n    echo $ext, ': ', count($list), \"\\n\";\n}\n\narray_map('unlink', glob($base . '/*'));\nrmdir($base);",
+   "lines": [
+    [
+     "glob($base . '/*')",
+     "سرد."
+    ],
+    [
+     "pathinfo($f, PATHINFO_EXTENSION)",
+     "الامتداد."
+    ],
+    [
+     "$byExt[$ext][] = $f",
+     "تجميع."
+    ]
+   ],
+   "output": "الملفات: a.pdf, b.pdf, c.jpg, d.txt\npdf: 2\njpg: 1\ntxt: 1"
+  },
+  {
+   "title": "تنظيف الملفات القديمة",
+   "difficulty": "hard",
+   "objective": "تحذف حسب العمر بأمان.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$now = time();\n$day = 86400;\n\n$files = [\n    ['name' => 'recent.pdf', 'age' => 2],\n    ['name' => 'old.pdf', 'age' => 40],\n    ['name' => 'ancient.pdf', 'age' => 400],\n    ['name' => 'keep-forever.pdf', 'age' => 900, 'keep' => true],\n];\n\nfunction cleanup(array $files, int $maxAgeDays): array\n{\n    $deleted = [];\n\n    foreach ($files as $f) {\n        if (!empty($f['keep'])) {\n            continue;\n        }\n        if ($f['age'] > $maxAgeDays) {\n            $deleted[] = $f['name'];\n        }\n    }\n\n    return $deleted;\n}\n\n$deleted = cleanup($files, 30);\necho 'هيتحذف: ', implode(', ', $deleted) ?: 'لا شيء', \"\\n\";\necho 'عدد: ', count($deleted), \"\\n\";\necho 'المحمي مستبعد؟ ', in_array('keep-forever.pdf', $deleted, true) ? 'لأ' : 'أيوه', \"\\n\";",
+   "lines": [
+    [
+     "function cleanup(...)",
+     "تنظيف بشرطين."
+    ],
+    [
+     "if (!empty($f['keep'])) continue;",
+     "استثناء محمي."
+    ],
+    [
+     "$f['age'] > $maxAgeDays",
+     "العمر."
+    ]
+   ],
+   "output": "هيتحذف: old.pdf, ancient.pdf\nعدد: 2\nالمحمي مستبعد؟ أيوه"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "حذف مجلد بدون نطاق",
+   "lang": "php",
+   "wrong": "Storage::deleteDirectory('/')",
+   "whyWrong": "بيمسح كل شيء.",
+   "error": "فقدان بيانات.",
+   "right": "مسار محدد + نسخة احتياطية.",
+   "prevent": "نطاق صريح دايماً."
+  },
+  {
+   "title": "نقل بدون فحص",
+   "lang": "php",
+   "wrong": "Storage::move($a, $b) بدون exists",
+   "whyWrong": "فشل صامت.",
+   "error": "ملفات مفقودة.",
+   "right": "تحقق من المصدر والهدف.",
+   "prevent": "exists قبل العملية."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "copy بيفشل",
+   "meaning": "مجلد الهدف مش موجود.",
+   "fix": "makeDirectory أولًا."
+  },
+  {
+   "error": "الملف القديم مش بيتحذف",
+   "meaning": "lastModified بالتوقيت الغلط.",
+   "fix": "راجع المنطقة الزمنية."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "نطاق محدد للحذف.",
+   "تحقق قبل النقل.",
+   "تنظيف دوري مجدول."
+  ],
+  "should": [
+   "نسخ احتياطي.",
+   "سجل عمليات."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "files",
+   "b": "allFiles",
+   "when": "الأول مستوى واحد، والتاني متداخل."
+  },
+  {
+   "a": "copy",
+   "b": "move",
+   "when": "copy بيحتفظ بالأصل، وmove بينقل."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "انسخ ملفًا.",
+   "hint": "copy",
+   "lang": "php",
+   "solution": "Storage::copy('a.txt', 'b.txt');"
+  },
+  {
+   "level": "medium",
+   "task": "اسرد كل الملفات المتداخلة.",
+   "hint": "allFiles",
+   "lang": "php",
+   "solution": "$files = Storage::allFiles('reports');"
+  },
+  {
+   "level": "hard",
+   "task": "احذف ملفات أقدم من سنة.",
+   "hint": "lastModified",
+   "lang": "php",
+   "solution": "foreach (Storage::files('archive') as $f) { if (Storage::lastModified($f) < now()->subYear()->timestamp) { Storage::delete($f); } }"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيسرد متداخل؟",
+   "options": [
+    "allFiles",
+    "files",
+    "directories",
+    "size"
+   ],
+   "answer": 0,
+   "whyRight": "كل المستويات.",
+   "whyWrong": [
+    "صح.",
+    "مستوى واحد.",
+    "مجلدات فقط.",
+    "حجم."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيرجع وقت التعديل؟",
+   "options": [
+    "lastModified",
+    "size",
+    "exists",
+    "url"
+   ],
+   "answer": 0,
+   "whyRight": "توقيت.",
+   "whyWrong": [
+    "صح.",
+    "حجم.",
+    "وجود.",
+    "رابط."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "حذف مجلد في السحابة قابل للتراجع دايماً.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "غالبًا نهائي.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "copy لمسار هدف غير موجود، إيه النتيجة؟",
+   "options": [
+    "فشل",
+    "ينشئ المجلد",
+    "ينسخ في الجذر",
+    "خطأ 500"
+   ],
+   "answer": 0,
+   "whyRight": "المجلد مطلوب.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "تنظيف مجدول",
+  "goal": "اكتب أمرًا يحذف الملفات الأقدم من 90 يومًا في مجلد محدد.",
+  "requirements": [
+   "نطاق محدد.",
+   "فحص العمر.",
+   "تسجيل.",
+   "معاينة أولًا.",
+   "اختبار."
+  ],
+  "steps": [
+   "اكتب الأمر.",
+   "اسرد.",
+   "افحص العمر.",
+   "أضف dry-run.",
+   "شغله مجدولًا."
+  ],
+  "lang": "php",
+  "starter": "php artisan make:command CleanupStorage",
+  "solution": "class CleanupStorage extends Command\n{\n    protected $signature = 'storage:cleanup {folder=archive} {--days=90} {--dry-run}';\n\n    public function handle(): int\n    {\n        $folder = $this->argument('folder');\n        $cutoff = now()->subDays((int) $this->option('days'))->timestamp;\n\n        $files = collect(Storage::files($folder))\n            ->filter(fn ($f) => Storage::lastModified($f) < $cutoff);\n\n        if ($this->option('dry-run')) {\n            $this->info('هيتحذف ' . $files->count() . ' ملف');\n            return self::SUCCESS;\n        }\n\n        foreach ($files as $f) {\n            Storage::delete($f);\n            $this->line('حُذف: ' . $f);\n        }\n\n        return self::SUCCESS;\n    }\n}",
+  "solutionNotes": "خيار dry-run بيخليك تراجع القائمة قبل الحذف الفعلي، وده يحمي من خطأ في المسار.",
+  "improvements": [
+   "أضف جدولة.",
+   "أضف نسخ احتياطي.",
+   "أضف اختبار."
+  ],
+  "deliverable": "أمر + جدولة + توثيق."
+ },
+ "summary": [
+  "copy وmove وdelete.",
+  "allFiles للسرد المتداخل.",
+  "lastModified للتنظيف.",
+  "نطاق محدد للحذف."
+ ],
+ "glossary": [
+  {
+   "ar": "سرد",
+   "en": "List",
+   "meaning": "قراءة محتويات."
+  },
+  {
+   "ar": "تنظيف",
+   "en": "Cleanup",
+   "meaning": "حذف غير المستخدم."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — File Operations",
+   "url": "https://laravel.com/docs/11.x/filesystem#retrieving-files"
+  },
+  {
+   "title": "Laravel — File Metadata",
+   "url": "https://laravel.com/docs/11.x/filesystem#file-metadata"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/testing_basics/phpunit",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أنقل وأنسخ.",
+  "أسرد المجلدات.",
+  "أنظف الملفات."
+ ]
+}

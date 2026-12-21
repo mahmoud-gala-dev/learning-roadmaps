@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/events_listeners/event_listeners",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "events_listeners",
+ "topicId": "events_listeners",
+ "lessonId": "event_listeners",
+ "slug": "event-listeners",
+ "titleAr": "مستمعو الأحداث",
+ "titleEn": "Event Listeners",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "laravel_roadmap/events_listeners/defining_events"
+ ],
+ "objectives": [
+  "تنشئ مستمعًا.",
+  "تسجله.",
+  "تستخدم Event::fake في الاختبار."
+ ],
+ "introduction": "المستمع هو الكود اللي بيتنفذ لما الحدث يحصل. تنظيم المستمعين وتسجيلهم بوضوح هو اللي بيحدد هل الحدث بيبسط النظام ولا بيخليه غامض وصعب التتبع.",
+ "what": "الإنشاء:\nphp artisan make:listener SendOrderConfirmation --event=OrderPlaced\n\nالشكل:\nclass SendOrderConfirmation {\n    public function handle(OrderPlaced $event): void { ... }\n}\n\nالتسجيل:\n- تلقائي: Laravel بيكتشف المستمعين في app/Listeners لو النوع واضح.\n- صريح في EventServiceProvider أو bootstrap/app.php: $events->listen(OrderPlaced::class, SendOrderConfirmation::class);\n\nميزات:\n- مستمعين متعددين لنفس الحدث.\n- Event::listen('order.*', ...) بنمط.\n- Event::fake([OrderPlaced::class]) في الاختبار لمنع التنفيذ وفحص الإطلاق.",
+ "termEn": "Event Listeners",
+ "why": "المستمع بيسمح بإضافة سلوك جديد بدون تعديل الكود اللي أطلق الحدث، وده اللي بيخلي النظام قابل للتوسع. لكن التسجيل الضمني بلا توثيق بيخلي السلوك غير متوقع، ولذلك Event::fake في الاختبارات مهم: بيثبت إن الحدث بيتطلق فعلًا بدل ما تعتمد على الملاحظة.",
+ "analogy": {
+  "text": "المستمع زي موظف مشترك في قائمة توزيع: كل واحد بياخد نسخة من الإعلان ويعمل شغله، من غير ما يعرف مين أعلن.",
+  "examples": [
+   {
+    "scene": "قائمة التوزيع.",
+    "maps": "التسجيل"
+   },
+   {
+    "scene": "شغل كل واحد.",
+    "maps": "handle"
+   },
+   {
+    "scene": "توزيع وهمي للاختبار.",
+    "maps": "Event::fake"
+   }
+  ],
+  "diagram": "Event ← listeners[] ← handle() لكل واحد",
+  "limits": "التشبيه مش بيوضح إن ترتيب المستمعين غير مضمون، فأي اعتماد على ترتيب بينهم خطر."
+ },
+ "terms": [
+  {
+   "ar": "مستمع",
+   "en": "Listener",
+   "meaning": "كود يتفاعل مع حدث."
+  },
+  {
+   "ar": "تسجيل",
+   "en": "Registration",
+   "meaning": "ربط المستمع بالحدث."
+  },
+  {
+   "ar": "وهمي",
+   "en": "Fake",
+   "meaning": "بديل للاختبار."
+  }
+ ],
+ "syntax": {
+  "code": "class SendOrderConfirmation\n{\n    public function handle(OrderPlaced $event): void\n    {\n        Mail::to($event->order->user->email)\n            ->send(new OrderConfirmationMail($event->order));\n    }\n}\n\n// bootstrap/app.php\n->withEvents(discover: [\n    __DIR__.'/../app/Listeners',\n])\n\n// اختبار\nEvent::fake([OrderPlaced::class]);\nOrderPlaced::dispatch($order);\nEvent::assertDispatched(OrderPlaced::class);",
+  "lang": "php",
+  "notes": [
+   "handle إلزامي.",
+   "التسجيل التلقائي بالمسار.",
+   "fake في الاختبار."
+  ]
+ },
+ "examples": [
+  {
+   "title": "مستمعون متعددون",
+   "difficulty": "easy",
+   "objective": "تسجل أكتر من مستمع.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nclass Dispatcher\n{\n    private array $listeners = [];\n\n    public function listen(string $event, callable $listener): void\n    {\n        $this->listeners[$event][] = $listener;\n    }\n\n    public function dispatch(string $event, array $payload = []): array\n    {\n        $results = [];\n        foreach ($this->listeners[$event] ?? [] as $l) {\n            $results[] = $l($payload);\n        }\n        return $results;\n    }\n}\n\n$d = new Dispatcher();\n$d->listen('OrderPlaced', fn ($p) => 'إيميل للطلب ' . $p['id']);\n$d->listen('OrderPlaced', fn ($p) => 'إحصاء: ' . $p['total']);\n$d->listen('OrderPlaced', fn ($p) => 'مخزون: -1');\n\nforeach ($d->dispatch('OrderPlaced', ['id' => 7, 'total' => 250]) as $r) {\n    echo $r, \"\\n\";\n}",
+   "lines": [
+    [
+     "class Dispatcher",
+     "موزع أحداث."
+    ],
+    [
+     "listen لنفس الحدث 3 مرات",
+     "مستمعون متعددون."
+    ],
+    [
+     "dispatch يرجع النتائج",
+     "كل مستمع اشتغل."
+    ]
+   ],
+   "output": "إيميل للطلب 7\nإحصاء: 250\nمخزون: -1"
+  },
+  {
+   "title": "مستمع بنمط",
+   "difficulty": "medium",
+   "objective": "تستخدم نمط بالأسماء.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction matches(string $pattern, string $event): bool\n{\n    $regex = '/^' . str_replace('\\*', '.*', preg_quote($pattern, '/')) . '$/';\n    return (bool) preg_match($regex, $event);\n}\n\n$patterns = ['order.*', '*.failed', 'user.created'];\n$events = ['order.placed', 'order.paid', 'payment.failed', 'user.created', 'user.deleted'];\n\nforeach ($patterns as $p) {\n    $hit = array_values(array_filter($events, fn ($e) => matches($p, $e)));\n    echo $p, ' → ', $hit ? implode(', ', $hit) : 'لا شيء', \"\\n\";\n}",
+   "lines": [
+    [
+     "function matches(...)",
+     "مطابقة نمط."
+    ],
+    [
+     "str_replace('\\*', '.*', ...)",
+     "تحويل النجمة."
+    ],
+    [
+     "foreach ($patterns ...)",
+     "ثلاث أنماط."
+    ]
+   ],
+   "output": "order.* → order.placed, order.paid\n*.failed → payment.failed\nuser.created → user.created"
+  },
+  {
+   "title": "فحص الإطلاق في اختبار",
+   "difficulty": "hard",
+   "objective": "تقلد Event::fake وassertDispatched.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nclass FakeEvents\n{\n    private array $dispatched = [];\n\n    public function dispatch(string $event, array $payload = []): void\n    {\n        $this->dispatched[] = ['event' => $event, 'payload' => $payload];\n    }\n\n    public function assertDispatched(string $event): bool\n    {\n        foreach ($this->dispatched as $d) {\n            if ($d['event'] === $event) {\n                return true;\n            }\n        }\n        return false;\n    }\n\n    public function count(string $event): int\n    {\n        return count(array_filter($this->dispatched, fn ($d) => $d['event'] === $event));\n    }\n}\n\n$fake = new FakeEvents();\n\n// كود الإنتاج\n$fake->dispatch('OrderPlaced', ['id' => 7]);\n\nif ($fake->assertDispatched('OrderPlaced')) {\n    echo 'الحدث اتطلق', \"\\n\";\n}\necho 'عدد المرات: ', $fake->count('OrderPlaced'), \"\\n\";\necho 'حدث تاني اتطلق؟ ', $fake->assertDispatched('OrderShipped') ? 'أيوه' : 'لأ', \"\\n\";",
+   "lines": [
+    [
+     "class FakeEvents",
+     "بديل للاختبار."
+    ],
+    [
+     "assertDispatched",
+     "فحص الإطلاق."
+    ],
+    [
+     "count",
+     "عدد المرات."
+    ]
+   ],
+   "output": "الحدث اتطلق\nعدد المرات: 1\nحدث تاني اتطلق؟ لأ"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "الاعتماد على ترتيب المستمعين",
+   "lang": "php",
+   "wrong": "مستمع بيفترض إن مستمع تاني اشتغل قبله",
+   "whyWrong": "الترتيب غير مضمون.",
+   "error": "أخطاء متقطعة.",
+   "right": "كل مستمع مستقل أو استخدم وظيفة.",
+   "prevent": "بلا اعتماد على الترتيب."
+  },
+  {
+   "title": "اختبار بدون fake",
+   "lang": "php",
+   "wrong": "اختبار بيبعت بريد حقيقي",
+   "whyWrong": "بطء وآثار جانبية.",
+   "error": "اختبارات هشة.",
+   "right": "Event::fake أو Mail::fake.",
+   "prevent": "اعزل الآثار."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "المستمع مش بيتنفذ",
+   "meaning": "نوع الحدث غلط أو التسجيل ناقص.",
+   "fix": "راجع التوقيع والتسجيل."
+  },
+  {
+   "error": "المستمع بيتنفذ مرتين",
+   "meaning": "مسجل تلقائيًا وصريحًا.",
+   "fix": "احذف أحد التسجيلين."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "مستمع مستقل.",
+   "fake في الاختبار.",
+   "توثيق التسجيل."
+  ],
+  "should": [
+   "مستمع واحد لكل مسؤولية.",
+   "أسماء واضحة."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "تسجيل تلقائي",
+   "b": "تسجيل صريح",
+   "when": "التلقائي أسرع، والصريح أوضح."
+  },
+  {
+   "a": "Event::fake",
+   "b": "Mail::fake",
+   "when": "الأول للأحداث، والتاني للبريد."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أنشئ مستمعًا.",
+   "hint": "make:listener",
+   "lang": "bash",
+   "solution": "php artisan make:listener SendOrderConfirmation --event=OrderPlaced"
+  },
+  {
+   "level": "medium",
+   "task": "سجل مستمع صريحًا.",
+   "hint": "Event::listen",
+   "lang": "php",
+   "solution": "Event::listen(OrderPlaced::class, SendOrderConfirmation::class);"
+  },
+  {
+   "level": "hard",
+   "task": "اختبر إطلاق الحدث.",
+   "hint": "fake",
+   "lang": "php",
+   "solution": "Event::fake([OrderPlaced::class]);\nOrderPlaced::dispatch($order);\nEvent::assertDispatched(OrderPlaced::class);"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه الميثود المطلوبة في المستمع؟",
+   "options": [
+    "handle",
+    "boot",
+    "register",
+    "invoke"
+   ],
+   "answer": 0,
+   "whyRight": "نقطة الدخول.",
+   "whyWrong": [
+    "صح.",
+    "للمزود.",
+    "للمزود.",
+    "للكائنات المستدعاة."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه فايدة Event::fake؟",
+   "options": [
+    "منع تنفيذ المستمعين",
+    "تسريع الكاش",
+    "إصدار توكن",
+    "تشفير"
+   ],
+   "answer": 0,
+   "whyRight": "عزل الاختبار.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "ترتيب تنفيذ المستمعين مضمون.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "غير مضمون.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "مستمع مسجل تلقائيًا وصريحًا، إيه اللي بيحصل؟",
+   "options": [
+    "بيتنفذ مرتين",
+    "مرة واحدة",
+    "مش بيتنفذ",
+    "خطأ"
+   ],
+   "answer": 0,
+   "whyRight": "تسجيل مزدوج.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "مستمعو طلب",
+  "goal": "أضف مستمعين للطلب: إيميل، إحصاء، وتحديث مخزون.",
+  "requirements": [
+   "ثلاثة مستمعين.",
+   "تسجيل.",
+   "اختبار fake.",
+   "توثيق.",
+   "معالجة فشل."
+  ],
+  "steps": [
+   "أنشئ المستمعين.",
+   "سجلهم.",
+   "اكتب الاختبار.",
+   "وثّق.",
+   "اختبر الفشل."
+  ],
+  "lang": "php",
+  "starter": "php artisan make:listener UpdateStock --event=OrderPlaced",
+  "solution": "// 1) المستمعون\nclass SendOrderConfirmation\n{\n    public function handle(OrderPlaced $event): void\n    {\n        Mail::to($event->order->user->email)->queue(new OrderConfirmationMail($event->order));\n    }\n}\n\nclass UpdateStock\n{\n    public function handle(OrderPlaced $event): void\n    {\n        foreach ($event->order->items as $item) {\n            $item->product->decrement('stock', $item->quantity);\n        }\n    }\n}\n\n// 2) الاختبار\npublic function test_order_event_dispatched(): void\n{\n    Event::fake([OrderPlaced::class]);\n    Mail::fake();\n\n    $this->post('/orders', ['items' => [['product_id' => 1, 'quantity' => 2]]]);\n\n    Event::assertDispatched(OrderPlaced::class);\n    Mail::assertQueued(OrderConfirmationMail::class);\n}",
+  "solutionNotes": "queue للبريد بيمنع بطء الاستجابة، وMail::fake بيثبت إنه اتصف بدون إرسال حقيقي.",
+  "improvements": [
+   "أضف مستمع فشل المخزون.",
+   "أضف مراقبة.",
+   "أضف توثيق."
+  ],
+  "deliverable": "مستمعون + اختبار."
+ },
+ "summary": [
+  "handle نقطة الدخول.",
+  "التسجيل تلقائي أو صريح.",
+  "fake في الاختبار.",
+  "بلا اعتماد على الترتيب."
+ ],
+ "glossary": [
+  {
+   "ar": "مستمع",
+   "en": "Listener",
+   "meaning": "كود يتفاعل."
+  },
+  {
+   "ar": "وهمي",
+   "en": "Fake",
+   "meaning": "بديل اختبار."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Event Listeners",
+   "url": "https://laravel.com/docs/11.x/events#defining-listeners"
+  },
+  {
+   "title": "Laravel — Faking Events",
+   "url": "https://laravel.com/docs/11.x/mocking#event-fake"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/events_listeners/queued_listeners",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أنشئ مستمعًا.",
+  "أسجله.",
+  "أستخدم fake."
+ ]
+}

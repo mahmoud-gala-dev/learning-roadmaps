@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/storage_filesystem/cloud_storage",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "storage_filesystem",
+ "topicId": "storage_filesystem",
+ "lessonId": "cloud_storage",
+ "slug": "cloud-storage",
+ "titleAr": "التخزين السحابي",
+ "titleEn": "Cloud Storage",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 24,
+ "prerequisites": [
+  "laravel_roadmap/storage_filesystem/local_storage"
+ ],
+ "objectives": [
+  "تضبط قرص S3.",
+  "تستخدم روابط مؤقتة.",
+  "تعرف فروق السحابة."
+ ],
+ "introduction": "التخزين السحابي (S3 وما يشبهه) بيفصل الملفات عن السيرفر، فالسيرفرات تبقى بلا حالة وتقدر تتوسع. نفس Storage facade بيشتغل، لكن فيه فروق مهمة في الروابط والصلاحيات والتكلفة.",
+ "what": "الإعداد:\ncomposer require league/flysystem-aws-s3-v3\n\nفي config/filesystems.php:\n's3' => [\n    'driver' => 's3',\n    'key' => env('AWS_ACCESS_KEY_ID'),\n    'secret' => env('AWS_SECRET_ACCESS_KEY'),\n    'region' => env('AWS_DEFAULT_REGION'),\n    'bucket' => env('AWS_BUCKET'),\n],\n\nالاستخدام:\nStorage::disk('s3')->put('avatars/x.jpg', $data, 'public');\nStorage::disk('s3')->temporaryUrl('invoices/7.pdf', now()->addMinutes(10));\n\nنقاط عملية:\n- الملفات خاصة افتراضيًا؛ public للصور العامة.\n- temporaryUrl بديل آمن للروابط الثابتة.\n- upload كبير: استخدم stream أو multipart.\n- التكلفة على التخزين والخروج (egress).",
+ "termEn": "Cloud Storage",
+ "why": "الملفات على السيرفر المحلي بتربط التطبيق بسيرفر واحد، وبتمنع التوسع الأفقي. السحابة بتحل ده، لكن الروابط العامة الدائمة بتخلي أي حد يشارك ملفًا حساسًا للأبد. الروابط المؤقتة والصلاحيات الخاصة هما الفرق بين استخدام آمن واستخدام بيسرب مستندات.",
+ "analogy": {
+  "text": "القرص المحلي زي مخزن في البيت، والسحابة زي مستودع خارجي بترسل له مندوب بيفتح لك الباب عشر دقايق بس ويمشي.",
+  "examples": [
+   {
+    "scene": "المستودع.",
+    "maps": "bucket"
+   },
+   {
+    "scene": "مندوب بوقت.",
+    "maps": "temporaryUrl"
+   },
+   {
+    "scene": "الرفوف العامة.",
+    "maps": "visibility"
+   }
+  ],
+  "diagram": "Storage::disk('s3') ← SDK ← bucket",
+  "limits": "التشبيه مش بيوضح إن خروج البيانات (egress) بيتحاسب عليه، فالتصميم الغلط بيكلف."
+ },
+ "terms": [
+  {
+   "ar": "دلو",
+   "en": "Bucket",
+   "meaning": "حاوية ملفات سحابية."
+  },
+  {
+   "ar": "ظهور",
+   "en": "Visibility",
+   "meaning": "خاص أو عام."
+  },
+  {
+   "ar": "رابط مؤقت",
+   "en": "Temporary URL",
+   "meaning": "رابط بمدة صلاحية."
+  }
+ ],
+ "syntax": {
+  "code": "// config/filesystems.php\n's3' => [\n    'driver' => 's3',\n    'key' => env('AWS_ACCESS_KEY_ID'),\n    'secret' => env('AWS_SECRET_ACCESS_KEY'),\n    'region' => env('AWS_DEFAULT_REGION'),\n    'bucket' => env('AWS_BUCKET'),\n    'visibility' => 'private',\n],\n\n// الاستخدام\nStorage::disk('s3')->put('invoices/7.pdf', $pdf, 'private');\n\n$url = Storage::disk('s3')->temporaryUrl(\n    'invoices/7.pdf',\n    now()->addMinutes(10)\n);",
+  "lang": "php",
+  "notes": [
+   "visibility خاصة افتراضيًا.",
+   "temporaryUrl للمستندات.",
+   "env للمفاتيح."
+  ]
+ },
+ "examples": [
+  {
+   "title": "قرصان بنفس الكود",
+   "difficulty": "easy",
+   "objective": "تفهم تجريد القرص.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\ninterface Disk\n{\n    public function put(string $path, string $data): bool;\n    public function get(string $path): ?string;\n    public function url(string $path): string;\n}\n\nclass LocalDisk implements Disk\n{\n    private array $files = [];\n    public function __construct(private string $base) {}\n    public function put(string $path, string $data): bool { $this->files[$path] = $data; return true; }\n    public function get(string $path): ?string { return $this->files[$path] ?? null; }\n    public function url(string $path): string { return $this->base . '/' . $path; }\n}\n\nclass CloudDisk implements Disk\n{\n    private array $files = [];\n    public function __construct(private string $bucket) {}\n    public function put(string $path, string $data): bool { $this->files[$path] = $data; return true; }\n    public function get(string $path): ?string { return $this->files[$path] ?? null; }\n    public function url(string $path): string { return 'https://' . $this->bucket . '.example.com/' . $path; }\n}\n\nforeach ([new LocalDisk('/storage'), new CloudDisk('my-bucket')] as $disk) {\n    $disk->put('a.txt', 'بيانات');\n    echo $disk->url('a.txt'), ' | ', $disk->get('a.txt'), \"\\n\";\n}",
+   "lines": [
+    [
+     "interface Disk",
+     "عقد موحد."
+    ],
+    [
+     "class LocalDisk وCloudDisk",
+     "تنفيذان."
+    ],
+    [
+     "foreach (...) ...",
+     "نفس الكود."
+    ]
+   ],
+   "output": "/storage/a.txt | بيانات\nhttps://my-bucket.example.com/a.txt | بيانات"
+  },
+  {
+   "title": "صلاحية الرابط المؤقت",
+   "difficulty": "medium",
+   "objective": "تحسب انتهاء الرابط.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction isUrlValid(int $issuedAt, int $now, int $minutes): bool\n{\n    return ($now - $issuedAt) <= $minutes * 60;\n}\n\n$issued = 1000;\n\nforeach ([5, 9, 11, 30] as $minsLater) {\n    $now = $issued + $minsLater * 60;\n    echo 'بعد ', $minsLater, ' دقيقة → ', isUrlValid($issued, $now, 10) ? 'صالح' : 'منتهي', \"\\n\";\n}",
+   "lines": [
+    [
+     "function isUrlValid(...)",
+     "فحص الصلاحية."
+    ],
+    [
+     "$minutes * 60",
+     "تحويل لدقائق."
+    ],
+    [
+     "foreach ([5, 9, 11, 30])",
+     "أربع حالات."
+    ]
+   ],
+   "output": "بعد 5 دقيقة → صالح\nبعد 9 دقيقة → صالح\nبعد 11 دقيقة → منتهي\nبعد 30 دقيقة → منتهي"
+  },
+  {
+   "title": "تقدير التكلفة",
+   "difficulty": "hard",
+   "objective": "تحسب تكلفة التخزين والخروج.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction monthlyCost(float $gbStored, float $gbEgress, float $perGbStorage = 0.023, float $perGbEgress = 0.09): array\n{\n    $storage = $gbStored * $perGbStorage;\n    $egress = $gbEgress * $perGbEgress;\n\n    return [\n        'storage' => round($storage, 2),\n        'egress' => round($egress, 2),\n        'total' => round($storage + $egress, 2),\n    ];\n}\n\nforeach ([[50, 10], [50, 500], [500, 50]] as [$store, $out]) {\n    $c = monthlyCost($store, $out);\n    echo $store, ' جيجا تخزين / ', $out, ' جيجا خروج → ', $c['total'], ' دولار',\n        ' (تخزين ', $c['storage'], ' + خروج ', $c['egress'], ')', \"\\n\";\n}",
+   "lines": [
+    [
+     "function monthlyCost(...)",
+     "حساب التكلفة."
+    ],
+    [
+     "$gbEgress * $perGbEgress",
+     "الخروج أغلى."
+    ],
+    [
+     "foreach ([[50, 10], ...])",
+     "ثلاث حالات."
+    ]
+   ],
+   "output": "50 جيجا تخزين / 10 جيجا خروج → 2.05 دولار (تخزين 1.15 + خروج 0.9)\n50 جيجا تخزين / 500 جيجا خروج → 46.15 دولار (تخزين 1.15 + خروج 45)\n500 جيجا تخزين / 50 جيجا خروج → 16 دولار (تخزين 11.5 + خروج 4.5)"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "روابط عامة دائمة",
+   "lang": "php",
+   "wrong": "put(..., 'public') لكل ملف",
+   "whyWrong": "أي حد يشارك الرابط للأبد.",
+   "error": "تسريب مستندات.",
+   "right": "private + temporaryUrl.",
+   "prevent": "خاص افتراضيًا."
+  },
+  {
+   "title": "رفع ملف كبير في الذاكرة",
+   "lang": "php",
+   "wrong": "Storage::put($path, file_get_contents($tmp))",
+   "whyWrong": "بيحمل الملف كامل في الذاكرة.",
+   "error": "نفاد ذاكرة.",
+   "right": "stream أو putFile.",
+   "prevent": "استخدم التدفقات."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "AccessDenied",
+   "meaning": "صلاحيات الدلو أو المفتاح.",
+   "fix": "راجع IAM وسياسة الدلو."
+  },
+  {
+   "error": "temporaryUrl بيرمي خطأ",
+   "meaning": "القرص مش داعم.",
+   "fix": "استخدم s3 أو قرص داعم."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "خاص افتراضيًا.",
+   "temporaryUrl.",
+   "مفاتيح في env."
+  ],
+  "should": [
+   "CDN للصور العامة.",
+   "حساب تكلفة الخروج."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "local",
+   "b": "s3",
+   "when": "المحلي لسيرفر واحد، والسحابة للتوسع."
+  },
+  {
+   "a": "url",
+   "b": "temporaryUrl",
+   "when": "الأول لملف عام، والتاني لملف خاص."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اضبط قرص s3.",
+   "hint": "config",
+   "lang": "php",
+   "solution": "'s3' => ['driver' => 's3', 'bucket' => env('AWS_BUCKET')],"
+  },
+  {
+   "level": "medium",
+   "task": "أنشئ رابطًا مؤقتًا.",
+   "hint": "temporaryUrl",
+   "lang": "php",
+   "solution": "$url = Storage::disk('s3')->temporaryUrl('invoices/7.pdf', now()->addMinutes(10));"
+  },
+  {
+   "level": "hard",
+   "task": "ارفع ملفًا بشكل خاص.",
+   "hint": "visibility",
+   "lang": "php",
+   "solution": "Storage::disk('s3')->put('invoices/7.pdf', $pdf, 'private');"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه الظهور الآمن للمستندات؟",
+   "options": [
+    "private",
+    "public",
+    "default",
+    "world"
+   ],
+   "answer": 0,
+   "whyRight": "خاص مع رابط مؤقت.",
+   "whyWrong": [
+    "صح.",
+    "متاح للجميع.",
+    "غير محدد.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيتحاسب عليه أكتر عادة؟",
+   "options": [
+    "الخروج",
+    "التخزين",
+    "الطلبات",
+    "النسخ"
+   ],
+   "answer": 0,
+   "whyRight": "egress.",
+   "whyWrong": [
+    "صح.",
+    "أرخص.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "نفس كود Storage بيشتغل على s3.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 0,
+   "whyRight": "تجريد القرص.",
+   "whyWrong": [
+    "صح.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "رابط مؤقت مدته 10 دقايق بعد 11 دقيقة، إيه النتيجة؟",
+   "options": [
+    "منتهي",
+    "صالح",
+    "بيتجدد",
+    "خطأ 500"
+   ],
+   "answer": 0,
+   "whyRight": "الصلاحية انتهت.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "مستندات على السحابة",
+  "goal": "ارفع مستندات خاصة على s3 واعرضها بروابط مؤقتة.",
+  "requirements": [
+   "قرص s3.",
+   "خاص.",
+   "رابط مؤقت.",
+   "مفاتيح env.",
+   "اختبار."
+  ],
+  "steps": [
+   "اضبط القرص.",
+   "ارفع.",
+   "أنشئ رابط.",
+   "اختبر الصلاحية.",
+   "وثّق."
+  ],
+  "lang": "php",
+  "starter": "Storage::disk('s3')->put($path, $data, 'private');",
+  "solution": "public function upload(Request $request)\n{\n    $request->validate(['document' => ['required', 'file', 'mimes:pdf', 'max:10240']]);\n\n    $path = $request->file('document')->store('documents', 's3');\n\n    return response()->json(['path' => $path]);\n}\n\npublic function link(string $path)\n{\n    abort_unless(Storage::disk('s3')->exists($path), 404);\n\n    return response()->json([\n        'url' => Storage::disk('s3')->temporaryUrl($path, now()->addMinutes(10)),\n        'expires_in' => 600,\n    ]);\n}",
+  "solutionNotes": "store على s3 بيستخدم اسم عشوائي افتراضيًا، فمفيش تصادم أو تجاوز مسار.",
+  "improvements": [
+   "أضف حذف بعد مدة.",
+   "أضف سجل وصول.",
+   "أضف اختبار."
+  ],
+  "deliverable": "كنترولر + إعداد + اختبار."
+ },
+ "summary": [
+  "s3 قرص سحابي.",
+  "خاص افتراضيًا.",
+  "temporaryUrl للوصول.",
+  "الخروج بيتحاسب."
+ ],
+ "glossary": [
+  {
+   "ar": "دلو",
+   "en": "Bucket",
+   "meaning": "حاوية ملفات."
+  },
+  {
+   "ar": "رابط مؤقت",
+   "en": "Temporary URL",
+   "meaning": "وصول محدود."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Amazon S3",
+   "url": "https://laravel.com/docs/11.x/filesystem#amazon-s3-compatible-filesystems"
+  },
+  {
+   "title": "Laravel — Temporary URLs",
+   "url": "https://laravel.com/docs/11.x/filesystem#temporary-urls"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/storage_filesystem/file_operations",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أضبط S3.",
+  "أستخدم روابط مؤقتة.",
+  "أعرف الفروق."
+ ]
+}

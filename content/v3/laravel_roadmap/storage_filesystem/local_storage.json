@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/storage_filesystem/local_storage",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "storage_filesystem",
+ "topicId": "storage_filesystem",
+ "lessonId": "local_storage",
+ "slug": "local-storage",
+ "titleAr": "التخزين المحلي",
+ "titleEn": "Local Storage",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "laravel_roadmap/notifications/queued_notifications"
+ ],
+ "objectives": [
+  "تستخدم Storage.",
+  "تفرّق بين public وlocal.",
+  "تخدم الملفات بأمان."
+ ],
+ "introduction": "التخزين في Laravel بيتم عبر قرص (Disk): local في storage/app، وpublic في storage/app/public مع رابط رمزي. نفس الكود بيشتغل على القرصين وعلى السحابة.",
+ "what": "العمليات:\nStorage::put('reports/a.txt', $content);\nStorage::get('reports/a.txt');\nStorage::exists(...); Storage::delete(...);\nStorage::disk('public')->put(...);\nStorage::url('avatars/x.jpg');\nStorage::temporaryUrl(...) للقرص الداعم.\n\nالروابط:\nphp artisan storage:link  // public/storage ← storage/app/public\n\nقاعدة أمنية: الملفات الحساسة في local (مش متاح للويب)، والصور العامة في public. وأي مسار جاي من المستخدم لازم يتحقق قبل الاستخدام.",
+ "termEn": "Local Storage",
+ "why": "وضع ملفات المستخدمين في مجلد الويب بيفتح باب تنفيذ سكربتات أو قراءة ملفات غير مقصودة. الفصل بين local وpublic بيحمي الملفات الحساسة، والروابط الرمزية بتخلي الصور متاحة بدون تعريض مجلد التطبيق. والتحقق من المسار بيمنع تجاوز المسار (path traversal).",
+ "analogy": {
+  "text": "القرص المحلي زي خزانة مقفولة في المكتب، والقرص العام زي رف في المدخل: اللي في الرف بيتشاف من أي حد، واللي في الخزانة محتاج إذن.",
+  "examples": [
+   {
+    "scene": "الخزانة.",
+    "maps": "local"
+   },
+   {
+    "scene": "رف المدخل.",
+    "maps": "public"
+   },
+   {
+    "scene": "لافتة الرف.",
+    "maps": "storage:link"
+   }
+  ],
+  "diagram": "Storage::disk(name) ← adapter ← path",
+  "limits": "التشبيه مش بيوضح إن القرص العام ملفات بتتخدم عبر رابط رمزي، فحذف المجلد بيكسر كل الصور."
+ },
+ "terms": [
+  {
+   "ar": "قرص",
+   "en": "Disk",
+   "meaning": "مكان تخزين معرّف."
+  },
+  {
+   "ar": "رابط رمزي",
+   "en": "Symlink",
+   "meaning": "اختصار لمجلد."
+  },
+  {
+   "ar": "ظهور",
+   "en": "Visibility",
+   "meaning": "صلاحية القراءة."
+  }
+ ],
+ "syntax": {
+  "code": "use Illuminate\\Support\\Facades\\Storage;\n\nStorage::put('reports/2026/summary.txt', $text);\n$text = Storage::get('reports/2026/summary.txt');\n\nif (Storage::exists('reports/2026/summary.txt')) {\n    Storage::delete('reports/2026/summary.txt');\n}\n\nStorage::disk('public')->put('avatars/user-7.jpg', $binary);\n$url = Storage::disk('public')->url('avatars/user-7.jpg');",
+  "lang": "php",
+  "notes": [
+   "put للكتابة.",
+   "disk للاختيار.",
+   "url للرابط العام."
+  ]
+ },
+ "examples": [
+  {
+   "title": "كتابة وقراءة",
+   "difficulty": "easy",
+   "objective": "تستخدم الملفات فعليًا.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$base = sys_get_temp_dir() . '/storage-demo';\n@mkdir($base . '/reports', 0775, true);\n\n$path = $base . '/reports/summary.txt';\nfile_put_contents($path, \"تقرير يناير\\nعدد الطلبات: 42\\n\");\n\necho 'الملف موجود؟ ', file_exists($path) ? 'أيوه' : 'لأ', \"\\n\";\necho 'الحجم: ', filesize($path), ' بايت', \"\\n\";\necho 'المحتوى:', \"\\n\", file_get_contents($path);\n\nunlink($path);\nrmdir($base . '/reports');\nrmdir($base);\necho 'بعد الحذف موجود؟ ', file_exists($path) ? 'أيوه' : 'لأ', \"\\n\";",
+   "lines": [
+    [
+     "@mkdir($base . '/reports', 0775, true)",
+     "إنشاء مجلد."
+    ],
+    [
+     "file_put_contents($path, ...)",
+     "كتابة."
+    ],
+    [
+     "unlink وrmdir",
+     "تنظيف."
+    ]
+   ],
+   "output": "الملف موجود؟ أيوه\nالحجم: 48 بايت\nالمحتوى:\nتقرير يناير\nعدد الطلبات: 42\nبعد الحذف موجود؟ لأ"
+  },
+  {
+   "title": "منع تجاوز المسار",
+   "difficulty": "medium",
+   "objective": "تتحقق من مسار المستخدم.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction safePath(string $base, string $userPath): ?string\n{\n    $normalized = str_replace('\\\\', '/', $userPath);\n\n    if (str_contains($normalized, '..') || str_starts_with($normalized, '/')) {\n        return null;\n    }\n    if (!preg_match('/^[a-zA-Z0-9_\\-\\/\\.]+$/', $normalized)) {\n        return null;\n    }\n\n    return rtrim($base, '/') . '/' . $normalized;\n}\n\n$base = '/var/app/storage/app';\n$tests = ['reports/a.txt', '../../etc/passwd', '/etc/passwd', 'avatars/x.jpg', 'a b.txt'];\n\nforeach ($tests as $t) {\n    $p = safePath($base, $t);\n    echo $t, ' → ', $p ?? 'مرفوض', \"\\n\";\n}",
+   "lines": [
+    [
+     "function safePath(...)",
+     "تحقق المسار."
+    ],
+    [
+     "str_contains($normalized, '..')",
+     "منع التجاوز."
+    ],
+    [
+     "preg_match('/^[a-zA-Z0-9_...')",
+     "أحرف مسموحة."
+    ]
+   ],
+   "output": "reports/a.txt → /var/app/storage/app/reports/a.txt\n../../etc/passwd → مرفوض\n/etc/passwd → مرفوض\navatars/x.jpg → /var/app/storage/app/avatars/x.jpg\na b.txt → مرفوض"
+  },
+  {
+   "title": "حساب حجم مجلد",
+   "difficulty": "hard",
+   "objective": "تحسب حجم وحصص.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$base = sys_get_temp_dir() . '/quota-demo';\n@mkdir($base . '/uploads', 0775, true);\n\nforeach (['a.txt' => 100, 'b.txt' => 250, 'c.txt' => 700] as $name => $bytes) {\n    file_put_contents($base . '/uploads/' . $name, str_repeat('x', $bytes));\n}\n\n$files = glob($base . '/uploads/*');\n$total = 0;\nforeach ($files as $f) {\n    $total += filesize($f);\n}\n\n$quota = 1000;\necho 'عدد الملفات: ', count($files), \"\\n\";\necho 'الحجم الكلي: ', $total, ' بايت', \"\\n\";\necho 'الحصة: ', $quota, ' بايت', \"\\n\";\necho 'تجاوز الحصة؟ ', $total > $quota ? 'أيوه' : 'لأ', \"\\n\";\necho 'المتبقي: ', max(0, $quota - $total), ' بايت', \"\\n\";\n\narray_map('unlink', $files);\nrmdir($base . '/uploads');\nrmdir($base);",
+   "lines": [
+    [
+     "file_put_contents(... str_repeat('x', $bytes))",
+     "ملفات بأحجام."
+    ],
+    [
+     "$total += filesize($f)",
+     "الحجم الكلي."
+    ],
+    [
+     "max(0, $quota - $total)",
+     "المتبقي."
+    ]
+   ],
+   "output": "عدد الملفات: 3\nالحجم الكلي: 1050 بايت\nالحصة: 1000 بايت\nتجاوز الحصة؟ أيوه\nالمتبقي: 0 بايت"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "ملفات حساسة في public",
+   "lang": "php",
+   "wrong": "Storage::disk('public')->put('invoices/x.pdf')",
+   "whyWrong": "متاح للجميع.",
+   "error": "تسريب مستندات.",
+   "right": "القرص local + رابط مؤقت.",
+   "prevent": "صنّف الملفات."
+  },
+  {
+   "title": "مسار من المستخدم بدون تحقق",
+   "lang": "php",
+   "wrong": "Storage::get($request->path)",
+   "whyWrong": "تجاوز مسار.",
+   "error": "قراءة ملفات النظام.",
+   "right": "تحقق من المسار.",
+   "prevent": "قائمة بيضاء أو بادئة ثابتة."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الصورة مش ظاهرة",
+   "meaning": "storage:link مش متشغل.",
+   "fix": "php artisan storage:link."
+  },
+  {
+   "error": "الملف مش موجود بعد الحفظ",
+   "meaning": "قرص مختلف.",
+   "fix": "حدد disk صريح."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "تصنيف الملفات.",
+   "تحقق من المسار.",
+   "storage:link للنشر."
+  ],
+  "should": [
+   "أسماء مولدة.",
+   "حذف الملفات القديمة."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "local",
+   "b": "public",
+   "when": "الأول خاص، والتاني متاح للويب."
+  },
+  {
+   "a": "url",
+   "b": "temporaryUrl",
+   "when": "الأول لرابط ثابت، والتاني مؤقت."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اكتب ملفًا على القرص.",
+   "hint": "Storage::put",
+   "lang": "php",
+   "solution": "Storage::put('reports/a.txt', $text);"
+  },
+  {
+   "level": "medium",
+   "task": "اربط مجلد التخزين العام.",
+   "hint": "storage:link",
+   "lang": "bash",
+   "solution": "php artisan storage:link"
+  },
+  {
+   "level": "hard",
+   "task": "تحقق من مسار المستخدم.",
+   "hint": "منع ..",
+   "lang": "php",
+   "solution": "if (str_contains($path, '..') || str_starts_with($path, '/')) { abort(422); }"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إين ملفات القرص local؟",
+   "options": [
+    "storage/app",
+    "public",
+    "resources",
+    "config"
+   ],
+   "answer": 0,
+   "whyRight": "مجلد التطبيق.",
+   "whyWrong": [
+    "صح.",
+    "ده القرص العام.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه الأمر اللي بيعمل رابط المجلد؟",
+   "options": [
+    "storage:link",
+    "storage:make",
+    "link:storage",
+    "migrate"
+   ],
+   "answer": 0,
+   "whyRight": "الرابط الرمزي.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "الملفات الحساسة تنفع في القرص العام.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "متاحة للجميع.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "مسار فيه .. من المستخدم، إيه الخطر؟",
+   "options": [
+    "قراءة ملفات خارج المجلد",
+    "بطء",
+    "لا خطر",
+    "خطأ 500"
+   ],
+   "answer": 0,
+   "whyRight": "تجاوز مسار.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "مخزن تقارير",
+  "goal": "احفظ تقارير في local واعرضها برابط مؤقت.",
+  "requirements": [
+   "local للتقرير.",
+   "رابط مؤقت.",
+   "تحقق مسار.",
+   "حذف قديم.",
+   "اختبار."
+  ],
+  "steps": [
+   "اختر القرص.",
+   "احفظ.",
+   "أنشئ رابط.",
+   "تحقق.",
+   "اختبر."
+  ],
+  "lang": "php",
+  "starter": "Storage::put('reports/x.pdf', $pdf);",
+  "solution": "public function store(Request $request, Report $report)\n{\n    $path = 'reports/' . $report->id . '.pdf';\n\n    Storage::disk('local')->put($path, $request->file('report')->get());\n\n    return response()->json([\n        'url' => Storage::disk('local')->temporaryUrl($path, now()->addMinutes(15)),\n    ]);\n}\n\npublic function show(Report $report)\n{\n    $path = 'reports/' . $report->id . '.pdf';\n\n    abort_unless(Storage::disk('local')->exists($path), 404);\n\n    return Storage::disk('local')->download($path);\n}",
+  "solutionNotes": "الرابط المؤقت بيدي وصول محدود المدة بدون تعريض المجلد للويب.",
+  "improvements": [
+   "أضف حذف تلقائي.",
+   "أضف حصة.",
+   "أضف اختبار."
+  ],
+  "deliverable": "كنترولر + إعداد + اختبار."
+ },
+ "summary": [
+  "Storage للأقراص.",
+  "local خاص وpublic عام.",
+  "storage:link.",
+  "تحقق من المسار."
+ ],
+ "glossary": [
+  {
+   "ar": "قرص",
+   "en": "Disk",
+   "meaning": "مكان تخزين."
+  },
+  {
+   "ar": "رابط رمزي",
+   "en": "Symlink",
+   "meaning": "اختصار مجلد."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — File Storage",
+   "url": "https://laravel.com/docs/11.x/filesystem"
+  },
+  {
+   "title": "Laravel — The Public Disk",
+   "url": "https://laravel.com/docs/11.x/filesystem#the-public-disk"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/storage_filesystem/cloud_storage",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أستخدم Storage.",
+  "أفرق بين الأقراص.",
+  "أخدم الملفات."
+ ]
+}

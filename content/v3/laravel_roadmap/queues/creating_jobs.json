@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/queues/creating_jobs",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "queues",
+ "topicId": "queues",
+ "lessonId": "creating_jobs",
+ "slug": "creating-jobs",
+ "titleAr": "إنشاء الوظائف",
+ "titleEn": "Creating Jobs",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 24,
+ "prerequisites": [
+  "laravel_roadmap/events_listeners/queued_listeners"
+ ],
+ "objectives": [
+  "تنشئ وظيفة.",
+  "تفهم البيانات الممررة.",
+  "تضبط المحاولات والطابور."
+ ],
+ "introduction": "الوظيفة (Job) هي وحدة عمل مؤجلة. بتكتبها مرة، والطابور بينفذها في الخلفية، فالطلب يرد بسرعة والعمل التقيل يخلص بعيد عن المستخدم.",
+ "what": "الإنشاء:\nphp artisan make:job SendInvoice\n\nالشكل:\nclass SendInvoice implements ShouldQueue {\n    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;\n\n    public int $tries = 3;\n    public int $timeout = 60;\n\n    public function __construct(public Invoice $invoice) {}\n\n    public function handle(): void { ... }\n}\n\nنقاط مهمة:\n- البيانات في الكونستركتور بتتسلسل، فمرر موديل أو معرف.\n- SerializesModels بيعيد تحميل الموديل عند التنفيذ (نسخة حديثة).\n- onQueue('emails') لتحديد طابور.\n- backoff() وretryUntil() للسياسة.",
+ "termEn": "Creating Jobs",
+ "why": "الوظيفة بتفصل العمل عن زمن الطلب، فالمستخدم مش مستني. لكن التسلسل (serialization) بيخفي مشاكل: كائن كبير أو غير قابل للتسلسل بيفشل، وموديل محذوف بيسبب خطأ عند التنفيذ. اختيار البيانات الممررة وسياسة المحاولات هو اللي بيحدد هل الوظيفة تعيد المحاولة بأمان ولا تكرر عملية مالية.",
+ "analogy": {
+  "text": "الوظيفة زي تذكرة عمل في مطبخ: مكتوب فيها الطلب وبياناته، والشيف بينفذها لما يفضى، مش وقت ما الطلب اتاخد.",
+  "examples": [
+   {
+    "scene": "تذكرة مكتوبة.",
+    "maps": "الكونستركتور"
+   },
+   {
+    "scene": "الشيف بينفذ.",
+    "maps": "handle"
+   },
+   {
+    "scene": "محاولة تانية لو احترق.",
+    "maps": "tries"
+   }
+  ],
+  "diagram": "dispatch ← serialize ← queue ← worker ← handle",
+  "limits": "التشبيه مش بيوضح إن إعادة التنفيذ ممكن تكرر أثر خارجي، فلازم الوظيفة تكون آمنة للتكرار."
+ },
+ "terms": [
+  {
+   "ar": "وظيفة",
+   "en": "Job",
+   "meaning": "وحدة عمل مؤجلة."
+  },
+  {
+   "ar": "تسلسل",
+   "en": "Serialization",
+   "meaning": "تحويل البيانات للتخزين."
+  },
+  {
+   "ar": "محاولات",
+   "en": "Tries",
+   "meaning": "مرات التنفيذ."
+  }
+ ],
+ "syntax": {
+  "code": "class SendInvoice implements ShouldQueue\n{\n    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;\n\n    public int $tries = 3;\n    public int $timeout = 60;\n\n    public function __construct(\n        public Invoice $invoice,\n        public bool $resend = false,\n    ) {}\n\n    public function backoff(): array\n    {\n        return [30, 120];\n    }\n\n    public function handle(): void\n    {\n        Mail::to($this->invoice->customer->email)\n            ->send(new InvoiceMail($this->invoice));\n    }\n}",
+  "lang": "php",
+  "notes": [
+   "ShouldQueue للطابور.",
+   "SerializesModels للموديلات.",
+   "backoff للانتظار."
+  ]
+ },
+ "examples": [
+  {
+   "title": "تسلسل البيانات",
+   "difficulty": "easy",
+   "objective": "تفهم إيه اللي بيتخزن.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nclass Job\n{\n    public function __construct(public array $payload) {}\n\n    public function serialize(): string\n    {\n        return json_encode($this->payload, JSON_UNESCAPED_UNICODE);\n    }\n\n    public static function from(string $json): self\n    {\n        return new self(json_decode($json, true));\n    }\n}\n\n$job = new Job(['invoice_id' => 7, 'email' => 'sara@e.com']);\n$stored = $job->serialize();\n\necho 'المخزن: ', $stored, \"\\n\";\n\n$restored = Job::from($stored);\necho 'بعد الاسترجاع: فاتورة ', $restored->payload['invoice_id'], \"\\n\";\necho 'الحجم: ', strlen($stored), ' بايت', \"\\n\";",
+   "lines": [
+    [
+     "class Job",
+     "وظيفة بسيطة."
+    ],
+    [
+     "serialize()",
+     "تحويل لنص."
+    ],
+    [
+     "Job::from($stored)",
+     "استرجاع."
+    ]
+   ],
+   "output": "المخزن: {\"invoice_id\":7,\"email\":\"sara@e.com\"}\nبعد الاسترجاع: فاتورة 7\nالحجم: 37 بايت"
+  },
+  {
+   "title": "إعادة المحاولة بأمان",
+   "difficulty": "medium",
+   "objective": "تمنع تكرار الأثر.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$sent = [];\n\nfunction sendInvoice(int $invoiceId, array &$sent): string\n{\n    if (in_array($invoiceId, $sent, true)) {\n        return 'تم الإرسال قبل كده، تجاهل';\n    }\n    $sent[] = $invoiceId;\n    return 'تم الإرسال';\n}\n\n$runs = [7, 7, 8, 7];\nforeach ($runs as $i => $id) {\n    echo 'محاولة ', $i + 1, ' (فاتورة ', $id, ') → ', sendInvoice($id, $sent), \"\\n\";\n}\n\necho 'فواتير مرسلة فعليًا: ', count($sent), \"\\n\";",
+   "lines": [
+    [
+     "$sent = []",
+     "سجل الإرسال."
+    ],
+    [
+     "if (in_array($invoiceId, $sent, true))",
+     "فحص التكرار."
+    ],
+    [
+     "foreach ($runs ...)",
+     "أربع محاولات."
+    ]
+   ],
+   "output": "محاولة 1 (فاتورة 7) → تم الإرسال\nمحاولة 2 (فاتورة 7) → تم الإرسال قبل كده، تجاهل\nمحاولة 3 (فاتورة 8) → تم الإرسال\nمحاولة 4 (فاتورة 7) → تم الإرسال قبل كده، تجاهل\nفواتير مرسلة فعليًا: 2"
+  },
+  {
+   "title": "سياسة المحاولات",
+   "difficulty": "hard",
+   "objective": "تجمع tries وbackoff وحد زمني.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nclass Policy\n{\n    public int $tries = 3;\n    public array $backoff = [10, 60];\n    public int $timeout = 30;\n    public int $retryUntilSeconds = 3600;\n\n    public function attemptsUntil(int $startedAt): array\n    {\n        $times = [];\n        $t = $startedAt;\n        for ($i = 0; $i < $this->tries; $i++) {\n            $times[] = $t;\n            $t += $this->backoff[$i] ?? 0;\n        }\n        return $times;\n    }\n\n    public function withinWindow(int $startedAt, int $now): bool\n    {\n        return ($now - $startedAt) <= $this->retryUntilSeconds;\n    }\n}\n\n$p = new Policy();\n$start = 0;\n\necho 'أوقات المحاولات: ', implode(', ', $p->attemptsUntil($start)), \"\\n\";\necho 'داخل النافذة عند 600؟ ', $p->withinWindow($start, 600) ? 'أيوه' : 'لأ', \"\\n\";\necho 'داخل النافذة عند 4000؟ ', $p->withinWindow($start, 4000) ? 'أيوه' : 'لأ', \"\\n\";",
+   "lines": [
+    [
+     "class Policy",
+     "إعدادات الوظيفة."
+    ],
+    [
+     "attemptsUntil(...)",
+     "توزيع المحاولات."
+    ],
+    [
+     "withinWindow(...)",
+     "حد زمني."
+    ]
+   ],
+   "output": "أوقات المحاولات: 0, 10, 70\nداخل النافذة عند 600؟ أيوه\nداخل النافذة عند 4000؟ لأ"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "تمرير كائن ضخم",
+   "lang": "php",
+   "wrong": "new Job($entireCollection)",
+   "whyWrong": "تسلسل كبير وبطيء.",
+   "error": "ذاكرة وطابور متضخم.",
+   "right": "مرر المعرفات.",
+   "prevent": "أعد التحميل في handle."
+  },
+  {
+   "title": "وظيفة غير آمنة للتكرار",
+   "lang": "php",
+   "wrong": "خصم رصيد بدون فحص",
+   "whyWrong": "المحاولة التانية بتخصم تاني.",
+   "error": "خسارة مالية.",
+   "right": "مفتاح فريد أو فحص حالة.",
+   "prevent": "idempotent دايماً."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "Serialization of closure",
+   "meaning": "بتمرر closure في الوظيفة.",
+   "fix": "مرر بيانات."
+  },
+  {
+   "error": "ModelNotFoundException",
+   "meaning": "الموديل اتحذف قبل التنفيذ.",
+   "fix": "استخدم find بدل findOrFail مع مسار بديل."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "وظيفة آمنة للتكرار.",
+   "بيانات صغيرة.",
+   "سياسة محاولات."
+  ],
+  "should": [
+   "طابور مخصص.",
+   "مراقبة."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "Job",
+   "b": "Listener",
+   "when": "Job لعمل مباشر، وListener لتفاعل مع حدث."
+  },
+  {
+   "a": "tries",
+   "b": "retryUntil",
+   "when": "الأول عدد، والتاني حد زمني."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أنشئ وظيفة.",
+   "hint": "make:job",
+   "lang": "bash",
+   "solution": "php artisan make:job SendInvoice"
+  },
+  {
+   "level": "medium",
+   "task": "اضبط ثلاث محاولات.",
+   "hint": "tries",
+   "lang": "php",
+   "solution": "public int $tries = 3;"
+  },
+  {
+   "level": "hard",
+   "task": "اجعل الوظيفة آمنة للتكرار.",
+   "hint": "فحص الحالة",
+   "lang": "php",
+   "solution": "if ($this->invoice->fresh()->sent_at) { return; }"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيحدد طابور الوظيفة؟",
+   "options": [
+    "onQueue",
+    "handle",
+    "tries",
+    "backoff"
+   ],
+   "answer": 0,
+   "whyRight": "اسم الطابور.",
+   "whyWrong": [
+    "صح.",
+    "التنفيذ.",
+    "المحاولات.",
+    "الانتظار."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيعيد تحميل الموديل؟",
+   "options": [
+    "SerializesModels",
+    "Queueable",
+    "Dispatchable",
+    "InteractsWithQueue"
+   ],
+   "answer": 0,
+   "whyRight": "وظيفتها.",
+   "whyWrong": [
+    "صح.",
+    "اسم الطابور.",
+    "الإطلاق.",
+    "تفاعل الطابور."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "تمرير الموديل كامل أفضل من المعرف دايماً.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "حجم وتسلسل.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "وظيفة بتخصم رصيد واتنفذت مرتين، إيه النتيجة؟",
+   "options": [
+    "خصم مضاعف",
+    "خصم واحد",
+    "خطأ",
+    "تجاهل"
+   ],
+   "answer": 0,
+   "whyRight": "مش idempotent.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "وظيفة فاتورة",
+  "goal": "اكتب وظيفة ترسل فاتورة بأمان مع محاولات وطابور مخصص.",
+  "requirements": [
+   "ShouldQueue.",
+   "بيانات صغيرة.",
+   "idempotent.",
+   "tries.",
+   "طابور."
+  ],
+  "steps": [
+   "اكتب الوظيفة.",
+   "أعد التحميل.",
+   "افحص التكرار.",
+   "اضبط المحاولات.",
+   "اختبر."
+  ],
+  "lang": "php",
+  "starter": "php artisan make:job SendInvoice",
+  "solution": "class SendInvoice implements ShouldQueue\n{\n    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;\n\n    public int $tries = 3;\n    public int $timeout = 60;\n\n    public function __construct(\n        public int $invoiceId,\n        public bool $resend = false,\n    ) {}\n\n    public function handle(): void\n    {\n        $invoice = Invoice::with('customer')->find($this->invoiceId);\n\n        if ($invoice === null) {\n            return;\n        }\n        if ($invoice->sent_at && !$this->resend) {\n            return;\n        }\n\n        Mail::to($invoice->customer->email)->send(new InvoiceMail($invoice));\n\n        $invoice->forceFill(['sent_at' => now()])->save();\n    }\n\n    public function onQueue(): string\n    {\n        return 'emails';\n    }\n}",
+  "solutionNotes": "فحص sent_at بيخلي إعادة المحاولة آمنة، فمفيش فاتورة مكررة للمستخدم.",
+  "improvements": [
+   "أضف مراقبة فشل.",
+   "أضف اختبار محاولتين.",
+   "أضف توثيق."
+  ],
+  "deliverable": "وظيفة + اختبار."
+ },
+ "summary": [
+  "Job عمل مؤجل.",
+  "SerializesModels للموديلات.",
+  "tries وbackoff.",
+  "وظيفة آمنة للتكرار."
+ ],
+ "glossary": [
+  {
+   "ar": "وظيفة",
+   "en": "Job",
+   "meaning": "عمل مؤجل."
+  },
+  {
+   "ar": "تسلسل",
+   "en": "Serialization",
+   "meaning": "تحويل البيانات."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Creating Jobs",
+   "url": "https://laravel.com/docs/11.x/queues#creating-jobs"
+  },
+  {
+   "title": "Laravel — Job Middleware",
+   "url": "https://laravel.com/docs/11.x/queues#job-middleware"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/queues/dispatching_jobs",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أنشئ وظيفة.",
+  "أفهم البيانات.",
+  "أضبط المحاولات."
+ ]
+}

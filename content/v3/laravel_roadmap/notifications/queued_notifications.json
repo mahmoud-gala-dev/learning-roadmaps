@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/notifications/queued_notifications",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "notifications",
+ "topicId": "notifications",
+ "lessonId": "queued_notifications",
+ "slug": "queued-notifications",
+ "titleAr": "الإشعارات المؤجلة",
+ "titleEn": "Queued Notifications",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 20,
+ "prerequisites": [
+  "laravel_roadmap/notifications/notification_channels"
+ ],
+ "objectives": [
+  "تؤجل إشعارًا.",
+  "تحدد طابوره.",
+  "تؤجله بعد المعاملة."
+ ],
+ "introduction": "إرسال البريد أو SMS جوه الطلب بيبطئ الاستجابة، وفشل المزود بيظهر للمستخدم كخطأ في عملية ناجحة. التأجيل بيفصل الإرسال عن الطلب.",
+ "what": "التحويل:\nclass InvoicePaid extends Notification implements ShouldQueue {\n    use Queueable;\n}\n\nخيارات:\n- viaQueues(): تحدد طابور لكل قناة.\n- ShouldQueueAfterCommit: الإرسال بعد التزام المعاملة.\n- $notification->delay(now()->addMinutes(5)) عند الإرسال.\n- Notification::fake() وassertSentTo وassertQueued في الاختبار.\n\nتنبيه: بعد التأجيل، الإشعار بياخد نسخة من البيانات، فلو البيانات اتغيرت قبل التنفيذ لازم تعيد التحميل.",
+ "termEn": "Queued Notifications",
+ "why": "الإشعار المؤجل بيمنع مستخدم من الانتظار بسبب مزود خارجي بطيء، وبيمنع فشل المزود من إفشال الطلب نفسه. وShouldQueueAfterCommit بيمنع إرسال إشعار عن بيانات لم تُحفظ فعليًا. الاختبار بـfake بيثبت إن الإشعار اتصف بدون إرسال حقيقي.",
+ "analogy": {
+  "text": "الإشعار المؤجل زي خطاب بيدخل صندوق البريد بدل ما توصله بإيدك في نفس اللحظة: بيتسلم بعد شوية، لكن الطابور اللي في المحل مش بيتوقف.",
+  "examples": [
+   {
+    "scene": "صندوق البريد.",
+    "maps": "ShouldQueue"
+   },
+   {
+    "scene": "بعد تسجيل الورق.",
+    "maps": "afterCommit"
+   },
+   {
+    "scene": "وقت التسليم.",
+    "maps": "delay"
+   }
+  ],
+  "diagram": "notify ← queue ← worker ← channel",
+  "limits": "التشبيه مش بيوضح إن المستخدم مش هيشوف تأكيد فوري، فلازم رسالة في الواجهة تقول إن الإرسال قيد التنفيذ."
+ },
+ "terms": [
+  {
+   "ar": "مؤجل",
+   "en": "Queued",
+   "meaning": "بيتنفذ في الخلفية."
+  },
+  {
+   "ar": "بعد الالتزام",
+   "en": "After commit",
+   "meaning": "بعد حفظ المعاملة."
+  },
+  {
+   "ar": "تأخير",
+   "en": "Delay",
+   "meaning": "تنفيذ بعد وقت."
+  }
+ ],
+ "syntax": {
+  "code": "class InvoicePaid extends Notification implements ShouldQueue\n{\n    use Queueable;\n\n    public function viaQueues(): array\n    {\n        return [\n            'mail' => 'emails',\n            'sms' => 'sms',\n        ];\n    }\n}\n\n// إرسال بعد المعاملة\n$user->notify((new InvoicePaid($invoice))->afterCommit());\n\n// اختبار\nNotification::fake();\nNotification::assertSentTo($user, InvoicePaid::class);",
+  "lang": "php",
+  "notes": [
+   "ShouldQueue للتأجيل.",
+   "viaQueues لطابور لكل قناة.",
+   "afterCommit للمعاملات."
+  ]
+ },
+ "examples": [
+  {
+   "title": "أثر التأجيل",
+   "difficulty": "easy",
+   "objective": "تقارن زمن الرد.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction syncNotify(int $sendMs): int\n{\n    return 15 + $sendMs;\n}\n\nfunction queuedNotify(): int\n{\n    return 15;\n}\n\necho 'متزامن: ', syncNotify(600), ' مللي', \"\\n\";\necho 'مؤجل: ', queuedNotify(), ' مللي', \"\\n\";\necho 'الفرق: ', syncNotify(600) - queuedNotify(), ' مللي', \"\\n\";",
+   "lines": [
+    [
+     "function syncNotify(...)",
+     "إرسال جوه الطلب."
+    ],
+    [
+     "function queuedNotify(...)",
+     "إرسال مؤجل."
+    ],
+    [
+     "echo 'الفرق: ...'",
+     "توفير الزمن."
+    ]
+   ],
+   "output": "متزامن: 615 مللي\nمؤجل: 15 مللي\nالفرق: 600 مللي"
+  },
+  {
+   "title": "طابور لكل قناة",
+   "difficulty": "medium",
+   "objective": "توزع القنوات على طوابير.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction route(array $queues, string $channel): string\n{\n    return $queues[$channel] ?? 'default';\n}\n\n$queues = ['mail' => 'emails', 'sms' => 'sms', 'slack' => 'integrations'];\n\nforeach (['mail', 'sms', 'slack', 'database'] as $ch) {\n    echo $ch, ' → ', route($queues, $ch), \"\\n\";\n}\n\necho 'عدد الطوابير المستخدمة: ', count(array_unique(array_map(fn ($c) => route($queues, $c), ['mail', 'sms', 'slack']))), \"\\n\";",
+   "lines": [
+    [
+     "function route(...)",
+     "اختيار الطابور."
+    ],
+    [
+     "$queues = [...]",
+     "خريطة القنوات."
+    ],
+    [
+     "foreach (...)",
+     "أربع قنوات."
+    ]
+   ],
+   "output": "mail → emails\nsms → sms\nslack → integrations\ndatabase → default\nعدد الطوابير المستخدمة: 3"
+  },
+  {
+   "title": "إشعار بعد التراجع",
+   "difficulty": "hard",
+   "objective": "تفهم خطر الإرسال قبل الالتزام.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction scenario(bool $afterCommit, bool $committed): string\n{\n    if (!$afterCommit && !$committed) {\n        return 'إشعار اتشحن عن بيانات اترجعت';\n    }\n    if ($afterCommit && !$committed) {\n        return 'مفيش إشعار، صح';\n    }\n    return 'إشعار بعد حفظ البيانات، صح';\n}\n\n$cases = [\n    ['بدون afterCommit والتراجع', false, false],\n    ['afterCommit والتراجع', true, false],\n    ['afterCommit والالتزام', true, true],\n];\n\nforeach ($cases as [$label, $after, $committed]) {\n    echo $label, ' → ', scenario($after, $committed), \"\\n\";\n}",
+   "lines": [
+    [
+     "function scenario(...)",
+     "حالتان."
+    ],
+    [
+     "!$afterCommit && !$committed",
+     "الخطر."
+    ],
+    [
+     "foreach ($cases ...)",
+     "ثلاث حالات."
+    ]
+   ],
+   "output": "بدون afterCommit والتراجع → إشعار اتشحن عن بيانات اترجعت\nafterCommit والتراجع → مفيش إشعار، صح\nafterCommit والالتزام → إشعار بعد حفظ البيانات، صح"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "إشعار قبل الالتزام",
+   "lang": "php",
+   "wrong": "notify جوه معاملة بدون afterCommit",
+   "whyWrong": "إشعار عن بيانات قد تُرجَع.",
+   "error": "رسالة غلط للمستخدم.",
+   "right": "afterCommit.",
+   "prevent": "مع المعاملات دايماً."
+  },
+  {
+   "title": "نسيان عامل الطابور",
+   "lang": "bash",
+   "wrong": "ShouldQueue بدون worker",
+   "whyWrong": "الإشعارات مش بتوصل.",
+   "error": "شكاوى مستخدمين.",
+   "right": "شغل العامل وراقبه.",
+   "prevent": "مراقبة الطابور."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الإشعار مش واصل",
+   "meaning": "عامل متوقف.",
+   "fix": "queue:work وراجع اللوج."
+  },
+  {
+   "error": "بيانات قديمة في الإشعار",
+   "meaning": "نسخة وقت الإرسال.",
+   "fix": "أعد التحميل في الإشعار."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "ShouldQueue للإرسال الخارجي.",
+   "afterCommit.",
+   "طابور لكل قناة."
+  ],
+  "should": [
+   "اختبار fake.",
+   "مراقبة."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "متزامن",
+   "b": "مؤجل",
+   "when": "المتزامن للتأكيد الفوري، والمؤجل للبريد وSMS."
+  },
+  {
+   "a": "delay",
+   "b": "afterCommit",
+   "when": "delay للوقت، وafterCommit للالتزام."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أجل الإشعار.",
+   "hint": "ShouldQueue",
+   "lang": "php",
+   "solution": "class InvoicePaid extends Notification implements ShouldQueue { }"
+  },
+  {
+   "level": "medium",
+   "task": "حدد طابور البريد.",
+   "hint": "viaQueues",
+   "lang": "php",
+   "solution": "public function viaQueues(): array { return ['mail' => 'emails']; }"
+  },
+  {
+   "level": "hard",
+   "task": "أرسل بعد الالتزام.",
+   "hint": "afterCommit",
+   "lang": "php",
+   "solution": "$user->notify((new InvoicePaid($invoice))->afterCommit());"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيؤجل الإشعار؟",
+   "options": [
+    "ShouldQueue",
+    "via",
+    "toMail",
+    "notify"
+   ],
+   "answer": 0,
+   "whyRight": "واجهة التأجيل.",
+   "whyWrong": [
+    "صح.",
+    "القنوات.",
+    "المحتوى.",
+    "الإرسال."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيحدد طابور القناة؟",
+   "options": [
+    "viaQueues",
+    "via",
+    "toArray",
+    "queue:work"
+   ],
+   "answer": 0,
+   "whyRight": "خريطة الطوابير.",
+   "whyWrong": [
+    "صح.",
+    "القنوات.",
+    "البيانات.",
+    "الأمر."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "الإشعار المؤجل بياخد بيانات حديثة دايماً.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "نسخة وقت الإرسال.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "معاملة اترجعت بعد إشعار متزامن، إيه اللي حصل؟",
+   "options": [
+    "المستخدم استلم إشعار غلط",
+    "لا شيء",
+    "الإشعار اتلغي",
+    "خطأ 500"
+   ],
+   "answer": 0,
+   "whyRight": "الإرسال مش داخل المعاملة.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "إشعارات مؤجلة",
+  "goal": "أجل إشعار الفاتورة على طابور البريد بعد الالتزام.",
+  "requirements": [
+   "ShouldQueue.",
+   "viaQueues.",
+   "afterCommit.",
+   "اختبار.",
+   "توثيق."
+  ],
+  "steps": [
+   "أضف الواجهة.",
+   "حدد الطابور.",
+   "أرسل بعد الالتزام.",
+   "اختبر.",
+   "وثّق."
+  ],
+  "lang": "php",
+  "starter": "class InvoicePaid extends Notification implements ShouldQueue",
+  "solution": "class InvoicePaid extends Notification implements ShouldQueueAfterCommit\n{\n    use Queueable;\n\n    public function __construct(public int $invoiceId) {}\n\n    public function via(object $notifiable): array\n    {\n        return ['mail', 'database'];\n    }\n\n    public function viaQueues(): array\n    {\n        return ['mail' => 'emails', 'database' => 'default'];\n    }\n\n    public function toMail(object $notifiable): MailMessage\n    {\n        $invoice = Invoice::findOrFail($this->invoiceId);\n\n        return (new MailMessage)\n            ->subject('تم دفع الفاتورة #' . $invoice->id)\n            ->line('المبلغ: ' . number_format($invoice->total, 2));\n    }\n}",
+  "solutionNotes": "تمرير المعرف وإعادة التحميل بيضمن إن الإشعار بيستخدم البيانات الحقيقية وقت التنفيذ.",
+  "improvements": [
+   "أضف مراقبة فشل.",
+   "أضف اختبار قناة.",
+   "أضف توثيق."
+  ],
+  "deliverable": "إشعار + إعداد + اختبار."
+ },
+ "summary": [
+  "ShouldQueue للتأجيل.",
+  "viaQueues للطوابير.",
+  "afterCommit للمعاملات.",
+  "fake في الاختبار."
+ ],
+ "glossary": [
+  {
+   "ar": "مؤجل",
+   "en": "Queued",
+   "meaning": "في الخلفية."
+  },
+  {
+   "ar": "بعد الالتزام",
+   "en": "After commit",
+   "meaning": "بعد الحفظ."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Queued Notifications",
+   "url": "https://laravel.com/docs/11.x/notifications#queued-notifications"
+  },
+  {
+   "title": "Laravel — Notification Events",
+   "url": "https://laravel.com/docs/11.x/notifications#notification-events"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/storage_filesystem/local_storage",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أؤجل إشعارًا.",
+  "أحدد طابوره.",
+  "أؤجله بعد المعاملة."
+ ]
+}
