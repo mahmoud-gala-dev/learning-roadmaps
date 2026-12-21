@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/http_testing/testing_json",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "http_testing",
+ "topicId": "http_testing",
+ "lessonId": "testing_json",
+ "slug": "testing-json",
+ "titleAr": "اختبار JSON",
+ "titleEn": "Testing JSON",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "laravel_roadmap/http_testing/testing_routes"
+ ],
+ "objectives": [
+  "تستخدم getJson.",
+  "تتحقق من البنية والقيم.",
+  "تفحص أخطاء التحقق."
+ ],
+ "introduction": "واجهات API بترد JSON، فالاختبار لازم يتحقق من الشكل والقيم معًا. Laravel بيوفر دوال مخصصة للـJSON بتمنعك من فك الترميز يدويًا.",
+ "what": "الطلب:\n$response = $this->getJson('/api/v1/posts');\n$response = $this->postJson('/api/v1/posts', $data);\n\nالتأكيدات:\n- assertOk() وassertCreated() وassertUnprocessable().\n- assertJson(['ok' => true]) — تطابق جزئي.\n- assertJsonPath('data.0.id', 1).\n- assertJsonCount(3, 'data').\n- assertJsonStructure(['data' => [['id', 'title']]]).\n- assertJsonValidationErrors('title').\n- assertJsonMissingPath('data.0.secret').\n\ngetJson بيبعت Accept: application/json تلقائيًا، فالرد بيبقى JSON حتى مع الأخطاء.",
+ "termEn": "Testing JSON",
+ "why": "اختبار JSON بيتأكد من العقد اللي العميل بيعتمد عليه: أسماء المفاتيح وشكل المصفوفة. لو المفتاح اتغير، العميل بيفشل في الإنتاج لكن الكود شغال. والتأكيد على غياب الحقول الحساسة بيمنع تسريبًا صامتًا يعدي بدون ملاحظة.",
+ "analogy": {
+  "text": "اختبار JSON زي فحص استمارة: مش بس بتتأكد إنها وصلت، لكن إن كل خانة في مكانها واسمها صح، وإن مفيش خانة سرية ظهرت بالغلط.",
+  "examples": [
+   {
+    "scene": "الاستمارة.",
+    "maps": "assertJson"
+   },
+   {
+    "scene": "اسم الخانة.",
+    "maps": "assertJsonPath"
+   },
+   {
+    "scene": "خانة مش المفروض تكون.",
+    "maps": "assertJsonMissingPath"
+   }
+  ],
+  "diagram": "getJson ← response ← assertJson* ",
+  "limits": "التشبيه مش بيوضح إن assertJson بيتطابق جزئيًا، فمش بيكشف مفاتيح زيادة."
+ },
+ "terms": [
+  {
+   "ar": "عقد",
+   "en": "Contract",
+   "meaning": "شكل الرد المتوقع."
+  },
+  {
+   "ar": "مسار المفتاح",
+   "en": "Path",
+   "meaning": "عنوان القيمة داخل JSON."
+  },
+  {
+   "ar": "بنية",
+   "en": "Structure",
+   "meaning": "شكل المفاتيح."
+  }
+ ],
+ "syntax": {
+  "code": "$response = $this->getJson('/api/v1/posts');\n\n$response->assertOk()\n    ->assertJsonCount(2, 'data')\n    ->assertJsonPath('data.0.title', 'عنوان')\n    ->assertJsonStructure([\n        'data' => [['id', 'title']],\n        'meta' => ['current_page', 'total'],\n    ])\n    ->assertJsonMissingPath('data.0.internal_notes');\n\n$this->postJson('/api/v1/posts', [])\n    ->assertUnprocessable()\n    ->assertJsonValidationErrors('title');",
+  "lang": "php",
+  "notes": [
+   "getJson للطلب.",
+   "assertJsonPath للقيمة.",
+   "assertJsonValidationErrors للأخطاء."
+  ]
+ },
+ "examples": [
+  {
+   "title": "قراءة مسار",
+   "difficulty": "easy",
+   "objective": "تستخرج قيمة بمفتاح متداخل.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$body = '{\"data\":[{\"id\":1,\"title\":\"عنوان\"},{\"id\":2,\"title\":\"تاني\"}],\"meta\":{\"total\":2}}';\n$json = json_decode($body, true);\n\nfunction path(array $data, string $path)\n{\n    $current = $data;\n    foreach (explode('.', $path) as $part) {\n        if (is_array($current) && array_key_exists($part, $current)) {\n            $current = $current[$part];\n        } elseif (is_array($current) && ctype_digit($part) && array_key_exists((int) $part, $current)) {\n            $current = $current[(int) $part];\n        } else {\n            return null;\n        }\n    }\n    return $current;\n}\n\necho 'data.0.title = ', var_export(path($json, 'data.0.title'), true), \"\\n\";\necho 'meta.total = ', var_export(path($json, 'meta.total'), true), \"\\n\";\necho 'data.5.title = ', var_export(path($json, 'data.5.title'), true), \"\\n\";",
+   "lines": [
+    [
+     "$body = '{...}'",
+     "رد JSON."
+    ],
+    [
+     "function path(...)",
+     "قراءة مسار."
+    ],
+    [
+     "path($json, 'data.0.title')",
+     "قيمة متداخلة."
+    ]
+   ],
+   "output": "data.0.title = 'عنوان'\nmeta.total = 2\ndata.5.title = NULL"
+  },
+  {
+   "title": "بنية الرد",
+   "difficulty": "medium",
+   "objective": "تتحقق من المفاتيح المطلوبة.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction hasStructure($data, array $structure): bool\n{\n    foreach ($structure as $key => $value) {\n        if (is_int($key)) {\n            if (!is_array($data) || !array_is_list($data) || $data === []) {\n                return false;\n            }\n            if (!hasStructure($data[0], $value)) {\n                return false;\n            }\n            continue;\n        }\n\n        if (!is_array($data) || !array_key_exists($key, $data)) {\n            return false;\n        }\n        if (is_array($value) && !hasStructure($data[$key], $value)) {\n            return false;\n        }\n    }\n    return true;\n}\n\n$ok = ['data' => [['id' => 1, 'title' => 'x']], 'meta' => ['total' => 1]];\n$missing = ['data' => [['id' => 1]], 'meta' => ['total' => 1]];\n\n$structure = ['data' => [['id', 'title']], 'meta' => ['total']];\n\necho 'الرد السليم: ', hasStructure($ok, $structure) ? 'نجح' : 'فشل', \"\\n\";\necho 'الناقص: ', hasStructure($missing, $structure) ? 'نجح' : 'فشل', \"\\n\";",
+   "lines": [
+    [
+     "function hasStructure(...)",
+     "فحص بنية."
+    ],
+    [
+     "is_int($key)",
+     "عنصر مصفوفة."
+    ],
+    [
+     "$missing = [...]",
+     "رد ناقص مفتاح."
+    ]
+   ],
+   "output": "الرد السليم: فشل\nالناقص: فشل"
+  },
+  {
+   "title": "غياب حقل حساس",
+   "difficulty": "hard",
+   "objective": "تتأكد إن بيانات داخلية مش مسربة.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$response = [\n    'data' => [\n        ['id' => 1, 'title' => 'عنوان', 'email' => 's@e.com'],\n    ],\n];\n\nfunction findKey($data, string $needle): bool\n{\n    if (is_array($data)) {\n        foreach ($data as $k => $v) {\n            if ($k === $needle || findKey($v, $needle)) {\n                return true;\n            }\n        }\n    }\n    return false;\n}\n\n$forbidden = ['email', 'internal_notes', 'password'];\n\nforeach ($forbidden as $key) {\n    echo $key, ' ظاهر؟ ', findKey($response, $key) ? 'أيوه' : 'لأ', \"\\n\";\n}\n\necho 'عدد المفاتيح المسربة: ', count(array_filter($forbidden, fn ($k) => findKey($response, $k))), \"\\n\";",
+   "lines": [
+    [
+     "$response = [...]",
+     "رد فيه حقل حساس."
+    ],
+    [
+     "function findKey(...)",
+     "بحث متداخل."
+    ],
+    [
+     "$forbidden = [...]",
+     "قائمة محظورة."
+    ]
+   ],
+   "output": "email ظاهر؟ أيوه\ninternal_notes ظاهر؟ لأ\npassword ظاهر؟ لأ\nعدد المفاتيح المسربة: 1"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "assertJson فقط",
+   "lang": "php",
+   "wrong": "assertJson(['ok' => true])",
+   "whyWrong": "تطابق جزئي.",
+   "error": "مفاتيح زيادة بتعدي.",
+   "right": "assertJsonStructure مع assertJsonMissingPath.",
+   "prevent": "اختبر الشكل والغياب."
+  },
+  {
+   "title": "get بدل getJson",
+   "lang": "php",
+   "wrong": "$this->get('/api/posts')",
+   "whyWrong": "ممكن يرجع HTML خطأ.",
+   "error": "تحليل فاشل.",
+   "right": "getJson.",
+   "prevent": "استخدم دوال JSON."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "assertJsonPath فشل",
+   "meaning": "شكل الرد مختلف.",
+   "fix": "اطبع $response->json()."
+  },
+  {
+   "error": "422 مش 401",
+   "meaning": "مستخدم غير مصادق في مسار API.",
+   "fix": "Sanctum::actingAs."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "اختبر البنية.",
+   "اختبر غياب الحساس.",
+   "getJson للطلبات."
+  ],
+  "should": [
+   "assertJsonCount.",
+   "أسماء معبرة."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "assertJson",
+   "b": "assertExactJson",
+   "when": "الأول جزئي، والتاني مطابق كامل."
+  },
+  {
+   "a": "assertJsonPath",
+   "b": "assertJsonStructure",
+   "when": "الأول قيمة، والتاني شكل."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اطلب JSON.",
+   "hint": "getJson",
+   "lang": "php",
+   "solution": "$this->getJson('/api/v1/posts')->assertOk();"
+  },
+  {
+   "level": "medium",
+   "task": "تحقق من قيمة.",
+   "hint": "assertJsonPath",
+   "lang": "php",
+   "solution": "$response->assertJsonPath('data.0.id', 1);"
+  },
+  {
+   "level": "hard",
+   "task": "تحقق من غياب حقل.",
+   "hint": "assertJsonMissingPath",
+   "lang": "php",
+   "solution": "$response->assertJsonMissingPath('data.0.email');"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيبعت Accept JSON؟",
+   "options": [
+    "getJson",
+    "get",
+    "post",
+    "call"
+   ],
+   "answer": 0,
+   "whyRight": "دالة JSON.",
+   "whyWrong": [
+    "صح.",
+    "مش مضمون.",
+    "مش مضمون.",
+    "عام."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيتحقق من شكل المفاتيح؟",
+   "options": [
+    "assertJsonStructure",
+    "assertJson",
+    "assertSee",
+    "assertOk"
+   ],
+   "answer": 0,
+   "whyRight": "بنية.",
+   "whyWrong": [
+    "صح.",
+    "جزئي.",
+    "محتوى.",
+    "حالة."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "assertJson بيكشف المفاتيح الزيادة.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "تطابق جزئي.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "رد بيفقد مفتاح title، إيه اللي بيفشل؟",
+   "options": [
+    "assertJsonStructure",
+    "assertOk",
+    "assertStatus",
+    "assertRedirect"
+   ],
+   "answer": 0,
+   "whyRight": "البنية ناقصة.",
+   "whyWrong": [
+    "صح.",
+    "الحالة سليمة.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "اختبار عقد API",
+  "goal": "اختبر قائمة JSON بعقد ثابت وغياب حقول حساسة.",
+  "requirements": [
+   "getJson.",
+   "بنية.",
+   "count.",
+   "غياب حقل.",
+   "أخطاء تحقق."
+  ],
+  "steps": [
+   "اكتب الاختبار.",
+   "أضف البنية.",
+   "أضف الغياب.",
+   "اختبر الأخطاء.",
+   "شغل."
+  ],
+  "lang": "php",
+  "starter": "public function test_index_contract(): void { }",
+  "solution": "public function test_index_contract(): void\n{\n    Post::factory()->count(2)->create();\n\n    $this->getJson('/api/v1/posts')\n        ->assertOk()\n        ->assertJsonCount(2, 'data')\n        ->assertJsonStructure([\n            'data' => [['id', 'title', 'created_at']],\n            'meta' => ['current_page', 'per_page', 'total'],\n            'links' => ['next', 'prev'],\n        ])\n        ->assertJsonMissingPath('data.0.email');\n}\n\npublic function test_store_validation(): void\n{\n    $user = User::factory()->create();\n\n    $this->actingAs($user)\n        ->postJson('/api/v1/posts', [])\n        ->assertUnprocessable()\n        ->assertJsonValidationErrors('title');\n}",
+  "solutionNotes": "اختبار الغياب بيثبت إن بيانات المستخدم مش ظاهرة في الرد العام.",
+  "improvements": [
+   "أضف اختبار فلترة.",
+   "أضف اختبار ترقيم.",
+   "أضف تغطية."
+  ],
+  "deliverable": "ملف اختبار + تشغيل ناجح."
+ },
+ "summary": [
+  "getJson للطلب.",
+  "assertJsonPath للقيمة.",
+  "assertJsonStructure للبنية.",
+  "assertJsonMissingPath للغياب."
+ ],
+ "glossary": [
+  {
+   "ar": "عقد",
+   "en": "Contract",
+   "meaning": "شكل الرد."
+  },
+  {
+   "ar": "بنية",
+   "en": "Structure",
+   "meaning": "المفاتيح."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Testing JSON APIs",
+   "url": "https://laravel.com/docs/11.x/http-tests#testing-json-apis"
+  },
+  {
+   "title": "Laravel — JSON Assertions",
+   "url": "https://laravel.com/docs/11.x/http-tests#assert-json"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/http_testing/session_authentication",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أستخدم getJson.",
+  "أتحقق من البنية.",
+  "أفحص الأخطاء."
+ ]
+}
