@@ -1,0 +1,460 @@
+{
+  "id": "wordpress_plugins_roadmap/caching/object_cache",
+  "lessonId": "object_cache",
+  "slug": "object_cache",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "caching",
+  "topicId": "caching",
+  "titleAr": "تخزين الكائنات",
+  "titleEn": "Object Cache",
+  "termEn": "object cache",
+  "level": 4,
+  "difficulty": "intermediate",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/premium_plugins/marketplaces"
+  ],
+  "objectives": [
+    "تستخدم كاش بمدة صلاحية.",
+    "تحسب نسبة الإصابة.",
+    "تحذف مجموعة مفاتيح معًا.",
+    "تعرف حدود الكاش الافتراضي.",
+    "تتجنب كاشًا بلا إبطال."
+  ],
+  "terms": [
+    {
+      "ar": "كاش",
+      "en": "cache",
+      "meaning": "تخزين نتيجة مؤقتة."
+    },
+    {
+      "ar": "مدة صلاحية",
+      "en": "ttl",
+      "meaning": "مدة بقاء القيمة."
+    },
+    {
+      "ar": "إصابة",
+      "en": "hit",
+      "meaning": "القيمة موجودة في الكاش."
+    },
+    {
+      "ar": "إبطال",
+      "en": "invalidation",
+      "meaning": "حذف القيمة عند تغيّر البيانات."
+    }
+  ],
+  "analogy": {
+    "text": "الكاش زي ملاحظة على مكتبك: بدل ما ترجع للمخزن كل مرة، بتكتب اللي محتاجه على ورقة قريبة.\n\nولو المخزن اتغيّر ومحدّثتش الورقة، بتفضل تستخدم رقم قديم.",
+    "examples": [
+      {
+        "scene": "الورقة",
+        "maps": "cache entry"
+      },
+      {
+        "scene": "تاريخ الورقة",
+        "maps": "ttl"
+      },
+      {
+        "scene": "تمزيق الورقة",
+        "maps": "invalidation"
+      }
+    ],
+    "diagram": "طلب → كاش؟ إصابة → رجوع سريع | فشل → مصدر البيانات → تخزين.",
+    "limits": "التشبيه مش بيوضح إن كاش WordPress الافتراضي في الذاكرة فقط، وبينتهي مع كل طلب."
+  },
+  "what": "تخزين الكائنات:\n\n- wp_cache_set/get/delete.\n- مفتاح ومجموعة ومدة.\n- الكاش الافتراضي غير دائم.\n- كاش دائم يحتاج Redis أو Memcached.\n- إبطال عند تغيير البيانات.\n\nقواعد:\n- مفتاح واضح يشمل المعاملات.\n- إبطال عند الحفظ.\n- مدة مناسبة.\n- قِس نسبة الإصابة.",
+  "why": "الكاش بيقلل الاستعلامات المتكررة بشكل كبير، وده أسرع مكسب أداء في الإضافات.\n\nوالكاش بدون إبطال أخطر من عدم الكاش، لأنه بيعرض بيانات قديمة بثقة.",
+  "introduction": "الدرس ده عن تخزين الكائنات: إزاي تخزّن نتيجة بمدة صلاحية، تحسب نسبة الإصابة، تحذف مجموعة مفاتيح معًا، وتتجنب بيانات قديمة بسبب كاش بلا إبطال.",
+  "syntax": {
+    "code": "<?php\n// كاش كائنات في WordPress (يحتاج بيئة WP)\nfunction kotobi_books_cached(int $limit): array\n{\n    $key = 'kotobi_books_' . $limit;\n    $cached = wp_cache_get($key, 'kotobi');\n\n    if (is_array($cached)) {\n        return $cached;\n    }\n\n    $books = get_posts(['post_type' => 'book', 'numberposts' => $limit]);\n    wp_cache_set($key, $books, 'kotobi', 300);\n\n    return $books;\n}\n\n// إبطال عند الحفظ\nadd_action('save_post_book', function (): void {\n    wp_cache_delete('kotobi_books_10', 'kotobi');\n});",
+    "lang": "php",
+    "notes": [
+      "wp_cache_get/set.",
+      "مجموعة باسم الإضافة.",
+      "إبطال عند الحفظ.",
+      "مدة مناسبة."
+    ]
+  },
+  "examples": [
+    {
+      "title": "كاش بمدة",
+      "difficulty": "medium",
+      "objective": "تعرف الإصابة من الفشل.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// كاش بسيط بمدة صلاحية\nfinal class Cache\n{\n    private array $store = [];\n\n    public function set(string $key, mixed $value, int $ttl, int $now): void\n    {\n        $this->store[$key] = ['value' => $value, 'expires' => $now + $ttl];\n    }\n\n    public function get(string $key, int $now): array\n    {\n        if (!isset($this->store[$key])) {\n            return ['hit' => false, 'value' => null];\n        }\n        if ($this->store[$key]['expires'] <= $now) {\n            unset($this->store[$key]);\n\n            return ['hit' => false, 'value' => null];\n        }\n\n        return ['hit' => true, 'value' => $this->store[$key]['value']];\n    }\n}\n\n$cache = new Cache();\n$cache->set('books_list', ['كتاب 1', 'كتاب 2'], 60, 1000);\n\n$checks = [1010, 1061, 1200];\n\nforeach ($checks as $now) {\n    $r = $cache->get('books_list', $now);\n    echo 'الوقت ' . $now . ': ' . ($r['hit'] ? 'إصابة (' . count($r['value']) . ' عنصر)' : 'فشل') . PHP_EOL;\n}",
+      "lines": [
+        [
+          "تخزين",
+          "60 ثانية."
+        ],
+        [
+          "قبل",
+          "إصابة."
+        ],
+        [
+          "بعد",
+          "فشل."
+        ],
+        [
+          "مفتاح",
+          "مختلف."
+        ]
+      ],
+      "output": "الوقت 1010: إصابة (2 عنصر)\nالوقت 1061: فشل\nالوقت 1200: فشل",
+      "experiments": [
+        {
+          "change": "كبّر المدة",
+          "result": "إصابة أطول."
+        },
+        {
+          "change": "اطلب مفتاح تاني",
+          "result": "فشل."
+        }
+      ]
+    },
+    {
+      "title": "نسبة الإصابة",
+      "difficulty": "easy",
+      "objective": "تحسب كفاءة الكاش.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// نسبة الإصابة في الكاش\n$lookups = ['hit', 'hit', 'miss', 'hit', 'miss', 'hit', 'hit', 'miss'];\n\n$hits = count(array_filter($lookups, fn (string $r): bool => $r === 'hit'));\n$total = count($lookups);\n\necho 'الطلبات: ' . $total . PHP_EOL;\necho 'الإصابات: ' . $hits . PHP_EOL;\necho 'الفشل: ' . ($total - $hits) . PHP_EOL;\necho 'نسبة الإصابة: ' . (int) round($hits / $total * 100) . '%' . PHP_EOL;",
+      "lines": [
+        [
+          "طلبات",
+          "ثمانية."
+        ],
+        [
+          "إصابات",
+          "خمسة."
+        ],
+        [
+          "فشل",
+          "ثلاثة."
+        ],
+        [
+          "نسبة",
+          "63%."
+        ]
+      ],
+      "output": "الطلبات: 8\nالإصابات: 5\nالفشل: 3\nنسبة الإصابة: 63%",
+      "experiments": [
+        {
+          "change": "أضف إصابة",
+          "result": "النسبة بتزيد."
+        },
+        {
+          "change": "أضف فشل",
+          "result": "النسبة بتقل."
+        }
+      ]
+    },
+    {
+      "title": "حذف مجموعة",
+      "difficulty": "medium",
+      "objective": "تبطل كل مفاتيح نوع واحد.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// حذف مجموعة مفاتيح مرة واحدة\n$cache = [\n    'book_1' => 'أ',\n    'book_2' => 'ب',\n    'list_1' => 'ج',\n];\n\nfunction flushGroup(array &$cache, string $prefix): int\n{\n    $removed = 0;\n\n    foreach (array_keys($cache) as $key) {\n        if (str_starts_with($key, $prefix)) {\n            unset($cache[$key]);\n            $removed++;\n        }\n    }\n\n    return $removed;\n}\n\n$removed = flushGroup($cache, 'book_');\n\necho 'اتحذف: ' . $removed . PHP_EOL;\necho 'الباقي: ' . count($cache) . PHP_EOL;\necho 'المفاتيح: ' . implode(', ', array_keys($cache)) . PHP_EOL;",
+      "lines": [
+        [
+          "بادئة",
+          "book_."
+        ],
+        [
+          "حذف",
+          "اثنان."
+        ],
+        [
+          "باقي",
+          "واحد."
+        ],
+        [
+          "مفاتيح",
+          "list_1."
+        ]
+      ],
+      "output": "اتحذف: 2\nالباقي: 1\nالمفاتيح: list_1",
+      "experiments": [
+        {
+          "change": "غيّر البادئة",
+          "result": "حذف مختلف."
+        },
+        {
+          "change": "أضف مفتاح",
+          "result": "الباقي بيزيد."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "كاش بدون إبطال",
+      "lang": "php",
+      "wrong": "تخزين القائمة بدون حذفها عند إضافة كتاب",
+      "whyWrong": "المستخدم بيشوف بيانات قديمة.",
+      "error": "محتوى قديم",
+      "right": "احذف المفاتيح عند الحفظ.",
+      "prevent": "إبطال في نفس الهوك."
+    },
+    {
+      "title": "مفتاح ناقص المعاملات",
+      "lang": "php",
+      "wrong": "مفتاح 'books' لكل الصفحات",
+      "whyWrong": "نتائج صفحة بتظهر في صفحة تانية.",
+      "error": "بيانات مختلطة",
+      "right": "أضف المعاملات للمفتاح.",
+      "prevent": "مفتاح من كل معامل."
+    },
+    {
+      "title": "الاعتماد على كاش غير دائم",
+      "lang": "php",
+      "wrong": "توقّع بقاء القيمة بين الطلبات",
+      "whyWrong": "الكاش الافتراضي بينتهي مع الطلب.",
+      "error": "نتائج غير متوقعة",
+      "right": "استخدم كاش دائم لو محتاج.",
+      "prevent": "اعرف نوع الكاش."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "الكاش مش شغال",
+      "meaning": "مفتاح مختلف كل مرة.",
+      "fix": "وحّد المفتاح."
+    },
+    {
+      "error": "بيانات قديمة",
+      "meaning": "مفيش إبطال.",
+      "fix": "أضف حذف عند التغيير."
+    },
+    {
+      "error": "الذاكرة بتزيد",
+      "meaning": "مفاتيح بلا حد.",
+      "fix": "حدّد المفاتيح والمدة."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "مفتاح يشمل المعاملات.",
+      "إبطال عند التغيير.",
+      "مدة مناسبة.",
+      "قياس نسبة الإصابة."
+    ],
+    "should": [
+      "مجموعة باسم الإضافة.",
+      "كاش دائم عند الحاجة.",
+      "مراقبة الحجم."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "object cache",
+      "b": "page cache",
+      "when": "الأول للبيانات؛ التاني لصفحة كاملة."
+    },
+    {
+      "a": "كاش مؤقت",
+      "b": "كاش دائم",
+      "when": "الثاني يحتاج خادم كاش."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "تخزين",
+      "level": "easy",
+      "task": "خزّن قيمة بمفتاح ومدة.",
+      "hint": "wp_cache_set.",
+      "solution": "<?php\nwp_cache_set('kotobi_books_10', $books, 'kotobi', 300);",
+      "tests": [
+        "تخزين",
+        "مدة"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "إبطال",
+      "level": "medium",
+      "task": "احذف مفتاح عند حفظ كتاب.",
+      "hint": "save_post hook.",
+      "solution": "<?php\nadd_action('save_post_book', function (): void {\n    wp_cache_delete('kotobi_books_10', 'kotobi');\n});",
+      "tests": [
+        "حذف",
+        "هوك"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "قياس",
+      "level": "hard",
+      "task": "احسب نسبة الإصابة وأوقف التخزين لو أقل من 50%.",
+      "hint": "قارن العدّين.",
+      "solution": "<?php\nfunction cacheHealthy(int $hits, int $total): bool {\n    return $total > 0 && $hits / $total >= 0.5;\n}",
+      "tests": [
+        "نسبة",
+        "حد"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه أخطر مشكلة في الكاش؟",
+      "options": [
+        "حجم كبير",
+        "بيانات قديمة بلا إبطال",
+        "اسم طويل",
+        "مفتاح كثير"
+      ],
+      "answer": 1,
+      "whyRight": "بيانات قديمة.",
+      "whyWrong": [
+        "مهمة بس أقل خطرًا.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إمتى تحذف مفتاح الكاش؟",
+      "options": [
+        "كل ساعة",
+        "عند تغيير البيانات",
+        "أبدًا",
+        "عند كل طلب"
+      ],
+      "answer": 1,
+      "whyRight": "إبطال عند التغيير.",
+      "whyWrong": [
+        "مش دقيق.",
+        "الإجابة الصحيحة.",
+        "خطر.",
+        "بيلغي الفايدة."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "كاش WordPress الافتراضي دائم بين الطلبات.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "بينتهي مع الطلب.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو المفتاح مش شامل المعاملات؟",
+      "options": [
+        "نتائج أسرع",
+        "نتائج صفحة تظهر في صفحة تانية",
+        "خطأ فادح",
+        "بيتحذف الكاش"
+      ],
+      "answer": 1,
+      "whyRight": "خلط نتائج.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لقراءة قيمة من الكاش نستخدم wp_cache____.",
+      "answer": "get",
+      "whyRight": "wp_cache_get."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: قائمة كتب بتفضل قديمة بعد الإضافة",
+      "answer": "احذف مفاتيح المجموعة عند حفظ الكتاب.",
+      "whyRight": "إبطال."
+    }
+  ],
+  "miniProject": {
+    "title": "كاش لقائمة الكتب",
+    "goal": "كاش مع إبطال وقياس.",
+    "lang": "php",
+    "deliverable": "includes/books-cache.php.",
+    "requirements": [
+      "مفتاح يشمل العدد.",
+      "مدة 5 دقائق.",
+      "إبطال عند الحفظ.",
+      "قياس الإصابة.",
+      "بدون بيانات قديمة."
+    ],
+    "steps": [
+      "اكتب دالة القراءة.",
+      "أضف الكاش.",
+      "أضف الإبطال.",
+      "أضف القياس.",
+      "اختبر."
+    ],
+    "starter": "<?php\n// includes/books-cache.php\n",
+    "solution": "<?php\n// includes/books-cache.php\nfunction kotobi_books(int $limit = 10): array\n{\n    $key = 'books_' . $limit;\n    $cached = wp_cache_get($key, 'kotobi');\n\n    if (is_array($cached)) {\n        return $cached;\n    }\n\n    $books = get_posts(['post_type' => 'book', 'numberposts' => $limit]);\n    wp_cache_set($key, $books, 'kotobi', 300);\n\n    return $books;\n}\n\nadd_action('save_post_book', function (): void {\n    foreach ([5, 10, 20] as $limit) {\n        wp_cache_delete('books_' . $limit, 'kotobi');\n    }\n});",
+    "solutionNotes": "المفتاح بيشمل العدد، والإبطال بيغطي الحدود المستخدمة، والمدة خمس دقائق.",
+    "improvements": [
+      "أضف قياس إصابة.",
+      "أضف كاش دائم.",
+      "أضف إبطال عند الحذف."
+    ]
+  },
+  "summary": [
+    "wp_cache_set/get.",
+    "مفتاح شامل المعاملات.",
+    "إبطال عند التغيير.",
+    "الكاش الافتراضي غير دائم.",
+    "قِس الإصابة."
+  ],
+  "checklist": [
+    "أصمّم المفتاح.",
+    "أخزّن.",
+    "أبطل.",
+    "أقيس."
+  ],
+  "glossary": [
+    {
+      "ar": "كاش",
+      "en": "cache",
+      "meaning": "تخزين مؤقت."
+    },
+    {
+      "ar": "مدة",
+      "en": "ttl",
+      "meaning": "زمن الصلاحية."
+    },
+    {
+      "ar": "إبطال",
+      "en": "invalidation",
+      "meaning": "حذف عند التغيير."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — Object Cache",
+      "url": "https://developer.wordpress.org/reference/classes/wp_object_cache/"
+    },
+    {
+      "title": "WordPress — wp_cache_set()",
+      "url": "https://developer.wordpress.org/reference/functions/wp_cache_set/"
+    },
+    {
+      "title": "WordPress — Transients API",
+      "url": "https://developer.wordpress.org/apis/transients/"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/caching/page_caching",
+  "nextNote": "الدرس الجاي عن كاش الصفحات.",
+  "contentVersion": "3.0"
+}
