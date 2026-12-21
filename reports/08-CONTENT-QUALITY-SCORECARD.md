@@ -1,13 +1,13 @@
 # 08 — Content quality scorecard
 
-Generated: 2026-12-21T23:54:17.090Z
+Generated: 2026-12-21T23:56:51.033Z
 
 Method: each lesson is scored against the brief's eight weighted criteria. Every point comes from a measurable
 fact (field lengths, counts, validator result, executed example result, rendered page). Semantic quality —
 is the Arabic clear, is the analogy honest, is the explanation correct — is **not** machine-checkable and is
 flagged as pending editorial review rather than counted as passed.
 
-Lessons scored: **1003**
+Lessons scored: **1005**
 
 Average structural score: **91/100** (target 90)
 
@@ -18,7 +18,7 @@ Average structural score: **91/100** (target 90)
 | javascript_roadmap | 98 | 96 |
 | laravel_roadmap | 126 | 89 |
 | nextjs_roadmap | 95 | 94 |
-| nodejs_roadmap | 94 | 91 |
+| nodejs_roadmap | 96 | 91 |
 | php_roadmap | 111 | 88 |
 | react_roadmap | 97 | 94 |
 | wordpress_plugins_roadmap | 118 | 89 |
@@ -656,6 +656,7 @@ Average structural score: **91/100** (target 90)
 | nodejs_roadmap/javascript_basics/async_js | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
 | nodejs_roadmap/javascript_basics/es6_features | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
 | nodejs_roadmap/javascript_basics/modules | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
+| nodejs_roadmap/logging_monitoring/winston | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **90** |
 | nodejs_roadmap/middleware/built_in_middleware | 10 | 14 | 10 | 14 | 10 | 10 | 10 | 10 | **87** |
 | nodejs_roadmap/middleware/custom_middleware | 10 | 14 | 10 | 14 | 10 | 10 | 10 | 10 | **88** |
 | nodejs_roadmap/middleware/middleware_concept | 13 | 14 | 10 | 14 | 10 | 10 | 10 | 10 | **91** |
@@ -675,6 +676,7 @@ Average structural score: **91/100** (target 90)
 | nodejs_roadmap/path_module/dirname_filename | 13 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **97** |
 | nodejs_roadmap/path_module/path_methods | 14 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **99** |
 | nodejs_roadmap/process_management/docker | 9 | 20 | 10 | 14 | 10 | 10 | 10 | 8 | **91** |
+| nodejs_roadmap/process_management/kubernetes | 9 | 20 | 10 | 14 | 10 | 10 | 10 | 8 | **90** |
 | nodejs_roadmap/process_management/pm2 | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **90** |
 | nodejs_roadmap/rest_principles/http_methods | 8 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **88** |
 | nodejs_roadmap/rest_principles/rest_best_practices | 8 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **88** |
