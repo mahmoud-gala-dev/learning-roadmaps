@@ -1,13 +1,13 @@
 # Code example validation
 
-Generated: 2026-12-21T21:21:59.533Z
+Generated: 2026-12-21T21:28:08.805Z
 
 | metric | count |
 |---|---|
-| executed | 913 |
-| passed | 911 |
+| executed | 993 |
+| passed | 991 |
 | failed | 2 |
-| not executed | 1246 |
+| not executed | 1341 |
 
 - **mismatch** django_roadmap/testing_basics/unittest example 3 — got: تهيئة
 تنظيف
@@ -320,3 +320,71 @@ True — expected: تهيئة\nتنظيف\nTrue
 - **skipped** php_roadmap/variables_datatypes/variables example 1 (runtime php not executed here)
 - **skipped** php_roadmap/variables_datatypes/variables example 2 (runtime php not executed here)
 - **skipped** php_roadmap/variables_datatypes/variables example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/custom_post_types/custom_fields example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/custom_post_types/custom_fields example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/custom_post_types/custom_fields example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/custom_post_types/register_post_type example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/custom_post_types/register_post_type example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/custom_post_types/register_post_type example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/custom_post_types/register_taxonomy example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/custom_post_types/register_taxonomy example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/custom_post_types/register_taxonomy example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/hooks/actions example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/hooks/actions example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/hooks/actions example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/hooks/actions example 4 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/hooks/filters example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/hooks/filters example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/hooks/filters example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/hooks/filters example 4 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/hooks/hook_priorities example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/hooks/hook_priorities example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/hooks/hook_priorities example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/hooks/hook_priorities example 4 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/php_knowledge/php_basics example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/php_knowledge/php_basics example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/php_knowledge/php_basics example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/php_knowledge/php_basics example 4 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/php_knowledge/php_basics example 5 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/php_knowledge/php_mysql example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/php_knowledge/php_mysql example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/php_knowledge/php_oop example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/php_knowledge/php_oop example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/php_knowledge/php_oop example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/php_knowledge/php_oop example 4 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/php_knowledge/php_oop example 5 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/plugin_structure/file_structure example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/plugin_structure/file_structure example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/plugin_structure/file_structure example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/plugin_structure/plugin_header example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/plugin_structure/plugin_header example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/plugin_structure/plugin_header example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/web_basics/ajax example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/web_basics/ajax example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/web_basics/html_css example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/web_basics/html_css example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/web_basics/html_css example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/web_basics/html_css example 4 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/wordpress_basics/wp_admin example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/wordpress_basics/wp_admin example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/wordpress_basics/wp_admin example 4 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/wordpress_basics/wp_installation example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/wordpress_basics/wp_installation example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/wordpress_basics/wp_installation example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/wordpress_basics/wp_installation example 4 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/wordpress_basics/wp_structure example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/wordpress_basics/wp_structure example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/wordpress_basics/wp_structure example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/wordpress_basics/wp_structure example 4 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/wp_core_concepts/template_hierarchy example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/wp_core_concepts/template_hierarchy example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/wp_core_concepts/template_hierarchy example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/wp_core_concepts/template_hierarchy example 4 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/wp_core_concepts/wp_loop example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/wp_core_concepts/wp_loop example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/wp_core_concepts/wp_loop example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/wp_core_concepts/wp_loop example 4 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/wp_core_concepts/wp_query example 1 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/wp_core_concepts/wp_query example 2 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/wp_core_concepts/wp_query example 3 (runtime php not executed here)
+- **skipped** wordpress_plugins_roadmap/wp_core_concepts/wp_query example 4 (runtime php not executed here)

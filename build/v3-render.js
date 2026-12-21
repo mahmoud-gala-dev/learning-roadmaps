@@ -66,7 +66,7 @@ function v3Card(x){
  S.push(['best',V3T.best,'<div class="v3best"><div><h5>لازم (Must)</h5><ul class="v3ul">'+(L.bestPractices.must||[]).map(function(t){return '<li>'+v3t(t)+'</li>'}).join('')+'</ul></div><div><h5>يفضل (Should)</h5><ul class="v3ul">'+((L.bestPractices.should||[]).map(function(t){return '<li>'+v3t(t)+'</li>'}).join('')||'<li>لا يوجد</li>')+'</ul></div></div>']);
  S.push(['cmp',V3T.cmp,v3tbl(['الأول','التاني','إمتى تستخدم كل واحد'],(L.comparisons||[]).map(function(c){return [c.a,c.b,c.when]}))]);
  S.push(['exc',V3T.exc,(L.exercises||[]).map(function(e,i){return '<div class="v3ex"><div class="v3exh"><b>تمرين '+(i+1)+'</b><span class="v3badge b-'+esc(e.level)+'">'+esc(V3LV[e.level]||e.level)+'</span></div><p>'+v3t(e.task)+'</p><details class="v3det"><summary>💡 تلميح</summary><p>'+v3t(e.hint)+'</p></details><details class="v3det"><summary>✅ الحل</summary>'+v3code(e.solution,e.lang||'js','الحل')+'</details></div>'}).join('')]);
- S.push(['quiz',V3T.quiz,v3q(L.quiz||[],x.ek)]);
+ S.push(['quiz',V3T.quiz,'<p class="v3qlead">اختبر نفسك في الدرس ده:</p>'+v3q(L.quiz||[],x.ek)]);
  var p=L.miniProject||{};
  var pb='<div class="v3proj"><h5>'+v3t(p.title)+'</h5><p>'+v3t(p.goal)+'</p>';
  if(p.requirements&&p.requirements.length)pb+='<b>المتطلبات:</b><ul class="v3ul">'+p.requirements.map(function(t){return '<li>'+v3t(t)+'</li>'}).join('')+'</ul>';
@@ -85,7 +85,7 @@ function v3Card(x){
  S.push(['ref',V3T.ref,rb]);
  var base='v3s-'+x.ek.replace(/[^a-z0-9]/gi,'-')+'-';
  var toc=S.map(function(s2){return '<a class="ltoc" href="#'+base+s2[0]+'" onclick="event.preventDefault();var e=document.getElementById(\''+base+s2[0]+'\');if(e)e.scrollIntoView({behavior:\'smooth\',block:\'start\'})">'+s2[1]+'</a>'}).join('');
- var body=S.map(function(s2){return '<section class="lsec v3sec" id="'+base+s2[0]+'"><h4>'+s2[1]+'</h4><div class="lp">'+s2[2]+'</div></section>'}).join('');
+ var body=S.map(function(s2){return '<section class="lsec v3sec'+(s2[0]==='quiz'?' c-quiz':'')+'" id="'+base+s2[0]+'"><h4>'+s2[1]+'</h4><div class="lp">'+s2[2]+'</div></section>'}).join('');
  var meta='<div class="v3meta"><span class="v3chip lv-'+esc(L.difficulty)+'">'+esc(V3LV[L.difficulty]||L.difficulty)+'</span>'
   +(L.level!==undefined?'<span class="v3chip">'+esc(V3LEVELS[L.level]||('المستوى '+L.level))+'</span>':'')
   +'<span class="v3chip">⏱ ~'+esc(String(L.estimatedMinutes))+' دقيقة</span><span class="v3chip">نسخة المحتوى '+esc(L.contentVersion)+'</span></div>';
@@ -124,11 +124,12 @@ lessonTab=function(r,dir){
  _ltV3(r,dir);
  var lc=document.querySelector('#lc');if(!lc)return;
  var x=lessons(r)[POS[r.id]||0];if(!V3[x.ek])return;
+ var cardHtml;try{cardHtml=v3Card(x)}catch(e){if(window.console)console.error('v3Card failed',x.ek,e);return}
  var dead=lc.querySelectorAll('.c-walk,.c-ex,.c-life,.c-long,.c-quiz');
  dead.forEach(function(n){n.remove()});
  var dl=lc.querySelector('.c-doc .lb');
  if(dl){var a=dl.querySelector('a.docbtn');dl.innerHTML='';if(a)dl.appendChild(a)}
- var holder=document.createElement('div');holder.innerHTML=v3Card(x);
+ var holder=document.createElement('div');holder.innerHTML=cardHtml;
  var first=holder.firstElementChild;
  var anchor=lc.querySelector('.c-beg')||lc.querySelector('.ltitle');
  if(anchor&&first)anchor.insertAdjacentElement('afterend',first);

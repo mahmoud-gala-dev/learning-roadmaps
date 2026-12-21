@@ -3791,7 +3791,7 @@ function lessonTab(r,dir){
  const outline=r.sections.map((s,si)=>{const idx=secRanges(r)[si],d=idx.filter(j=>st[L[j].sk]).length;return `<details class="osec" ${si===x.si?'open':''}><summary><span class="onum ${d===idx.length?'dn':''}">${d===idx.length?'✓':si+1}<\/span><b>${esc(s.title)}<\/b><small>${d}/${idx.length}<\/small><\/summary>${idx.map(j=>`<a class="oi ${j===i?'cur':''} ${st[L[j].sk]?'dn':''}" onclick="document.body.classList.remove('idx');goL(${j})"><i><\/i>${esc(L[j].title)}<\/a>`).join('')}<\/details>`}).join('');
  $('#tabbody').innerHTML=`<div class="lv"><section class="lc ${dir?'sl-'+dir:''}" id="lc">
  <div class="lprog2"><div class="segs">${r.sections.map((sc,si)=>{const ix=secRanges(r)[si],f=i>ix[ix.length-1]?100:i<ix[0]?0:Math.round((i-ix[0]+1)/ix.length*100);return `<div class="sg ${si===x.si?'cur':''}" style="flex:${ix.length}" title="${esc(sc.title)}"><i style="width:${f}%"><\/i><\/div>`}).join('')}<\/div><div class="pinfo"><span>القسم <b>${x.si+1}<\/b> من ${r.sections.length}<\/span><span>الدرس <b>${i+1}<\/b> من ${L.length}<\/span><span class="pp">${pr}%<\/span><span>✅ ${doneN}<\/span><button class="btn" onclick="document.body.classList.toggle('idx')">📑 الفهرس<\/button><\/div><\/div>
- <div class="crumb"><span class="cn">${x.si+1}<\/span> ${esc(x.sec)} <em>›<\/em> ${esc(x.topic||x.title)} <small>(${secDone}/${rg.length} في القسم)<\/small><\/div>
+ <div class="crumb"><span class="cn">${x.si+1}<\/span> <bdi>${esc(x.sec)}<\/bdi> <em>›<\/em> <bdi>${esc(x.topic||x.title)}<\/bdi> <small>(${secDone}/${rg.length} في القسم)<\/small><\/div>
  <h2 class="ltitle ${st[x.sk]?'isdone':''}">${esc(x.title)}${st[x.sk]?' <span class="tick">✓<\/span>':''}<\/h2>
  ${begCard(x)}${walkCard(x)}${loopDemoCard(x)}
  <div class="lcard c-doc"><div class="lh">📘 من التوثيق الرسمي<\/div><div class="lb">${tEx?esc(tEx):''}${doc?`<a class="docbtn" href="${doc}" target="_blank" rel="noopener"><span>📚<\/span><div><b>افتح الصفحة الرسمية<\/b><small>${esc(new URL(doc).hostname)}<\/small><\/div><span>↗<\/span><\/a>`:''}<\/div><\/div>
@@ -4178,7 +4178,35 @@ function v3Card(x){
   +(L.level!==undefined?'<span class="v3chip">'+esc(V3LEVELS[L.level]||('المستوى '+L.level))+'</span>':'')
   +'<span class="v3chip">⏱ ~'+esc(String(L.estimatedMinutes))+' دقيقة</span><span class="v3chip">نسخة المحتوى '+esc(L.contentVersion)+'</span></div>';
  return '<div class="lcard c-long v3card"><div class="lh">📚 درس كامل (محتوى 3.0)'+meta+'</div><div class="lb"><div class="ltocbar">'+toc+'</div>'+body+'</div></div>'}
-const V3TXT={};for(const _k in V3){const _v=V3[_k];V3TXT[_k]=[_v.titleAr,_v.titleEn,_v.introduction,_v.what,_v.why,(_v.objectives||[]).join(' '),(_v.summary||[]).join(' '),(_v.terms||[]).map(t=>t.ar+' '+t.en).join(' ')].join(' ').toLowerCase()}
+function v3index(v){
+ var t=[v.titleAr,v.titleEn,v.introduction,v.what,v.why,(v.objectives||[]).join(' '),(v.summary||[]).join(' '),(v.terms||[]).map(function(x){return x.ar+' '+x.en+' '+(x.meaning||'')}).join(' ')];
+ if(v.syntax){t.push(v.syntax.code||'',(v.syntax.notes||[]).join(' '));}
+ (v.examples||[]).forEach(function(e){t.push(e.title||'',e.code||'',e.output||'',(e.lines||[]).map(function(l){return (l[1]||'')}).join(' '))});
+ (v.mistakes||[]).forEach(function(m){t.push(m.title||'',m.wrong||'',m.right||'',m.error||'')});
+ (v.exercises||[]).forEach(function(e){t.push(e.task||'')});
+ (v.quiz||[]).forEach(function(q){t.push(q.q||'',(q.options||[]).join(' '))});
+ return t.join(' ').toLowerCase();
+}
+const V3TXT={};for(const _k in V3){V3TXT[_k]=v3index(V3[_k])}
+/* ---------- search over V3 content ----------
+   The app ships two search functions: a legacy topic search bound to the top box, and a lesson
+   search that also reads V3 text. The box only ever saw the legacy one, so a word that exists
+   only in the new lessons returned nothing. This publishes the V3-aware search on the same name
+   the input handler resolves, so the box searches what the reader is actually reading. */
+window.search=function(q){
+ q=(q||'').trim().toLowerCase();
+ if(!q){if(typeof go==='function'&&typeof cur!=='undefined')go(cur);return}
+ var hits=[];
+ DATA.forEach(function(r){lessons(r).forEach(function(l,i){
+  var hay=[l.title,(l.topic||''),(l.sec||''),(EXPL[l.ek]||''),(V3TXT[l.ek]||'')].join(' ').toLowerCase();
+  if(hay.indexOf(q)>=0)hits.push([r,l,i]);
+ })});
+ var main=document.querySelector('#main');if(!main)return;
+ main.innerHTML='<h2>نتائج البحث ('+hits.length+')</h2>'+(hits.length?hits.slice(0,120).map(function(h){
+  var r=h[0],l=h[1],i=h[2];
+  return '<div class="hit" onclick="jump(\''+r.id+'\','+i+')">'+META[r.id][0]+' <b>'+esc(l.title)+'</b><br><small>'+META[r.id][1]+' · '+esc(l.sec||'')+(l.topic?' › '+esc(l.topic):'')+'</small></div>';
+ }).join(''):'<p>مفيش نتائج. جرّب كلمة تانية أو كلمة إنجليزي زي map.</p>');
+};
 const _ltV3=lessonTab;
 lessonTab=function(r,dir){
  _ltV3(r,dir);
@@ -4192,10 +4220,22 @@ lessonTab=function(r,dir){
  var first=holder.firstElementChild;
  var anchor=lc.querySelector('.c-beg')||lc.querySelector('.ltitle');
  if(anchor&&first)anchor.insertAdjacentElement('afterend',first);
+ /* the legacy lesson view sometimes adds its own quiz/walkthrough cards after we insert the V3
+    card, which left a quiz whose questions did not belong to the lesson. Watch the container and
+    drop any legacy card that appears later. */
+ if(window.__v3obs){window.__v3obs.disconnect()}
+ window.__v3obs=new MutationObserver(function(muts){
+  muts.forEach(function(m){Array.prototype.forEach.call(m.addedNodes,function(n){
+   if(!n||n.nodeType!==1||!n.classList)return;
+   if(n.classList.contains('v3card'))return;
+   if(n.classList.contains('c-quiz')||n.classList.contains('c-walk')||n.classList.contains('c-ex')||n.classList.contains('c-life'))n.remove();
+  })});
+ });
+ window.__v3obs.observe(lc,{childList:true});
 };
 
 /* ---------- per-roadmap lazy loading (production build) ---------- */
-window.__v3Manifest=[{"id":"django_roadmap","lessons":134,"bytes":2424041},{"id":"git_roadmap","lessons":20,"bytes":242972},{"id":"javascript_roadmap","lessons":98,"bytes":2015090},{"id":"nextjs_roadmap","lessons":76,"bytes":1546612},{"id":"nodejs_roadmap","lessons":31,"bytes":680220},{"id":"php_roadmap","lessons":111,"bytes":2135084},{"id":"react_roadmap","lessons":97,"bytes":1661814}];
+window.__v3Manifest=[{"id":"django_roadmap","lessons":134,"bytes":2424041},{"id":"git_roadmap","lessons":38,"bytes":464972},{"id":"javascript_roadmap","lessons":98,"bytes":2015090},{"id":"nextjs_roadmap","lessons":95,"bytes":1801118},{"id":"nodejs_roadmap","lessons":31,"bytes":680220},{"id":"php_roadmap","lessons":111,"bytes":2135084},{"id":"react_roadmap","lessons":97,"bytes":1661814},{"id":"wordpress_plugins_roadmap","lessons":20,"bytes":394710}];
 window.__v3Loads={};
 window.__v3Index=function(v){return [v.titleAr,v.titleEn,v.introduction,v.what,v.why,(v.objectives||[]).join(' '),(v.summary||[]).join(' '),(v.terms||[]).map(function(t){return t.ar+' '+t.en}).join(' ')].join(' ').toLowerCase()};
 window.__v3Load=function(rm){

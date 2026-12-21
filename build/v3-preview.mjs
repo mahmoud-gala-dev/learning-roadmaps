@@ -27,6 +27,11 @@ html = html.replace(/<link rel="manifest"[^>]*>/, '');
 html = html.split("navigator.serviceWorker.register('sw.js')").join("Promise.resolve()");
 html = html.replace(/<link rel="icon" href="icon\.svg">/, '<link rel="icon" href="icon.svg">');
 
+// the header link to the previous version is relative to the site root; inside v3-preview/ that
+// resolved to /learning-roadmaps/v3-preview/v2/ and 404'd
+if (html.includes("a.href = 'v2/'")) html = html.replace("a.href = 'v2/'", "a.href = '../v2/'");
+else console.warn('v2 link anchor not found — preview header link left as-is');
+
 // preview badge
 const badge = `<style>#pvBadge{position:fixed;inset-inline-start:12px;bottom:12px;z-index:9999;display:flex;gap:8px;align-items:center;
 padding:7px 12px;border-radius:999px;background:#4f46e5;color:#fff;font:600 13px/1 Tajawal,system-ui,sans-serif;
