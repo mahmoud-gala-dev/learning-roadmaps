@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T23:32:43.590Z
+Generated: 2026-12-21T23:35:24.820Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 

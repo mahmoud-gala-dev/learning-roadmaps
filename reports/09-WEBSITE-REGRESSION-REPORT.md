@@ -13,7 +13,7 @@ inspected). Anything not yet covered is listed as pending, not as passed.
 | Every inline script parses | syntax check of each inline `<script>` in `dist-qa/index.html` | **3/3 parse** |
 | Content rules (§14) | `node build/v3-validate.mjs` | **938/1014 lessons validated, 0 errors** |
 | Code examples run and match their promised output | `node tests/v3-examples.mjs` | **1086 executed, 1086 pass, 0 failing**; 2376 not executed here (PHP/WordPress examples whose runtime this box does not have) — the WordPress 69-108 set is covered separately below |
-| Render: every written lesson renders its full card | `node tests/v3-static.mjs --dist --missing --max 10 --conc 3` | **918 entries verified on the served split build** (tree 2ed1b52); the 20 WordPress lessons merged at 5073733 are **pending a delta render** |
+| Render: every written lesson renders its full card | `node tests/v3-static.mjs --dist --missing --max 10 --conc 3` | **938 entries verified on the served split build**; the render queue lists 50 WordPress lessons awaiting a pass (30 never rendered, 20 rewritten after their entry was produced) |
 | The render checker can fail | `node tests/v3-checker.test.mjs` | **7/7**, fixtures are real Chrome dumps; negative controls: a page that rendered nothing, a lesson with no V3 content, another lesson's card, a card with one section removed |
 | Lesson chain (`nextLessonId` vs site order) | `node build/v3-release.mjs` (dry run) | **0 chain defects** |
 | Mobile bar's التالي goes where the desktop pager goes | `node tests/v3-bbar.test.mjs` | **1014/1014 lessons correct**, and the item is dropped at the end of the whole path |
@@ -31,10 +31,25 @@ display, 0 mismatches.** None of them needs a WordPress install or an extension 
 Those examples are execution-verified by that verifier, not by this gate, and the wording above keeps
 that distinction.
 
-The same pass found content defects in that range, which are **open** until a fix bundle lands:
-three exercise solutions that do not parse (two `function key()` redeclarations, one
-`protected function setUp()` outside a class), and 161 of 240 `mistakes[].wrong`/`.right` fields
-holding Arabic prose inside boxes the page labels as wrong code / right code.
+The same pass found content defects in that range, and the fix bundle for them is merged. What I
+verified myself on the merged tree (not on the author's word):
+
+* **The three unparseable exercise solutions: fixed.** `set_transient` and `delete_transient` no longer
+  redeclare PHP's `key()` in any exercise or project solution. The PHPUnit `setUp()` that sat outside a
+  class is now inside a `TestCase` subclass in `testing/phpunit`. One standalone `setUp()` remains in
+  that lesson's *example* code, and it is deliberate: it is a stub harness that walks the test
+  lifecycle and logs each phase, not a PHPUnit test class.
+* **Prose in the wrong-code / right-code boxes: improved, not finished. OPEN.** The author reports
+  zero pure-prose fields. My own mechanical pass over all 118 WordPress lessons counts `wrong`/`right`
+  fields that contain Arabic and none of the punctuation code has, before and after the bundle:
+  **206 → 18**. Of those 18, 8 are real code carrying Arabic strings (svn commands, `msgid`/`msgstr`
+  pairs, a plugin header) and are false positives of the check. **8 fields are still prose-only, plus
+  2 that are only PO-file comment lines**, in 6 lessons: `custom_post_types/register_taxonomy`,
+  `plugin_structure/file_structure` (both fields), `plugin_structure/plugin_header`,
+  `wordpress_basics/wp_admin`, `wordpress_basics/wp_structure`,
+  `wp_core_concepts/template_hierarchy` (both fields), `translation_files/poedit`,
+  `translation_files/pot_po_mo`. These sit in boxes the page labels as wrong code / right code, so
+  they should become code or the label should stop promising code. **This stays open.**
 
 ### What changed in this pass
 
