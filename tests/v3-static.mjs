@@ -33,7 +33,11 @@ while ((m = re.exec(html))) {
 const v3m = /\/\*V3-DATA:BEGIN\*\/const V3=([\s\S]*?);\/\*V3-DATA:END\*\//.exec(html);
 const V3 = v3m ? JSON.parse(v3m[1]) : {};
 const keys = Object.keys(V3);
-const sample = ONLY ? keys.filter(k => k.includes(ONLY)) : keys.slice(0, LIMIT);
+const SKIP = +(args[args.indexOf('--skip') + 1] || 0) || 0;
+const MAX = args.includes('--max') ? +(args[args.indexOf('--max') + 1] || 0) : 0;
+let sample = ONLY ? keys.filter(k => k.includes(ONLY)) : keys.slice(0, LIMIT);
+if (SKIP) sample = sample.slice(SKIP);
+if (MAX) sample = sample.slice(0, MAX);
 const HEADS = ['مقدمة الدرس', 'المتطلبات السابقة', 'أهداف التعلم', 'ما هو المفهوم؟', 'لماذا نحتاج إليه؟', 'تشبيهات من الحياة', 'مصطلحات الدرس', 'الصيغة (Syntax)', 'أمثلة الكود وشرحها سطر بسطر', 'الأخطاء الشائعة', 'تصحيح الأخطاء', 'أفضل الممارسات', 'مقارنات', 'تمارين عملية', 'اختبر فهمك', 'مشروع صغير', 'الملخص', 'قاموس المصطلحات والمراجع'];
 
 const DATA = eval('(' + (function block(i) { let d = 0, j = i, q = null, e = false; for (; j < html.length; j++) { const c = html[j]; if (q) { if (e) e = false; else if (c === '\\') e = true; else if (c === q) q = null; } else { if (c === '"' || c === "'") q = c; else if (c === '[' || c === '{') d++; else if (c === ']' || c === '}') { d--; if (!d) { j++; break; } } } } return html.slice(i, j); })(/const DATA\s*=\s*([\[{])/.exec(html).index + /const DATA\s*=\s*([\[{])/.exec(html)[0].length - 1) + ')');

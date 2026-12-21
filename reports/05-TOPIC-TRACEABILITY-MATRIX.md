@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T21:42:11.886Z
+Generated: 2026-12-21T21:43:31.341Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -189,29 +189,29 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 181 | git_roadmap | GitHub و Collaboration | Projects | `git_roadmap/github_features/projects` | yes | CODE_TESTED |
 | 182 | git_roadmap | GitHub و Collaboration | GitHub Actions | `git_roadmap/github_features/github_actions` | yes | CODE_TESTED |
 | 183 | git_roadmap | GitHub و Collaboration | GitHub Pages | `git_roadmap/github_features/github_pages` | yes | CODE_TESTED |
-| 184 | git_roadmap | Undoing Changes | git restore | `git_roadmap/basic_undo/git_restore` | — | NOT_STARTED |
-| 185 | git_roadmap | Undoing Changes | git reset | `git_roadmap/basic_undo/git_reset` | — | NOT_STARTED |
-| 186 | git_roadmap | Undoing Changes | Reset Modes (--soft, --mixed, --hard) | `git_roadmap/basic_undo/reset_modes` | — | NOT_STARTED |
-| 187 | git_roadmap | Undoing Changes | git revert | `git_roadmap/advanced_undo/git_revert` | — | NOT_STARTED |
-| 188 | git_roadmap | Undoing Changes | git checkout (للملفات) | `git_roadmap/advanced_undo/git_checkout_file` | — | NOT_STARTED |
-| 189 | git_roadmap | Undoing Changes | git clean | `git_roadmap/advanced_undo/git_clean` | — | NOT_STARTED |
-| 190 | git_roadmap | Undoing Changes | git commit --amend | `git_roadmap/amending/commit_amend` | — | NOT_STARTED |
-| 191 | git_roadmap | Rebase | ما هو Rebase؟ | `git_roadmap/rebase_basics/what_is_rebase` | — | NOT_STARTED |
-| 192 | git_roadmap | Rebase | git rebase | `git_roadmap/rebase_basics/git_rebase` | — | NOT_STARTED |
+| 184 | git_roadmap | Undoing Changes | git restore | `git_roadmap/basic_undo/git_restore` | yes | CONTENT_VALIDATED |
+| 185 | git_roadmap | Undoing Changes | git reset | `git_roadmap/basic_undo/git_reset` | yes | CONTENT_VALIDATED |
+| 186 | git_roadmap | Undoing Changes | Reset Modes (--soft, --mixed, --hard) | `git_roadmap/basic_undo/reset_modes` | yes | CONTENT_VALIDATED |
+| 187 | git_roadmap | Undoing Changes | git revert | `git_roadmap/advanced_undo/git_revert` | yes | CONTENT_VALIDATED |
+| 188 | git_roadmap | Undoing Changes | git checkout (للملفات) | `git_roadmap/advanced_undo/git_checkout_file` | yes | CONTENT_VALIDATED |
+| 189 | git_roadmap | Undoing Changes | git clean | `git_roadmap/advanced_undo/git_clean` | yes | CONTENT_VALIDATED |
+| 190 | git_roadmap | Undoing Changes | git commit --amend | `git_roadmap/amending/commit_amend` | yes | CONTENT_VALIDATED |
+| 191 | git_roadmap | Rebase | ما هو Rebase؟ | `git_roadmap/rebase_basics/what_is_rebase` | yes | CONTENT_VALIDATED |
+| 192 | git_roadmap | Rebase | git rebase | `git_roadmap/rebase_basics/git_rebase` | yes | CONTENT_VALIDATED |
 | 193 | git_roadmap | Rebase | Rebase vs Merge | `git_roadmap/rebase_basics/rebase_vs_merge` | — | NOT_STARTED |
-| 194 | git_roadmap | Rebase | git rebase -i | `git_roadmap/interactive_rebase/rebase_i` | — | NOT_STARTED |
-| 195 | git_roadmap | Rebase | Squashing Commits | `git_roadmap/interactive_rebase/squash` | — | NOT_STARTED |
-| 196 | git_roadmap | Rebase | Rewording Commits | `git_roadmap/interactive_rebase/reword` | — | NOT_STARTED |
-| 197 | git_roadmap | Rebase | Reordering Commits | `git_roadmap/interactive_rebase/reorder` | — | NOT_STARTED |
-| 198 | git_roadmap | Rebase | متى لا نستخدم Rebase | `git_roadmap/rebase_golden_rule/when_not_rebase` | — | NOT_STARTED |
-| 199 | git_roadmap | Stashing | git stash | `git_roadmap/stash_basics/git_stash` | — | NOT_STARTED |
-| 200 | git_roadmap | Stashing | git stash list | `git_roadmap/stash_basics/stash_list` | — | NOT_STARTED |
-| 201 | git_roadmap | Stashing | git stash apply | `git_roadmap/stash_basics/stash_apply` | — | NOT_STARTED |
-| 202 | git_roadmap | Stashing | git stash pop | `git_roadmap/stash_basics/stash_pop` | — | NOT_STARTED |
+| 194 | git_roadmap | Rebase | git rebase -i | `git_roadmap/interactive_rebase/rebase_i` | yes | CONTENT_VALIDATED |
+| 195 | git_roadmap | Rebase | Squashing Commits | `git_roadmap/interactive_rebase/squash` | yes | CONTENT_VALIDATED |
+| 196 | git_roadmap | Rebase | Rewording Commits | `git_roadmap/interactive_rebase/reword` | yes | CONTENT_VALIDATED |
+| 197 | git_roadmap | Rebase | Reordering Commits | `git_roadmap/interactive_rebase/reorder` | yes | CONTENT_VALIDATED |
+| 198 | git_roadmap | Rebase | متى لا نستخدم Rebase | `git_roadmap/rebase_golden_rule/when_not_rebase` | yes | CONTENT_VALIDATED |
+| 199 | git_roadmap | Stashing | git stash | `git_roadmap/stash_basics/git_stash` | yes | CONTENT_VALIDATED |
+| 200 | git_roadmap | Stashing | git stash list | `git_roadmap/stash_basics/stash_list` | yes | CONTENT_VALIDATED |
+| 201 | git_roadmap | Stashing | git stash apply | `git_roadmap/stash_basics/stash_apply` | yes | CONTENT_VALIDATED |
+| 202 | git_roadmap | Stashing | git stash pop | `git_roadmap/stash_basics/stash_pop` | yes | CONTENT_VALIDATED |
 | 203 | git_roadmap | Stashing | Named Stashes | `git_roadmap/stash_advanced/stash_named` | — | NOT_STARTED |
 | 204 | git_roadmap | Stashing | git stash branch | `git_roadmap/stash_advanced/stash_branch` | — | NOT_STARTED |
-| 205 | git_roadmap | Tags | ما هو Tag؟ | `git_roadmap/tag_basics/what_is_tag` | — | NOT_STARTED |
-| 206 | git_roadmap | Tags | Lightweight Tags | `git_roadmap/tag_basics/lightweight_tag` | — | NOT_STARTED |
+| 205 | git_roadmap | Tags | ما هو Tag؟ | `git_roadmap/tag_basics/what_is_tag` | yes | CONTENT_VALIDATED |
+| 206 | git_roadmap | Tags | Lightweight Tags | `git_roadmap/tag_basics/lightweight_tag` | yes | CONTENT_VALIDATED |
 | 207 | git_roadmap | Tags | Annotated Tags | `git_roadmap/tag_basics/annotated_tag` | — | NOT_STARTED |
 | 208 | git_roadmap | Tags | Creating Tags | `git_roadmap/tag_operations/create_tag` | — | NOT_STARTED |
 | 209 | git_roadmap | Tags | Pushing Tags | `git_roadmap/tag_operations/push_tags` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 682 with a V3 replacement, 365 complete.
+Totals: 1014 original topics, 702 with a V3 replacement, 365 complete.
