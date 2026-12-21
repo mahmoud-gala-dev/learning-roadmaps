@@ -1,0 +1,35 @@
+# 08 — Content quality scorecard
+
+Generated: 2026-12-21T18:23:23.691Z
+
+Method: each lesson is scored against the brief's eight weighted criteria. Every point comes from a measurable
+fact (field lengths, counts, validator result, executed example result, rendered page). Semantic quality —
+is the Arabic clear, is the analogy honest, is the explanation correct — is **not** machine-checkable and is
+flagged as pending editorial review rather than counted as passed.
+
+Lessons scored: **7**
+
+Average structural score: **96/100** (target 90)
+
+| roadmap | lessons scored | average |
+|---|---|---|
+| javascript_roadmap | 7 | 96 |
+
+## Per lesson
+
+| lesson | beginner 15 | accuracy 20 | analogies 10 | code 15 | progression 10 | exercises 10 | practical 10 | complete 10 | total |
+|---|---|---|---|---|---|---|---|---|---|
+| javascript_roadmap/js_intro/js_history | 15 | 20 | 8 | 12 | 10 | 10 | 10 | 10 | **95** |
+| javascript_roadmap/js_intro/setup_environment | 15 | 20 | 8 | 12 | 10 | 10 | 10 | 10 | **95** |
+| javascript_roadmap/js_intro/what_is_js | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
+| javascript_roadmap/operators/arithmetic_operators | 11 | 20 | 8 | 15 | 10 | 10 | 10 | 10 | **94** |
+| javascript_roadmap/variables/data_types | 14 | 20 | 8 | 14 | 10 | 10 | 10 | 10 | **96** |
+| javascript_roadmap/variables/type_conversion | 12 | 20 | 8 | 14 | 10 | 10 | 10 | 10 | **94** |
+| javascript_roadmap/variables/var_let_const | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
+
+## Limits of this scorecard
+
+- Technical accuracy is only partly measurable: it counts executed examples, valid references, mistakes and debugging coverage. It cannot prove that a sentence is correct.
+- Beginner-friendliness is proxied by prose length, not by readability. A human read is still required.
+- Lessons not yet rewritten are not scored at all (they are listed as NOT_STARTED in `06-CONTENT-REWRITE-PROGRESS.json`).
+- Every scored lesson is at or above 90 on the structural scale.

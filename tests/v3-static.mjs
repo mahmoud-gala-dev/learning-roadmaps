@@ -68,10 +68,7 @@ for (const ek of sample) {
 }
 
 fs.writeFileSync(path.join(ROOT, 'reports/09-website-regression.json'), JSON.stringify(results, null, 2));
-const md = ['# Site tests', '', `Generated: ${new Date().toISOString()}`, '',
-  `Inline scripts parsed: **${results.scripts.filter(s => s.ok).length}/${results.scripts.length}**`, '',
-  `Lessons rendered and checked: **${results.lessons.filter(l => l.ok).length}/${results.lessons.length}**`, '',
-  ...(results.errors.length ? results.errors.map(e => '- ❌ ' + e) : ['No failures.'])];
-fs.writeFileSync(path.join(ROOT, 'reports/09-WEBSITE-REGRESSION-REPORT.md'), md.join('\n') + '\n');
+// the human-readable report (09-WEBSITE-REGRESSION-REPORT.md) is maintained by hand;
+// this run only refreshes the machine-readable results it cites.
 console.log(`scripts ok ${results.scripts.filter(s => s.ok).length}/${results.scripts.length}; lessons ok ${results.lessons.filter(l => l.ok).length}/${results.lessons.length}`);
 if (results.errors.length) { results.errors.slice(0, 20).forEach(e => console.log('  ' + e)); process.exit(1); }
