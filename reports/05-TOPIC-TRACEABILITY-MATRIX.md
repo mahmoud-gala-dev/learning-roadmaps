@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T20:55:18.963Z
+Generated: 2026-12-21T20:58:31.507Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -81,12 +81,12 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 73 | django_roadmap | Django Admin | list_filter و search_fields | `django_roadmap/admin_customization/list_filter` | yes | COMPLETE |
 | 74 | django_roadmap | Django Admin | fieldsets | `django_roadmap/admin_customization/fieldsets` | yes | COMPLETE |
 | 75 | django_roadmap | Django Admin | Inline Models | `django_roadmap/admin_customization/inline_models` | yes | COMPLETE |
-| 76 | django_roadmap | Authentication و Authorization | User Model | `django_roadmap/user_authentication/user_model` | yes | CONTENT_VALIDATED |
-| 77 | django_roadmap | Authentication و Authorization | Login و Logout | `django_roadmap/user_authentication/login_logout` | yes | CONTENT_VALIDATED |
-| 78 | django_roadmap | Authentication و Authorization | Password Management | `django_roadmap/user_authentication/password_management` | yes | CONTENT_VALIDATED |
-| 79 | django_roadmap | Authentication و Authorization | Permissions System | `django_roadmap/permissions/permissions_system` | yes | CONTENT_VALIDATED |
-| 80 | django_roadmap | Authentication و Authorization | Groups | `django_roadmap/permissions/groups` | yes | CONTENT_VALIDATED |
-| 81 | django_roadmap | Authentication و Authorization | login_required Decorator | `django_roadmap/permissions/login_required` | yes | CONTENT_VALIDATED |
+| 76 | django_roadmap | Authentication و Authorization | User Model | `django_roadmap/user_authentication/user_model` | yes | COMPLETE |
+| 77 | django_roadmap | Authentication و Authorization | Login و Logout | `django_roadmap/user_authentication/login_logout` | yes | COMPLETE |
+| 78 | django_roadmap | Authentication و Authorization | Password Management | `django_roadmap/user_authentication/password_management` | yes | COMPLETE |
+| 79 | django_roadmap | Authentication و Authorization | Permissions System | `django_roadmap/permissions/permissions_system` | yes | COMPLETE |
+| 80 | django_roadmap | Authentication و Authorization | Groups | `django_roadmap/permissions/groups` | yes | COMPLETE |
+| 81 | django_roadmap | Authentication و Authorization | login_required Decorator | `django_roadmap/permissions/login_required` | yes | COMPLETE |
 | 82 | django_roadmap | Authentication و Authorization | AbstractUser | `django_roadmap/custom_user/abstractuser` | — | NOT_STARTED |
 | 83 | django_roadmap | Authentication و Authorization | AbstractBaseUser | `django_roadmap/custom_user/abstractbaseuser` | — | NOT_STARTED |
 | 84 | django_roadmap | Static Files و Media | STATIC_URL و STATIC_ROOT | `django_roadmap/static_files/static_settings` | — | NOT_STARTED |
@@ -536,23 +536,23 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 528 | nextjs_roadmap | جلب البيانات | Request Memoization | `nextjs_roadmap/caching/request_memoization` | yes | COMPLETE |
 | 529 | nextjs_roadmap | جلب البيانات | Data Cache | `nextjs_roadmap/caching/data_cache` | yes | COMPLETE |
 | 530 | nextjs_roadmap | جلب البيانات | Full Route Cache | `nextjs_roadmap/caching/full_route_cache` | yes | COMPLETE |
-| 531 | nextjs_roadmap | API Routes | إنشاء API Routes | `nextjs_roadmap/api_basics/creating_apis` | yes | CODE_TESTED |
-| 532 | nextjs_roadmap | API Routes | Request و Response | `nextjs_roadmap/api_basics/request_response` | yes | CODE_TESTED |
-| 533 | nextjs_roadmap | API Routes | HTTP Methods | `nextjs_roadmap/api_basics/http_methods` | yes | CODE_TESTED |
-| 534 | nextjs_roadmap | API Routes | route.js/route.ts | `nextjs_roadmap/route_handlers/route_js` | yes | CODE_TESTED |
-| 535 | nextjs_roadmap | API Routes | Dynamic Route Handlers | `nextjs_roadmap/route_handlers/dynamic_route_handlers` | yes | CODE_TESTED |
-| 536 | nextjs_roadmap | API Routes | Authentication | `nextjs_roadmap/middleware_api/authentication_api` | yes | CODE_TESTED |
-| 537 | nextjs_roadmap | API Routes | Error Handling | `nextjs_roadmap/middleware_api/error_handling_api` | yes | CODE_TESTED |
-| 538 | nextjs_roadmap | التنسيق (Styling) | CSS Modules | `nextjs_roadmap/css_methods/css_modules` | yes | CODE_TESTED |
-| 539 | nextjs_roadmap | التنسيق (Styling) | Global CSS | `nextjs_roadmap/css_methods/global_css` | yes | CODE_TESTED |
-| 540 | nextjs_roadmap | التنسيق (Styling) | Sass/SCSS | `nextjs_roadmap/css_methods/sass_scss` | yes | CODE_TESTED |
-| 541 | nextjs_roadmap | التنسيق (Styling) | Styled Components | `nextjs_roadmap/css_in_js/styled_components` | yes | CODE_TESTED |
-| 542 | nextjs_roadmap | التنسيق (Styling) | Emotion | `nextjs_roadmap/css_in_js/emotion` | yes | CODE_TESTED |
-| 543 | nextjs_roadmap | التنسيق (Styling) | إعداد Tailwind | `nextjs_roadmap/tailwind/tailwind_setup` | yes | CODE_TESTED |
-| 544 | nextjs_roadmap | التنسيق (Styling) | Tailwind Optimization | `nextjs_roadmap/tailwind/tailwind_optimization` | yes | CODE_TESTED |
-| 545 | nextjs_roadmap | التحسين والأداء | next/image Component | `nextjs_roadmap/image_optimization/next_image` | yes | CODE_TESTED |
-| 546 | nextjs_roadmap | التحسين والأداء | Image Formats و Sizes | `nextjs_roadmap/image_optimization/image_formats` | yes | CODE_TESTED |
-| 547 | nextjs_roadmap | التحسين والأداء | Lazy Loading | `nextjs_roadmap/image_optimization/lazy_loading_images` | yes | CODE_TESTED |
+| 531 | nextjs_roadmap | API Routes | إنشاء API Routes | `nextjs_roadmap/api_basics/creating_apis` | yes | COMPLETE |
+| 532 | nextjs_roadmap | API Routes | Request و Response | `nextjs_roadmap/api_basics/request_response` | yes | COMPLETE |
+| 533 | nextjs_roadmap | API Routes | HTTP Methods | `nextjs_roadmap/api_basics/http_methods` | yes | COMPLETE |
+| 534 | nextjs_roadmap | API Routes | route.js/route.ts | `nextjs_roadmap/route_handlers/route_js` | yes | COMPLETE |
+| 535 | nextjs_roadmap | API Routes | Dynamic Route Handlers | `nextjs_roadmap/route_handlers/dynamic_route_handlers` | yes | COMPLETE |
+| 536 | nextjs_roadmap | API Routes | Authentication | `nextjs_roadmap/middleware_api/authentication_api` | yes | COMPLETE |
+| 537 | nextjs_roadmap | API Routes | Error Handling | `nextjs_roadmap/middleware_api/error_handling_api` | yes | COMPLETE |
+| 538 | nextjs_roadmap | التنسيق (Styling) | CSS Modules | `nextjs_roadmap/css_methods/css_modules` | yes | COMPLETE |
+| 539 | nextjs_roadmap | التنسيق (Styling) | Global CSS | `nextjs_roadmap/css_methods/global_css` | yes | COMPLETE |
+| 540 | nextjs_roadmap | التنسيق (Styling) | Sass/SCSS | `nextjs_roadmap/css_methods/sass_scss` | yes | COMPLETE |
+| 541 | nextjs_roadmap | التنسيق (Styling) | Styled Components | `nextjs_roadmap/css_in_js/styled_components` | yes | COMPLETE |
+| 542 | nextjs_roadmap | التنسيق (Styling) | Emotion | `nextjs_roadmap/css_in_js/emotion` | yes | COMPLETE |
+| 543 | nextjs_roadmap | التنسيق (Styling) | إعداد Tailwind | `nextjs_roadmap/tailwind/tailwind_setup` | yes | COMPLETE |
+| 544 | nextjs_roadmap | التنسيق (Styling) | Tailwind Optimization | `nextjs_roadmap/tailwind/tailwind_optimization` | yes | COMPLETE |
+| 545 | nextjs_roadmap | التحسين والأداء | next/image Component | `nextjs_roadmap/image_optimization/next_image` | yes | COMPLETE |
+| 546 | nextjs_roadmap | التحسين والأداء | Image Formats و Sizes | `nextjs_roadmap/image_optimization/image_formats` | yes | COMPLETE |
+| 547 | nextjs_roadmap | التحسين والأداء | Lazy Loading | `nextjs_roadmap/image_optimization/lazy_loading_images` | yes | COMPLETE |
 | 548 | nextjs_roadmap | التحسين والأداء | next/font | `nextjs_roadmap/font_optimization/next_font` | — | NOT_STARTED |
 | 549 | nextjs_roadmap | التحسين والأداء | Google Fonts | `nextjs_roadmap/font_optimization/google_fonts` | — | NOT_STARTED |
 | 550 | nextjs_roadmap | التحسين والأداء | Code Splitting | `nextjs_roadmap/code_optimization/code_splitting` | — | NOT_STARTED |
@@ -868,15 +868,15 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 860 | react_roadmap | جلب البيانات | React Query (TanStack Query) | `react_roadmap/data_libraries/react_query` | yes | COMPLETE |
 | 861 | react_roadmap | جلب البيانات | SWR | `react_roadmap/data_libraries/swr` | yes | COMPLETE |
 | 862 | react_roadmap | جلب البيانات | RTK Query | `react_roadmap/data_libraries/rtk_query` | yes | COMPLETE |
-| 863 | react_roadmap | إدارة الحالة المتقدمة | أساسيات Redux | `react_roadmap/redux/redux_basics` | yes | CODE_TESTED |
-| 864 | react_roadmap | إدارة الحالة المتقدمة | Actions و Reducers | `react_roadmap/redux/actions_reducers` | yes | CODE_TESTED |
-| 865 | react_roadmap | إدارة الحالة المتقدمة | Store و Provider | `react_roadmap/redux/redux_store` | yes | CODE_TESTED |
-| 866 | react_roadmap | إدارة الحالة المتقدمة | إعداد Redux Toolkit | `react_roadmap/redux_toolkit/rtk_setup` | yes | CODE_TESTED |
-| 867 | react_roadmap | إدارة الحالة المتقدمة | createSlice | `react_roadmap/redux_toolkit/create_slice` | yes | CODE_TESTED |
-| 868 | react_roadmap | إدارة الحالة المتقدمة | Async Thunks | `react_roadmap/redux_toolkit/async_thunks` | yes | CODE_TESTED |
-| 869 | react_roadmap | إدارة الحالة المتقدمة | Zustand | `react_roadmap/other_state_managers/zustand` | yes | CODE_TESTED |
-| 870 | react_roadmap | إدارة الحالة المتقدمة | Recoil | `react_roadmap/other_state_managers/recoil` | yes | CODE_TESTED |
-| 871 | react_roadmap | إدارة الحالة المتقدمة | MobX | `react_roadmap/other_state_managers/mobx` | yes | CODE_TESTED |
+| 863 | react_roadmap | إدارة الحالة المتقدمة | أساسيات Redux | `react_roadmap/redux/redux_basics` | yes | COMPLETE |
+| 864 | react_roadmap | إدارة الحالة المتقدمة | Actions و Reducers | `react_roadmap/redux/actions_reducers` | yes | COMPLETE |
+| 865 | react_roadmap | إدارة الحالة المتقدمة | Store و Provider | `react_roadmap/redux/redux_store` | yes | COMPLETE |
+| 866 | react_roadmap | إدارة الحالة المتقدمة | إعداد Redux Toolkit | `react_roadmap/redux_toolkit/rtk_setup` | yes | COMPLETE |
+| 867 | react_roadmap | إدارة الحالة المتقدمة | createSlice | `react_roadmap/redux_toolkit/create_slice` | yes | COMPLETE |
+| 868 | react_roadmap | إدارة الحالة المتقدمة | Async Thunks | `react_roadmap/redux_toolkit/async_thunks` | yes | COMPLETE |
+| 869 | react_roadmap | إدارة الحالة المتقدمة | Zustand | `react_roadmap/other_state_managers/zustand` | yes | COMPLETE |
+| 870 | react_roadmap | إدارة الحالة المتقدمة | Recoil | `react_roadmap/other_state_managers/recoil` | yes | COMPLETE |
+| 871 | react_roadmap | إدارة الحالة المتقدمة | MobX | `react_roadmap/other_state_managers/mobx` | yes | COMPLETE |
 | 872 | react_roadmap | تحسين الأداء | React.memo | `react_roadmap/optimization_techniques/react_memo` | yes | COMPLETE |
 | 873 | react_roadmap | تحسين الأداء | useMemo و useCallback | `react_roadmap/optimization_techniques/usememo_usecallback` | yes | COMPLETE |
 | 874 | react_roadmap | تحسين الأداء | Code Splitting | `react_roadmap/optimization_techniques/code_splitting` | yes | COMPLETE |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 290 with a V3 replacement, 258 complete.
+Totals: 1014 original topics, 290 with a V3 replacement, 290 complete.

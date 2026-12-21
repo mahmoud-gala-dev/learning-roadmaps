@@ -1,6 +1,6 @@
 # 08 — Content quality scorecard
 
-Generated: 2026-12-21T20:55:19.360Z
+Generated: 2026-12-21T20:58:32.617Z
 
 Method: each lesson is scored against the brief's eight weighted criteria. Every point comes from a measurable
 fact (field lengths, counts, validator result, executed example result, rendered page). Semantic quality —
@@ -9,13 +9,13 @@ flagged as pending editorial review rather than counted as passed.
 
 Lessons scored: **290**
 
-Average structural score: **94/100** (target 90)
+Average structural score: **95/100** (target 90)
 
 | roadmap | lessons scored | average |
 |---|---|---|
 | django_roadmap | 81 | 93 |
 | javascript_roadmap | 75 | 96 |
-| nextjs_roadmap | 59 | 94 |
+| nextjs_roadmap | 59 | 95 |
 | react_roadmap | 75 | 94 |
 
 ## Per lesson
@@ -62,9 +62,9 @@ Average structural score: **94/100** (target 90)
 | django_roadmap/modelforms/modelform_class | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **92** |
 | django_roadmap/modelforms/modelform_meta | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/modelforms/modelform_save | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
-| django_roadmap/permissions/groups | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
-| django_roadmap/permissions/login_required | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
-| django_roadmap/permissions/permissions_system | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
+| django_roadmap/permissions/groups | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
+| django_roadmap/permissions/login_required | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
+| django_roadmap/permissions/permissions_system | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/project_structure/manage_py | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/project_structure/settings_py | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/project_structure/urls_py | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
@@ -94,9 +94,9 @@ Average structural score: **94/100** (target 90)
 | django_roadmap/url_patterns/path_function | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/url_patterns/url_converters | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **92** |
 | django_roadmap/url_patterns/url_parameters | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
-| django_roadmap/user_authentication/login_logout | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
-| django_roadmap/user_authentication/password_management | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
-| django_roadmap/user_authentication/user_model | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **90** |
+| django_roadmap/user_authentication/login_logout | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
+| django_roadmap/user_authentication/password_management | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
+| django_roadmap/user_authentication/user_model | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **92** |
 | django_roadmap/web_fundamentals/databases | 15 | 14 | 10 | 14 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/web_fundamentals/html_css | 15 | 14 | 10 | 15 | 8 | 10 | 10 | 10 | **92** |
 | django_roadmap/web_fundamentals/http_basics | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
@@ -178,9 +178,9 @@ Average structural score: **94/100** (target 90)
 | javascript_roadmap/variables/data_types | 14 | 20 | 8 | 14 | 10 | 10 | 10 | 10 | **96** |
 | javascript_roadmap/variables/type_conversion | 12 | 20 | 8 | 14 | 10 | 10 | 10 | 10 | **94** |
 | javascript_roadmap/variables/var_let_const | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
-| nextjs_roadmap/api_basics/creating_apis | 12 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **90** |
-| nextjs_roadmap/api_basics/http_methods | 12 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **91** |
-| nextjs_roadmap/api_basics/request_response | 11 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **89** |
+| nextjs_roadmap/api_basics/creating_apis | 12 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **92** |
+| nextjs_roadmap/api_basics/http_methods | 12 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **93** |
+| nextjs_roadmap/api_basics/request_response | 11 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **91** |
 | nextjs_roadmap/app_router/app_directory | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/app_router/layouts | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/app_router/server_components | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
@@ -192,19 +192,19 @@ Average structural score: **94/100** (target 90)
 | nextjs_roadmap/client_side_fetching/swr | 11 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **93** |
 | nextjs_roadmap/csr/swr_react_query | 14 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **95** |
 | nextjs_roadmap/csr/useeffect_fetching | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **96** |
-| nextjs_roadmap/css_in_js/emotion | 9 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **88** |
-| nextjs_roadmap/css_in_js/styled_components | 12 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **90** |
-| nextjs_roadmap/css_methods/css_modules | 9 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **88** |
-| nextjs_roadmap/css_methods/global_css | 11 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **89** |
-| nextjs_roadmap/css_methods/sass_scss | 10 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **89** |
-| nextjs_roadmap/image_optimization/image_formats | 11 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **90** |
-| nextjs_roadmap/image_optimization/lazy_loading_images | 12 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **90** |
-| nextjs_roadmap/image_optimization/next_image | 10 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **89** |
+| nextjs_roadmap/css_in_js/emotion | 9 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **90** |
+| nextjs_roadmap/css_in_js/styled_components | 12 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **92** |
+| nextjs_roadmap/css_methods/css_modules | 9 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **90** |
+| nextjs_roadmap/css_methods/global_css | 11 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **91** |
+| nextjs_roadmap/css_methods/sass_scss | 10 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **91** |
+| nextjs_roadmap/image_optimization/image_formats | 11 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **92** |
+| nextjs_roadmap/image_optimization/lazy_loading_images | 12 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **92** |
+| nextjs_roadmap/image_optimization/next_image | 10 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **91** |
 | nextjs_roadmap/isr/isr_concept | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **96** |
 | nextjs_roadmap/isr/on_demand_revalidation | 13 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **94** |
 | nextjs_roadmap/isr/revalidate | 13 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **94** |
-| nextjs_roadmap/middleware_api/authentication_api | 11 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **90** |
-| nextjs_roadmap/middleware_api/error_handling_api | 13 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **92** |
+| nextjs_roadmap/middleware_api/authentication_api | 11 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **92** |
+| nextjs_roadmap/middleware_api/error_handling_api | 13 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **94** |
 | nextjs_roadmap/navigation/link_component | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/navigation/redirect | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/navigation/userouter | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
@@ -215,8 +215,8 @@ Average structural score: **94/100** (target 90)
 | nextjs_roadmap/react_knowledge/react_components | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
 | nextjs_roadmap/react_knowledge/react_hooks | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
 | nextjs_roadmap/react_knowledge/react_router | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
-| nextjs_roadmap/route_handlers/dynamic_route_handlers | 12 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **91** |
-| nextjs_roadmap/route_handlers/route_js | 13 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **92** |
+| nextjs_roadmap/route_handlers/dynamic_route_handlers | 12 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **93** |
+| nextjs_roadmap/route_handlers/route_js | 13 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **94** |
 | nextjs_roadmap/server_side_fetching/fetch_api | 14 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **95** |
 | nextjs_roadmap/server_side_fetching/parallel_sequential | 13 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **93** |
 | nextjs_roadmap/server_side_fetching/server_components_data | 12 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **92** |
@@ -229,8 +229,8 @@ Average structural score: **94/100** (target 90)
 | nextjs_roadmap/ssr/getserversideprops | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/ssr/ssr_benefits | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **96** |
 | nextjs_roadmap/ssr/ssr_use_cases | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **96** |
-| nextjs_roadmap/tailwind/tailwind_optimization | 11 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **90** |
-| nextjs_roadmap/tailwind/tailwind_setup | 10 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **89** |
+| nextjs_roadmap/tailwind/tailwind_optimization | 11 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **92** |
+| nextjs_roadmap/tailwind/tailwind_setup | 10 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **91** |
 | nextjs_roadmap/web_fundamentals/html_css_js | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
 | nextjs_roadmap/web_fundamentals/http_basics | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/web_fundamentals/rest_apis | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
@@ -270,9 +270,9 @@ Average structural score: **94/100** (target 90)
 | react_roadmap/other_hooks/usecallback | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **92** |
 | react_roadmap/other_hooks/usememo | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **92** |
 | react_roadmap/other_hooks/useref | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **93** |
-| react_roadmap/other_state_managers/mobx | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
-| react_roadmap/other_state_managers/recoil | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **90** |
-| react_roadmap/other_state_managers/zustand | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **90** |
+| react_roadmap/other_state_managers/mobx | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| react_roadmap/other_state_managers/recoil | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **92** |
+| react_roadmap/other_state_managers/zustand | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **92** |
 | react_roadmap/props/children_prop | 14 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **96** |
 | react_roadmap/props/default_props | 14 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **94** |
 | react_roadmap/props/passing_props | 14 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **96** |
@@ -283,12 +283,12 @@ Average structural score: **94/100** (target 90)
 | react_roadmap/react_router/link_navlink | 11 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **93** |
 | react_roadmap/react_router/router_setup | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
 | react_roadmap/react_router/routes | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
-| react_roadmap/redux/actions_reducers | 11 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **91** |
-| react_roadmap/redux/redux_basics | 11 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **91** |
-| react_roadmap/redux/redux_store | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
-| react_roadmap/redux_toolkit/async_thunks | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
-| react_roadmap/redux_toolkit/create_slice | 8 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
-| react_roadmap/redux_toolkit/rtk_setup | 8 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **88** |
+| react_roadmap/redux/actions_reducers | 11 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **93** |
+| react_roadmap/redux/redux_basics | 11 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **93** |
+| react_roadmap/redux/redux_store | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| react_roadmap/redux_toolkit/async_thunks | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| react_roadmap/redux_toolkit/create_slice | 8 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| react_roadmap/redux_toolkit/rtk_setup | 8 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **90** |
 | react_roadmap/router_advanced/nested_routes | 9 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
 | react_roadmap/router_advanced/programmatic_navigation | 9 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
 | react_roadmap/router_advanced/protected_routes | 11 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **94** |
@@ -318,4 +318,4 @@ Average structural score: **94/100** (target 90)
 - Technical accuracy is only partly measurable: it counts executed examples, valid references, mistakes and debugging coverage. It cannot prove that a sentence is correct.
 - Beginner-friendliness is proxied by prose length, not by readability. A human read is still required.
 - Lessons not yet rewritten are not scored at all (they are listed as NOT_STARTED in `06-CONTENT-REWRITE-PROGRESS.json`).
-- Lessons under 90: nextjs_roadmap/api_basics/request_response (89), nextjs_roadmap/css_in_js/emotion (88), nextjs_roadmap/css_methods/css_modules (88), nextjs_roadmap/css_methods/global_css (89), nextjs_roadmap/css_methods/sass_scss (89), nextjs_roadmap/image_optimization/next_image (89), nextjs_roadmap/tailwind/tailwind_setup (89), react_roadmap/other_state_managers/mobx (89), react_roadmap/redux/redux_store (89), react_roadmap/redux_toolkit/async_thunks (89), react_roadmap/redux_toolkit/create_slice (89), react_roadmap/redux_toolkit/rtk_setup (88)
+- Every scored lesson is at or above 90 on the structural scale.
