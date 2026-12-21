@@ -1,13 +1,13 @@
 # 08 — Content quality scorecard
 
-Generated: 2026-12-21T20:39:35.657Z
+Generated: 2026-12-21T20:40:10.497Z
 
 Method: each lesson is scored against the brief's eight weighted criteria. Every point comes from a measurable
 fact (field lengths, counts, validator result, executed example result, rendered page). Semantic quality —
 is the Arabic clear, is the analogy honest, is the explanation correct — is **not** machine-checkable and is
 flagged as pending editorial review rather than counted as passed.
 
-Lessons scored: **186**
+Lessons scored: **189**
 
 Average structural score: **95/100** (target 90)
 
@@ -15,7 +15,7 @@ Average structural score: **95/100** (target 90)
 |---|---|---|
 | django_roadmap | 46 | 93 |
 | javascript_roadmap | 56 | 96 |
-| nextjs_roadmap | 39 | 96 |
+| nextjs_roadmap | 42 | 96 |
 | react_roadmap | 45 | 96 |
 
 ## Per lesson
@@ -128,6 +128,9 @@ Average structural score: **95/100** (target 90)
 | nextjs_roadmap/app_router/layouts | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/app_router/server_components | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/app_router/templates | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| nextjs_roadmap/caching/data_cache | 12 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **92** |
+| nextjs_roadmap/caching/full_route_cache | 11 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **90** |
+| nextjs_roadmap/caching/request_memoization | 13 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **93** |
 | nextjs_roadmap/client_side_fetching/react_query | 11 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **91** |
 | nextjs_roadmap/client_side_fetching/swr | 11 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **91** |
 | nextjs_roadmap/csr/swr_react_query | 14 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **93** |

@@ -1,8 +1,8 @@
 # V3 content validation
 
-Generated: 2026-12-21T20:39:23.854Z
+Generated: 2026-12-21T20:39:58.788Z
 
-Lessons written: **186 / 1014** (18.34%)
+Lessons written: **189 / 1014** (18.64%)
 
 | roadmap | written | total |
 |---|---|---|
@@ -10,12 +10,12 @@ Lessons written: **186 / 1014** (18.34%)
 | git_roadmap | 0 | 130 |
 | javascript_roadmap | 56 | 98 |
 | laravel_roadmap | 0 | 126 |
-| nextjs_roadmap | 39 | 95 |
+| nextjs_roadmap | 42 | 95 |
 | nodejs_roadmap | 0 | 105 |
 | php_roadmap | 0 | 111 |
 | react_roadmap | 45 | 97 |
 | wordpress_plugins_roadmap | 0 | 118 |
 
-Errors: **0** of 72 findings
+Errors: **0** of 75 findings
 
 No validation errors.

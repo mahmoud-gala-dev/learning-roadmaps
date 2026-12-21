@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T20:39:35.379Z
+Generated: 2026-12-21T20:40:10.212Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -533,9 +533,9 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 525 | nextjs_roadmap | جلب البيانات | Parallel و Sequential Fetching | `nextjs_roadmap/server_side_fetching/parallel_sequential` | yes | COMPLETE |
 | 526 | nextjs_roadmap | جلب البيانات | SWR | `nextjs_roadmap/client_side_fetching/swr` | yes | CODE_TESTED |
 | 527 | nextjs_roadmap | جلب البيانات | React Query | `nextjs_roadmap/client_side_fetching/react_query` | yes | CODE_TESTED |
-| 528 | nextjs_roadmap | جلب البيانات | Request Memoization | `nextjs_roadmap/caching/request_memoization` | — | NOT_STARTED |
-| 529 | nextjs_roadmap | جلب البيانات | Data Cache | `nextjs_roadmap/caching/data_cache` | — | NOT_STARTED |
-| 530 | nextjs_roadmap | جلب البيانات | Full Route Cache | `nextjs_roadmap/caching/full_route_cache` | — | NOT_STARTED |
+| 528 | nextjs_roadmap | جلب البيانات | Request Memoization | `nextjs_roadmap/caching/request_memoization` | yes | CODE_TESTED |
+| 529 | nextjs_roadmap | جلب البيانات | Data Cache | `nextjs_roadmap/caching/data_cache` | yes | CODE_TESTED |
+| 530 | nextjs_roadmap | جلب البيانات | Full Route Cache | `nextjs_roadmap/caching/full_route_cache` | yes | CODE_TESTED |
 | 531 | nextjs_roadmap | API Routes | إنشاء API Routes | `nextjs_roadmap/api_basics/creating_apis` | — | NOT_STARTED |
 | 532 | nextjs_roadmap | API Routes | Request و Response | `nextjs_roadmap/api_basics/request_response` | — | NOT_STARTED |
 | 533 | nextjs_roadmap | API Routes | HTTP Methods | `nextjs_roadmap/api_basics/http_methods` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 186 with a V3 replacement, 178 complete.
+Totals: 1014 original topics, 189 with a V3 replacement, 178 complete.
