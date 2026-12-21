@@ -101,6 +101,18 @@ How many are left:
 node build/v3-progress.mjs    # prints "N/1014 complete" and the per-roadmap line
 ```
 
+Which lessons specifically need a pass (the answer to "what changed since the evidence was made"):
+
+```bash
+node build/v3-render-queue.mjs --write   # writes reports/render-queue.json
+```
+
+It diffs `content/v3` between the tree named in the evidence file's `verifiedWith.tree` and `HEAD`, and
+splits the result into lessons that were never rendered and lessons whose text was rewritten after
+their entry was produced. An entry is evidence for the text that was in the build when it ran, so a
+rewritten lesson has to be rendered again even though its entry still says `ok`. Render exactly the
+keys it lists, not the whole build.
+
 ## Where the evidence goes
 
 `reports/09-website-regression.json`. The script merges into it: lessons it did not test in this run
