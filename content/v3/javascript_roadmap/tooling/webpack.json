@@ -1,0 +1,518 @@
+{
+  "id": "javascript_roadmap/tooling/webpack",
+  "lessonId": "webpack",
+  "slug": "webpack",
+  "roadmapId": "javascript_roadmap",
+  "sectionId": "tooling",
+  "topicId": "tooling",
+  "titleAr": "Webpack وأدوات الحزم",
+  "titleEn": "Webpack and Bundlers",
+  "termEn": "webpack",
+  "level": 4,
+  "difficulty": "advanced",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "javascript_roadmap/modules/import_export",
+    "javascript_roadmap/testing/tdd"
+  ],
+  "objectives": [
+    "تفهم ليه محتاج bundler ومشاكل الاستيراد في المتصفح.",
+    "تقرا webpack.config.js: entry وoutput وmodule.rules.",
+    "تستخدم loaders وplugins وتفرّق بينهم.",
+    "تعرف code splitting والفرق بين webpack وVite."
+  ],
+  "terms": [
+    {
+      "ar": "حازم",
+      "en": "bundler",
+      "meaning": "أداة بتجمع الملفات في حزمة واحدة أو أكثر."
+    },
+    {
+      "ar": "مدخل",
+      "en": "entry",
+      "meaning": "نقطة بداية البناء."
+    },
+    {
+      "ar": "مخرج",
+      "en": "output",
+      "meaning": "مكان واسم الملفات الناتجة."
+    },
+    {
+      "ar": "محمل",
+      "en": "loader",
+      "meaning": "بتحوّل ملف قبل ضمه للحزمة."
+    },
+    {
+      "ar": "إضافة",
+      "en": "plugin",
+      "meaning": "بتوسّع سلوك البناء نفسه."
+    }
+  ],
+  "analogy": {
+    "text": "الـbundler زي مطبخ تحضير وجبات: بياخد مكونات من مصادر مختلفة (ملفات JS، CSS، صور)، يجهّز كل واحد (loaders)، ويطلع وجبة جاهزة (bundle) بمقاسات مناسبة للتقديم.\n\nوالإضافات زي أجهزة في المطبخ بتغيّر طريقة الشغل نفسه: تنضيف، تغليف، أو كتابة قائمة المكونات.",
+    "examples": [
+      {
+        "scene": "مكونات متفرقة",
+        "maps": "modules وملفات"
+      },
+      {
+        "scene": "تجهيز كل مكوّن",
+        "maps": "loaders"
+      },
+      {
+        "scene": "وجبة جاهزة",
+        "maps": "bundle"
+      },
+      {
+        "scene": "أجهزة المطبخ",
+        "maps": "plugins"
+      },
+      {
+        "scene": "وجبات صغيرة عند الطلب",
+        "maps": "code splitting"
+      }
+    ],
+    "diagram": "entry → (resolve imports) → loaders لكل ملف → plugins → output bundle(s) → المتصفح.",
+    "limits": "التشبيه مش بيوضح إن الـbundler مش لازم في كل مشروع: المشاريع الصغيرة ممكن تعتمد على ESM مباشرة أو أدوات أسرع زي Vite/esbuild."
+  },
+  "what": "الـbundler بياخد نقطة بداية (entry)، بيتتبع كل الاستيرادات، بيحوّل الملفات بـloaders، وبيطلع ملفات نهائية المتصفح يقدر يشغّلها.\n\nwebpack.config.js الأساسي:\n- entry: نقطة البداية.\n- output: path وfilename.\n- module.rules: loaders حسب امتداد الملف (babel-loader للـJS، css-loader/style-loader للـCSS).\n- plugins: HtmlWebpackPlugin، DefinePlugin، MiniCssExtractPlugin.\n- optimization.splitChunks: تقسيم الحزم.\n- devServer: خادم تطوير مع إعادة تحميل.\n\nالمفاهيم: mode (development/production)، source maps، hashing للأسماء، tree shaking (حذف الكود غير المستخدم في ESM)، وdynamic import للـcode splitting.",
+  "why": "المتصفح مش بيفهم import من مسارات node_modules ولا ملفات .tsx ولا CSS imports. الـbundler بيحوّل كل ده لملفات صالحة، وبيقلل عدد الطلبات وحجم التحميل.\n\nوفهم الإعدادات بيخليك تصلّح مشاكل البناء بدل ما تخمّن: ملف مش موجود، loader ناقص، أو حجم حزمة ضخم.",
+  "introduction": "الدرس ده عن الأداة اللي بتحوّل ملفات مشروعك لملفات المتصفح: إزاي webpack بيبني الحزمة، وإيه دور loaders وplugins، وإزاي تقرأ إعداداته وتصلّح مشاكله.",
+  "syntax": {
+    "code": "// webpack.config.js\nconst path = require(\"path\");\nconst HtmlWebpackPlugin = require(\"html-webpack-plugin\");\n\nmodule.exports = (env, argv) => ({\n  mode: argv.mode || \"development\",\n  entry: \"./src/index.js\",\n  output: {\n    path: path.resolve(__dirname, \"dist\"),\n    filename: \"[name].[contenthash].js\",\n    clean: true\n  },\n  module: {\n    rules: [\n      { test: /\\.js$/, exclude: /node_modules/, use: \"babel-loader\" },\n      { test: /\\.css$/, use: [\"style-loader\", \"css-loader\"] },\n      { test: /\\.(png|svg)$/, type: \"asset/resource\" }\n    ]\n  },\n  plugins: [new HtmlWebpackPlugin({ template: \"./src/index.html\" })],\n  optimization: { splitChunks: { chunks: \"all\" } },\n  devServer: { port: 3000, hot: true },\n  devtool: \"source-map\"\n});",
+    "lang": "js",
+    "notes": [
+      "loaders بتشتغل على مستوى الملف، plugins على مستوى البناء.",
+      "contenthash بيحسّن الكاش عند النشر.",
+      "clean: true بيمسح dist قبل البناء.",
+      "ESM بيسهّل tree shaking."
+    ]
+  },
+  "examples": [
+    {
+      "title": "ليه محتاج bundler",
+      "difficulty": "easy",
+      "objective": "تشوف مشكلة الاستيراد بدون أداة.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "code": "// المتصفح مش بيفهم استيراد من node_modules ولا امتدادات مش JS\n// محاكاة: بنحل الاستيرادات يدويًا ونبني حزمة\nconst files = {\n  \"/src/index.js\": 'import { greet } from \"./greet.js\";\\nconsole.log(greet(\"محمود\"));',\n  \"/src/greet.js\": 'export function greet(n) { return \"أهلاً \" + n; }'\n};\n\nfunction resolve(specifier, from) {\n  const base = from.slice(0, from.lastIndexOf(\"/\"));\n  return specifier.startsWith(\".\") ? base + specifier.slice(1) : specifier;\n}\n\nconst order = [];\nconst seen = new Set();\nfunction walk(path) {\n  if (seen.has(path)) return;\n  seen.add(path);\n  const code = files[path];\n  const imports = [...code.matchAll(/from \"([^\"]+)\"/g)].map((m) => m[1]);\n  for (const imp of imports) walk(resolve(imp, path));\n  order.push(path);\n}\n\nwalk(\"/src/index.js\");\nconsole.log(\"ترتيب الحزمة:\", order);\nconsole.log(\"عدد الملفات:\", order.length);",
+      "lines": [
+        [
+          "entry",
+          "index.js."
+        ],
+        [
+          "resolve",
+          "حل المسار النسبي."
+        ],
+        [
+          "walk",
+          "تتبّع الاستيرادات."
+        ],
+        [
+          "order",
+          "الترتيب الصح للضم."
+        ]
+      ],
+      "output": "ترتيب الحزمة: [ '/src/greet.js', '/src/index.js' ]\nعدد الملفات: 2",
+      "experiments": [
+        {
+          "change": "أضف ملف تالت مستورد",
+          "result": "بيتضاف قبل مستورده."
+        },
+        {
+          "change": "استورد ملف مش موجود",
+          "result": "في الحقيقي: Module not found."
+        }
+      ]
+    },
+    {
+      "title": "قواعد loaders",
+      "difficulty": "medium",
+      "objective": "تقرا قواعد التحويل وتطبقها منطقيًا.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "code": "const rules = [\n  { test: /\\.js$/, use: [\"babel-loader\"] },\n  { test: /\\.css$/, use: [\"style-loader\", \"css-loader\"] },\n  { test: /\\.(png|svg)$/, type: \"asset/resource\" }\n];\n\nfunction transform(file) {\n  const rule = rules.find((r) => r.test.test(file));\n  if (!rule) return { file, steps: [\"(بدون تحويل)\"] };\n  if (rule.type) return { file, steps: [rule.type] };\n  // loaders بتتنفّذ من اليمين للشمال\n  return { file, steps: [...rule.use].reverse() };\n}\n\nfor (const f of [\"app.js\", \"style.css\", \"logo.svg\", \"data.json\"]) {\n  console.log(f, \"=>\", transform(f).steps);\n}",
+      "lines": [
+        [
+          "rules",
+          "قواعد حسب الامتداد."
+        ],
+        [
+          "find",
+          "أول قاعدة مطابقة."
+        ],
+        [
+          "reverse",
+          "ترتيب التنفيذ من اليمين."
+        ],
+        [
+          "بدون قاعدة",
+          "الملف بيتجاهل أو يرمي."
+        ]
+      ],
+      "output": "app.js => [ 'babel-loader' ]\nstyle.css => [ 'css-loader', 'style-loader' ]\nlogo.svg => [ 'asset/resource' ]\ndata.json => [ '(بدون تحويل)' ]",
+      "experiments": [
+        {
+          "change": "اعكس ترتيب CSS",
+          "result": "style-loader قبل css-loader بيكسر — لازم CSS يتحول الأول."
+        },
+        {
+          "change": "أضف قاعدة لـ.json",
+          "result": "webpack بيدعم JSON أصلاً."
+        }
+      ]
+    },
+    {
+      "title": "code splitting",
+      "difficulty": "medium",
+      "objective": "تفهم تقسيم الحزمة.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "code": "// محاكاة: الحزمة الأساسية + أجزاء عند الطلب\nconst chunks = {\n  main: { size: 120, loaded: true },\n  editor: { size: 300, loaded: false },\n  charts: { size: 200, loaded: false }\n};\n\nasync function loadChunk(name) {\n  if (chunks[name].loaded) return `${name}: من الكاش`;\n  await new Promise((r) => setTimeout(r, 5));\n  chunks[name].loaded = true;\n  return `${name}: اتحمّل (${chunks[name].size}KB)`;\n}\n\n(async () => {\n  const initial = Object.values(chunks).filter((c) => c.loaded).reduce((s, c) => s + c.size, 0);\n  console.log(\"الحجم الأولي:\", initial + \"KB\");\n  console.log(await loadChunk(\"editor\"));\n  console.log(await loadChunk(\"editor\"));\n  const after = Object.values(chunks).filter((c) => c.loaded).reduce((s, c) => s + c.size, 0);\n  console.log(\"بعد فتح المحرر:\", after + \"KB\");\n})();",
+      "lines": [
+        [
+          "main",
+          "الحزمة الأساسية."
+        ],
+        [
+          "loadChunk",
+          "تحميل عند الطلب."
+        ],
+        [
+          "الكاش",
+          "الجزء بيتحمّل مرة."
+        ],
+        [
+          "الحجم",
+          "بيزيد عند الاستخدام."
+        ]
+      ],
+      "output": "الحجم الأولي: 120KB\neditor: اتحمّل (300KB)\neditor: من الكاش\nبعد فتح المحرر: 420KB",
+      "experiments": [
+        {
+          "change": "حمّل كل الأجزاء في البداية",
+          "result": "620KB — أول تحميل أبطأ."
+        },
+        {
+          "change": "استخدم import() ديناميكي",
+          "result": "webpack بيعمل chunk تلقائيًا."
+        }
+      ]
+    },
+    {
+      "title": "إعداد كامل مع أوضاع",
+      "difficulty": "hard",
+      "objective": "تفرّق بين إعداد التطوير والإنتاج.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "code": "function makeConfig(mode = \"development\") {\n  const isProd = mode === \"production\";\n  return {\n    mode,\n    entry: \"./src/index.js\",\n    output: {\n      filename: isProd ? \"[name].[contenthash:8].js\" : \"[name].js\",\n      clean: true\n    },\n    devtool: isProd ? \"source-map\" : \"eval-cheap-module-source-map\",\n    optimization: {\n      minimize: isProd,\n      splitChunks: { chunks: \"all\" }\n    },\n    devServer: isProd ? undefined : { port: 3000, hot: true }\n  };\n}\n\nconst dev = makeConfig(\"development\");\nconst prod = makeConfig(\"production\");\n\nconsole.log(\"dev filename:\", dev.output.filename, \"| devtool:\", dev.devtool);\nconsole.log(\"prod filename:\", prod.output.filename, \"| minimize:\", prod.optimization.minimize);\nconsole.log(\"dev server في الإنتاج؟\", prod.devServer === undefined);",
+      "lines": [
+        [
+          "mode",
+          "بيغيّر الإعدادات."
+        ],
+        [
+          "contenthash",
+          "في الإنتاج للكاش."
+        ],
+        [
+          "devtool",
+          "أسرع في التطوير."
+        ],
+        [
+          "minimize",
+          "ضغط في الإنتاج."
+        ]
+      ],
+      "output": "dev filename: [name].js | devtool: eval-cheap-module-source-map\nprod filename: [name].[contenthash:8].js | minimize: true\ndev server في الإنتاج؟ true",
+      "experiments": [
+        {
+          "change": "استخدم contenthash في التطوير",
+          "result": "أسماء متغيرة كل بناء — إزعاج بلا فايدة."
+        },
+        {
+          "change": "شيل clean",
+          "result": "ملفات قديمة بتتراكم في dist."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "ترتيب loaders مقلوب",
+      "lang": "js",
+      "wrong": "use: [\"css-loader\", \"style-loader\"]",
+      "whyWrong": "الـloaders بتتنفّذ من اليمين للشمال، فـstyle-loader بيشتغل على CSS خام قبل تحويله.",
+      "error": "خطأ في تحويل CSS",
+      "right": "use: [\"style-loader\", \"css-loader\"]",
+      "prevent": "افتكر: الأخير في المصفوفة بيتنفّذ الأول."
+    },
+    {
+      "title": "بناء بدون contenthash",
+      "lang": "js",
+      "wrong": "filename: \"bundle.js\"",
+      "whyWrong": "المتصفح بيكاش نفس الاسم، فالمستخدمين بيفضلوا يشوفوا نسخة قديمة بعد النشر.",
+      "error": "نسخة قديمة عند المستخدمين",
+      "right": "filename: \"[name].[contenthash:8].js\"",
+      "prevent": "استخدم hashing في الإنتاج."
+    },
+    {
+      "title": "إعداد الإنتاج للتطوير",
+      "lang": "js",
+      "wrong": "mode: \"development\" // في الإنتاج",
+      "whyWrong": "بدون تصغير ولا تحسين، وحزمة أكبر، وأداء أسوأ للمستخدمين.",
+      "error": "حزمة ضخمة",
+      "right": "mode: \"production\"",
+      "prevent": "استخدم إعداد مختلف لكل بيئة."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "Module not found",
+      "meaning": "مسار غلط أو الحزمة مش مثبتة.",
+      "fix": "راجع المسار وnpm install."
+    },
+    {
+      "error": "You may need an appropriate loader",
+      "meaning": "نوع ملف بدون قاعدة.",
+      "fix": "أضف loader للامتداد."
+    },
+    {
+      "error": "الحزمة كبيرة جدًا",
+      "meaning": "كل الكود في chunk واحد.",
+      "fix": "splitChunks وimport() ديناميكي."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "mode صح لكل بيئة.",
+      "contenthash في الإنتاج.",
+      "source maps للتصحيح.",
+      "splitChunks للكود غير الأساسي."
+    ],
+    "should": [
+      "استخدم ESM لتفعيل tree shaking.",
+      "نظّف dist قبل البناء.",
+      "راقب حجم الحزمة (bundle analyzer)."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "webpack",
+      "b": "Vite",
+      "when": "webpack ناضج ومرن؛ Vite أسرع في التطوير بـESM."
+    },
+    {
+      "a": "loader",
+      "b": "plugin",
+      "when": "الأول بيحوّل ملف؛ التاني بيوسّع البناء."
+    },
+    {
+      "a": "bundle",
+      "b": "ESM مباشر",
+      "when": "الأول بيقلل الطلبات ويتيح تحويلات؛ التاني أبسط بدون بناء."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "إعداد بسيط",
+      "level": "easy",
+      "task": "اكتب إعداد webpack بـentry وoutput وmode.",
+      "hint": "الكائن الأساسي.",
+      "solution": "module.exports = {\n  mode: \"development\",\n  entry: \"./src/index.js\",\n  output: { path: require(\"path\").resolve(__dirname, \"dist\"), filename: \"bundle.js\" }\n};",
+      "tests": [
+        "entry",
+        "output",
+        "mode"
+      ],
+      "lang": "js"
+    },
+    {
+      "title": "قاعدة loader",
+      "level": "medium",
+      "task": "أضف قاعدة لملفات CSS وواحدة للصور.",
+      "hint": "module.rules.",
+      "solution": "module: {\n  rules: [\n    { test: /\\.css$/, use: [\"style-loader\", \"css-loader\"] },\n    { test: /\\.(png|svg)$/, type: \"asset/resource\" }\n  ]\n}",
+      "tests": [
+        "CSS",
+        "صور"
+      ],
+      "lang": "js"
+    },
+    {
+      "title": "إنتاج محسّن",
+      "level": "hard",
+      "task": "اكتب إعداد إنتاج فيه hashing وsplitChunks وتصغير.",
+      "hint": "mode production + contenthash.",
+      "solution": "module.exports = {\n  mode: \"production\",\n  output: { filename: \"[name].[contenthash:8].js\", clean: true },\n  optimization: { minimize: true, splitChunks: { chunks: \"all\" } }\n};",
+      "tests": [
+        "hash",
+        "split",
+        "minimize"
+      ],
+      "lang": "js"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه الفرق بين loader وplugin؟",
+      "options": [
+        "مفيش فرق",
+        "loader بيحوّل ملف وplugin بيوسّع البناء",
+        "plugin أسرع",
+        "loader للصور بس"
+      ],
+      "answer": 1,
+      "whyRight": "loader على مستوى الملف، plugin على مستوى البناء.",
+      "whyWrong": [
+        "فيه فرق.",
+        "الإجابة الصحيحة.",
+        "مش سرعة.",
+        "مش للصور بس."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "ليه contenthash؟",
+      "options": [
+        "لتقليل الحجم",
+        "لكسر الكاش عند تغيير المحتوى",
+        "لتسريع البناء",
+        "للأمان"
+      ],
+      "answer": 1,
+      "whyRight": "الاسم بيتغير مع المحتوى فيتجاب الجديد.",
+      "whyWrong": [
+        "مش حجم.",
+        "الإجابة الصحيحة.",
+        "مش سرعة بناء.",
+        "مش أمان."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "loaders بتتنفّذ من الشمال لليمين.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "من اليمين للشمال.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "mode: development في الإنتاج بيعمل إيه؟",
+      "options": [
+        "حزمة أصغر",
+        "حزمة أكبر وبدون تحسين",
+        "أسرع للمستخدم",
+        "مفيش تأثير"
+      ],
+      "answer": 1,
+      "whyRight": "بيوقف التصغير والتحسين.",
+      "whyWrong": [
+        "العكس.",
+        "الإجابة الصحيحة.",
+        "أبطأ.",
+        "فيه تأثير."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لتقسيم الحزمة تلقائيًا بنستخدم optimization.____Chunks.",
+      "answer": "split",
+      "whyRight": "splitChunks."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: CSS مش بيتحول\nuse: ['css-loader', 'style-loader']",
+      "answer": "use: ['style-loader', 'css-loader']",
+      "whyRight": "الأخير بيتنفّذ الأول."
+    }
+  ],
+  "miniProject": {
+    "title": "إعداد بناء كامل",
+    "goal": "تجهّز إعداد webpack لمشروع صغير: JS + CSS + صور، مع تطوير وإنتاج وcode splitting.",
+    "lang": "js",
+    "deliverable": "webpack.config.js + package.json scripts.",
+    "requirements": [
+      "إعداد واحد يشتغل للتطوير والإنتاج.",
+      "babel-loader للـJS وcss للـCSS وasset للصور.",
+      "HtmlWebpackPlugin.",
+      "splitChunks وimport() لصفحة ثقيلة.",
+      "scripts: start وbuild."
+    ],
+    "steps": [
+      "ابدأ بإعداد بسيط وشغّله.",
+      "أضف القواعد.",
+      "أضف الإضافة.",
+      "أضف التقسيم.",
+      "اختبر الإنتاج والحجم."
+    ],
+    "starter": "module.exports = () => ({\n  // اكتب الإعداد\n});\n",
+    "solution": "const path = require(\"path\");\nconst HtmlWebpackPlugin = require(\"html-webpack-plugin\");\n\nmodule.exports = (env, argv) => {\n  const isProd = argv.mode === \"production\";\n  return {\n    mode: isProd ? \"production\" : \"development\",\n    entry: \"./src/index.js\",\n    output: {\n      path: path.resolve(__dirname, \"dist\"),\n      filename: isProd ? \"[name].[contenthash:8].js\" : \"[name].js\",\n      clean: true\n    },\n    module: {\n      rules: [\n        { test: /\\.js$/, exclude: /node_modules/, use: \"babel-loader\" },\n        { test: /\\.css$/, use: [\"style-loader\", \"css-loader\"] },\n        { test: /\\.(png|jpg|svg)$/, type: \"asset/resource\" }\n      ]\n    },\n    plugins: [new HtmlWebpackPlugin({ template: \"./src/index.html\" })],\n    optimization: { splitChunks: { chunks: \"all\" } },\n    devtool: isProd ? \"source-map\" : \"eval-cheap-module-source-map\",\n    devServer: isProd ? undefined : { port: 3000, hot: true }\n  };\n};",
+    "solutionNotes": "إعداد واحد لكل البيئات مع فروق محددة: hashing وتصغير للإنتاج، devtool سريع وخادم للتطوير.",
+    "improvements": [
+      "أضف CSS extraction للإنتاج.",
+      "أضف bundle analyzer.",
+      "أضف ضغط gzip/brotli."
+    ]
+  },
+  "summary": [
+    "الـbundler بيحوّل المشروع لملفات المتصفح.",
+    "entry/output/module.rules/plugins هي الإعداد الأساسي.",
+    "loaders للملفات، plugins للبناء.",
+    "contenthash للكاش، splitChunks للتقسيم.",
+    "mode صح لكل بيئة."
+  ],
+  "checklist": [
+    "أقرا إعداد webpack.",
+    "أعرف ترتيب loaders.",
+    "أستخدم hashing وتقسيم.",
+    "أفرّق بين التطوير والإنتاج."
+  ],
+  "glossary": [
+    {
+      "ar": "حازم",
+      "en": "bundler",
+      "meaning": "أداة تجميع الملفات."
+    },
+    {
+      "ar": "محمل",
+      "en": "loader",
+      "meaning": "محوّل ملفات."
+    },
+    {
+      "ar": "إضافة",
+      "en": "plugin",
+      "meaning": "توسيع للبناء."
+    }
+  ],
+  "references": [
+    {
+      "title": "webpack — Getting Started",
+      "url": "https://webpack.js.org/guides/getting-started/"
+    },
+    {
+      "title": "webpack — Configuration",
+      "url": "https://webpack.js.org/configuration/"
+    },
+    {
+      "title": "webpack — Code Splitting",
+      "url": "https://webpack.js.org/guides/code-splitting/"
+    }
+  ],
+  "nextLessonId": "javascript_roadmap/tooling/babel",
+  "nextNote": "الدرس الجاي عن Babel: تحويل الكود الحديث لصيغة المتصفحات القديمة.",
+  "contentVersion": "3.0"
+}
