@@ -1,13 +1,13 @@
 # 08 — Content quality scorecard
 
-Generated: 2026-12-21T20:32:44.755Z
+Generated: 2026-12-21T20:33:58.168Z
 
 Method: each lesson is scored against the brief's eight weighted criteria. Every point comes from a measurable
 fact (field lengths, counts, validator result, executed example result, rendered page). Semantic quality —
 is the Arabic clear, is the analogy honest, is the explanation correct — is **not** machine-checkable and is
 flagged as pending editorial review rather than counted as passed.
 
-Lessons scored: **149**
+Lessons scored: **164**
 
 Average structural score: **95/100** (target 90)
 
@@ -16,7 +16,7 @@ Average structural score: **95/100** (target 90)
 | django_roadmap | 46 | 93 |
 | javascript_roadmap | 41 | 95 |
 | nextjs_roadmap | 32 | 96 |
-| react_roadmap | 30 | 97 |
+| react_roadmap | 45 | 95 |
 
 ## Per lesson
 
@@ -36,9 +36,9 @@ Average structural score: **95/100** (target 90)
 | django_roadmap/installation/django_project | 15 | 14 | 10 | 14 | 10 | 10 | 10 | 10 | **92** |
 | django_roadmap/installation/install_django | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/installation/virtual_env | 15 | 14 | 10 | 14 | 10 | 10 | 10 | 10 | **93** |
-| django_roadmap/model_basics/defining_models | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
-| django_roadmap/model_basics/field_options | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
-| django_roadmap/model_basics/field_types | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **91** |
+| django_roadmap/model_basics/defining_models | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
+| django_roadmap/model_basics/field_options | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
+| django_roadmap/model_basics/field_types | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/project_structure/manage_py | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/project_structure/settings_py | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/project_structure/urls_py | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
@@ -46,7 +46,7 @@ Average structural score: **95/100** (target 90)
 | django_roadmap/python_knowledge/python_basics | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
 | django_roadmap/python_knowledge/python_modules | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
 | django_roadmap/python_knowledge/python_oop | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
-| django_roadmap/template_advanced/context_processors | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 8 | **90** |
+| django_roadmap/template_advanced/context_processors | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **92** |
 | django_roadmap/template_advanced/custom_filters | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/template_advanced/custom_tags | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
 | django_roadmap/template_basics/filters | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
@@ -129,12 +129,12 @@ Average structural score: **95/100** (target 90)
 | nextjs_roadmap/setup/create_next_app | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/setup/dev_environment | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/setup/project_structure | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
-| nextjs_roadmap/ssg/getstaticpaths | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **94** |
-| nextjs_roadmap/ssg/getstaticprops | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **94** |
-| nextjs_roadmap/ssg/ssg_benefits | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **94** |
-| nextjs_roadmap/ssr/getserversideprops | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **95** |
-| nextjs_roadmap/ssr/ssr_benefits | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **94** |
-| nextjs_roadmap/ssr/ssr_use_cases | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **94** |
+| nextjs_roadmap/ssg/getstaticpaths | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **96** |
+| nextjs_roadmap/ssg/getstaticprops | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **96** |
+| nextjs_roadmap/ssg/ssg_benefits | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **96** |
+| nextjs_roadmap/ssr/getserversideprops | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| nextjs_roadmap/ssr/ssr_benefits | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **96** |
+| nextjs_roadmap/ssr/ssr_use_cases | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **96** |
 | nextjs_roadmap/web_fundamentals/html_css_js | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
 | nextjs_roadmap/web_fundamentals/http_basics | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/web_fundamentals/rest_apis | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
@@ -161,6 +161,10 @@ Average structural score: **95/100** (target 90)
 | react_roadmap/jsx/jsx_attributes | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | react_roadmap/jsx/jsx_expressions | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | react_roadmap/jsx/jsx_syntax | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| react_roadmap/other_hooks/custom_hooks | 11 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **91** |
+| react_roadmap/other_hooks/usecallback | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **90** |
+| react_roadmap/other_hooks/usememo | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **90** |
+| react_roadmap/other_hooks/useref | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **91** |
 | react_roadmap/props/children_prop | 14 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **96** |
 | react_roadmap/props/default_props | 14 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **94** |
 | react_roadmap/props/passing_props | 14 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **96** |
@@ -168,13 +172,24 @@ Average structural score: **95/100** (target 90)
 | react_roadmap/react_intro/setup_react | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | react_roadmap/react_intro/virtual_dom | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **96** |
 | react_roadmap/react_intro/what_is_react | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| react_roadmap/react_router/router_setup | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
+| react_roadmap/react_router/routes | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
 | react_roadmap/state_management/multiple_states | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | react_roadmap/state_management/state_updates | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | react_roadmap/state_management/usestate_hook | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| react_roadmap/usecontext/context_api | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **93** |
+| react_roadmap/usecontext/provider_consumer | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **95** |
+| react_roadmap/usecontext/usecontext_usage | 12 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **92** |
+| react_roadmap/useeffect/cleanup | 13 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **93** |
+| react_roadmap/useeffect/dependency_array | 14 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **94** |
+| react_roadmap/useeffect/useeffect_basics | 14 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **94** |
+| react_roadmap/usereducer/complex_state | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **90** |
+| react_roadmap/usereducer/reducer_concept | 14 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **94** |
+| react_roadmap/usereducer/usereducer_syntax | 12 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **93** |
 
 ## Limits of this scorecard
 
 - Technical accuracy is only partly measurable: it counts executed examples, valid references, mistakes and debugging coverage. It cannot prove that a sentence is correct.
 - Beginner-friendliness is proxied by prose length, not by readability. A human read is still required.
 - Lessons not yet rewritten are not scored at all (they are listed as NOT_STARTED in `06-CONTENT-REWRITE-PROGRESS.json`).
-- Every scored lesson is at or above 90 on the structural scale.
+- Lessons under 90: react_roadmap/react_router/router_setup (89), react_roadmap/react_router/routes (89)
