@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/validation/form_requests",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "validation",
+ "topicId": "validation",
+ "lessonId": "form_requests",
+ "slug": "form-requests",
+ "titleAr": "طلبات الفورم",
+ "titleEn": "Form Requests",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "laravel_roadmap/validation/validation_rules"
+ ],
+ "objectives": [
+  "تنشئ FormRequest.",
+  "تضع القواعد فيه.",
+  "تستخدمه في الكنترولر."
+ ],
+ "introduction": "لما القواعد تكتر، الكنترولر بيزدحم. FormRequest كلاس منفصل بيحمل قواعد التحقق والتفويض، فالكنترولر يبقى سطرين واضحين، والقواعد تبقى في مكان واحد يسهل مراجعته.",
+ "what": "الخطوات:\n\nphp artisan make:request StorePostRequest\n\nالكلاس فيه:\n- authorize(): هل المستخدم مسموح له يعمل الطلب.\n- rules(): القواعد.\n- messages(): رسائل مخصصة.\n- attributes(): أسماء عربية للحقول.\n- prepareForValidation(): تعديل المدخلات قبل التحقق.\n\nفي الكنترولر: public function store(StorePostRequest $request).\nLaravel بيتحقق تلقائيًا قبل دخول الميثود، و$request->validated() بيرجع البيانات.",
+ "termEn": "Form Requests",
+ "why": "FormRequest بيفصل التحقق عن منطق العمل، فبيمنع تكرار القواعد في أكتر من ميثود، وبيخلي التفويض قريب من التحقق. وده بيسهل الاختبار والصيانة، ويقلل احتمال نسيان قاعدة في مسار جديد. الكنترولر بيبقى أقصر وأسهل في المراجعة.",
+ "analogy": {
+  "text": "الكنترولر زي موظف بيخلص الورق، وFormRequest زي شباك مراجعة قبله بيشيك على الورق ويسلم الملف جاهز.",
+  "examples": [
+   {
+    "scene": "شباك المراجعة.",
+    "maps": "rules"
+   },
+   {
+    "scene": "تصريح الدخول.",
+    "maps": "authorize"
+   },
+   {
+    "scene": "ملف جاهز.",
+    "maps": "validated"
+   }
+  ],
+  "diagram": "HTTP ← FormRequest (authorize + rules) ← Controller",
+  "limits": "التشبيه مش بيوضح إن FormRequest بيشتغل كـ middleware في دورة الطلب، فأي فشل بيرجع قبل الكنترولر."
+ },
+ "terms": [
+  {
+   "ar": "طلب فورم",
+   "en": "FormRequest",
+   "meaning": "كلاس تحقق مخصص."
+  },
+  {
+   "ar": "تفويض",
+   "en": "authorize",
+   "meaning": "هل مسموح للطلب."
+  },
+  {
+   "ar": "تحضير",
+   "en": "prepareForValidation",
+   "meaning": "تعديل قبل التحقق."
+  }
+ ],
+ "syntax": {
+  "code": "class StorePostRequest extends FormRequest\n{\n    public function authorize(): bool\n    {\n        return $this->user()->can('create', Post::class);\n    }\n\n    public function rules(): array\n    {\n        return [\n            'title' => ['required', 'string', 'max:120'],\n            'body'  => ['required', 'string'],\n        ];\n    }\n}\n\n// Controller\npublic function store(StorePostRequest $request)\n{\n    $post = Post::create($request->validated());\n}",
+  "lang": "php",
+  "notes": [
+   "authorize بيرجع bool.",
+   "rules مصفوفة.",
+   "validated للبيانات."
+  ]
+ },
+ "examples": [
+  {
+   "title": "كلاس تحقق مستقل",
+   "difficulty": "easy",
+   "objective": "تشوف شكل الفصل بين التحقق والمنطق.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nclass StorePostRequest\n{\n    private array $input;\n\n    public function __construct(array $input)\n    {\n        $this->input = $input;\n    }\n\n    public function authorize(): bool\n    {\n        return ($this->input['user_role'] ?? '') === 'admin';\n    }\n\n    public function rules(): array\n    {\n        return ['title' => 5, 'body' => 10];\n    }\n\n    public function validated(): array\n    {\n        $out = [];\n        foreach ($this->rules() as $field => $min) {\n            $out[$field] = mb_strlen($this->input[$field] ?? '') >= $min;\n        }\n        return $out;\n    }\n}\n\n$req = new StorePostRequest(['user_role' => 'admin', 'title' => 'عنوان', 'body' => 'نص قصير']);\necho 'مسموح؟ ', $req->authorize() ? 'أيوه' : 'لأ', \"\\n\";\nprint_r($req->validated());",
+   "lines": [
+    [
+     "class StorePostRequest",
+     "كلاس التحقق."
+    ],
+    [
+     "public function authorize()",
+     "فحص التفويض."
+    ],
+    [
+     "print_r($req->validated())",
+     "نتيجة القواعد."
+    ]
+   ],
+   "output": "مسموح؟ أيوه\nArray\n(\n    [title] => 1\n    [body] => \n)"
+  },
+  {
+   "title": "رسائل وأسماء عربية",
+   "difficulty": "medium",
+   "objective": "تخصص الرسائل والاسم الظاهر.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$attributes = ['title' => 'العنوان', 'body' => 'المحتوى'];\n$messages = ['title.required' => ':attribute مطلوب'];\n\nfunction message(array $messages, array $attributes, string $field, string $rule): string\n{\n    $key = $field . '.' . $rule;\n    if (isset($messages[$key])) {\n        return str_replace(':attribute', $attributes[$field] ?? $field, $messages[$key]);\n    }\n    return ($attributes[$field] ?? $field) . ' غير صالح';\n}\n\necho message($messages, $attributes, 'title', 'required'), \"\\n\";\necho message($messages, $attributes, 'body', 'required'), \"\\n\";",
+   "lines": [
+    [
+     "$attributes = [...]",
+     "أسماء عربية."
+    ],
+    [
+     "$messages = [...]",
+     "رسالة مخصصة."
+    ],
+    [
+     "str_replace(':attribute', ...)",
+     "استبدال الاسم."
+    ]
+   ],
+   "output": "العنوان مطلوب\nالمحتوى غير صالح"
+  },
+  {
+   "title": "تحضير المدخلات",
+   "difficulty": "hard",
+   "objective": "تعدل القيمة قبل التحقق.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction prepare(array $input): array\n{\n    if (isset($input['title'])) {\n        $input['title'] = trim($input['title']);\n    }\n    if (isset($input['slug'])) {\n        $input['slug'] = strtolower(trim($input['slug']));\n    }\n    return $input;\n}\n\n$before = ['title' => '  عنوان  ', 'slug' => ' My-Post '];\n$after = prepare($before);\n\necho 'قبل: [', $before['title'], '] [', $before['slug'], ']', \"\\n\";\necho 'بعد: [', $after['title'], '] [', $after['slug'], ']', \"\\n\";",
+   "lines": [
+    [
+     "function prepare(...)",
+     "تحضير قبل التحقق."
+    ],
+    [
+     "trim وstrtolower",
+     "تنظيف."
+    ],
+    [
+     "echo 'قبل ...'",
+     "مقارنة."
+    ]
+   ],
+   "output": "قبل: [  عنوان  ] [ My-Post ]\nبعد: [عنوان] [my-post]"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "نسيان authorize",
+   "lang": "php",
+   "wrong": "authorize() ترجع true دايماً",
+   "whyWrong": "أي مستخدم يقدر ينفذ.",
+   "error": "ثغرة تفويض.",
+   "right": "can() أو policy.",
+   "prevent": "راجع authorize في كل FormRequest."
+  },
+  {
+   "title": "استخدام all بدل validated",
+   "lang": "php",
+   "wrong": "$request->all()",
+   "whyWrong": "بيتخطى الفلترة.",
+   "error": "حقول زيادة.",
+   "right": "$request->validated()",
+   "prevent": "validated دايماً."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "403 قبل الكنترولر",
+   "meaning": "authorize رجعت false.",
+   "fix": "راجع السياسة."
+  },
+  {
+   "error": "القواعد مش شغالة",
+   "meaning": "الكلاس مش مربوط في التوقيع.",
+   "fix": "استخدم نوع FormRequest في الباراميتر."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "authorize واضح.",
+   "rules فقط.",
+   "validated للبيانات."
+  ],
+  "should": [
+   "messages عربية.",
+   "attributes للأسماء."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "validate",
+   "b": "FormRequest",
+   "when": "validate للبساطة، وFormRequest للتكرار والتفويض."
+  },
+  {
+   "a": "authorize",
+   "b": "policy",
+   "when": "authorize بوابة الطلب، والسياسة قاعدة عامة."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أنشئ FormRequest للفئة.",
+   "hint": "artisan",
+   "lang": "bash",
+   "solution": "php artisan make:request StorePostRequest"
+  },
+  {
+   "level": "medium",
+   "task": "اكتب rules للعنوان.",
+   "hint": "rules",
+   "lang": "php",
+   "solution": "public function rules(): array { return ['title' => ['required','string','max:120']]; }"
+  },
+  {
+   "level": "hard",
+   "task": "استخدم FormRequest في الكنترولر.",
+   "hint": "type hint",
+   "lang": "php",
+   "solution": "public function store(StorePostRequest $request) { Post::create($request->validated()); }"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه وظيفة authorize؟",
+   "options": [
+    "تفويض الطلب",
+    "قواعد التحقق",
+    "رسائل",
+    "تحويل"
+   ],
+   "answer": 0,
+   "whyRight": "هل مسموح.",
+   "whyWrong": [
+    "صح.",
+    "دي rules.",
+    "دي messages.",
+    "دي casts."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيرجعه validated؟",
+   "options": [
+    "بيانات متحققة",
+    "أخطاء",
+    "طلب كامل",
+    "مستخدم"
+   ],
+   "answer": 0,
+   "whyRight": "الحقول المتحققة.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "FormRequest بيشتغل قبل الكنترولر.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 0,
+   "whyRight": "داخل دورة الطلب.",
+   "whyWrong": [
+    "صح.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "لو authorize رجعت false، إيه اللي بيحصل؟",
+   "options": [
+    "403",
+    "422",
+    "200",
+    "500"
+   ],
+   "answer": 0,
+   "whyRight": "ممنوع.",
+   "whyWrong": [
+    "صح.",
+    "دي تحقق.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "FormRequest للمقال",
+  "goal": "انقل قواعد المقال لـ FormRequest مع تفويض ورسائل عربية.",
+  "requirements": [
+   "rules.",
+   "authorize.",
+   "messages.",
+   "استخدام validated.",
+   "اختبار 403."
+  ],
+  "steps": [
+   "أنشئ الكلاس.",
+   "اكتب القواعد.",
+   "أضف الرسائل.",
+   "استخدمه.",
+   "اختبر."
+  ],
+  "lang": "php",
+  "starter": "php artisan make:request StorePostRequest",
+  "solution": "class StorePostRequest extends FormRequest\n{\n    public function authorize(): bool\n    {\n        return $this->user()->can('create', Post::class);\n    }\n\n    public function rules(): array\n    {\n        return [\n            'title' => ['required', 'string', 'max:120'],\n            'body' => ['required', 'string'],\n            'published_at' => ['nullable', 'date'],\n        ];\n    }\n\n    public function messages(): array\n    {\n        return ['title.required' => 'العنوان مطلوب'];\n    }\n}",
+  "solutionNotes": "الرسالة المخصصة بتحسن تجربة المستخدم من غير تغيير منطق التحقق.",
+  "improvements": [
+   "أضف prepareForValidation.",
+   "أضف attributes.",
+   "أضف اختبارات."
+  ],
+  "deliverable": "كلاس + كنترولر + اختبار."
+ },
+ "summary": [
+  "FormRequest كلاس مستقل.",
+  "authorize للتفويض.",
+  "rules للقواعد.",
+  "validated للبيانات."
+ ],
+ "glossary": [
+  {
+   "ar": "طلب فورم",
+   "en": "FormRequest",
+   "meaning": "كلاس تحقق."
+  },
+  {
+   "ar": "تفويض",
+   "en": "authorize",
+   "meaning": "فحص الإذن."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Form Request Validation",
+   "url": "https://laravel.com/docs/11.x/validation#form-request-validation"
+  },
+  {
+   "title": "Laravel — Preparing Input",
+   "url": "https://laravel.com/docs/11.x/validation#preparing-input-for-validation"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/validation/custom_validation",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أنشئ FormRequest.",
+  "أضع القواعد فيه.",
+  "أستخدمه في الكنترولر."
+ ]
+}
