@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/deployment_platforms/laravel_forge",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "deployment_platforms",
+ "topicId": "deployment_platforms",
+ "lessonId": "laravel_forge",
+ "slug": "laravel-forge",
+ "titleAr": "Laravel Forge",
+ "titleEn": "Laravel Forge",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "laravel_roadmap/optimization/query_optimization"
+ ],
+ "objectives": [
+  "تفهم دور Forge.",
+  "تكتب سكربت نشر.",
+  "تفهم النشر بلا توقف."
+ ],
+ "introduction": "Forge أداة لإدارة سيرفرات Laravel: بيعمل التهيئة، ويضبط Nginx وPHP وSSL، وينفذ سكربت النشر من Git. أنت مسؤول عن السكربت، وForge بينفذه.",
+ "what": "ما بيعمله Forge:\n- تهيئة سيرفر (PHP، Nginx، MySQL/Postgres، Redis).\n- شهادات SSL تلقائية.\n- نطاقات وDNS.\n- نشر من Git بمفتاح.\n- Daemons لعمال الطابور.\n- نسخ احتياطي وجدولة.\n\nسكربت نشر نموذجي:\ncd /home/forge/app\ngit pull origin main\ncomposer install --no-dev --optimize-autoloader\nphp artisan migrate --force\nphp artisan config:cache\nphp artisan route:cache\nphp artisan queue:restart\n\nForge بيدعم نشر بلا توقف عبر symlink: بيبني نسخة جديدة ويحول الرابط بعد النجاح.",
+ "termEn": "Laravel Forge",
+ "why": "التهيئة اليدوية للسيرفر فيها عشرات الخطوات اللي بتنسى: صلاحيات، SSL، عمال طابور، نسخ احتياطي. Forge بيوحدها ويوثقها، فالنشر بيبقى متكرر ويمكن مراجعته. لكنه مش سحري: سكربت نشر غلط هيفضل غلط، ومسؤوليته عليك.",
+ "analogy": {
+  "text": "Forge زي مدير مبنى: بيجهز الكهربا والمياه والأمن، وإنت اللي بتحدد إيه اللي يدخل المخزن.",
+  "examples": [
+   {
+    "scene": "تجهيز المبنى.",
+    "maps": "تهيئة السيرفر"
+   },
+   {
+    "scene": "قائمة الدخول.",
+    "maps": "سكربت النشر"
+   },
+   {
+    "scene": "باب بديل لحظي.",
+    "maps": "symlink"
+   }
+  ],
+  "diagram": "Git push ← deploy script ← symlink switch ← live",
+  "limits": "التشبيه مش بيوضح إن النشر بلا توقف بيعتمد على سلامة السكربت، فخطوة فاشلة ممكن توقف التحويل."
+ },
+ "terms": [
+  {
+   "ar": "تهيئة",
+   "en": "Provisioning",
+   "meaning": "تجهيز السيرفر."
+  },
+  {
+   "ar": "نشر بلا توقف",
+   "en": "Zero downtime",
+   "meaning": "تحويل بدون انقطاع."
+  },
+  {
+   "ar": "خدمة خلفية",
+   "en": "Daemon",
+   "meaning": "عملية دائمة."
+  }
+ ],
+ "syntax": {
+  "code": "cd /home/forge/example.com\n\ngit pull origin $FORGE_SITE_BRANCH\n\ncomposer install --no-dev --optimize-autoloader\n\nphp artisan migrate --force\n\nphp artisan config:cache\nphp artisan route:cache\nphp artisan view:cache\n\nphp artisan queue:restart\n\n# بعد النجاح\nphp artisan up",
+  "lang": "bash",
+  "notes": [
+   "--no-dev في الإنتاج.",
+   "migrate --force بلا تأكيد.",
+   "queue:restart بعد النشر."
+  ]
+ },
+ "examples": [
+  {
+   "title": "سكربت نشر مرتب",
+   "difficulty": "easy",
+   "objective": "تحدد الخطوات وترتيبها.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$script = [\n    'git pull',\n    'composer install --no-dev',\n    'php artisan migrate --force',\n    'php artisan config:cache',\n    'php artisan route:cache',\n    'php artisan queue:restart',\n];\n\nforeach ($script as $i => $step) {\n    echo $i + 1, '. ', $step, \"\\n\";\n}\n\necho 'عدد الخطوات: ', count($script), \"\\n\";\necho 'فيه خطوة كاش قبل migrate؟ ', array_search('php artisan config:cache', $script) < array_search('php artisan migrate --force', $script) ? 'أيوه (خطر)' : 'لأ (صح)', \"\\n\";",
+   "lines": [
+    [
+     "$script = [...]",
+     "خطوات النشر."
+    ],
+    [
+     "foreach ($script ...)",
+     "الترتيب."
+    ],
+    [
+     "array_search(...)",
+     "تحقق من الترتيب."
+    ]
+   ],
+   "output": "1. git pull\n2. composer install --no-dev\n3. php artisan migrate --force\n4. php artisan config:cache\n5. php artisan route:cache\n6. php artisan queue:restart\nعدد الخطوات: 6\nفيه خطوة كاش قبل migrate؟ لأ (صح)"
+  },
+  {
+   "title": "نشر بلا توقف",
+   "difficulty": "medium",
+   "objective": "تفهم تبديل الرابط.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$live = '/releases/100';\n$releases = ['/releases/100', '/releases/101'];\n\necho 'النسخة الحالية: ', $live, \"\\n\";\n\n$new = '/releases/101';\necho 'بناء النسخة الجديدة: ', $new, \"\\n\";\n\necho 'اختبار النسخة الجديدة... ';\n$buildOk = true;\necho $buildOk ? 'نجح' : 'فشل', \"\\n\";\n\nif ($buildOk) {\n    $live = $new;\n}\n\necho 'النسخة الحالية بعد التحويل: ', $live, \"\\n\";\necho 'المستخدمون ما شافوش توقف؟ ', $live === $new ? 'أيوه' : 'لأ', \"\\n\";\necho 'عدد النسخ المتاحة للرجوع: ', count($releases), \"\\n\";",
+   "lines": [
+    [
+     "$live = '/releases/100'",
+     "الرابط الحالي."
+    ],
+    [
+     "if ($buildOk) $live = $new",
+     "التحويل بعد النجاح."
+    ],
+    [
+     "echo 'عدد النسخ ...'",
+     "إمكانية الرجوع."
+    ]
+   ],
+   "output": "النسخة الحالية: /releases/100\nبناء النسخة الجديدة: /releases/101\nاختبار النسخة الجديدة... نجح\nالنسخة الحالية بعد التحويل: /releases/101\nالمستخدمون ما شافوش توقف؟ أيوه\nعدد النسخ المتاحة للرجوع: 2"
+  },
+  {
+   "title": "فشل النشر",
+   "difficulty": "hard",
+   "objective": "تحدد التراجع عند الفشل.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction deploy(array $steps, array $failAt): array\n{\n    $log = [];\n    foreach ($steps as $i => $step) {\n        if (in_array($step, $failAt, true)) {\n            $log[] = $step . ' فشل ← إيقاف النشر';\n            return ['ok' => false, 'log' => $log, 'action' => 'رجوع للنسخة السابقة'];\n        }\n        $log[] = $step . ' تم';\n    }\n    return ['ok' => true, 'log' => $log, 'action' => 'تحويل الرابط'];\n}\n\n$steps = ['git pull', 'composer install', 'migrate', 'config:cache', 'queue:restart'];\n\nforeach ([['migrate'], []] as $failAt) {\n    $r = deploy($steps, $failAt);\n    echo '--- سيناريو ', $failAt ? 'فشل migrate' : 'نجاح', \"\\n\";\n    foreach ($r['log'] as $l) {\n        echo $l, \"\\n\";\n    }\n    echo 'القرار: ', $r['action'], \"\\n\";\n}",
+   "lines": [
+    [
+     "function deploy(...)",
+     "نشر بسيناريو."
+    ],
+    [
+     "if (in_array($step, $failAt, true))",
+     "اكتشاف الفشل."
+    ],
+    [
+     "foreach ([['migrate'], []] ...)",
+     "سيناريوهان."
+    ]
+   ],
+   "output": "--- سيناريو فشل migrate\ngit pull تم\ncomposer install تم\nmigrate فشل ← إيقاف النشر\nالقرار: رجوع للنسخة السابقة\n--- سيناريو نجاح\ngit pull تم\ncomposer install تم\nmigrate تم\nconfig:cache تم\nqueue:restart تم\nالقرار: تحويل الرابط"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "migrate بدون --force في الإنتاج",
+   "lang": "bash",
+   "wrong": "php artisan migrate",
+   "whyWrong": "بيطلب تأكيد تفاعلي.",
+   "error": "النشر بيتعلق.",
+   "right": "migrate --force",
+   "prevent": "استخدم force في السكربت."
+  },
+  {
+   "title": "نسيان queue:restart",
+   "lang": "bash",
+   "wrong": "نشر بدون restart",
+   "whyWrong": "الكود القديم شغال.",
+   "error": "سلوك غير متوقع.",
+   "right": "أضفها للنهاية.",
+   "prevent": "راجع السكربت."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "النشر بيفشل على الصلاحيات",
+   "meaning": "مستخدم forge أو ملكية الملفات.",
+   "fix": "راجع chown والصلاحيات."
+  },
+  {
+   "error": "تغيير مش ظاهر",
+   "meaning": "كاش.",
+   "fix": "config:cache وview:cache في السكربت."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "--no-dev.",
+   "migrate --force.",
+   "queue:restart."
+  ],
+  "should": [
+   "نشر بلا توقف.",
+   "نسخ احتياطي قبل الترحيل."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "Forge",
+   "b": "Vapor",
+   "when": "Forge لسيرفر تقليدي، وVapor لبيئة serverless."
+  },
+  {
+   "a": "daemon",
+   "b": "cron",
+   "when": "daemon مستمر، وcron مجدول."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اكتب أول خطوة في السكربت.",
+   "hint": "git pull",
+   "lang": "bash",
+   "solution": "cd /home/forge/app && git pull origin main"
+  },
+  {
+   "level": "medium",
+   "task": "أضف migrate آمن.",
+   "hint": "--force",
+   "lang": "bash",
+   "solution": "php artisan migrate --force"
+  },
+  {
+   "level": "hard",
+   "task": "أعد تشغيل العمال.",
+   "hint": "queue:restart",
+   "lang": "bash",
+   "solution": "php artisan queue:restart"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيمنع تأكيد الترحيل؟",
+   "options": [
+    "--force",
+    "--no-dev",
+    "--quiet",
+    "--seed"
+   ],
+   "answer": 0,
+   "whyRight": "تجاوز التأكيد.",
+   "whyWrong": [
+    "صح.",
+    "تبعيات.",
+    "لأ.",
+    "بذور."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيدي نشر بلا توقف؟",
+   "options": [
+    "symlink",
+    "git pull مباشر",
+    "restart",
+    "cache"
+   ],
+   "answer": 0,
+   "whyRight": "تحويل الرابط.",
+   "whyWrong": [
+    "صح.",
+    "بيوقف.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "Forge بيكتب سكربت النشر بدالك.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "إنت مسؤوله.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "migrate فشل في منتصف النشر بلا توقف، إيه الأفضل؟",
+   "options": [
+    "عدم تحويل الرابط",
+    "تحويل رغم الفشل",
+    "حذف النسخة",
+    "تجاهل"
+   ],
+   "answer": 0,
+   "whyRight": "المستخدمون على القديم.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "سكربت نشر",
+  "goal": "اكتب سكربت نشر كامل لسيرفر Forge مع رجوع آمن.",
+  "requirements": [
+   "سحب.",
+   "تبعيات.",
+   "ترحيل.",
+   "كاش.",
+   "restart."
+  ],
+  "steps": [
+   "اكتب السكربت.",
+   "رتب الخطوات.",
+   "أضف معالجة فشل.",
+   "اختبر على staging.",
+   "وثّق."
+  ],
+  "lang": "bash",
+  "starter": "cd /home/forge/app",
+  "solution": "cd /home/forge/app\n\ngit pull origin $FORGE_SITE_BRANCH\n\ncomposer install --no-dev --optimize-autoloader\n\nphp artisan down --retry=60 || true\n\nphp artisan migrate --force\n\nphp artisan config:cache\nphp artisan route:cache\nphp artisan view:cache\n\nphp artisan queue:restart\n\nphp artisan up",
+  "solutionNotes": "artisan down مع --retry بيدي صفحة صيانة أثناء الترحيل بدل خطأ 500 للمستخدم.",
+  "improvements": [
+   "أضف نسخ احتياطي قبل الترحيل.",
+   "أضف اختبار دخان.",
+   "أضف توثيق."
+  ],
+  "deliverable": "سكربت + توثيق."
+ },
+ "summary": [
+  "Forge بيدير السيرفر.",
+  "السكربت مسؤوليتك.",
+  "migrate --force.",
+  "symlink بلا توقف."
+ ],
+ "glossary": [
+  {
+   "ar": "تهيئة",
+   "en": "Provisioning",
+   "meaning": "تجهيز سيرفر."
+  },
+  {
+   "ar": "نشر بلا توقف",
+   "en": "Zero downtime",
+   "meaning": "بدون انقطاع."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel Forge",
+   "url": "https://forge.laravel.com/docs/introduction"
+  },
+  {
+   "title": "Laravel — Deployment",
+   "url": "https://laravel.com/docs/11.x/deployment"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/deployment_platforms/laravel_vapor",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أفهم Forge.",
+  "أكتب سكربتًا.",
+  "أفهم النشر بلا توقف."
+ ]
+}
