@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T22:08:47.590Z
+Generated: 2026-12-21T22:16:53.032Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -247,19 +247,19 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 239 | git_roadmap | Git Workflows | Main Branches (main, develop) | `git_roadmap/gitflow_workflow/gitflow_branches` | yes | CONTENT_VALIDATED |
 | 240 | git_roadmap | Git Workflows | Supporting Branches (feature, release, hotfix) | `git_roadmap/gitflow_workflow/gitflow_supporting` | yes | CONTENT_VALIDATED |
 | 241 | git_roadmap | Git Workflows | المفهوم | `git_roadmap/forking_workflow/forking_concept` | yes | CONTENT_VALIDATED |
-| 242 | git_roadmap | Git Workflows | Open Source Contributions | `git_roadmap/forking_workflow/open_source` | yes | CONTENT_VALIDATED |
+| 242 | git_roadmap | Git Workflows | Open Source Contributions | `git_roadmap/forking_workflow/open_source` | yes | CODE_TESTED |
 | 243 | git_roadmap | Best Practices | Atomic Commits | `git_roadmap/commit_practices/atomic_commits` | yes | CONTENT_VALIDATED |
-| 244 | git_roadmap | Best Practices | Commit Frequency | `git_roadmap/commit_practices/commit_frequency` | yes | CONTENT_VALIDATED |
-| 245 | git_roadmap | Best Practices | Conventional Commits | `git_roadmap/commit_practices/conventional_commits` | yes | CONTENT_VALIDATED |
+| 244 | git_roadmap | Best Practices | Commit Frequency | `git_roadmap/commit_practices/commit_frequency` | yes | CODE_TESTED |
+| 245 | git_roadmap | Best Practices | Conventional Commits | `git_roadmap/commit_practices/conventional_commits` | yes | CODE_TESTED |
 | 246 | git_roadmap | Best Practices | Branch Naming Conventions | `git_roadmap/branch_practices/branch_naming` | yes | CONTENT_VALIDATED |
 | 247 | git_roadmap | Best Practices | Short-Lived Branches | `git_roadmap/branch_practices/short_lived` | yes | CONTENT_VALIDATED |
 | 248 | git_roadmap | Best Practices | Delete Merged Branches | `git_roadmap/branch_practices/delete_merged` | yes | CONTENT_VALIDATED |
 | 249 | git_roadmap | Best Practices | Pull Before Push | `git_roadmap/collaboration_practices/pull_before_push` | yes | CONTENT_VALIDATED |
-| 250 | git_roadmap | Best Practices | Code Reviews | `git_roadmap/collaboration_practices/code_review` | yes | CONTENT_VALIDATED |
+| 250 | git_roadmap | Best Practices | Code Reviews | `git_roadmap/collaboration_practices/code_review` | yes | CODE_TESTED |
 | 251 | git_roadmap | Best Practices | Documentation (README, CONTRIBUTING) | `git_roadmap/collaboration_practices/documentation` | yes | CONTENT_VALIDATED |
 | 252 | git_roadmap | Git Tools و GUI | Git Aliases | `git_roadmap/cli_tools/git_aliases` | yes | CONTENT_VALIDATED |
-| 253 | git_roadmap | Git Tools و GUI | Tig | `git_roadmap/cli_tools/tig` | yes | CONTENT_VALIDATED |
-| 254 | git_roadmap | Git Tools و GUI | LazyGit | `git_roadmap/cli_tools/lazygit` | yes | CONTENT_VALIDATED |
+| 253 | git_roadmap | Git Tools و GUI | Tig | `git_roadmap/cli_tools/tig` | yes | CODE_TESTED |
+| 254 | git_roadmap | Git Tools و GUI | LazyGit | `git_roadmap/cli_tools/lazygit` | yes | CODE_TESTED |
 | 255 | git_roadmap | Git Tools و GUI | GitHub Desktop | `git_roadmap/gui_clients/github_desktop` | yes | CONTENT_VALIDATED |
 | 256 | git_roadmap | Git Tools و GUI | Sourcetree | `git_roadmap/gui_clients/sourcetree` | yes | CONTENT_VALIDATED |
 | 257 | git_roadmap | Git Tools و GUI | GitKraken | `git_roadmap/gui_clients/gitkraken` | yes | CONTENT_VALIDATED |
@@ -883,15 +883,15 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 875 | react_roadmap | تحسين الأداء | Lazy Loading | `react_roadmap/optimization_techniques/lazy_loading` | yes | CODE_TESTED |
 | 876 | react_roadmap | تحسين الأداء | React DevTools Profiler | `react_roadmap/profiling/react_devtools` | yes | CODE_TESTED |
 | 877 | react_roadmap | تحسين الأداء | مراقبة الأداء | `react_roadmap/profiling/performance_monitoring` | yes | CODE_TESTED |
-| 878 | react_roadmap | الاختبارات | Jest | `react_roadmap/testing_basics/jest` | yes | CODE_TESTED |
-| 879 | react_roadmap | الاختبارات | React Testing Library | `react_roadmap/testing_basics/react_testing_library` | yes | CODE_TESTED |
-| 880 | react_roadmap | الاختبارات | Unit Tests | `react_roadmap/testing_basics/unit_tests` | yes | CODE_TESTED |
+| 878 | react_roadmap | الاختبارات | Jest | `react_roadmap/testing_basics/jest` | yes | COMPLETE |
+| 879 | react_roadmap | الاختبارات | React Testing Library | `react_roadmap/testing_basics/react_testing_library` | yes | COMPLETE |
+| 880 | react_roadmap | الاختبارات | Unit Tests | `react_roadmap/testing_basics/unit_tests` | yes | COMPLETE |
 | 881 | react_roadmap | الاختبارات | Integration Tests | `react_roadmap/advanced_testing/integration_tests` | yes | COMPLETE |
 | 882 | react_roadmap | الاختبارات | E2E Testing (Cypress, Playwright) | `react_roadmap/advanced_testing/e2e_testing` | yes | COMPLETE |
 | 883 | react_roadmap | الاختبارات | Mocking | `react_roadmap/advanced_testing/mocking` | yes | COMPLETE |
-| 884 | react_roadmap | المستوى المتقدم | إعداد TypeScript | `react_roadmap/typescript_react/ts_setup` | yes | CODE_TESTED |
-| 885 | react_roadmap | المستوى المتقدم | Typing Components و Props | `react_roadmap/typescript_react/typing_components` | yes | CODE_TESTED |
-| 886 | react_roadmap | المستوى المتقدم | Typing Hooks | `react_roadmap/typescript_react/typing_hooks` | yes | CODE_TESTED |
+| 884 | react_roadmap | المستوى المتقدم | إعداد TypeScript | `react_roadmap/typescript_react/ts_setup` | yes | COMPLETE |
+| 885 | react_roadmap | المستوى المتقدم | Typing Components و Props | `react_roadmap/typescript_react/typing_components` | yes | COMPLETE |
+| 886 | react_roadmap | المستوى المتقدم | Typing Hooks | `react_roadmap/typescript_react/typing_hooks` | yes | COMPLETE |
 | 887 | react_roadmap | المستوى المتقدم | مقدمة إلى Next.js | `react_roadmap/ssr_ssg/nextjs_intro` | yes | CODE_TESTED |
 | 888 | react_roadmap | المستوى المتقدم | SSR Basics | `react_roadmap/ssr_ssg/ssr_basics` | yes | CODE_TESTED |
 | 889 | react_roadmap | المستوى المتقدم | SSG و ISR | `react_roadmap/ssr_ssg/ssg_isr` | yes | CODE_TESTED |
@@ -917,21 +917,21 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 909 | wordpress_plugins_roadmap | WordPress Fundamentals | Actions (add_action, do_action) | `wordpress_plugins_roadmap/hooks/actions` | yes | CONTENT_VALIDATED |
 | 910 | wordpress_plugins_roadmap | WordPress Fundamentals | Filters (add_filter, apply_filters) | `wordpress_plugins_roadmap/hooks/filters` | yes | CONTENT_VALIDATED |
 | 911 | wordpress_plugins_roadmap | WordPress Fundamentals | Hook Priorities و Parameters | `wordpress_plugins_roadmap/hooks/hook_priorities` | yes | CONTENT_VALIDATED |
-| 912 | wordpress_plugins_roadmap | WordPress Fundamentals | register_post_type() | `wordpress_plugins_roadmap/custom_post_types/register_post_type` | yes | CONTENT_VALIDATED |
-| 913 | wordpress_plugins_roadmap | WordPress Fundamentals | register_taxonomy() | `wordpress_plugins_roadmap/custom_post_types/register_taxonomy` | yes | CONTENT_VALIDATED |
-| 914 | wordpress_plugins_roadmap | WordPress Fundamentals | Custom Fields | `wordpress_plugins_roadmap/custom_post_types/custom_fields` | yes | CONTENT_VALIDATED |
+| 912 | wordpress_plugins_roadmap | WordPress Fundamentals | register_post_type() | `wordpress_plugins_roadmap/custom_post_types/register_post_type` | yes | COMPLETE |
+| 913 | wordpress_plugins_roadmap | WordPress Fundamentals | register_taxonomy() | `wordpress_plugins_roadmap/custom_post_types/register_taxonomy` | yes | COMPLETE |
+| 914 | wordpress_plugins_roadmap | WordPress Fundamentals | Custom Fields | `wordpress_plugins_roadmap/custom_post_types/custom_fields` | yes | COMPLETE |
 | 915 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | Plugin Header | `wordpress_plugins_roadmap/plugin_structure/plugin_header` | yes | CONTENT_VALIDATED |
 | 916 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | File و Folder Structure | `wordpress_plugins_roadmap/plugin_structure/file_structure` | yes | CONTENT_VALIDATED |
 | 917 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | Naming Conventions | `wordpress_plugins_roadmap/plugin_structure/naming_conventions` | yes | CONTENT_VALIDATED |
 | 918 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | إنشاء إضافة بسيطة | `wordpress_plugins_roadmap/first_plugin/simple_plugin` | yes | CONTENT_VALIDATED |
 | 919 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | Activation و Deactivation Hooks | `wordpress_plugins_roadmap/first_plugin/activation_deactivation` | yes | CONTENT_VALIDATED |
 | 920 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | Uninstall Hook | `wordpress_plugins_roadmap/first_plugin/uninstall` | yes | CONTENT_VALIDATED |
-| 921 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | PHP Coding Standards | `wordpress_plugins_roadmap/coding_standards/php_standards` | yes | CONTENT_VALIDATED |
-| 922 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | JavaScript Standards | `wordpress_plugins_roadmap/coding_standards/js_standards` | yes | CONTENT_VALIDATED |
-| 923 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | CSS Standards | `wordpress_plugins_roadmap/coding_standards/css_standards` | yes | CONTENT_VALIDATED |
-| 924 | wordpress_plugins_roadmap | Plugin Functionality | add_menu_page() | `wordpress_plugins_roadmap/admin_pages/add_menu_page` | yes | CONTENT_VALIDATED |
-| 925 | wordpress_plugins_roadmap | Plugin Functionality | add_submenu_page() | `wordpress_plugins_roadmap/admin_pages/add_submenu_page` | yes | CONTENT_VALIDATED |
-| 926 | wordpress_plugins_roadmap | Plugin Functionality | Settings Pages | `wordpress_plugins_roadmap/admin_pages/settings_pages` | yes | CONTENT_VALIDATED |
+| 921 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | PHP Coding Standards | `wordpress_plugins_roadmap/coding_standards/php_standards` | yes | COMPLETE |
+| 922 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | JavaScript Standards | `wordpress_plugins_roadmap/coding_standards/js_standards` | yes | COMPLETE |
+| 923 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | CSS Standards | `wordpress_plugins_roadmap/coding_standards/css_standards` | yes | COMPLETE |
+| 924 | wordpress_plugins_roadmap | Plugin Functionality | add_menu_page() | `wordpress_plugins_roadmap/admin_pages/add_menu_page` | yes | COMPLETE |
+| 925 | wordpress_plugins_roadmap | Plugin Functionality | add_submenu_page() | `wordpress_plugins_roadmap/admin_pages/add_submenu_page` | yes | COMPLETE |
+| 926 | wordpress_plugins_roadmap | Plugin Functionality | Settings Pages | `wordpress_plugins_roadmap/admin_pages/settings_pages` | yes | COMPLETE |
 | 927 | wordpress_plugins_roadmap | Plugin Functionality | register_setting() | `wordpress_plugins_roadmap/settings_api/register_setting` | yes | CONTENT_VALIDATED |
 | 928 | wordpress_plugins_roadmap | Plugin Functionality | add_settings_section() | `wordpress_plugins_roadmap/settings_api/add_settings_section` | yes | CONTENT_VALIDATED |
 | 929 | wordpress_plugins_roadmap | Plugin Functionality | add_settings_field() | `wordpress_plugins_roadmap/settings_api/add_settings_field` | yes | CONTENT_VALIDATED |
@@ -942,26 +942,26 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 934 | wordpress_plugins_roadmap | Plugin Functionality | Nested Shortcodes | `wordpress_plugins_roadmap/shortcodes/nested_shortcodes` | yes | CONTENT_VALIDATED |
 | 935 | wordpress_plugins_roadmap | Plugin Functionality | WP_Widget Class | `wordpress_plugins_roadmap/widgets/widget_class` | yes | CONTENT_VALIDATED |
 | 936 | wordpress_plugins_roadmap | Plugin Functionality | register_widget() | `wordpress_plugins_roadmap/widgets/register_widget` | yes | CONTENT_VALIDATED |
-| 937 | wordpress_plugins_roadmap | Plugin Functionality | Widget Methods (form, update, widget) | `wordpress_plugins_roadmap/widgets/widget_methods` | — | NOT_STARTED |
-| 938 | wordpress_plugins_roadmap | Database و wpdb | $wpdb Class | `wordpress_plugins_roadmap/wpdb_basics/wpdb_class` | — | NOT_STARTED |
-| 939 | wordpress_plugins_roadmap | Database و wpdb | SELECT Queries (get_results, get_row, get_var) | `wordpress_plugins_roadmap/wpdb_basics/select_queries` | — | NOT_STARTED |
-| 940 | wordpress_plugins_roadmap | Database و wpdb | INSERT, UPDATE, DELETE | `wordpress_plugins_roadmap/wpdb_basics/insert_update_delete` | — | NOT_STARTED |
-| 941 | wordpress_plugins_roadmap | Database و wpdb | Creating Custom Tables | `wordpress_plugins_roadmap/custom_tables/creating_tables` | — | NOT_STARTED |
-| 942 | wordpress_plugins_roadmap | Database و wpdb | dbDelta() Function | `wordpress_plugins_roadmap/custom_tables/dbdelta` | — | NOT_STARTED |
-| 943 | wordpress_plugins_roadmap | Database و wpdb | Table Operations | `wordpress_plugins_roadmap/custom_tables/table_operations` | — | NOT_STARTED |
-| 944 | wordpress_plugins_roadmap | Database و wpdb | $wpdb->prepare() | `wordpress_plugins_roadmap/data_sanitization/prepare` | — | NOT_STARTED |
-| 945 | wordpress_plugins_roadmap | Database و wpdb | Sanitize Functions | `wordpress_plugins_roadmap/data_sanitization/sanitize_functions` | — | NOT_STARTED |
-| 946 | wordpress_plugins_roadmap | Database و wpdb | Escape Functions | `wordpress_plugins_roadmap/data_sanitization/escape_functions` | — | NOT_STARTED |
-| 947 | wordpress_plugins_roadmap | AJAX في WordPress | wp_ajax_* Hooks | `wordpress_plugins_roadmap/ajax_basics/wp_ajax` | — | NOT_STARTED |
-| 948 | wordpress_plugins_roadmap | AJAX في WordPress | admin-ajax.php | `wordpress_plugins_roadmap/ajax_basics/admin_ajax` | — | NOT_STARTED |
-| 949 | wordpress_plugins_roadmap | AJAX في WordPress | AJAX Nonce Verification | `wordpress_plugins_roadmap/ajax_basics/ajax_nonce` | — | NOT_STARTED |
-| 950 | wordpress_plugins_roadmap | AJAX في WordPress | wp_localize_script() | `wordpress_plugins_roadmap/ajax_frontend/wp_localize_script` | — | NOT_STARTED |
-| 951 | wordpress_plugins_roadmap | AJAX في WordPress | Making AJAX Requests | `wordpress_plugins_roadmap/ajax_frontend/ajax_requests` | — | NOT_STARTED |
-| 952 | wordpress_plugins_roadmap | AJAX في WordPress | Handling AJAX Responses | `wordpress_plugins_roadmap/ajax_frontend/ajax_responses` | — | NOT_STARTED |
-| 953 | wordpress_plugins_roadmap | WordPress REST API | REST Routes | `wordpress_plugins_roadmap/rest_basics/rest_routes` | — | NOT_STARTED |
-| 954 | wordpress_plugins_roadmap | WordPress REST API | REST Endpoints | `wordpress_plugins_roadmap/rest_basics/rest_endpoints` | — | NOT_STARTED |
-| 955 | wordpress_plugins_roadmap | WordPress REST API | Making REST Requests | `wordpress_plugins_roadmap/rest_basics/rest_requests` | — | NOT_STARTED |
-| 956 | wordpress_plugins_roadmap | WordPress REST API | register_rest_route() | `wordpress_plugins_roadmap/custom_endpoints/register_rest_route` | — | NOT_STARTED |
+| 937 | wordpress_plugins_roadmap | Plugin Functionality | Widget Methods (form, update, widget) | `wordpress_plugins_roadmap/widgets/widget_methods` | yes | CONTENT_VALIDATED |
+| 938 | wordpress_plugins_roadmap | Database و wpdb | $wpdb Class | `wordpress_plugins_roadmap/wpdb_basics/wpdb_class` | yes | CONTENT_VALIDATED |
+| 939 | wordpress_plugins_roadmap | Database و wpdb | SELECT Queries (get_results, get_row, get_var) | `wordpress_plugins_roadmap/wpdb_basics/select_queries` | yes | CONTENT_VALIDATED |
+| 940 | wordpress_plugins_roadmap | Database و wpdb | INSERT, UPDATE, DELETE | `wordpress_plugins_roadmap/wpdb_basics/insert_update_delete` | yes | CONTENT_VALIDATED |
+| 941 | wordpress_plugins_roadmap | Database و wpdb | Creating Custom Tables | `wordpress_plugins_roadmap/custom_tables/creating_tables` | yes | COMPLETE |
+| 942 | wordpress_plugins_roadmap | Database و wpdb | dbDelta() Function | `wordpress_plugins_roadmap/custom_tables/dbdelta` | yes | COMPLETE |
+| 943 | wordpress_plugins_roadmap | Database و wpdb | Table Operations | `wordpress_plugins_roadmap/custom_tables/table_operations` | yes | CONTENT_VALIDATED |
+| 944 | wordpress_plugins_roadmap | Database و wpdb | $wpdb->prepare() | `wordpress_plugins_roadmap/data_sanitization/prepare` | yes | CONTENT_VALIDATED |
+| 945 | wordpress_plugins_roadmap | Database و wpdb | Sanitize Functions | `wordpress_plugins_roadmap/data_sanitization/sanitize_functions` | yes | CONTENT_VALIDATED |
+| 946 | wordpress_plugins_roadmap | Database و wpdb | Escape Functions | `wordpress_plugins_roadmap/data_sanitization/escape_functions` | yes | CONTENT_VALIDATED |
+| 947 | wordpress_plugins_roadmap | AJAX في WordPress | wp_ajax_* Hooks | `wordpress_plugins_roadmap/ajax_basics/wp_ajax` | yes | COMPLETE |
+| 948 | wordpress_plugins_roadmap | AJAX في WordPress | admin-ajax.php | `wordpress_plugins_roadmap/ajax_basics/admin_ajax` | yes | COMPLETE |
+| 949 | wordpress_plugins_roadmap | AJAX في WordPress | AJAX Nonce Verification | `wordpress_plugins_roadmap/ajax_basics/ajax_nonce` | yes | COMPLETE |
+| 950 | wordpress_plugins_roadmap | AJAX في WordPress | wp_localize_script() | `wordpress_plugins_roadmap/ajax_frontend/wp_localize_script` | yes | COMPLETE |
+| 951 | wordpress_plugins_roadmap | AJAX في WordPress | Making AJAX Requests | `wordpress_plugins_roadmap/ajax_frontend/ajax_requests` | yes | COMPLETE |
+| 952 | wordpress_plugins_roadmap | AJAX في WordPress | Handling AJAX Responses | `wordpress_plugins_roadmap/ajax_frontend/ajax_responses` | yes | COMPLETE |
+| 953 | wordpress_plugins_roadmap | WordPress REST API | REST Routes | `wordpress_plugins_roadmap/rest_basics/rest_routes` | yes | CONTENT_VALIDATED |
+| 954 | wordpress_plugins_roadmap | WordPress REST API | REST Endpoints | `wordpress_plugins_roadmap/rest_basics/rest_endpoints` | yes | CONTENT_VALIDATED |
+| 955 | wordpress_plugins_roadmap | WordPress REST API | Making REST Requests | `wordpress_plugins_roadmap/rest_basics/rest_requests` | yes | CONTENT_VALIDATED |
+| 956 | wordpress_plugins_roadmap | WordPress REST API | register_rest_route() | `wordpress_plugins_roadmap/custom_endpoints/register_rest_route` | yes | COMPLETE |
 | 957 | wordpress_plugins_roadmap | WordPress REST API | REST Callbacks | `wordpress_plugins_roadmap/custom_endpoints/rest_callbacks` | — | NOT_STARTED |
 | 958 | wordpress_plugins_roadmap | WordPress REST API | REST API Authentication | `wordpress_plugins_roadmap/custom_endpoints/rest_authentication` | — | NOT_STARTED |
 | 959 | wordpress_plugins_roadmap | Security الأمان | wp_nonce_field() | `wordpress_plugins_roadmap/nonces/wp_nonce_field` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 844 with a V3 replacement, 477 complete.
+Totals: 1014 original topics, 864 with a V3 replacement, 501 complete.
