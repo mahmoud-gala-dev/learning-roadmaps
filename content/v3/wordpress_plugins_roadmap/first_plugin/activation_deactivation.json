@@ -1,0 +1,453 @@
+{
+  "id": "wordpress_plugins_roadmap/first_plugin/activation_deactivation",
+  "lessonId": "activation_deactivation",
+  "slug": "activation_deactivation",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "first_plugin",
+  "topicId": "first_plugin",
+  "titleAr": "هوكس التفعيل والإيقاف",
+  "titleEn": "Activation و Deactivation Hooks",
+  "termEn": "activation hook",
+  "level": 3,
+  "difficulty": "intermediate",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/first_plugin/simple_plugin"
+  ],
+  "objectives": [
+    "تفرّق بين التفعيل وكل تحميل والإيقاف.",
+    "تنشئ خيارات افتراضية مرة واحدة.",
+    "تعمل ترحيل إصدار آمن.",
+    "تتجنب العمل الثقيل في كل طلب.",
+    "تنظّم مسؤوليات كل هوك."
+  ],
+  "terms": [
+    {
+      "ar": "تفعيل",
+      "en": "activation",
+      "meaning": "لحظة تشغيل الإضافة أول مرة."
+    },
+    {
+      "ar": "إيقاف",
+      "en": "deactivation",
+      "meaning": "لحظة تعطيلها."
+    },
+    {
+      "ar": "ترحيل",
+      "en": "migration",
+      "meaning": "تحديث بيانات قديمة لإصدار جديد."
+    },
+    {
+      "ar": "جدولة",
+      "en": "cron",
+      "meaning": "مهام مجدولة."
+    }
+  ],
+  "analogy": {
+    "text": "التفعيل زي افتتاح محل: بتجهز الرفوف واللافتة مرة واحدة. الإيقاف زي إغلاق مؤقت: بترجع المفاتيح وبتوقف الكهربا، لكن البضاعة بتفضل مكانها.\n\nوالحذف (uninstall) زي هدم المحل: بتشيل كل حاجة خالص.",
+    "examples": [
+      {
+        "scene": "افتتاح المحل",
+        "maps": "activation"
+      },
+      {
+        "scene": "إغلاق مؤقت",
+        "maps": "deactivation"
+      },
+      {
+        "scene": "هدم",
+        "maps": "uninstall"
+      }
+    ],
+    "diagram": "تنشيط → activation hook (مرة) → تشغيل عادي (كل طلب) → إيقاف → deactivation hook (مرة) → حذف → uninstall.php.",
+    "limits": "التشبيه مش بيوضح إن هوك التفعيل بيتنادى في عملية منفصلة قبل تحميل الإضافة كاملة، فمش كل شيء متاح جواه زي ما هو متاح في كل تحميل."
+  },
+  "what": "ثلاث لحظات مختلفة:\n\n- register_activation_hook: مرة عند التفعيل. مناسب لإنشاء جداول وخيارات افتراضية وflush للروابط وجدولة كرون.\n- كل تحميل: فحص إصدار، تسجيل هوكس، تحميل ترجمة. لازم يكون خفيف.\n- register_deactivation_hook: مرة عند الإيقاف. مناسب لإلغاء الكرون وflush.\n- uninstall.php: عند الحذف. مسح البيانات (اختياري وبحذر).\n\nقاعدة: أي عمل ثقيل مرة واحدة، مش كل طلب.",
+  "why": "العمل الثقيل في كل تحميل بيقتل أداء الموقع: كل زيارة بتدفع التمن. والتفعيل هو المكان الصح لتهيئة البيانات.\n\nوالفرق بين الإيقاف والحذف مهم: الإيقاف مؤقت، البيانات بتفضل.",
+  "introduction": "الدرس ده عن توقيت الكود: إيه اللي بيتعمل مرة واحدة عند التفعيل، وإيه اللي كل طلب، وإيه اللي عند الإيقاف. التوزيع الصح هو اللي بيفرق بين إضافة سريعة وإضافة بتخنق الموقع.",
+  "syntax": {
+    "code": "<?php\nregister_activation_hook(__FILE__, 'kotobi_activate');\nregister_deactivation_hook(__FILE__, 'kotobi_deactivate');\n\nfunction kotobi_activate(): void\n{\n    if (get_option('kotobi_settings') === false) {\n        add_option('kotobi_settings', ['per_page' => 10]);\n    }\n    if (get_option('kotobi_schema_version') === false) {\n        add_option('kotobi_schema_version', 1);\n    }\n    flush_rewrite_rules();\n}\n\nfunction kotobi_deactivate(): void\n{\n    wp_clear_scheduled_hook('kotobi_daily_sync');\n    flush_rewrite_rules();\n}",
+    "lang": "php",
+    "notes": [
+      "add_option مش update_option.",
+      "فحص الوجود قبل الإنشاء.",
+      "flush مرة واحدة.",
+      "إلغاء الكرون عند الإيقاف.",
+      "مفيش عمل ثقيل في كل تحميل."
+    ]
+  },
+  "examples": [
+    {
+      "title": "خيارات افتراضية",
+      "difficulty": "medium",
+      "objective": "تنشئ مرة واحدة بدون مسح الموجود.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// محاكاة روتين التفعيل: إنشاء خيارات افتراضية مرة واحدة\nfunction activatePlugin(array &$options, array $defaults): array\n{\n    $created = [];\n\n    foreach ($defaults as $key => $value) {\n        if (!array_key_exists($key, $options)) {\n            $options[$key] = $value;\n            $created[] = $key;\n        }\n    }\n\n    return $created;\n}\n\n$options = ['kotobi_books_per_page' => 12];\n\n$created = activatePlugin($options, [\n    'kotobi_books_per_page' => 10,\n    'kotobi_show_excerpt' => true,\n    'kotobi_schema_version' => 1,\n]);\n\necho 'اتعمل: ' . (($created === []) ? 'مفيش' : implode(', ', $created)) . PHP_EOL;\necho 'لكل صفحة: ' . $options['kotobi_books_per_page'] . PHP_EOL;\necho 'الإصدار: ' . $options['kotobi_schema_version'] . PHP_EOL;\necho 'إجمالي الخيارات: ' . count($options) . PHP_EOL;",
+      "lines": [
+        [
+          "array_key_exists",
+          "فحص الوجود."
+        ],
+        [
+          "إنشاء",
+          "للمفقود بس."
+        ],
+        [
+          "حفاظ",
+          "القيمة القديمة بتفضل."
+        ]
+      ],
+      "output": "اتعمل: kotobi_show_excerpt, kotobi_schema_version\nلكل صفحة: 12\nالإصدار: 1\nإجمالي الخيارات: 3",
+      "experiments": [
+        {
+          "change": "استخدم assignment مباشر",
+          "result": "القيمة القديمة بتتمسح."
+        },
+        {
+          "change": "شغّل التفعيل مرتين",
+          "result": "التاني مبيعملش حاجة."
+        }
+      ]
+    },
+    {
+      "title": "ترحيل إصدار",
+      "difficulty": "medium",
+      "objective": "تحدّث البيانات خطوة بخطوة.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// ترحيل إصدار المخطط عند التحديث\nfunction migrateSchema(array &$options, int $target): array\n{\n    $steps = [];\n    $current = (int) ($options['kotobi_schema_version'] ?? 0);\n\n    while ($current < $target) {\n        $current++;\n        $options['kotobi_schema_version'] = $current;\n        $steps[] = \"ترقية إلى $current\";\n    }\n\n    return $steps;\n}\n\n$options = ['kotobi_schema_version' => 1];\n$steps = migrateSchema($options, 4);\n\necho implode(PHP_EOL, $steps) . PHP_EOL;\necho 'الإصدار النهائي: ' . $options['kotobi_schema_version'] . PHP_EOL;\n\n// تشغيل تاني: مفيش خطوات\necho 'إعادة تشغيل: ' . (migrateSchema($options, 4) === [] ? 'مفيش حاجة' : 'فيه') . PHP_EOL;",
+      "lines": [
+        [
+          "حالي",
+          "من الخيارات."
+        ],
+        [
+          "حلقة",
+          "خطوة لكل إصدار."
+        ],
+        [
+          "حفظ",
+          "بعد كل خطوة."
+        ],
+        [
+          "أمان",
+          "إعادة التشغيل مفيش أثر."
+        ]
+      ],
+      "output": "ترقية إلى 2\nترقية إلى 3\nترقية إلى 4\nالإصدار النهائي: 4\nإعادة تشغيل: مفيش حاجة",
+      "experiments": [
+        {
+          "change": "ابدأ من 4",
+          "result": "مفيش خطوات."
+        },
+        {
+          "change": "استهدف 2",
+          "result": "خطوة واحدة."
+        }
+      ]
+    },
+    {
+      "title": "توزيع المسؤوليات",
+      "difficulty": "easy",
+      "objective": "تعرف كل عمل فين مكانه.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// ما ينفعش يتعمل عند التفعيل مقابل كل تحميل\nfunction runAt(string $when): array\n{\n    $table = [\n        'activation' => ['إنشاء جداول', 'خيارات افتراضية', 'flush rewrite', 'جدولة كرون'],\n        'every_load' => ['فحص إصدار', 'تحميل ترجمة', 'تسجيل هوكس'],\n        'deactivation' => ['إلغاء جدولة كرون', 'flush rewrite'],\n    ];\n\n    return $table[$when] ?? [];\n}\n\nforeach (['activation', 'every_load', 'deactivation'] as $when) {\n    echo $when . ':' . PHP_EOL;\n    foreach (runAt($when) as $task) {\n        echo '  - ' . $task . PHP_EOL;\n    }\n}\n\necho 'عدد مهام التفعيل: ' . count(runAt('activation')) . PHP_EOL;",
+      "lines": [
+        [
+          "تفعيل",
+          "مرة واحدة."
+        ],
+        [
+          "كل تحميل",
+          "خفيف."
+        ],
+        [
+          "إيقاف",
+          "تنظيف مؤقت."
+        ]
+      ],
+      "output": "activation:\n  - إنشاء جداول\n  - خيارات افتراضية\n  - flush rewrite\n  - جدولة كرون\nevery_load:\n  - فحص إصدار\n  - تحميل ترجمة\n  - تسجيل هوكس\ndeactivation:\n  - إلغاء جدولة كرون\n  - flush rewrite\nعدد مهام التفعيل: 4",
+      "experiments": [
+        {
+          "change": "انقل إنشاء الجداول لكل تحميل",
+          "result": "بطء شديد."
+        },
+        {
+          "change": "انسَ إلغاء الكرون",
+          "result": "مهام بتفضل تشتغل بعد الإيقاف."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "إنشاء في كل تحميل",
+      "lang": "php",
+      "wrong": "add_action('init', function () { createTables(); });",
+      "whyWrong": "بيتنفذ في كل زيارة.",
+      "error": "بطء شديد",
+      "right": "register_activation_hook(__FILE__, 'kotobi_create_tables');",
+      "prevent": "العمل الثقيل مرة واحدة."
+    },
+    {
+      "title": "update_option عند التفعيل",
+      "lang": "php",
+      "wrong": "update_option('kotobi_settings', ['per_page' => 10]);",
+      "whyWrong": "بيمسح إعدادات المستخدم عند إعادة التفعيل.",
+      "error": "فقدان إعدادات",
+      "right": "if (get_option('kotobi_settings') === false) { add_option('kotobi_settings', [...]); }",
+      "prevent": "add_option + فحص."
+    },
+    {
+      "title": "مفيش إلغاء كرون",
+      "lang": "php",
+      "wrong": "register_activation_hook(__FILE__, 'schedule');  // بدون deactivation",
+      "whyWrong": "المهمة بتفضل مجدولة بعد الإيقاف.",
+      "error": "مهام معلقة",
+      "right": "register_deactivation_hook(__FILE__, fn () => wp_clear_scheduled_hook('kotobi_daily_sync'));",
+      "prevent": "نظّم الجدولة وإلغاءها."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "هوك التفعيل مش بينفّذ",
+      "meaning": "الإضافة مفعّلة بمجلد مختلف أو ملف غلط.",
+      "fix": "راجع __FILE__ والمسار."
+    },
+    {
+      "error": "إعدادات بتتمسح",
+      "meaning": "update_option.",
+      "fix": "add_option مع فحص."
+    },
+    {
+      "error": "روابط 404 بعد التفعيل",
+      "meaning": "flush مش متنادى.",
+      "fix": "flush في هوك التفعيل."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "عمل ثقيل مرة واحدة.",
+      "add_option + فحص.",
+      "flush في التفعيل/الإيقاف.",
+      "إلغاء الكرون عند الإيقاف."
+    ],
+    "should": [
+      "رقم إصدار للمخطط.",
+      "ترحيل متدرج.",
+      "uninstall منفصل للحذف."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "deactivation",
+      "b": "uninstall",
+      "when": "الأول مؤقت؛ التاني حذف نهائي."
+    },
+    {
+      "a": "activation",
+      "b": "كل تحميل",
+      "when": "الأول للتهيئة؛ التاني للتسجيل الخفيف."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "هوك",
+      "level": "easy",
+      "task": "سجّل هوك تفعيل يضيف خيارًا افتراضيًا.",
+      "hint": "register_activation_hook.",
+      "solution": "<?php\nregister_activation_hook(__FILE__, function (): void {\n    if (get_option('kotobi_settings') === false) {\n        add_option('kotobi_settings', ['per_page' => 10]);\n    }\n});",
+      "tests": [
+        "هوك",
+        "add_option"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "ترحيل",
+      "level": "medium",
+      "task": "اكتب دالة ترقية إصدار المخطط.",
+      "hint": "while + إصدار حالي.",
+      "solution": "<?php\nfunction up(array &$o, int $t): void {\n    $c = (int) ($o['v'] ?? 0);\n    while ($c < $t) { $c++; $o['v'] = $c; }\n}",
+      "tests": [
+        "حلقة",
+        "حفظ"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "إيقاف",
+      "level": "hard",
+      "task": "اكتب هوك إيقاف يلغي كرون ويعمل flush.",
+      "hint": "wp_clear_scheduled_hook + flush_rewrite_rules.",
+      "solution": "<?php\nregister_deactivation_hook(__FILE__, function (): void {\n    wp_clear_scheduled_hook('kotobi_daily_sync');\n    flush_rewrite_rules();\n});",
+      "tests": [
+        "كرون",
+        "flush"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "فين مكان flush_rewrite_rules؟",
+      "options": [
+        "كل تحميل",
+        "هوك التفعيل والإيقاف",
+        "wp_footer",
+        "the_content"
+      ],
+      "answer": 1,
+      "whyRight": "مرة واحدة عند التغيير.",
+      "whyWrong": [
+        "بطء.",
+        "الإجابة الصحيحة.",
+        "للواجهة.",
+        "للمحتوى."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إيه الفرق بين الإيقاف والحذف؟",
+      "options": [
+        "مفيش فرق",
+        "الإيقاف مؤقت والبيانات تفضل",
+        "الحذف مؤقت",
+        "الإيقاف بيمسح البيانات"
+      ],
+      "answer": 1,
+      "whyRight": "الإيقاف مش بيمسح.",
+      "whyWrong": [
+        "فيه فرق.",
+        "الإجابة الصحيحة.",
+        "العكس.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "من المناسب إنشاء جداول في كل تحميل.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "ثقيل جدًا.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو استخدمت update_option في التفعيل؟",
+      "options": [
+        "مفيش حاجة",
+        "إعدادات المستخدم تتمسح",
+        "الإضافة تتعطل",
+        "خطأ فادح"
+      ],
+      "answer": 1,
+      "whyRight": "بيستبدل القيمة.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لإلغاء مهمة مجدولة نستخدم wp_clear_scheduled____.",
+      "answer": "_hook",
+      "whyRight": "wp_clear_scheduled_hook."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: إعدادات بتتمسح\nupdate_option('kotobi_settings', ['per_page' => 10]);",
+      "answer": "if (get_option('kotobi_settings') === false) {\n    add_option('kotobi_settings', ['per_page' => 10]);\n}",
+      "whyRight": "add_option مع فحص."
+    }
+  ],
+  "miniProject": {
+    "title": "دورة حياة كتبي",
+    "goal": "تفعيل بيجهز البيانات، إيقاف بينظف، وتحديث بيرحّل المخطط.",
+    "lang": "php",
+    "deliverable": "includes/lifecycle.php.",
+    "requirements": [
+      "خيارات افتراضية بadd_option.",
+      "رقم إصدار مخطط.",
+      "ترحيل متدرج.",
+      "flush في التفعيل والإيقاف.",
+      "إلغاء كرون عند الإيقاف."
+    ],
+    "steps": [
+      "اكتب هوك التفعيل.",
+      "أضف الترحيل.",
+      "اكتب هوك الإيقاف.",
+      "اختبر إعادة التفعيل.",
+      "اختبر التحديث."
+    ],
+    "starter": "<?php\nregister_activation_hook(__FILE__, 'kotobi_activate');\n",
+    "solution": "<?php\nregister_activation_hook(__FILE__, 'kotobi_activate');\nregister_deactivation_hook(__FILE__, 'kotobi_deactivate');\n\ndefine('KOTOBI_SCHEMA', 3);\n\nfunction kotobi_activate(): void\n{\n    if (get_option('kotobi_settings') === false) {\n        add_option('kotobi_settings', ['per_page' => 10, 'show_excerpt' => true]);\n    }\n\n    $current = (int) get_option('kotobi_schema_version', 0);\n    while ($current < KOTOBI_SCHEMA) {\n        $current++;\n        if ($current === 2) {\n            add_option('kotobi_cache_ttl', 3600);\n        }\n        update_option('kotobi_schema_version', $current);\n    }\n\n    if (!wp_next_scheduled('kotobi_daily_sync')) {\n        wp_schedule_event(time() + 3600, 'daily', 'kotobi_daily_sync');\n    }\n\n    flush_rewrite_rules();\n}\n\nfunction kotobi_deactivate(): void\n{\n    wp_clear_scheduled_hook('kotobi_daily_sync');\n    flush_rewrite_rules();\n}",
+    "solutionNotes": "التفعيل بيجهز بس المفقود، والترحيل متدرج، والكرون بيتجدول مرة واحدة وبيتلغي عند الإيقاف.",
+    "improvements": [
+      "أضف uninstall.php.",
+      "أضف سجل تغييرات.",
+      "أضف فحص توافق PHP."
+    ]
+  },
+  "summary": [
+    "ثقيل مرة واحدة.",
+    "add_option + فحص.",
+    "flush في التفعيل.",
+    "إلغاء الكرون عند الإيقاف.",
+    "ترحيل متدرج."
+  ],
+  "checklist": [
+    "أوزّع العمل صح.",
+    "أستخدم add_option.",
+    "ألغي الكرون.",
+    "أختبر إعادة التفعيل."
+  ],
+  "glossary": [
+    {
+      "ar": "تفعيل",
+      "en": "activation",
+      "meaning": "تشغيل أول مرة."
+    },
+    {
+      "ar": "إيقاف",
+      "en": "deactivation",
+      "meaning": "تعطيل مؤقت."
+    },
+    {
+      "ar": "ترحيل",
+      "en": "migration",
+      "meaning": "تحديث بيانات."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — Activation/Deactivation Hooks",
+      "url": "https://developer.wordpress.org/plugins/plugin-basics/activation-deactivation-hooks/"
+    },
+    {
+      "title": "WordPress — register_activation_hook",
+      "url": "https://developer.wordpress.org/reference/functions/register_activation_hook/"
+    },
+    {
+      "title": "WordPress — uninstall.php",
+      "url": "https://developer.wordpress.org/plugins/plugin-basics/uninstall-methods/"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/first_plugin/uninstall",
+  "nextNote": "الدرس الجاي عن هوك الحذف وتنظيف البيانات.",
+  "contentVersion": "3.0"
+}
