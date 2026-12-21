@@ -52,21 +52,40 @@ function indexOf(ek) {
 const chrome = ['google-chrome', 'google-chrome-stable', 'chromium'].find(b => { try { execFileSync('which', [b]); return true; } catch { return false; } });
 if (!chrome) { results.errors.push('no chrome binary found — render test skipped'); }
 
-for (const ek of sample) {
+// concurrent render: each lesson gets its own chrome profile; CONC at a time
+const CONC = Math.max(1, +(args[args.indexOf('--conc') + 1] || 1) || 1);
+const { execFile } = await import('child_process');
+const { promisify } = await import('util');
+const run = promisify(execFile);
+
+async function checkOne(ek) {
   const pos = indexOf(ek);
-  if (!pos) { results.errors.push(`${ek}: not in inventory`); continue; }
+  if (!pos) return { ek, error: 'not in inventory' };
   const url = 'file://' + path.join(ROOT, 'index.html') + '#' + pos[0] + '/L' + pos[1];
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'v3t-'));
   let dom = '';
   try {
-    dom = execFileSync(chrome, ['--headless=new', '--disable-gpu', '--no-sandbox', '--user-data-dir=' + prof, '--virtual-time-budget=6000', '--dump-dom', url], { encoding: 'utf8', timeout: 90000, maxBuffer: 128 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
-  } catch (e) { results.errors.push(`${ek}: chrome failed ${e.message}`); continue; }
+    const r = await run(chrome, ['--headless=new', '--disable-gpu', '--no-sandbox', '--user-data-dir=' + prof, '--virtual-time-budget=6000', '--dump-dom', url], { encoding: 'utf8', timeout: 90000, maxBuffer: 128 * 1024 * 1024 });
+    dom = r.stdout;
+  } catch (e) { return { ek, error: 'chrome failed ' + e.message }; }
   const missing = HEADS.filter(h => !dom.includes(h));
   const bad = /(<p>|<li>|<td>|<span>|<div>|<dd>)\s*(undefined|NaN)\s*</.test(dom.slice(dom.indexOf('v3card')));
   const ok = dom.includes('v3card') && !missing.length && !bad;
-  results.lessons.push({ ek, ok, missing, badValue: bad });
-  if (!ok) results.errors.push(`${ek}: missing=${missing.join(',')} badValue=${bad}`);
+  return { ek, ok, missing, badValue: bad };
 }
+
+let cursor = 0;
+async function worker() {
+  while (cursor < sample.length) {
+    const ek = sample[cursor++];
+    const r = await checkOne(ek);
+    if (r.error) { results.errors.push(`${ek}: ${r.error}`); continue; }
+    results.lessons.push({ ek: r.ek, ok: r.ok, missing: r.missing, badValue: r.badValue });
+    if (!r.ok) results.errors.push(`${ek}: missing=${r.missing.join(',')} badValue=${r.badValue}`);
+  }
+}
+await Promise.all(Array.from({ length: Math.min(CONC, sample.length) }, worker));
+results.lessons.sort((a, b) => a.ek.localeCompare(b.ek));
 
 // merge with existing evidence so a --only run does not erase earlier lessons
 const regPath = path.join(ROOT, 'reports/09-website-regression.json');
