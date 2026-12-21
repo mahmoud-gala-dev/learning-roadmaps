@@ -1,0 +1,430 @@
+{
+  "id": "nodejs_roadmap/graphql/apollo_server",
+  "roadmapId": "nodejs_roadmap",
+  "sectionId": "nodejs_advanced",
+  "topicId": "graphql",
+  "lessonId": "apollo_server",
+  "slug": "apollo-server",
+  "titleAr": "خادم Apollo",
+  "titleEn": "Apollo Server",
+  "difficulty": "advanced",
+  "level": 6,
+  "estimatedMinutes": 30,
+  "prerequisites": [
+    "nodejs_roadmap/graphql/graphql_basics"
+  ],
+  "objectives": [
+    "تعرف دور Apollo Server.",
+    "تعرّف typeDefs وresolvers.",
+    "تمرر سياق الطلب.",
+    "تعرف نقطة النهاية.",
+    "تفرق بين الاستعلام والتحويلة."
+  ],
+  "introduction": "Apollo Server بيشغل GraphQL فوق HTTP: بيقرأ المخطط والمحللات، ويستقبل استعلامات POST، ويحللها وينفذها ويرد بـdata وerrors.\n\nهو أشهر خادم GraphQL في Node، وبيشتغل مع Express أو لوحده.",
+  "what": "المكونات:\n\ntypeDefs: المخطط بصيغة SDL.\nresolvers: دوال لكل نوع وحقل.\ncontext: بيانات الطلب (المستخدم، القاعدة).\n\nوالتشغيل:\nconst server = new ApolloServer({ typeDefs, resolvers });\nawait server.start();\napp.use(\"/graphql\", expressMiddleware(server, { context }));\n\nوالعميل بيبعت POST فيه query وvariables.",
+  "termEn": "Apollo Server",
+  "why": "Apollo بيديك تحليل المخطط والتحقق منه وأخطاء منظمة وتكامل مع Express، فمتكتبش البروتوكول بنفسك.\n\nوالسياق هو المكان الصح للمصادقة والاتصال بالقاعدة، بدل تمريرها يدويًا لكل محلل.",
+  "analogy": {
+    "text": "فكّر في Apollo كموظف استقبال GraphQL: بياخد الطلب، يتأكد إنه مطابق للمخطط، يوزع الحقول على المختصين، ويجمع الرد.",
+    "examples": [
+      {
+        "scene": "مخطط معتمد.",
+        "maps": "typeDefs."
+      },
+      {
+        "scene": "مختصون.",
+        "maps": "resolvers."
+      },
+      {
+        "scene": "بيانات الزائر.",
+        "maps": "context."
+      }
+    ],
+    "diagram": "POST /graphql → validate → resolvers → data + errors",
+    "limits": "Apollo بيضيف طبقة تعلم وإعداد. والاستعلامات العميقة محتاجة حماية. والنسخ والتخزين المؤقت مختلفان عن REST."
+  },
+  "terms": [
+    {
+      "ar": "مخطط",
+      "en": "typeDefs",
+      "meaning": "تعريف الأنواع."
+    },
+    {
+      "ar": "محلل",
+      "en": "resolver",
+      "meaning": "دالة حقل."
+    },
+    {
+      "ar": "سياق",
+      "en": "context",
+      "meaning": "بيانات الطلب المشتركة."
+    },
+    {
+      "ar": "متغيرات",
+      "en": "variables",
+      "meaning": "قيم الاستعلام."
+    }
+  ],
+  "syntax": {
+    "code": "const { ApolloServer } = require(\"@apollo/server\");\nconst { expressMiddleware } = require(\"@apollo/server/express4\");\n\nconst server = new ApolloServer({ typeDefs, resolvers });\nawait server.start();\n\napp.use(\"/graphql\", express.json(), expressMiddleware(server, {\n  context: async ({ req }) => ({ user: req.user, db })\n}));",
+    "lang": "js",
+    "notes": [
+      "typeDefs وresolvers.",
+      "context لكل طلب.",
+      "expressMiddleware للتركيب.",
+      "POST /graphql."
+    ]
+  },
+  "examples": [
+    {
+      "title": "مخطط ومحللات",
+      "difficulty": "easy",
+      "objective": "تشغل استعلامًا على خادم مصغر.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "setup": "بدون حزم (محاكاة تنفيذ Apollo: لا يوجد خادم Apollo مثبت)",
+      "code": "const typeDefs = `#graphql\n  type Book { id: ID!, title: String! }\n  type Query { books: [Book!]! }\n`;\n\nconst resolvers = {\n  Query: { books: () => [{ id: \"1\", title: \"Node\" }] }\n};\n\nconst server = {\n  typeDefs,\n  resolvers,\n  async execute(operation, root) {\n    const fn = this.resolvers[operation.type][operation.field];\n    if (!fn) return { errors: [{ message: \"حقل غير معروف\" }] };\n    return { data: { [operation.field]: await fn(root, operation.args || {}, {}) } };\n  }\n};\n\n(async () => {\n  const r = await server.execute({ type: \"Query\", field: \"books\" });\n  console.log(Object.keys(r.data).join(\",\"));\n  console.log(r.data.books.length);\n  const bad = await server.execute({ type: \"Query\", field: \"missing\" });\n  console.log(bad.errors[0].message);\n})();",
+      "lines": [
+        [
+          "typeDefs",
+          "المخطط."
+        ],
+        [
+          "resolvers",
+          "الدوال."
+        ],
+        [
+          "execute",
+          "تشغيل."
+        ]
+      ],
+      "output": "books\n1\nحقل غير معروف",
+      "experiments": [
+        {
+          "change": "أضف حقلًا للمخطط",
+          "result": "محتاج resolver."
+        },
+        {
+          "change": "اطلب حقلًا غير معروف",
+          "result": "خطأ في errors."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "السياق والمصادقة",
+      "difficulty": "medium",
+      "objective": "تمنع غير المصرح عبر السياق.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "setup": "بدون حزم (محاكاة)",
+      "code": "const contextFactory = (req) => ({ user: req.user || null, db: { books: [{ id: \"1\", title: \"Node\" }] } });\n\nconst resolvers = {\n  Query: {\n    books: (parent, args, ctx) => {\n      if (!ctx.user) throw new Error(\"غير مصرح\");\n      return ctx.db.books;\n    }\n  }\n};\n\nconst run = (ctx) => {\n  try {\n    return { data: resolvers.Query.books(null, {}, ctx) };\n  } catch (e) {\n    return { errors: [{ message: e.message }] };\n  }\n};\n\nconst anon = run(contextFactory({}));\nconsole.log(anon.errors[0].message);\n\nconst user = run(contextFactory({ user: { id: 1 } }));\nconsole.log(user.data.length);",
+      "lines": [
+        [
+          "contextFactory",
+          "بيانات الطلب."
+        ],
+        [
+          "ctx.user",
+          "فحص الصلاحية."
+        ],
+        [
+          "errors",
+          "رد الخطأ."
+        ]
+      ],
+      "output": "غير مصرح\n1",
+      "experiments": [
+        {
+          "change": "مرر مستخدمًا",
+          "result": "البيانات ترجع."
+        },
+        {
+          "change": "شيل الفحص",
+          "result": "البيانات مكشوفة."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "تحويلة (Mutation)",
+      "difficulty": "hard",
+      "objective": "تنفذ تعديلًا عبر GraphQL.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "setup": "بدون حزم (محاكاة)",
+      "code": "const typeDefs = `#graphql\n  type Mutation { addBook(title: String!): Book! }\n`;\n\nconst db = { books: [] };\nconst resolvers = {\n  Mutation: {\n    addBook: (parent, args, ctx) => {\n      if (!args.title) throw new Error(\"العنوان مطلوب\");\n      const book = { id: String(ctx.db.books.length + 1), title: args.title };\n      ctx.db.books.push(book);\n      return book;\n    }\n  }\n};\n\nconst ctx = { db };\n\nconst created = resolvers.Mutation.addBook(null, { title: \"Node\" }, ctx);\nconsole.log(created.id, created.title, db.books.length);\n\ntry { resolvers.Mutation.addBook(null, {}, ctx); }\ncatch (e) { console.log(e.message, db.books.length); }",
+      "lines": [
+        [
+          "Mutation",
+          "تعديل."
+        ],
+        [
+          "ctx.db",
+          "حالة مشتركة."
+        ],
+        [
+          "تحقق",
+          "قبل الكتابة."
+        ]
+      ],
+      "output": "1 Node 1\nالعنوان مطلوب 1",
+      "experiments": [
+        {
+          "change": "أرسل عنوانًا فاضيًا",
+          "result": "خطأ بدون تغيير."
+        },
+        {
+          "change": "أضف تحققًا للنوع",
+          "result": "حماية أفضل."
+        }
+      ],
+      "related": []
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "سياق مشترك بين الطلبات",
+      "lang": "js",
+      "wrong": "const context = { user: null };",
+      "whyWrong": "كل طلب لازم سياقه الخاص.",
+      "error": "تسريب صلاحيات بين المستخدمين.",
+      "right": "context: async ({ req }) => ({ user: req.user })",
+      "prevent": "سياق لكل طلب."
+    },
+    {
+      "title": "تجاهل errors",
+      "lang": "js",
+      "wrong": "const { data } = await res.json();",
+      "whyWrong": "Apollo بيرجع 200 مع errors.",
+      "error": "بيانات ناقصة.",
+      "right": "if (body.errors) throw",
+      "prevent": "افحص errors."
+    },
+    {
+      "title": "استعلامات بلا حد",
+      "lang": "js",
+      "wrong": "// بلا حد عمق أو تعقيد",
+      "whyWrong": "استعلام واحد يعطل الخدمة.",
+      "error": "بطء شديد.",
+      "right": "حد للعمق والتعقيد",
+      "prevent": "حماية الاستعلامات."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "Cannot query field",
+      "meaning": "الحقل مش في المخطط.",
+      "fix": "أضفه لـtypeDefs."
+    },
+    {
+      "error": "Resolvers مش شغالة",
+      "meaning": "اسم النوع أو الحقل مختلف.",
+      "fix": "طابق الأسماء."
+    },
+    {
+      "error": "غير مصرح دائمًا",
+      "meaning": "السياق مش بيتمرر.",
+      "fix": "اضبط context في expressMiddleware."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "سياق لكل طلب.",
+      "فحص errors.",
+      "حد للعمق."
+    ],
+    "should": [
+      "مخطط صغير واضح.",
+      "تحقق مدخلات.",
+      "لوج للأخطاء."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "Apollo Server",
+      "b": "graphql-js",
+      "when": "Apollo أسرع إعدادًا، وgraphql-js أدنى مستوى."
+    },
+    {
+      "a": "Query",
+      "b": "Mutation",
+      "when": "الأول قراءة، والتاني تعديل."
+    },
+    {
+      "a": "context",
+      "b": "global",
+      "when": "السياق لكل طلب، والعام خطر."
+    }
+  ],
+  "exercises": [
+    {
+      "level": "easy",
+      "task": "عرّف Query بمحلل واحد.",
+      "hint": "resolvers",
+      "lang": "js",
+      "solution": "const resolvers = { Query: { books: () => [] } };"
+    },
+    {
+      "level": "medium",
+      "task": "مرر سياقًا فيه مستخدم.",
+      "hint": "context",
+      "lang": "js",
+      "solution": "context: async ({ req }) => ({ user: req.user })"
+    },
+    {
+      "level": "hard",
+      "task": "أضف Mutation بتحقق.",
+      "hint": "Mutation",
+      "lang": "js",
+      "solution": "Mutation: { addBook: (p, a, ctx) => { if (!a.title) throw new Error(\"مطلوب\"); } }"
+    },
+    {
+      "level": "real",
+      "task": "شغل Apollo على مشروعك واختبر استعلامًا.",
+      "hint": "/graphql",
+      "lang": "js",
+      "solution": "ثبت @apollo/server واركبه على Express واختبر POST /graphql."
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "فين بيانات الطلب في Apollo؟",
+      "options": [
+        "typeDefs",
+        "context",
+        "resolvers",
+        "schema"
+      ],
+      "answer": 1,
+      "whyRight": "context.",
+      "whyWrong": [
+        "ده المخطط.",
+        "صح.",
+        "ده الدوال.",
+        "ده التعريف."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "Apollo بيرجع 500 لكل خطأ في المحلل.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "غالبًا 200 مع errors.",
+      "whyWrong": [
+        "لأ.",
+        "صح."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي يحصل لو الحقل مش في المخطط؟",
+      "options": [
+        "بيتنفذ",
+        "خطأ تحقق",
+        "يتجاهل",
+        "بيتحول"
+      ],
+      "answer": 1,
+      "whyRight": "خطأ تحقق.",
+      "whyWrong": [
+        "لأ.",
+        "صح.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: new ApolloServer({ typeDefs, ____ })",
+      "answer": 0,
+      "options": [],
+      "whyRight": "resolvers.",
+      "modelAnswer": "new ApolloServer({ typeDefs, resolvers })"
+    },
+    {
+      "type": "explain",
+      "q": "اشرح ليه السياق لكل طلب.",
+      "answer": 0,
+      "whyRight": "لأنه بيحمل هوية المستخدم، ولو مشترك تتسرب الصلاحيات.",
+      "options": [],
+      "modelAnswer": "السياق بيحمل بيانات الطلب الحالي: المستخدم والاتصال بالقاعدة. لو أنشأته مرة واحدة خارج دالة الطلب، فكل الطلبات بتشوف نفس المستخدم، فمستخدم ممكن ياخد بيانات مستخدم تاني. عشان كده Apollo بيستقبل دالة context بتتنفذ لكل طلب."
+    }
+  ],
+  "miniProject": {
+    "title": "خادم مصغر",
+    "goal": "تبني مخططًا ومحللات وسياقًا واستعلامًا.",
+    "requirements": [
+      "Query وMutation.",
+      "سياق بمستخدم.",
+      "تحقق.",
+      "تنفيذ محلي."
+    ],
+    "steps": [
+      "عرّف المخطط.",
+      "اكتب المحللات.",
+      "أضف السياق.",
+      "نفذ."
+    ],
+    "lang": "js",
+    "starter": "const resolvers = {};\n// ابنِ الخادم",
+    "solution": "const typeDefs = `#graphql\n  type Book { id: ID!, title: String! }\n  type Query { books: [Book!]! }\n  type Mutation { addBook(title: String!): Book! }\n`;\n\nconst db = { books: [{ id: \"1\", title: \"Node\" }] };\n\nconst resolvers = {\n  Query: { books: (p, a, ctx) => { if (!ctx.user) throw new Error(\"غير مصرح\"); return ctx.db.books; } },\n  Mutation: { addBook: (p, a, ctx) => { if (!a.title) throw new Error(\"العنوان مطلوب\"); const b = { id: String(ctx.db.books.length + 1), title: a.title }; ctx.db.books.push(b); return b; } }\n};\n\nconst run = (type, field, args, ctx) => {\n  try { return { data: resolvers[type][field](null, args || {}, ctx) }; }\n  catch (e) { return { errors: [{ message: e.message }] }; }\n};\n\nconst ctx = { user: { id: 1 }, db };\nconsole.log(run(\"Query\", \"books\", {}, ctx).data.books.length);\nconsole.log(run(\"Mutation\", \"addBook\", { title: \"SQL\" }, ctx).data.id);\nconsole.log(run(\"Mutation\", \"addBook\", {}, ctx).errors[0].message);\nconsole.log(db.books.length);",
+    "solutionNotes": "المخطط والمحللات والسياق معرّفون، والتحقق بيمنع الكتابة الغلط، والعدد بيثبت إن الحالة متسقة.",
+    "improvements": [
+      "شغل Apollo حقيقيًا.",
+      "أضف حد عمق.",
+      "أضف لوج.",
+      "أضف اختبارات."
+    ],
+    "deliverable": "ملف apollo-demo.js + مخرجات التشغيل."
+  },
+  "summary": [
+    "Apollo خادم GraphQL فوق HTTP.",
+    "typeDefs وresolvers أساس الإعداد.",
+    "context لكل طلب.",
+    "الأخطاء في errors.",
+    "احمِ الاستعلامات."
+  ],
+  "checklist": [
+    "أعرّف مخططًا.",
+    "أكتب محللات.",
+    "أمرر سياقًا.",
+    "أختبر استعلامًا."
+  ],
+  "glossary": [
+    {
+      "ar": "مخطط",
+      "en": "typeDefs",
+      "meaning": "أنواع GraphQL."
+    },
+    {
+      "ar": "سياق",
+      "en": "context",
+      "meaning": "بيانات الطلب."
+    },
+    {
+      "ar": "تحويلة",
+      "en": "mutation",
+      "meaning": "تعديل."
+    }
+  ],
+  "references": [
+    {
+      "title": "Apollo — Getting started",
+      "url": "https://www.apollographql.com/docs/apollo-server/getting-started"
+    },
+    {
+      "title": "Apollo — Context",
+      "url": "https://www.apollographql.com/docs/apollo-server/data/context"
+    }
+  ],
+  "nextLessonId": "nodejs_roadmap/graphql/resolvers",
+  "contentVersion": "3.0"
+}
