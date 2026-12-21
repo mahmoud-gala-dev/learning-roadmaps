@@ -1,0 +1,461 @@
+{
+  "id": "wordpress_plugins_roadmap/metaboxes/save_post_meta",
+  "lessonId": "save_post_meta",
+  "slug": "save_post_meta",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "metaboxes",
+  "topicId": "metaboxes",
+  "titleAr": "حفظ قيم صندوق الميتا",
+  "titleEn": "Saving Post Meta",
+  "termEn": "save_post",
+  "level": 4,
+  "difficulty": "advanced",
+  "estimatedMinutes": 45,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/metaboxes/add_meta_box"
+  ],
+  "objectives": [
+    "تحفظ القيم على الهوك الصح.",
+    "تمرر كل شروط الحفظ بالترتيب.",
+    "تنظف القيم حسب النوع.",
+    "تتجنب الحفظ في autosave والمراجعات.",
+    "تتعامل مع الحذف والقيم الفاضية."
+  ],
+  "terms": [
+    {
+      "ar": "حفظ",
+      "en": "save_post",
+      "meaning": "هوك بيتنفذ عند حفظ المحتوى."
+    },
+    {
+      "ar": "حفظ تلقائي",
+      "en": "autosave",
+      "meaning": "حفظ مؤقت بدون تدخل المستخدم."
+    },
+    {
+      "ar": "مراجعة",
+      "en": "revision",
+      "meaning": "نسخة سابقة من المحتوى."
+    },
+    {
+      "ar": "قيمة فاضية",
+      "en": "empty value",
+      "meaning": "قيمة بتعني حذف الحقل."
+    }
+  ],
+  "analogy": {
+    "text": "الحفظ زي استلام طلب في المخزن: لازم تتأكد إن اللي سلّم له حق، وإن الطلب مكتمل، وإنه مش نسخة مكررة.\n\nولو استلمت من أي حد أو أي نسخة، المخزن بيتلخبط — وده اللي بيحصل لما الحفظ يشتغل في autosave أو بدون صلاحية.",
+    "examples": [
+      {
+        "scene": "التحقق من الهوية",
+        "maps": "nonce + capability"
+      },
+      {
+        "scene": "رفض النسخ المكررة",
+        "maps": "autosave/revision"
+      },
+      {
+        "scene": "فحص الطلب",
+        "maps": "sanitize"
+      }
+    ],
+    "diagram": "save_post → nonce → autosave/revision → capability → sanitize → update/delete meta.",
+    "limits": "التشبيه مش بيوضح إن save_post بيتنفذ أكتر من مرة (استيراد، تحرير سريع)، فلازم الكود يكون آمن للتكرار."
+  },
+  "what": "حفظ الميتا بأمان:\n\n- الهوك: save_post أو save_post_{type}.\n- تحقق من nonce.\n- تجاوز DOING_AUTOSAVE وwp_is_post_revision.\n- فحص current_user_can('edit_post', $post_id).\n- تنظيف كل قيمة.\n- update_post_meta للقيمة، delete_post_meta للفاضية.\n- تجنب الحلقات: ما تحفظش داخل save_post بدون حماية.\n\nالترتيب مهم: الفحوصات الرخيصة الأول، والكتابة آخر حاجة.",
+  "why": "الحفظ الغلط بيكتب بيانات في أوقات مش متوقعة: autosave بيمسح قيم، مراجعة بتنسخ بيانات، أو مستخدم بدون صلاحية بيعدل. وده من أكتر مصادر الأخطاء الغامضة في الإضافات.",
+  "introduction": "الدرس ده عن اللحظة اللي بتتحول فيها الحقول لبيانات محفوظة: إزاي تمرر كل شروط الأمان بالترتيب، تنظف القيم، وتتجنب الكتابة في autosave والمراجعات والحلقات.",
+  "syntax": {
+    "code": "<?php\nadd_action('save_post_kotobi_book', 'kotobi_save_book_meta', 10, 2);\n\nfunction kotobi_save_book_meta(int $post_id, WP_Post $post): void\n{\n    if (!isset($_POST['kotobi_book_meta_nonce']) || !wp_verify_nonce($_POST['kotobi_book_meta_nonce'], 'kotobi_book_meta')) {\n        return;\n    }\n\n    if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {\n        return;\n    }\n\n    if (wp_is_post_revision($post_id)) {\n        return;\n    }\n\n    if (!current_user_can('edit_post', $post_id)) {\n        return;\n    }\n\n    $isbn = sanitize_text_field(wp_unslash($_POST['kotobi_isbn'] ?? ''));\n    if ($isbn !== '' && preg_match('/^[0-9-]{10,17}$/', $isbn)) {\n        update_post_meta($post_id, '_kotobi_isbn', $isbn);\n    } else {\n        delete_post_meta($post_id, '_kotobi_isbn');\n    }\n}",
+    "lang": "php",
+    "notes": [
+      "nonce أولًا.",
+      "تجاوز autosave.",
+      "تجاوز المراجعة.",
+      "فحص الصلاحية.",
+      "تنظيف ثم كتابة."
+    ]
+  },
+  "examples": [
+    {
+      "title": "شروط الحفظ",
+      "difficulty": "medium",
+      "objective": "تمرر كل الشروط بالترتيب.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// شروط الحفظ: كل شرط لازم يعدي\nfunction saveGuards(array $context): array\n{\n    $errors = [];\n\n    if (!$context['nonce_present']) {\n        $errors[] = 'مفيش nonce';\n    } elseif (!$context['nonce_valid']) {\n        $errors[] = 'nonce غير صالح';\n    }\n    if ($context['autosave']) {\n        $errors[] = 'autosave';\n    }\n    if ($context['revision']) {\n        $errors[] = 'نسخة مراجعة';\n    }\n    if (!$context['can_edit']) {\n        $errors[] = 'مفيش صلاحية';\n    }\n\n    return $errors;\n}\n\n$cases = [\n    ['nonce_present' => false, 'nonce_valid' => false, 'autosave' => false, 'revision' => false, 'can_edit' => true],\n    ['nonce_present' => true, 'nonce_valid' => false, 'autosave' => false, 'revision' => false, 'can_edit' => true],\n    ['nonce_present' => true, 'nonce_valid' => true, 'autosave' => true, 'revision' => false, 'can_edit' => true],\n    ['nonce_present' => true, 'nonce_valid' => true, 'autosave' => false, 'revision' => true, 'can_edit' => true],\n    ['nonce_present' => true, 'nonce_valid' => true, 'autosave' => false, 'revision' => false, 'can_edit' => false],\n    ['nonce_present' => true, 'nonce_valid' => true, 'autosave' => false, 'revision' => false, 'can_edit' => true],\n];\n\nforeach ($cases as $i => $case) {\n    $errors = saveGuards($case);\n    echo 'حالة ' . ($i + 1) . ': ' . ($errors === [] ? 'يتم الحفظ' : implode(' | ', $errors)) . PHP_EOL;\n}",
+      "lines": [
+        [
+          "nonce",
+          "أول شرط."
+        ],
+        [
+          "autosave",
+          "تجاوز."
+        ],
+        [
+          "مراجعة",
+          "تجاوز."
+        ],
+        [
+          "صلاحية",
+          "أخيرًا قبل الكتابة."
+        ]
+      ],
+      "output": "حالة 1: مفيش nonce\nحالة 2: nonce غير صالح\nحالة 3: autosave\nحالة 4: نسخة مراجعة\nحالة 5: مفيش صلاحية\nحالة 6: يتم الحفظ",
+      "experiments": [
+        {
+          "change": "شيل شرط autosave",
+          "result": "قيم بتتمسح عند الحفظ التلقائي."
+        },
+        {
+          "change": "قدّم فحص الصلاحية",
+          "result": "بيصعب تشخيص المشاكل."
+        }
+      ]
+    },
+    {
+      "title": "تنظيف القيم",
+      "difficulty": "hard",
+      "objective": "تقبل الصالح وترفض الغلط.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// تنظيف القيم حسب النوع قبل الحفظ\nfunction sanitizeMeta(array $input): array\n{\n    $clean = [];\n\n    $isbn = trim((string) ($input['isbn'] ?? ''));\n    if ($isbn !== '' && preg_match('/^[0-9-]{10,17}$/', $isbn)) {\n        $clean['isbn'] = $isbn;\n    }\n\n    if (isset($input['pages'])) {\n        $pages = (int) $input['pages'];\n        if ($pages >= 1 && $pages <= 5000) {\n            $clean['pages'] = $pages;\n        }\n    }\n\n    if (isset($input['year'])) {\n        $year = (int) $input['year'];\n        if ($year >= 1500 && $year <= 2100) {\n            $clean['year'] = $year;\n        }\n    }\n\n    return $clean;\n}\n\n$cases = [\n    ['isbn' => '978-977-000-1', 'pages' => '320', 'year' => '2024'],\n    ['isbn' => 'bad', 'pages' => '-5', 'year' => '999'],\n    ['pages' => '10'],\n];\n\nforeach ($cases as $i => $input) {\n    echo 'حالة ' . ($i + 1) . ': ' . json_encode(sanitizeMeta($input), JSON_UNESCAPED_UNICODE) . PHP_EOL;\n}",
+      "lines": [
+        [
+          "isbn",
+          "نمط."
+        ],
+        [
+          "pages",
+          "نطاق."
+        ],
+        [
+          "year",
+          "نطاق."
+        ],
+        [
+          "رفض",
+          "مش بيتحفظ."
+        ]
+      ],
+      "output": "حالة 1: {\"isbn\":\"978-977-000-1\",\"pages\":320,\"year\":2024}\nحالة 2: []\nحالة 3: {\"pages\":10}",
+      "experiments": [
+        {
+          "change": "وسّع نطاق السنة",
+          "result": "قيم أكتر بتتقبل."
+        },
+        {
+          "change": "شيل التحقق من isbn",
+          "result": "قيم غلط بتتحفظ."
+        }
+      ]
+    },
+    {
+      "title": "تحديث أو حذف",
+      "difficulty": "medium",
+      "objective": "تتعامل مع القيمة الفاضية.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// تحديث أو حذف الحقل حسب القيمة\nfunction applyMeta(array &$meta, string $key, mixed $value, mixed $empty = ''): string\n{\n    if ($value === $empty || $value === null) {\n        if (array_key_exists($key, $meta)) {\n            unset($meta[$key]);\n            return 'حذف';\n        }\n        return 'مفيش تغيير';\n    }\n\n    if (isset($meta[$key]) && $meta[$key] === $value) {\n        return 'بدون تغيير';\n    }\n\n    $meta[$key] = $value;\n    return 'تحديث';\n}\n\n$meta = ['isbn' => '978-977-000-1'];\n\necho applyMeta($meta, 'isbn', '978-977-000-1') . PHP_EOL;\necho applyMeta($meta, 'isbn', '978-977-000-2') . PHP_EOL;\necho applyMeta($meta, 'pages', 320) . PHP_EOL;\necho applyMeta($meta, 'pages', '') . PHP_EOL;\necho json_encode($meta, JSON_UNESCAPED_UNICODE) . PHP_EOL;",
+      "lines": [
+        [
+          "فاضية",
+          "حذف."
+        ],
+        [
+          "نفس القيمة",
+          "بدون كتابة."
+        ],
+        [
+          "جديدة",
+          "تحديث."
+        ],
+        [
+          "نتيجة",
+          "مفاتيح نظيفة."
+        ]
+      ],
+      "output": "بدون تغيير\nتحديث\nتحديث\nحذف\n{\"isbn\":\"978-977-000-2\"}",
+      "experiments": [
+        {
+          "change": "خزّن القيمة الفاضية",
+          "result": "مفاتيح زايدة."
+        },
+        {
+          "change": "شيل فحص التساوي",
+          "result": "كتابة زايدة."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "حفظ بدون nonce",
+      "lang": "php",
+      "wrong": "add_action('save_post', function ($id) { update_post_meta($id, '_x', $_POST['x']); });",
+      "whyWrong": "أي طلب يقدر يكتب بيانات.",
+      "error": "ثغرة CSRF",
+      "right": "افحص nonce أولًا ثم الصلاحية.",
+      "prevent": "nonce + capability."
+    },
+    {
+      "title": "نسيان autosave",
+      "lang": "php",
+      "wrong": "بدون فحص DOING_AUTOSAVE",
+      "whyWrong": "الحفظ التلقائي بيمسح القيم.",
+      "error": "بيانات بتضيع",
+      "right": "if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) { return; }",
+      "prevent": "الشرط دايمًا."
+    },
+    {
+      "title": "حلقة حفظ",
+      "lang": "php",
+      "wrong": "update_post_meta ثم wp_update_post داخل save_post",
+      "whyWrong": "بيستدعي save_post تاني بلا نهاية.",
+      "error": "تعليق الطلب",
+      "right": "أزل الهوك قبل التحديث ثم أعده، أو استخدم دالة مستقلة.",
+      "prevent": "تجنّب تحديث المقال داخل الحفظ."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "القيمة مش بتتحفظ",
+      "meaning": "nonce أو اسم الحقل.",
+      "fix": "راجع الحقل والنونس."
+    },
+    {
+      "error": "القيمة بتتمسح",
+      "meaning": "autosave أو قيمة فاضية.",
+      "fix": "أضف الشروط."
+    },
+    {
+      "error": "الحفظ بيلف",
+      "meaning": "حلقة save_post.",
+      "fix": "أزل الهوك مؤقتًا."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "nonce.",
+      "تجاوز autosave/مراجعة.",
+      "فحص صلاحية.",
+      "تنظيف."
+    ],
+    "should": [
+      "save_post_{type}.",
+      "حذف للفاضي.",
+      "اختبار تكرار الحفظ."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "update_post_meta",
+      "b": "delete_post_meta",
+      "when": "الأول لقيمة؛ التاني لمسح."
+    },
+    {
+      "a": "save_post",
+      "b": "save_post_{type}",
+      "when": "الثاني أدق لنوع محدد."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "شروط",
+      "level": "easy",
+      "task": "اكتب أول ثلاثة شروط في معالج الحفظ.",
+      "hint": "nonce + autosave + revision.",
+      "solution": "<?php\nif (!isset($_POST['n']) || !wp_verify_nonce($_POST['n'], 'a')) return;\nif (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) return;\nif (wp_is_post_revision($post_id)) return;",
+      "tests": [
+        "nonce",
+        "autosave"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "تنظيف",
+      "level": "medium",
+      "task": "نظّف حقل ISBN قبل الحفظ.",
+      "hint": "sanitize_text_field + نمط.",
+      "solution": "<?php\n$isbn = sanitize_text_field(wp_unslash($_POST['isbn'] ?? ''));\nif (preg_match('/^[0-9-]{10,17}$/', $isbn)) {\n    update_post_meta($post_id, '_isbn', $isbn);\n}",
+      "tests": [
+        "تنظيف",
+        "نمط"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "حذف",
+      "level": "hard",
+      "task": "احذف الحقل لو القيمة فاضية.",
+      "hint": "delete_post_meta.",
+      "solution": "<?php\nif ($value === '') {\n    delete_post_meta($post_id, '_isbn');\n} else {\n    update_post_meta($post_id, '_isbn', $value);\n}",
+      "tests": [
+        "حذف",
+        "تحديث"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه أول شرط في معالج الحفظ؟",
+      "options": [
+        "تنظيف",
+        "nonce",
+        "update_post_meta",
+        "echo"
+      ],
+      "answer": 1,
+      "whyRight": "nonce أولًا.",
+      "whyWrong": [
+        "بعد الفحص.",
+        "الإجابة الصحيحة.",
+        "آخر خطوة.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "ليه نتجاوز autosave؟",
+      "options": [
+        "سرعة",
+        "القيم بتبقى ناقصة",
+        "أمان",
+        "ترجمة"
+      ],
+      "answer": 1,
+      "whyRight": "بيسبب فقدان بيانات.",
+      "whyWrong": [
+        "مش السبب.",
+        "الإجابة الصحيحة.",
+        "جزئيًا.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "save_post بيتنفذ مرة واحدة بس لكل حفظ.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "ممكن يتنفذ أكتر من مرة.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو حفظت مصفوفة داخل save_post مع wp_update_post؟",
+      "options": [
+        "مفيش حاجة",
+        "حلقة لا نهائية",
+        "بيتحفظ مرتين",
+        "خطأ"
+      ],
+      "answer": 1,
+      "whyRight": "استدعاء متكرر.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "أخطر من كده.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لتحديث حقل نستخدم update_post____.",
+      "answer": "_meta",
+      "whyRight": "update_post_meta."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: add_action('save_post', function ($id) { update_post_meta($id, '_x', $_POST['x']); });",
+      "answer": "add_action('save_post', function (int $id): void {\n    if (!isset($_POST['n']) || !wp_verify_nonce($_POST['n'], 'a')) return;\n    if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) return;\n    if (!current_user_can('edit_post', $id)) return;\n    update_post_meta($id, '_x', sanitize_text_field(wp_unslash($_POST['x'])));\n});",
+      "whyRight": "شروط + تنظيف."
+    }
+  ],
+  "miniProject": {
+    "title": "حفظ بيانات الكتاب",
+    "goal": "معالج حفظ كامل بالشروط والتنظيف والحذف.",
+    "lang": "php",
+    "deliverable": "admin/save-meta.php.",
+    "requirements": [
+      "nonce.",
+      "تجاوز autosave ومراجعة.",
+      "فحص صلاحية.",
+      "تنظيف لكل حقل.",
+      "حذف للفاضي."
+    ],
+    "steps": [
+      "اكتب المعالج.",
+      "أضف الشروط.",
+      "أضف التنظيف.",
+      "اربط بـsave_post.",
+      "اختبر الحالات."
+    ],
+    "starter": "<?php\nadd_action('save_post_kotobi_book', 'kotobi_save_meta', 10, 2);\n",
+    "solution": "<?php\nadd_action('save_post_kotobi_book', 'kotobi_save_meta', 10, 2);\n\nfunction kotobi_save_meta(int $post_id, WP_Post $post): void\n{\n    if (!isset($_POST['kotobi_book_meta_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['kotobi_book_meta_nonce'])), 'kotobi_book_meta')) {\n        return;\n    }\n\n    if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {\n        return;\n    }\n\n    if (wp_is_post_revision($post_id)) {\n        return;\n    }\n\n    if (!current_user_can('edit_post', $post_id)) {\n        return;\n    }\n\n    $isbn = sanitize_text_field(wp_unslash($_POST['kotobi_isbn'] ?? ''));\n    if ($isbn !== '' && preg_match('/^[0-9-]{10,17}$/', $isbn)) {\n        update_post_meta($post_id, '_kotobi_isbn', $isbn);\n    } else {\n        delete_post_meta($post_id, '_kotobi_isbn');\n    }\n\n    $pages = isset($_POST['kotobi_pages']) ? (int) $_POST['kotobi_pages'] : 0;\n    if ($pages >= 1 && $pages <= 5000) {\n        update_post_meta($post_id, '_kotobi_pages', $pages);\n    } else {\n        delete_post_meta($post_id, '_kotobi_pages');\n    }\n}",
+    "solutionNotes": "الترتيب: nonce، autosave، مراجعة، صلاحية، ثم تنظيف وكتابة. وكل قيمة فاضية بتحذف الحقل.",
+    "improvements": [
+      "أضف تحقق من النوع.",
+      "أضف سجل تغييرات.",
+      "أضف اختبارات."
+    ]
+  },
+  "summary": [
+    "nonce أولًا.",
+    "تجاوز autosave/مراجعة.",
+    "فحص صلاحية.",
+    "تنظيف ثم كتابة.",
+    "حذف للفاضي."
+  ],
+  "checklist": [
+    "أكتب المعالج.",
+    "أضيف الشروط.",
+    "أنظف القيم.",
+    "أختبر."
+  ],
+  "glossary": [
+    {
+      "ar": "حفظ",
+      "en": "save_post",
+      "meaning": "هوك الحفظ."
+    },
+    {
+      "ar": "autosave",
+      "en": "autosave",
+      "meaning": "حفظ تلقائي."
+    },
+    {
+      "ar": "مراجعة",
+      "en": "revision",
+      "meaning": "نسخة سابقة."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — save_post",
+      "url": "https://developer.wordpress.org/reference/hooks/save_post/"
+    },
+    {
+      "title": "WordPress — Custom Meta Boxes",
+      "url": "https://developer.wordpress.org/plugins/metadata/custom-meta-boxes/"
+    },
+    {
+      "title": "WordPress — update_post_meta",
+      "url": "https://developer.wordpress.org/reference/functions/update_post_meta/"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/metaboxes/get_post_meta",
+  "nextNote": "الدرس الجاي عن قراءة وتحديث الميتا بالتفصيل.",
+  "contentVersion": "3.0"
+}
