@@ -1,20 +1,20 @@
 # 08 — Content quality scorecard
 
-Generated: 2026-12-21T20:47:21.719Z
+Generated: 2026-12-21T20:49:14.171Z
 
 Method: each lesson is scored against the brief's eight weighted criteria. Every point comes from a measurable
 fact (field lengths, counts, validator result, executed example result, rendered page). Semantic quality —
 is the Arabic clear, is the analogy honest, is the explanation correct — is **not** machine-checkable and is
 flagged as pending editorial review rather than counted as passed.
 
-Lessons scored: **224**
+Lessons scored: **233**
 
 Average structural score: **95/100** (target 90)
 
 | roadmap | lessons scored | average |
 |---|---|---|
 | django_roadmap | 63 | 93 |
-| javascript_roadmap | 59 | 96 |
+| javascript_roadmap | 68 | 96 |
 | nextjs_roadmap | 42 | 96 |
 | react_roadmap | 60 | 95 |
 
@@ -108,7 +108,13 @@ Average structural score: **95/100** (target 90)
 | javascript_roadmap/dom_manipulation/remove_elements | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **92** |
 | javascript_roadmap/encapsulation/getters_setters | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
 | javascript_roadmap/encapsulation/private_fields | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
+| javascript_roadmap/error_handling/custom_errors | 14 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **99** |
+| javascript_roadmap/error_handling/throw | 13 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **98** |
+| javascript_roadmap/error_handling/try_catch | 14 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **99** |
+| javascript_roadmap/events/event_delegation | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | javascript_roadmap/events/event_listeners | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
+| javascript_roadmap/events/event_object | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
+| javascript_roadmap/events/event_propagation | 15 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
 | javascript_roadmap/function_advanced/callback | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **95** |
 | javascript_roadmap/function_advanced/higher_order | 11 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **94** |
 | javascript_roadmap/function_advanced/parameters | 11 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **95** |
@@ -125,6 +131,9 @@ Average structural score: **95/100** (target 90)
 | javascript_roadmap/loops/for_in_of | 10 | 20 | 8 | 15 | 10 | 10 | 10 | 10 | **93** |
 | javascript_roadmap/loops/for_loop | 12 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **97** |
 | javascript_roadmap/loops/while_loop | 12 | 20 | 8 | 14 | 10 | 10 | 10 | 10 | **94** |
+| javascript_roadmap/modules/default_named | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **92** |
+| javascript_roadmap/modules/dynamic_import | 13 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **92** |
+| javascript_roadmap/modules/import_export | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | javascript_roadmap/objects/object_basics | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **95** |
 | javascript_roadmap/objects/object_destructuring | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **95** |
 | javascript_roadmap/objects/object_methods | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **95** |

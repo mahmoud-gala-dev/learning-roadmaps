@@ -1,14 +1,14 @@
 # V3 content validation
 
-Generated: 2026-12-21T20:43:08.215Z
+Generated: 2026-12-21T20:47:59.056Z
 
-Lessons written: **224 / 1014** (22.09%)
+Lessons written: **233 / 1014** (22.98%)
 
 | roadmap | written | total |
 |---|---|---|
 | django_roadmap | 63 | 134 |
 | git_roadmap | 0 | 130 |
-| javascript_roadmap | 59 | 98 |
+| javascript_roadmap | 68 | 98 |
 | laravel_roadmap | 0 | 126 |
 | nextjs_roadmap | 42 | 95 |
 | nodejs_roadmap | 0 | 105 |

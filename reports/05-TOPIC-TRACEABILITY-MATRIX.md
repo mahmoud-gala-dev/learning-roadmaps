@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T20:47:21.353Z
+Generated: 2026-12-21T20:49:13.718Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -329,15 +329,15 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 321 | javascript_roadmap | التعامل مع DOM | تعديل المحتوى والخصائص | `javascript_roadmap/dom_manipulation/modify_elements` | yes | COMPLETE |
 | 322 | javascript_roadmap | التعامل مع DOM | حذف العناصر | `javascript_roadmap/dom_manipulation/remove_elements` | yes | COMPLETE |
 | 323 | javascript_roadmap | التعامل مع DOM | Event Listeners | `javascript_roadmap/events/event_listeners` | yes | COMPLETE |
-| 324 | javascript_roadmap | التعامل مع DOM | Event Object | `javascript_roadmap/events/event_object` | — | NOT_STARTED |
-| 325 | javascript_roadmap | التعامل مع DOM | Event Bubbling و Capturing | `javascript_roadmap/events/event_propagation` | — | NOT_STARTED |
-| 326 | javascript_roadmap | التعامل مع DOM | Event Delegation | `javascript_roadmap/events/event_delegation` | — | NOT_STARTED |
-| 327 | javascript_roadmap | المفاهيم المتقدمة | Import و Export | `javascript_roadmap/modules/import_export` | — | NOT_STARTED |
-| 328 | javascript_roadmap | المفاهيم المتقدمة | Default و Named Exports | `javascript_roadmap/modules/default_named` | — | NOT_STARTED |
-| 329 | javascript_roadmap | المفاهيم المتقدمة | Dynamic Imports | `javascript_roadmap/modules/dynamic_import` | — | NOT_STARTED |
-| 330 | javascript_roadmap | المفاهيم المتقدمة | Try/Catch/Finally | `javascript_roadmap/error_handling/try_catch` | — | NOT_STARTED |
-| 331 | javascript_roadmap | المفاهيم المتقدمة | Throw Statement | `javascript_roadmap/error_handling/throw` | — | NOT_STARTED |
-| 332 | javascript_roadmap | المفاهيم المتقدمة | Custom Error Objects | `javascript_roadmap/error_handling/custom_errors` | — | NOT_STARTED |
+| 324 | javascript_roadmap | التعامل مع DOM | Event Object | `javascript_roadmap/events/event_object` | yes | COMPLETE |
+| 325 | javascript_roadmap | التعامل مع DOM | Event Bubbling و Capturing | `javascript_roadmap/events/event_propagation` | yes | COMPLETE |
+| 326 | javascript_roadmap | التعامل مع DOM | Event Delegation | `javascript_roadmap/events/event_delegation` | yes | COMPLETE |
+| 327 | javascript_roadmap | المفاهيم المتقدمة | Import و Export | `javascript_roadmap/modules/import_export` | yes | COMPLETE |
+| 328 | javascript_roadmap | المفاهيم المتقدمة | Default و Named Exports | `javascript_roadmap/modules/default_named` | yes | COMPLETE |
+| 329 | javascript_roadmap | المفاهيم المتقدمة | Dynamic Imports | `javascript_roadmap/modules/dynamic_import` | yes | COMPLETE |
+| 330 | javascript_roadmap | المفاهيم المتقدمة | Try/Catch/Finally | `javascript_roadmap/error_handling/try_catch` | yes | COMPLETE |
+| 331 | javascript_roadmap | المفاهيم المتقدمة | Throw Statement | `javascript_roadmap/error_handling/throw` | yes | COMPLETE |
+| 332 | javascript_roadmap | المفاهيم المتقدمة | Custom Error Objects | `javascript_roadmap/error_handling/custom_errors` | yes | COMPLETE |
 | 333 | javascript_roadmap | المفاهيم المتقدمة | أساسيات Regex | `javascript_roadmap/regex/regex_basics` | — | NOT_STARTED |
 | 334 | javascript_roadmap | المفاهيم المتقدمة | Regex Methods (test, match, replace) | `javascript_roadmap/regex/regex_methods` | — | NOT_STARTED |
 | 335 | javascript_roadmap | المفاهيم المتقدمة | Patterns و Flags | `javascript_roadmap/regex/regex_patterns` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 224 with a V3 replacement, 224 complete.
+Totals: 1014 original topics, 233 with a V3 replacement, 233 complete.
