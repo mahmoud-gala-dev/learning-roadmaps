@@ -1,0 +1,466 @@
+{
+  "id": "nodejs_roadmap/process_management/kubernetes",
+  "roadmapId": "nodejs_roadmap",
+  "sectionId": "nodejs_deployment",
+  "topicId": "process_management",
+  "lessonId": "kubernetes",
+  "slug": "kubernetes",
+  "titleAr": "Kubernetes لـNode",
+  "titleEn": "Kubernetes",
+  "difficulty": "advanced",
+  "level": 6,
+  "estimatedMinutes": 35,
+  "prerequisites": [
+    "nodejs_roadmap/process_management/docker"
+  ],
+  "objectives": [
+    "تعرف Deployment وService.",
+    "تكتب manifest.",
+    "تضبط الفحوصات.",
+    "تحدد الموارد.",
+    "تعرف التوسع الذاتي."
+  ],
+  "introduction": "Kubernetes بيدير حاوياتك على مجموعة خوادم: يعيد تشغيل اللي يقع، ويوزع النسخ، ويوجه الشبكة للنسخ الجاهزة بس.\n\nملفات YAML هنا محتوى manifests، مش كود بينفذ، وعلامتها run:false. الأمثلة القابلة للتشغيل دوال JS بتفحص الإعداد، لأن عنقود Kubernetes مش متاح في بيئة الشرح.",
+  "what": "الموارد:\n\nPod: أصغر وحدة تشغيل.\nDeployment: يدير النسخ والتحديث.\nService: عنوان ثابت وموازنة.\nreadinessProbe: هل النسخة جاهزة.\nlivenessProbe: هل النسخة حية.\nresources: طلبات وحدود.\n\nوHPA بيوسع تلقائيًا حسب الحمل.",
+  "termEn": "Kubernetes",
+  "why": "الفرق بين readiness وliveness مهم: الأولى تمنع توجيه الترافيك لنسخة غير جاهزة، والتانية تعيد تشغيل نسخة معلقة.\n\nوحدود الذاكرة بتمنع نسخة واحدة من إسقاط الخادم.",
+  "analogy": {
+    "text": "فكّر في Kubernetes كمدير فرع كبير: عنده عدة فروع (خوادم)، ويوزع العمال (pods)، ولو واحد تعب يجيب بداله، والاستقبال (Service) بيوجه العملاء للعمال الجاهزين بس.\n\nولو عميل وصل لعامل لسه بيجهز، الاستقبال بيحوله لغيره.",
+    "examples": [
+      {
+        "scene": "عمال متعددون.",
+        "maps": "replicas."
+      },
+      {
+        "scene": "استقبال موحد.",
+        "maps": "Service."
+      },
+      {
+        "scene": "جاهز أو لا.",
+        "maps": "readinessProbe."
+      }
+    ],
+    "diagram": "Service -> pods (ready) -> container:3000",
+    "limits": "التشغيل معقد. وحدود غير مضبوطة تسبب قتل النسخ (OOMKilled). والتحقيق محتاج kubectl logs وdescribe."
+  },
+  "terms": [
+    {
+      "ar": "نسخة",
+      "en": "replica",
+      "meaning": "نسخة من pod."
+    },
+    {
+      "ar": "خدمة",
+      "en": "Service",
+      "meaning": "عنوان وموازنة."
+    },
+    {
+      "ar": "فحص جاهزية",
+      "en": "readinessProbe",
+      "meaning": "هل تستقبل ترافيك."
+    },
+    {
+      "ar": "حد موارد",
+      "en": "resource limit",
+      "meaning": "سقف ذاكرة أو معالج."
+    }
+  ],
+  "syntax": {
+    "code": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: books-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: books-api\n  template:\n    metadata:\n      labels:\n        app: books-api\n    spec:\n      containers:\n        - name: api\n          image: ghcr.io/mahmoud/books-api:1.4.0\n          ports:\n            - containerPort: 3000\n          readinessProbe:\n            httpGet:\n              path: /health\n              port: 3000\n          resources:\n            limits:\n              memory: 300Mi",
+    "lang": "yaml",
+    "notes": [
+      "replicas للنسخ.",
+      "readinessProbe للجاهزية.",
+      "limits للسقف.",
+      "labels تربط Service."
+    ]
+  },
+  "examples": [
+    {
+      "title": "Deployment",
+      "difficulty": "medium",
+      "objective": "تصف نسخًا بفحص جاهزية.",
+      "lang": "yaml",
+      "run": false,
+      "runtime": "kubectl",
+      "setup": "محتاج عنقود Kubernetes — ده manifest يتطبق بـkubectl apply، مش بيتشغل بالمشغل",
+      "code": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: books-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: books-api\n  template:\n    metadata:\n      labels:\n        app: books-api\n    spec:\n      containers:\n        - name: api\n          image: ghcr.io/mahmoud/books-api:1.4.0\n          ports:\n            - containerPort: 3000\n          readinessProbe:\n            httpGet:\n              path: /health\n              port: 3000\n          resources:\n            limits:\n              memory: 300Mi",
+      "lines": [
+        [
+          "replicas",
+          "عدد النسخ."
+        ],
+        [
+          "readinessProbe",
+          "الجاهزية."
+        ],
+        [
+          "limits",
+          "سقف الذاكرة."
+        ]
+      ],
+      "output": "kubectl apply يرجع deployment.apps/books-api created.",
+      "experiments": [
+        {
+          "change": "replicas: 0",
+          "result": "مفيش نسخ، والخدمة لا تستجيب."
+        },
+        {
+          "change": "شيل readinessProbe",
+          "result": "ترافيك يوصل لنسخة غير جاهزة."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "Service",
+      "difficulty": "easy",
+      "objective": "توجه الترافيك للنسخ.",
+      "lang": "yaml",
+      "run": false,
+      "runtime": "kubectl",
+      "setup": "محتاج عنقود Kubernetes — ده manifest يتطبق بـkubectl apply، مش بيتشغل بالمشغل",
+      "code": "apiVersion: v1\nkind: Service\nmetadata:\n  name: books-api\nspec:\n  selector:\n    app: books-api\n  ports:\n    - port: 80\n      targetPort: 3000\n  type: ClusterIP",
+      "lines": [
+        [
+          "selector",
+          "يربط بالـpods."
+        ],
+        [
+          "port",
+          "منفذ الخدمة."
+        ],
+        [
+          "targetPort",
+          "منفذ الحاوية."
+        ]
+      ],
+      "output": "kubectl apply يرجع service/books-api created.",
+      "experiments": [
+        {
+          "change": "selector غلط",
+          "result": "مفيش endpoints."
+        },
+        {
+          "change": "type: LoadBalancer",
+          "result": "عنوان خارجي."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "قراءة manifest",
+      "difficulty": "medium",
+      "objective": "تحلل YAML مبسطًا.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "setup": "بدون حزم — محلل YAML مبسط بـJS، بديل عن مكتبة yaml",
+      "code": "const parseManifest = (text) => {\n  const doc = {};\n  const stack = [{ indent: -1, node: doc }];\n  for (const raw of text.split(\"\\n\")) {\n    if (!raw.trim() || raw.trim().startsWith(\"#\")) continue;\n    const indent = raw.length - raw.trimStart().length;\n    const line = raw.trim();\n    const [k, ...rest] = line.split(\":\");\n    const value = rest.join(\":\").trim();\n    while (stack.length > 1 && stack[stack.length - 1].indent >= indent) stack.pop();\n    const parent = stack[stack.length - 1].node;\n    if (value === \"\") {\n      const node = {};\n      parent[k.trim()] = node;\n      stack.push({ indent, node });\n    } else {\n      parent[k.trim()] = value;\n    }\n  }\n  return doc;\n};\n\nconst doc = parseManifest(\"kind: Deployment\\nmetadata:\\n  name: books-api\\nspec:\\n  replicas: 3\");\nconsole.log(doc.kind);\nconsole.log(doc.metadata.name);\nconsole.log(doc.spec.replicas);",
+      "lines": [
+        [
+          "indent",
+          "مستوى السطر."
+        ],
+        [
+          "stack",
+          "المسار الحالي."
+        ],
+        [
+          "pop",
+          "رجوع للمستوى الأعلى."
+        ]
+      ],
+      "output": "Deployment\nbooks-api\n3",
+      "experiments": [
+        {
+          "change": "أضف مفتاحًا بمستوى أعمق",
+          "result": "يدخل في الكائن الأعمق."
+        },
+        {
+          "change": "أضف سطرًا يبدأ بـ-",
+          "result": "يحتاج معالجة القوائم."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "فحص إعداد النشر",
+      "difficulty": "hard",
+      "objective": "تكتشف إعدادات خطر.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "setup": "بدون حزم — دوال JS فقط، تفحص كائنًا يمثل manifest",
+      "code": "const audit = (d) => {\n  const problems = [];\n  if (!d.replicas || d.replicas < 2) problems.push(\"replicas أقل من 2\");\n  for (const c of d.containers) {\n    if (!c.readiness) problems.push(`${c.name}: مفيش readinessProbe`);\n    if (!c.memoryLimit) problems.push(`${c.name}: مفيش حد ذاكرة`);\n    if (c.image.endsWith(\":latest\")) problems.push(`${c.name}: وسم latest`);\n  }\n  return problems;\n};\n\nconst good = { replicas: 3, containers: [{ name: \"api\", image: \"app:1.4.0\", readiness: \"/health\", memoryLimit: \"300Mi\" }] };\nconsole.log(audit(good).length);\nconst bad = { replicas: 1, containers: [{ name: \"api\", image: \"app:latest\" }] };\nconsole.log(audit(bad).length);\nconsole.log(audit(bad)[0]);",
+      "lines": [
+        [
+          "replicas",
+          "عدد النسخ."
+        ],
+        [
+          "readiness",
+          "فحص الجاهزية."
+        ],
+        [
+          "latest",
+          "وسم خطر."
+        ]
+      ],
+      "output": "0\n4\nreplicas أقل من 2",
+      "experiments": [
+        {
+          "change": "replicas: 1",
+          "result": "مشكلة واحدة على الأقل."
+        },
+        {
+          "change": "أضف memoryLimit",
+          "result": "عدد المشاكل يقل."
+        }
+      ],
+      "related": []
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "الاعتماد على liveness فقط",
+      "lang": "yaml",
+      "wrong": "livenessProbe:\n  httpGet:\n    path: /health\n    port: 3000",
+      "whyWrong": "النسخة اللي لسه بتحمّل بتستقبل ترافيك.",
+      "error": "أخطاء 502 عند النشر.",
+      "right": "readinessProbe:\n  httpGet:\n    path: /health\n    port: 3000",
+      "prevent": "readiness للنشر، liveness للتعليق."
+    },
+    {
+      "title": "وسم latest",
+      "lang": "yaml",
+      "wrong": "image: ghcr.io/mahmoud/books-api:latest",
+      "whyWrong": "كل نشر بيسحب نسخة مختلفة بلا تتبع.",
+      "error": "نشر غير قابل للتكرار.",
+      "right": "image: ghcr.io/mahmoud/books-api:1.4.0",
+      "prevent": "وسم إصدار ثابت."
+    },
+    {
+      "title": "بلا حدود موارد",
+      "lang": "yaml",
+      "wrong": "containers:\n  - name: api\n    image: ghcr.io/mahmoud/books-api:1.4.0",
+      "whyWrong": "نسخة واحدة تقدر تستهلك ذاكرة الخادم.",
+      "error": "OOMKilled أو إسقاط العقدة.",
+      "right": "resources:\n  limits:\n    memory: 300Mi",
+      "prevent": "طلبات وحدود."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "CrashLoopBackOff",
+      "meaning": "الحاوية بتقع عند الإقلاع.",
+      "fix": "kubectl logs وdescribe."
+    },
+    {
+      "error": "مفيش endpoints",
+      "meaning": "selector لا يطابق labels.",
+      "fix": "طابق التسميات."
+    },
+    {
+      "error": "OOMKilled",
+      "meaning": "تجاوز حد الذاكرة.",
+      "fix": "ارفع الحد أو أصلح التسريب."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "readinessProbe.",
+      "وسم إصدار.",
+      "حدود موارد."
+    ],
+    "should": [
+      "replicas 2 أو أكثر.",
+      "HPA.",
+      "ConfigMap للإعداد."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "readiness",
+      "b": "liveness",
+      "when": "الأول للجاهزية، والتاني للتعليق."
+    },
+    {
+      "a": "Deployment",
+      "b": "StatefulSet",
+      "when": "الأول بلا حالة، والتاني بهوية وتخزين."
+    },
+    {
+      "a": "ClusterIP",
+      "b": "LoadBalancer",
+      "when": "الأول داخلي، والتاني خارجي."
+    }
+  ],
+  "exercises": [
+    {
+      "level": "easy",
+      "task": "اكتب Deployment بثلاث نسخ وصورة بوسم 1.4.0.",
+      "hint": "replicas",
+      "lang": "yaml",
+      "solution": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: books-api\nspec:\n  replicas: 3\n  template:\n    spec:\n      containers:\n        - name: api\n          image: ghcr.io/mahmoud/books-api:1.4.0"
+    },
+    {
+      "level": "medium",
+      "task": "أضف readinessProbe على /health.",
+      "hint": "httpGet",
+      "lang": "yaml",
+      "solution": "readinessProbe:\n  httpGet:\n    path: /health\n    port: 3000"
+    },
+    {
+      "level": "hard",
+      "task": "أضف حدود ذاكرة 300Mi.",
+      "hint": "limits",
+      "lang": "yaml",
+      "solution": "resources:\n  limits:\n    memory: 300Mi"
+    },
+    {
+      "level": "real",
+      "task": "افحص manifest واطبع رسائل المشاكل.",
+      "hint": "filter",
+      "lang": "js",
+      "solution": "const checks = [\n  [(m) => m.spec.replicas >= 2, \"replicas أقل من 2\"],\n  [(m) => !m.spec.template.spec.containers[0].image.endsWith(\":latest\"), \"وسم latest\"]\n];\nconsole.log(checks.filter(([fn]) => !fn(manifest)).map(([, msg]) => msg));"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه اللي يمنع توجيه الترافيك لنسخة غير جاهزة؟",
+      "options": [
+        "livenessProbe",
+        "readinessProbe",
+        "HPA",
+        "Service"
+      ],
+      "answer": 1,
+      "whyRight": "readiness.",
+      "whyWrong": [
+        "لأ.",
+        "صح.",
+        "للتوسع.",
+        "للتوجيه."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "وسم latest يجعل النشر قابلًا للتكرار.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "العكس.",
+      "whyWrong": [
+        "لأ.",
+        "صح."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي يحصل لو selector لا يطابق labels؟",
+      "options": [
+        "يعمل",
+        "مفيش endpoints",
+        "يعيد التشغيل",
+        "يتوسع"
+      ],
+      "answer": 1,
+      "whyRight": "مفيش endpoints.",
+      "whyWrong": [
+        "لأ.",
+        "صح.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: resources: { ____: { memory: 300Mi } }",
+      "answer": 0,
+      "options": [],
+      "whyRight": "limits.",
+      "modelAnswer": "resources: { limits: { memory: 300Mi } }"
+    },
+    {
+      "type": "explain",
+      "q": "اشرح الفرق بين readiness وliveness.",
+      "answer": 0,
+      "whyRight": "readiness تمنع الترافيك، وliveness تعيد التشغيل عند التعليق.",
+      "options": [],
+      "modelAnswer": "readinessProbe بتقول للـService هل النسخة جاهزة تستقبل ترافيك؛ لو فشلت، النسخة تتشال من الـendpoints لحد ما تنجح، من غير إعادة تشغيل. livenessProbe بتقول هل النسخة لسه حية؛ لو فشلت بشكل متكرر، Kubernetes بيعيد تشغيلها. الخلط بينهم بيسبب إما ترافيك لنسخة غير جاهزة، أو إعادة تشغيل متكررة لتطبيق بطيء في الإقلاع."
+    }
+  ],
+  "miniProject": {
+    "title": "فحص manifest",
+    "goal": "تبني فاحصًا لقواعد النشر.",
+    "requirements": [
+      "replicas 2 أو أكثر.",
+      "readinessProbe.",
+      "حد ذاكرة.",
+      "وسم إصدار."
+    ],
+    "steps": [
+      "عرّف القواعد.",
+      "افحص.",
+      "اطبع الفشل.",
+      "أصلح الملف."
+    ],
+    "lang": "js",
+    "starter": "const checks = [];\n// اكتب الفاحص",
+    "solution": "const manifest = {\n  kind: \"Deployment\",\n  metadata: { name: \"books-api\" },\n  spec: {\n    replicas: 3,\n    template: {\n      spec: {\n        containers: [\n          {\n            name: \"api\",\n            image: \"ghcr.io/mahmoud/books-api:1.4.0\",\n            readinessProbe: { httpGet: { path: \"/health\", port: 3000 } },\n            resources: { limits: { memory: \"300Mi\" } }\n          }\n        ]\n      }\n    }\n  }\n};\n\nconst checks = [\n  [\"replicas >= 2\", (m) => m.spec.replicas >= 2],\n  [\"readinessProbe\", (m) => Boolean(m.spec.template.spec.containers[0].readinessProbe)],\n  [\"حد ذاكرة\", (m) => Boolean(m.spec.template.spec.containers[0].resources.limits.memory)],\n  [\"وسم ليس latest\", (m) => !m.spec.template.spec.containers[0].image.endsWith(\":latest\")]\n];\n\nconst failed = checks.filter(([, fn]) => !fn(manifest)).map(([name]) => name);\nconsole.log(checks.length);\nconsole.log(failed.length);\n\nconst broken = JSON.parse(JSON.stringify(manifest));\ndelete broken.spec.template.spec.containers[0].readinessProbe;\nbroken.spec.template.spec.containers[0].image = \"app:latest\";\nconsole.log(checks.filter(([, fn]) => !fn(broken)).length);",
+    "solutionNotes": "كل قاعدة دالة على الكائن، والفشل بيتجمع في قائمة واضحة قبل النشر.",
+    "improvements": [
+      "استخدم مكتبة yaml حقيقية.",
+      "أضف فحص Service.",
+      "أضف CI.",
+      "أضف kubeconform."
+    ],
+    "deliverable": "ملف manifest-audit.js + مخرجات التشغيل."
+  },
+  "summary": [
+    "Deployment يدير النسخ.",
+    "Service يوجه الترافيك.",
+    "readiness قبل liveness.",
+    "وسم إصدار لا latest.",
+    "حدود موارد إلزامية."
+  ],
+  "checklist": [
+    "أكتب manifest.",
+    "أضيف فحوصات.",
+    "أحدد موارد.",
+    "أفحص القواعد."
+  ],
+  "glossary": [
+    {
+      "ar": "نسخة",
+      "en": "replica",
+      "meaning": "pod."
+    },
+    {
+      "ar": "خدمة",
+      "en": "Service",
+      "meaning": "توجيه."
+    },
+    {
+      "ar": "فحص",
+      "en": "probe",
+      "meaning": "اختبار حالة."
+    }
+  ],
+  "references": [
+    {
+      "title": "Kubernetes — Deployments",
+      "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+    },
+    {
+      "title": "Kubernetes — Configure probes",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"
+    }
+  ],
+  "nextLessonId": "nodejs_roadmap/logging_monitoring/winston",
+  "contentVersion": "3.0"
+}
