@@ -1,0 +1,485 @@
+{
+ "id": "nextjs_roadmap/middleware_use_cases/headers_manipulation",
+ "roadmapId": "nextjs_roadmap",
+ "sectionId": "middleware_use_cases",
+ "topicId": "middleware_use_cases",
+ "lessonId": "headers_manipulation",
+ "slug": "headers-manipulation",
+ "titleAr": "التحكم في الهيدرز",
+ "titleEn": "Headers manipulation",
+ "difficulty": "intermediate",
+ "level": 4,
+ "estimatedMinutes": 18,
+ "prerequisites": [
+  "nextjs_roadmap/middleware_use_cases/rewrites"
+ ],
+ "objectives": [
+  "تضيف هيدرز أمان لكل الصفحات.",
+  "تضبط هيدرز الكاش بشكل صح.",
+  "تعدل هيدرز الطلب في الوكيل.",
+  "تتجنّب كسر الكاش أو تعطيل الموقع."
+ ],
+ "introduction": "الهيدرز بتوصل تعليمات للمتصفح والوسطاء: مين يقدر يعرض الصفحة، إيه اللي يتكاش، وإيه مصادر المحتوى المسموحة. ضبطها الصح بيحمي الموقع، وضبطها الغلط بيكسر الصفحات أو بيمنع الكاش.",
+ "what": "الأماكن:\n1) next.config: async headers() بتضيف هيدرز لكل المسارات المطابقة.\n2) الوكيل: response.headers.set على رد NextResponse.\n3) Route Handlers: هيدرز مخصصة لكل نقطة نهاية.\n\nهيدرز أمان أساسية:\n• Content-Security-Policy: تحدد مصادر السكربت والصور.\n• Strict-Transport-Security: تجبر HTTPS.\n• X-Frame-Options أو frame-ancestors: تمنع التضمين في إطار.\n• X-Content-Type-Options: nosniff.\n\nهيدرز كاش: Cache-Control بقيم زي public/private وmax-age وs-maxage وno-store.",
+ "termEn": "HTTP headers",
+ "why": "هيدرز الأمان بتمنع فئات كاملة من الهجمات: تضمين الصفحة في إطار، تنفيذ سكربت غريب، وتحويل لغير HTTPS. وهيدرز الكاش بتحدد إن البيانات الشخصية متتكاشش، والمحتوى العام يتكاش بذكاء.\n\nوالخطأ الشائع: CSP صارمة بتمنع سكربتات الموقع نفسه، أو Cache-Control عام على ردود شخصية.",
+ "analogy": {
+  "text": "زي تعليمات على باب المخزن: مين يدخل، إيه اللي يتخزن، ومدة الصلاحية. التعليمات الغلط بتقفل الباب على العاملين أو بتسيب المخزن مفتوح.",
+  "examples": [
+   {
+    "scene": "مين يدخل.",
+    "maps": "CSP وframe-ancestors."
+   },
+   {
+    "scene": "مدة الصلاحية.",
+    "maps": "Cache-Control."
+   },
+   {
+    "scene": "باب مقفول على العاملين.",
+    "maps": "CSP بتمنع سكربتات الموقع."
+   }
+  ],
+  "diagram": "طلب → headers() أو proxy → رد فيه هيدرز → متصفح/كاش بيتصرف حسبها.",
+  "limits": "التشبيه مفيد، لكن الهيدرز بتتنفذ على مستويات متعددة (سيرفر، CDN، متصفح)، فترتيب الأولوية مهم."
+ },
+ "terms": [
+  {
+   "ar": "سياسة محتوى",
+   "en": "CSP",
+   "meaning": "تحديد مصادر المحتوى المسموحة."
+  },
+  {
+   "ar": "تحكم الكاش",
+   "en": "Cache-Control",
+   "meaning": "سياسة التخزين."
+  },
+  {
+   "ar": "نقل آمن",
+   "en": "HSTS",
+   "meaning": "إجبار HTTPS."
+  }
+ ],
+ "syntax": {
+  "code": "// next.config.mjs\nconst nextConfig = {\n  async headers() {\n    return [\n      {\n        source: '/(.*)',\n        headers: [\n          { key: 'X-Content-Type-Options', value: 'nosniff' },\n          { key: 'X-Frame-Options', value: 'DENY' },\n          { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' }\n        ]\n      }\n    ];\n  }\n};\nexport default nextConfig;\n\n// في الوكيل: هيدرز حسب الطلب\nexport function proxy(request) {\n  const response = NextResponse.next();\n  if (request.nextUrl.pathname.startsWith('/api')) {\n    response.headers.set('Cache-Control', 'no-store');\n  }\n  return response;\n}",
+  "lang": "jsx",
+  "notes": [
+   "headers() بتطبق على المسارات المطابقة.",
+   "الوكيل بيسمح بهيدرز شرطية.",
+   "no-store للبيانات الشخصية.",
+   "HSTS بيجبر HTTPS لفترة محددة."
+  ]
+ },
+ "examples": [
+  {
+   "title": "اختيار سياسة الكاش",
+   "difficulty": "easy",
+   "objective": "تربط نوع البيانات بسياسة الكاش المناسبة.",
+   "lang": "js",
+   "code": "const responses = [\n  { kind: 'صفحة عامة', policy: 'public, max-age=60' },\n  { kind: 'بيانات مستخدم', policy: 'private, no-store' },\n  { kind: 'ملف ثابت', policy: 'public, max-age=31536000, immutable' },\n  { kind: 'API حساس', policy: 'no-store' }\n];\nfor (const r of responses) {\n  console.log(r.kind, '→', r.policy);\n}\nconst shared = responses.filter((r) => r.policy.includes('public')).length;\nconsole.log('ردود قابلة للكاش المشترك:', shared);",
+   "lines": [
+    [
+     "const responses = [",
+     "أنواع ردود مختلفة."
+    ],
+    [
+     "{ kind: 'صفحة عامة', policy: 'public, max-age=60' },",
+     "كاش قصير للصفحات."
+    ],
+    [
+     "{ kind: 'بيانات مستخدم', policy: 'private, no-store' },",
+     "كاش خاص بدون تخزين."
+    ],
+    [
+     "{ kind: 'ملف ثابت', policy: 'public, max-age=31536000, immutable' },",
+     "كاش طويل جدًا."
+    ],
+    [
+     "{ kind: 'API حساس', policy: 'no-store' }",
+     "بدون كاش."
+    ],
+    [
+     "];",
+     "قفل المصفوفة."
+    ],
+    [
+     "for (const r of responses) {",
+     "بنلف على الردود."
+    ],
+    [
+     "console.log(r.kind, '→', r.policy);",
+     "بنطبع السياسة لكل نوع."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "const shared = responses.filter((r) => r.policy.includes('public')).length;",
+     "بنعدّ الردود العامة."
+    ],
+    [
+     "console.log('ردود قابلة للكاش المشترك:', shared);",
+     "عدد الردود القابلة للكاش المشترك."
+    ]
+   ],
+   "output": "صفحة عامة → public, max-age=60\nبيانات مستخدم → private, no-store\nملف ثابت → public, max-age=31536000, immutable\nAPI حساس → no-store\nردود قابلة للكاش المشترك: 2",
+   "experiments": [
+    {
+     "change": "خلي بيانات المستخدم public",
+     "result": "خطر تسريب عبر كاش مشترك."
+    },
+    {
+     "change": "خلي الملفات الثابتة no-store",
+     "result": "تحميل متكرر بلا فايدة."
+    }
+   ],
+   "related": [],
+   "run": true,
+   "runtime": "node"
+  },
+  {
+   "title": "هيدرز أمان مركزية",
+   "difficulty": "medium",
+   "objective": "تضيف هيدرز أمان أساسية لكل الصفحات مع استثناء الأصول.",
+   "lang": "jsx",
+   "setup": "مشروع Next.js App Router منشور على HTTPS.",
+   "code": "// next.config.mjs\nconst nextConfig = {\n  async headers() {\n    return [\n      {\n        source: '/:path*',\n        headers: [\n          { key: 'X-Content-Type-Options', value: 'nosniff' },\n          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },\n          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },\n          { key: 'Strict-Transport-Security', value: 'max-age=63072000' }\n        ]\n      }\n    ];\n  }\n};\nexport default nextConfig;",
+   "lines": [
+    [
+     "// next.config.mjs",
+     "ملف الإعداد."
+    ],
+    [
+     "const nextConfig = {",
+     "كائن الإعداد."
+    ],
+    [
+     "async headers() {",
+     "دالة ترجع قواعد الهيدرز."
+    ],
+    [
+     "return [",
+     "قائمة القواعد."
+    ],
+    [
+     "{",
+     "عنصر قاعدة هيدرز."
+    ],
+    [
+     "source: '/:path*',",
+     "كل المسارات."
+    ],
+    [
+     "headers: [",
+     "قائمة الهيدرز."
+    ],
+    [
+     "{ key: 'X-Content-Type-Options', value: 'nosniff' },",
+     "منع تخمين نوع المحتوى."
+    ],
+    [
+     "{ key: 'X-Frame-Options', value: 'SAMEORIGIN' },",
+     "منع التضمين من نطاق تاني."
+    ],
+    [
+     "{ key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },",
+     "تقليل تسريب العنوان."
+    ],
+    [
+     "{ key: 'Strict-Transport-Security', value: 'max-age=63072000' }",
+     "إجبار HTTPS لسنتين."
+    ],
+    [
+     "]",
+     "قفل المصفوفة."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "];",
+     "قفل المصفوفة."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "};",
+     "بنقفل القاعدة."
+    ],
+    [
+     "export default nextConfig;",
+     "بنصدّر الإعداد."
+    ]
+   ],
+   "output": "كل الصفحات بترجع بهيدرز الأمان دي، والمتصفح بيمنع التضمين من نطاقات تانية ويستخدم HTTPS.",
+   "experiments": [
+    {
+     "change": "خلي X-Frame-Options DENY",
+     "result": "منع التضمين تمامًا حتى من نفس النطاق."
+    },
+    {
+     "change": "شيل HSTS",
+     "result": "مفيش إجبار على HTTPS بعد أول زيارة."
+    }
+   ],
+   "related": []
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "كاش عام لبيانات شخصية",
+   "lang": "jsx",
+   "wrong": "response.headers.set('Cache-Control', 'public, max-age=600')",
+   "whyWrong": "الرد ممكن يتخزن في كاش مشترك ويظهر لمستخدم تاني.",
+   "error": "مفيش خطأ: تسريب.",
+   "right": "استخدم private أو no-store",
+   "prevent": "البيانات الشخصية بلا كاش مشترك."
+  },
+  {
+   "title": "CSP صارمة بدون اختبار",
+   "lang": "jsx",
+   "wrong": "Content-Security-Policy: default-src 'self'",
+   "whyWrong": "بتمنع سكربتات أو خطوط أو صور من مصادر مش مسجلة، والموقع بيتكسر.",
+   "error": "مفيش خطأ: صفحة مش شغالة.",
+   "right": "ابدأ بتقرير فقط ثم شدد تدريجيًا",
+   "prevent": "اختبر CSP في وضع التقارير الأول."
+  },
+  {
+   "title": "هيدرز متكررة بتعارض",
+   "lang": "jsx",
+   "wrong": "هيدر كاش في الوكيل وهيدر مختلف في الصفحة",
+   "whyWrong": "التعارض بيخلق سلوك غير متوقع في المتصفح والكاش.",
+   "error": "مفيش خطأ: سلوك متقلب.",
+   "right": "حدد مصدر واحد لسياسة الكاش",
+   "prevent": "كل سياسة ليها مكان واحد."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الصفحة مش بتظهر داخل إطار",
+   "meaning": "X-Frame-Options أو CSP بتمنع.",
+   "fix": "اضبط frame-ancestors حسب الحاجة."
+  },
+  {
+   "error": "سكربت مش شغال بعد CSP",
+   "meaning": "المصدر مش مسموح.",
+   "fix": "أضف المصدر أو استخدم nonce."
+  },
+  {
+   "error": "تحديثات مش بتظهر",
+   "meaning": "كاش طويل على مسار متغير.",
+   "fix": "راجع Cache-Control."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "هيدرز أمان أساسية لكل الصفحات.",
+   "no-store للبيانات الشخصية.",
+   "اختبر CSP قبل التشديد.",
+   "مصدر واحد لسياسة الكاش."
+  ],
+  "should": [
+   "ابدأ CSP بوضع التقارير.",
+   "راجع الهيدرز في كل إصدار.",
+   "استخدم immutable للملفات الثابتة."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "headers() في الإعداد",
+   "b": "هيدرز في الوكيل",
+   "when": "الإعداد لثابت. الوكيل لشرطي حسب الطلب."
+  },
+  {
+   "a": "public",
+   "b": "private",
+   "when": "public للبيانات العامة. private للمرتبطة بمستخدم."
+  },
+  {
+   "a": "max-age",
+   "b": "s-maxage",
+   "when": "max-age للمتصفح. s-maxage للكاش المشترك."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أضف X-Content-Type-Options لكل الصفحات.",
+   "hint": "headers().",
+   "lang": "js",
+   "solution": "headers: [{ key: 'X-Content-Type-Options', value: 'nosniff' }]"
+  },
+  {
+   "level": "medium",
+   "task": "أضف no-store لمسارات API في الوكيل.",
+   "hint": "response.headers.set.",
+   "lang": "jsx",
+   "solution": "if (request.nextUrl.pathname.startsWith('/api')) response.headers.set('Cache-Control', 'no-store');"
+  },
+  {
+   "level": "hard",
+   "task": "اكتب CSP تسمح بسكربتات الموقع ومصدر خط واحد.",
+   "hint": "script-src وfont-src.",
+   "lang": "js",
+   "solution": "{ key: 'Content-Security-Policy', value: \"default-src 'self'; script-src 'self'; font-src 'self' https://fonts.gstatic.com\" }"
+  },
+  {
+   "level": "real",
+   "task": "افحص هيدرز موقعك الحالية وحدد الناقص.",
+   "hint": "أدوات الفحص.",
+   "lang": "bash",
+   "solution": "جدول: الهيدر، موجود؟، القيمة، التوصية."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه هيدر بيمنع التضمين في إطار؟",
+   "options": [
+    "X-Frame-Options",
+    "Cache-Control",
+    "Content-Type",
+    "Accept"
+   ],
+   "answer": 0,
+   "whyRight": "بيمنع عرض الصفحة في إطار نطاق تاني.",
+   "whyWrong": [
+    "صح.",
+    "ده كاش.",
+    "ده نوع.",
+    "ده طلب."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "public مناسب لردود فيها بيانات مستخدم.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "خطر كاش مشترك.",
+   "whyWrong": [
+    "غلط.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه أثر CSP صارمة بدون اختبار؟",
+   "options": [
+    "تحسين الأداء",
+    "كسر سكربتات الموقع",
+    "زيادة الكاش",
+    "لا أثر"
+   ],
+   "answer": 1,
+   "whyRight": "مصادر مش مسموحة بتتمنع.",
+   "whyWrong": [
+    "مش أداء.",
+    "صح.",
+    "مش كاش.",
+    "فيه أثر."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه فايدة HSTS؟",
+   "options": [
+    "إجبار HTTPS",
+    "منع الكاش",
+    "ضغط الصور",
+    "تسريع السيرفر"
+   ],
+   "answer": 0,
+   "whyRight": "بيخلي المتصفح يستخدم HTTPS.",
+   "whyWrong": [
+    "صح.",
+    "مش كاش.",
+    "مش صور.",
+    "مش سرعة."
+   ]
+  },
+  {
+   "type": "fill",
+   "q": "أكمل: للملفات الثابتة نستخدم max-age مع ___.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "immutable.",
+   "modelAnswer": "immutable"
+  }
+ ],
+ "miniProject": {
+  "title": "هيدرز آمنة",
+  "goal": "تضيف هيدرز أمان وسياسة كاش صحيحة لكل أنواع الردود.",
+  "requirements": [
+   "هيدرز أمان لكل الصفحات.",
+   "no-store للـ API الشخصي.",
+   "كاش طويل للملفات الثابتة.",
+   "فحص قبل وبعد."
+  ],
+  "steps": [
+   "اكتب headers().",
+   "أضف هيدرز الوكيل.",
+   "اضبط الكاش.",
+   "افحص.",
+   "اختبر.",
+   "سجّل."
+  ],
+  "lang": "js",
+  "starter": "export default { async headers() { return []; } };",
+  "solution": "const nextConfig = {\n  async headers() {\n    return [\n      {\n        source: '/:path*',\n        headers: [\n          { key: 'X-Content-Type-Options', value: 'nosniff' },\n          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },\n          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },\n          { key: 'Strict-Transport-Security', value: 'max-age=63072000' }\n        ]\n      }\n    ];\n  }\n};\nexport default nextConfig;",
+  "solutionNotes": "الهيدرز بتغطي كل المسارات، وسياسة الكاش بتفصل بين العام والشخصي، والفحص بيثبت التطبيق.",
+  "improvements": [
+   "أضف CSP تدريجيًا.",
+   "راجع الهيدرز شهريًا.",
+   "أضف تقارير CSP."
+  ],
+  "deliverable": "هيدرز مطبقة وتقرير فحص."
+ },
+ "summary": [
+  "الهيدرز بتحدد سلوك المتصفح والكاش.",
+  "headers() للإعداد والوكيل للشرطي.",
+  "هيدرز أمان أساسية: CSP وHSTS وframe-options.",
+  "لا كاش مشترك لبيانات المستخدم.",
+  "CSP محتاجة اختبار قبل التشديد."
+ ],
+ "glossary": [
+  {
+   "ar": "سياسة",
+   "en": "Policy",
+   "meaning": "قواعد محتوى أو كاش."
+  },
+  {
+   "ar": "كاش مشترك",
+   "en": "Shared cache",
+   "meaning": "كاش بيخدم أكتر من مستخدم."
+  },
+  {
+   "ar": "إجبار",
+   "en": "HSTS",
+   "meaning": "فرض HTTPS."
+  }
+ ],
+ "references": [
+  {
+   "title": "Next.js — headers",
+   "url": "https://nextjs.org/docs/app/api-reference/config/next-config-js"
+  },
+  {
+   "title": "Next.js — Caching",
+   "url": "https://nextjs.org/docs/app/getting-started/caching"
+  }
+ ],
+ "nextLessonId": "nextjs_roadmap/vercel_deployment/vercel_setup",
+ "contentVersion": "3.0",
+ "checklist": [
+  "تضيف هيدرز أمان لكل الصفحات.",
+  "تضبط هيدرز الكاش بشكل صح.",
+  "تعدل هيدرز الطلب في الوكيل.",
+  "تتجنّب كسر الكاش أو تعطيل الموقع."
+ ]
+}

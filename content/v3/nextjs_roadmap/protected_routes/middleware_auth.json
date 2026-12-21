@@ -1,0 +1,517 @@
+{
+ "id": "nextjs_roadmap/protected_routes/middleware_auth",
+ "roadmapId": "nextjs_roadmap",
+ "sectionId": "protected_routes",
+ "topicId": "protected_routes",
+ "lessonId": "middleware_auth",
+ "slug": "middleware-auth",
+ "titleAr": "حماية المسارات بالوكيل",
+ "titleEn": "Protecting routes with proxy",
+ "difficulty": "intermediate",
+ "level": 4,
+ "estimatedMinutes": 20,
+ "prerequisites": [
+  "nextjs_roadmap/auth_libraries/clerk"
+ ],
+ "objectives": [
+  "تحمي مجموعة مسارات قبل وصول الطلب للصفحة.",
+  "تكتب منطق تحويل واضح للزائر.",
+  "تتجنّب حلقات التحويل والأداء الزايد.",
+  "تفرّق بين حماية الوكيل وحماية الصفحة."
+ ],
+ "introduction": "حماية المسار معناها إن الزائر غير المسجل مايقدرش يفتح صفحة محمية. فيه مكانين للحماية: الوكيل (proxy) قبل ما الطلب يوصل، والصفحة نفسها في السيرفر. الاتنين مطلوبين في حالات كتير، مش بدائل.",
+ "what": "الوكيل في Next.js 16 بيتسمى proxy.ts (كان middleware.ts في الإصدارات الأقدم)، وبيشتغل قبل الطلب.\n\nالاستخدام الشائع مع مصادقة:\n1) تقرا حالة الجلسة من الكوكي أو من دالة المكتبة.\n2) تحدد المسارات المحمية.\n3) تحوّل الزائر لصفحة الدخول مع حفظ العنوان الأصلي للرجوع.\n4) تحدد matcher بدقة لتجنّب تشغيل الوكيل على كل الطلبات.\n\nنقطة مهمة: الوكيل بيمنع الوصول، لكنه مش مكان لقراءة البيانات أو التحقق الكامل من الصلاحيات. القرار النهائي في الصفحة أو الـ API.",
+ "termEn": "Route protection",
+ "why": "الحماية في مكان واحد أفضل من تكرارها في كل صفحة، وبتنفذ قبل تحميل أي شيء، فالتجربة أسرع وأوضح.\n\nلكن الاعتماد على الوكيل وحده خطر: لو حد نادى API مباشرة أو استخدم مسار مش مشمول في matcher، الحماية مش هتشتغل. عشان كده القرار الحاسم لازم يكون في السيرفر.",
+ "analogy": {
+  "text": "زي حارس على باب الجناح: بيمنع الدخول بدون تصريح، لكن الغرفة نفسها لازم يكون فيها قفل كمان، لأن الحارس مش موجود طول الوقت ولا بيمنع كل الطرق.",
+  "examples": [
+   {
+    "scene": "حارس على الباب.",
+    "maps": "الوكيل بيحوّل الزائر."
+   },
+   {
+    "scene": "قفل على الغرفة.",
+    "maps": "تحقق في الصفحة أو الـ API."
+   },
+   {
+    "scene": "باب جانبي مش محروس.",
+    "maps": "مسار خارج matcher."
+   }
+  ],
+  "diagram": "طلب → proxy (فيه جلسة؟ لا → تحويل) → الصفحة (تحقق نهائي) → محتوى.",
+  "limits": "التشبيه مفيد، لكن الوكيل مش حارس كامل: بيشتغل على مسارات محددة وبوقت محدود، ومش بيحمي الموارد اللي بتتزار بطرق تانية."
+ },
+ "terms": [
+  {
+   "ar": "وكيل",
+   "en": "proxy",
+   "meaning": "كود بيشتغل قبل الطلب في Next.js 16."
+  },
+  {
+   "ar": "مطابق",
+   "en": "matcher",
+   "meaning": "تحديد المسارات اللي الوكيل بيشتغل عليها."
+  },
+  {
+   "ar": "حلقة تحويل",
+   "en": "Redirect loop",
+   "meaning": "تحويل متكرر بلا نهاية."
+  }
+ ],
+ "syntax": {
+  "code": "// proxy.ts\nimport { NextResponse } from 'next/server';\n\nexport function proxy(request) {\n  const hasSession = Boolean(request.cookies.get('session')?.value);\n  const { pathname } = request.nextUrl;\n\n  if (!hasSession) {\n    const url = new URL('/login', request.url);\n    url.searchParams.set('next', pathname);\n    return NextResponse.redirect(url);\n  }\n\n  return NextResponse.next();\n}\n\nexport const config = {\n  matcher: ['/dashboard/:path*', '/settings/:path*']\n};",
+  "lang": "jsx",
+  "notes": [
+   "الوكيل بيشتغل قبل الصفحة.",
+   "حفظ العنوان الأصلي بيسهّل الرجوع بعد الدخول.",
+   "matcher بدقة يمنع الحمل الزايد.",
+   "الحماية النهائية في الصفحة أو الـ API."
+  ]
+ },
+ "examples": [
+  {
+   "title": "منطق التحويل مع الرجوع",
+   "difficulty": "easy",
+   "objective": "تتأكد إن التحويل بيحفظ العنوان ويستثني صفحة الدخول.",
+   "lang": "js",
+   "code": "function guard(path, hasSession) {\n  if (path.startsWith('/login')) return path;\n  if (path.startsWith('/dashboard') && !hasSession) {\n    return '/login?next=' + encodeURIComponent(path);\n  }\n  return path;\n}\nconst cases = [\n  ['/dashboard', false],\n  ['/dashboard', true],\n  ['/login', false],\n  ['/', false]\n];\nfor (const [p, s] of cases) {\n  console.log(p, s ? '(مسجل)' : '(زائر)', '→', guard(p, s));\n}",
+   "lines": [
+    [
+     "function guard(path, hasSession) {",
+     "دالة الحماية."
+    ],
+    [
+     "if (path.startsWith('/login')) return path;",
+     "صفحة الدخول مستثناة لمنع الحلقة."
+    ],
+    [
+     "if (path.startsWith('/dashboard') && !hasSession) {",
+     "مسار محمي لزائر."
+    ],
+    [
+     "return '/login?next=' + encodeURIComponent(path);",
+     "تحويل مع حفظ العنوان."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "return path;",
+     "غير كده بيفضل زي ما هو."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "const cases = [",
+     "حالات اختبار."
+    ],
+    [
+     "['/dashboard', false],",
+     "زائر في مسار محمي."
+    ],
+    [
+     "['/dashboard', true],",
+     "مسجل في مسار محمي."
+    ],
+    [
+     "['/login', false],",
+     "زائر في صفحة الدخول."
+    ],
+    [
+     "['/', false]",
+     "زائر في الصفحة العامة."
+    ],
+    [
+     "];",
+     "قفل المصفوفة."
+    ],
+    [
+     "for (const [p, s] of cases) {",
+     "بنلف على الحالات."
+    ],
+    [
+     "console.log(p, s ? '(مسجل)' : '(زائر)', '→', guard(p, s));",
+     "بنطبع القرار."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ]
+   ],
+   "output": "/dashboard (زائر) → /login?next=%2Fdashboard\n/dashboard (مسجل) → /dashboard\n/login (زائر) → /login\n/ (زائر) → /",
+   "experiments": [
+    {
+     "change": "شيل استثناء /login",
+     "result": "حلقة تحويل لا نهائية."
+    },
+    {
+     "change": "أضف /settings للشروط",
+     "result": "مسار محمي جديد."
+    }
+   ],
+   "related": [],
+   "run": true,
+   "runtime": "node"
+  },
+  {
+   "title": "حماية مع تحقق نهائي في الصفحة",
+   "difficulty": "medium",
+   "objective": "تجمع بين تحويل الوكيل وتحقق الصفحة.",
+   "lang": "jsx",
+   "setup": "مشروع Next.js 16 مع كوكي جلسة ودالة auth.",
+   "code": "// proxy.ts\nimport { NextResponse } from 'next/server';\n\nexport function proxy(request) {\n  const hasSession = Boolean(request.cookies.get('session')?.value);\n  if (!hasSession) {\n    const url = new URL('/login', request.url);\n    url.searchParams.set('next', request.nextUrl.pathname);\n    return NextResponse.redirect(url);\n  }\n  return NextResponse.next();\n}\n\nexport const config = { matcher: ['/dashboard/:path*'] };\n\n// app/dashboard/page.jsx\nimport { auth } from '@/lib/auth';\nimport { redirect } from 'next/navigation';\n\nexport default async function Dashboard() {\n  const session = await auth();\n  if (!session) redirect('/login');\n  return <h1>أهلاً {session.user.name}</h1>;\n}",
+   "lines": [
+    [
+     "// proxy.ts",
+     "ملف الوكيل."
+    ],
+    [
+     "import { NextResponse } from 'next/server';",
+     "أدوات الرد والتحويل."
+    ],
+    [
+     "export function proxy(request) {",
+     "دالة بتشتغل قبل الطلب."
+    ],
+    [
+     "const hasSession = Boolean(request.cookies.get('session')?.value);",
+     "بنفحص وجود كوكي الجلسة."
+    ],
+    [
+     "if (!hasSession) {",
+     "لو مفيش جلسة."
+    ],
+    [
+     "const url = new URL('/login', request.url);",
+     "بنبني عنوان الدخول."
+    ],
+    [
+     "url.searchParams.set('next', request.nextUrl.pathname);",
+     "بنحفظ العنوان الأصلي."
+    ],
+    [
+     "return NextResponse.redirect(url);",
+     "بنحوّل لصفحة الدخول."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "return NextResponse.next();",
+     "بنكمل لو فيه جلسة."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "export const config = { matcher: ['/dashboard/:path*'] };",
+     "تحديد المسارات."
+    ],
+    [
+     "// app/dashboard/page.jsx",
+     "ملف الصفحة المحمية."
+    ],
+    [
+     "import { auth } from '@/lib/auth';",
+     "تحقق نهائي في السيرفر."
+    ],
+    [
+     "import { redirect } from 'next/navigation';",
+     "أداة التحويل في السيرفر."
+    ],
+    [
+     "export default async function Dashboard() {",
+     "صفحة اللوحة."
+    ],
+    [
+     "const session = await auth();",
+     "بنقرا الجلسة."
+    ],
+    [
+     "if (!session) redirect('/login');",
+     "تحقق نهائي قبل الرسم."
+    ],
+    [
+     "return <h1>أهلاً {session.user.name}</h1>;",
+     "بنعرض المحتوى المحمي."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ]
+   ],
+   "output": "الوكيل بيحوّل الزائر بسرعة، والصفحة بتتحقق مرة تانية قبل عرض البيانات، فالحماية مش معتمدة على مكان واحد.",
+   "experiments": [
+    {
+     "change": "شيل التحقق من الصفحة",
+     "result": "أي مسار خارج matcher هيفتح بدون حماية."
+    },
+    {
+     "change": "وسّع matcher لكل المسارات",
+     "result": "حمل أكبر وتبطئة للصفحات العامة."
+    }
+   ],
+   "related": []
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "الاعتماد على الوكيل فقط",
+   "lang": "jsx",
+   "wrong": "الحماية في proxy بدون تحقق في الصفحة أو الـ API",
+   "whyWrong": "أي مسار خارج matcher أو نداء API مباشر مش محمي.",
+   "error": "مفيش خطأ: ثغرة.",
+   "right": "تحقق نهائي في السيرفر",
+   "prevent": "الوكيل طبقة أولى مش نهائية."
+  },
+  {
+   "title": "حلقة تحويل",
+   "lang": "jsx",
+   "wrong": "تحويل كل الطلبات لـ /login بما فيها /login",
+   "whyWrong": "المستخدم بيدخل في حلقة لا نهائية والمتصفح بيوقف.",
+   "error": "ERR_TOO_MANY_REDIRECTS.",
+   "right": "استثنِ صفحة الدخول",
+   "prevent": "أي تحويل لازم يستثني هدفه."
+  },
+  {
+   "title": "matcher واسع زيادة",
+   "lang": "jsx",
+   "wrong": "matcher: ['/:path*']",
+   "whyWrong": "الوكيل بيشتغل على كل طلب بما فيها الملفات الثابتة والصور.",
+   "error": "مفيش خطأ: أداء أقل.",
+   "right": "حدد المسارات المحمية بس",
+   "prevent": "matcher بيعكس الحاجة الفعلية."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "ERR_TOO_MANY_REDIRECTS",
+   "meaning": "التحويل بيشمل صفحة الدخول.",
+   "fix": "استثنِ /login."
+  },
+  {
+   "error": "صفحة محمية بتفتح",
+   "meaning": "المسار مش في matcher أو التحقق ضعيف.",
+   "fix": "أضف المسار وتحقق في الصفحة."
+  },
+  {
+   "error": "بطء في الموقع كله",
+   "meaning": "matcher واسع.",
+   "fix": "ضيّق المطابقة."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "استثنِ صفحة الدخول من التحويل.",
+   "حدد matcher بدقة.",
+   "تحقق نهائي في الصفحة أو الـ API.",
+   "احفظ العنوان الأصلي للرجوع."
+  ],
+  "should": [
+   "أضف رسالة واضحة عند التحويل.",
+   "اختبر كل مسار محمي.",
+   "راجع الوكيل عند إضافة مسارات جديدة."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "proxy",
+   "b": "تحقق في الصفحة",
+   "when": "الوكيل للتحويل السريع. الصفحة للقرار النهائي بالبيانات."
+  },
+  {
+   "a": "proxy.ts",
+   "b": "middleware.ts",
+   "when": "الاسم الجديد في Next.js 16."
+  },
+  {
+   "a": "matcher ضيق",
+   "b": "matcher واسع",
+   "when": "الضيق أسرع وأدق. الواسع بيحمي كل شيء بثمن أداء."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اكتب وكيل بيحوّل الزائر من /dashboard لـ /login.",
+   "hint": "NextResponse.redirect.",
+   "lang": "jsx",
+   "solution": "export function proxy(request) {\n  if (!request.cookies.get('session')) return NextResponse.redirect(new URL('/login', request.url));\n  return NextResponse.next();\n}\nexport const config = { matcher: ['/dashboard/:path*'] };"
+  },
+  {
+   "level": "medium",
+   "task": "أضف حفظ العنوان الأصلي في معامل next.",
+   "hint": "searchParams.set.",
+   "lang": "jsx",
+   "solution": "const url = new URL('/login', request.url);\nurl.searchParams.set('next', request.nextUrl.pathname);\nreturn NextResponse.redirect(url);"
+  },
+  {
+   "level": "hard",
+   "task": "أضف تحقق نهائي في الصفحة بعد الوكيل.",
+   "hint": "auth + redirect.",
+   "lang": "jsx",
+   "solution": "const session = await auth();\nif (!session) redirect('/login');"
+  },
+  {
+   "level": "real",
+   "task": "اختبر كل مسار محمي بزيارة مباشرة وسجّل النتيجة.",
+   "hint": "قائمة مسارات.",
+   "lang": "bash",
+   "solution": "جدول: المسار، متوقع محمي، النتيجة الفعلية، ملاحظات."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اسم ملف الوكيل في Next.js 16؟",
+   "options": [
+    "middleware.ts",
+    "proxy.ts",
+    "guard.ts",
+    "auth.ts"
+   ],
+   "answer": 1,
+   "whyRight": "الاسم الجديد.",
+   "whyWrong": [
+    "قديم.",
+    "صح.",
+    "مش اصطلاح.",
+    "مش ده."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "الوكيل وحده كفاية للحماية.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "لازم تحقق نهائي في السيرفر.",
+   "whyWrong": [
+    "غلط.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه نتيجة تحويل صفحة الدخول لنفسها؟",
+   "options": [
+    "بيشتغل",
+    "حلقة تحويل",
+    "خطأ 404",
+    "بطء بسيط"
+   ],
+   "answer": 1,
+   "whyRight": "حلقة لا نهائية.",
+   "whyWrong": [
+    "مش بيشتغل.",
+    "صح.",
+    "مش 404.",
+    "أخطر من كده."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه فايدة matcher؟",
+   "options": [
+    "تحديد المسارات اللي الوكيل بيشتغل عليها",
+    "تحديد الألوان",
+    "إلغاء الحماية",
+    "تحسين الصور"
+   ],
+   "answer": 0,
+   "whyRight": "بيقلل الحمل ويحدد النطاق.",
+   "whyWrong": [
+    "صح.",
+    "مش ألوان.",
+    "بالعكس.",
+    "مش صور."
+   ]
+  },
+  {
+   "type": "fill",
+   "q": "أكمل: بنستخدم NextResponse.___ للتحويل.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "redirect.",
+   "modelAnswer": "redirect"
+  }
+ ],
+ "miniProject": {
+  "title": "حماية لوحة تحكم",
+  "goal": "تحمي مسارات اللوحة مع تحقق نهائي وحفظ العنوان.",
+  "requirements": [
+   "proxy.ts بتحويل.",
+   "matcher محدد.",
+   "تحقق في الصفحة.",
+   "حفظ العنوان الأصلي."
+  ],
+  "steps": [
+   "اكتب الوكيل.",
+   "حدد المسارات.",
+   "أضف التحقق النهائي.",
+   "اختبر.",
+   "سجّل.",
+   "راجع الثغرات."
+  ],
+  "lang": "jsx",
+  "starter": "export function proxy(request) { return NextResponse.next(); }",
+  "solution": "import { NextResponse } from 'next/server';\n\nexport function proxy(request) {\n  const hasSession = Boolean(request.cookies.get('session')?.value);\n  if (!hasSession) {\n    const url = new URL('/login', request.url);\n    url.searchParams.set('next', request.nextUrl.pathname);\n    return NextResponse.redirect(url);\n  }\n  return NextResponse.next();\n}\n\nexport const config = { matcher: ['/dashboard/:path*'] };",
+  "solutionNotes": "الوكيل بيحمي قبل الوصول، وmatcher بيحدد النطاق، والتحقق في الصفحة بيغطي أي مسار خارج النطاق.",
+  "improvements": [
+   "أضف تحقق أدوار.",
+   "أضف رسائل واضحة.",
+   "اختبر المسارات المباشرة."
+  ],
+  "deliverable": "لوحة محمية وجدول اختبار."
+ },
+ "summary": [
+  "الوكيل في Next.js 16 اسمه proxy.ts.",
+  "بيشتغل قبل الطلب وبيحوّل الزائر غير المسجل.",
+  "matcher بيحدد المسارات المستهدفة.",
+  "الحماية النهائية في الصفحة أو الـ API.",
+  "استثنِ صفحة الدخول لمنع حلقات التحويل."
+ ],
+ "glossary": [
+  {
+   "ar": "وكيل",
+   "en": "proxy",
+   "meaning": "كود قبل الطلب."
+  },
+  {
+   "ar": "مطابق",
+   "en": "matcher",
+   "meaning": "نطاق عمل الوكيل."
+  },
+  {
+   "ar": "حلقة",
+   "en": "Loop",
+   "meaning": "تحويل متكرر."
+  }
+ ],
+ "references": [
+  {
+   "title": "Next.js — proxy file",
+   "url": "https://nextjs.org/docs/app/api-reference/file-conventions/middleware"
+  },
+  {
+   "title": "Next.js — Authentication",
+   "url": "https://nextjs.org/docs/app/guides/authentication"
+  }
+ ],
+ "nextLessonId": "nextjs_roadmap/protected_routes/role_based_access",
+ "contentVersion": "3.0",
+ "checklist": [
+  "تحمي مجموعة مسارات قبل وصول الطلب للصفحة.",
+  "تكتب منطق تحويل واضح للزائر.",
+  "تتجنّب حلقات التحويل والأداء الزايد.",
+  "تفرّق بين حماية الوكيل وحماية الصفحة."
+ ]
+}

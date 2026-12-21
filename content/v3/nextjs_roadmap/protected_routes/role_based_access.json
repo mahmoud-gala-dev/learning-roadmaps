@@ -1,0 +1,477 @@
+{
+ "id": "nextjs_roadmap/protected_routes/role_based_access",
+ "roadmapId": "nextjs_roadmap",
+ "sectionId": "protected_routes",
+ "topicId": "protected_routes",
+ "lessonId": "role_based_access",
+ "slug": "role-based-access",
+ "titleAr": "التحكم بالصلاحيات حسب الدور",
+ "titleEn": "Role-based access",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 20,
+ "prerequisites": [
+  "nextjs_roadmap/protected_routes/middleware_auth"
+ ],
+ "objectives": [
+  "تحفظ الدور في الجلسة وتقراه في السيرفر.",
+  "تحمي مسار إداري بدور محدد.",
+  "تفرّق بين منع الوصول وإخفاء الواجهة.",
+  "تتعامل مع ملكية المورد مش الدور بس."
+ ],
+ "introduction": "المستخدم المسجل مش معناه إنه مسموح له بكل حاجة. الدور بيحدد إيه اللي يقدر يعمله: مستخدم عادي، محرر، مدير. الحماية لازم تتحقق من الدور في السيرفر، والواجهة مجرد انعكاس للصلاحية مش دليل عليها.",
+ "what": "الخطوات:\n1) الدور بيتحفظ في الجلسة أو قاعدة البيانات وقت الدخول.\n2) في السيرفر: بتقرا الجلسة، وتتحقق من الدور المطلوب.\n3) لو مش مسجل → تحويل لصفحة الدخول.\n4) لو مسجل بدون صلاحية → رد 403 أو صفحة «مش مسموح».\n\nأنماط:\n• حماية مسار كامل بدور محدد.\n• حماية إجراء (Server Action أو Route Handler) بدور محدد.\n• التحقق من الملكية: المستخدم يقدر يعدّل موارده بس، حتى لو دوره عالي.\n\nمهم: التحقق من الدور في مكوّن عميل للعرض فقط، مش حماية.",
+ "termEn": "RBAC",
+ "why": "الخلط بين «مسجل» و«مسموح» هو أكتر سبب للثغرات في الأنظمة الإدارية. ولو الحماية في الواجهة بس، أي حد يقدر ينادي الـ API مباشرة.\n\nوالتحقق من الملكية مهم لأن المدير مش لازم يعدّل بيانات كل الناس، ولأن المستخدم العادي مش لازم يعدّل بيانات غيره.",
+ "analogy": {
+  "text": "زي بطاقة موظف فيها قسمه: كل الأقسام تدخل المبنى، لكن باب المخزن مفتوح للمخزنجي بس. والبطاقة نفسها مش بتفتح الباب، القفل هو اللي بيفتح بالصلاحية.",
+  "examples": [
+   {
+    "scene": "كل الموظفين يدخلوا المبنى.",
+    "maps": "مستخدم مسجل."
+   },
+   {
+    "scene": "المخزن للمخزنجي.",
+    "maps": "مسار بدور محدد."
+   },
+   {
+    "scene": "القفل بيتحقق.",
+    "maps": "التحقق في السيرفر."
+   }
+  ],
+  "diagram": "طلب → جلسة → تحقق دور → مسموح / 403 → تحقق ملكية → تنفيذ.",
+  "limits": "التشبيه مفيد، لكن الأدوار في الواقع بتتغير وبتتداخل: مستخدم ممكن يكون محرر في قسم ومدير في قسم تاني، وده بيحتاج نموذج صلاحيات أدق."
+ },
+ "terms": [
+  {
+   "ar": "تحكم بالدور",
+   "en": "RBAC",
+   "meaning": "صلاحيات حسب دور المستخدم."
+  },
+  {
+   "ar": "ملكية",
+   "en": "Ownership",
+   "meaning": "ارتباط المورد بمستخدم معيّن."
+  },
+  {
+   "ar": "منع",
+   "en": "403",
+   "meaning": "الهوية صالحة لكن العملية ممنوعة."
+  }
+ ],
+ "syntax": {
+  "code": "import { auth } from '@/lib/auth';\nimport { redirect } from 'next/navigation';\n\nexport default async function AdminPage() {\n  const session = await auth();\n  if (!session) redirect('/login');\n  if (session.user.role !== 'admin') redirect('/forbidden');\n  return <h1>لوحة الإدارة</h1>;\n}\n\n// في إجراء سيرفر\nexport async function deletePost(id) {\n  'use server';\n  const session = await auth();\n  if (!session) throw new Error('unauthorized');\n  const post = await db.post.findUnique({ where: { id } });\n  const isOwner = post?.authorId === session.user.id;\n  if (!isOwner && session.user.role !== 'admin') throw new Error('forbidden');\n  await db.post.delete({ where: { id } });\n}",
+  "lang": "jsx",
+  "notes": [
+   "الدور بيتقرا من الجلسة في السيرفر.",
+   "403 لمنع العملية مش تحويل.",
+   "تحقق الملكية غير تحقق الدور.",
+   "إخفاء الزر مش حماية."
+  ]
+ },
+ "examples": [
+  {
+   "title": "قرار الصلاحية بترتيب صحيح",
+   "difficulty": "easy",
+   "objective": "تتأكد من ترتيب الفحوص وتفرّق بين 401 و403.",
+   "lang": "js",
+   "code": "function decide(session, requiredRole) {\n  if (!session) return 401;\n  if (requiredRole && session.role !== requiredRole) return 403;\n  return 200;\n}\nconst cases = [\n  { label: 'زائر', session: null, role: 'admin' },\n  { label: 'مستخدم', session: { role: 'user' }, role: 'admin' },\n  { label: 'مدير', session: { role: 'admin' }, role: 'admin' }\n];\nfor (const c of cases) {\n  console.log(c.label, '→', decide(c.session, c.role));\n}",
+   "lines": [
+    [
+     "function decide(session, requiredRole) {",
+     "دالة القرار."
+    ],
+    [
+     "if (!session) return 401;",
+     "مفيش هوية."
+    ],
+    [
+     "if (requiredRole && session.role !== requiredRole) return 403;",
+     "هوية بدون صلاحية."
+    ],
+    [
+     "return 200;",
+     "مسموح."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "const cases = [",
+     "حالات اختبار."
+    ],
+    [
+     "{ label: 'زائر', session: null, role: 'admin' },",
+     "زائر لمسار إداري."
+    ],
+    [
+     "{ label: 'مستخدم', session: { role: 'user' }, role: 'admin' },",
+     "مستخدم عادي."
+    ],
+    [
+     "{ label: 'مدير', session: { role: 'admin' }, role: 'admin' }",
+     "مدير مسموح."
+    ],
+    [
+     "];",
+     "قفل المصفوفة."
+    ],
+    [
+     "for (const c of cases) {",
+     "بنلف على الحالات."
+    ],
+    [
+     "console.log(c.label, '→', decide(c.session, c.role));",
+     "بنطبع القرار."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ]
+   ],
+   "output": "زائر → 401\nمستخدم → 403\nمدير → 200",
+   "experiments": [
+    {
+     "change": "خلي كل الأدوار admin",
+     "result": "كل المسجلين هيعدّوا."
+    },
+    {
+     "change": "ارجع 404 بدل 403",
+     "result": "بتخفي وجود المسار، وده مفيد في موارد حساسة."
+    }
+   ],
+   "related": [],
+   "run": true,
+   "runtime": "node"
+  },
+  {
+   "title": "حماية إجراء بتحقق دور وملكية",
+   "difficulty": "hard",
+   "objective": "تحمي عملية حذف بحيث تسمح للمالك أو المدير بس.",
+   "lang": "jsx",
+   "setup": "مشروع Next.js App Router فيه جلسة بأدوار وقاعدة بيانات مقالات.",
+   "code": "import { auth } from '@/lib/auth';\n\nexport async function deletePost(id) {\n  'use server';\n  const session = await auth();\n  if (!session?.user) throw new Error('unauthorized');\n\n  const post = await db.post.findUnique({ where: { id } });\n  if (!post) throw new Error('not found');\n\n  const isOwner = post.authorId === session.user.id;\n  const isAdmin = session.user.role === 'admin';\n  if (!isOwner && !isAdmin) throw new Error('forbidden');\n\n  await db.post.delete({ where: { id } });\n  return { ok: true };\n}",
+   "lines": [
+    [
+     "import { auth } from '@/lib/auth';",
+     "دالة الجلسة."
+    ],
+    [
+     "export async function deletePost(id) {",
+     "إجراء سيرفر."
+    ],
+    [
+     "'use server';",
+     "بيعلّم الدالة كإجراء سيرفر."
+    ],
+    [
+     "const session = await auth();",
+     "بنقرا الجلسة."
+    ],
+    [
+     "if (!session?.user) throw new Error('unauthorized');",
+     "منع غير المسجل."
+    ],
+    [
+     "const post = await db.post.findUnique({ where: { id } });",
+     "بنقرا المورد."
+    ],
+    [
+     "if (!post) throw new Error('not found');",
+     "مورد غائب."
+    ],
+    [
+     "const isOwner = post.authorId === session.user.id;",
+     "بنفحص الملكية."
+    ],
+    [
+     "const isAdmin = session.user.role === 'admin';",
+     "بنفحص الدور."
+    ],
+    [
+     "if (!isOwner && !isAdmin) throw new Error('forbidden');",
+     "منع بدون صلاحية."
+    ],
+    [
+     "await db.post.delete({ where: { id } });",
+     "بننفذ الحذف بعد كل الفحوص."
+    ],
+    [
+     "return { ok: true };",
+     "بنرجع نجاح بعد التنفيذ."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ]
+   ],
+   "output": "غير المسجل بيتمنع، والمورد الغائب بيترجع خطأ، وغير المالك وغير المدير بيتمنع، والمالك أو المدير بينفذ الحذف.",
+   "experiments": [
+    {
+     "change": "شيل فحص الملكية",
+     "result": "أي مدير أو مستخدم بدور كامل يقدر يحذف أي مقال."
+    },
+    {
+     "change": "قدم فحص الدور على الملكية",
+     "result": "مش مشكلة هنا، لكن ترتيب الفحوص بيأثر على وضوح الأخطاء."
+    }
+   ],
+   "related": []
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "إخفاء الواجهة بدل الحماية",
+   "lang": "jsx",
+   "wrong": "إخفاء زر الإدارة لمستخدم غير مدير",
+   "whyWrong": "المستخدم يقدر ينادي الإجراء أو المسار مباشرة.",
+   "error": "مفيش خطأ: ثغرة.",
+   "right": "تحقق من الدور في السيرفر",
+   "prevent": "الواجهة للعرض والسيرفر للقرار."
+  },
+  {
+   "title": "الخلط بين 401 و403",
+   "lang": "jsx",
+   "wrong": "تحويل مستخدم مسجل بدون صلاحية لصفحة الدخول",
+   "whyWrong": "بيعيد الدخول بلا فايدة، والمشكلة مش الهوية بل الصلاحية.",
+   "error": "مفيش خطأ: تجربة سيئة.",
+   "right": "صفحة «مش مسموح» أو 403",
+   "prevent": "افصل الهوية عن الصلاحية."
+  },
+  {
+   "title": "الدور من العميل",
+   "lang": "jsx",
+   "wrong": "const role = searchParams.get(\"role\");",
+   "whyWrong": "أي حد يقدر يغيّر القيمة في العنوان وياخد صلاحية.",
+   "error": "مفيش خطأ: تجاوز كامل.",
+   "right": "الدور من الجلسة أو قاعدة البيانات",
+   "prevent": "الصلاحيات من مصدر موثوق بس."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "مدير بيتمنع",
+   "meaning": "الدور في الجلسة مش محدّث.",
+   "fix": "حدّث الجلسة بعد تغيير الدور."
+  },
+  {
+   "error": "مستخدم بيشوف بيانات غيره",
+   "meaning": "مفيش فحص ملكية.",
+   "fix": "أضف فحص المالك في الاستعلام."
+  },
+  {
+   "error": "كل المسجلين بيدخلوا الإدارة",
+   "meaning": "الفحص في الواجهة بس.",
+   "fix": "انقل الفحص للسيرفر."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "الدور من الجلسة أو قاعدة البيانات.",
+   "افصل 401 عن 403.",
+   "افحص الملكية للموارد الشخصية.",
+   "افحص في كل إجراء بيغيّر بيانات."
+  ],
+  "should": [
+   "سجّل محاولات الوصول الممنوعة.",
+   "أضف صفحة «مش مسموح».",
+   "راجع الأدوار دوريًا."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "دور",
+   "b": "ملكية",
+   "when": "الدور بيحدد نوع العملية. الملكية بتحدد المورد."
+  },
+  {
+   "a": "401",
+   "b": "403",
+   "when": "401 لغياب الهوية. 403 لهوية بدون صلاحية."
+  },
+  {
+   "a": "حماية المسار",
+   "b": "حماية الإجراء",
+   "when": "المسار للصفحات. الإجراء لأي عملية بتغيّر بيانات."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "احمِ صفحة إدارة بدور admin.",
+   "hint": "session.user.role.",
+   "lang": "jsx",
+   "solution": "const session = await auth();\nif (!session) redirect('/login');\nif (session.user.role !== 'admin') redirect('/forbidden');"
+  },
+  {
+   "level": "medium",
+   "task": "أضف فحص ملكية قبل التعديل.",
+   "hint": "قارن authorId.",
+   "lang": "jsx",
+   "solution": "if (post.authorId !== session.user.id && session.user.role !== 'admin') throw new Error('forbidden');"
+  },
+  {
+   "level": "hard",
+   "task": "اكتب دالة can(user, action, resource) وقارن بسيط.",
+   "hint": "دالة صلاحيات مركزية.",
+   "lang": "js",
+   "solution": "function can(user, action, resource) {\n  if (!user) return false;\n  if (user.role === 'admin') return true;\n  if (action === 'read') return true;\n  return resource.ownerId === user.id;\n}"
+  },
+  {
+   "level": "real",
+   "task": "راجع كل إجراءات الكتابة في مشروعك وأضف فحص دور وملكية.",
+   "hint": "قائمة إجراءات.",
+   "lang": "bash",
+   "solution": "جدول: الإجراء، الدور المطلوب، فحص الملكية، الحالة."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "فين بيتحقق من الدور؟",
+   "options": [
+    "في الواجهة",
+    "في السيرفر",
+    "في CSS",
+    "في الرابط"
+   ],
+   "answer": 1,
+   "whyRight": "القرار في السيرفر.",
+   "whyWrong": [
+    "مش كفاية.",
+    "صح.",
+    "مش CSS.",
+    "الرابط قابل للتغيير."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "مستخدم مسجل معناه مسموح بكل حاجة.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "المصادقة غير التصريح.",
+   "whyWrong": [
+    "غلط.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه نتيجة فحص الدور في مكوّن عميل بس؟",
+   "options": [
+    "حماية كاملة",
+    "تجاوز بنداء مباشر",
+    "بطء",
+    "خطأ بناء"
+   ],
+   "answer": 1,
+   "whyRight": "العميل مش حد أمني.",
+   "whyWrong": [
+    "مش حماية.",
+    "صح.",
+    "مش بطء.",
+    "مش بناء."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه 403؟",
+   "options": [
+    "مفيش هوية",
+    "هوية بدون صلاحية",
+    "مورد غائب",
+    "خطأ سيرفر"
+   ],
+   "answer": 1,
+   "whyRight": "التصريح مرفوض.",
+   "whyWrong": [
+    "ده 401.",
+    "صح.",
+    "ده 404.",
+    "ده 500."
+   ]
+  },
+  {
+   "type": "fill",
+   "q": "أكمل: فحص ___ بيحدد لو المستخدم مالك المورد.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "الملكية.",
+   "modelAnswer": "الملكية"
+  }
+ ],
+ "miniProject": {
+  "title": "لوحة إدارة بأدوار",
+  "goal": "تحمي مسار إداري وإجراءات حذف بفحص دور وملكية.",
+  "requirements": [
+   "صفحة إدارة للـ admin.",
+   "صفحة مش مسموح.",
+   "فحص ملكية في الحذف.",
+   "جدول اختبار."
+  ],
+  "steps": [
+   "أضف الأدوار للجلسة.",
+   "احمِ الصفحة.",
+   "أضف الفحوص للإجراءات.",
+   "اختبر بثلاث حسابات.",
+   "سجّل.",
+   "راجع."
+  ],
+  "lang": "jsx",
+  "starter": "export default async function Admin() { return <h1>إدارة</h1>; }",
+  "solution": "import { auth } from '@/lib/auth';\nimport { redirect } from 'next/navigation';\n\nexport default async function Admin() {\n  const session = await auth();\n  if (!session) redirect('/login');\n  if (session.user.role !== 'admin') redirect('/forbidden');\n  return <h1>إدارة</h1>;\n}\n\nexport async function deletePost(id) {\n  'use server';\n  const session = await auth();\n  if (!session) throw new Error('unauthorized');\n  const post = await db.post.findUnique({ where: { id } });\n  if (!post) throw new Error('not found');\n  if (post.authorId !== session.user.id && session.user.role !== 'admin') throw new Error('forbidden');\n  await db.post.delete({ where: { id } });\n}",
+  "solutionNotes": "الدور من الجلسة، والصفحة بتحوّل، والإجراء بيتحقق من الهوية والملكية والدور قبل أي تعديل.",
+  "improvements": [
+   "أضف نموذج صلاحيات أدق.",
+   "سجّل المحاولات الممنوعة.",
+   "راجع الأدوار شهريًا."
+  ],
+  "deliverable": "لوحة إدارة محمية وجدول اختبار بثلاث حسابات."
+ },
+ "summary": [
+  "الدور بيحدد المسموح بعد المصادقة.",
+  "التحقق في السيرفر دائمًا.",
+  "افصل 401 عن 403.",
+  "افحص الملكية للموارد الشخصية.",
+  "كل إجراء بيغيّر بيانات محتاج فحص صلاحية."
+ ],
+ "glossary": [
+  {
+   "ar": "دور",
+   "en": "Role",
+   "meaning": "تصنيف صلاحيات المستخدم."
+  },
+  {
+   "ar": "ملكية",
+   "en": "Ownership",
+   "meaning": "ارتباط المورد بالمستخدم."
+  },
+  {
+   "ar": "منع",
+   "en": "Forbidden",
+   "meaning": "هوية صالحة بدون صلاحية."
+  }
+ ],
+ "references": [
+  {
+   "title": "Next.js — Authentication",
+   "url": "https://nextjs.org/docs/app/guides/authentication"
+  },
+  {
+   "title": "Next.js — proxy file",
+   "url": "https://nextjs.org/docs/app/api-reference/file-conventions/middleware"
+  }
+ ],
+ "nextLessonId": "nextjs_roadmap/middleware_basics/middleware_file",
+ "contentVersion": "3.0",
+ "checklist": [
+  "تحفظ الدور في الجلسة وتقراه في السيرفر.",
+  "تحمي مسار إداري بدور محدد.",
+  "تفرّق بين منع الوصول وإخفاء الواجهة.",
+  "تتعامل مع ملكية المورد مش الدور بس."
+ ]
+}
