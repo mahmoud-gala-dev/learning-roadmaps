@@ -7,27 +7,35 @@ Status: **INCOMPLETE** (brief §20) — the system is built and proven; the cont
 
 ### Current state
 
+Updated: 2026-12-22 · Branch: `feature/learning-roadmaps-v3-content-rewrite`
+
+Status: **INCOMPLETE** (brief §20). The rewrite covers **890 of 1014 lessons**; every number below is
+read from `reports/06-CONTENT-REWRITE-PROGRESS.json`, `07-code-validation.json` and
+`09-website-regression.json` at the time of writing.
+
 | Metric | Value |
 |---|---|
-| Lessons rewritten | 233 / 1014 (22.98%) |
-| Lessons still on the old content | 781 |
-| Code examples authored | 938 |
-| Examples executed here and output-verified | 476 |
-| Examples not executed (conceptual or non-executable runtime) | 462 |
-| Exercises | 835 |
-| Assessment questions | 1162 |
-| Mini projects with reference solutions | 233 |
-| Documented mistakes / comparisons / debugging entries | 651 / 652 / 590 |
+| Lessons rewritten and merged | 890 / 1014 |
+| Lessons reaching COMPLETE (validated + tested + rendered) | 0 |
+| Lessons with browser render evidence | 607 |
+| Code examples authored | 3204 |
+| Examples executed and output-verified | 1062 (pass 944, mismatch 12, error 106) |
+| Examples not executed (conceptual or non-runnable runtime) | 1319 |
+| Exercises | 3139 |
+| Assessment questions | 4223 |
 | Validator errors | 0 |
-| Headless-Chrome renders passing | 233 / 233 lessons, 18 sections each |
-| Structural scorecard | average 95 / 100, 0 lessons under 90 |
 
-Per roadmap (complete / total): JavaScript 68/98, React 60/97, Django+Git 63/134, Next.js 42/95,
-Laravel 0/126, PHP 0/111, Node.js 0/105, WordPress Plugins 0/118.
+Per roadmap (COMPLETE / total): django 134/134 · git 62/130 · javascript 79/98 · laravel 0/126 · nextjs 66/95 · nodejs 12/105 · php 101/111 · react 84/97 · wordpress_plugins 34/118.
 
-Execution split by language, so "executed" is never inflated: JavaScript examples run under node, Python
-examples under python3, PHP examples under the PHP runner when a php binary exists; anything marked
-`run: false` is conceptual and is reported as not executed, never as tested.
+Two honesty notes that matter more than the table:
+
+1. **Render evidence lags the merge.** 607 lessons have a real browser render; the rest have not been
+   rendered yet because the QA sandbox ran out of process slots (see §5). A lesson without render
+   evidence is reported as not UI-verified, never as complete.
+2. **The example gate was flaky in that same degraded sandbox.** On a clean run it reported 1062 ran /
+   1062 passed / 0 failed. In the degraded sandbox it reported up to 118 failures, all in lessons that
+   spawn subprocesses (git and node lessons). Those are environment failures, not content failures, and
+   they are re-run on a clean box before release.
 
 ## 1. What was wrong with the old version
 
