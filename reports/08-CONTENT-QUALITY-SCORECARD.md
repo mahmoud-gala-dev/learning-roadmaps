@@ -1,19 +1,19 @@
 # 08 — Content quality scorecard
 
-Generated: 2026-12-21T19:21:16.265Z
+Generated: 2026-12-21T19:21:58.611Z
 
 Method: each lesson is scored against the brief's eight weighted criteria. Every point comes from a measurable
 fact (field lengths, counts, validator result, executed example result, rendered page). Semantic quality —
 is the Arabic clear, is the analogy honest, is the explanation correct — is **not** machine-checkable and is
 flagged as pending editorial review rather than counted as passed.
 
-Lessons scored: **22**
+Lessons scored: **23**
 
 Average structural score: **94/100** (target 90)
 
 | roadmap | lessons scored | average |
 |---|---|---|
-| javascript_roadmap | 22 | 94 |
+| javascript_roadmap | 23 | 94 |
 
 ## Per lesson
 
@@ -38,6 +38,7 @@ Average structural score: **94/100** (target 90)
 | javascript_roadmap/operators/arithmetic_operators | 11 | 20 | 8 | 15 | 10 | 10 | 10 | 10 | **94** |
 | javascript_roadmap/operators/comparison_operators | 13 | 20 | 8 | 14 | 10 | 10 | 10 | 8 | **92** |
 | javascript_roadmap/operators/logical_operators | 12 | 20 | 8 | 14 | 10 | 10 | 10 | 8 | **91** |
+| javascript_roadmap/scope_closure/scope | 14 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **97** |
 | javascript_roadmap/variables/data_types | 14 | 20 | 8 | 14 | 10 | 10 | 10 | 10 | **96** |
 | javascript_roadmap/variables/type_conversion | 12 | 20 | 8 | 14 | 10 | 10 | 10 | 10 | **94** |
 | javascript_roadmap/variables/var_let_const | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
