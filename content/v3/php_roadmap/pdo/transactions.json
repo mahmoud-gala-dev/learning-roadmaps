@@ -1,0 +1,441 @@
+{
+ "id": "php_roadmap/pdo/transactions",
+ "roadmapId": "php_roadmap",
+ "sectionId": "php_database",
+ "topicId": "pdo",
+ "lessonId": "transactions",
+ "slug": "transactions",
+ "titleAr": "المعاملات Transactions",
+ "titleEn": "Transactions",
+ "difficulty": "advanced",
+ "level": 5,
+ "estimatedMinutes": 35,
+ "prerequisites": [
+  "php_roadmap/pdo/pdo_prepared"
+ ],
+ "objectives": [
+  "تفهم ACID بشكل عملي.",
+  "تستخدم beginTransaction وcommit وrollBack.",
+  "تتعامل مع الاستثناءات داخل المعاملة.",
+  "تعرف مستويات العزل ومتى تحتاجها."
+ ],
+ "introduction": "المعاملة (transaction) هي مجموعة عمليات بتتنفذ كأنها عملية واحدة: يا كلها تنجح، يا كلها تتراجع. من غيرها، أي فشل في النص بيسيب البيانات في حالة نص-نص.\n\nالدرس ده بيشرح المعاملات في PDO، وأشهر سيناريو محتاجها: تحويل فلوس بين حسابين.",
+ "what": "beginTransaction() بتبدأ، والعمليات بعدها مش نهائية. commit() بتثبت الكل، وrollBack() بترجع الحالة زي ما كانت قبل بداية المعاملة.\n\nوPDO بتدعم المعاملات لو القاعدة بتدعمها (InnoDB في MySQL، وSQLite كذلك). ومستويات العزل (isolation) بتحدد إزاي المعاملات المتزامنة بتشوف بعضها، وبتتظبط بأمر SQL في MySQL، أو بـ PDO::ATTR_TRANSACTION_ISOLATION في الإصدارات الحديثة.",
+ "termEn": "transaction",
+ "why": "أي عملية بتغيّر أكتر من صف مرتبط محتاجة معاملة: تحويل، خصم مخزون مع تسجيل طلب، حجز مقعد مع دفع. من غيرها، فيه لحظة البيانات فيها غير متسقة.\n\nوالفشل الصامت هو الأسوأ: الخصم بيتم والتحويل لأ، وبيبان في التقارير بعد أسبوع.",
+ "analogy": {
+  "text": "المعاملة زي صفقة تجارية واحدة بين طرفين: يا البضاعة والفلوس بيتنقلوا في نفس اللحظة، يا الصفقة كلها بتتلغي ومحدش بياخد حاجة.",
+  "examples": [
+   {
+    "scene": "بدء الصفقة.",
+    "maps": "beginTransaction."
+   },
+   {
+    "scene": "الخطوات.",
+    "maps": "الاستعلامات."
+   },
+   {
+    "scene": "الإتمام أو الإلغاء.",
+    "maps": "commit أو rollBack."
+   }
+  ],
+  "diagram": "begin ← عمليات ← commit (أو rollBack) ← حالة متسقة.",
+  "limits": "التشبيه مابيوضحش إن المعاملات المتزامنة ممكن تتعارض، ومستويات العزل هي اللي بتحدد التعامل مع ده."
+ },
+ "terms": [
+  {
+   "ar": "معاملة",
+   "en": "Transaction",
+   "meaning": "مجموعة عمليات بتنجح أو تتراجع معًا."
+  },
+  {
+   "ar": "تثبيت",
+   "en": "Commit",
+   "meaning": "جعل تغييرات المعاملة نهائية."
+  },
+  {
+   "ar": "تراجع",
+   "en": "Rollback",
+   "meaning": "إلغاء تغييرات المعاملة."
+  },
+  {
+   "ar": "عزل",
+   "en": "Isolation",
+   "meaning": "درجة فصل المعاملات المتزامنة عن بعضها."
+  }
+ ],
+ "syntax": {
+  "code": "<?php\n$pdo->beginTransaction();\n\ntry {\n    $pdo->prepare(\"UPDATE accounts SET balance = balance - ? WHERE id = ?\")->execute([300, 1]);\n    $pdo->prepare(\"UPDATE accounts SET balance = balance + ? WHERE id = ?\")->execute([300, 2]);\n\n    $pdo->commit();\n} catch (Throwable $e) {\n    $pdo->rollBack();\n    throw $e;\n}",
+  "lang": "php",
+  "notes": [
+   "beginTransaction بتبدأ المعاملة.",
+   "أي استثناء بيوصل لـ catch.",
+   "rollBack بيلغي أي تغيير جزئي.",
+   "commit بيثبت الكل مع بعض."
+  ]
+ },
+ "examples": [
+  {
+   "title": "تحويل آمن",
+   "difficulty": "easy",
+   "objective": "تنفذ تحويلًا مع تراجع عند الفشل.",
+   "lang": "php",
+   "code": "<?php\n$pdo = new PDO(\"sqlite::memory:\", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);\n$pdo->exec(\"CREATE TABLE accounts (id INTEGER PRIMARY KEY, name TEXT, balance REAL)\");\n$pdo->exec(\"INSERT INTO accounts (id, name, balance) VALUES (1, 'أ', 1000), (2, 'ب', 500)\");\n\nfunction transfer(PDO $pdo, int $from, int $to, float $amount): void\n{\n    $pdo->beginTransaction();\n\n    try {\n        $st = $pdo->prepare(\"SELECT balance FROM accounts WHERE id = ?\");\n        $st->execute([$from]);\n        $balance = $st->fetchColumn();\n\n        if ($balance === false || (float) $balance < $amount) {\n            throw new RuntimeException(\"رصيد غير كافٍ\");\n        }\n\n        $pdo->prepare(\"UPDATE accounts SET balance = balance - ? WHERE id = ?\")->execute([$amount, $from]);\n        $pdo->prepare(\"UPDATE accounts SET balance = balance + ? WHERE id = ?\")->execute([$amount, $to]);\n\n        $pdo->commit();\n    } catch (Throwable $e) {\n        $pdo->rollBack();\n        throw $e;\n    }\n}\n\ntransfer($pdo, 1, 2, 300);\necho \"بعد تحويل ناجح: \" . $pdo->query(\"SELECT SUM(balance) FROM accounts\")->fetchColumn() . PHP_EOL;\n\ntry {\n    transfer($pdo, 1, 2, 5000);\n} catch (RuntimeException $e) {\n    echo \"مرفوض: \" . $e->getMessage() . PHP_EOL;\n}\n\nforeach ($pdo->query(\"SELECT name, balance FROM accounts ORDER BY id\") as $r) {\n    echo $r[\"name\"] . \": \" . $r[\"balance\"] . PHP_EOL;\n}",
+   "lines": [
+    [
+     "beginTransaction قبل أي تعديل",
+     "كل التغييرات بتبقى مؤقتة."
+    ],
+    [
+     "الفحص جوه المعاملة",
+     "بيمنع السحب لو الرصيد مش كافي."
+    ],
+    [
+     "throw داخل try",
+     "بيوصل لـ catch اللي بيعمل rollBack."
+    ],
+    [
+     "rollBack ثم إعادة رفع الاستثناء",
+     "الكود الأعلى يعرف إن العملية فشلت."
+    ]
+   ],
+   "output": "بعد تحويل ناجح: 1500\nمرفوض: رصيد غير كافٍ\nأ: 700\nب: 800",
+   "experiments": [
+    {
+     "change": "شيل rollBack",
+     "result": "الخصم ممكن يتم لوحده لو التحويل فشل."
+    },
+    {
+     "change": "حط commit قبل الفحص",
+     "result": "بتثبت تعديل قبل ما تتأكد من صحته."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "إدخال مرتبط: طلب وأصنافه",
+   "difficulty": "medium",
+   "objective": "تضمن إن الطلب وأصنافه بيتسجلوا مع بعض.",
+   "lang": "php",
+   "code": "<?php\n$pdo = new PDO(\"sqlite::memory:\", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);\n$pdo->exec(\"CREATE TABLE orders (id INTEGER PRIMARY KEY AUTOINCREMENT, total REAL)\");\n$pdo->exec(\"CREATE TABLE items (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER, title TEXT, price REAL)\");\n\nfunction createOrder(PDO $pdo, array $lines): int\n{\n    if ($lines === []) {\n        throw new InvalidArgumentException(\"الطلب فاضي\");\n    }\n\n    $pdo->beginTransaction();\n\n    try {\n        $total = 0.0;\n\n        foreach ($lines as $line) {\n            if ($line[\"price\"] <= 0) {\n                throw new InvalidArgumentException(\"سعر غير صالح\");\n            }\n\n            $total += $line[\"price\"];\n        }\n\n        $pdo->prepare(\"INSERT INTO orders (total) VALUES (?)\")->execute([$total]);\n        $orderId = (int) $pdo->lastInsertId();\n\n        $ins = $pdo->prepare(\"INSERT INTO items (order_id, title, price) VALUES (?, ?, ?)\");\n\n        foreach ($lines as $line) {\n            $ins->execute([$orderId, $line[\"title\"], $line[\"price\"]]);\n        }\n\n        $pdo->commit();\n\n        return $orderId;\n    } catch (Throwable $e) {\n        $pdo->rollBack();\n        throw $e;\n    }\n}\n\n$id = createOrder($pdo, [[\"title\" => \"شاحن\", \"price\" => 250], [\"title\" => \"كابل\", \"price\" => 40]]);\necho \"الطلب: \" . $id . \" — الإجمالي: \" . $pdo->query(\"SELECT total FROM orders WHERE id = \" . $id)->fetchColumn() . PHP_EOL;\necho \"الأصناف: \" . $pdo->query(\"SELECT COUNT(*) FROM items WHERE order_id = \" . $id)->fetchColumn() . PHP_EOL;\n\ntry {\n    createOrder($pdo, [[\"title\" => \"غلط\", \"price\" => -5]]);\n} catch (InvalidArgumentException $e) {\n    echo \"مرفوض: \" . $e->getMessage() . PHP_EOL;\n}\n\necho \"عدد الطلبات بعد المحاولة الفاشلة: \" . $pdo->query(\"SELECT COUNT(*) FROM orders\")->fetchColumn() . PHP_EOL;",
+   "lines": [
+    [
+     "التحقق قبل الإدخال",
+     "بنحسب ونتحقق ثم نكتب، فأي خطأ بيحصل قبل أي كتابة."
+    ],
+    [
+     "lastInsertId جوه المعاملة",
+     "بيرجع مفتاح الطلب الجديد."
+    ],
+    [
+     "إدخال الأصناف في حلقة",
+     "كل الأصناف مرتبطة بالطلب."
+    ],
+    [
+     "عدد الطلبات بعد الفشل",
+     "فضل 1، لأن المحاولة الفاشلة اتراجعت بالكامل."
+    ]
+   ],
+   "output": "الطلب: 1 — الإجمالي: 290\nالأصناف: 2\nمرفوض: سعر غير صالح\nعدد الطلبات بعد المحاولة الفاشلة: 1",
+   "experiments": [
+    {
+     "change": "اعمل الطلب والأصناف من غير معاملة",
+     "result": "ممكن يفضل طلب بدون أصناف لو حصل خطأ في النص."
+    },
+    {
+     "change": "اتجاهل الاستثناء",
+     "result": "المعاملة هتفضل مفتوحة، وده بيسيب حالة غريبة."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "معاملة متداخلة وحالات الفشل",
+   "difficulty": "hard",
+   "objective": "تتعامل مع أخطاء المعاملات بحذر.",
+   "lang": "php",
+   "code": "<?php\n$pdo = new PDO(\"sqlite::memory:\", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);\n$pdo->exec(\"CREATE TABLE log (id INTEGER PRIMARY KEY AUTOINCREMENT, msg TEXT)\");\n\n$pdo->beginTransaction();\n$pdo->exec(\"INSERT INTO log (msg) VALUES ('خطوة أولى')\");\necho \"داخل المعاملة: \" . $pdo->query(\"SELECT COUNT(*) FROM log\")->fetchColumn() . \" سطر\" . PHP_EOL;\n$pdo->rollBack();\necho \"بعد rollBack: \" . $pdo->query(\"SELECT COUNT(*) FROM log\")->fetchColumn() . \" سطر\" . PHP_EOL;\n\ntry {\n    $pdo->beginTransaction();\n    $pdo->beginTransaction();\n} catch (PDOException $e) {\n    echo \"معاملة متداخلة مرفوضة: \" . substr($e->getMessage(), 0, 30) . \"...\" . PHP_EOL;\n}\n\nif ($pdo->inTransaction()) {\n    $pdo->rollBack();\n}\n\necho \"معاملة مفتوحة الآن؟ \" . ($pdo->inTransaction() ? \"أيوه\" : \"لأ\") . PHP_EOL;\n\n$pdo->beginTransaction();\n$pdo->exec(\"INSERT INTO log (msg) VALUES ('مثبتة')\");\n$pdo->commit();\n\necho \"بعد commit: \" . $pdo->query(\"SELECT COUNT(*) FROM log\")->fetchColumn() . \" سطر\" . PHP_EOL;",
+   "lines": [
+    [
+     "rollBack بعد إدخال",
+     "الإدخال اتلغى، والجدول رجع فاضي."
+    ],
+    [
+     "beginTransaction مرتين",
+     "PDO بترفض التداخل وتطلب معاملة واحدة في كل مرة."
+    ],
+    [
+     "inTransaction",
+     "بترجع true لو فيه معاملة مفتوحة، وده مفيد قبل rollBack."
+    ],
+    [
+     "commit",
+     "بيثبت الإدخال الجديد."
+    ]
+   ],
+   "output": "داخل المعاملة: 1 سطر\nبعد rollBack: 0 سطر\nمعاملة متداخلة مرفوضة: There is already an active tra...\nمعاملة مفتوحة الآن؟ لأ\nبعد commit: 1 سطر",
+   "experiments": [
+    {
+     "change": "اترك معاملة مفتوحة",
+     "result": "التغييرات تفضل معلقة، وموارد القاعدة مشغولة."
+    },
+    {
+     "change": "استخدم savepoints",
+     "result": "الحل الصح للتداخل، وده متاح بأوامر SQL مباشرة."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "commit قبل التحقق",
+   "wrong": "<?php\n$pdo->beginTransaction();\n$pdo->exec(\"UPDATE ...\");\n$pdo->commit();\nif (!$ok) $pdo->rollBack();",
+   "whyWrong": "بعد commit مفيش تراجع.",
+   "error": "بيانات غلط مثبتة.",
+   "right": "<?php\n$pdo->beginTransaction();\nif (!$ok) { $pdo->rollBack(); } else { $pdo->commit(); }",
+   "prevent": "اتخذ القرار قبل commit."
+  },
+  {
+   "title": "معاملة من غير try/catch",
+   "wrong": "<?php\n$pdo->beginTransaction();\n$pdo->exec(\"UPDATE ...\");\n$pdo->exec(\"UPDATE bad ...\");",
+   "whyWrong": "الاستثناء بيوقف الكود والمعاملة تفضل معلقة.",
+   "error": "حالة غريبة وقفل صفوف.",
+   "right": "<?php\ntry { ... $pdo->commit(); } catch (Throwable $e) { $pdo->rollBack(); }",
+   "prevent": "دايمًا غلّف بـ try/catch."
+  },
+  {
+   "title": "استخدام MyISAM",
+   "wrong": "CREATE TABLE t (...) ENGINE=MyISAM;",
+   "whyWrong": "المحرك ده مابيدعمش المعاملات.",
+   "error": "rollBack مش بيشتغل.",
+   "right": "CREATE TABLE t (...) ENGINE=InnoDB;",
+   "prevent": "استخدم InnoDB."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "There is no active transaction",
+   "meaning": "بتحاول commit أو rollBack من غير بداية.",
+   "fix": "استخدم inTransaction قبل النداء."
+  },
+  {
+   "error": "Cannot execute queries while other unbuffered queries are active",
+   "meaning": "معاملة مفتوحة ونتيجة غير مكتملة.",
+   "fix": "أكمل القراءة أو استخدم closeCursor."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "try/catch حول كل معاملة.",
+   "rollBack في catch.",
+   "commit بعد التأكد من صحة كل الخطوات.",
+   "محرك يدعم المعاملات (InnoDB)."
+  ],
+  "should": [
+   "أقل عدد عمليات داخل المعاملة.",
+   "inTransaction قبل rollBack.",
+   "معاملات قصيرة لتقليل الأقفال."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "commit",
+   "b": "rollBack",
+   "when": "تثبيت أو إلغاء التغييرات."
+  },
+  {
+   "a": "transaction",
+   "b": "batched inserts",
+   "when": "المعاملة بتضمن الاتساق، والدفعات بتسرّع لكن مش بتضمن التراجع."
+  },
+  {
+   "a": "InnoDB",
+   "b": "MyISAM",
+   "when": "الأول بيدعم المعاملات والمفاتيح الخارجية، والتاني لأ."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "ابدأ معاملة وأدخل صفًا ثم تراجع.",
+   "hint": "beginTransaction + rollBack.",
+   "solution": "<?php\n$pdo->beginTransaction();\n$pdo->exec(\"INSERT INTO t (v) VALUES (1)\");\n$pdo->rollBack();",
+   "lang": "php"
+  },
+  {
+   "level": "medium",
+   "task": "نفّذ تحويلًا بين حسابين بمعاملة.",
+   "hint": "try/catch مع rollBack.",
+   "solution": "<?php\n$pdo->beginTransaction();\ntry { $pdo->exec(\"UPDATE accounts SET balance = balance - 100 WHERE id = 1\"); $pdo->exec(\"UPDATE accounts SET balance = balance + 100 WHERE id = 2\"); $pdo->commit(); } catch (Throwable $e) { $pdo->rollBack(); }",
+   "lang": "php"
+  },
+  {
+   "level": "hard",
+   "task": "اكتب دالة createOrder آمنة بمعاملة وأصناف.",
+   "hint": "rollBack عند أي خطأ.",
+   "solution": "<?php\nfunction createOrder(PDO $pdo, array $lines): int {\n  $pdo->beginTransaction();\n  try {\n    $pdo->prepare(\"INSERT INTO orders (total) VALUES (?)\")->execute([array_sum(array_column($lines, \"price\"))]);\n    $id = (int) $pdo->lastInsertId();\n    $st = $pdo->prepare(\"INSERT INTO items (order_id, title) VALUES (?, ?)\");\n    foreach ($lines as $l) $st->execute([$id, $l[\"title\"]]);\n    $pdo->commit(); return $id;\n  } catch (Throwable $e) { $pdo->rollBack(); throw $e; }\n}",
+   "lang": "php"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيثبت التغييرات؟",
+   "options": [
+    "rollBack",
+    "commit",
+    "beginTransaction",
+    "closeCursor"
+   ],
+   "answer": 1,
+   "whyRight": "commit بيثبت.",
+   "whyWrong": [
+    "بيلغي.",
+    "صح.",
+    "بيبدأ.",
+    "بيحرر نتيجة."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إمتى نستخدم معاملة؟",
+   "options": [
+    "لكل استعلام قراءة",
+    "لعمليات مرتبطة لازم تنجح مع بعض",
+    "للطباعة",
+    "للجلسات"
+   ],
+   "answer": 1,
+   "whyRight": "الاتساق في العمليات المرتبطة.",
+   "whyWrong": [
+    "مش لازم.",
+    "صح.",
+    "مالهاش علاقة.",
+    "مالهاش علاقة."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه اللي يحصل لو ماعملتش rollBack في catch؟",
+   "options": [
+    "التغييرات بتتراجع تلقائي",
+    "المعاملة تفضل مفتوحة",
+    "commit تلقائي",
+    "خطأ فوري"
+   ],
+   "answer": 1,
+   "whyRight": "لازم تراجع صريح.",
+   "whyWrong": [
+    "مش تلقائي.",
+    "صح.",
+    "مفيش commit تلقائي.",
+    "مش فوري."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "MyISAM بيدعم المعاملات.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "InnoDB هو اللي بيدعمها.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "حجز مقعد مع دفع",
+  "goal": "دالة بتحجز مقعدًا وتخصم رصيدًا في معاملة واحدة، مع تراجع كامل لو أي خطوة فشلت، وتجربة SQLite.",
+  "requirements": [
+   "خصم المقعد من المخزون.",
+   "خصم الرصيد وتسجيل الحجز.",
+   "rollBack عند أي فشل."
+  ],
+  "steps": [
+   "اعمل transactions.php فيه الجداول والدالة.",
+   "جرّب حجزًا ناجحًا وحجزًا بلا رصيد.",
+   "أثبت إن الحالة متسقة بعد الفشل."
+  ],
+  "lang": "php",
+  "starter": "<?php\n// transactions.php\n",
+  "solution": "<?php\n$pdo = new PDO(\"sqlite::memory:\", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);\n$pdo->exec(\"CREATE TABLE seats (id INTEGER PRIMARY KEY, available INTEGER)\");\n$pdo->exec(\"CREATE TABLE wallets (id INTEGER PRIMARY KEY, balance REAL)\");\n$pdo->exec(\"CREATE TABLE bookings (id INTEGER PRIMARY KEY AUTOINCREMENT, seat_id INTEGER, price REAL)\");\n\n$pdo->exec(\"INSERT INTO seats (id, available) VALUES (1, 1), (2, 0)\");\n$pdo->exec(\"INSERT INTO wallets (id, balance) VALUES (1, 500)\");\n\nfunction book(PDO $pdo, int $seatId, int $walletId, float $price): string\n{\n    $pdo->beginTransaction();\n\n    try {\n        $seat = $pdo->prepare(\"SELECT available FROM seats WHERE id = ?\");\n        $seat->execute([$seatId]);\n        $available = $seat->fetchColumn();\n\n        if ((int) $available !== 1) {\n            throw new RuntimeException(\"المقعد غير متاح\");\n        }\n\n        $wallet = $pdo->prepare(\"SELECT balance FROM wallets WHERE id = ?\");\n        $wallet->execute([$walletId]);\n        $balance = (float) $wallet->fetchColumn();\n\n        if ($balance < $price) {\n            throw new RuntimeException(\"الرصيد غير كافٍ\");\n        }\n\n        $pdo->prepare(\"UPDATE seats SET available = 0 WHERE id = ?\")->execute([$seatId]);\n        $pdo->prepare(\"UPDATE wallets SET balance = balance - ? WHERE id = ?\")->execute([$price, $walletId]);\n        $pdo->prepare(\"INSERT INTO bookings (seat_id, price) VALUES (?, ?)\")->execute([$seatId, $price]);\n\n        $pdo->commit();\n\n        return \"تم الحجز\";\n    } catch (Throwable $e) {\n        $pdo->rollBack();\n\n        return \"فشل: \" . $e->getMessage();\n    }\n}\n\necho \"حجز 1: \" . book($pdo, 1, 1, 300.0) . PHP_EOL;\necho \"حجز 2 (مقعد محجوز): \" . book($pdo, 1, 1, 300.0) . PHP_EOL;\necho \"حجز 3 (رصيد غير كافٍ): \" . book($pdo, 2, 1, 100.0) . PHP_EOL;\n\necho \"الرصيد: \" . $pdo->query(\"SELECT balance FROM wallets WHERE id = 1\")->fetchColumn() . PHP_EOL;\necho \"الحجوزات: \" . $pdo->query(\"SELECT COUNT(*) FROM bookings\")->fetchColumn() . PHP_EOL;\necho \"المقاعد المتاحة: \" . $pdo->query(\"SELECT SUM(available) FROM seats\")->fetchColumn() . PHP_EOL;",
+  "solutionNotes": "الحل بيعمل كل الخطوات في معاملة واحدة، ويرفع استثناء عند أي فشل، فيتراجع الكل. النتيجة النهائية بعد محاولتين فاشلتين: رصيد 200 وحجز واحد ومقعد واحد متاح، وده اتساق كامل.",
+  "improvements": [
+   "أضف إلغاء حجز مع استرجاع الرصيد.",
+   "أضف سعرًا مختلفًا لكل مقعد.",
+   "أضف تسجيلًا للفشل في جدول."
+  ],
+  "deliverable": "ملف transactions.php ومخرجه في الترمنال."
+ },
+ "summary": [
+  "المعاملة بتنجح أو تتراجع بالكامل.",
+  "beginTransaction ثم commit أو rollBack.",
+  "try/catch إجباري مع rollBack.",
+  "commit بعد التحقق من كل الخطوات.",
+  "المحرك لازم يدعم المعاملات، والمعاملات تفضل قصيرة."
+ ],
+ "checklist": [
+  "أعرف أبني معاملة آمنة.",
+  "أعرف أتعامل مع الاستثناءات جواها.",
+  "أعرف خطر المعاملة المفتوحة.",
+  "أعرف متى أحتاج معاملة."
+ ],
+ "glossary": [
+  {
+   "ar": "معاملة",
+   "en": "Transaction",
+   "meaning": "مجموعة عمليات بتنجح أو تتراجع معًا."
+  },
+  {
+   "ar": "تثبيت",
+   "en": "Commit",
+   "meaning": "جعل تغييرات المعاملة نهائية."
+  },
+  {
+   "ar": "تراجع",
+   "en": "Rollback",
+   "meaning": "إلغاء تغييرات المعاملة."
+  },
+  {
+   "ar": "عزل",
+   "en": "Isolation",
+   "meaning": "درجة فصل المعاملات المتزامنة عن بعضها."
+  }
+ ],
+ "references": [
+  {
+   "title": "PHP Manual — PDO",
+   "url": "https://www.php.net/manual/en/book.pdo.php"
+  },
+  {
+   "title": "PHP Manual — PDO prepared statements",
+   "url": "https://www.php.net/manual/en/pdo.prepared-statements.php"
+  },
+  {
+   "title": "PHP Manual — PDO transactions",
+   "url": "https://www.php.net/manual/en/pdo.transactions.php"
+  },
+  {
+   "title": "PHP Manual — MySQL (PDO)",
+   "url": "https://www.php.net/manual/en/book.pdo.php"
+  },
+  {
+   "title": "PHP Manual — SQL injection",
+   "url": "https://www.php.net/manual/en/security.database.sql-injection.php"
+  },
+  {
+   "title": "PHP Manual — Database security",
+   "url": "https://www.php.net/manual/en/security.database.php"
+  }
+ ],
+ "nextLessonId": "php_roadmap/sessions/session_start",
+ "contentVersion": "3.0"
+}

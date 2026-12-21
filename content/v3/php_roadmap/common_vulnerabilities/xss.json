@@ -1,0 +1,433 @@
+{
+ "id": "php_roadmap/common_vulnerabilities/xss",
+ "roadmapId": "php_roadmap",
+ "sectionId": "php_security",
+ "topicId": "common_vulnerabilities",
+ "lessonId": "xss",
+ "slug": "cross-site-scripting-xss",
+ "titleAr": "ثغرة XSS",
+ "titleEn": "Cross-site scripting (XSS)",
+ "difficulty": "advanced",
+ "level": 5,
+ "estimatedMinutes": 40,
+ "prerequisites": [
+  "php_roadmap/common_vulnerabilities/sql_injection"
+ ],
+ "objectives": [
+  "تفهم أنواع XSS التلاتة.",
+  "تعرف إزاي سكربت بيوصل للمتصفح.",
+  "تمنع XSS بتأمين المخرجات.",
+  "تستخدم Content-Security-Policy كطبقة إضافية."
+ ],
+ "introduction": "XSS هو إن كود جافاسكريبت من عند المهاجم يتنفذ في متصفح مستخدم تاني. مش محتاج يخترق السيرفر: كفاية إن الموقع يعرض قيمة المستخدم من غير تأمين.\n\nوالنتيجة خطيرة: سرقة جلسة، أو تعديل الصفحة، أو تنفيذ عمليات باسم المستخدم من غير ما يعرف.",
+ "what": "الأنواع التلاتة: مخزّن (stored) لما القيمة تتخزن في قاعدة البيانات وتتعرض لكل الزوار، ومنعكس (reflected) لما القيمة تيجي في الرابط وتتعرض في نفس الطلب، وDOM-based لما جافاسكريبت في الصفحة تحط قيمة غير آمنة في الـ DOM.\n\nالدفاع الأساسي: تأمين المخرجات بـ htmlspecialchars مع ENT_QUOTES وUTF-8 في سياق HTML، وhtmlspecialchars أو ترميز مناسب في سياق الخصائص، وjson_encode في سياق جافاسكريبت. ومعاه Content-Security-Policy وhttponly للكوكيز.",
+ "termEn": "XSS",
+ "why": "أي مكان بتعرض فيه بيانات مستخدم هو نقطة خطر: تعليق، اسم مستخدم، رسالة خطأ، أو حتى قيمة في الرابط. وثغرة واحدة كفاية لسرقة جلسات كل الزوار لو كانت مخزّنة.\n\nوالحل مش حذف الوسوم: strip_tags بيشيل المحتوى، والصح هو الترميز وقت العرض عشان القيمة تظهر كنص.",
+ "analogy": {
+  "text": "XSS زي ما حد يحط ورقة مكتوب عليها «نفّذ الأوامر دي» في لافتة الموقع، والزوار يقرأوها كأنها تعليمات الموقع.",
+  "examples": [
+   {
+    "scene": "ورقة من زائر.",
+    "maps": "قيمة غير موثوقة."
+   },
+   {
+    "scene": "اتحطت في اللافتة.",
+    "maps": "عرض من غير ترميز."
+   },
+   {
+    "scene": "الزوار نفذوا.",
+    "maps": "السكربت اشتغل في المتصفحات."
+   }
+  ],
+  "diagram": "مدخل ← تخزين أو رابط ← عرض من غير ترميز ← تنفيذ في المتصفح.",
+  "limits": "التشبيه مابيوضحش إن الترميز لازم يكون حسب السياق: HTML مختلف عن خاصية مختلفة عن جافاسكريبت."
+ },
+ "terms": [
+  {
+   "ar": "XSS مخزّن",
+   "en": "Stored XSS",
+   "meaning": "سكربت محفوظ في القاعدة بيتعرض للجميع."
+  },
+  {
+   "ar": "XSS منعكس",
+   "en": "Reflected XSS",
+   "meaning": "سكربت في الطلب بيتعرض في نفس الرد."
+  },
+  {
+   "ar": "ترميز",
+   "en": "Escaping",
+   "meaning": "تحويل الرموز لنص آمن في السياق."
+  },
+  {
+   "ar": "سياسة أمان المحتوى",
+   "en": "CSP",
+   "meaning": "هيدر بيحدد مصادر السكربت المسموحة."
+  }
+ ],
+ "syntax": {
+  "code": "<?php\nfunction e(?string $value): string\n{\n    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, \"UTF-8\");\n}\n\n$name = $_GET[\"name\"] ?? \"زائر\";\n\necho \"<h1>أهلاً \" . e($name) . \"</h1>\";\n\necho \"<input type=\\\"text\\\" value=\\\"\" . e($name) . \"\\\">\";",
+  "lang": "php",
+  "notes": [
+   "دالة e للتأمين في سياق HTML.",
+   "ENT_QUOTES بتحمي علامات التنصيص كمان.",
+   "نفس الدالة بتشتغل في الخصائص.",
+   "الترميز وقت العرض، مش وقت التخزين."
+  ]
+ },
+ "examples": [
+  {
+   "title": "الفرق بين العرض الخام والآمن",
+   "difficulty": "easy",
+   "objective": "تشوف نتيجة الترميز.",
+   "lang": "php",
+   "code": "<?php\n$inputs = [\n    \"<script>alert(1)</script>\",\n    \"<img src=x onerror=alert(1)>\",\n    '\"><script>x</script>',\n    \"سعر < 100 و > 50\",\n];\n\nforeach ($inputs as $input) {\n    $safe = htmlspecialchars($input, ENT_QUOTES | ENT_SUBSTITUTE, \"UTF-8\");\n\n    echo \"الخام: \" . $input . PHP_EOL;\n    echo \"الآمن: \" . $safe . PHP_EOL;\n    echo \"فيه وسم؟ \" . (str_contains($safe, \"<script\") ? \"أيوه\" : \"لأ\") . PHP_EOL;\n    echo \"---\" . PHP_EOL;\n}",
+   "lines": [
+    [
+     "htmlspecialchars مع ENT_QUOTES",
+     "بتحول < > & \" ' لكيانات آمنة."
+    ],
+    [
+     "onerror",
+     "وسم صورة بحدث جافاسكريبت، وهو شكل شائع من XSS."
+    ],
+    [
+     "علامة التنصيص",
+     "قيمة فيها \" بتكسر خاصية HTML لو مااتأمنتش."
+    ],
+    [
+     "النص العادي",
+     "الرموز زي < بتتحول وبتظهر صح للمستخدم."
+    ]
+   ],
+   "output": "الخام: <script>alert(1)</script>\nالآمن: &lt;script&gt;alert(1)&lt;/script&gt;\nفيه وسم؟ لأ\n---\nالخام: <img src=x onerror=alert(1)>\nالآمن: &lt;img src=x onerror=alert(1)&gt;\nفيه وسم؟ لأ\n---\nالخام: \"><script>x</script>\nالآمن: &quot;&gt;&lt;script&gt;x&lt;/script&gt;\nفيه وسم؟ لأ\n---\nالخام: سعر < 100 و > 50\nالآمن: سعر &lt; 100 و &gt; 50\nفيه وسم؟ لأ\n---",
+   "experiments": [
+    {
+     "change": "اعرض الخام",
+     "result": "السكربت بيتنفذ في المتصفح."
+    },
+    {
+     "change": "استخدم strip_tags بس",
+     "result": "بيشيل الوسوم بس، وبيسيب المحتوى ناقص، ومش بيحمي في الخصائص."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "سياقات مختلفة، ترميز مختلف",
+   "difficulty": "medium",
+   "objective": "تعالج HTML وخاصية وجافاسكريبت.",
+   "lang": "php",
+   "code": "<?php\nfunction e(?string $v): string\n{\n    return htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, \"UTF-8\");\n}\n\n$name = '<b>محمود</b> \"المدير\"';\n$data = [\"name\" => $name, \"note\" => \"<script>x</script>\"];\n\necho \"في HTML: \" . e($name) . PHP_EOL;\necho \"في خاصية: \" . '<input value=\"' . e($name) . '\">' . PHP_EOL;\necho \"في جافاسكريبت: <script>const data = \" . json_encode($data, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) . \";</script>\" . PHP_EOL;\necho \"طول الاسم بعد الترميز: \" . strlen(e($name)) . PHP_EOL;",
+   "lines": [
+    [
+     "في HTML",
+     "الترميز بيمنع تنفيذ أي وسم."
+    ],
+    [
+     "في خاصية",
+     "الترميز بيمنع كسر الخاصية بعلامة تنصيص."
+    ],
+    [
+     "json_encode مع JSON_HEX_TAG",
+     "بيمنع إغلاق وسم السكربت من جوه البيانات."
+    ],
+    [
+     "strlen",
+     "الترميز بيطوّل النص، وده طبيعي."
+    ]
+   ],
+   "output": "في HTML: &lt;b&gt;محمود&lt;/b&gt; &quot;المدير&quot;\nفي خاصية: <input value=\"&lt;b&gt;محمود&lt;/b&gt; &quot;المدير&quot;\">\nفي جافاسكريبت: <script>const data = {\"name\":\"\\u003Cb\\u003Eمحمود\\u003C\\/b\\u003E \\\"المدير\\\"\",\"note\":\"\\u003Cscript\\u003Ex\\u003C\\/script\\u003E\"};</script>\nطول الاسم بعد الترميز: 54",
+   "experiments": [
+    {
+     "change": "استخدم htmlspecialchars في جافاسكريبت",
+     "result": "مش كفاية، لأن سياق JS له قواعد مختلفة."
+    },
+    {
+     "change": "مرر مصفوفة لـ htmlspecialchars",
+     "result": "الدالة بتاخد نص، ولازم json_encode للبيانات."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "طبقات دفاع",
+   "difficulty": "hard",
+   "objective": "تجمع الترميز مع CSP وhttponly.",
+   "lang": "php",
+   "code": "<?php\nfunction headers(): array\n{\n    return [\n        \"Content-Type: text/html; charset=UTF-8\",\n        \"X-Content-Type-Options: nosniff\",\n        \"Content-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'\",\n    ];\n}\n\nfunction cookieOptions(): array\n{\n    return [\n        \"httponly\" => true,\n        \"secure\" => true,\n        \"samesite\" => \"Lax\",\n        \"path\" => \"/\",\n    ];\n}\n\nforeach (headers() as $h) {\n    echo $h . PHP_EOL;\n}\n\necho \"---\" . PHP_EOL;\n\n$opts = cookieOptions();\n\nforeach ($opts as $k => $v) {\n    echo $k . \": \" . (is_bool($v) ? ($v ? \"true\" : \"false\") : $v) . PHP_EOL;\n}\n\necho \"CSP بيمنع السكربت المضمّن: \" . (str_contains(implode(\"\\n\", headers()), \"script-src 'self'\") ? \"أيوه\" : \"لأ\") . PHP_EOL;\necho \"httponly بيقلل أثر XSS على الجلسة: \" . ($opts[\"httponly\"] ? \"أيوه\" : \"لأ\") . PHP_EOL;",
+   "lines": [
+    [
+     "CSP مع script-src self",
+     "بيمنع تنفيذ سكربت من مصدر خارجي أو مضمّن."
+    ],
+    [
+     "X-Content-Type-Options",
+     "بيمنع المتصفح من تخمين نوع المحتوى."
+    ],
+    [
+     "httponly",
+     "حتى لو XSS اشتغل، مش هيقدر يقرا كوكي الجلسة."
+    ],
+    [
+     "الطبقات",
+     "الترميز هو الأساس، وCSP وhttponly بيقللوا الأثر لو حصل خطأ."
+    ]
+   ],
+   "output": "Content-Type: text/html; charset=UTF-8\nX-Content-Type-Options: nosniff\nContent-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'\n---\nhttponly: true\nsecure: true\nsamesite: Lax\npath: /\nCSP بيمنع السكربت المضمّن: أيوه\nhttponly بيقلل أثر XSS على الجلسة: أيوه",
+   "experiments": [
+    {
+     "change": "اعتمد على CSP بس",
+     "result": "مش كل المتصفحات بتطبقها بنفس الشكل، والترميز ضروري."
+    },
+    {
+     "change": "اتجاهل الترميز لأن فيه httponly",
+     "result": "XSS لسه يقدر يعمل عمليات باسم المستخدم."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "عرض مباشر",
+   "wrong": "<?php\necho $_GET[\"name\"];",
+   "whyWrong": "قيمة فيها سكربت بتتنفذ.",
+   "error": "XSS منعكس",
+   "right": "<?php\necho htmlspecialchars($_GET[\"name\"] ?? \"\", ENT_QUOTES, \"UTF-8\");",
+   "prevent": "أمن المخرج."
+  },
+  {
+   "title": "ترميز وقت التخزين",
+   "wrong": "<?php\n$db->insert(htmlspecialchars($name));",
+   "whyWrong": "بتخزن كيانات وتحتاج تفكها بعدين.",
+   "error": "محتوى مشوه",
+   "right": "<?php\n$db->insert($name);\necho e($name);",
+   "prevent": "خزّن خام وأمّن العرض."
+  },
+  {
+   "title": "تأمين غير كافٍ في الخاصية",
+   "wrong": "<?php\necho \"<input value='$name'>\";",
+   "whyWrong": "علامة تنصيط واحدة بتكسر الخاصية.",
+   "error": "تنفيذ سكربت",
+   "right": "<?php\necho \"<input value='\" . e($name) . \"'>\";",
+   "prevent": "أمن مع ENT_QUOTES."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "سكربت بيتنفذ رغم الترميز",
+   "meaning": "الترميز في سياق غلط (داخل JS أو خاصية بدون تنصيص).",
+   "fix": "استخدم الترميز المناسب للسياق."
+  },
+  {
+   "error": "CSP بيمنع سكربت شرعي",
+   "meaning": "سياسة صارمة أو مصدر غير مسموح.",
+   "fix": "أضف المصدر أو استخدم nonce."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "أمن كل مخرج من المستخدم بـ htmlspecialchars مع ENT_QUOTES.",
+   "ترميز حسب السياق (HTML، خاصية، JS).",
+   "httponly للكوكيز.",
+   "CSP كطبقة إضافية."
+  ],
+  "should": [
+   "دالة e موحدة.",
+   "مراجعة كل مكان بيعرض بيانات.",
+   "اختبار بمدخلات خطرة."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "htmlspecialchars",
+   "b": "strip_tags",
+   "when": "الأولى ترمّز للعرض، والتانية تحذف الوسوم."
+  },
+  {
+   "a": "XSS مخزّن",
+   "b": "منعكس",
+   "when": "المخزّن بيأثر على كل الزوار، والمنعكس على مستخدم واحد."
+  },
+  {
+   "a": "CSP",
+   "b": "ترميز",
+   "when": "CSP طبقة تقليل أثر، والترميز هو المنع الأساسي."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أمن اسمًا للعرض.",
+   "hint": "استخدم htmlspecialchars.",
+   "solution": "<?php\necho htmlspecialchars($name, ENT_QUOTES, \"UTF-8\");",
+   "lang": "php"
+  },
+  {
+   "level": "medium",
+   "task": "أمن قيمة داخل خاصية HTML.",
+   "hint": "ENT_QUOTES.",
+   "solution": "<?php\necho '<input value=\"' . htmlspecialchars($v, ENT_QUOTES, \"UTF-8\") . '\">';",
+   "lang": "php"
+  },
+  {
+   "level": "hard",
+   "task": "اكتب دالة e وهيدر CSP.",
+   "hint": "اجمع الدالتين.",
+   "solution": "<?php\nfunction e(string $v): string { return htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, \"UTF-8\"); }\nheader(\"Content-Security-Policy: default-src 'self'\");",
+   "lang": "php"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيمنع XSS في سياق HTML؟",
+   "options": [
+    "strip_tags",
+    "htmlspecialchars",
+    "addslashes",
+    "base64"
+   ],
+   "answer": 1,
+   "whyRight": "الترميز هو المنع الأساسي.",
+   "whyWrong": [
+    "بيحذف.",
+    "صح.",
+    "مش للHTML.",
+    "ترميز مش تأمين."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه نوع XSS اللي بيأثر على كل الزوار؟",
+   "options": [
+    "منعكس",
+    "مخزّن",
+    "DOM",
+    "لا شيء"
+   ],
+   "answer": 1,
+   "whyRight": "المخزّن بيتعرض للجميع.",
+   "whyWrong": [
+    "لمستخدم واحد.",
+    "صح.",
+    "في المتصفح.",
+    "مفيش."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه اللي يحصل لو خزّنت htmlspecialchars في القاعدة؟",
+   "options": [
+    "أأمن",
+    "محتوى مشوه ويحتاج فك ترميز",
+    "أسرع",
+    "مفيش فرق"
+   ],
+   "answer": 1,
+   "whyRight": "هتخزن كيانات HTML.",
+   "whyWrong": [
+    "مش الأفضل.",
+    "صح.",
+    "مش للسرعة.",
+    "فيه فرق."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "CSP بيغني عن ترميز المخرجات.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "طبقة إضافية بس، والترميز ضروري.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "لوحة تعليقات آمنة",
+  "goal": "نموذج تعليق بيعرض التعليقات مع ترميز كامل، وهيدرات أمان، واختبار مدخلات هجومية.",
+  "requirements": [
+   "دالة e للتأمين.",
+   "عرض آمن في HTML وخاصية.",
+   "اختبار ثلاثة مدخلات خطرة."
+  ],
+  "steps": [
+   "اعمل xss.php فيه التعليقات والدالة.",
+   "جرّب سكربت ووسم صورة وعلامة تنصيص.",
+   "اطبع العرض الآمن وأكد عدم وجود وسم."
+  ],
+  "lang": "php",
+  "starter": "<?php\n// xss.php\n",
+  "solution": "<?php\nfunction e(?string $v): string\n{\n    return htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, \"UTF-8\");\n}\n\nfunction safeHeaders(): array\n{\n    return [\n        \"Content-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'\",\n        \"X-Content-Type-Options: nosniff\",\n    ];\n}\n\n$comments = [\n    [\"author\" => \"محمود\", \"body\" => \"تعليق عادي\"],\n    [\"author\" => \"<script>alert(1)</script>\", \"body\" => \"<img src=x onerror=alert(2)>\"],\n    [\"author\" => '\"><script>alert(3)</script>', \"body\" => \"سعر < 100\"],\n];\n\nforeach (safeHeaders() as $h) {\n    echo \"[هيدر] \" . $h . PHP_EOL;\n}\n\nforeach ($comments as $i => $c) {\n    echo \"تعليق \" . ($i + 1) . \":\" . PHP_EOL;\n    echo \"  الكاتب: \" . e($c[\"author\"]) . PHP_EOL;\n    echo \"  النص: \" . e($c[\"body\"]) . PHP_EOL;\n    echo \"  فيه وسم خام؟ \" . (str_contains(e($c[\"author\"]) . e($c[\"body\"]), \"<script\") ? \"أيوه\" : \"لأ\") . PHP_EOL;\n}\n\necho \"ملاحظة: الوسم ظاهر كنص في العرض الآمن، وده المطلوب.\" . PHP_EOL;",
+  "solutionNotes": "الحل بيمرر كل قيمة عبر دالة e، فالوسوم بتظهر كنص، والهيدرات بتضيف طبقة تقليل أثر. المخرج كله آمن للنشر في صفحة HTML.",
+  "improvements": [
+   "أضف حفظ التعليقات في قاعدة بيانات.",
+   "أضف حدًا لطول التعليق.",
+   "أضف فلترة كلمات مسيئة."
+  ],
+  "deliverable": "ملف xss.php ومخرجه في الترمنال."
+ },
+ "summary": [
+  "XSS تنفيذ سكربت في متصفح المستخدم.",
+  "ثلاثة أنواع: مخزّن، منعكس، DOM.",
+  "الحل: ترميز المخرجات حسب السياق.",
+  "httponly وCSP طبقات تقليل أثر.",
+  "خزّن خام، وأمّن وقت العرض."
+ ],
+ "checklist": [
+  "أعرف أنواع XSS.",
+  "أعرف أمن المخرجات في سياقات مختلفة.",
+  "أعرف ليه strip_tags مش حل.",
+  "أعرف دور CSP وhttponly."
+ ],
+ "glossary": [
+  {
+   "ar": "XSS مخزّن",
+   "en": "Stored XSS",
+   "meaning": "سكربت محفوظ في القاعدة بيتعرض للجميع."
+  },
+  {
+   "ar": "XSS منعكس",
+   "en": "Reflected XSS",
+   "meaning": "سكربت في الطلب بيتعرض في نفس الرد."
+  },
+  {
+   "ar": "ترميز",
+   "en": "Escaping",
+   "meaning": "تحويل الرموز لنص آمن في السياق."
+  },
+  {
+   "ar": "سياسة أمان المحتوى",
+   "en": "CSP",
+   "meaning": "هيدر بيحدد مصادر السكربت المسموحة."
+  }
+ ],
+ "references": [
+  {
+   "title": "OWASP — Cross Site Scripting (XSS)",
+   "url": "https://owasp.org/www-community/attacks/xss"
+  },
+  {
+   "title": "PHP Manual — htmlspecialchars()",
+   "url": "https://www.php.net/manual/en/function.htmlspecialchars.php"
+  },
+  {
+   "title": "PHP Manual — Security",
+   "url": "https://www.php.net/manual/en/security.php"
+  },
+  {
+   "title": "OWASP — Cross Site Request Forgery (CSRF)",
+   "url": "https://owasp.org/www-community/attacks/csrf"
+  }
+ ],
+ "nextLessonId": "php_roadmap/common_vulnerabilities/csrf",
+ "contentVersion": "3.0"
+}

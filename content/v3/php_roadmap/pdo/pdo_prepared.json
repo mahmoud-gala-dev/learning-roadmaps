@@ -1,0 +1,437 @@
+{
+ "id": "php_roadmap/pdo/pdo_prepared",
+ "roadmapId": "php_roadmap",
+ "sectionId": "php_database",
+ "topicId": "pdo",
+ "lessonId": "pdo_prepared",
+ "slug": "prepared-statements-in-pdo",
+ "titleAr": "الاستعلامات المجهزة في PDO",
+ "titleEn": "Prepared statements in PDO",
+ "difficulty": "advanced",
+ "level": 5,
+ "estimatedMinutes": 35,
+ "prerequisites": [
+  "php_roadmap/pdo/pdo_queries"
+ ],
+ "objectives": [
+  "تفهم مراحل الاستعلام المجهز في PDO.",
+  "تستخدم المعاملات بأنواع وحدود صحيحة.",
+  "تتعامل مع IN وLIMIT مع الاستعلامات المجهزة.",
+  "تعرف أثر EMULATE_PREPARES."
+ ],
+ "introduction": "الاستعلام المجهز في PDO هو نفس الفكرة اللي شوفتها في mysqli: نص ثابت وقيم منفصلة. الفرق إن PDO بتدعم معاملات بأسماء، وبتشتغل مع قواعد مختلفة.\n\nالدرس ده بيركز على التفاصيل اللي بتسبب أخطاء فعلية: الأنواع، المصفوفات في IN، وLIMIT.",
+ "what": "prepare($sql) بتجهز الاستعلام، وexecute($params) بتربط وتنفذ. وPDOStatement فيه bindValue وbindParam لو محتاج تحكم أدق في النوع.\n\nقواعد مهمة: المعاملات بتعوّض قيمًا فقط، مش أسماء أعمدة أو جداول أو كلمات مفتاحية. وLIMIT وIN حالات خاصة: LIMIT بياخد عدد صحيح، وIN بيحتاج عدد معاملات مطابق لعدد العناصر، فبتولّد ? بعدد العناصر أو تستخدم دالة مساعدة.",
+ "termEn": "PDOStatement",
+ "why": "أغلب أخطاء الاستعلامات المجهزة مش في الفكرة، لكن في التفاصيل: تمرير نص لـ LIMIT، أو محاولة تمرير مصفوفة كمعامل واحد في IN.\n\nوفهم إن المعامل مش بديل لاسم عمود بيمنعك من محاولة تمرير \"price\" كمعامل والنتيجة تبقى نص عادي بدل عمود.",
+ "analogy": {
+  "text": "المعامل زي خانة في نموذج: بتاخد قيمة بس، ومش بتاخد عنوان خانة تانية ولا اسم ورقة.",
+  "examples": [
+   {
+    "scene": "خانة للقيمة.",
+    "maps": "WHERE price > ?"
+   },
+   {
+    "scene": "عدد الخانات = عدد القيم.",
+    "maps": "IN (?, ?, ?)"
+   },
+   {
+    "scene": "عنوان الخانة مش قيمة.",
+    "maps": "اسم العمود مايتحطش كمعامل."
+   }
+  ],
+  "diagram": "prepare ← عدّ المعاملات ← ربط ← execute ← نتيجة.",
+  "limits": "التشبيه مابيوضحش إن المحاكاة (emulation) ممكن تخلي الربط يحصل على العميل، وده بيغيّر بعض السلوك."
+ },
+ "terms": [
+  {
+   "ar": "مرحلة التحضير",
+   "en": "Prepare phase",
+   "meaning": "إرسال نص الاستعلام للقاعدة لتحليله."
+  },
+  {
+   "ar": "مرحلة التنفيذ",
+   "en": "Execute phase",
+   "meaning": "إرسال القيم وتنفيذ الاستعلام."
+  },
+  {
+   "ar": "قائمة معاملات",
+   "en": "Parameter list",
+   "meaning": "معاملات متعددة لعناصر IN."
+  },
+  {
+   "ar": "محاكاة",
+   "en": "Emulation",
+   "meaning": "تنفيذ الربط على العميل بدل السيرفر."
+  }
+ ],
+ "syntax": {
+  "code": "<?php\n$st = $pdo->prepare(\"SELECT id, name FROM users WHERE role = ? AND active = ? LIMIT ?\");\n$st->bindValue(1, \"admin\", PDO::PARAM_STR);\n$st->bindValue(2, 1, PDO::PARAM_INT);\n$st->bindValue(3, 10, PDO::PARAM_INT);\n$st->execute();\n\n$rows = $st->fetchAll();",
+  "lang": "php",
+  "notes": [
+   "كل ? بياخد قيمة واحدة.",
+   "bindValue بنوع صريح لـ LIMIT.",
+   "المعاملات ماتنفعش لأسماء الأعمدة.",
+   "fetchAll بترجع كل الصفوف."
+  ]
+ },
+ "examples": [
+  {
+   "title": "IN بعدد معاملات مطابق",
+   "difficulty": "medium",
+   "objective": "تبني قائمة معاملات آمنة.",
+   "lang": "php",
+   "code": "<?php\n$pdo = new PDO(\"sqlite::memory:\", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);\n$pdo->exec(\"CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, role TEXT)\");\n$pdo->exec(\"INSERT INTO users (name, role) VALUES ('محمود', 'admin'), ('سارة', 'user'), ('علي', 'admin'), ('هدى', 'editor')\");\n\nfunction findByRoles(PDO $pdo, array $roles): array\n{\n    if ($roles === []) {\n        return [];\n    }\n\n    $placeholders = implode(\",\", array_fill(0, count($roles), \"?\"));\n    $sql = \"SELECT name, role FROM users WHERE role IN (\" . $placeholders . \") ORDER BY name\";\n\n    $st = $pdo->prepare($sql);\n    $st->execute(array_values($roles));\n\n    return $st->fetchAll();\n}\n\nforeach (findByRoles($pdo, [\"admin\", \"editor\"]) as $r) {\n    echo $r[\"name\"] . \" — \" . $r[\"role\"] . PHP_EOL;\n}\n\necho \"قائمة فاضية: \" . count(findByRoles($pdo, [])) . \" صف\" . PHP_EOL;\necho \"قيمة غريبة: \" . count(findByRoles($pdo, [\"admin'; --\"])) . \" صف\" . PHP_EOL;",
+   "lines": [
+    [
+     "array_fill(0, count($roles), \"?\")",
+     "بيولّد علامات بعدد العناصر."
+    ],
+    [
+     "implode(\",\", ...)",
+     "بيحطهم في IN بفواصل."
+    ],
+    [
+     "array_values($roles)",
+     "بيضمن إن المعاملات مفهرسة بالترتيب."
+    ],
+    [
+     "فحص القائمة الفاضية",
+     "IN () مش صيغة صحيحة، فبنرجع فاضي بدل ما نكسر الاستعلام."
+    ]
+   ],
+   "output": "علي — admin\nمحمود — admin\nهدى — editor\nقائمة فاضية: 0 صف\nقيمة غريبة: 0 صف",
+   "experiments": [
+    {
+     "change": "مرر المصفوفة كمعامل واحد",
+     "result": "PDO هتحوّلها لنص واحد ومش هتطابق."
+    },
+    {
+     "change": "ابنِ IN بدمج القيم",
+     "result": "ده حقن SQL مباشر."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "LIMIT وORDER بأمان",
+   "difficulty": "medium",
+   "objective": "تتعامل مع LIMIT كعدد صحيح.",
+   "lang": "php",
+   "code": "<?php\n$pdo = new PDO(\"sqlite::memory:\", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);\n$pdo->exec(\"CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT, price REAL)\");\n$pdo->exec(\"INSERT INTO items (name, price) VALUES ('أ', 10), ('ب', 50), ('ج', 30), ('د', 70)\");\n\nfunction page(PDO $pdo, int $limit, int $offset, string $order): array\n{\n    $allowedOrder = [\"price\", \"name\"];\n\n    if (!in_array($order, $allowedOrder, true)) {\n        throw new InvalidArgumentException(\"ترتيب غير مسموح\");\n    }\n\n    $limit = max(1, min(50, $limit));\n    $offset = max(0, $offset);\n\n    $sql = \"SELECT name, price FROM items ORDER BY \" . $order . \" DESC LIMIT :limit OFFSET :offset\";\n    $st = $pdo->prepare($sql);\n    $st->bindValue(\":limit\", $limit, PDO::PARAM_INT);\n    $st->bindValue(\":offset\", $offset, PDO::PARAM_INT);\n    $st->execute();\n\n    return $st->fetchAll();\n}\n\nforeach (page($pdo, 2, 0, \"price\") as $r) {\n    echo $r[\"name\"] . \" — \" . $r[\"price\"] . PHP_EOL;\n}\n\ntry {\n    page($pdo, 2, 0, \"price; DROP TABLE items\");\n} catch (InvalidArgumentException $e) {\n    echo \"مرفوض: \" . $e->getMessage() . PHP_EOL;\n}\n\necho \"الجدول سليم: \" . ($pdo->query(\"SELECT COUNT(*) FROM items\")->fetchColumn() ? \"أيوه\" : \"لأ\") . PHP_EOL;",
+   "lines": [
+    [
+     "$allowedOrder",
+     "اسم العمود مش معامل، فبنستخدم قائمة بيضا."
+    ],
+    [
+     "max(1, min(50, $limit))",
+     "بنحدد مدى للحد، فمستحيل يبقى صفر أو ضخم."
+    ],
+    [
+     "bindValue مع PDO::PARAM_INT",
+     "بيضمن إن القيمة عدد صحيح."
+    ],
+    [
+     "الاستثناء",
+     "أي ترتيب مش في القائمة بيترفض قبل بناء الاستعلام."
+    ]
+   ],
+   "output": "د — 70\nب — 50\nمرفوض: ترتيب غير مسموح\nالجدول سليم: أيوه",
+   "experiments": [
+    {
+     "change": "مرر $order كمعامل",
+     "result": "هيبقى نص مقارنة مش اسم عمود، والاستعلام يبقى غلط."
+    },
+    {
+     "change": "اتجاهل القائمة البيضا",
+     "result": "أي نص يدخل في الاستعلام = حقن."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "أعد استخدام الاستعلام في حلقة",
+   "difficulty": "hard",
+   "objective": "تنفذ نفس الاستعلام بقيم مختلفة بكفاءة.",
+   "lang": "php",
+   "code": "<?php\n$pdo = new PDO(\"sqlite::memory:\", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);\n$pdo->exec(\"CREATE TABLE stock (sku TEXT PRIMARY KEY, qty INTEGER)\");\n\n$insert = $pdo->prepare(\"INSERT INTO stock (sku, qty) VALUES (?, ?)\");\n$data = [\"A1\" => 5, \"B2\" => 0, \"C3\" => 12, \"D4\" => 0];\n\nforeach ($data as $sku => $qty) {\n    $insert->execute([$sku, $qty]);\n}\n\necho \"صفوف مضافة: \" . $pdo->query(\"SELECT COUNT(*) FROM stock\")->fetchColumn() . PHP_EOL;\n\n$outOfStock = $pdo->prepare(\"SELECT sku FROM stock WHERE qty = ? ORDER BY sku\");\n$outOfStock->execute([0]);\n$zero = $outOfStock->fetchAll(PDO::FETCH_COLUMN);\n\necho \"بدون رصيد: \" . implode(\", \", $zero) . PHP_EOL;\n\n$restock = $pdo->prepare(\"UPDATE stock SET qty = qty + ? WHERE sku = ?\");\n\nforeach ($zero as $sku) {\n    $restock->execute([10, $sku]);\n}\n\necho \"بعد التعبئة: \" . $pdo->query(\"SELECT SUM(qty) FROM stock\")->fetchColumn() . PHP_EOL;",
+   "lines": [
+    [
+     "prepare مرة واحدة قبل الحلقة",
+     "النص بيتحلل مرة، والتنفيذ يتكرر بقيم مختلفة."
+    ],
+    [
+     "execute([$sku, $qty])",
+     "الربط بيتم في كل تنفيذ."
+    ],
+    [
+     "fetchAll(PDO::FETCH_COLUMN)",
+     "مصفوفة قيم عمود واحد."
+    ],
+    [
+     "إعادة استخدام $restock",
+     "نفس الاستعلام في حلقة تانية."
+    ]
+   ],
+   "output": "صفوف مضافة: 4\nبدون رصيد: B2, D4\nبعد التعبئة: 37",
+   "experiments": [
+    {
+     "change": "اعمل prepare جوه الحلقة",
+     "result": "أبطأ مع أعداد كبيرة، ومفيش فايدة."
+    },
+    {
+     "change": "استخدم bindParam من غير تحديث المتغير",
+     "result": "كل الصفوف هتاخد نفس القيمة."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "تمرير LIMIT كنص",
+   "wrong": "<?php\n$st->execute([10]);\n// مع EMULATE_PREPARES=false وLIMIT ?",
+   "whyWrong": "في بعض الإعدادات LIMIT بيحتاج PARAM_INT صريح.",
+   "error": "خطأ أو نتيجة غير متوقعة",
+   "right": "<?php\n$st->bindValue(1, 10, PDO::PARAM_INT);",
+   "prevent": "حدد النوع."
+  },
+  {
+   "title": "محاولة تمرير اسم عمود كمعامل",
+   "wrong": "<?php\n$st->execute([\"price\"]);",
+   "whyWrong": "المعامل قيمة، مش اسم عمود.",
+   "error": "مقارنة نصية بدل عمود",
+   "right": "<?php\n$col = \"price\"; // بعد قائمة بيضا\n$sql = \"ORDER BY \" . $col;",
+   "prevent": "استخدم قائمة بيضا للأعمدة."
+  },
+  {
+   "title": "IN بمصفوفة واحدة",
+   "wrong": "<?php\n$st->execute([$ids]);",
+   "whyWrong": "معامل واحد لمصفوفة كاملة.",
+   "error": "نتيجة غلط",
+   "right": "<?php\n$ph = implode(\",\", array_fill(0, count($ids), \"?\"));",
+   "prevent": "ولّد معاملات بعدد العناصر."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "Invalid parameter number",
+   "meaning": "عدد المعاملات مختلف عن عدد ?.",
+   "fix": "عد المعاملات المولدة."
+  },
+  {
+   "error": "LIMIT يرجع نتائج غلط",
+   "meaning": "القيمة اتقريت كنص.",
+   "fix": "استخدم bindValue مع PDO::PARAM_INT."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "المعاملات للقيم فقط، والأعمدة من قائمة بيضا.",
+   "IN بمعاملات بعدد العناصر.",
+   "LIMIT وOFFSET بنوع صحيح ومدى محدود.",
+   "إعادة استخدام الاستعلام في الحلقات."
+  ],
+  "should": [
+   "دوال مساعدة لبناء IN.",
+   "حد أقصى للصفحة.",
+   "EMULATE_PREPARES=false في الإنتاج."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "execute($params)",
+   "b": "bindValue",
+   "when": "الأولى أسرع في الكتابة، والتانية بتديك تحكم في النوع."
+  },
+  {
+   "a": "معامل",
+   "b": "قائمة بيضا",
+   "when": "المعامل للقيم، والقائمة البيضا للأسماء (أعمدة/ترتيب)."
+  },
+  {
+   "a": "prepare داخل الحلقة",
+   "b": "prepare قبل الحلقة",
+   "when": "التاني أسرع وأنضف."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "استعلام بثلاث معاملات.",
+   "hint": "prepare + execute.",
+   "solution": "<?php\n$st = $pdo->prepare(\"SELECT id FROM users WHERE role = ? AND active = ? LIMIT ?\");\n$st->execute([\"admin\", 1, 5]);",
+   "lang": "php"
+  },
+  {
+   "level": "medium",
+   "task": "ابنِ IN بعدد معاملات ديناميكي.",
+   "hint": "array_fill وimplode.",
+   "solution": "<?php\n$ids = [1,2,3];\n$ph = implode(\",\", array_fill(0, count($ids), \"?\"));\n$st = $pdo->prepare(\"SELECT name FROM users WHERE id IN ($ph)\");\n$st->execute($ids);",
+   "lang": "php"
+  },
+  {
+   "level": "hard",
+   "task": "اكتب دالة pagination آمنة بترتيب من قائمة بيضا.",
+   "hint": "in_array + bindValue INT.",
+   "solution": "<?php\nfunction page(PDO $p, int $lim, int $off, string $ord): array {\n  if (!in_array($ord, [\"price\",\"name\"], true)) throw new InvalidArgumentException();\n  $st = $p->prepare(\"SELECT * FROM items ORDER BY $ord LIMIT :l OFFSET :o\");\n  $st->bindValue(\":l\", max(1,min(50,$lim)), PDO::PARAM_INT);\n  $st->bindValue(\":o\", max(0,$off), PDO::PARAM_INT);\n  $st->execute();\n  return $st->fetchAll();\n}",
+   "lang": "php"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي مايتحطش كمعامل؟",
+   "options": [
+    "قيمة نصية",
+    "اسم عمود",
+    "رقم",
+    "تاريخ"
+   ],
+   "answer": 1,
+   "whyRight": "المعامل قيمة بس، والعمود من قائمة بيضا.",
+   "whyWrong": [
+    "ينفع.",
+    "صح.",
+    "ينفع.",
+    "ينفع."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إزاي تعمل IN آمن؟",
+   "options": [
+    "دمج القيم",
+    "معاملات بعدد العناصر",
+    "LIKE",
+    "ORDER BY"
+   ],
+   "answer": 1,
+   "whyRight": "كل عنصر بياخد معامله.",
+   "whyWrong": [
+    "حقن.",
+    "صح.",
+    "مش للقوائم.",
+    "مش للفلترة."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه اللي يحصل لو مررت LIMIT كنص مع EMULATE_PREPARES=false؟",
+   "options": [
+    "بيشتغل دايمًا",
+    "ممكن يطلع خطأ أو نتيجة غلط",
+    "بيتحول تلقائي",
+    "بيتجاهل"
+   ],
+   "answer": 1,
+   "whyRight": "بعض القواعد بترفض النوع غير الصحيح.",
+   "whyWrong": [
+    "مش دايمًا.",
+    "صح.",
+    "مش مضمون.",
+    "مش بيتجاهل."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "أفضل تعمل prepare جوه الحلقة.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "prepare مرة قبل الحلقة أسرع وأنضف.",
+   "whyWrong": [
+    "أبطأ.",
+    "صح."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "طبقة استعلامات بـ PDO",
+  "goal": "دوال لفلترة بقائمة قيم، ترقيم صفحات آمن، وتحديث جماعي، مع تجربة SQLite ومدخلات خطرة.",
+  "requirements": [
+   "IN بمعاملات مولدة.",
+   "pagination بترتيب من قائمة بيضا.",
+   "تحديث جماعي في حلقة بمعاملات."
+  ],
+  "steps": [
+   "اعمل pdo_prepared.php فيه الدوال.",
+   "جرّب قائمة فاضية وقيمة خطرة.",
+   "اطبع النتائج بعد كل خطوة."
+  ],
+  "lang": "php",
+  "starter": "<?php\n// pdo_prepared.php\n",
+  "solution": "<?php\n$pdo = new PDO(\"sqlite::memory:\", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);\n$pdo->exec(\"CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT, price REAL, qty INTEGER)\");\n\n$seed = $pdo->prepare(\"INSERT INTO products (name, price, qty) VALUES (?, ?, ?)\");\n\nforeach ([[\"شاحن\", 250, 5], [\"كابل\", 40, 0], [\"سماعة\", 900, 2], [\"مكبر\", 600, 0]] as $row) {\n    $seed->execute($row);\n}\n\nfunction byPrices(PDO $pdo, array $prices): array\n{\n    if ($prices === []) {\n        return [];\n    }\n\n    $ph = implode(\",\", array_fill(0, count($prices), \"?\"));\n    $st = $pdo->prepare(\"SELECT name, price FROM products WHERE price IN (\" . $ph . \") ORDER BY price DESC\");\n    $st->execute(array_values($prices));\n\n    return $st->fetchAll();\n}\n\nfunction pageProducts(PDO $pdo, int $limit, int $offset, string $order = \"price\"): array\n{\n    if (!in_array($order, [\"price\", \"name\"], true)) {\n        throw new InvalidArgumentException(\"ترتيب غير مسموح\");\n    }\n\n    $st = $pdo->prepare(\"SELECT name, price FROM products ORDER BY \" . $order . \" DESC LIMIT :l OFFSET :o\");\n    $st->bindValue(\":l\", max(1, min(20, $limit)), PDO::PARAM_INT);\n    $st->bindValue(\":o\", max(0, $offset), PDO::PARAM_INT);\n    $st->execute();\n\n    return $st->fetchAll();\n}\n\nfunction restock(PDO $pdo, int $qty): int\n{\n    $ids = $pdo->query(\"SELECT id FROM products WHERE qty = 0\")->fetchAll(PDO::FETCH_COLUMN);\n    $upd = $pdo->prepare(\"UPDATE products SET qty = qty + ? WHERE id = ?\");\n    $count = 0;\n\n    foreach ($ids as $id) {\n        $upd->execute([$qty, $id]);\n        $count++;\n    }\n\n    return $count;\n}\n\necho \"بأسعار محددة:\" . PHP_EOL;\nforeach (byPrices($pdo, [250, 900]) as $r) {\n    echo $r[\"name\"] . \" — \" . $r[\"price\"] . PHP_EOL;\n}\n\necho \"الصفحة الأولى:\" . PHP_EOL;\nforeach (pageProducts($pdo, 2, 0) as $r) {\n    echo $r[\"name\"] . \" — \" . $r[\"price\"] . PHP_EOL;\n}\n\necho \"عدد المنتجات اللي اتعبّت: \" . restock($pdo, 10) . PHP_EOL;\necho \"إجمالي الرصيد: \" . $pdo->query(\"SELECT SUM(qty) FROM products\")->fetchColumn() . PHP_EOL;\n\ntry {\n    pageProducts($pdo, 2, 0, \"price; DROP TABLE products\");\n} catch (InvalidArgumentException $e) {\n    echo \"ترتيب مرفوض\" . PHP_EOL;\n}\n\necho \"قائمة فاضية: \" . count(byPrices($pdo, [])) . \" صف\" . PHP_EOL;",
+  "solutionNotes": "الحل بيولّد معاملات بعدد العناصر في IN، وبيستخدم قائمة بيضا للترتيب، وبيحدد أنواع LIMIT، وبيعيد استخدام الاستعلام في التحديث الجماعي.",
+  "improvements": [
+   "أضف بحث بالاسم مع IN.",
+   "أضف ترتيب تصاعدي اختياري.",
+   "أضف حد أقصى لعدد الصفحات."
+  ],
+  "deliverable": "ملف pdo_prepared.php ومخرجه في الترمنال."
+ },
+ "summary": [
+  "prepare ثم execute، والمعاملات للقيم فقط.",
+  "IN بيحتاج معاملات بعدد العناصر.",
+  "LIMIT وOFFSET بأعداد صحيحة ومدى محدود.",
+  "أسماء الأعمدة والترتيب من قائمة بيضا.",
+  "أعد استخدام الاستعلام في الحلقات."
+ ],
+ "checklist": [
+  "أعرف أبني IN آمن.",
+  "أعرف أتعامل مع LIMIT صح.",
+  "أعرف أفرق بين قيمة واسم عمود.",
+  "أعرف أعيد استخدام الاستعلام بكفاءة."
+ ],
+ "glossary": [
+  {
+   "ar": "مرحلة التحضير",
+   "en": "Prepare phase",
+   "meaning": "إرسال نص الاستعلام للقاعدة لتحليله."
+  },
+  {
+   "ar": "مرحلة التنفيذ",
+   "en": "Execute phase",
+   "meaning": "إرسال القيم وتنفيذ الاستعلام."
+  },
+  {
+   "ar": "قائمة معاملات",
+   "en": "Parameter list",
+   "meaning": "معاملات متعددة لعناصر IN."
+  },
+  {
+   "ar": "محاكاة",
+   "en": "Emulation",
+   "meaning": "تنفيذ الربط على العميل بدل السيرفر."
+  }
+ ],
+ "references": [
+  {
+   "title": "PHP Manual — PDO",
+   "url": "https://www.php.net/manual/en/book.pdo.php"
+  },
+  {
+   "title": "PHP Manual — PDO prepared statements",
+   "url": "https://www.php.net/manual/en/pdo.prepared-statements.php"
+  },
+  {
+   "title": "PHP Manual — PDO transactions",
+   "url": "https://www.php.net/manual/en/pdo.transactions.php"
+  },
+  {
+   "title": "PHP Manual — SQL injection",
+   "url": "https://www.php.net/manual/en/security.database.sql-injection.php"
+  },
+  {
+   "title": "PHP Manual — Database security",
+   "url": "https://www.php.net/manual/en/security.database.php"
+  }
+ ],
+ "nextLessonId": "php_roadmap/pdo/transactions",
+ "contentVersion": "3.0"
+}
