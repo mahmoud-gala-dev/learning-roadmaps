@@ -1,0 +1,437 @@
+{
+ "id": "php_roadmap/common_vulnerabilities/sql_injection",
+ "roadmapId": "php_roadmap",
+ "sectionId": "php_security",
+ "topicId": "common_vulnerabilities",
+ "lessonId": "sql_injection",
+ "slug": "sql-injection",
+ "titleAr": "ثغرة حقن SQL",
+ "titleEn": "SQL injection",
+ "difficulty": "advanced",
+ "level": 5,
+ "estimatedMinutes": 40,
+ "prerequisites": [
+  "php_roadmap/cookies/delete_cookies"
+ ],
+ "objectives": [
+  "تفهم إزاي حقن SQL بيحصل.",
+  "تتعرف على أشكال الحقن الشائعة.",
+  "تمنع الحقن بالاستعلامات المجهزة.",
+  "تعرف إجراءات دفاع إضافية."
+ ],
+ "introduction": "حقن SQL هو إن قيمة يدخلها المستخدم تتحول لأمر في قاعدة البيانات. بيحصل لما النص النهائي للاستعلام يتكوّن بدمج المدخلات.\n\nالثغرة دي من أخطر ثغرات الويب: ممكن تسرّب الجدول كله، أو تعدّل بيانات، أو تحذف جداول. والدرس ده عن فهمها ومنعها بشكل كامل.",
+ "what": "الحقن بيبدأ لما قيمة فيها رموز خاصة تخرج من سياقها: علامة تنصيص بتقفل النص، أو -- بتعلّق باقي الاستعلام، أو ; بتضيف أمر تاني.\n\nالدفاع الأساسي: الاستعلامات المجهزة (prepare + execute) في PDO أو mysqli، لأن القاعدة بتستقبل القيم كبيانات مش كأوامر. وإجراءات مساندة: التحقق من الأنواع، قائمة بيضا للترتيب وأسماء الأعمدة، أقل صلاحيات ممكنة لمستخدم قاعدة البيانات، وتسجيل الأخطاء بدون عرضها للمستخدم.",
+ "termEn": "SQL injection",
+ "why": "الحقن بيخلي كل البيانات في متناول المهاجم، وأحيانًا بيسمح بتنفيذ أوامر أو قراءة ملفات حسب صلاحيات المستخدم. والخطأ بيبقى صامت: الكود شغال، والموقع شغال، والبيانات بتتسرب.\n\nوالحل مش تنقية نصية: الحل هو الفصل بين الكود والبيانات، وده بيحصل بالمعاملات فقط.",
+ "analogy": {
+  "text": "حقن SQL زي ما حد يكتب في خانة الاسم: «أحمد، وبعدين احذف كل الأسماء». لو الموظف قرا الورقة كأنها أوامر، هينفذ.",
+  "examples": [
+   {
+    "scene": "خانة اسم.",
+    "maps": "مدخل المستخدم."
+   },
+   {
+    "scene": "قيمة بتقفل النص.",
+    "maps": "علامة تنصيص في المدخل."
+   },
+   {
+    "scene": "أمر إضافي.",
+    "maps": "OR 1=1 أو DROP TABLE."
+   }
+  ],
+  "diagram": "مدخل ← دمج في نص ← تفسير كأمر ← تنفيذ غير مقصود.",
+  "limits": "التشبيه مابيوضحش إن الحقن ممكن يحصل في مكان غير الفلترة، زي الترتيب أو اسم الجدول، وده مايتغطاش بالمعاملات."
+ },
+ "terms": [
+  {
+   "ar": "حقن SQL",
+   "en": "SQL injection",
+   "meaning": "إدخال أوامر SQL عبر مدخلات غير موثوقة."
+  },
+  {
+   "ar": "استعلام مجهز",
+   "en": "Prepared statement",
+   "meaning": "نص ثابت وقيم منفصلة."
+  },
+  {
+   "ar": "تعليق",
+   "en": "Comment",
+   "meaning": "جزء من الاستعلام بيتجاهل بـ -- أو /* */"
+  },
+  {
+   "ar": "أقل صلاحيات",
+   "en": "Least privilege",
+   "meaning": "مستخدم قاعدة بيانات بصلاحيات محدودة."
+  }
+ ],
+ "syntax": {
+  "code": "<?php\n// خطأ: الدمج النصي\n// $sql = \"SELECT * FROM users WHERE email = '$email'\";\n\n// الصح: استعلام مجهز\n$stmt = $pdo->prepare(\"SELECT id, name FROM users WHERE email = ?\");\n$stmt->execute([$email]);\n\n$user = $stmt->fetch();\n\necho $user === false ? \"مش موجود\" : $user[\"name\"];",
+  "lang": "php",
+  "notes": [
+   "الدمج النصي بيخلي المدخل جزءًا من الأمر.",
+   "المعامل بيتبعت كقيمة منفصلة.",
+   "القاعدة بتفسر النص مرة واحدة قبل القيم.",
+   "النتيجة واحدة حتى لو المدخل فيه رموز خطرة."
+  ]
+ },
+ "examples": [
+  {
+   "title": "أثر الحقن على نص الاستعلام",
+   "difficulty": "medium",
+   "objective": "تشوف إزاي القيمة بتغيّر منطق الاستعلام.",
+   "lang": "php",
+   "code": "<?php\nfunction unsafe(string $email): string\n{\n    return \"SELECT id FROM users WHERE email = '\" . $email . \"'\";\n}\n\n$inputs = [\n    \"normal@example.com\",\n    \"' OR '1'='1\",\n    \"'; DROP TABLE users; --\",\n    \"' UNION SELECT password FROM users --\",\n];\n\nforeach ($inputs as $input) {\n    $sql = unsafe($input);\n    $hasOr = str_contains($sql, \"OR '1'='1\");\n    $hasUnion = stripos($sql, \"UNION\") !== false;\n    $hasDrop = stripos($sql, \"DROP\") !== false;\n\n    echo \"المدخل: \" . $input . PHP_EOL;\n    echo \"  الاستعلام: \" . $sql . PHP_EOL;\n    echo \"  يحوّل الشرط لصحيح دايمًا؟ \" . ($hasOr ? \"أيوه\" : \"لأ\") . PHP_EOL;\n    echo \"  بيضيف UNION؟ \" . ($hasUnion ? \"أيوه\" : \"لأ\") . PHP_EOL;\n    echo \"  بيحاول حذف جدول؟ \" . ($hasDrop ? \"أيوه\" : \"لأ\") . PHP_EOL;\n    echo \"---\" . PHP_EOL;\n}",
+   "lines": [
+    [
+     "unsafe",
+     "دالة بتمثل الخطأ الشائع: دمج المدخل في النص."
+    ],
+    [
+     "' OR '1'='1",
+     "بيخلي شرط WHERE صحيح لكل الصفوف."
+    ],
+    [
+     "DROP TABLE",
+     "محاولة تخريبية بتحتاج صلاحية، وده سبب أهمية أقل صلاحيات."
+    ],
+    [
+     "UNION SELECT",
+     "بيحاول يقرا أعمدة من جدول تاني في نفس الاستعلام."
+    ]
+   ],
+   "output": "المدخل: normal@example.com\n  الاستعلام: SELECT id FROM users WHERE email = 'normal@example.com'\n  يحوّل الشرط لصحيح دايمًا؟ لأ\n  بيضيف UNION؟ لأ\n  بيحاول حذف جدول؟ لأ\n---\nالمدخل: ' OR '1'='1\n  الاستعلام: SELECT id FROM users WHERE email = '' OR '1'='1'\n  يحوّل الشرط لصحيح دايمًا؟ أيوه\n  بيضيف UNION؟ لأ\n  بيحاول حذف جدول؟ لأ\n---\nالمدخل: '; DROP TABLE users; --\n  الاستعلام: SELECT id FROM users WHERE email = ''; DROP TABLE users; --'\n  يحوّل الشرط لصحيح دايمًا؟ لأ\n  بيضيف UNION؟ لأ\n  بيحاول حذف جدول؟ أيوه\n---\nالمدخل: ' UNION SELECT password FROM users --\n  الاستعلام: SELECT id FROM users WHERE email = '' UNION SELECT password FROM users --'\n  يحوّل الشرط لصحيح دايمًا؟ لأ\n  بيضيف UNION؟ أيوه\n  بيحاول حذف جدول؟ لأ\n---",
+   "experiments": [
+    {
+     "change": "قل صلاحيات المستخدم",
+     "result": "DROP هيفشل، لكن الحقن لسه بيسرّب بيانات."
+    },
+    {
+     "change": "أضف التحقق في PHP بس",
+     "result": "التحقق بيمنع بعض المدخلات، لكن أي مسار نسيته بيبقى ثغرة."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "المعاملات بتمنع الحقن",
+   "difficulty": "medium",
+   "objective": "تنفذ نفس المحاولات على قاعدة حقيقية.",
+   "lang": "php",
+   "code": "<?php\n$pdo = new PDO(\"sqlite::memory:\", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);\n$pdo->exec(\"CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT, name TEXT, password TEXT)\");\n$pdo->exec(\"INSERT INTO users (email, name, password) VALUES ('normal@example.com', 'محمود', 'secret-hash')\");\n\n$st = $pdo->prepare(\"SELECT id, name FROM users WHERE email = ?\");\n\n$inputs = [\"normal@example.com\", \"' OR '1'='1\", \"'; DROP TABLE users; --\", \"' UNION SELECT password FROM users --\"];\n\nforeach ($inputs as $input) {\n    $st->execute([$input]);\n    $rows = $st->fetchAll();\n    echo \"المدخل: \" . $input . \" → نتائج: \" . count($rows) . PHP_EOL;\n}\n\necho \"الجدول لسه فيه \" . $pdo->query(\"SELECT COUNT(*) FROM users\")->fetchColumn() . \" صف\" . PHP_EOL;",
+   "lines": [
+    [
+     "prepare مرة واحدة",
+     "النص بيتحلل مرة، والقيم بتتبعت كبيانات."
+    ],
+    [
+     "execute([$input])",
+     "المدخل بيتبعت كقيمة نصية مهما كان محتواه."
+    ],
+    [
+     "نتائج: 0",
+     "المحاولات كلها مالقيتش صف، لأنها اتقريت كبريد غريب."
+    ],
+    [
+     "الجدول سليم",
+     "مفيش حذف ولا تسريب."
+    ]
+   ],
+   "output": "المدخل: normal@example.com → نتائج: 1\nالمدخل: ' OR '1'='1 → نتائج: 0\nالمدخل: '; DROP TABLE users; -- → نتائج: 0\nالمدخل: ' UNION SELECT password FROM users -- → نتائج: 0\nالجدول لسه فيه 1 صف",
+   "experiments": [
+    {
+     "change": "دمج المدخل",
+     "result": "هتلاقي نتائج غير متوقعة أو تسريب."
+    },
+    {
+     "change": "استخدم الدمج في مكان واحد بس",
+     "result": "ثغرة واحدة كفاية لاختراق كامل."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "دفاع في العمق",
+   "difficulty": "hard",
+   "objective": "تجمع طبقات حماية حول الاستعلام.",
+   "lang": "php",
+   "code": "<?php\nfunction safeSort(string $column, array $allowed): string\n{\n    if (!in_array($column, $allowed, true)) {\n        throw new InvalidArgumentException(\"عمود ترتيب غير مسموح\");\n    }\n\n    return $column;\n}\n\nfunction safeInt(mixed $value, int $default = 0): int\n{\n    $filtered = filter_var($value, FILTER_VALIDATE_INT);\n\n    return $filtered === false ? $default : $filtered;\n}\n\nfunction buildListQuery(string $orderBy, int $limit): string\n{\n    $column = safeSort($orderBy, [\"name\", \"id\"]);\n    $limit = max(1, min(100, $limit));\n\n    return \"SELECT id, name FROM users ORDER BY \" . $column . \" DESC LIMIT \" . $limit;\n}\n\necho buildListQuery(\"name\", 20) . PHP_EOL;\necho buildListQuery(\"id\", 500) . PHP_EOL;\n\ntry {\n    buildListQuery(\"name; DROP TABLE users\", 10);\n} catch (InvalidArgumentException $e) {\n    echo \"مرفوض: \" . $e->getMessage() . PHP_EOL;\n}\n\necho \"رقم صالح: \" . safeInt(\"42\") . PHP_EOL;\necho \"قيمة غير صالحة: \" . safeInt(\"42abc\", 1) . PHP_EOL;\necho \"حد أعلى للصفحة: \" . max(1, min(100, 5000)) . PHP_EOL;",
+   "lines": [
+    [
+     "safeSort",
+     "أسماء الأعمدة مش معاملات، فبتتحدد بقائمة بيضا."
+    ],
+    [
+     "safeInt",
+     "تحويل صارم للأرقام مع قيمة افتراضية."
+    ],
+    [
+     "max/min",
+     "حد أقصى للنتائج يمنع استعلامات ضخمة."
+    ],
+    [
+     "الاستثناء",
+     "أي قيمة غريبة بتترفض قبل بناء النص."
+    ]
+   ],
+   "output": "SELECT id, name FROM users ORDER BY name DESC LIMIT 20\nSELECT id, name FROM users ORDER BY id DESC LIMIT 100\nمرفوض: عمود ترتيب غير مسموح\nرقم صالح: 42\nقيمة غير صالحة: 1\nحد أعلى للصفحة: 100",
+   "experiments": [
+    {
+     "change": "مرر اسم العمود كمعامل",
+     "result": "مش هينفع، والمعامل مش بديل عن القائمة البيضا."
+    },
+    {
+     "change": "اتجاهل الحد الأقصى",
+     "result": "استعلام واحد يقدر يبطّأ السيرفر."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "دمج المدخلات",
+   "wrong": "<?php\n$pdo->query(\"SELECT * FROM users WHERE email = '$email'\");",
+   "whyWrong": "المدخل بيبقى جزءًا من الأمر.",
+   "error": "تسريب بيانات كامل",
+   "right": "<?php\n$st = $pdo->prepare(\"SELECT * FROM users WHERE email = ?\");\n$st->execute([$email]);",
+   "prevent": "استعلام مجهز."
+  },
+  {
+   "title": "الاعتماد على addslashes",
+   "wrong": "<?php\n$email = addslashes($email);",
+   "whyWrong": "مش بتحمي في كل الترميزات والحالات.",
+   "error": "حقن ممكن يعدي",
+   "right": "<?php\n$st->execute([$email]);",
+   "prevent": "المعاملات هي الضمان."
+  },
+  {
+   "title": "اسم عمود من المستخدم",
+   "wrong": "<?php\n$sql = \"ORDER BY \" . $_GET[\"sort\"];",
+   "whyWrong": "المعاملات مش بتغطي أسماء الأعمدة.",
+   "error": "حقن في الترتيب",
+   "right": "<?php\n$sort = in_array($_GET[\"sort\"], [\"name\",\"id\"], true) ? $_GET[\"sort\"] : \"id\";",
+   "prevent": "قائمة بيضا."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "أرقام غير متوقعة في التقارير",
+   "meaning": "حقن في شرط أو ترتيب.",
+   "fix": "راجع كل استعلام فيه دمج نصي."
+  },
+  {
+   "error": "SQLSTATE عام",
+   "meaning": "خطأ SQL بسبب صيغة مكسورة من حقن.",
+   "fix": "سجّل الاستعلام والقيم، وابحث عن الدمج."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "استعلامات مجهزة في كل مكان.",
+   "قائمة بيضا لأسماء الأعمدة والترتيب.",
+   "أقل صلاحيات لمستخدم قاعدة البيانات.",
+   "ماتعرضش أخطاء SQL للمستخدم."
+  ],
+  "should": [
+   "تحقق من الأنواع والمدى.",
+   "سجّل محاولات الفشل المتكررة.",
+   "راجع الكود القديم بحثًا عن الدمج النصي."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "استعلام مجهز",
+   "b": "دمج نصي",
+   "when": "الأول بيفصل الكود عن البيانات، والتاني بيخلطهم."
+  },
+  {
+   "a": "addslashes",
+   "b": "معاملات",
+   "when": "الأولى تنقية نصية ناقصة، والتانية فصل حقيقي."
+  },
+  {
+   "a": "تحقق",
+   "b": "معاملات",
+   "when": "التحقق لصحة البيانات، والمعاملات للأمان."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "حوّل استعلامًا مدمجًا إلى مجهز.",
+   "hint": "استخدم ?.",
+   "solution": "<?php\n$st = $pdo->prepare(\"SELECT id FROM users WHERE email = ?\");\n$st->execute([$email]);",
+   "lang": "php"
+  },
+  {
+   "level": "medium",
+   "task": "اسمح بالترتيب من قائمة بيضا فقط.",
+   "hint": "in_array مع true.",
+   "solution": "<?php\n$sort = in_array($s, [\"name\",\"id\"], true) ? $s : \"id\";",
+   "lang": "php"
+  },
+  {
+   "level": "hard",
+   "task": "اكتب دالة بحث آمنة بالكامل.",
+   "hint": "معاملات + قائمة بيضا + حد.",
+   "solution": "<?php\nfunction search(PDO $p, string $q, string $sort, int $limit): array {\n  $sort = in_array($sort, [\"name\",\"id\"], true) ? $sort : \"id\";\n  $limit = max(1, min(50, $limit));\n  $st = $p->prepare(\"SELECT id, name FROM users WHERE name LIKE ? ORDER BY $sort LIMIT \" . $limit);\n  $st->execute([\"%\" . $q . \"%\"]);\n  return $st->fetchAll();\n}",
+   "lang": "php"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه سبب حقن SQL؟",
+   "options": [
+    "سرعة الكود",
+    "دمج المدخلات في نص الاستعلام",
+    "استخدام PDO",
+    "الفهارس"
+   ],
+   "answer": 1,
+   "whyRight": "الدمج بيحوّل القيمة لأمر.",
+   "whyWrong": [
+    "مالهاش علاقة.",
+    "صح.",
+    "PDO بيمنعه.",
+    "مالهاش علاقة."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه الحل الأساسي؟",
+   "options": [
+    "addslashes",
+    "استعلامات مجهزة",
+    "htmlspecialchars",
+    "إخفاء الأخطاء"
+   ],
+   "answer": 1,
+   "whyRight": "الفصل بين النص والقيم.",
+   "whyWrong": [
+    "ناقص.",
+    "صح.",
+    "للعرض.",
+    "مش حل."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه اللي يحصل لمدخل ' OR 1=1 في استعلام مجهز؟",
+   "options": [
+    "كل الصفوف ترجع",
+    "مفيش نتائج",
+    "الجدول يتحذف",
+    "خطأ"
+   ],
+   "answer": 1,
+   "whyRight": "المدخل بيتقري كقيمة نصية.",
+   "whyWrong": [
+    "ده في الدمج.",
+    "صح.",
+    "لأ.",
+    "مفيش خطأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "المعاملات بتحمي أسماء الأعمدة والترتيب.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "دي محتاجة قائمة بيضا.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "مراجعة استعلامات",
+  "goal": "دالة بتبني استعلام بحث آمن تمامًا (معاملات + قائمة بيضا للترتيب + حد أقصى)، مع اختبار مدخلات هجومية على قاعدة SQLite.",
+  "requirements": [
+   "بحث نصي بمعامل.",
+   "ترتيب من قائمة بيضا.",
+   "حد أقصى للنتائج واختبار حقن."
+  ],
+  "steps": [
+   "اعمل injection.php فيه الدالة والبيانات.",
+   "جرّب مدخلات هجومية الثلاثة.",
+   "أثبت إن الجدول سليم والنتائج صحيحة."
+  ],
+  "lang": "php",
+  "starter": "<?php\n// injection.php\n",
+  "solution": "<?php\n$pdo = new PDO(\"sqlite::memory:\", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);\n$pdo->exec(\"CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT, price REAL)\");\n$pdo->exec(\"INSERT INTO products (name, price) VALUES ('شاحن', 250), ('كابل', 40), ('سماعة', 900)\");\n\nfunction searchProducts(PDO $pdo, string $term, string $sort = \"id\", int $limit = 10): array\n{\n    $allowedSort = [\"id\", \"name\", \"price\"];\n    $sort = in_array($sort, $allowedSort, true) ? $sort : \"id\";\n    $limit = max(1, min(50, $limit));\n\n    $sql = \"SELECT id, name, price FROM products WHERE name LIKE ? ORDER BY \" . $sort . \" DESC LIMIT \" . $limit;\n    $st = $pdo->prepare($sql);\n    $st->execute([\"%\" . $term . \"%\"]);\n\n    return $st->fetchAll();\n}\n\necho \"بحث عادي:\" . PHP_EOL;\nforeach (searchProducts($pdo, \"ا\", \"price\") as $r) {\n    echo \"  \" . $r[\"name\"] . \" — \" . $r[\"price\"] . PHP_EOL;\n}\n\n$attacks = [\"' OR '1'='1\", \"'; DROP TABLE products; --\", \"' UNION SELECT 1,2,3 --\"];\n\nforeach ($attacks as $attack) {\n    $rows = searchProducts($pdo, $attack);\n    echo \"هجوم: \" . $attack . \" → \" . count($rows) . \" نتيجة\" . PHP_EOL;\n}\n\necho \"ترتيب خطير:\" . PHP_EOL;\nforeach (searchProducts($pdo, \"ا\", \"price; DROP TABLE products\") as $r) {\n    echo \"  \" . $r[\"name\"] . PHP_EOL;\n}\n\necho \"عدد المنتجات: \" . $pdo->query(\"SELECT COUNT(*) FROM products\")->fetchColumn() . PHP_EOL;\necho \"الجدول سليم: \" . ($pdo->query(\"SELECT COUNT(*) FROM products\")->fetchColumn() === 3 ? \"أيوه\" : \"لأ\") . PHP_EOL;",
+  "solutionNotes": "الحل بيغطي الطبقات التلاتة: المعاملات للقيمة، والقائمة البيضا للترتيب، والحد الأقصى للعدد. المحاولات التلاتة رجعت صفر نتيجة، والترتيب الخطير اترفض ورجع الترتيب الافتراضي، والجدول فضل فيه تلات منتجات.",
+  "improvements": [
+   "أضف فلترة سعر.",
+   "أضف تسجيل للمحاولات المرفوضة.",
+   "أضف اختبارات آلية للحالات دي."
+  ],
+  "deliverable": "ملف injection.php ومخرجه في الترمنال."
+ },
+ "summary": [
+  "الحقن بيحصل لما المدخلات تندمج في نص الاستعلام.",
+  "الحل الأساسي هو الاستعلامات المجهزة.",
+  "أسماء الأعمدة والترتيب محتاجة قائمة بيضا.",
+  "أقل صلاحيات وأخطاء مخفية تقلل الأثر.",
+  "التنقية النصية مش بديل عن الفصل."
+ ],
+ "checklist": [
+  "أعرف أشرح إزاي الحقن بيحصل.",
+  "أعرف أمنع الحقن في الكود.",
+  "أعرف أخطر مواضع الحقن غير الفلترة.",
+  "أعرف طبقات الدفاع المساندة."
+ ],
+ "glossary": [
+  {
+   "ar": "حقن SQL",
+   "en": "SQL injection",
+   "meaning": "إدخال أوامر SQL عبر مدخلات غير موثوقة."
+  },
+  {
+   "ar": "استعلام مجهز",
+   "en": "Prepared statement",
+   "meaning": "نص ثابت وقيم منفصلة."
+  },
+  {
+   "ar": "تعليق",
+   "en": "Comment",
+   "meaning": "جزء من الاستعلام بيتجاهل بـ -- أو /* */"
+  },
+  {
+   "ar": "أقل صلاحيات",
+   "en": "Least privilege",
+   "meaning": "مستخدم قاعدة بيانات بصلاحيات محدودة."
+  }
+ ],
+ "references": [
+  {
+   "title": "PHP Manual — SQL injection",
+   "url": "https://www.php.net/manual/en/security.database.sql-injection.php"
+  },
+  {
+   "title": "PHP Manual — Database security",
+   "url": "https://www.php.net/manual/en/security.database.php"
+  },
+  {
+   "title": "PHP Manual — PDO prepared statements",
+   "url": "https://www.php.net/manual/en/pdo.prepared-statements.php"
+  },
+  {
+   "title": "PHP Manual — PDO",
+   "url": "https://www.php.net/manual/en/book.pdo.php"
+  },
+  {
+   "title": "PHP Manual — PDO transactions",
+   "url": "https://www.php.net/manual/en/pdo.transactions.php"
+  }
+ ],
+ "nextLessonId": "php_roadmap/common_vulnerabilities/xss",
+ "contentVersion": "3.0"
+}
