@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T20:59:18.911Z
+Generated: 2026-12-21T21:01:03.128Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -87,15 +87,15 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 79 | django_roadmap | Authentication و Authorization | Permissions System | `django_roadmap/permissions/permissions_system` | yes | COMPLETE |
 | 80 | django_roadmap | Authentication و Authorization | Groups | `django_roadmap/permissions/groups` | yes | COMPLETE |
 | 81 | django_roadmap | Authentication و Authorization | login_required Decorator | `django_roadmap/permissions/login_required` | yes | COMPLETE |
-| 82 | django_roadmap | Authentication و Authorization | AbstractUser | `django_roadmap/custom_user/abstractuser` | yes | CONTENT_VALIDATED |
-| 83 | django_roadmap | Authentication و Authorization | AbstractBaseUser | `django_roadmap/custom_user/abstractbaseuser` | yes | CONTENT_VALIDATED |
-| 84 | django_roadmap | Static Files و Media | STATIC_URL و STATIC_ROOT | `django_roadmap/static_files/static_settings` | yes | CONTENT_VALIDATED |
-| 85 | django_roadmap | Static Files و Media | {% static %} Tag | `django_roadmap/static_files/static_tag` | yes | CONTENT_VALIDATED |
-| 86 | django_roadmap | Static Files و Media | collectstatic Command | `django_roadmap/static_files/collectstatic` | yes | CONTENT_VALIDATED |
-| 87 | django_roadmap | Static Files و Media | MEDIA_URL و MEDIA_ROOT | `django_roadmap/media_files/media_settings` | yes | CONTENT_VALIDATED |
-| 88 | django_roadmap | Static Files و Media | File Upload | `django_roadmap/media_files/file_upload` | yes | CONTENT_VALIDATED |
-| 89 | django_roadmap | Static Files و Media | ImageField و FileField | `django_roadmap/media_files/image_field` | — | NOT_STARTED |
-| 90 | django_roadmap | المفاهيم المتقدمة | Middleware Basics | `django_roadmap/middleware/middleware_basics` | — | NOT_STARTED |
+| 82 | django_roadmap | Authentication و Authorization | AbstractUser | `django_roadmap/custom_user/abstractuser` | yes | COMPLETE |
+| 83 | django_roadmap | Authentication و Authorization | AbstractBaseUser | `django_roadmap/custom_user/abstractbaseuser` | yes | COMPLETE |
+| 84 | django_roadmap | Static Files و Media | STATIC_URL و STATIC_ROOT | `django_roadmap/static_files/static_settings` | yes | COMPLETE |
+| 85 | django_roadmap | Static Files و Media | {% static %} Tag | `django_roadmap/static_files/static_tag` | yes | COMPLETE |
+| 86 | django_roadmap | Static Files و Media | collectstatic Command | `django_roadmap/static_files/collectstatic` | yes | COMPLETE |
+| 87 | django_roadmap | Static Files و Media | MEDIA_URL و MEDIA_ROOT | `django_roadmap/media_files/media_settings` | yes | COMPLETE |
+| 88 | django_roadmap | Static Files و Media | File Upload | `django_roadmap/media_files/file_upload` | yes | COMPLETE |
+| 89 | django_roadmap | Static Files و Media | ImageField و FileField | `django_roadmap/media_files/image_field` | yes | COMPLETE |
+| 90 | django_roadmap | المفاهيم المتقدمة | Middleware Basics | `django_roadmap/middleware/middleware_basics` | yes | COMPLETE |
 | 91 | django_roadmap | المفاهيم المتقدمة | Custom Middleware | `django_roadmap/middleware/custom_middleware` | — | NOT_STARTED |
 | 92 | django_roadmap | المفاهيم المتقدمة | Signal Basics | `django_roadmap/signals/signal_basics` | — | NOT_STARTED |
 | 93 | django_roadmap | المفاهيم المتقدمة | Built-in Signals (pre_save, post_save) | `django_roadmap/signals/built_in_signals` | — | NOT_STARTED |
@@ -553,13 +553,13 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 545 | nextjs_roadmap | التحسين والأداء | next/image Component | `nextjs_roadmap/image_optimization/next_image` | yes | COMPLETE |
 | 546 | nextjs_roadmap | التحسين والأداء | Image Formats و Sizes | `nextjs_roadmap/image_optimization/image_formats` | yes | COMPLETE |
 | 547 | nextjs_roadmap | التحسين والأداء | Lazy Loading | `nextjs_roadmap/image_optimization/lazy_loading_images` | yes | COMPLETE |
-| 548 | nextjs_roadmap | التحسين والأداء | next/font | `nextjs_roadmap/font_optimization/next_font` | yes | CODE_TESTED |
-| 549 | nextjs_roadmap | التحسين والأداء | Google Fonts | `nextjs_roadmap/font_optimization/google_fonts` | yes | CODE_TESTED |
-| 550 | nextjs_roadmap | التحسين والأداء | Code Splitting | `nextjs_roadmap/code_optimization/code_splitting` | yes | CODE_TESTED |
-| 551 | nextjs_roadmap | التحسين والأداء | Dynamic Imports | `nextjs_roadmap/code_optimization/dynamic_imports` | yes | CODE_TESTED |
-| 552 | nextjs_roadmap | التحسين والأداء | Bundle Analyzer | `nextjs_roadmap/code_optimization/bundle_analyzer` | yes | CODE_TESTED |
-| 553 | nextjs_roadmap | المصادقة (Authentication) | JWT Authentication | `nextjs_roadmap/auth_strategies/jwt_auth` | yes | CODE_TESTED |
-| 554 | nextjs_roadmap | المصادقة (Authentication) | Session-based Authentication | `nextjs_roadmap/auth_strategies/session_auth` | yes | CODE_TESTED |
+| 548 | nextjs_roadmap | التحسين والأداء | next/font | `nextjs_roadmap/font_optimization/next_font` | yes | COMPLETE |
+| 549 | nextjs_roadmap | التحسين والأداء | Google Fonts | `nextjs_roadmap/font_optimization/google_fonts` | yes | COMPLETE |
+| 550 | nextjs_roadmap | التحسين والأداء | Code Splitting | `nextjs_roadmap/code_optimization/code_splitting` | yes | COMPLETE |
+| 551 | nextjs_roadmap | التحسين والأداء | Dynamic Imports | `nextjs_roadmap/code_optimization/dynamic_imports` | yes | COMPLETE |
+| 552 | nextjs_roadmap | التحسين والأداء | Bundle Analyzer | `nextjs_roadmap/code_optimization/bundle_analyzer` | yes | COMPLETE |
+| 553 | nextjs_roadmap | المصادقة (Authentication) | JWT Authentication | `nextjs_roadmap/auth_strategies/jwt_auth` | yes | COMPLETE |
+| 554 | nextjs_roadmap | المصادقة (Authentication) | Session-based Authentication | `nextjs_roadmap/auth_strategies/session_auth` | yes | COMPLETE |
 | 555 | nextjs_roadmap | المصادقة (Authentication) | NextAuth.js | `nextjs_roadmap/auth_libraries/nextauth` | — | NOT_STARTED |
 | 556 | nextjs_roadmap | المصادقة (Authentication) | Auth0 | `nextjs_roadmap/auth_libraries/auth0` | — | NOT_STARTED |
 | 557 | nextjs_roadmap | المصادقة (Authentication) | Clerk | `nextjs_roadmap/auth_libraries/clerk` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 304 with a V3 replacement, 290 complete.
+Totals: 1014 original topics, 306 with a V3 replacement, 306 complete.
