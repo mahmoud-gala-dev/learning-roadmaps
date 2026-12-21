@@ -81,26 +81,26 @@
    "objective": "قاعدة مشتركة بين حقلين.",
    "lang": "python",
    "setup": null,
-   "code": "class PasswordForm(forms.Form):\n    password = forms.CharField()\n    confirm = forms.CharField()\n\n    def clean(self):\n        data = super().clean()\n        p1 = data.get(\"password\")\n        p2 = data.get(\"confirm\")\n        if p1 and p2 and p1 != p2:\n            self.add_error(\"confirm\", \"كلمتا المرور مختلفتان\")\n        return data",
+   "code": "from django import forms\n\n\nclass PasswordForm(forms.Form):\n    password = forms.CharField()\n    confirm = forms.CharField()\n\n    def clean(self):\n        data = super().clean()\n        p1 = data.get(\"password\")\n        p2 = data.get(\"confirm\")\n        if p1 and p2 and p1 != p2:\n            self.add_error(\"confirm\", \"كلمتا المرور مختلفتان\")\n        return data\n\n\nf = PasswordForm({\"password\": \"abc12345\", \"confirm\": \"abc12346\"})\nprint(\"صالح؟\", f.is_valid())\nprint(\"errors:\", dict(f.errors))",
    "lines": [
     [
-     "super().clean",
-     "بيجيب cleaned_data."
-    ],
-    [
-     "get",
-     "آمن لو الحقل فشل."
+     "clean()",
+     "بيتنفّذ بعد كل الحقول."
     ],
     [
      "add_error",
-     "خطأ جنب confirm."
+     "بيربط الخطأ بحقل معين."
     ],
     [
-     "return",
-     "إرجاع البيانات."
+     ".get()",
+     "بيتجنب KeyError لو الحقل فشل."
+    ],
+    [
+     "النتيجة",
+     "الخطأ تحت حقل التأكيد."
     ]
    ],
-   "output": "الفورم بيرفض كلمتين مختلفتين.",
+   "output": "صالح؟ False\nerrors: {'confirm': ['كلمتا المرور مختلفتان']}",
    "experiments": [
     [
      "تقارن قبل super().clean",
@@ -112,8 +112,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "خطأ عام",
@@ -121,26 +121,26 @@
    "objective": "تربط الخطأ بالفورم كله.",
    "lang": "python",
    "setup": null,
-   "code": "class CouponForm(forms.Form):\n    code = forms.CharField()\n\n    def clean(self):\n        data = super().clean()\n        code = data.get(\"code\", \"\").upper()\n        if code == \"EXPIRED\":\n            raise forms.ValidationError(\"هذا الكوبون منتهي\")\n        return data",
+   "code": "from django import forms\n\n\nclass CouponForm(forms.Form):\n    code = forms.CharField()\n\n    def clean(self):\n        data = super().clean()\n        code = data.get(\"code\", \"\").upper()\n        if code == \"EXPIRED\":\n            raise forms.ValidationError(\"هذا الكوبون منتهي\")\n        return data\n\n\nf = CouponForm({\"code\": \"expired\"})\nprint(\"صالح؟\", f.is_valid())\nprint(\"non_field_errors:\", list(f.non_field_errors()))\nprint(\"errors:\", dict(f.errors))",
    "lines": [
     [
-     "raise",
-     "خطأ عام."
+     "raise ValidationError",
+     "في clean بيبقى خطأ عام."
     ],
     [
      "non_field_errors",
-     "مكان الظهور."
+     "بيظهر أعلى الفورم."
     ],
     [
-     "الفايدة",
-     "مناسب للقواعد العامة."
+     "upper()",
+     "بيتعامل مع حالة الأحرف."
     ],
     [
-     "الحذر",
-     "رسالة واضحة ضرورية."
+     "الاستخدام",
+     "لأخطاء ملهاش حقل واحد."
     ]
    ],
-   "output": "كوبون منتهي يظهر كرسالة أعلى الفورم.",
+   "output": "صالح؟ False\nnon_field_errors: ['هذا الكوبون منتهي']\nerrors: {'__all__': ['هذا الكوبون منتهي']}",
    "experiments": [
     [
      "تستخدم add_error بدون حقل",
@@ -152,8 +152,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "أكثر من خطأ",
@@ -161,26 +161,26 @@
    "objective": "تضيف أخطاء متعددة في مرة.",
    "lang": "python",
    "setup": null,
-   "code": "def clean(self):\n    data = super().clean()\n    start = data.get(\"start_date\")\n    end = data.get(\"end_date\")\n    if start and end and end <= start:\n        self.add_error(\"end_date\", \"تاريخ النهاية بعد البداية\")\n    if (data.get(\"guests\") or 0) > 10:\n        self.add_error(\"guests\", \"العدد أكبر من المسموح\")\n    return data",
+   "code": "from datetime import date\n\nfrom django import forms\n\n\nclass BookingForm(forms.Form):\n    start_date = forms.DateField()\n    end_date = forms.DateField()\n    guests = forms.IntegerField(min_value=1)\n\n    def clean(self):\n        data = super().clean()\n        start = data.get(\"start_date\")\n        end = data.get(\"end_date\")\n        if start and end and end <= start:\n            self.add_error(\"end_date\", \"تاريخ النهاية بعد البداية\")\n        if (data.get(\"guests\") or 0) > 10:\n            self.add_error(\"guests\", \"العدد أكبر من المسموح\")\n        return data\n\n\nf = BookingForm({\"start_date\": \"2026-12-28\", \"end_date\": \"2026-12-25\", \"guests\": \"12\"})\nprint(\"صالح؟\", f.is_valid())\nprint(\"errors:\", dict(f.errors))",
    "lines": [
     [
-     "add_error متعدد",
-     "كل خطأ بحقله."
+     "add_error مرتين",
+     "كل خطأ بيروح لحقله."
     ],
     [
-     "الشرط",
-     "فحص كل قاعدة على حدة."
+     "or 0",
+     "بيحمي من None لو الحقل فشل."
+    ],
+    [
+     "النتيجة",
+     "المستخدم بيشوف المشكلتين مرة واحدة."
     ],
     [
      "الفايدة",
-     "المستخدم يشوف كل المشاكل."
-    ],
-    [
-     "الحذر",
-     "متضاعفش نفس الخطأ."
+     "مش بيرجع يصلح واحدة واحدة."
     ]
    ],
-   "output": "فورم بيوضح كل مشاكل الحجز مرة واحدة.",
+   "output": "صالح؟ False\nerrors: {'end_date': ['تاريخ النهاية بعد البداية'], 'guests': ['العدد أكبر من المسموح']}",
    "experiments": [
     [
      "ترفع خطأ واحد فقط",
@@ -192,8 +192,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "قاعدة على الإجمالي",
@@ -201,26 +201,26 @@
    "objective": "تستخدم أكثر من قيمة.",
    "lang": "python",
    "setup": null,
-   "code": "def clean(self):\n    data = super().clean()\n    quantity = data.get(\"quantity\")\n    price = data.get(\"price\")\n    if quantity and price and quantity * price > 10000:\n        raise forms.ValidationError(\"الإجمالي أكبر من الحد\")\n    return data",
+   "code": "from django import forms\n\n\nclass OrderForm(forms.Form):\n    quantity = forms.IntegerField(min_value=1)\n    price = forms.DecimalField(max_digits=10, decimal_places=2)\n\n    def clean(self):\n        data = super().clean()\n        quantity = data.get(\"quantity\")\n        price = data.get(\"price\")\n        if quantity and price and quantity * price > 10000:\n            raise forms.ValidationError(\"الإجمالي أكبر من الحد\")\n        return data\n\n\nok = OrderForm({\"quantity\": \"2\", \"price\": \"4500\"})\nprint(\"9000:\", ok.is_valid())\n\nbad = OrderForm({\"quantity\": \"3\", \"price\": \"4500\"})\nprint(\"13500:\", bad.is_valid(), \"|\", list(bad.non_field_errors()))",
    "lines": [
     [
-     "قيم متعددة",
-     "من cleaned_data."
+     "clean()",
+     "مكان القواعد المركبة."
     ],
     [
-     "raise",
-     "خطأ عام للقاعدة المالية."
+     "الضرب",
+     "الإجمالي محسوب من حقلين."
     ],
     [
-     "الحذر",
-     "القاعدة دي مش في الموديل، فتذكرها."
+     "خطأ عام",
+     "مش مرتبط بحقل واحد."
     ],
     [
-     "البديل",
-     "قيد في القاعدة للتحقق الحرج."
+     "النتيجة",
+     "طلب فوق الحد بيترفض."
     ]
    ],
-   "output": "طلب لا يتجاوز حدًا ماليًا.",
+   "output": "9000: True\n13500: False | ['الإجمالي أكبر من الحد']",
    "experiments": [
     [
      "تحط القاعدة في العرض",
@@ -232,8 +232,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [
