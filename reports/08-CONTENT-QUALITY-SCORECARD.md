@@ -1,19 +1,19 @@
 # 08 — Content quality scorecard
 
-Generated: 2026-12-21T18:57:33.842Z
+Generated: 2026-12-21T18:58:21.506Z
 
 Method: each lesson is scored against the brief's eight weighted criteria. Every point comes from a measurable
 fact (field lengths, counts, validator result, executed example result, rendered page). Semantic quality —
 is the Arabic clear, is the analogy honest, is the explanation correct — is **not** machine-checkable and is
 flagged as pending editorial review rather than counted as passed.
 
-Lessons scored: **13**
+Lessons scored: **15**
 
-Average structural score: **95/100** (target 90)
+Average structural score: **94/100** (target 90)
 
 | roadmap | lessons scored | average |
 |---|---|---|
-| javascript_roadmap | 13 | 95 |
+| javascript_roadmap | 15 | 94 |
 
 ## Per lesson
 
@@ -25,7 +25,9 @@ Average structural score: **95/100** (target 90)
 | javascript_roadmap/js_intro/js_history | 15 | 20 | 8 | 12 | 10 | 10 | 10 | 10 | **95** |
 | javascript_roadmap/js_intro/setup_environment | 15 | 20 | 8 | 12 | 10 | 10 | 10 | 10 | **95** |
 | javascript_roadmap/js_intro/what_is_js | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
+| javascript_roadmap/loops/for_in_of | 10 | 20 | 8 | 15 | 10 | 10 | 10 | 8 | **91** |
 | javascript_roadmap/loops/for_loop | 12 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **95** |
+| javascript_roadmap/loops/while_loop | 12 | 20 | 8 | 14 | 10 | 10 | 10 | 8 | **92** |
 | javascript_roadmap/operators/arithmetic_operators | 11 | 20 | 8 | 15 | 10 | 10 | 10 | 10 | **94** |
 | javascript_roadmap/operators/comparison_operators | 13 | 20 | 8 | 14 | 10 | 10 | 10 | 8 | **92** |
 | javascript_roadmap/operators/logical_operators | 12 | 20 | 8 | 14 | 10 | 10 | 10 | 8 | **91** |
