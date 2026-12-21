@@ -31,14 +31,26 @@ function v3q(qs,ek){
   }else{
    opts='<details class="v3det"><summary>✍️ اكتب إجابتك الأول، وبعدين اعرض النموذج</summary><p>'+v3t(q.modelAnswer||q.whyRight)+'</p></details>';
   }
-  out+='<div class="v3q" data-ek="'+esc(ek)+'" data-a="'+(q.answer||0)+'" data-why="'+encodeURIComponent(q.whyRight||'')+'" data-w="'+encodeURIComponent(JSON.stringify(q.whyWrong||[]))+'"><p class="v3qq"><span class="v3qn">'+(i+1)+'</span> '+v3t(q.q)+' <small class="v3qt">'+esc(q.type)+'</small></p>'
+  var _p=null;try{var _q=JSON.parse(localStorage.getItem('rm_quiz')||'{}');_p=(_q[ek+'#'+i]!==undefined)?_q[ek+'#'+i]:(i===0&&_q[ek]!==undefined?_q[ek]:null)}catch(e){}
+ out+='<div class="v3q" data-ek="'+esc(ek)+'" data-qi="'+i+'"'+(_p===null?'':' data-prev="'+_p+'"')+' data-a="'+(q.answer||0)+'" data-why="'+encodeURIComponent(q.whyRight||'')+'" data-w="'+encodeURIComponent(JSON.stringify(q.whyWrong||[]))+'"><p class="v3qq"><span class="v3qn">'+(i+1)+'</span> '+v3t(q.q)+' <small class="v3qt">'+esc(q.type)+'</small></p>'
    +opts+'<div class="v3why" hidden></div></div>';
  });
  return out}
+window.v3restore=function(){
+ document.querySelectorAll('.v3q[data-prev]').forEach(function(box){
+  if(box.dataset.done)return;box.dataset.done='1';
+  var a=+box.dataset.a,pick=+box.dataset.prev,ok=pick===a,why=[];
+  try{why=JSON.parse(decodeURIComponent(box.dataset.w||'%5B%5D'))}catch(e){}
+  box.querySelectorAll('.v3o').forEach(function(o){o.disabled=true;if(+o.dataset.i===a)o.classList.add('ok');if(+o.dataset.i===pick&&!ok)o.classList.add('no')});
+  var w=box.querySelector('.v3why');if(!w)return;w.hidden=false;
+  var right=decodeURIComponent(box.dataset.why||'');
+  w.innerHTML='<b class="v3prev">🔁 جاوبت السؤال ده قبل كده'+(ok?' (صح)':' (غلط)')+'.</b> '+(ok?'<b class="v3ok">✅ صح.</b> '+v3t(right):'<b class="v3no">❌ مش صح.</b> '+v3t(why[pick]||'')+'<span class="v3wr"><b>ليه الإجابة الصح:</b> '+v3t(right)+'</span>');
+ });
+};
 window.v3Pick=function(b){
  var box=b.closest('.v3q');if(box.dataset.done)return;box.dataset.done='1';
  var a=+box.dataset.a,ok=+b.dataset.i===a,why=[];
- try{var QS=JSON.parse(localStorage.getItem('rm_quiz')||'{}');QS[box.dataset.ek]=ok?1:0;localStorage.setItem('rm_quiz',JSON.stringify(QS))}catch(e){}
+ try{var QS=JSON.parse(localStorage.getItem('rm_quiz')||'{}');QS[box.dataset.ek+'#'+box.dataset.qi]=ok?1:0;if(box.dataset.qi==='0')QS[box.dataset.ek]=ok?1:0;localStorage.setItem('rm_quiz',JSON.stringify(QS))}catch(e){}
  try{why=JSON.parse(decodeURIComponent(box.dataset.w||'%5B%5D'))}catch(e){}
  box.querySelectorAll('.v3o').forEach(function(o){o.disabled=true;if(+o.dataset.i===a)o.classList.add('ok')});
  if(!ok)b.classList.add('no');
@@ -138,6 +150,7 @@ lessonTab=function(r,dir){
  /* the legacy lesson view sometimes adds its own quiz/walkthrough cards after we insert the V3
     card, which left a quiz whose questions did not belong to the lesson. Watch the container and
     drop any legacy card that appears later. */
+ try{window.v3restore()}catch(e){}
  if(window.__v3obs){window.__v3obs.disconnect()}
  window.__v3obs=new MutationObserver(function(muts){
   muts.forEach(function(m){Array.prototype.forEach.call(m.addedNodes,function(n){
