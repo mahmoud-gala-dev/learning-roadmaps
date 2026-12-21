@@ -1,0 +1,458 @@
+{
+  "id": "wordpress_plugins_roadmap/admin_pages/settings_pages",
+  "lessonId": "settings_pages",
+  "slug": "settings_pages",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "admin_pages",
+  "topicId": "admin_pages",
+  "titleAr": "صفحات الإعدادات",
+  "titleEn": "Settings Pages",
+  "termEn": "settings page",
+  "level": 4,
+  "difficulty": "advanced",
+  "estimatedMinutes": 45,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/admin_pages/add_submenu_page"
+  ],
+  "objectives": [
+    "تبني صفحة إعدادات منظمة.",
+    "تعرف مخطط الإعدادات (schema).",
+    "تنظف القيم حسب نوعها.",
+    "تعرض رسائل نجاح وخطأ.",
+    "تتعامل مع القيم الافتراضية."
+  ],
+  "terms": [
+    {
+      "ar": "صفحة إعدادات",
+      "en": "settings page",
+      "meaning": "صفحة لتغيير إعدادات الإضافة."
+    },
+    {
+      "ar": "مخطط",
+      "en": "schema",
+      "meaning": "تعريف أنواع وقيم الحقول."
+    },
+    {
+      "ar": "قيمة افتراضية",
+      "en": "default",
+      "meaning": "قيمة تُستخدم لو مفيش محفوظ."
+    },
+    {
+      "ar": "تنضيف",
+      "en": "sanitize",
+      "meaning": "تأمين القيمة."
+    }
+  ],
+  "analogy": {
+    "text": "صفحة الإعدادات زي استمارة رسمية: خانات محددة، قيم مسموحة، وختم بعد المراجعة. لو الخانات مفتوحة لأي كلام، الاستمارة بتبقى بلا قيمة.\n\nوالمخطط زي تعليمات تعبئة الاستمارة: كل خانة نوعها إيه وقيمها إيه.",
+    "examples": [
+      {
+        "scene": "استمارة",
+        "maps": "settings form"
+      },
+      {
+        "scene": "تعليمات التعبئة",
+        "maps": "schema"
+      },
+      {
+        "scene": "ختم المراجعة",
+        "maps": "sanitize + nonce"
+      }
+    ],
+    "diagram": "صفحة → form (post إلى options.php) → nonce → sanitize → حفظ → إعادة توجيه برسالة.",
+    "limits": "التشبيه مش بيوضح إن WordPress بيستخدم options.php كنقطة حفظ مركزية للـSettings API، فالفورم بيتبعت له مش لنفس الصفحة."
+  },
+  "what": "صفحة إعدادات جيدة:\n\n- مخطط واضح لكل خيار: نوع، افتراضي، حدود، قيم مسموحة.\n- form بيتبعت لـoptions.php مع settings_fields.\n- nonce للحماية.\n- تنظيف لكل قيمة حسب نوعها.\n- رسائل نجاح/خطأ عبر add_settings_error أو query args.\n- الصلاحية: manage_options عادة.\n\nالـSettings API بيخلي الحفظ آمنًا ومتوافقًا مع الأذونات.",
+  "why": "الإعدادات هي اللي بيخصص بيها المستخدم الإضافة. بدون مخطط وتنظيف، بتدخل قيم غلط بتكسر الإضافة أو بتبقى ثغرة.\n\nوالصفحة اللي بتنظّم رسائلها بتبقى أسهل استخدامًا بكتير.",
+  "introduction": "الدرس ده عن بناء صفحة إعدادات محترمة من أولها لآخرها: مخطط واضح لكل قيمة ونوعها وحدودها، تنضيف حسب النوع قبل الحفظ، رسائل نجاح وخطأ مفهومة للمستخدم، وحفظ آمن عبر Settings API بدل التعامل المباشر مع القاعدة.",
+  "syntax": {
+    "code": "<?php\nfunction kotobi_render_settings(): void\n{\n    if (!current_user_can('manage_options')) {\n        return;\n    }\n\n    echo '<div class=\"wrap\">';\n    echo '<h1>' . esc_html(get_admin_page_title()) . '</h1>';\n\n    if (isset($_GET['settings-updated'])) {\n        add_settings_error('kotobi_messages', 'kotobi_saved', 'تم الحفظ', 'updated');\n    }\n    settings_errors('kotobi_messages');\n\n    echo '<form method=\"post\" action=\"options.php\">';\n    settings_fields('kotobi_group');\n    do_settings_sections('kotobi-settings');\n    submit_button('حفظ');\n    echo '</form></div>';\n}",
+    "lang": "php",
+    "notes": [
+      "options.php هو الهدف.",
+      "settings_fields للـnonce.",
+      "do_settings_sections للعرض.",
+      "settings_errors للرسائل.",
+      "فحص الصلاحية أولًا."
+    ]
+  },
+  "examples": [
+    {
+      "title": "مخطط وافتراضيات",
+      "difficulty": "medium",
+      "objective": "تدمج المحفوظ مع الافتراضي.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// تنظيم صفحة إعدادات: مجموعات وقيم افتراضية\nfunction settingsSchema(): array\n{\n    return [\n        'per_page' => ['type' => 'int', 'default' => 10, 'min' => 1, 'max' => 50],\n        'show_excerpt' => ['type' => 'bool', 'default' => true],\n        'currency' => ['type' => 'string', 'default' => 'EGP', 'allowed' => ['EGP', 'USD', 'SAR']],\n    ];\n}\n\nfunction mergeWithDefaults(array $saved, array $schema): array\n{\n    $out = [];\n\n    foreach ($schema as $key => $rules) {\n        $out[$key] = array_key_exists($key, $saved) ? $saved[$key] : $rules['default'];\n    }\n\n    return $out;\n}\n\n$saved = ['per_page' => 20, 'currency' => 'USD'];\n$settings = mergeWithDefaults($saved, settingsSchema());\n\necho 'لكل صفحة: ' . $settings['per_page'] . PHP_EOL;\necho 'المقتطف: ' . ($settings['show_excerpt'] ? 'مفعّل' : 'مقفول') . PHP_EOL;\necho 'العملة: ' . $settings['currency'] . PHP_EOL;\necho 'عدد الإعدادات: ' . count($settings) . PHP_EOL;",
+      "lines": [
+        [
+          "schema",
+          "نوع وافتراضي."
+        ],
+        [
+          "merge",
+          "المحفوظ يكسب."
+        ],
+        [
+          "افتراضي",
+          "لو مفيش محفوظ."
+        ],
+        [
+          "عد",
+          "كل المفاتيح."
+        ]
+      ],
+      "output": "لكل صفحة: 20\nالمقتطف: مفعّل\nالعملة: USD\nعدد الإعدادات: 3",
+      "experiments": [
+        {
+          "change": "شيل per_page من المحفوظ",
+          "result": "بيرجع 10."
+        },
+        {
+          "change": "أضف مفتاح مش في المخطط",
+          "result": "بيتجاهل."
+        }
+      ]
+    },
+    {
+      "title": "تنضيف حسب النوع",
+      "difficulty": "hard",
+      "objective": "تحمي القيم من المدخلات الغلط.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// تنضيف القيم حسب نوعها\nfunction sanitizeBySchema(array $input, array $schema): array\n{\n    $clean = [];\n\n    foreach ($schema as $key => $rules) {\n        $value = $input[$key] ?? $rules['default'];\n\n        switch ($rules['type']) {\n            case 'int':\n                $value = (int) $value;\n                if ($value < $rules['min']) {\n                    $value = $rules['min'];\n                }\n                if ($value > $rules['max']) {\n                    $value = $rules['max'];\n                }\n                break;\n            case 'bool':\n                $value = (bool) $value;\n                break;\n            case 'string':\n                $value = trim(strip_tags((string) $value));\n                if (isset($rules['allowed']) && !in_array($value, $rules['allowed'], true)) {\n                    $value = $rules['default'];\n                }\n                break;\n        }\n\n        $clean[$key] = $value;\n    }\n\n    return $clean;\n}\n\n$schema = [\n    'per_page' => ['type' => 'int', 'default' => 10, 'min' => 1, 'max' => 50],\n    'show_excerpt' => ['type' => 'bool', 'default' => true],\n    'currency' => ['type' => 'string', 'default' => 'EGP', 'allowed' => ['EGP', 'USD']],\n];\n\n$raw = ['per_page' => '999', 'show_excerpt' => '0', 'currency' => '<b>HACK</b>'];\n$clean = sanitizeBySchema($raw, $schema);\n\necho json_encode($clean, JSON_UNESCAPED_UNICODE) . PHP_EOL;\necho 'لكل صفحة: ' . $clean['per_page'] . PHP_EOL;\necho 'المقتطف: ' . ($clean['show_excerpt'] ? 'مفعّل' : 'مقفول') . PHP_EOL;",
+      "lines": [
+        [
+          "int",
+          "حدود."
+        ],
+        [
+          "bool",
+          "تحويل."
+        ],
+        [
+          "string",
+          "strip_tags."
+        ],
+        [
+          "قائمة",
+          "قيم مسموحة."
+        ]
+      ],
+      "output": "{\"per_page\":50,\"show_excerpt\":false,\"currency\":\"EGP\"}\nلكل صفحة: 50\nالمقتطف: مقفول",
+      "experiments": [
+        {
+          "change": "مرّر per_page = 0",
+          "result": "بيتحدد بـ1."
+        },
+        {
+          "change": "مرّر عملة مسموحة",
+          "result": "بتتحفظ زي ما هي."
+        }
+      ]
+    },
+    {
+      "title": "رسائل",
+      "difficulty": "easy",
+      "objective": "تعرض رسائل واضحة.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// رسائل النجاح والخطأ في صفحة الإعدادات\nfunction noticeMessage(string $status, array $errors = []): string\n{\n    if ($status === 'saved') {\n        return 'تم حفظ الإعدادات.';\n    }\n    if ($status === 'error' && $errors !== []) {\n        return 'فيه أخطاء: ' . implode(' | ', $errors);\n    }\n    return '';\n}\n\necho '[' . noticeMessage('saved') . ']' . PHP_EOL;\necho '[' . noticeMessage('error', ['العملة غير مدعومة', 'عدد الصفحات كبير']) . ']' . PHP_EOL;\necho '[' . noticeMessage('') . ']' . PHP_EOL;",
+      "lines": [
+        [
+          "نجاح",
+          "رسالة."
+        ],
+        [
+          "خطأ",
+          "قائمة أخطاء."
+        ],
+        [
+          "فراغ",
+          "بدون رسالة."
+        ]
+      ],
+      "output": "[تم حفظ الإعدادات.]\n[فيه أخطاء: العملة غير مدعومة | عدد الصفحات كبير]\n[]",
+      "experiments": [
+        {
+          "change": "أضف خطأ تالت",
+          "result": "بيظهر في نفس الرسالة."
+        },
+        {
+          "change": "حالة غير معروفة",
+          "result": "بدون رسالة."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "فورم لصفحة نفسها",
+      "lang": "php",
+      "wrong": "<form method=\"post\" action=\"\">",
+      "whyWrong": "بيتخطى الـSettings API والnonce.",
+      "error": "حفظ غير آمن",
+      "right": "<form method=\"post\" action=\"options.php\">",
+      "prevent": "options.php دايمًا."
+    },
+    {
+      "title": "بدون تنظيف",
+      "lang": "php",
+      "wrong": "update_option('kotobi_settings', $_POST['kotobi']);",
+      "whyWrong": "قيم خام من المستخدم.",
+      "error": "XSS وبيانات مكسورة",
+      "right": "update_option('kotobi_settings', kotobi_sanitize($_POST['kotobi']));",
+      "prevent": "sanitize_callback."
+    },
+    {
+      "title": "نسيان القيم الافتراضية",
+      "lang": "php",
+      "wrong": "$per = get_option('kotobi')['per_page'];",
+      "whyWrong": "قبل أول حفظ بيرجع null.",
+      "error": "تحذيرات وأخطاء",
+      "right": "$per = (int) ($settings['per_page'] ?? 10);",
+      "prevent": "افتراضيات صريحة."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "الحفظ مش شغال",
+      "meaning": "الخيار مش مسجل بـregister_setting.",
+      "fix": "سجّله على admin_init."
+    },
+    {
+      "error": "رسالة غير مصرح",
+      "meaning": "nonce أو صلاحية.",
+      "fix": "settings_fields + capability."
+    },
+    {
+      "error": "القيم بترجع افتراضية",
+      "meaning": "اسم المجموعة غلط.",
+      "fix": "طابق group مع register_setting."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "options.php.",
+      "settings_fields.",
+      "تنظيف.",
+      "صلاحية.",
+      "افتراضيات."
+    ],
+    "should": [
+      "رسائل واضحة.",
+      "مخطط موثق.",
+      "قيم مسموحة صريحة."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "صفحة إعدادات",
+      "b": "صفحة أدوات",
+      "when": "الأولى للحفظ الدائم؛ التانية لأوامر لمرة واحدة."
+    },
+    {
+      "a": "schema",
+      "b": "تنظيف مبعثر",
+      "when": "الأول أوضح وأسهل صيانة."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "فورم",
+      "level": "easy",
+      "task": "اكتب فورم إعدادات صح.",
+      "hint": "options.php + settings_fields.",
+      "solution": "<?php\necho '<form method=\"post\" action=\"options.php\">';\nsettings_fields('kotobi_group');\ndo_settings_sections('kotobi-settings');\nsubmit_button();\necho '</form>';",
+      "tests": [
+        "options.php",
+        "settings_fields"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "تنظيف",
+      "level": "medium",
+      "task": "نظّف قيمة عدد بين 1 و50.",
+      "hint": "absint + clamp.",
+      "solution": "<?php\nfunction s($v): int {\n    $n = absint($v);\n    return max(1, min(50, $n));\n}",
+      "tests": [
+        "absint",
+        "حدود"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "مخطط",
+      "level": "hard",
+      "task": "اكتب دالة تدمج المحفوظ مع الافتراضي.",
+      "hint": "array_key_exists.",
+      "solution": "<?php\nfunction merge(array $saved, array $schema): array {\n    $o = [];\n    foreach ($schema as $k => $r) {\n        $o[$k] = $saved[$k] ?? $r['default'];\n    }\n    return $o;\n}",
+      "tests": [
+        "افتراضي",
+        "كل المفاتيح"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه action الفورم الصحيح؟",
+      "options": [
+        "نفس الصفحة",
+        "options.php",
+        "admin-ajax.php",
+        "wp-json"
+      ],
+      "answer": 1,
+      "whyRight": "نقطة حفظ Settings API.",
+      "whyWrong": [
+        "بيتخطى الحماية.",
+        "الإجابة الصحيحة.",
+        "للAJAX.",
+        "لـREST."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إيه اللي بيمنع حفظ غير مصرح؟",
+      "options": [
+        "nonce + صلاحية",
+        "نسخة أعلى",
+        "كاش",
+        "ترجمة"
+      ],
+      "answer": 0,
+      "whyRight": "الاثنين معًا.",
+      "whyWrong": [
+        "الإجابة الصحيحة.",
+        "مش علاقة.",
+        "مش علاقة.",
+        "مش علاقة."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "القيمة الافتراضية بتتحفظ تلقائيًا في القاعدة.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "بتتطبق في الكود بس.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو الخيار مش مسجل؟",
+      "options": [
+        "بيتحفظ عادي",
+        "الحفظ بيتم تجاهله",
+        "خطأ فادح",
+        "بيتمسح"
+      ],
+      "answer": 1,
+      "whyRight": "register_setting لازم.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لعرض الأقسام في الصفحة نستخدم do_settings____.",
+      "answer": "_sections",
+      "whyRight": "do_settings_sections."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: <form method=\"post\" action=\"\">",
+      "answer": "<form method=\"post\" action=\"options.php\">",
+      "whyRight": "نقطة الحفظ الصح."
+    }
+  ],
+  "miniProject": {
+    "title": "إعدادات كتبي",
+    "goal": "صفحة إعدادات بمخطط وتنظيف ورسائل.",
+    "lang": "php",
+    "deliverable": "admin/settings-page.php.",
+    "requirements": [
+      "فورم لـoptions.php.",
+      "settings_fields.",
+      "تنظيف لكل قيمة.",
+      "افتراضيات.",
+      "رسائل نجاح."
+    ],
+    "steps": [
+      "عرّف المخطط.",
+      "سجّل الإعدادات.",
+      "اكتب الفورم.",
+      "أضف التنظيف.",
+      "اختبر الحفظ."
+    ],
+    "starter": "<?php\nfunction kotobi_render_settings(): void\n{\n}\n",
+    "solution": "<?php\nfunction kotobi_render_settings(): void\n{\n    if (!current_user_can('manage_options')) {\n        return;\n    }\n\n    $defaults = ['per_page' => 10, 'show_excerpt' => true, 'currency' => 'EGP'];\n    $settings = wp_parse_args(get_option('kotobi_settings', []), $defaults);\n\n    echo '<div class=\"wrap\"><h1>' . esc_html(get_admin_page_title()) . '</h1>';\n\n    if (isset($_GET['settings-updated'])) {\n        add_settings_error('kotobi_messages', 'kotobi_saved', 'تم حفظ الإعدادات.', 'updated');\n    }\n    settings_errors('kotobi_messages');\n\n    echo '<form method=\"post\" action=\"options.php\">';\n    settings_fields('kotobi_group');\n\n    echo '<table class=\"form-table\"><tr>';\n    echo '<th scope=\"row\">' . esc_html__('عدد الكتب في الصفحة', 'kotobi') . '</th>';\n    echo '<td><input type=\"number\" min=\"1\" max=\"50\" name=\"kotobi_settings[per_page]\" value=\"' . esc_attr((string) $settings['per_page']) . '\"></td>';\n    echo '</tr><tr>';\n    echo '<th scope=\"row\">' . esc_html__('إظهار المقتطف', 'kotobi') . '</th>';\n    echo '<td><input type=\"checkbox\" name=\"kotobi_settings[show_excerpt]\" value=\"1\" ' . checked(true, (bool) $settings['show_excerpt'], false) . '></td>';\n    echo '</tr></table>';\n\n    submit_button('حفظ');\n    echo '</form></div>';\n}",
+    "solutionNotes": "wp_parse_args للافتراضيات، وchecked وesc_attr للمخرجات، والرسائل عبر settings_errors.",
+    "improvements": [
+      "أضف حقل عملة.",
+      "أضف معاينة.",
+      "أضف إعادة تعيين."
+    ]
+  },
+  "summary": [
+    "options.php للفورم.",
+    "settings_fields للحماية.",
+    "مخطط وتنظيف.",
+    "افتراضيات صريحة.",
+    "رسائل واضحة."
+  ],
+  "checklist": [
+    "أسجّل الإعدادات.",
+    "أكتب الفورم.",
+    "أنظف القيم.",
+    "أختبر الحفظ."
+  ],
+  "glossary": [
+    {
+      "ar": "مخطط",
+      "en": "schema",
+      "meaning": "تعريف الحقول."
+    },
+    {
+      "ar": "افتراضي",
+      "en": "default",
+      "meaning": "قيمة بديلة."
+    },
+    {
+      "ar": "تنضيف",
+      "en": "sanitize",
+      "meaning": "تأمين القيمة."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — Settings API",
+      "url": "https://developer.wordpress.org/plugins/settings/settings-api/"
+    },
+    {
+      "title": "WordPress — Options API",
+      "url": "https://developer.wordpress.org/plugins/settings/options-api/"
+    },
+    {
+      "title": "WordPress — add_settings_error",
+      "url": "https://developer.wordpress.org/reference/functions/add_settings_error/"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/settings_api/register_setting",
+  "nextNote": "الدرس الجاي عن register_setting بالتفصيل.",
+  "contentVersion": "3.0"
+}
