@@ -1,19 +1,19 @@
 # 08 — Content quality scorecard
 
-Generated: 2026-12-21T20:13:05.453Z
+Generated: 2026-12-21T20:14:07.083Z
 
 Method: each lesson is scored against the brief's eight weighted criteria. Every point comes from a measurable
 fact (field lengths, counts, validator result, executed example result, rendered page). Semantic quality —
 is the Arabic clear, is the analogy honest, is the explanation correct — is **not** machine-checkable and is
 flagged as pending editorial review rather than counted as passed.
 
-Lessons scored: **67**
+Lessons scored: **71**
 
-Average structural score: **96/100** (target 90)
+Average structural score: **95/100** (target 90)
 
 | roadmap | lessons scored | average |
 |---|---|---|
-| django_roadmap | 10 | 93 |
+| django_roadmap | 14 | 94 |
 | javascript_roadmap | 40 | 96 |
 | react_roadmap | 17 | 97 |
 
@@ -21,12 +21,16 @@ Average structural score: **96/100** (target 90)
 
 | lesson | beginner 15 | accuracy 20 | analogies 10 | code 15 | progression 10 | exercises 10 | practical 10 | complete 10 | total |
 |---|---|---|---|---|---|---|---|---|---|
-| django_roadmap/installation/virtual_env | 15 | 14 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| django_roadmap/installation/django_project | 15 | 14 | 10 | 14 | 10 | 10 | 10 | 10 | **92** |
+| django_roadmap/installation/install_django | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
+| django_roadmap/installation/virtual_env | 15 | 14 | 10 | 14 | 10 | 10 | 10 | 10 | **93** |
+| django_roadmap/project_structure/manage_py | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
+| django_roadmap/project_structure/settings_py | 14 | 14 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | django_roadmap/python_knowledge/python_basics | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
 | django_roadmap/python_knowledge/python_modules | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
 | django_roadmap/python_knowledge/python_oop | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
-| django_roadmap/web_fundamentals/databases | 15 | 14 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
-| django_roadmap/web_fundamentals/html_css | 15 | 14 | 10 | 12 | 8 | 10 | 10 | 10 | **89** |
+| django_roadmap/web_fundamentals/databases | 15 | 14 | 10 | 14 | 10 | 10 | 10 | 10 | **93** |
+| django_roadmap/web_fundamentals/html_css | 15 | 14 | 10 | 15 | 8 | 10 | 10 | 10 | **92** |
 | django_roadmap/web_fundamentals/http_basics | 15 | 14 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
 | django_roadmap/what_is_django/django_overview | 15 | 14 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
 | django_roadmap/what_is_django/django_philosophy | 15 | 14 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
@@ -94,4 +98,4 @@ Average structural score: **96/100** (target 90)
 - Technical accuracy is only partly measurable: it counts executed examples, valid references, mistakes and debugging coverage. It cannot prove that a sentence is correct.
 - Beginner-friendliness is proxied by prose length, not by readability. A human read is still required.
 - Lessons not yet rewritten are not scored at all (they are listed as NOT_STARTED in `06-CONTENT-REWRITE-PROGRESS.json`).
-- Lessons under 90: django_roadmap/web_fundamentals/html_css (89)
+- Every scored lesson is at or above 90 on the structural scale.

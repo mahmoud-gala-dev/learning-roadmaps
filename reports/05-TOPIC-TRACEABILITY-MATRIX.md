@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T20:13:05.294Z
+Generated: 2026-12-21T20:14:06.908Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -16,10 +16,10 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 8 | django_roadmap | مقدمة في Django | MVT Pattern | `django_roadmap/what_is_django/mvt_pattern` | yes | CONTENT_VALIDATED |
 | 9 | django_roadmap | مقدمة في Django | Django Philosophy | `django_roadmap/what_is_django/django_philosophy` | yes | CONTENT_VALIDATED |
 | 10 | django_roadmap | مقدمة في Django | Virtual Environment | `django_roadmap/installation/virtual_env` | yes | CONTENT_VALIDATED |
-| 11 | django_roadmap | مقدمة في Django | تثبيت Django | `django_roadmap/installation/install_django` | — | NOT_STARTED |
-| 12 | django_roadmap | مقدمة في Django | إنشاء Django Project | `django_roadmap/installation/django_project` | — | NOT_STARTED |
-| 13 | django_roadmap | مقدمة في Django | manage.py | `django_roadmap/project_structure/manage_py` | — | NOT_STARTED |
-| 14 | django_roadmap | مقدمة في Django | settings.py | `django_roadmap/project_structure/settings_py` | — | NOT_STARTED |
+| 11 | django_roadmap | مقدمة في Django | تثبيت Django | `django_roadmap/installation/install_django` | yes | CONTENT_VALIDATED |
+| 12 | django_roadmap | مقدمة في Django | إنشاء Django Project | `django_roadmap/installation/django_project` | yes | CONTENT_VALIDATED |
+| 13 | django_roadmap | مقدمة في Django | manage.py | `django_roadmap/project_structure/manage_py` | yes | CONTENT_VALIDATED |
+| 14 | django_roadmap | مقدمة في Django | settings.py | `django_roadmap/project_structure/settings_py` | yes | CONTENT_VALIDATED |
 | 15 | django_roadmap | مقدمة في Django | urls.py | `django_roadmap/project_structure/urls_py` | — | NOT_STARTED |
 | 16 | django_roadmap | مقدمة في Django | wsgi.py و asgi.py | `django_roadmap/project_structure/wsgi_asgi` | — | NOT_STARTED |
 | 17 | django_roadmap | Django Apps | django-admin startapp | `django_roadmap/creating_apps/startapp` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 67 with a V3 replacement, 59 complete.
+Totals: 1014 original topics, 71 with a V3 replacement, 59 complete.
