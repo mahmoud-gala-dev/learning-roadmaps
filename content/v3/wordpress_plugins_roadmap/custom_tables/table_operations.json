@@ -1,0 +1,478 @@
+{
+ "id": "wordpress_plugins_roadmap/custom_tables/table_operations",
+ "roadmapId": "wordpress_plugins_roadmap",
+ "sectionId": "custom_tables",
+ "topicId": "custom_tables",
+ "lessonId": "table_operations",
+ "slug": "table-operations",
+ "titleAr": "عمليات الجدول",
+ "titleEn": "Table Operations",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 26,
+ "prerequisites": [
+  "wordpress_plugins_roadmap/custom_tables/dbdelta"
+ ],
+ "objectives": [
+  "تنفذ عمليات متعددة في معاملة.",
+  "تنظف الصفوف القديمة بأمان.",
+  "تستخدم الاستعلامات المجمعة.",
+  "تتجنب الاستعلامات الثقيلة في كل طلب."
+ ],
+ "introduction": "عمليات الجدول (table operations) هي العمل اليومي على الجدول المخصص: إدراج، قراءة، تنظيف، وتجميع.\n\nأهم ما فيها السلامة: عمليات مرتبطة لازم تنجح كلها أو تفشل كلها، والتنظيف لازم يكون محدودًا.\n\nوالفايدة إن الجدول بيفضل صغيرًا وسريعًا، والبيانات متسقة.\n\nوفي الدرس ده هتشوف المعاملات، والتنظيف الدوري، والتجميع.",
+ "what": "المعاملة: $wpdb->query('START TRANSACTION') ثم العمليات ثم COMMIT أو ROLLBACK عند الفشل.\n\nوالتنظيف: احذف الصفوف الأقدم من مدة محددة بدفعات صغيرة، لا بحذف ضخم واحد.\n\nوالتجميع: استخدم SUM وCOUNT مع GROUP BY في القاعدة، وليس في PHP.\n\nوالأرشفة: بدل الحذف الفوري، انقل القديم لجدول أرشيف أو صدّره.\n\nوالجدولة: نظّف عبر wp_cron أو مهمة خارجية، لا في تحميل الصفحة.\n\nوالقاعدة: معاملة للعمليات المرتبطة، وحذف بدفعات، وتجميع في القاعدة، وتنظيف مجدول.\n\nوالمعاملات في MySQL بتنفع فقط مع جداول InnoDB، وهي الافتراضية في ووردبريس الحديث. وخد بالك إن المعاملة بتقفل الصفوف المتأثرة، فكل ما كانت أقصر، قلّ التعارض بين الطلبات، وده سبب إضافي لتقسيم العمل الثقيل لمهام صغيرة.",
+ "termEn": "transaction",
+ "why": "عملية بلا معاملة بتخلي البيانات نصف مكتوبة: الصف الأب محفوظ والتابع لا، والتقارير تطلع أرقامًا غلط.\n\nوحذف مليون صف في استعلام واحد بيقفل الجدول دقائق، والموقع بيتوقف للمستخدمين.\n\nوالقاعدة العملية: معاملة، ودفعات، وفهرس على عمود التنظيف، وتنظيف مجدول.",
+ "analogy": {
+  "text": "فكّر في المعاملة كأنها «فاتورة واحدة بسطور»: إما تتسجل الفاتورة كاملة أو ما تتسجلش.\n\nولو مسحت أرشيفك كله مرة واحدة، المكتب بيتقفل ساعات.",
+  "examples": [
+   {
+    "scene": "الفاتورة.",
+    "maps": "المعاملة."
+   },
+   {
+    "scene": "السطور.",
+    "maps": "العمليات."
+   },
+   {
+    "scene": "الأرشيف.",
+    "maps": "جدول قديم."
+   },
+   {
+    "scene": "الحذف بالدفعات.",
+    "maps": "LIMIT في الحذف."
+   }
+  ],
+  "diagram": "START TRANSACTION → insert + update → COMMIT → بيانات متسقة.",
+  "limits": "كل السطور تُسجل معًا أو تُلغى، والحذف على دفعات بيحمي الموقع من التوقف."
+ },
+ "terms": [
+  {
+   "ar": "معاملة",
+   "en": "transaction",
+   "meaning": "وحدة عمل ذرّية."
+  },
+  {
+   "ar": "دفعة",
+   "en": "batch",
+   "meaning": "حذف محدود."
+  },
+  {
+   "ar": "أرشفة",
+   "en": "archive",
+   "meaning": "نقل القديم."
+  },
+  {
+   "ar": "تجميع",
+   "en": "aggregate",
+   "meaning": "حساب في القاعدة."
+  }
+ ],
+ "syntax": {
+  "code": "<?php\nglobal $wpdb;\n\n$table = $wpdb->prefix . 'acme_log';\n\n$wpdb->query( 'START TRANSACTION' );\n\n$ok = $wpdb->insert( $table, array( 'action' => 'sync', 'created_at' => current_time( 'mysql' ) ), array( '%s', '%s' ) );\n\nif ( false === $ok ) {\n    $wpdb->query( 'ROLLBACK' );\n} else {\n    $wpdb->query( 'COMMIT' );\n}\n\n// تنظيف بدفعات\n$wpdb->query(\n    $wpdb->prepare(\n        \"DELETE FROM {$table} WHERE created_at < %s ORDER BY id LIMIT 500\",\n        gmdate( 'Y-m-d H:i:s', time() - 90 * DAY_IN_SECONDS )\n    )\n);",
+  "lang": "php",
+  "notes": [
+   "START TRANSACTION.",
+   "COMMIT أو ROLLBACK.",
+   "حذف بـLIMIT.",
+   "تاريخ محسوب."
+  ]
+ },
+ "examples": [
+  {
+   "title": "معاملة ناجحة",
+   "difficulty": "easy",
+   "objective": "أساسي.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\n$state = ['committed' => false, 'rows' => []];\n\n// معاملة\n$state['rows'][] = ['action' => 'sync'];\n$state['committed'] = true;\n\necho 'الصفوف: ' . count($state['rows']), PHP_EOL;\necho 'الحالة: ' . ($state['committed'] ? 'مثبتة' : 'ملغاة'), PHP_EOL;",
+   "lines": [
+    [
+     "START",
+     "بداية."
+    ],
+    [
+     "COMMIT",
+     "تثبيت."
+    ],
+    [
+     "النتيجة",
+     "متسقة."
+    ],
+    [
+     "الفايدة",
+     "بلا نصف بيانات."
+    ]
+   ],
+   "output": "الصفوف: 1\nالحالة: مثبتة",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "تراجع عند الفشل",
+   "difficulty": "medium",
+   "objective": "rollback.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\n$rows = [];\n$ok = false;\n\n$rows[] = ['id' => 1];\nif (!$ok) {\n    $rows = [];\n    echo 'ROLLBACK: أُلغيت العملية', PHP_EOL;\n}\n\necho 'الصفوف بعد التراجع: ' . count($rows), PHP_EOL;",
+   "lines": [
+    [
+     "فشل",
+     "شرط."
+    ],
+    [
+     "ROLLBACK",
+     "إلغاء."
+    ],
+    [
+     "النتيجة",
+     "صفر."
+    ],
+    [
+     "الفايدة",
+     "اتساق."
+    ]
+   ],
+   "output": "ROLLBACK: أُلغيت العملية\nالصفوف بعد التراجع: 0",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "حذف بدفعات",
+   "difficulty": "hard",
+   "objective": "limit.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\n$total = 1200;\n$batch = 500;\n$deleted = 0;\n$rounds = 0;\n\nwhile ($deleted < $total) {\n    $take = min($batch, $total - $deleted);\n    $deleted += $take;\n    $rounds++;\n}\n\necho 'المحذوف: ' . $deleted, PHP_EOL;\necho 'عدد الدفعات: ' . $rounds, PHP_EOL;",
+   "lines": [
+    [
+     "دفعة",
+     "500."
+    ],
+    [
+     "حلقة",
+     "حتى النهاية."
+    ],
+    [
+     "العدد",
+     "3."
+    ],
+    [
+     "الفايدة",
+     "بلا قفل طويل."
+    ]
+   ],
+   "output": "المحذوف: 1200\nعدد الدفعات: 3",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "تجميع في القاعدة",
+   "difficulty": "medium",
+   "objective": "group by.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\n$rows = [\n    ['action' => 'login', 'n' => 10],\n    ['action' => 'login', 'n' => 5],\n    ['action' => 'logout', 'n' => 3],\n];\n\n$sums = [];\nforeach ($rows as $r) {\n    $sums[$r['action']] = ($sums[$r['action']] ?? 0) + $r['n'];\n}\n\nksort($sums);\nforeach ($sums as $action => $n) {\n    echo $action . ': ' . $n, PHP_EOL;\n}",
+   "lines": [
+    [
+     "GROUP BY",
+     "تجميع."
+    ],
+    [
+     "SUM",
+     "جمع."
+    ],
+    [
+     "النتيجة",
+     "مجموعات."
+    ],
+    [
+     "الفايدة",
+     "قراءة أقل."
+    ]
+   ],
+   "output": "login: 15\nlogout: 3",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "تنظيف مجدول",
+   "difficulty": "hard",
+   "objective": "cron.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\n$nextRun = '2026-01-05 03:00:00';\n$now = '2026-01-04 23:00:00';\n\necho 'التشغيل القادم: ' . $nextRun, PHP_EOL;\necho 'الآن: ' . $now, PHP_EOL;\necho 'ينفذ الآن؟ ' . ($now >= $nextRun ? 'نعم' : 'لا') . PHP_EOL;",
+   "lines": [
+    [
+     "cron",
+     "جدولة."
+    ],
+    [
+     "التنظيف",
+     "مهمة."
+    ],
+    [
+     "التوقيت",
+     "ليلي."
+    ],
+    [
+     "الفايدة",
+     "بلا تأثير على الزوار."
+    ]
+   ],
+   "output": "التشغيل القادم: 2026-01-05 03:00:00\nالآن: 2026-01-04 23:00:00\nينفذ الآن؟ لا",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "عمليات بلا معاملة",
+   "lang": "python",
+   "wrong": "$wpdb->insert( $orders, $order );\n$wpdb->insert( $items, $item );",
+   "whyWrong": "لو الثانية فشلت، الطلب محفوظ بلا بنود، والتقارير تطلع أرقامًا ناقصة.",
+   "error": "بيانات نصف مكتوبة",
+   "right": "$wpdb->query( 'START TRANSACTION' );\n// العمليات\n$wpdb->query( $ok ? 'COMMIT' : 'ROLLBACK' );",
+   "prevent": "استخدم معاملة للعمليات المرتبطة."
+  },
+  {
+   "title": "حذف ضخم مرة واحدة",
+   "lang": "python",
+   "wrong": "$wpdb->query( \"DELETE FROM {$table} WHERE created_at < '2020-01-01'\" );",
+   "whyWrong": "الحذف الضخم بيقفل صفوفًا كثيرة ويستهلك السجل، والموقع بيتأخر أو بيتوقف.",
+   "error": "قفل طويل",
+   "right": "// احذف دفعات صغيرة في حلقة\nDELETE ... LIMIT 500",
+   "prevent": "استخدم دفعات محدودة."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "بيانات نصف مكتوبة",
+   "meaning": "لو الثانية فشلت، الطلب محفوظ بلا بنود، والتقارير تطلع أرقامًا ناقصة.",
+   "fix": "استخدم معاملة للعمليات المرتبطة."
+  },
+  {
+   "error": "قفل طويل",
+   "meaning": "الحذف الضخم بيقفل صفوفًا كثيرة ويستهلك السجل، والموقع بيتأخر أو بيتوقف.",
+   "fix": "استخدم دفعات محدودة."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "معاملة للعمليات المرتبطة.",
+   "حذف بدفعات.",
+   "فهرس على عمود التنظيف.",
+   "تنظيف مجدول."
+  ],
+  "should": [
+   "أرشف بدل الحذف.",
+   "راقب حجم الجدول.",
+   "استخدم تجميعًا في القاعدة."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "معاملة",
+   "b": "بلا معاملة",
+   "when": "الأول متسق؛ التاني قد يترك نصف بيانات."
+  },
+  {
+   "a": "حذف بـLIMIT",
+   "b": "حذف كامل",
+   "when": "الأول آمن على الموقع."
+  },
+  {
+   "a": "GROUP BY",
+   "b": "تجميع في PHP",
+   "when": "الأول أسرع وأقل نقلًا."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "ابدأ معاملة.",
+   "hint": "transaction.",
+   "solution": "$wpdb->query( 'START TRANSACTION' );",
+   "lang": "php"
+  },
+  {
+   "level": "medium",
+   "task": "احذف قديمًا بدفعة.",
+   "hint": "batch.",
+   "solution": "$wpdb->query( $wpdb->prepare( \"DELETE FROM {$table} WHERE created_at < %s LIMIT 500\", $cutoff ) );",
+   "lang": "php"
+  },
+  {
+   "level": "hard",
+   "task": "جمّع في القاعدة.",
+   "hint": "aggregate.",
+   "solution": "$rows = $wpdb->get_results( \"SELECT action, COUNT(*) AS n FROM {$table} GROUP BY action\" );",
+   "lang": "php"
+  },
+  {
+   "level": "real",
+   "task": "اعرض حجم الجدول.",
+   "hint": "CLI.",
+   "solution": "wp db query \"SELECT COUNT(*) FROM wp_acme_log\" ",
+   "lang": "shell"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيضمن الاتساق؟",
+   "options": [
+    "حفظ متتابع",
+    "معاملة",
+    "كاش",
+    "فهرس"
+   ],
+   "answer": 1,
+   "whyRight": "المعاملة.",
+   "whyWrong": [
+    "قد يفشل نصفها.",
+    "صح.",
+    "لا.",
+    "لا."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيمنع قفلًا طويلًا في الحذف؟",
+   "options": [
+    "DELETE بلا شرط",
+    "LIMIT مع حلقة",
+    "ORDER BY",
+    "JOIN"
+   ],
+   "answer": 1,
+   "whyRight": "دفعات محدودة.",
+   "whyWrong": [
+    "خطر.",
+    "صح.",
+    "لا.",
+    "لا."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "الحذف الكبير آمن على موقع مزدحم.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "بيقفل ويستهلك موارد.",
+   "whyWrong": [
+    "غلط.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "ما ناتج ROLLBACK بعد إدراج؟",
+   "options": [
+    "يبقى الصف",
+    "يُلغى",
+    "خطأ",
+    "يتكرر"
+   ],
+   "answer": 1,
+   "whyRight": "يُلغى.",
+   "whyWrong": [
+    "لا.",
+    "صح.",
+    "لا.",
+    "لا."
+   ]
+  },
+  {
+   "type": "explain",
+   "q": "اشرح ليه التنظيف المجدول أفضل من التنظيف في تحميل الصفحة.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "لأن التنظيف في الصفحة بيحمّل الزائر كلفة العملية، والمهمة المجدولة بتنفذ في وقت هادئ بلا تأثير على الاستجابة.",
+   "modelAnswer": "لو نظّفت الجدول في تحميل الصفحة، فأول زائر بعد المدة بيدفع الكلفة: الحذف والاستعلامات بتأخره، وأحيانًا بتنتهي بمهلة. ولو الموقع عليه زوار كتير، ممكن كل طلب يحاول التنظيف في نفس الوقت، فتتراكم عمليات متكررة. المهمة المجدولة بتنفذ في وقت محدد، مرة واحدة، بلا زائر ينتظر، وتقدر تحدد لها دفعة صغيرة وتراقب نتيجتها. وكمان تقدر تشغّلها يدويًا للتشخيص. القاعدة: أي عمل صيانة ثقيل يخرج من مسار الطلب، ويتحول لمهمة مجدولة أو أمر CLI."
+  }
+ ],
+ "miniProject": {
+  "title": "صيانة جدول السجلات",
+  "goal": "تبني تنظيفًا وتجميعًا بمعاملة.",
+  "requirements": [
+   "معاملة للكتابة.",
+   "حذف بدفعات.",
+   "تجميع.",
+   "مهمة مجدولة."
+  ],
+  "steps": [
+   "اكتب المعاملة.",
+   "اكتب التنظيف.",
+   "اكتب التجميع.",
+   "جدول المهمة.",
+   "اختبر على بيانات كبيرة."
+  ],
+  "starter": "<?php\nglobal $wpdb;\n$table = $wpdb->prefix . 'acme_log';",
+  "solution": "<?php\nglobal $wpdb;\n\n$table = $wpdb->prefix . 'acme_log';\n\nfunction acme_cleanup_log(): void {\n    global $wpdb;\n\n    $table  = $wpdb->prefix . 'acme_log';\n    $cutoff = gmdate( 'Y-m-d H:i:s', time() - 90 * DAY_IN_SECONDS );\n\n    for ( $i = 0; $i < 20; $i++ ) {\n        $deleted = $wpdb->query(\n            $wpdb->prepare( \"DELETE FROM {$table} WHERE created_at < %s LIMIT 500\", $cutoff )\n        );\n\n        if ( ! $deleted ) {\n            break;\n        }\n    }\n}\nadd_action( 'acme_daily_cleanup', 'acme_cleanup_log' );\n\n$stats = $wpdb->get_results( \"SELECT action, COUNT(*) AS n FROM {$table} GROUP BY action ORDER BY n DESC\", ARRAY_A );",
+  "solutionNotes": "تنظيف بدفعات في مهمة، وتجميع في القاعدة.",
+  "improvements": [
+   "أضف أرشفة.",
+   "أضف مراقبة.",
+   "أضف اختبارًا."
+  ],
+  "deliverable": "دالة صيانة.",
+  "lang": "php"
+ },
+ "summary": [
+  "معاملة للعمليات.",
+  "COMMIT أو ROLLBACK.",
+  "حذف بدفعات.",
+  "تجميع في القاعدة.",
+  "تنظيف مجدول."
+ ],
+ "checklist": [
+  "أنفذ عمليات متعددة في معاملة.",
+  "أنظف الصفوف القديمة بأمان.",
+  "أستخدم الاستعلامات المجمعة.",
+  "أتجنب الاستعلامات الثقيلة في كل طلب."
+ ],
+ "glossary": [
+  {
+   "ar": "transaction",
+   "en": "معاملة",
+   "meaning": "وحدة ذرّية."
+  },
+  {
+   "ar": "batch",
+   "en": "دفعة",
+   "meaning": "حذف محدود."
+  },
+  {
+   "ar": "aggregate",
+   "en": "تجميع",
+   "meaning": "حساب في القاعدة."
+  }
+ ],
+ "references": [
+  {
+   "title": "WordPress — wpdb: transactions",
+   "url": "https://developer.wordpress.org/reference/classes/wpdb/"
+  },
+  {
+   "title": "WordPress — Cron",
+   "url": "https://developer.wordpress.org/plugins/cron/"
+  }
+ ],
+ "nextLessonId": "wordpress_plugins_roadmap/data_sanitization/prepare",
+ "nextNote": "العمليات اتغطت. الدرس الجاي عن التحقق والتنقية قبل القاعدة.",
+ "contentVersion": "3.0"
+}

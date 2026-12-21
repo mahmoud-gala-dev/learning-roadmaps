@@ -1,0 +1,478 @@
+{
+ "id": "wordpress_plugins_roadmap/ajax_basics/ajax_nonce",
+ "roadmapId": "wordpress_plugins_roadmap",
+ "sectionId": "ajax_basics",
+ "topicId": "ajax_basics",
+ "lessonId": "ajax_nonce",
+ "slug": "ajax-nonce",
+ "titleAr": "nonce في AJAX",
+ "titleEn": "AJAX Nonces",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 25,
+ "prerequisites": [
+  "wordpress_plugins_roadmap/ajax_basics/admin_ajax"
+ ],
+ "objectives": [
+  "تفهم دور nonce في طلبات AJAX.",
+  "تولّد nonce وتمررها.",
+  "تفحصها بـcheck_ajax_referer.",
+  "تعرف مدة صلاحيتها وحدودها."
+ ],
+ "introduction": "nonce في AJAX هو ختم رقمي بيربط الطلب بالصفحة اللي أنشأته، وبيتحقق منه الخادم قبل التنفيذ.\n\nبيتولد بـwp_create_nonce('acme_nonce')، وبيتمرر مع الطلب، وبيتفحص بـcheck_ajax_referer.\n\nوالفايدة إن موقعًا خارجيًا ما يقدرش يخلي متصفح المستخدم المسجل يبعت طلبًا صالحًا، فالعمليات محمية من CSRF.\n\nوفي الدرس ده هتشوف التوليد، والتمرير، والفحص، وحدود الحماية.",
+ "what": "التوليد: wp_create_nonce('acme_action') بترجع نصًا مرتبطًا بالمستخدم والجلسة والوقت.\n\nوالتمرير: في الحقل nonce داخل الطلب، أو في رأس X-WP-Nonce لطلبات REST.\n\nوالفحص: check_ajax_referer('acme_action', 'nonce') بتوقف التنفيذ برد -1 عند الفشل، أو wp_verify_nonce للفحص اليدوي.\n\nوالمدة: nonce صالح لـ12 ساعة افتراضيًا، وبيتجدد كل 12 أو 24 ساعة حسب إعدادات الموقع، فما تعتمدش عليه مخزّنًا لمدة طويلة.\n\nوالحدود: nonce بيمنع CSRF، لكنه مش بديل عن فحص الصلاحية، ولا بيحمي من مستخدم يملك الصلاحية أصلًا.\n\nوالقاعدة: nonce لكل عملية تغيير، وفحص مبكر، وفحص صلاحية مستقل، وتحقق من المدخلات.",
+ "termEn": "check_ajax_referer",
+ "why": "نسيان nonce بيسمح لموقع آخر يبعت طلبًا نيابة عن المستخدم المسجل، وده CSRF كامل.\n\nوالاعتماد على nonce وحده بلا فحص صلاحية بيسمح لأي مستخدم مسجل بتنفيذ عملية إدارية لو عرف الاسم.\n\nوالقاعدة العملية: nonce وفحص صلاحية وتحقق مدخلات، ثلاث طبقات لا واحدة.",
+ "analogy": {
+  "text": "فكّر في nonce كأنه «ختم دخول بيوم محدد»: الختم بيقول إن الزائر جه من الباب الرسمي النهاردة.\n\nلكن الختم ما بيقولش إنه موظف، فمحتاج بطاقة الموظف كذلك.",
+  "examples": [
+   {
+    "scene": "الختم.",
+    "maps": "nonce."
+   },
+   {
+    "scene": "الباب الرسمي.",
+    "maps": "صفحتك."
+   },
+   {
+    "scene": "بطاقة الموظف.",
+    "maps": "الصلاحية."
+   },
+   {
+    "scene": "التاريخ.",
+    "maps": "مدة الصلاحية."
+   }
+  ],
+  "diagram": "wp_create_nonce → nonce في الطلب → check_ajax_referer → فحص صلاحية → تنفيذ.",
+  "limits": "الختم يثبت مصدر الطلب، والبطاقة تثبت الحق، والاتنين مطلوبان."
+ },
+ "terms": [
+  {
+   "ar": "رمز",
+   "en": "nonce",
+   "meaning": "ختم الطلب."
+  },
+  {
+   "ar": "تزوير",
+   "en": "CSRF",
+   "meaning": "طلب نيابة عن المستخدم."
+  },
+  {
+   "ar": "تحقق",
+   "en": "verify",
+   "meaning": "فحص الرمز."
+  },
+  {
+   "ar": "صلاحية",
+   "en": "capability",
+   "meaning": "حق التنفيذ."
+  }
+ ],
+ "syntax": {
+  "code": "<?php\n// في PHP عند تحميل الصفحة\n$nonce = wp_create_nonce( 'acme_nonce' );\n\n// في المعالج\nadd_action( 'wp_ajax_acme_save', 'acme_save_handler' );\n\nfunction acme_save_handler(): void {\n    check_ajax_referer( 'acme_nonce', 'nonce' );\n\n    if ( ! current_user_can( 'manage_options' ) ) {\n        wp_send_json_error( array( 'message' => 'لا تملك صلاحية.' ), 403 );\n    }\n\n    wp_send_json_success();\n}",
+  "lang": "php",
+  "notes": [
+   "توليد في PHP.",
+   "تمرير مع الطلب.",
+   "فحص مبكر.",
+   "صلاحية منفصلة."
+  ]
+ },
+ "examples": [
+  {
+   "title": "توليد وفحص",
+   "difficulty": "easy",
+   "objective": "أساسي.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\n$nonce = hash('sha256', 'user1' . 'acme_nonce' . 'session');\n$sent = $nonce;\n\necho 'طول nonce: ' . strlen($nonce), PHP_EOL;\necho 'مطابق؟ ' . ($nonce === $sent ? 'نعم' : 'لا'), PHP_EOL;",
+   "lines": [
+    [
+     "التوليد",
+     "من المستخدم."
+    ],
+    [
+     "الربط",
+     "بالجلسة."
+    ],
+    [
+     "المقارنة",
+     "صارمة."
+    ],
+    [
+     "الفايدة",
+     "ختم صحيح."
+    ]
+   ],
+   "output": "طول nonce: 64\nمطابق؟ نعم",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "nonce مختلف",
+   "difficulty": "medium",
+   "objective": "فشل.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\n$expected = 'aaa111';\n$sent = 'bbb222';\n\n$ok = hash_equals($expected, $sent);\n\necho 'الطلب صالح؟ ' . ($ok ? 'نعم' : 'لا'), PHP_EOL;\necho 'الرد: -1 مع 403', PHP_EOL;",
+   "lines": [
+    [
+     "غير مطابق",
+     "رفض."
+    ],
+    [
+     "الرد",
+     "-1."
+    ],
+    [
+     "الحالة",
+     "403."
+    ],
+    [
+     "الفايدة",
+     "منع CSRF."
+    ]
+   ],
+   "output": "الطلب صالح؟ لا\nالرد: -1 مع 403",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "مدة الصلاحية",
+   "difficulty": "medium",
+   "objective": "12 ساعة.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\n$created = strtotime('2026-01-04 08:00:00');\n$now = strtotime('2026-01-04 18:00:00');\n$age = $now - $created;\n\necho 'العمر: ' . ($age / 3600) . ' ساعة', PHP_EOL;\necho 'صالح؟ ' . ($age < 12 * 3600 ? 'نعم' : 'لا'), PHP_EOL;",
+   "lines": [
+    [
+     "12 ساعة",
+     "المدة."
+    ],
+    [
+     "الحساب",
+     "بالثواني."
+    ],
+    [
+     "الانتهاء",
+     "يحتاج تجديدًا."
+    ],
+    [
+     "الفايدة",
+     "تخطيط."
+    ]
+   ],
+   "output": "العمر: 10 ساعة\nصالح؟ نعم",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "nonce وصلاحية",
+   "difficulty": "hard",
+   "objective": "طبقتان.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\n$checks = [\n    ['nonce' => true, 'cap' => true],\n    ['nonce' => true, 'cap' => false],\n    ['nonce' => false, 'cap' => true],\n];\n\nforeach ($checks as $c) {\n    $ok = $c['nonce'] && $c['cap'];\n    echo 'nonce: ' . ($c['nonce'] ? 'صح' : 'غلط') . ' | صلاحية: ' . ($c['cap'] ? 'صح' : 'غلط') . ' → ' . ($ok ? 'تنفيذ' : 'رفض'), PHP_EOL;\n}",
+   "lines": [
+    [
+     "nonce",
+     "المصدر."
+    ],
+    [
+     "capability",
+     "الحق."
+    ],
+    [
+     "الاثنان",
+     "شرط."
+    ],
+    [
+     "الفايدة",
+     "حماية كاملة."
+    ]
+   ],
+   "output": "nonce: صح | صلاحية: صح → تنفيذ\nnonce: صح | صلاحية: غلط → رفض\nnonce: غلط | صلاحية: صح → رفض",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "nonce في الرأس",
+   "difficulty": "hard",
+   "objective": "REST.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\n$headers = ['X-WP-Nonce' => 'abc123', 'Content-Type' => 'application/json'];\n\nforeach ($headers as $name => $value) {\n    echo $name . ': ' . $value, PHP_EOL;\n}\n\necho 'الفحص: wp_verify_nonce( $_SERVER[\"HTTP_X_WP_NONCE\"], \"wp_rest\" )', PHP_EOL;",
+   "lines": [
+    [
+     "X-WP-Nonce",
+     "رأس."
+    ],
+    [
+     "REST",
+     "سياق."
+    ],
+    [
+     "الفحص",
+     "يدوي."
+    ],
+    [
+     "الفايدة",
+     "حماية API."
+    ]
+   ],
+   "output": "X-WP-Nonce: abc123\nContent-Type: application/json\nالفحص: wp_verify_nonce( $_SERVER[\"HTTP_X_WP_NONCE\"], \"wp_rest\" )",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "nonce ثابت في السكربت",
+   "lang": "python",
+   "wrong": "var nonce = 'abc123';",
+   "whyWrong": "nonce مرتبط بالمستخدم والجلسة والوقت، والقيمة الثابتة تفشل لمستخدم آخر أو بعد انتهاء المدة.",
+   "error": "403 بعد فترة",
+   "right": "wp_localize_script( 'acme-admin', 'acmeData', array( 'nonce' => wp_create_nonce( 'acme_nonce' ) ) );",
+   "prevent": "ولّد nonce في PHP لكل تحميل."
+  },
+  {
+   "title": "nonce بدل الصلاحية",
+   "lang": "python",
+   "wrong": "check_ajax_referer( 'acme_nonce', 'nonce' );\nupdate_option( 'acme_settings', $_POST );",
+   "whyWrong": "nonce بيثبت المصدر فقط، فأي مستخدم مسجل يقدر ينفذ عملية إدارية لو عرف الاسم.",
+   "error": "تصعيد صلاحيات",
+   "right": "if ( ! current_user_can( 'manage_options' ) ) {\n    wp_send_json_error( null, 403 );\n}",
+   "prevent": "افحص الصلاحية بشكل منفصل."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "403 بعد فترة",
+   "meaning": "nonce مرتبط بالمستخدم والجلسة والوقت، والقيمة الثابتة تفشل لمستخدم آخر أو بعد انتهاء المدة.",
+   "fix": "ولّد nonce في PHP لكل تحميل."
+  },
+  {
+   "error": "تصعيد صلاحيات",
+   "meaning": "nonce بيثبت المصدر فقط، فأي مستخدم مسجل يقدر ينفذ عملية إدارية لو عرف الاسم.",
+   "fix": "افحص الصلاحية بشكل منفصل."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "ولّد nonce في PHP.",
+   "افحصها مبكرًا.",
+   "افحص الصلاحية.",
+   "نقّ المدخلات."
+  ],
+  "should": [
+   "جدد nonce مع الصفحة.",
+   "استخدم X-WP-Nonce لـREST.",
+   "لا تخزن nonce."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "check_ajax_referer",
+   "b": "wp_verify_nonce",
+   "when": "الأول ينهي تلقائيًا؛ التاني يرجعه لك."
+  },
+  {
+   "a": "nonce",
+   "b": "capability",
+   "when": "الأول مصدر؛ التاني حق."
+  },
+  {
+   "a": "nonce",
+   "b": "token دائم",
+   "when": "الأول مؤقت؛ التاني خطر."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "ولّد nonce.",
+   "hint": "create.",
+   "solution": "$nonce = wp_create_nonce( 'acme_nonce' );",
+   "lang": "php"
+  },
+  {
+   "level": "medium",
+   "task": "افحص nonce في معالج.",
+   "hint": "check.",
+   "solution": "check_ajax_referer( 'acme_nonce', 'nonce' );",
+   "lang": "php"
+  },
+  {
+   "level": "hard",
+   "task": "افحص صلاحية بعد nonce.",
+   "hint": "capability.",
+   "solution": "if ( ! current_user_can( 'manage_options' ) ) {\n    wp_send_json_error( array( 'message' => 'لا تملك صلاحية.' ), 403 );\n}",
+   "lang": "php"
+  },
+  {
+   "level": "real",
+   "task": "اختبر nonce من CLI.",
+   "hint": "اختبار.",
+   "solution": "wp eval 'echo wp_create_nonce( \"acme_nonce\" );'",
+   "lang": "shell"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيولّد nonce؟",
+   "options": [
+    "wp_verify_nonce",
+    "wp_create_nonce",
+    "check_ajax_referer",
+    "sanitize_key"
+   ],
+   "answer": 1,
+   "whyRight": "wp_create_nonce.",
+   "whyWrong": [
+    "يفحص.",
+    "صح.",
+    "يفحص وينهي.",
+    "ينقي."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيمنعه nonce؟",
+   "options": [
+    "XSS",
+    "CSRF",
+    "SQL injection",
+    "التخزين المؤقت"
+   ],
+   "answer": 1,
+   "whyRight": "CSRF.",
+   "whyWrong": [
+    "الهروب.",
+    "صح.",
+    "prepare.",
+    "لا."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "nonce يُغني عن فحص الصلاحية.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "لا يُغني.",
+   "whyWrong": [
+    "غلط.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "ما رد check_ajax_referer عند فشل؟",
+   "options": [
+    "0",
+    "-1 وينهي",
+    "404",
+    "JSON"
+   ],
+   "answer": 1,
+   "whyRight": "-1 مع إنهاء.",
+   "whyWrong": [
+    "لا.",
+    "صح.",
+    "لا.",
+    "لا."
+   ]
+  },
+  {
+   "type": "explain",
+   "q": "اشرح حدود حماية nonce.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "nonce بيثبت إن الطلب جه من صفحتك لنفس المستخدم، لكنه ما بيثبتش الحق، وما بيحميش من مستخدم يملك الصلاحية أو من سكربت على جهازه.",
+   "modelAnswer": "nonce مبني على قيمة مؤقتة مرتبطة بالمستخدم والجلسة، فالموقع الخارجي ما يقدرش يعرفها، وده بيمنع CSRF. لكنه ما بيقولش هل المستخدم له حق تنفيذ العملية: لو المستخدم عنده صلاحية عالية، الطلب صالح وسينفذ. وكمان لو جهازه مصاب بسكربت خبيث، السكربت يقدر يقرأ nonce من الصفحة ويستخدمه. عشان كده الحماية طبقات: nonce للمصدر، وفحص صلاحية للحق، وتنقية وتحقق للقيم، وتحديث WordPress للنواة. وأي طبقة لوحدها ناقصة."
+  }
+ ],
+ "miniProject": {
+  "title": "تأمين نقطة AJAX",
+  "goal": "تضيف nonce وفحص صلاحية لنقطة قائمة.",
+  "requirements": [
+   "توليد في PHP.",
+   "تمرير مع الطلب.",
+   "فحص مبكر.",
+   "صلاحية."
+  ],
+  "steps": [
+   "أضف nonce.",
+   "مررها.",
+   "افحصها.",
+   "أضف الصلاحية.",
+   "اختبر طلبًا بلا nonce."
+  ],
+  "starter": "<?php\nfunction acme_save_handler(): void {",
+  "solution": "<?php\nadd_action( 'wp_ajax_acme_save', 'acme_save_handler' );\n\nfunction acme_save_handler(): void {\n    check_ajax_referer( 'acme_nonce', 'nonce' );\n\n    if ( ! current_user_can( 'manage_options' ) ) {\n        wp_send_json_error( array( 'message' => 'لا تملك صلاحية.' ), 403 );\n    }\n\n    $value = absint( $_POST['value'] ?? 0 );\n\n    update_option( 'acme_value', $value );\n\n    wp_send_json_success( array( 'value' => $value ) );\n}",
+  "solutionNotes": "nonce أولًا، ثم صلاحية، ثم تنقية، ثم رد.",
+  "improvements": [
+   "أضف حدًا للمعدل.",
+   "أضف سجلًا.",
+   "أضف اختبارًا."
+  ],
+  "deliverable": "نقطة محمية.",
+  "lang": "php"
+ },
+ "summary": [
+  "wp_create_nonce للتوليد.",
+  "التمرير مع الطلب.",
+  "check_ajax_referer للفحص.",
+  "12 ساعة صلاحية.",
+  "الصلاحية طبقة أخرى."
+ ],
+ "checklist": [
+  "أفهم دور nonce في طلبات AJAX.",
+  "أولّد nonce وتمررها.",
+  "أفحصها بـcheck_ajax_referer.",
+  "أعرف مدة صلاحيتها وحدودها."
+ ],
+ "glossary": [
+  {
+   "ar": "nonce",
+   "en": "رمز",
+   "meaning": "ختم الطلب."
+  },
+  {
+   "ar": "CSRF",
+   "en": "تزوير",
+   "meaning": "طلب نيابة عن المستخدم."
+  },
+  {
+   "ar": "capability",
+   "en": "صلاحية",
+   "meaning": "حق التنفيذ."
+  }
+ ],
+ "references": [
+  {
+   "title": "WordPress — Nonces",
+   "url": "https://developer.wordpress.org/plugins/security/nonces/"
+  },
+  {
+   "title": "WordPress — check_ajax_referer",
+   "url": "https://developer.wordpress.org/reference/functions/check_ajax_referer/"
+  }
+ ],
+ "nextLessonId": "wordpress_plugins_roadmap/ajax_frontend/wp_localize_script",
+ "nextNote": "nonce اتغطى. الدرس الجاي عن تمرير البيانات للسكربت في الواجهة.",
+ "contentVersion": "3.0"
+}
