@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/notifications/notification_channels",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "notifications",
+ "topicId": "notifications",
+ "lessonId": "notification_channels",
+ "slug": "notification-channels",
+ "titleAr": "قنوات الإشعارات",
+ "titleEn": "Notification Channels",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 24,
+ "prerequisites": [
+  "laravel_roadmap/notifications/creating_notifications"
+ ],
+ "objectives": [
+  "تعرف القنوات الجاهزة.",
+  "تكتب قناة مخصصة.",
+  "تحدد عنوان المستخدم."
+ ],
+ "introduction": "كل قناة ليها منطق إرسال مختلف. Laravel بيوفر mail وdatabase وbroadcast وSMS وSlack، وبتقدر تكتب قناة مخصصة لأي خدمة تانية بكلاس صغير.",
+ "what": "قنوات جاهزة:\n- mail: toMail.\n- database: toDatabase أو toArray.\n- broadcast: toBroadcast.\n- vonage (SMS): toVonage.\n- slack: toSlack.\n\nقناة مخصصة:\nphp artisan make:channel WhatsAppChannel\nclass WhatsAppChannel {\n    public function send(object $notifiable, Notification $notification): void { ... }\n}\nثم via ترجع WhatsAppChannel::class.\n\nعنوان المستخدم: Notifiable فيه routeNotificationForMail وrouteNotificationForSms — تقدر تعيد تعريفها في الموديل لو الحقل مختلف.",
+ "termEn": "Notification Channels",
+ "why": "القناة طبقة منفصلة بتخلي منطق الإرسال قابل للاختبار والتبديل. لو بعتت SMS من داخل الإشعار مباشرة، تغيير المزود بيلمس كل إشعار. والقناة المخصصة بتخلي أي خدمة جديدة تتضاف في كلاس واحد، وكمان بتسهل اختبار إن الرسالة اتبعتت بدون إرسال حقيقي.",
+ "analogy": {
+  "text": "القناة زي موظف توصيل متخصص: واحد للبريد، وواحد للرسائل القصيرة، وكل واحد يعرف طريق وأسلوب شغله.",
+  "examples": [
+   {
+    "scene": "موظف البريد.",
+    "maps": "mail"
+   },
+   {
+    "scene": "موظف الرسائل.",
+    "maps": "sms"
+   },
+   {
+    "scene": "موظف جديد.",
+    "maps": "قناة مخصصة"
+   }
+  ],
+  "diagram": "Notification ← Channel::send() ← Provider",
+  "limits": "التشبيه مش بيوضح إن القناة بتستقبل أي إشعار، فلازم تتحقق من نوع الإشعار قبل استخدام ميثود مخصصة."
+ },
+ "terms": [
+  {
+   "ar": "قناة",
+   "en": "Channel",
+   "meaning": "طريقة إرسال."
+  },
+  {
+   "ar": "عنوان",
+   "en": "Route",
+   "meaning": "وجهة المستخدم."
+  },
+  {
+   "ar": "مزود",
+   "en": "Provider",
+   "meaning": "خدمة الإرسال الفعلية."
+  }
+ ],
+ "syntax": {
+  "code": "class WhatsAppChannel\n{\n    public function send(object $notifiable, Notification $notification): void\n    {\n        $message = $notification->toWhatsApp($notifiable);\n\n        Http::withToken(config('services.whatsapp.token'))\n            ->post('https://api.example.com/messages', [\n                'to' => $notifiable->routeNotificationForWhatsApp(),\n                'text' => $message->body,\n            ])\n            ->throw();\n    }\n}\n\n// في الإشعار\npublic function via(object $notifiable): array\n{\n    return [WhatsAppChannel::class];\n}",
+  "lang": "php",
+  "notes": [
+   "send إلزامية.",
+   "toWhatsApp ميثود خاصة.",
+   "routeNotificationForWhatsApp للعنوان."
+  ]
+ },
+ "examples": [
+  {
+   "title": "قناة مخصصة",
+   "difficulty": "easy",
+   "objective": "تفهم شكل القناة.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nclass Notification\n{\n    public function __construct(public string $body) {}\n\n    public function toLog(object $notifiable): string\n    {\n        return $notifiable->name . ': ' . $this->body;\n    }\n}\n\nclass LogChannel\n{\n    public array $sent = [];\n\n    public function send(object $notifiable, Notification $notification): void\n    {\n        $this->sent[] = $notification->toLog($notifiable);\n    }\n}\n\n$user = new stdClass();\n$user->name = 'سارة';\n\n$channel = new LogChannel();\n$channel->send($user, new Notification('تم الدفع'));\n$channel->send($user, new Notification('تم الشحن'));\n\necho implode(\"\\n\", $channel->sent), \"\\n\";\necho 'عدد المرسل: ', count($channel->sent), \"\\n\";",
+   "lines": [
+    [
+     "class LogChannel",
+     "قناة مخصصة."
+    ],
+    [
+     "public function send(...)",
+     "نقطة الدخول."
+    ],
+    [
+     "$channel->send(...)",
+     "استخدامها."
+    ]
+   ],
+   "output": "سارة: تم الدفع\nسارة: تم الشحن\nعدد المرسل: 2"
+  },
+  {
+   "title": "عنوان حسب المستخدم",
+   "difficulty": "medium",
+   "objective": "تحدد وجهة الإرسال.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction routeFor(array $user, string $channel): ?string\n{\n    return match ($channel) {\n        'mail' => $user['email'] ?? null,\n        'sms' => $user['phone'] ?? null,\n        'slack' => $user['slack_id'] ?? null,\n        default => null,\n    };\n}\n\n$users = [\n    ['name' => 'سارة', 'email' => 's@e.com', 'phone' => '01012345678'],\n    ['name' => 'عمر', 'email' => 'o@e.com'],\n    ['name' => 'هدى', 'slack_id' => 'U123'],\n];\n\nforeach ($users as $u) {\n    foreach (['mail', 'sms', 'slack'] as $ch) {\n        $route = routeFor($u, $ch);\n        echo $u['name'], '/', $ch, ' → ', $route ?? 'لا يوجد عنوان', \"\\n\";\n    }\n}",
+   "lines": [
+    [
+     "function routeFor(...)",
+     "اختيار العنوان."
+    ],
+    [
+     "match ($channel)",
+     "حسب القناة."
+    ],
+    [
+     "foreach (...) ...",
+     "تسع حالات."
+    ]
+   ],
+   "output": "سارة/mail → s@e.com\nسارة/sms → 01012345678\nسارة/slack → لا يوجد عنوان\nعمر/mail → o@e.com\nعمر/sms → لا يوجد عنوان\nعمر/slack → لا يوجد عنوان\nهدى/mail → لا يوجد عنوان\nهدى/sms → لا يوجد عنوان\nهدى/slack → U123"
+  },
+  {
+   "title": "فشل قناة واحدة",
+   "difficulty": "hard",
+   "objective": "تعزل فشل القناة.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction sendAll(array $channels, array $broken): array\n{\n    $results = [];\n\n    foreach ($channels as $ch) {\n        if (in_array($ch, $broken, true)) {\n            $results[$ch] = 'فشل';\n            continue;\n        }\n        $results[$ch] = 'تم';\n    }\n\n    return $results;\n}\n\n$channels = ['mail', 'database', 'sms'];\n\n$r1 = sendAll($channels, []);\necho 'كل القنوات سليمة: ', implode(', ', $r1), \"\\n\";\n\n$r2 = sendAll($channels, ['sms']);\necho 'sms واقعة: ', implode(', ', $r2), \"\\n\";\necho 'قنوات نجحت: ', count(array_filter($r2, fn ($s) => $s === 'تم')), \"\\n\";",
+   "lines": [
+    [
+     "function sendAll(...)",
+     "إرسال متعدد."
+    ],
+    [
+     "continue بعد الفشل",
+     "عزل الفشل."
+    ],
+    [
+     "echo 'قنوات نجحت ...'",
+     "الباقي شغال."
+    ]
+   ],
+   "output": "كل القنوات سليمة: تم, تم, تم\nsms واقعة: تم, تم, فشل\nقنوات نجحت: 2"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "إرسال مباشر في الإشعار",
+   "lang": "php",
+   "wrong": "Http::post(...) داخل toMail",
+   "whyWrong": "خلط المسؤوليات.",
+   "error": "كود غير قابل للاختبار.",
+   "right": "قناة مخصصة.",
+   "prevent": "افصل الإرسال."
+  },
+  {
+   "title": "افتراض وجود عنوان",
+   "lang": "php",
+   "wrong": "$notifiable->phone بدون فحص",
+   "whyWrong": "قيمة null.",
+   "error": "فشل الإرسال.",
+   "right": "فحص وتخطي.",
+   "prevent": "تحقق من العنوان."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "قناة غير معروفة",
+   "meaning": "الاسم مش مسجل.",
+   "fix": "استخدم كلاس أو سجل القناة."
+  },
+  {
+   "error": "الإرسال فشل لبعض المستخدمين",
+   "meaning": "عنوان ناقص.",
+   "fix": "أضف fallback أو تخطي."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "قناة لكل مزود.",
+   "فحص العنوان.",
+   "عزل الفشل."
+  ],
+  "should": [
+   "اختبار بـfake.",
+   "توثيق القنوات."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "mail",
+   "b": "database",
+   "when": "الأول خارجي، والتاني داخل التطبيق."
+  },
+  {
+   "a": "قناة مخصصة",
+   "b": "إرسال مباشر",
+   "when": "الأولى للاختبار والتبديل."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أنشئ قناة.",
+   "hint": "make:channel",
+   "lang": "bash",
+   "solution": "php artisan make:channel WhatsAppChannel"
+  },
+  {
+   "level": "medium",
+   "task": "استخدم القناة في via.",
+   "hint": "::class",
+   "lang": "php",
+   "solution": "public function via(object $notifiable): array { return [WhatsAppChannel::class]; }"
+  },
+  {
+   "level": "hard",
+   "task": "حدد عنوان المستخدم للقناة.",
+   "hint": "routeNotificationFor",
+   "lang": "php",
+   "solution": "public function routeNotificationForWhatsApp(): string { return $this->phone; }"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه الميثود المطلوبة في القناة؟",
+   "options": [
+    "send",
+    "handle",
+    "via",
+    "toMail"
+   ],
+   "answer": 0,
+   "whyRight": "نقطة الإرسال.",
+   "whyWrong": [
+    "صح.",
+    "للوسيط.",
+    "للإشعار.",
+    "محتوى."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيحدد عنوان المستخدم؟",
+   "options": [
+    "routeNotificationFor...",
+    "via",
+    "toArray",
+    "notify"
+   ],
+   "answer": 0,
+   "whyRight": "ميثود العنوان.",
+   "whyWrong": [
+    "صح.",
+    "القنوات.",
+    "البيانات.",
+    "الإرسال."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "الإرسال المباشر داخل toMail أسهل في الاختبار.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "صعب الفصل.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "مستخدم بدون رقم هاتف وقناة sms، إيه الأفضل؟",
+   "options": [
+    "تخطي القناة",
+    "إرسال null",
+    "خطأ 500",
+    "إرسال بريد"
+   ],
+   "answer": 0,
+   "whyRight": "تجنب الفشل.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "قناة واتساب",
+  "goal": "اكتب قناة مخصصة ترسل عبر HTTP مع فحص العنوان.",
+  "requirements": [
+   "كلاس قناة.",
+   "فحص عنوان.",
+   "HTTP.",
+   "اختبار.",
+   "توثيق."
+  ],
+  "steps": [
+   "أنشئ القناة.",
+   "اكتب send.",
+   "أضف العنوان.",
+   "اختبر.",
+   "وثّق."
+  ],
+  "lang": "php",
+  "starter": "php artisan make:channel WhatsAppChannel",
+  "solution": "class WhatsAppChannel\n{\n    public function send(object $notifiable, Notification $notification): void\n    {\n        $to = $notifiable->routeNotificationForWhatsApp();\n\n        if (!$to || !preg_match('/^01[0125][0-9]{8}$/', $to)) {\n            Log::warning('whatsapp.no_route', ['notifiable' => $notifiable->id]);\n            return;\n        }\n\n        $message = $notification->toWhatsApp($notifiable);\n\n        Http::withToken(config('services.whatsapp.token'))\n            ->timeout(10)\n            ->post(config('services.whatsapp.url') . '/messages', [\n                'to' => $to,\n                'text' => $message->body,\n            ])\n            ->throw();\n    }\n}",
+  "solutionNotes": "فحص العنوان قبل الإرسال بيمنع أخطاء مزود مزعجة وسجلات مليانة فشل.",
+  "improvements": [
+   "أضف retry.",
+   "أضف اختبار fake.",
+   "أضف توثيق."
+  ],
+  "deliverable": "قناة + إشعار + اختبار."
+ },
+ "summary": [
+  "mail وdatabase وsms وslack.",
+  "send في القناة.",
+  "routeNotificationFor للعنوان.",
+  "عزل فشل القناة."
+ ],
+ "glossary": [
+  {
+   "ar": "قناة",
+   "en": "Channel",
+   "meaning": "طريقة إرسال."
+  },
+  {
+   "ar": "مزود",
+   "en": "Provider",
+   "meaning": "خدمة الإرسال."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Notification Channels",
+   "url": "https://laravel.com/docs/11.x/notifications#notification-channels"
+  },
+  {
+   "title": "Laravel — Custom Channels",
+   "url": "https://laravel.com/docs/11.x/notifications#custom-channels"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/notifications/queued_notifications",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أعرف القنوات.",
+  "أكتب قناة.",
+  "أحدد العنوان."
+ ]
+}

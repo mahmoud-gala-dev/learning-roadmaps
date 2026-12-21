@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/notifications/creating_notifications",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "notifications",
+ "topicId": "notifications",
+ "lessonId": "creating_notifications",
+ "slug": "creating-notifications",
+ "titleAr": "إنشاء الإشعارات",
+ "titleEn": "Creating Notifications",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "laravel_roadmap/queues/failed_jobs"
+ ],
+ "objectives": [
+  "تنشئ إشعارًا.",
+  "تستخدم via.",
+  "تحدد القنوات."
+ ],
+ "introduction": "الإشعار (Notification) رسالة واحدة تتبعت عبر قنوات مختلفة: بريد، قاعدة بيانات، SMS، أو Slack. نفس الكلاس بيخدم كل القنوات، وكل قناة ليها تمثيلها.",
+ "what": "الإنشاء:\nphp artisan make:notification InvoicePaid\n\nالشكل:\nclass InvoicePaid extends Notification {\n    public function __construct(public Invoice $invoice) {}\n\n    public function via(object $notifiable): array {\n        return ['mail', 'database'];\n    }\n\n    public function toMail(object $notifiable): MailMessage { ... }\n    public function toDatabase(object $notifiable): array { ... }\n    public function toArray(object $notifiable): array { ... }\n}\n\nالإرسال:\n$user->notify(new InvoicePaid($invoice));\nNotification::send($users, new InvoicePaid($invoice));\nNotification::route('mail', 'x@e.com')->notify(...)  // بدون مستخدم\n\nجدول notifications بييجي من php artisan notifications:table.",
+ "termEn": "Creating Notifications",
+ "why": "إشعار واحد بعدة قنوات بيمنع تكرار نص الرسالة في كل مكان، وبيخلي تغيير القناة قرار في مكان واحد. via بترجع قنوات حسب تفضيل المستخدم، وده اللي بيمنع إزعاج الناس على قناة مش بيقروها. والإشعارات بتتسجل في قاعدة البيانات فتبقى قابلة للعرض داخل التطبيق.",
+ "analogy": {
+  "text": "الإشعار زي خطاب واحد بيتطبع في نسخ مختلفة: نسخة بريد، ونسخة لوحة إعلانات، ونسخة رسالة قصيرة، وكلها نفس المضمون.",
+  "examples": [
+   {
+    "scene": "الخطاب.",
+    "maps": "الكلاس"
+   },
+   {
+    "scene": "نسخ مختلفة.",
+    "maps": "القنوات"
+   },
+   {
+    "scene": "الاختيار حسب الشخص.",
+    "maps": "via"
+   }
+  ],
+  "diagram": "Notification ← via() ← channels ← payloads",
+  "limits": "التشبيه مش بيوضح إن كل قناة ليها قيود شكل وطول، فالمحتوى لازم يتصمم لكل قناة."
+ },
+ "terms": [
+  {
+   "ar": "إشعار",
+   "en": "Notification",
+   "meaning": "رسالة عبر قناة."
+  },
+  {
+   "ar": "قناة",
+   "en": "Channel",
+   "meaning": "وسيلة الإرسال."
+  },
+  {
+   "ar": "قابل للإشعار",
+   "en": "Notifiable",
+   "meaning": "كيان بيستقبل إشعارات."
+  }
+ ],
+ "syntax": {
+  "code": "class InvoicePaid extends Notification\n{\n    use Queueable;\n\n    public function __construct(public Invoice $invoice) {}\n\n    public function via(object $notifiable): array\n    {\n        return $notifiable->prefers_sms ? ['sms'] : ['mail', 'database'];\n    }\n\n    public function toMail(object $notifiable): MailMessage\n    {\n        return (new MailMessage)\n            ->subject('تم دفع الفاتورة')\n            ->line('تم استلام دفعتك بنجاح.')\n            ->action('عرض الفاتورة', url('/invoices/' . $this->invoice->id));\n    }\n\n    public function toArray(object $notifiable): array\n    {\n        return ['invoice_id' => $this->invoice->id];\n    }\n}",
+  "lang": "php",
+  "notes": [
+   "via ترجع قنوات.",
+   "toMail وtoArray.",
+   "Queueable للتأجيل."
+  ]
+ },
+ "examples": [
+  {
+   "title": "اختيار القناة",
+   "difficulty": "easy",
+   "objective": "تحدد القنوات حسب التفضيل.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction via(array $notifiable): array\n{\n    $channels = ['database'];\n\n    if (!empty($notifiable['email_verified'])) {\n        $channels[] = 'mail';\n    }\n    if (!empty($notifiable['phone_verified'])) {\n        $channels[] = 'sms';\n    }\n    if (!empty($notifiable['prefers_slack'])) {\n        $channels[] = 'slack';\n    }\n\n    return $channels;\n}\n\n$users = [\n    ['اسم' => 'سارة', 'email_verified' => true, 'phone_verified' => true],\n    ['اسم' => 'عمر', 'email_verified' => false, 'phone_verified' => true],\n    ['اسم' => 'هدى', 'email_verified' => true, 'prefers_slack' => true],\n];\n\nforeach ($users as $u) {\n    echo $u['اسم'], ' → ', implode(', ', via($u)), \"\\n\";\n}",
+   "lines": [
+    [
+     "function via(...)",
+     "اختيار القنوات."
+    ],
+    [
+     "if (!empty(...))",
+     "شروط التفضيل."
+    ],
+    [
+     "foreach ($users ...)",
+     "ثلاث حالات."
+    ]
+   ],
+   "output": "سارة → database, mail, sms\nعمر → database, sms\nهدى → database, mail, slack"
+  },
+  {
+   "title": "محتوى لكل قناة",
+   "difficulty": "medium",
+   "objective": "تبني نص قصير وطويل.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction payload(array $invoice, string $channel): array\n{\n    $short = 'دفعتك وصلت: ' . $invoice['total'] . ' جنيه';\n\n    return match ($channel) {\n        'sms' => ['text' => mb_substr($short, 0, 70)],\n        'database' => [\n            'title' => 'تم الدفع',\n            'body' => $short,\n            'url' => '/invoices/' . $invoice['id'],\n        ],\n        'mail' => [\n            'subject' => 'تم دفع الفاتورة #' . $invoice['id'],\n            'lines' => ['تم استلام دفعتك بنجاح.', 'المبلغ: ' . $invoice['total']],\n        ],\n        default => ['text' => $short],\n    };\n}\n\n$invoice = ['id' => 7, 'total' => 250];\n\nforeach (['sms', 'database', 'mail'] as $ch) {\n    echo $ch, ': ', json_encode(payload($invoice, $ch), JSON_UNESCAPED_UNICODE), \"\\n\";\n}",
+   "lines": [
+    [
+     "function payload(...)",
+     "محتوى حسب القناة."
+    ],
+    [
+     "match ($channel)",
+     "اختيار الشكل."
+    ],
+    [
+     "foreach (['sms', ...])",
+     "ثلاث قنوات."
+    ]
+   ],
+   "output": "sms: {\"text\":\"دفعتك وصلت: 250 جنيه\"}\ndatabase: {\"title\":\"تم الدفع\",\"body\":\"دفعتك وصلت: 250 جنيه\",\"url\":\"\\/invoices\\/7\"}\nmail: {\"subject\":\"تم دفع الفاتورة #7\",\"lines\":[\"تم استلام دفعتك بنجاح.\",\"المبلغ: 250\"]}"
+  },
+  {
+   "title": "إشعار بدون مستخدم",
+   "difficulty": "hard",
+   "objective": "تستخدم مسار الإرسال المباشر.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction route(string $channel, string $address): array\n{\n    $valid = match ($channel) {\n        'mail' => (bool) filter_var($address, FILTER_VALIDATE_EMAIL),\n        'sms' => (bool) preg_match('/^01[0125][0-9]{8}$/', $address),\n        'slack' => str_starts_with($address, 'https://hooks.slack.com/'),\n        default => false,\n    };\n\n    return ['channel' => $channel, 'valid' => $valid];\n}\n\n$targets = [\n    ['mail', 'ops@example.com'],\n    ['mail', 'not-an-email'],\n    ['sms', '01012345678'],\n    ['sms', '123'],\n    ['slack', 'https://hooks.slack.com/services/x'],\n];\n\nforeach ($targets as [$ch, $addr]) {\n    $r = route($ch, $addr);\n    echo $ch, ' (', $addr, ') → ', $r['valid'] ? 'صالح' : 'غير صالح', \"\\n\";\n}",
+   "lines": [
+    [
+     "function route(...)",
+     "فحص عنوان القناة."
+    ],
+    [
+     "filter_var($address, FILTER_VALIDATE_EMAIL)",
+     "تحقق بريد."
+    ],
+    [
+     "foreach ($targets ...)",
+     "خمس حالات."
+    ]
+   ],
+   "output": "mail (ops@example.com) → صالح\nmail (not-an-email) → غير صالح\nsms (01012345678) → صالح\nsms (123) → غير صالح\nslack (https://hooks.slack.com/services/x) → صالح"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "إشعار لكل قناة بدون تفضيل",
+   "lang": "php",
+   "wrong": "via ترجع ['mail','sms','slack'] دايماً",
+   "whyWrong": "إزعاج المستخدم.",
+   "error": "إلغاء اشتراك.",
+   "right": "حسب تفضيل المستخدم.",
+   "prevent": "via ديناميكية."
+  },
+  {
+   "title": "نسيان notifications:table",
+   "lang": "bash",
+   "wrong": "قناة database بدون جدول",
+   "whyWrong": "الإشعار بيفشل.",
+   "error": "فقدان إشعارات.",
+   "right": "أنشئ الجدول وmigrate.",
+   "prevent": "خطوة تثبيت."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الإشعار مش واصل",
+   "meaning": "قناة مش مسجلة أو إعداد ناقص.",
+   "fix": "راجع via وإعداد القناة."
+  },
+  {
+   "error": "خطأ في قناة database",
+   "meaning": "الجدول مش موجود.",
+   "fix": "notifications:table."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "via حسب التفضيل.",
+   "محتوى لكل قناة.",
+   "Queueable للإرسال البطيء."
+  ],
+  "should": [
+   "جدول notifications.",
+   "اختبار الإشعارات."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "toMail",
+   "b": "toArray",
+   "when": "toMail للبريد، وtoArray للبيانات."
+  },
+  {
+   "a": "notify",
+   "b": "Notification::route",
+   "when": "الأول لمستخدم، والتاني لعنوان مباشر."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أنشئ إشعارًا.",
+   "hint": "make:notification",
+   "lang": "bash",
+   "solution": "php artisan make:notification InvoicePaid"
+  },
+  {
+   "level": "medium",
+   "task": "أرجع قناتين من via.",
+   "hint": "via",
+   "lang": "php",
+   "solution": "public function via(object $notifiable): array { return ['mail', 'database']; }"
+  },
+  {
+   "level": "hard",
+   "task": "أرسل لعنوان بدون مستخدم.",
+   "hint": "route",
+   "lang": "php",
+   "solution": "Notification::route('mail', 'ops@example.com')->notify(new InvoicePaid($invoice));"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيحدد القنوات؟",
+   "options": [
+    "via",
+    "toMail",
+    "handle",
+    "boot"
+   ],
+   "answer": 0,
+   "whyRight": "قائمة القنوات.",
+   "whyWrong": [
+    "صح.",
+    "محتوى البريد.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه القناة اللي بتحتاج جدول؟",
+   "options": [
+    "database",
+    "mail",
+    "sms",
+    "slack"
+   ],
+   "answer": 0,
+   "whyRight": "جدول notifications.",
+   "whyWrong": [
+    "صح.",
+    "SMTP.",
+    "مزود SMS.",
+    "webhook."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "كل القنوات بتاخد نفس شكل المحتوى.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "لكل قناة قيود.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "via بترجع قناة مش مسجلة، إيه اللي بيحصل؟",
+   "options": [
+    "استثناء",
+    "تتجاهل",
+    "تعمل بديل",
+    "تتحول بريد"
+   ],
+   "answer": 0,
+   "whyRight": "القناة غير معروفة.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "إشعار فاتورة",
+  "goal": "أنشئ إشعارًا بقناتين وتفضيل مستخدم.",
+  "requirements": [
+   "via ديناميكية.",
+   "toMail.",
+   "toArray.",
+   "جدول.",
+   "اختبار."
+  ],
+  "steps": [
+   "أنشئ الإشعار.",
+   "اكتب القنوات.",
+   "اكتب المحتوى.",
+   "أنشئ الجدول.",
+   "اختبر."
+  ],
+  "lang": "php",
+  "starter": "php artisan make:notification InvoicePaid",
+  "solution": "class InvoicePaid extends Notification\n{\n    use Queueable;\n\n    public function __construct(public Invoice $invoice) {}\n\n    public function via(object $notifiable): array\n    {\n        return $notifiable->notify_by_sms ? ['sms', 'database'] : ['mail', 'database'];\n    }\n\n    public function toMail(object $notifiable): MailMessage\n    {\n        return (new MailMessage)\n            ->subject('تم دفع الفاتورة #' . $this->invoice->id)\n            ->line('تم استلام دفعتك بمبلغ ' . number_format($this->invoice->total, 2) . ' جنيه.')\n            ->action('عرض الفاتورة', url('/invoices/' . $this->invoice->id));\n    }\n\n    public function toArray(object $notifiable): array\n    {\n        return [\n            'invoice_id' => $this->invoice->id,\n            'total' => $this->invoice->total,\n            'url' => '/invoices/' . $this->invoice->id,\n        ];\n    }\n}",
+  "solutionNotes": "الاحتفاظ بـdatabase مع أي قناة بيخلي عند المستخدم سجل داخل التطبيق.",
+  "improvements": [
+   "أضف تفضيلات في الإعداد.",
+   "أضف اختبار قنوات.",
+   "أضف توثيق."
+  ],
+  "deliverable": "إشعار + جدول + اختبار."
+ },
+ "summary": [
+  "via للقنوات.",
+  "toMail وtoArray.",
+  "notify للإرسال.",
+  "route لعنوان مباشر."
+ ],
+ "glossary": [
+  {
+   "ar": "إشعار",
+   "en": "Notification",
+   "meaning": "رسالة عبر قناة."
+  },
+  {
+   "ar": "قناة",
+   "en": "Channel",
+   "meaning": "وسيلة إرسال."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Notifications",
+   "url": "https://laravel.com/docs/11.x/notifications"
+  },
+  {
+   "title": "Laravel — Sending Notifications",
+   "url": "https://laravel.com/docs/11.x/notifications#sending-notifications"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/notifications/notification_channels",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أنشئ إشعارًا.",
+  "أستخدم via.",
+  "أحدد القنوات."
+ ]
+}
