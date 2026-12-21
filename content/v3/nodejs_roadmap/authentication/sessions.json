@@ -1,0 +1,466 @@
+{
+  "id": "nodejs_roadmap/authentication/sessions",
+  "roadmapId": "nodejs_roadmap",
+  "sectionId": "nodejs_auth",
+  "topicId": "authentication",
+  "lessonId": "sessions",
+  "slug": "sessions",
+  "titleAr": "الجلسات (Sessions)",
+  "titleEn": "Sessions",
+  "difficulty": "intermediate",
+  "level": 6,
+  "estimatedMinutes": 30,
+  "prerequisites": [
+    "nodejs_roadmap/authentication/jwt"
+  ],
+  "objectives": [
+    "تفهم الفرق بين الجلسة والتوكن.",
+    "تستخدم express-session.",
+    "تقرأ الجلسة وتعدلها.",
+    "تنهي الجلسة.",
+    "تضبط إعدادات الأمان."
+  ],
+  "introduction": "في الجلسة، البيانات بتتخزن على السيرفر، والعميل بياخد معرّفًا صغيرًا في كوكي. كل طلب بيجيب المعرّف، والسيرفر بيرجع البيانات.\n\nالميزة إن الإلغاء فوري: تحذف الجلسة فتخلص. والتكلفة إن السيرفر لازم يخزن الجلسات.",
+  "what": "express-session بيضيف req.session:\n\napp.use(session({ secret, resave, saveUninitialized, cookie }))\nreq.session.user = {...} ← تخزين\nreq.session.destroy(cb) ← إلغاء\n\nالإعدادات المهمة: secret من متغير بيئة، cookie.httpOnly، cookie.secure في الإنتاج، وmaxAge للمدة.\n\nوالمخزن الافتراضي في الذاكرة، ومش مناسب للإنتاج ولا للتشغيل بأكثر من عملية.",
+  "termEn": "session",
+  "why": "الجلسة بتخلي الإلغاء فوريًا وتسحب الصلاحيات فورًا، وده أصعب مع JWT.\n\nلكن الافتراضي MemoryStore بيسرب ذاكرة وبيضيع الجلسات عند إعادة التشغيل، فلازم مخزن حقيقي (Redis أو قاعدة بيانات) في الإنتاج.",
+  "analogy": {
+    "text": "فكّر في الجلسة كتذكرة أمانات في فندق: التذكرة معاك، لكن المعطف محفوظ عند الاستقبال.\n\nلو الاستقبال شال المعطف، التذكرة تبقى بلا قيمة.",
+    "examples": [
+      {
+        "scene": "تذكرة برقم.",
+        "maps": "cookie فيها معرّف الجلسة."
+      },
+      {
+        "scene": "المعطف عند الاستقبال.",
+        "maps": "بيانات الجلسة على السيرفر."
+      },
+      {
+        "scene": "إلغاء التذكرة.",
+        "maps": "destroy."
+      }
+    ],
+    "diagram": "عميل (sid) → مخزن الجلسات → req.session",
+    "limits": "MemoryStore للتطوير فقط. والجلسة بتخلي السيرفر يحمل حالة، وده بيصعّب التوسع الأفقي بدون مخزن مشترك. ولازم cookie.httpOnly لمنع القراءة من JS."
+  },
+  "terms": [
+    {
+      "ar": "جلسة",
+      "en": "session",
+      "meaning": "حالة محفوظة على السيرفر."
+    },
+    {
+      "ar": "مخزن",
+      "en": "store",
+      "meaning": "مكان حفظ الجلسات."
+    },
+    {
+      "ar": "معرّف الجلسة",
+      "en": "session id",
+      "meaning": "مفتاح الكوكي."
+    },
+    {
+      "ar": "إلغاء",
+      "en": "destroy",
+      "meaning": "حذف الجلسة."
+    }
+  ],
+  "syntax": {
+    "code": "const session = require(\"express-session\");\n\napp.use(session({\n  secret: process.env.SESSION_SECRET,\n  resave: false,\n  saveUninitialized: false,\n  cookie: { httpOnly: true, sameSite: \"lax\", secure: process.env.NODE_ENV === \"production\", maxAge: 1000 * 60 * 60 }\n}));\n\napp.post(\"/login\", (req, res) => { req.session.userId = 1; res.json({ ok: true }); });\napp.post(\"/logout\", (req, res) => req.session.destroy(() => res.json({ ok: true })));",
+    "lang": "js",
+    "notes": [
+      "secret للتوقيع.",
+      "resave: false لتقليل الكتابة.",
+      "saveUninitialized: false للجلسات الفارغة.",
+      "httpOnly وsecure للأمان."
+    ]
+  },
+  "examples": [
+    {
+      "title": "تخزين وقراءة",
+      "difficulty": "easy",
+      "objective": "تحفظ قيمة في الجلسة وتقرأها.",
+      "lang": "js",
+      "run": false,
+      "runtime": "node",
+      "setup": "npm install express express-session",
+      "code": "const express = require(\"express\");\nconst session = require(\"express-session\");\nconst app = express();\n\napp.use(session({ secret: \"a-long-secret\", resave: false, saveUninitialized: false, cookie: { httpOnly: true } }));\n\napp.post(\"/login\", (req, res) => { req.session.userId = 42; res.json({ ok: true }); });\napp.get(\"/me\", (req, res) => res.json({ userId: req.session.userId || null }));\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  const login = await fetch(`http://127.0.0.1:${port}/login`, { method: \"POST\" });\n  const cookie = login.headers.get(\"set-cookie\").split(\";\")[0];\n  console.log(\"كوكي:\", cookie.startsWith(\"connect.sid=\"));\n  const anon = await fetch(`http://127.0.0.1:${port}/me`);\n  console.log(\"بدون كوكي:\", await anon.text());\n  const me = await fetch(`http://127.0.0.1:${port}/me`, { headers: { cookie } });\n  console.log(\"بالكوكي:\", await me.text());\n  server.close();\n});",
+      "lines": [
+        [
+          "req.session.userId",
+          "تخزين في الجلسة."
+        ],
+        [
+          "set-cookie",
+          "كوكي المعرّف."
+        ],
+        [
+          "cookie header",
+          "إعادة إرسال المعرّف."
+        ]
+      ],
+      "output": "كوكي: true\nبدون كوكي: {\"userId\":null}\nبالكوكي: {\"userId\":42}",
+      "experiments": [
+        {
+          "change": "شيل الكوكي من الطلب",
+          "result": "الجلسة مش معروفة."
+        },
+        {
+          "change": "استخدم secret مختلفًا",
+          "result": "الكوكي القديمة تبقى غير صالحة."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "إنهاء الجلسة",
+      "difficulty": "medium",
+      "objective": "تحذف الجلسة وتتحقق.",
+      "lang": "js",
+      "run": false,
+      "runtime": "node",
+      "setup": "npm install express express-session",
+      "code": "const express = require(\"express\");\nconst session = require(\"express-session\");\nconst app = express();\n\napp.use(session({ secret: \"a-long-secret\", resave: false, saveUninitialized: false }));\napp.post(\"/login\", (req, res) => { req.session.userId = 7; res.json({ ok: true }); });\napp.get(\"/me\", (req, res) => res.json({ userId: req.session.userId || null }));\napp.post(\"/logout\", (req, res) => req.session.destroy(() => res.json({ ok: true })));\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  const login = await fetch(`http://127.0.0.1:${port}/login`, { method: \"POST\" });\n  const cookie = login.headers.get(\"set-cookie\").split(\";\")[0];\n  const before = await fetch(`http://127.0.0.1:${port}/me`, { headers: { cookie } });\n  console.log(\"قبل:\", await before.text());\n  await fetch(`http://127.0.0.1:${port}/logout`, { method: \"POST\", headers: { cookie } });\n  const after = await fetch(`http://127.0.0.1:${port}/me`, { headers: { cookie } });\n  console.log(\"بعد:\", await after.text());\n  server.close();\n});",
+      "lines": [
+        [
+          "destroy",
+          "حذف الجلسة."
+        ],
+        [
+          "نفس الكوكي",
+          "بقت بلا جلسة."
+        ],
+        [
+          "req.session.userId",
+          "undefined بعد الإلغاء."
+        ]
+      ],
+      "output": "قبل: {\"userId\":7}\nبعد: {\"userId\":null}",
+      "experiments": [
+        {
+          "change": "استخدم req.session.userId = null",
+          "result": "القيمة تمسح لكن الجلسة تفضل موجودة."
+        },
+        {
+          "change": "استخدم regenerate بعد الدخول",
+          "result": "معرّف جديد، وده يمنع session fixation."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "إعدادات الكوكي",
+      "difficulty": "medium",
+      "objective": "تضبط مدة وأمان الكوكي.",
+      "lang": "js",
+      "run": false,
+      "runtime": "node",
+      "setup": "npm install express express-session",
+      "code": "const express = require(\"express\");\nconst session = require(\"express-session\");\nconst app = express();\n\napp.use(session({\n  secret: \"a-long-secret\",\n  resave: false,\n  saveUninitialized: false,\n  cookie: { httpOnly: true, sameSite: \"lax\", maxAge: 60_000 }\n}));\napp.get(\"/set\", (req, res) => { req.session.a = 1; res.json({ ok: true }); });\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  const res = await fetch(`http://127.0.0.1:${port}/set`);\n  const cookie = res.headers.get(\"set-cookie\");\n  console.log(cookie.includes(\"HttpOnly\"), cookie.includes(\"SameSite=Lax\"), cookie.includes(\"Expires=\"));\n  server.close();\n});",
+      "lines": [
+        [
+          "httpOnly",
+          "منع القراءة من JS."
+        ],
+        [
+          "sameSite",
+          "تقليل CSRF."
+        ],
+        [
+          "maxAge",
+          "بتظهر كـExpires في الكوكي."
+        ]
+      ],
+      "output": "true true true",
+      "experiments": [
+        {
+          "change": "أضف secure: true",
+          "result": "الكوكي على HTTPS فقط، فلازم تشغيل HTTPS في الإنتاج."
+        },
+        {
+          "change": "شيل maxAge",
+          "result": "كوكي جلسة تنتهي بإغلاق المتصفح."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "جلسة فارغة لا تُخزن",
+      "difficulty": "hard",
+      "objective": "تقارن saveUninitialized.",
+      "lang": "js",
+      "run": false,
+      "runtime": "node",
+      "setup": "npm install express express-session",
+      "code": "const express = require(\"express\");\nconst session = require(\"express-session\");\nconst app = express();\n\napp.use(session({ secret: \"a-long-secret\", resave: false, saveUninitialized: true }));\napp.get(\"/visit\", (req, res) => res.json({ count: (req.session.count = (req.session.count || 0) + 1) }));\napp.get(\"/ping\", (req, res) => res.json({ ok: true }));\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  const ping = await fetch(`http://127.0.0.1:${port}/ping`);\n  console.log(\"كوكي على ping:\", ping.headers.get(\"set-cookie\") !== null);\n  const v1 = await fetch(`http://127.0.0.1:${port}/visit`);\n  const cookie = v1.headers.get(\"set-cookie\").split(\";\")[0];\n  const v2 = await fetch(`http://127.0.0.1:${port}/visit`, { headers: { cookie } });\n  console.log(\"عدّاد:\", await v2.text());\n  server.close();\n});",
+      "lines": [
+        [
+          "saveUninitialized: true",
+          "بيخزن جلسة فارغة."
+        ],
+        [
+          "ping",
+          "بياخد كوكي بدون بيانات."
+        ],
+        [
+          "عدّاد",
+          "بيزيد مع نفس الكوكي."
+        ]
+      ],
+      "output": "كوكي على ping: true\nعدّاد: {\"count\":2}",
+      "experiments": [
+        {
+          "change": "اجعلها false",
+          "result": "ping مش بياخد كوكي، وده أخف."
+        },
+        {
+          "change": "استخدم resave: true",
+          "result": "كتابة لكل طلب حتى بدون تغيير."
+        }
+      ],
+      "related": []
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "MemoryStore في الإنتاج",
+      "lang": "js",
+      "wrong": "app.use(session({ secret, resave: false, saveUninitialized: false }));",
+      "whyWrong": "الذاكرة بتضيع عند إعادة التشغيل ومش مشتركة بين العمليات.",
+      "error": "المستخدمين بيخرجوا عشوائيًا، وتسريب ذاكرة.",
+      "right": "app.use(session({ store: new RedisStore({ client }), secret, resave: false, saveUninitialized: false }));",
+      "prevent": "مخزن حقيقي في الإنتاج."
+    },
+    {
+      "title": "secret ثابت في الكود",
+      "lang": "js",
+      "wrong": "app.use(session({ secret: \"secret\" }));",
+      "whyWrong": "أي حد يعرف السر يزور الكوكي.",
+      "error": "اختطاف جلسات.",
+      "right": "app.use(session({ secret: process.env.SESSION_SECRET }));",
+      "prevent": "سر طويل في متغير بيئة."
+    },
+    {
+      "title": "عدم تجديد المعرّف بعد الدخول",
+      "lang": "js",
+      "wrong": "req.session.userId = user.id;",
+      "whyWrong": "معرّف الجلسة قبل الدخول بيفضل نفسه.",
+      "error": "session fixation.",
+      "right": "req.session.regenerate((err) => { req.session.userId = user.id; res.json({ ok: true }); });",
+      "prevent": "regenerate بعد الدخول."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "الجلسة مش محفوظة",
+      "meaning": "saveUninitialized: false مع عدم تعديل الجلسة.",
+      "fix": "عدّل req.session أو اسمح بالحفظ."
+    },
+    {
+      "error": "set-cookie مش بيظهر",
+      "meaning": "الجلسة ما اتعدلتش.",
+      "fix": "تحقق من الكتابة في req.session."
+    },
+    {
+      "error": "الجلسات بتضيع",
+      "meaning": "MemoryStore أو عمليات متعددة.",
+      "fix": "استخدم مخزنًا مشتركًا."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "مخزن حقيقي في الإنتاج.",
+      "httpOnly وsecure.",
+      "regenerate بعد الدخول."
+    ],
+    "should": [
+      "saveUninitialized: false.",
+      "maxAge معقول.",
+      "أضف sameSite."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "جلسة",
+      "b": "JWT",
+      "when": "الجلسة إلغاء فوري، وJWT لا يحتاج حالة على السيرفر."
+    },
+    {
+      "a": "MemoryStore",
+      "b": "RedisStore",
+      "when": "الأول للتطوير، والتاني للإنتاج."
+    },
+    {
+      "a": "destroy",
+      "b": "مسح حقل",
+      "when": "الأول ينهي الجلسة، والتاني يمسح قيمة فقط."
+    }
+  ],
+  "exercises": [
+    {
+      "level": "easy",
+      "task": "اضبط express-session بإعدادات آمنة.",
+      "hint": "httpOnly",
+      "lang": "js",
+      "solution": "app.use(session({ secret: process.env.SESSION_SECRET, resave: false, saveUninitialized: false, cookie: { httpOnly: true, sameSite: \"lax\" } }));"
+    },
+    {
+      "level": "medium",
+      "task": "أضف مسار دخول وخروج.",
+      "hint": "destroy",
+      "lang": "js",
+      "solution": "app.post(\"/logout\", (req,res) => req.session.destroy(() => res.json({ ok: true })));"
+    },
+    {
+      "level": "hard",
+      "task": "جدد الجلسة بعد الدخول.",
+      "hint": "regenerate",
+      "lang": "js",
+      "solution": "req.session.regenerate((e) => { req.session.userId = id; res.json({ ok: true }); });"
+    },
+    {
+      "level": "real",
+      "task": "راجع إعداد الجلسة في مشروعك.",
+      "hint": "store",
+      "lang": "js",
+      "solution": "اتأكد من مخزن حقيقي، وسر في متغير بيئة، وhttpOnly وsecure."
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "فين بتتخزن بيانات الجلسة؟",
+      "options": [
+        "في الكوكي",
+        "على السيرفر",
+        "في الرابط",
+        "في الهيدر"
+      ],
+      "answer": 1,
+      "whyRight": "على السيرفر، والكوكي فيها المعرّف.",
+      "whyWrong": [
+        "الكوكي فيها sid.",
+        "صح.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "MemoryStore مناسب للإنتاج.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "للتطوير فقط.",
+      "whyWrong": [
+        "لأ.",
+        "صح."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي يحصل بعد destroy مع نفس الكوكي؟",
+      "options": [
+        "الجلسة ترجع",
+        "req.session فاضية",
+        "خطأ 500",
+        "تسريب بيانات"
+      ],
+      "answer": 1,
+      "whyRight": "الجلسة اتشالت.",
+      "whyWrong": [
+        "لأ.",
+        "صح.",
+        "مفيش خطأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل لإلغاء الجلسة: req.session.____(cb)",
+      "answer": 0,
+      "options": [],
+      "whyRight": "الصح destroy.",
+      "modelAnswer": "req.session.destroy(cb)"
+    },
+    {
+      "type": "explain",
+      "q": "اشرح ليه الجلسة أسهل في الإلغاء من JWT.",
+      "answer": 0,
+      "whyRight": "لأن البيانات على السيرفر فحذفها ينهي الوصول فورًا.",
+      "options": [],
+      "modelAnswer": "في الجلسة، السيرفر بيمسك الحالة، فلو حذفتها من المخزن أي طلب بالكوكي القديمة مش هيلاقي جلسة ويرفض. في JWT، التوكن صالح لحد انتهاء وقته لأن التحقق بيحصل محليًا، فالإلغاء الفوري محتاج قائمة إبطال أو عمرًا قصيرًا مع refresh token."
+    }
+  ],
+  "miniProject": {
+    "title": "دخول بجلسة",
+    "goal": "تبني تسجيل دخول بجلسة ومسار محمي وخروج.",
+    "requirements": [
+      "إعداد جلسة آمن.",
+      "مسار دخول يخزن المستخدم.",
+      "ميدلوير يرفض غير المسجل.",
+      "مسار خروج ينهي الجلسة."
+    ],
+    "steps": [
+      "اضبط الجلسة.",
+      "أضف الدخول.",
+      "أضف الميدلوير.",
+      "اختبر الدخول والخروج."
+    ],
+    "lang": "js",
+    "starter": "const express = require(\"express\");\nconst session = require(\"express-session\");\n// اضبط الجلسة والمسارات",
+    "solution": "const express = require(\"express\");\nconst session = require(\"express-session\");\nconst app = express();\napp.use(express.json());\n\napp.use(session({\n  secret: process.env.SESSION_SECRET || \"dev-only-secret-please-change-32b\",\n  resave: false,\n  saveUninitialized: false,\n  cookie: { httpOnly: true, sameSite: \"lax\", maxAge: 60_000 }\n}));\n\nfunction requireAuth(req, res, next) {\n  if (!req.session.userId) return res.status(401).json({ error: \"غير مسجل\" });\n  next();\n}\n\napp.post(\"/login\", (req, res) => {\n  req.session.regenerate((err) => {\n    if (err) return res.status(500).json({ error: \"خطأ\" });\n    req.session.userId = 1;\n    res.json({ ok: true });\n  });\n});\napp.get(\"/me\", requireAuth, (req, res) => res.json({ userId: req.session.userId }));\napp.post(\"/logout\", (req, res) => req.session.destroy(() => res.json({ ok: true })));\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  const anon = await fetch(`http://127.0.0.1:${port}/me`);\n  console.log(\"قبل الدخول:\", anon.status);\n  const login = await fetch(`http://127.0.0.1:${port}/login`, { method: \"POST\" });\n  const cookie = login.headers.get(\"set-cookie\").split(\";\")[0];\n  const me = await fetch(`http://127.0.0.1:${port}/me`, { headers: { cookie } });\n  console.log(\"بعد الدخول:\", me.status, await me.text());\n  await fetch(`http://127.0.0.1:${port}/logout`, { method: \"POST\", headers: { cookie } });\n  const after = await fetch(`http://127.0.0.1:${port}/me`, { headers: { cookie } });\n  console.log(\"بعد الخروج:\", after.status);\n  server.close();\n});",
+    "solutionNotes": "الجلسة آمنة الإعداد، والمعرّف بيتجدد بعد الدخول، والميدلوير بيمنع غير المسجل، والخروج بيدي جلسة غير صالحة.",
+    "improvements": [
+      "استخدم مخزن Redis.",
+      "أضف bcrypt لكلمات المرور.",
+      "أضف CSRF token.",
+      "أضف اختبارات."
+    ],
+    "deliverable": "ملف session-auth.js + مخرجات الاختبار."
+  },
+  "summary": [
+    "الجلسة بيانات على السيرفر ومعرّف في الكوكي.",
+    "express-session بيضيف req.session.",
+    "destroy ينهي الجلسة فورًا.",
+    "httpOnly وsecure وsameSite للأمان.",
+    "مخزن حقيقي في الإنتاج."
+  ],
+  "checklist": [
+    "أضبط الجلسة.",
+    "أخزن وأقرأ.",
+    "أنهي الجلسة.",
+    "أحمي الكوكي."
+  ],
+  "glossary": [
+    {
+      "ar": "جلسة",
+      "en": "session",
+      "meaning": "حالة على السيرفر."
+    },
+    {
+      "ar": "مخزن",
+      "en": "store",
+      "meaning": "مكان حفظ الجلسات."
+    },
+    {
+      "ar": "تثبيت الجلسة",
+      "en": "session fixation",
+      "meaning": "هجوم بمعرّف جلسة معروف."
+    }
+  ],
+  "references": [
+    {
+      "title": "npm — express-session",
+      "url": "https://www.npmjs.com/package/express-session"
+    },
+    {
+      "title": "OWASP — Session Management",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"
+    }
+  ],
+  "nextLessonId": "nodejs_roadmap/authentication/passport",
+  "contentVersion": "3.0"
+}
