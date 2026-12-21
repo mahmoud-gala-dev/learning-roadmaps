@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T20:09:09.002Z
+Generated: 2026-12-21T20:11:54.951Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -308,7 +308,7 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 300 | javascript_roadmap | هياكل البيانات | WeakMap و WeakSet | `javascript_roadmap/other_structures/weakmap_weakset` | yes | COMPLETE |
 | 301 | javascript_roadmap | البرمجة الكائنية (OOP) | Class Syntax | `javascript_roadmap/classes/class_syntax` | yes | COMPLETE |
 | 302 | javascript_roadmap | البرمجة الكائنية (OOP) | Constructor Functions | `javascript_roadmap/classes/constructor` | yes | COMPLETE |
-| 303 | javascript_roadmap | البرمجة الكائنية (OOP) | Methods و Properties | `javascript_roadmap/classes/class_methods` | — | NOT_STARTED |
+| 303 | javascript_roadmap | البرمجة الكائنية (OOP) | Methods و Properties | `javascript_roadmap/classes/class_methods` | yes | CODE_TESTED |
 | 304 | javascript_roadmap | البرمجة الكائنية (OOP) | Extends Keyword | `javascript_roadmap/inheritance/extends` | — | NOT_STARTED |
 | 305 | javascript_roadmap | البرمجة الكائنية (OOP) | Super Keyword | `javascript_roadmap/inheritance/super` | — | NOT_STARTED |
 | 306 | javascript_roadmap | البرمجة الكائنية (OOP) | Prototypal Inheritance | `javascript_roadmap/inheritance/prototypal_inheritance` | — | NOT_STARTED |
@@ -813,15 +813,15 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 805 | react_roadmap | المتطلبات الأساسية | Destructuring | `react_roadmap/js_fundamentals/destructuring` | yes | COMPLETE |
 | 806 | react_roadmap | المتطلبات الأساسية | Spread و Rest Operators | `react_roadmap/js_fundamentals/spread_rest` | yes | COMPLETE |
 | 807 | react_roadmap | أساسيات React | ما هي React؟ | `react_roadmap/react_intro/what_is_react` | yes | COMPLETE |
-| 808 | react_roadmap | أساسيات React | Virtual DOM | `react_roadmap/react_intro/virtual_dom` | — | NOT_STARTED |
-| 809 | react_roadmap | أساسيات React | إعداد بيئة React (Create React App, Vite) | `react_roadmap/react_intro/setup_react` | — | NOT_STARTED |
-| 810 | react_roadmap | أساسيات React | JSX Syntax | `react_roadmap/jsx/jsx_syntax` | — | NOT_STARTED |
-| 811 | react_roadmap | أساسيات React | Expressions في JSX | `react_roadmap/jsx/jsx_expressions` | — | NOT_STARTED |
-| 812 | react_roadmap | أساسيات React | Attributes و Props في JSX | `react_roadmap/jsx/jsx_attributes` | — | NOT_STARTED |
-| 813 | react_roadmap | أساسيات React | Functional Components | `react_roadmap/components/functional_components` | — | NOT_STARTED |
-| 814 | react_roadmap | أساسيات React | Class Components | `react_roadmap/components/class_components` | — | NOT_STARTED |
-| 815 | react_roadmap | أساسيات React | Component Composition | `react_roadmap/components/component_composition` | — | NOT_STARTED |
-| 816 | react_roadmap | أساسيات React | تمرير Props | `react_roadmap/props/passing_props` | — | NOT_STARTED |
+| 808 | react_roadmap | أساسيات React | Virtual DOM | `react_roadmap/react_intro/virtual_dom` | yes | COMPLETE |
+| 809 | react_roadmap | أساسيات React | إعداد بيئة React (Create React App, Vite) | `react_roadmap/react_intro/setup_react` | yes | COMPLETE |
+| 810 | react_roadmap | أساسيات React | JSX Syntax | `react_roadmap/jsx/jsx_syntax` | yes | COMPLETE |
+| 811 | react_roadmap | أساسيات React | Expressions في JSX | `react_roadmap/jsx/jsx_expressions` | yes | COMPLETE |
+| 812 | react_roadmap | أساسيات React | Attributes و Props في JSX | `react_roadmap/jsx/jsx_attributes` | yes | COMPLETE |
+| 813 | react_roadmap | أساسيات React | Functional Components | `react_roadmap/components/functional_components` | yes | COMPLETE |
+| 814 | react_roadmap | أساسيات React | Class Components | `react_roadmap/components/class_components` | yes | COMPLETE |
+| 815 | react_roadmap | أساسيات React | Component Composition | `react_roadmap/components/component_composition` | yes | CONTENT_VALIDATED |
+| 816 | react_roadmap | أساسيات React | تمرير Props | `react_roadmap/props/passing_props` | yes | COMPLETE |
 | 817 | react_roadmap | أساسيات React | PropTypes | `react_roadmap/props/prop_types` | — | NOT_STARTED |
 | 818 | react_roadmap | أساسيات React | Default Props | `react_roadmap/props/default_props` | — | NOT_STARTED |
 | 819 | react_roadmap | أساسيات React | Children Prop | `react_roadmap/props/children_prop` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 56 with a V3 replacement, 49 complete.
+Totals: 1014 original topics, 66 with a V3 replacement, 57 complete.

@@ -1,21 +1,21 @@
 # 08 — Content quality scorecard
 
-Generated: 2026-12-21T20:09:09.916Z
+Generated: 2026-12-21T20:11:55.097Z
 
 Method: each lesson is scored against the brief's eight weighted criteria. Every point comes from a measurable
 fact (field lengths, counts, validator result, executed example result, rendered page). Semantic quality —
 is the Arabic clear, is the analogy honest, is the explanation correct — is **not** machine-checkable and is
 flagged as pending editorial review rather than counted as passed.
 
-Lessons scored: **56**
+Lessons scored: **66**
 
 Average structural score: **95/100** (target 90)
 
 | roadmap | lessons scored | average |
 |---|---|---|
 | django_roadmap | 10 | 93 |
-| javascript_roadmap | 38 | 96 |
-| react_roadmap | 8 | 98 |
+| javascript_roadmap | 39 | 96 |
+| react_roadmap | 17 | 97 |
 
 ## Per lesson
 
@@ -35,6 +35,7 @@ Average structural score: **95/100** (target 90)
 | javascript_roadmap/arrays/array_destructuring | 9 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
 | javascript_roadmap/arrays/array_iteration | 12 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **97** |
 | javascript_roadmap/arrays/array_methods | 11 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **96** |
+| javascript_roadmap/classes/class_methods | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **93** |
 | javascript_roadmap/classes/class_syntax | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **95** |
 | javascript_roadmap/classes/constructor | 9 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
 | javascript_roadmap/control_flow/if_else | 13 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **98** |
@@ -69,6 +70,9 @@ Average structural score: **95/100** (target 90)
 | javascript_roadmap/variables/data_types | 14 | 20 | 8 | 14 | 10 | 10 | 10 | 10 | **96** |
 | javascript_roadmap/variables/type_conversion | 12 | 20 | 8 | 14 | 10 | 10 | 10 | 10 | **94** |
 | javascript_roadmap/variables/var_let_const | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
+| react_roadmap/components/class_components | 13 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **95** |
+| react_roadmap/components/component_composition | 15 | 14 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| react_roadmap/components/functional_components | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | react_roadmap/html_css/css3 | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | react_roadmap/html_css/flexbox_grid | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
 | react_roadmap/html_css/html5 | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
@@ -76,6 +80,12 @@ Average structural score: **95/100** (target 90)
 | react_roadmap/js_fundamentals/destructuring | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
 | react_roadmap/js_fundamentals/es6_plus | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | react_roadmap/js_fundamentals/spread_rest | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| react_roadmap/jsx/jsx_attributes | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| react_roadmap/jsx/jsx_expressions | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| react_roadmap/jsx/jsx_syntax | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| react_roadmap/props/passing_props | 14 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **96** |
+| react_roadmap/react_intro/setup_react | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| react_roadmap/react_intro/virtual_dom | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **96** |
 | react_roadmap/react_intro/what_is_react | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 
 ## Limits of this scorecard
