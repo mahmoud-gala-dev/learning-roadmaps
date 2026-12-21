@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/middleware/creating_middleware",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "middleware",
+ "topicId": "middleware",
+ "lessonId": "creating_middleware",
+ "slug": "creating-middleware",
+ "titleAr": "إنشاء وسيط",
+ "titleEn": "Creating Middleware",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "laravel_roadmap/api_best_practices/rate_limiting"
+ ],
+ "objectives": [
+  "تنشئ وسيط.",
+  "تسجله.",
+  "تفهم قبل وبعد الطلب."
+ ],
+ "introduction": "الوسيط المخصص بيحل مشكلة مشتركة على مستوى الطلب: تسجيل، لغة، حساب موقوف، أو ترويسات أمان. بتكتبه مرة وتستخدمه على أي مجموعة مسارات.",
+ "what": "الإنشاء:\nphp artisan make:middleware EnsureTokenIsValid\n\nالشكل:\npublic function handle(Request $request, Closure $next): Response {\n    if ($request->input('token') !== config('app.token')) {\n        return redirect('/');\n    }\n    return $next($request);\n}\n\nالتسجيل (Laravel 11 في bootstrap/app.php):\n$middleware->alias(['token' => EnsureTokenIsValid::class]);\n$middleware->append(SecurityHeaders::class);\n$middleware->prepend(ForceHttps::class);\n\nنقطة مهمة: الكود قبل $next بيعالج الطلب، وبعده بيعالج الرد:\n$response = $next($request);\n$response->headers->set('X-Frame-Options', 'DENY');",
+ "termEn": "Creating Middleware",
+ "why": "المشكلة المشتركة اللي بتتكرر في كل كنترولر هي مكان الثغرة: تنسى واحدة وتكون كافية. الوسيط بيخلي القاعدة مطبقة على مستوى المسار، فمستحيل تتنسى في كنترولر معين. ومعالجة الرد بعد next بتخليك تضيف ترويسات أمان لكل الردود من مكان واحد.",
+ "analogy": {
+  "text": "الوسيط زي موظف استقبال بيسجل الداخل ويحط ختم على الملف قبل الخروج، والاتنين في نفس المكتب.",
+  "examples": [
+   {
+    "scene": "تسجيل الداخل.",
+    "maps": "قبل next"
+   },
+   {
+    "scene": "ختم الخروج.",
+    "maps": "بعد next"
+   },
+   {
+    "scene": "تعليمات ثابتة.",
+    "maps": "alias"
+   }
+  ],
+  "diagram": "request ← قبل ← controller ← بعد ← response",
+  "limits": "التشبيه مش بيوضح إن الوسيط بيشتغل على كل الطلبات المسجلة عليه، فوسيط تقيل بيأثر على الأداء العام."
+ },
+ "terms": [
+  {
+   "ar": "وسيط",
+   "en": "Middleware",
+   "meaning": "طبقة طلب."
+  },
+  {
+   "ar": "اسم مستعار",
+   "en": "Alias",
+   "meaning": "اسم قصير للوسيط."
+  },
+  {
+   "ar": "ترويسة",
+   "en": "Header",
+   "meaning": "بيانات في الرد."
+  }
+ ],
+ "syntax": {
+  "code": "class SecurityHeaders\n{\n    public function handle(Request $request, Closure $next): Response\n    {\n        $response = $next($request);\n\n        $response->headers->set('X-Frame-Options', 'DENY');\n        $response->headers->set('X-Content-Type-Options', 'nosniff');\n        $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');\n\n        return $response;\n    }\n}\n\n// bootstrap/app.php\n->withMiddleware(function (Middleware $middleware) {\n    $middleware->append(SecurityHeaders::class);\n})",
+  "lang": "php",
+  "notes": [
+   "قبل next للطلب.",
+   "بعد next للرد.",
+   "append لكل الطلبات."
+  ]
+ },
+ "examples": [
+  {
+   "title": "وسيط يفحص مدخل",
+   "difficulty": "easy",
+   "objective": "ترفض طلب بدون توكن.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction handle(array $request, callable $next): string\n{\n    if (($request['token'] ?? '') !== 'secret') {\n        return '403 ممنوع';\n    }\n    return $next($request);\n}\n\n$controller = fn ($r) => 'رد للـ' . ($r['path'] ?? '?');\n\n$cases = [\n    ['بدون توكن', ['path' => '/admin']],\n    ['توكن غلط', ['path' => '/admin', 'token' => 'x']],\n    ['توكن صح', ['path' => '/admin', 'token' => 'secret']],\n];\n\nforeach ($cases as [$label, $req]) {\n    echo $label, ' → ', handle($req, $controller), \"\\n\";\n}",
+   "lines": [
+    [
+     "function handle(...)",
+     "وسيط يدوي."
+    ],
+    [
+     "!== 'secret'",
+     "فحص قبل next."
+    ],
+    [
+     "foreach ($cases ...)",
+     "ثلاث حالات."
+    ]
+   ],
+   "output": "بدون توكن → 403 ممنوع\nتوكن غلط → 403 ممنوع\nتوكن صح → رد للـ/admin"
+  },
+  {
+   "title": "معالجة الرد",
+   "difficulty": "medium",
+   "objective": "تضيف ترويسات بعد الطلب.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction withHeaders(callable $next, array $request): array\n{\n    $response = $next($request);\n\n    $response['headers'] = array_merge($response['headers'] ?? [], [\n        'X-Frame-Options' => 'DENY',\n        'X-Content-Type-Options' => 'nosniff',\n    ]);\n\n    return $response;\n}\n\n$controller = fn ($r) => ['body' => 'محتوى', 'headers' => []];\n\n$out = withHeaders($controller, []);\nprint_r($out['headers']);\necho 'عدد الترويسات: ', count($out['headers']), \"\\n\";",
+   "lines": [
+    [
+     "function withHeaders(...)",
+     "معالجة بعد الرد."
+    ],
+    [
+     "array_merge($response['headers'] ?? [], ...)",
+     "إضافة ترويسات."
+    ],
+    [
+     "print_r($out['headers'])",
+     "النتيجة."
+    ]
+   ],
+   "output": "Array\n(\n    [X-Frame-Options] => DENY\n    [X-Content-Type-Options] => nosniff\n)\nعدد الترويسات: 2"
+  },
+  {
+   "title": "سلسلة وسطاء",
+   "difficulty": "hard",
+   "objective": "تشوف ترتيب التنفيذ.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$log = [];\n\nfunction pipeline(array $middlewares, callable $controller, array &$log, array $request = [])\n{\n    $run = $controller;\n    foreach (array_reverse($middlewares) as $name => $mw) {\n        $next = $run;\n        $run = function ($req) use ($name, $mw, $next, &$log) {\n            $log[] = 'قبل ' . $name;\n            $res = $mw($req, $next);\n            $log[] = 'بعد ' . $name;\n            return $res;\n        };\n    }\n    return $run($request);\n}\n\n$auth = fn ($req, $next) => $next($req);\n$headers = fn ($req, $next) => $next($req);\n$controller = function ($req) use (&$log) { $log[] = 'الكنترولر'; return 'رد'; };\n\n$res = pipeline(['auth' => $auth, 'headers' => $headers], $controller, $log);\n\nforeach ($log as $i => $line) {\n    echo $i + 1, '. ', $line, \"\\n\";\n}\necho 'الرد: ', $res, \"\\n\";",
+   "lines": [
+    [
+     "function pipeline(...)",
+     "بناء السلسلة."
+    ],
+    [
+     "$log[] = 'قبل ' . $name",
+     "الدخول."
+    ],
+    [
+     "$log[] = 'بعد ' . $name",
+     "الخروج بالترتيب المعاكس."
+    ]
+   ],
+   "output": "1. قبل auth\n2. قبل headers\n3. الكنترولر\n4. بعد headers\n5. بعد auth\nالرد: رد"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "نسيان return $next",
+   "lang": "php",
+   "wrong": "$next($request); بدون return",
+   "whyWrong": "الرد بيضيع.",
+   "error": "رد فاضي.",
+   "right": "return $next($request);",
+   "prevent": "راجع الـreturn."
+  },
+  {
+   "title": "وسيط تقيل على كل الطلبات",
+   "lang": "php",
+   "wrong": "استعلام قاعدة بيانات في وسيط عام",
+   "whyWrong": "تكلفة على كل طلب.",
+   "error": "بطء عام.",
+   "right": "طبقه على مسارات محددة أو استخدم كاش.",
+   "prevent": "قِس الأثر."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الوسيط مش شغال",
+   "meaning": "مش مسجل أو الاسم غلط.",
+   "fix": "راجع alias في bootstrap/app.php."
+  },
+  {
+   "error": "رد فاضي",
+   "meaning": "next مش مرجعة.",
+   "fix": "return."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "return next.",
+   "تسجيل واضح.",
+   "تطبيق محدود"
+  ],
+  "should": [
+   "اختبارات للوسيط.",
+   "قياس الأداء."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "append",
+   "b": "prepend",
+   "when": "append في الآخر، وprepend في الأول."
+  },
+  {
+   "a": "middleware",
+   "b": "service",
+   "when": "middleware للطلب، وservice للمنطق."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أنشئ وسيط.",
+   "hint": "make:middleware",
+   "lang": "bash",
+   "solution": "php artisan make:middleware EnsureTokenIsValid"
+  },
+  {
+   "level": "medium",
+   "task": "أضف ترويسة أمان.",
+   "hint": "headers->set",
+   "lang": "php",
+   "solution": "$response = $next($request); $response->headers->set('X-Frame-Options', 'DENY'); return $response;"
+  },
+  {
+   "level": "hard",
+   "task": "سجل وسيط باسم مستعار.",
+   "hint": "alias",
+   "lang": "php",
+   "solution": "$middleware->alias(['token' => EnsureTokenIsValid::class]);"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي لازم ترجعه من الوسيط؟",
+   "options": [
+    "$next($request)",
+    "true",
+    "null",
+    "الطلب"
+   ],
+   "answer": 0,
+   "whyRight": "الرد النهائي.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "رد فاضي.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيشتغل على كل الطلبات؟",
+   "options": [
+    "append",
+    "alias",
+    "route",
+    "controller"
+   ],
+   "answer": 0,
+   "whyRight": "مجموعة عامة.",
+   "whyWrong": [
+    "صح.",
+    "اسم فقط.",
+    "مسارات.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "الكود بعد next بيعالج الرد.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 0,
+   "whyRight": "الرد رجع خلاص.",
+   "whyWrong": [
+    "صح.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "وسيط بيرجع رد بدون next، إيه اللي بيحصل؟",
+   "options": [
+    "الكنترولر مش بيتنفذ",
+    "بيتنفذ مرتين",
+    "خطأ 500",
+    "لا شيء"
+   ],
+   "answer": 0,
+   "whyRight": "السلسلة اتقطعت.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "وسيط أمان",
+  "goal": "اكتب وسيط يضيف ترويسات أمان ويسجل الطلبات البطيئة.",
+  "requirements": [
+   "ترويسات.",
+   "تسجيل.",
+   "تسجيل في bootstrap.",
+   "اختبار.",
+   "قياس أثر."
+  ],
+  "steps": [
+   "اكتب الوسيط.",
+   "أضف الترويسات.",
+   "أضف التوقيت.",
+   "سجله.",
+   "اختبر."
+  ],
+  "lang": "php",
+  "starter": "php artisan make:middleware SecurityHeaders",
+  "solution": "class SecurityHeaders\n{\n    public function handle(Request $request, Closure $next): Response\n    {\n        $start = microtime(true);\n\n        $response = $next($request);\n\n        $response->headers->set('X-Frame-Options', 'DENY');\n        $response->headers->set('X-Content-Type-Options', 'nosniff');\n        $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');\n        $response->headers->set('Permissions-Policy', 'geolocation=()');\n\n        $ms = (microtime(true) - $start) * 1000;\n        if ($ms > 500) {\n            Log::warning('slow.request', ['path' => $request->path(), 'ms' => round($ms)]);\n        }\n\n        return $response;\n    }\n}",
+  "solutionNotes": "تسجيل الطلبات البطيئة بيدي دليل حقيقي على مشاكل الأداء بدل التخمين.",
+  "improvements": [
+   "أضف CSP.",
+   "أضف HSTS.",
+   "أضف اختبار ترويسات."
+  ],
+  "deliverable": "وسيط + تسجيل + اختبار."
+ },
+ "summary": [
+  "make:middleware للإنشاء.",
+  "قبل وبعد next.",
+  "alias للاسم.",
+  "append لكل الطلبات."
+ ],
+ "glossary": [
+  {
+   "ar": "وسيط",
+   "en": "Middleware",
+   "meaning": "طبقة طلب."
+  },
+  {
+   "ar": "اسم مستعار",
+   "en": "Alias",
+   "meaning": "اسم قصير."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Defining Middleware",
+   "url": "https://laravel.com/docs/11.x/middleware#defining-middleware"
+  },
+  {
+   "title": "OWASP — Secure Headers",
+   "url": "https://owasp.org/www-project-secure-headers/"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/middleware/middleware_groups",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أنشئ وسيط.",
+  "أسجله.",
+  "أفهم قبل وبعد."
+ ]
+}

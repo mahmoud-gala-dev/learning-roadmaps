@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/api_best_practices/pagination",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "api_best_practices",
+ "topicId": "api_best_practices",
+ "lessonId": "pagination",
+ "slug": "pagination",
+ "titleAr": "ترقيم الصفحات في API",
+ "titleEn": "API Pagination",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 24,
+ "prerequisites": [
+  "laravel_roadmap/api_resources/conditional_attributes"
+ ],
+ "objectives": [
+  "تختار نوع الترقيم.",
+  "تضبط الحد الأقصى.",
+  "تختار بين offset وcursor."
+ ],
+ "introduction": "ترقيم الصفحات قرار أداء وعقد في نفس الوقت. الصفحات بالرقم سهلة لكن بطيئة على البيانات الكبيرة، والـcursor أسرع لكنها مش بتسمح بالقفز لصفحة معينة.",
+ "what": "الأنواع:\n- paginate(15): عدد كلي + روابط، مناسب للجداول.\n- simplePaginate(15): أسرع بدون عدد كلي.\n- cursorPaginate(15): أداء ثابت على البيانات الكبيرة، مناسب للتمرير اللانهائي.\n\nقواعد عملية:\n- حد أقصى لـper_page (مثلًا 50) عشان محدش يطلب 10000.\n- ترتيب ثابت (orderBy) وإلا الصفحات بتكرر أو تفقد عناصر.\n- في cursor لازم الترتيب على عمود فريد (id).\n- متستخدمش OFFSET كبير في جداول ضخمة.\n\nالشكل:\n{\"data\": [...], \"links\": {...}, \"meta\": {\"current_page\": 2, \"total\": 42}}",
+ "termEn": "API Pagination",
+ "why": "ترقيم بدون ترتيب ثابت بيسبب عناصر مكررة أو ناقصة، وده أسوأ من خطأ واضح لأنه بيضيع بيانات بصمت. وper_page غير محدود بيفتح باب لطلب يستهلك ذاكرة السيرفر. والاختيار بين offset وcursor بيحدد هل التطبيق هيفضل سريع لما البيانات تكبر.",
+ "analogy": {
+  "text": "الترقيم بالرقم زي صفحة في كتاب تعرف رقمها، والـcursor زي إصبعك على السطر اللي وقفت عنده.",
+  "examples": [
+   {
+    "scene": "رقم الصفحة.",
+    "maps": "paginate"
+   },
+   {
+    "scene": "الإصبع على السطر.",
+    "maps": "cursorPaginate"
+   },
+   {
+    "scene": "حد أقصى للصفحة.",
+    "maps": "per_page"
+   }
+  ],
+  "diagram": "query ← orderBy ثابت ← paginate/cursor ← links + meta",
+  "limits": "التشبيه مش بيوضح إن الـcursor بيتأثر بالحذف والإضافة، فلازم عمود ترتيب مستقر."
+ },
+ "terms": [
+  {
+   "ar": "إزاحة",
+   "en": "Offset",
+   "meaning": "عدد العناصر المتخطاة."
+  },
+  {
+   "ar": "مؤشر",
+   "en": "Cursor",
+   "meaning": "موضع في النتائج."
+  },
+  {
+   "ar": "حجم الصفحة",
+   "en": "per_page",
+   "meaning": "عدد العناصر في الصفحة."
+  }
+ ],
+ "syntax": {
+  "code": "$perPage = min((int) $request->query('per_page', 15), 50);\n\n$posts = Post::query()\n    ->orderByDesc('id')\n    ->cursorPaginate($perPage);\n\nreturn PostResource::collection($posts);\n\n// أو ترقيم بالرقم\n$posts = Post::orderByDesc('id')->paginate($perPage);",
+  "lang": "php",
+  "notes": [
+   "cursorPaginate للأداء.",
+   "orderBy فريد.",
+   "min للحد الأقصى."
+  ]
+ },
+ "examples": [
+  {
+   "title": "حد أقصى للحجم",
+   "difficulty": "easy",
+   "objective": "تمنع طلبات ضخمة.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction perPage($requested, int $default = 15, int $max = 50): int\n{\n    $value = (int) ($requested ?? $default);\n    if ($value < 1) {\n        return $default;\n    }\n    return min($value, $max);\n}\n\nforeach ([null, '10', '500', '0', '-5'] as $input) {\n    echo var_export($input, true), ' → ', perPage($input), \"\\n\";\n}",
+   "lines": [
+    [
+     "function perPage(...)",
+     "ضبط الحجم."
+    ],
+    [
+     "return min($value, $max)",
+     "الحد الأقصى."
+    ],
+    [
+     "foreach ([null, '10', ...])",
+     "خمس حالات."
+    ]
+   ],
+   "output": "NULL → 15\n'10' → 10\n'500' → 50\n'0' → 15\n'-5' → 15"
+  },
+  {
+   "title": "ترتيب غير فريد بيسبب تكرار",
+   "difficulty": "medium",
+   "objective": "تشوف إزاي ترتيب على عمود متكرر بيخلط الصفحات.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n// نفس الصفوف، لكن قاعدة البيانات مش ملزمة ترجع المتساويين بنفس الترتيب\n$queryA = [['id' => 1], ['id' => 2], ['id' => 3], ['id' => 4]];\n$queryB = [['id' => 3], ['id' => 2], ['id' => 1], ['id' => 4]];\n\nfunction page(array $rows, int $offset, int $limit): array\n{\n    return array_column(array_slice($rows, $offset, $limit), 'id');\n}\n\n$p1 = page($queryA, 0, 2);\n$p2 = page($queryB, 2, 2);\n$ids = array_merge($p1, $p2);\n\necho 'بدون عمود فريد: ', implode(',', $ids), \"\\n\";\necho 'عناصر مكررة؟ ', count($ids) !== count(array_unique($ids)) ? 'أيوه' : 'لأ', \"\\n\";\necho 'عناصر ناقصة؟ ', count(array_diff([1, 2, 3, 4], $ids)) > 0 ? 'أيوه' : 'لأ', \"\\n\";\n\n// بترتيب حصري (created_at, id) الاستعلامين بيرجعوا نفس الترتيب\n$sorted = [['id' => 4], ['id' => 3], ['id' => 2], ['id' => 1]];\n$ids2 = array_merge(page($sorted, 0, 2), page($sorted, 2, 2));\n\necho 'بترتيب فريد: ', implode(',', $ids2), \"\\n\";\necho 'عناصر مكررة؟ ', count($ids2) !== count(array_unique($ids2)) ? 'أيوه' : 'لأ', \"\\n\";\n",
+   "lines": [
+    [
+     "$queryA / $queryB",
+     "نفس البيانات بترتيب مختلف للمتساويين."
+    ],
+    [
+     "page($queryA, 0, 2) وpage($queryB, 2, 2)",
+     "صفحتين من استعلامين."
+    ],
+    [
+     "array_diff([1,2,3,4], $ids)",
+     "كشف العناصر الناقصة."
+    ]
+   ],
+   "output": "بدون عمود فريد: 1,2,1,4\nعناصر مكررة؟ أيوه\nعناصر ناقصة؟ أيوه\nبترتيب فريد: 4,3,2,1\nعناصر مكررة؟ لأ"
+  },
+  {
+   "title": "مؤشر مقابل إزاحة",
+   "difficulty": "hard",
+   "objective": "تقارن التكلفة.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$total = 100000;\n\nfunction offsetCost(int $page, int $perPage): int\n{\n    return ($page - 1) * $perPage;\n}\n\nfunction cursorCost(int $page, int $perPage): int\n{\n    return 0;\n}\n\nforeach ([1, 10, 100, 1000] as $page) {\n    echo 'صفحة ', $page, ': إزاحة=', offsetCost($page, 15), ' صف مقروء',\n        ' | مؤشر=', cursorCost($page, 15), \"\\n\";\n}\n\necho 'الصفحة الأخيرة بالرقم: ', (int) ceil($total / 15), \"\\n\";",
+   "lines": [
+    [
+     "function offsetCost(...)",
+     "الصفوف المتخطاة."
+    ],
+    [
+     "function cursorCost(...)",
+     "ثابت."
+    ],
+    [
+     "foreach ([1, 10, 100, 1000])",
+     "تكلفة متزايدة."
+    ]
+   ],
+   "output": "صفحة 1: إزاحة=0 صف مقروء | مؤشر=0\nصفحة 10: إزاحة=135 صف مقروء | مؤشر=0\nصفحة 100: إزاحة=1485 صف مقروء | مؤشر=0\nصفحة 1000: إزاحة=14985 صف مقروء | مؤشر=0\nالصفحة الأخيرة بالرقم: 6667"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "per_page بدون حد",
+   "lang": "php",
+   "wrong": "paginate($request->per_page)",
+   "whyWrong": "طلب ضخم.",
+   "error": "ذاكرة وبطء.",
+   "right": "min(..., 50)",
+   "prevent": "حد أقصى دايماً."
+  },
+  {
+   "title": "ترتيب غير فريد",
+   "lang": "php",
+   "wrong": "orderBy('created_at')",
+   "whyWrong": "قيم مكررة.",
+   "error": "عناصر مكررة أو ناقصة.",
+   "right": "orderBy('created_at')->orderBy('id')",
+   "prevent": "أضف عمود فريد."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "عناصر مكررة بين الصفحات",
+   "meaning": "ترتيب غير حصري.",
+   "fix": "أضف id للترتيب."
+  },
+  {
+   "error": "cursorPaginate بيرمي خطأ",
+   "meaning": "ترتيب على أكتر من عمود أو بدون ترتيب.",
+   "fix": "ترتيب بعمود واحد فريد."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "حد أقصى للحجم.",
+   "ترتيب فريد.",
+   "meta واضحة."
+  ],
+  "should": [
+   "cursor للبيانات الكبيرة.",
+   "توثيق الشكل."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "paginate",
+   "b": "cursorPaginate",
+   "when": "الأول للجداول، والتاني للتمرير اللانهائي."
+  },
+  {
+   "a": "paginate",
+   "b": "simplePaginate",
+   "when": "الأول فيه total، والتاني أسرع بدونه."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اضبط per_page بحد 50.",
+   "hint": "min",
+   "lang": "php",
+   "solution": "$perPage = min((int) $request->query('per_page', 15), 50);"
+  },
+  {
+   "level": "medium",
+   "task": "أضف ترتيب فريد.",
+   "hint": "orderBy",
+   "lang": "php",
+   "solution": "->orderByDesc('created_at')->orderByDesc('id')"
+  },
+  {
+   "level": "hard",
+   "task": "استخدم cursor للتمرير.",
+   "hint": "cursorPaginate",
+   "lang": "php",
+   "solution": "$posts = Post::orderByDesc('id')->cursorPaginate(15);"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه أسرع على البيانات الكبيرة؟",
+   "options": [
+    "cursorPaginate",
+    "paginate",
+    "simplePaginate",
+    "get"
+   ],
+   "answer": 0,
+   "whyRight": "أداء ثابت.",
+   "whyWrong": [
+    "صح.",
+    "offset كبير.",
+    "أسرع من paginate لكن offset.",
+    "بيرجع الكل."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي لازم يكون في الترتيب؟",
+   "options": [
+    "عمود فريد",
+    "عمود نصي",
+    "بدون ترتيب",
+    "عمود فارغ"
+   ],
+   "answer": 0,
+   "whyRight": "ثبات الصفحات.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "per_page مفتوح بدون حد آمن.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "بيستهلك موارد.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "ترتيب على created_at فقط مع قيم متكررة، إيه اللي بيحصل؟",
+   "options": [
+    "تكرار أو فقدان عناصر",
+    "لا شيء",
+    "خطأ 500",
+    "ترتيب عشوائي فقط"
+   ],
+   "answer": 0,
+   "whyRight": "الترتيب غير حصري.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "ترقيم آمن",
+  "goal": "أضف ترقيم للقائمة بحد أقصى وترتيب فريد وخيار cursor.",
+  "requirements": [
+   "حد أقصى.",
+   "ترتيب فريد.",
+   "meta.",
+   "خيار cursor.",
+   "اختبار."
+  ],
+  "steps": [
+   "اضبط الحجم.",
+   "أضف الترتيب.",
+   "اختر النوع.",
+   "اختبر الحدود.",
+   "وثّق."
+  ],
+  "lang": "php",
+  "starter": "$posts = Post::paginate(15);",
+  "solution": "public function index(Request $request)\n{\n    $perPage = min(max((int) $request->query('per_page', 15), 1), 50);\n\n    $query = Post::query()\n        ->orderByDesc('created_at')\n        ->orderByDesc('id');\n\n    $posts = $request->boolean('cursor')\n        ? $query->cursorPaginate($perPage)\n        : $query->paginate($perPage)->appends($request->query());\n\n    return PostResource::collection($posts);\n}",
+  "solutionNotes": "الترتيب بعمودين بيضمن إن الصفحات ما تكررش عناصر لما تكون التواريخ متساوية.",
+  "improvements": [
+   "أضف اختبار حدود.",
+   "أضف توثيق.",
+   "أضف مؤشر قاعدة بيانات على أعمدة الترتيب."
+  ],
+  "deliverable": "كنترولر + اختبار + توثيق."
+ },
+ "summary": [
+  "حد أقصى للحجم.",
+  "ترتيب فريد.",
+  "cursor للأداء.",
+  "meta للعميل."
+ ],
+ "glossary": [
+  {
+   "ar": "إزاحة",
+   "en": "Offset",
+   "meaning": "عناصر متخطاة."
+  },
+  {
+   "ar": "مؤشر",
+   "en": "Cursor",
+   "meaning": "موضع في النتائج."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Pagination",
+   "url": "https://laravel.com/docs/11.x/pagination"
+  },
+  {
+   "title": "Laravel — Cursor Pagination",
+   "url": "https://laravel.com/docs/11.x/pagination#cursor-pagination"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/api_best_practices/filtering_sorting",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أختار نوع الترقيم.",
+  "أضبط الحد.",
+  "أعرف offset وcursor."
+ ]
+}

@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/api_best_practices/rate_limiting",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "api_best_practices",
+ "topicId": "api_best_practices",
+ "lessonId": "rate_limiting",
+ "slug": "rate-limiting",
+ "titleAr": "حد الطلبات",
+ "titleEn": "Rate Limiting",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 24,
+ "prerequisites": [
+  "laravel_roadmap/api_best_practices/filtering_sorting"
+ ],
+ "objectives": [
+  "تحدد حدودًا للمستخدم.",
+  "تخصص الرد عند التجاوز.",
+  "تفرّق بين أنواع الحدود."
+ ],
+ "introduction": "حد الطلبات بيحمي التطبيق من الاستهلاك المفرط: بوت بيجرب كلمات مرور، عميل بيعيد المحاولة بسرعة، أو استعلام تقيل بيتكرر. Laravel فيه RateLimiter جاهز ومبني على الكاش.",
+ "what": "الاستخدام:\nRoute::middleware('throttle:60,1')->group(...);  // 60 طلب في الدقيقة\n\nحدود مخصصة في AppServiceProvider:\nRateLimiter::for('api', function (Request $request) {\n    return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());\n});\n\nميزات:\n- by() للمفتاح (مستخدم أو IP).\n- response() لتخصيص 429.\n- Limit::perHour، perDay، perMinutes(10, 5).\n- throttle في المسار: 'throttle:uploads' لاسم محدد.\n\nالهيدرز: X-RateLimit-Limit وX-RateLimit-Remaining وRetry-After.",
+ "termEn": "Rate Limiting",
+ "why": "بدون حد، محاولات الدخول بتتحول لتخمين كلمات مرور، وأي عميل معطل بيغرق السيرفر. الحد بيفرق بين الاستخدام الطبيعي والهجوم، والهيدرز بتخلي العميل المحترم يبطئ نفسه. وربط الحد بالمستخدم بدل IP وحده بيمنع مستخدم واحد من استهلاك حصة الجميع.",
+ "analogy": {
+  "text": "حد الطلبات زي شباك تذاكر بياخد عدد محدد في الدقيقة: اللي بيخلص دوره بيستنى، والشباك بيقول له امتى يرجع.",
+  "examples": [
+   {
+    "scene": "عدد محدد.",
+    "maps": "perMinute"
+   },
+   {
+    "scene": "دور كل واحد.",
+    "maps": "by(user)"
+   },
+   {
+    "scene": "ارجع بعد دقيقة.",
+    "maps": "Retry-After"
+   }
+  ],
+  "diagram": "request ← RateLimiter ← allowed | 429 + Retry-After",
+  "limits": "التشبيه مش بيوضح إن الحد مبني على الكاش، فلو الكاش مشترك بين سيرفرات لازم يكون مشترك فعليًا."
+ },
+ "terms": [
+  {
+   "ar": "حد",
+   "en": "Limit",
+   "meaning": "أقصى عدد طلبات."
+  },
+  {
+   "ar": "مفتاح",
+   "en": "Key",
+   "meaning": "المستخدم أو IP المحسوب عليه."
+  },
+  {
+   "ar": "إعادة محاولة",
+   "en": "Retry-After",
+   "meaning": "مدة الانتظار."
+  }
+ ],
+ "syntax": {
+  "code": "use Illuminate\\Cache\\RateLimiting\\Limit;\nuse Illuminate\\Http\\Request;\n\nRateLimiter::for('api', function (Request $request) {\n    return Limit::perMinute(60)\n        ->by($request->user()?->id ?: $request->ip())\n        ->response(function () {\n            return response()->json(['message' => 'طلبات كثيرة، حاول بعد شوية'], 429);\n        });\n});\n\nRateLimiter::for('login', fn (Request $r) => Limit::perMinute(5)->by($r->ip()));\n\n// الاستخدام\nRoute::middleware('throttle:login')->post('/login', [LoginController::class, 'store']);",
+  "lang": "php",
+  "notes": [
+   "by لتحديد المفتاح.",
+   "response للرد المخصص.",
+   "throttle:اسم للمحدد."
+  ]
+ },
+ "examples": [
+  {
+   "title": "نافذة منزلقة",
+   "difficulty": "easy",
+   "objective": "تحسب الطلبات المسموحة.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction allowed(array &$hits, string $key, int $now, int $max, int $seconds): bool\n{\n    $recent = array_values(array_filter($hits[$key] ?? [], fn ($t) => $now - $t < $seconds));\n    $ok = count($recent) < $max;\n    if ($ok) {\n        $recent[] = $now;\n    }\n    $hits[$key] = $recent;\n    return $ok;\n}\n\n$hits = [];\nforeach ([0, 5, 10, 15, 20, 70] as $t) {\n    $ok = allowed($hits, 'u:7', $t, 3, 60);\n    echo 'ثانية ', $t, ' → ', $ok ? 'مسموح' : 'محجوب', \"\\n\";\n}",
+   "lines": [
+    [
+     "function allowed(...)",
+     "نافذة زمنية."
+    ],
+    [
+     "$now - $t < $seconds",
+     "داخل النافذة."
+    ],
+    [
+     "foreach ([0, 5, ...])",
+     "ست نقاط زمنية."
+    ]
+   ],
+   "output": "ثانية 0 → مسموح\nثانية 5 → مسموح\nثانية 10 → مسموح\nثانية 15 → محجوب\nثانية 20 → محجوب\nثانية 70 → مسموح"
+  },
+  {
+   "title": "مفتاح الحد",
+   "difficulty": "medium",
+   "objective": "تختار بين المستخدم وIP.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction keyFor(?array $user, string $ip): string\n{\n    return $user ? 'user:' . $user['id'] : 'ip:' . $ip;\n}\n\n$cases = [\n    ['مسجل', ['id' => 7], '1.1.1.1'],\n    ['زائر', null, '1.1.1.1'],\n    ['زائر تاني نفس IP', null, '1.1.1.1'],\n    ['زائر IP مختلف', null, '2.2.2.2'],\n];\n\nforeach ($cases as [$label, $user, $ip]) {\n    echo $label, ' → ', keyFor($user, $ip), \"\\n\";\n}\n\necho 'الزائران بيتشاركوا الحصة؟ ', keyFor(null, '1.1.1.1') === keyFor(null, '1.1.1.1') ? 'أيوه' : 'لأ', \"\\n\";",
+   "lines": [
+    [
+     "function keyFor(...)",
+     "اختيار المفتاح."
+    ],
+    [
+     "return $user ? 'user:...' : 'ip:...'",
+     "مستخدم أو IP."
+    ],
+    [
+     "echo 'الزائران ...'",
+     "نفس الحصة."
+    ]
+   ],
+   "output": "مسجل → user:7\nزائر → ip:1.1.1.1\nزائر تاني نفس IP → ip:1.1.1.1\nزائر IP مختلف → ip:2.2.2.2\nالزائران بيتشاركوا الحصة؟ أيوه"
+  },
+  {
+   "title": "حساب وقت الانتظار",
+   "difficulty": "hard",
+   "objective": "تطلع Retry-After.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction retryAfter(array $hits, int $now, int $max, int $seconds): int\n{\n    if (count($hits) < $max) {\n        return 0;\n    }\n    $oldest = min($hits);\n    $remaining = $seconds - ($now - $oldest);\n    return max(0, $remaining);\n}\n\n$hits = [10, 20, 30];\n\nforeach ([30, 45, 60, 70] as $now) {\n    $wait = retryAfter($hits, $now, 3, 60);\n    echo 'الوقت ', $now, ' → ', $wait > 0 ? 'انتظر ' . $wait . ' ثانية' : 'مسموح', \"\\n\";\n}",
+   "lines": [
+    [
+     "function retryAfter(...)",
+     "حساب الانتظار."
+    ],
+    [
+     "$seconds - ($now - $oldest)",
+     "أقدم طلب."
+    ],
+    [
+     "foreach ([30, 45, 60, 70])",
+     "أربع نقاط."
+    ]
+   ],
+   "output": "الوقت 30 → انتظر 40 ثانية\nالوقت 45 → انتظر 25 ثانية\nالوقت 60 → انتظر 10 ثانية\nالوقت 70 → مسموح"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "حد على IP فقط",
+   "lang": "php",
+   "wrong": "throttle:60,1 بدون by",
+   "whyWrong": "مستخدمين خلف NAT بيتشاركوا.",
+   "error": "حجب جماعي.",
+   "right": "by(user ?: ip)",
+   "prevent": "مفتاح حسب النوع."
+  },
+  {
+   "title": "حد عالي للدخول",
+   "lang": "php",
+   "wrong": "throttle:1000,1 على login",
+   "whyWrong": "تخمين سريع.",
+   "error": "اختراق حسابات.",
+   "right": "5 إلى 10 في الدقيقة",
+   "prevent": "حد ضيق للمصادقة."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "429 في الاختبارات",
+   "meaning": "حد منخفض أو كاش مش مشترك.",
+   "fix": "استخدم RateLimiter::clear أو بيئة اختبار."
+  },
+  {
+   "error": "الحد مش شغال بين سيرفرات",
+   "meaning": "كاش محلي لكل سيرفر.",
+   "fix": "كاش مشترك (redis)."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "مفتاح واضح.",
+   "رد 429 مع Retry-After.",
+   "حد ضيق للمصادقة."
+  ],
+  "should": [
+   "حدود لكل مسار ثقيل.",
+   "مراقبة التجاوزات."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "throttle:60,1",
+   "b": "RateLimiter::for",
+   "when": "الأول سريع، والتاني لمفتاح ورد مخصص."
+  },
+  {
+   "a": "perMinute",
+   "b": "perHour",
+   "when": "حسب حساسية المسار."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أضف حد 60 في الدقيقة.",
+   "hint": "throttle",
+   "lang": "php",
+   "solution": "Route::middleware('throttle:60,1')->group(...);"
+  },
+  {
+   "level": "medium",
+   "task": "حدد حد للدخول 5 في الدقيقة.",
+   "hint": "RateLimiter::for",
+   "lang": "php",
+   "solution": "RateLimiter::for('login', fn (Request $r) => Limit::perMinute(5)->by($r->ip()));"
+  },
+  {
+   "level": "hard",
+   "task": "أرجع رد 429 مخصص.",
+   "hint": "response",
+   "lang": "php",
+   "solution": "Limit::perMinute(60)->response(fn () => response()->json(['message' => 'طلبات كثيرة'], 429));"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه كود تجاوز الحد؟",
+   "options": [
+    "429",
+    "403",
+    "401",
+    "503"
+   ],
+   "answer": 0,
+   "whyRight": "Too Many Requests.",
+   "whyWrong": [
+    "صح.",
+    "ممنوع.",
+    "غير مصادق.",
+    "خدمة غير متاحة."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيحدد مين بيتحاسب على الحصة؟",
+   "options": [
+    "by",
+    "response",
+    "limit",
+    "middleware"
+   ],
+   "answer": 0,
+   "whyRight": "المفتاح.",
+   "whyWrong": [
+    "صح.",
+    "الرد.",
+    "العدد.",
+    "المسار."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "حد على IP وحده يكفي لكل الحالات.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "NAT بيجمع مستخدمين.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "كاش محلي على 3 سيرفرات بحد 60، إيه الفعلي؟",
+   "options": [
+    "180",
+    "60",
+    "20",
+    "0"
+   ],
+   "answer": 0,
+   "whyRight": "كل سيرفر بيعد لوحده.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "حدود متعددة",
+  "goal": "حدد حدودًا للـAPI العام والدخول ورفع الملفات.",
+  "requirements": [
+   "حد عام.",
+   "حد للدخول.",
+   "حد للرفع.",
+   "رد مخصص.",
+   "اختبار."
+  ],
+  "steps": [
+   "عرّف المحددات.",
+   "اربطها بالمسارات.",
+   "خصص الرد.",
+   "اختبر.",
+   "وثّق."
+  ],
+  "lang": "php",
+  "starter": "RateLimiter::for('api', ...);",
+  "solution": "// AppServiceProvider::boot\nRateLimiter::for('api', function (Request $request) {\n    return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());\n});\n\nRateLimiter::for('login', function (Request $request) {\n    return Limit::perMinute(5)\n        ->by($request->input('email') . '|' . $request->ip())\n        ->response(fn () => response()->json([\n            'message' => 'محاولات كثيرة، حاول بعد دقيقة',\n        ], 429));\n});\n\nRateLimiter::for('uploads', fn (Request $r) => Limit::perHour(30)->by($r->user()?->id ?: $r->ip()));\n\n// routes\nRoute::middleware('throttle:login')->post('/login', [LoginController::class, 'store']);\nRoute::middleware(['auth:sanctum', 'throttle:uploads'])->post('/uploads', [UploadController::class, 'store']);",
+  "solutionNotes": "مفتاح الدخول بيجمع البريد وIP، فمحاولات حسابات متعددة من نفس الجهاز بتتحسب مع بعض.",
+  "improvements": [
+   "أضف تنبيه عند تجاوز متكرر.",
+   "أضف كاش مشترك.",
+   "أضف اختبارات."
+  ],
+  "deliverable": "محددات + مسارات + اختبار."
+ },
+ "summary": [
+  "RateLimiter للحدود.",
+  "by للمفتاح.",
+  "429 مع Retry-After.",
+  "كاش مشترك للسيرفرات."
+ ],
+ "glossary": [
+  {
+   "ar": "حد",
+   "en": "Limit",
+   "meaning": "أقصى طلبات."
+  },
+  {
+   "ar": "مفتاح",
+   "en": "Key",
+   "meaning": "جهة الحساب."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Rate Limiting",
+   "url": "https://laravel.com/docs/11.x/routing#rate-limiting"
+  },
+  {
+   "title": "MDN — 429 Too Many Requests",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/middleware/creating_middleware",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أحدد حدودًا.",
+  "أخصص الرد.",
+  "أفرق بين الأنواع."
+ ]
+}

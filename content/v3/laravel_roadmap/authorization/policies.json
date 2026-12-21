@@ -1,0 +1,354 @@
+{
+ "id": "laravel_roadmap/authorization/policies",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "authorization",
+ "topicId": "authorization",
+ "lessonId": "policies",
+ "slug": "policies",
+ "titleAr": "السياسات",
+ "titleEn": "Policies",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 25,
+ "prerequisites": [
+  "laravel_roadmap/authorization/gates"
+ ],
+ "objectives": [
+  "تنشئ سياسة.",
+  "تربطها بموديل.",
+  "تستخدم before وcan في السياسة."
+ ],
+ "introduction": "لما التفويض بيتعلق بموديل واحد بأكتر من فعل، السياسة (Policy) هي التنظيم الصح: كلاس فيه ميثود لكل فعل (viewAny, view, create, update, delete) ومربوط بالموديل.",
+ "what": "الإنشاء:\nphp artisan make:policy PostPolicy --model=Post\n\nالشكل:\nclass PostPolicy {\n    public function update(User $user, Post $post): bool {\n        return $user->id === $post->user_id;\n    }\n}\n\nالربط: Laravel بيكتشف PostPolicy تلقائيًا لموديل Post، أو سجّلها في AuthServiceProvider أو باستخدام #[UsePolicy].\n\nالاستخدام:\n- $this->authorize('update', $post)\n- $user->can('update', $post)\n- middleware('can:update,post')\n- @can('update', $post)\n\nالسياسة بتدعم before(User $user) للاستثناءات، وviewAny لقائمة.",
+ "termEn": "Policies",
+ "why": "السياسة بتخلي صلاحيات الموديل في كلاس واحد بدل ما تتوزع على بوابات كتير، فتبقى قابلة للمراجعة والاختبار. ولما الموديل يكبر، إضافة فعل جديد بتبقى ميثود واضحة مش بوابة منسية. وده بيقلل احتمال نسيان تحقق في ميثود أو مسار جديد.",
+ "analogy": {
+  "text": "السياسة زي لائحة قسم كاملة: كل مادة فيها فعل واحد وشرط واضح، ومربوطة بقسم واحد بس.",
+  "examples": [
+   {
+    "scene": "لائحة القسم.",
+    "maps": "PostPolicy"
+   },
+   {
+    "scene": "مادة لكل فعل.",
+    "maps": "update/create"
+   },
+   {
+    "scene": "استثناء المدير.",
+    "maps": "before"
+   }
+  ],
+  "diagram": "User + Post ← PostPolicy::update ← bool",
+  "limits": "التشبيه مش بيوضح إن السياسة بتتقري تلقائيًا من اسم الموديل، فالاسم الغلط بيخليها مش شغالة."
+ },
+ "terms": [
+  {
+   "ar": "سياسة",
+   "en": "Policy",
+   "meaning": "كلاس صلاحيات لموديل."
+  },
+  {
+   "ar": "قائمة",
+   "en": "viewAny",
+   "meaning": "صلاحية عرض القائمة."
+  },
+  {
+   "ar": "قبل",
+   "en": "before",
+   "meaning": "استثناء يسبق الميثودات."
+  }
+ ],
+ "syntax": {
+  "code": "class PostPolicy\n{\n    public function viewAny(User $user): bool\n    {\n        return true;\n    }\n\n    public function update(User $user, Post $post): bool\n    {\n        return $user->id === $post->user_id || $user->is_editor;\n    }\n\n    public function delete(User $user, Post $post): bool\n    {\n        return $user->id === $post->user_id;\n    }\n\n    public function before(User $user): ?bool\n    {\n        return $user->is_admin ? true : null;\n    }\n}",
+  "lang": "php",
+  "notes": [
+   "ميثود لكل فعل.",
+   "before للاستثناء.",
+   "viewAny للقائمة."
+  ]
+ },
+ "examples": [
+  {
+   "title": "سياسة لموديل",
+   "difficulty": "easy",
+   "objective": "تطبق ثلاثة أفعال.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nclass PostPolicy\n{\n    public function view(User $u, array $post): bool { return true; }\n    public function update(User $u, array $post): bool { return $u->id === $post['user_id']; }\n    public function delete(User $u, array $post): bool { return $u->id === $post['user_id']; }\n}\n\nclass User\n{\n    public function __construct(public int $id, public bool $isAdmin = false) {}\n}\n\n$policy = new PostPolicy();\n$post = ['user_id' => 7];\n$owner = new User(7);\n$other = new User(8);\n\nforeach (['view', 'update', 'delete'] as $action) {\n    echo $action, ': صاحب=', $policy->$action($owner, $post) ? '✓' : '✗',\n        ' غيره=', $policy->$action($other, $post) ? '✓' : '✗', \"\\n\";\n}",
+   "lines": [
+    [
+     "class PostPolicy",
+     "ثلاثة أفعال."
+    ],
+    [
+     "$policy->$action($owner, $post)",
+     "استدعاء ديناميكي."
+    ],
+    [
+     "foreach (...) ...",
+     "مقارنة الصاحب وغيره."
+    ]
+   ],
+   "output": "view: صاحب=✓ غيره=✓\nupdate: صاحب=✓ غيره=✗\ndelete: صاحب=✓ غيره=✗"
+  },
+  {
+   "title": "before في السياسة",
+   "difficulty": "medium",
+   "objective": "تضيف استثناء مدير.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nclass User\n{\n    public function __construct(public int $id, public bool $isAdmin = false) {}\n}\n\nclass PostPolicy\n{\n    public function before(User $u): ?bool\n    {\n        return $u->isAdmin ? true : null;\n    }\n\n    public function update(User $u, array $post): bool\n    {\n        return $u->id === $post['user_id'];\n    }\n\n    public function allows(User $u, string $action, array $post): bool\n    {\n        $b = $this->before($u);\n        return $b ?? $this->$action($u, $post);\n    }\n}\n\n$policy = new PostPolicy();\n$post = ['user_id' => 7];\n\necho 'مدير: ', $policy->allows(new User(1, true), 'update', $post) ? 'مسموح' : 'ممنوع', \"\\n\";\necho 'صاحب: ', $policy->allows(new User(7), 'update', $post) ? 'مسموح' : 'ممنوع', \"\\n\";\necho 'غريب: ', $policy->allows(new User(9), 'update', $post) ? 'مسموح' : 'ممنوع', \"\\n\";",
+   "lines": [
+    [
+     "public function before(...)",
+     "استثناء."
+    ],
+    [
+     "$b ?? $this->$action(...)",
+     "before الأول."
+    ],
+    [
+     "echo 'مدير ...'",
+     "ثلاث حالات."
+    ]
+   ],
+   "output": "مدير: مسموح\nصاحب: مسموح\nغريب: ممنوع"
+  },
+  {
+   "title": "سياسة بحالات",
+   "difficulty": "hard",
+   "objective": "تربط الصلاحية بحالة الموديل.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction canEdit(array $user, array $post): bool\n{\n    if ($user['id'] !== $post['user_id']) {\n        return false;\n    }\n    if ($post['status'] === 'archived') {\n        return false;\n    }\n    if (!empty($post['locked_at'])) {\n        return false;\n    }\n    return true;\n}\n\n$user = ['id' => 7];\n$posts = [\n    ['status' => 'draft', 'user_id' => 7],\n    ['status' => 'archived', 'user_id' => 7],\n    ['status' => 'draft', 'user_id' => 7, 'locked_at' => '2026-01-01'],\n    ['status' => 'draft', 'user_id' => 9],\n];\n\nforeach ($posts as $i => $p) {\n    echo 'مقال ', $i + 1, ': ', canEdit($user, $p) ? 'مسموح' : 'ممنوع', \"\\n\";\n}",
+   "lines": [
+    [
+     "function canEdit(...)",
+     "شروط متعددة."
+    ],
+    [
+     "$post['status'] === 'archived'",
+     "حالة مؤرشفة."
+    ],
+    [
+     "!empty($post['locked_at'])",
+     "مقفول."
+    ]
+   ],
+   "output": "مقال 1: مسموح\nمقال 2: ممنوع\nمقال 3: ممنوع\nمقال 4: ممنوع"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "اسم سياسة لا يطابق الموديل",
+   "lang": "php",
+   "wrong": "PostPolicy لموديل Article",
+   "whyWrong": "الاكتشاف التلقائي بيفشل.",
+   "error": "403 دايماً.",
+   "right": "ArticlePolicy أو تسجيل صريح.",
+   "prevent": "التزم بالتسمية."
+  },
+  {
+   "title": "before بترجع false",
+   "lang": "php",
+   "wrong": "return $user->isAdmin;",
+   "whyWrong": "بتمنع غير المدير من كل شيء.",
+   "error": "منع الجميع.",
+   "right": "null للمتابعة.",
+   "prevent": "null مش false."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "السياسة مش شغالة",
+   "meaning": "الاسم أو مكان الكلاس.",
+   "fix": "راجع app/Policies والاكتشاف."
+  },
+  {
+   "error": "viewAny بتفشل",
+   "meaning": "مش معرّفة.",
+   "fix": "أضف الميثود."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "كلاس لكل موديل.",
+   "before بيرجع null.",
+   "اختبارات."
+  ],
+  "should": [
+   "تسجيل صريح للسياسات.",
+   "توثيق الصلاحيات."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "Policy",
+   "b": "Gate",
+   "when": "Policy لموديل بأفعال كثيرة، وGate لدالة واحدة."
+  },
+  {
+   "a": "viewAny",
+   "b": "view",
+   "when": "viewAny للقائمة، وview لعنصر."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أنشئ سياسة للمقال.",
+   "hint": "make:policy",
+   "lang": "bash",
+   "solution": "php artisan make:policy PostPolicy --model=Post"
+  },
+  {
+   "level": "medium",
+   "task": "اكتب update في السياسة.",
+   "hint": "User $user, Post $post",
+   "lang": "php",
+   "solution": "public function update(User $user, Post $post): bool { return $user->id === $post->user_id; }"
+  },
+  {
+   "level": "hard",
+   "task": "أضف استثناء مدير.",
+   "hint": "before",
+   "lang": "php",
+   "solution": "public function before(User $user): ?bool { return $user->is_admin ? true : null; }"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيربط السياسة بالموديل؟",
+   "options": [
+    "اسم الكلاس",
+    "المسار",
+    "الكنترولر",
+    "الجدول"
+   ],
+   "answer": 0,
+   "whyRight": "اكتشاف بالاسم.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه ميثود عرض القائمة؟",
+   "options": [
+    "viewAny",
+    "view",
+    "index",
+    "list"
+   ],
+   "answer": 0,
+   "whyRight": "اسم قياسي.",
+   "whyWrong": [
+    "صح.",
+    "لعرض عنصر.",
+    "مش سياسة.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "before في السياسة بترجع null للمتابعة.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 0,
+   "whyRight": "السلوك القياسي.",
+   "whyWrong": [
+    "صح.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "سياسة باسم غلط لموديل، إيه النتيجة؟",
+   "options": [
+    "403 دايماً",
+    "تعمل عادي",
+    "خطأ 500",
+    "تتجاهل"
+   ],
+   "answer": 0,
+   "whyRight": "مش هتتلقى.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "سياسة مقال كاملة",
+  "goal": "نفذ PostPolicy بكل الأفعال وربطها بالمسارات.",
+  "requirements": [
+   "viewAny/view/create/update/delete.",
+   "before للمدير.",
+   "مسارات محمية.",
+   "اختبارات."
+  ],
+  "steps": [
+   "أنشئ السياسة.",
+   "اكتب الأفعال.",
+   "اربط المسارات.",
+   "اختبر.",
+   "وثّق."
+  ],
+  "lang": "php",
+  "starter": "php artisan make:policy PostPolicy --model=Post",
+  "solution": "class PostPolicy\n{\n    public function viewAny(User $user): bool\n    {\n        return true;\n    }\n\n    public function view(User $user, Post $post): bool\n    {\n        return $post->status === 'published' || $user->id === $post->user_id;\n    }\n\n    public function create(User $user): bool\n    {\n        return $user->hasVerifiedEmail();\n    }\n\n    public function update(User $user, Post $post): bool\n    {\n        return $user->id === $post->user_id && $post->status !== 'archived';\n    }\n\n    public function delete(User $user, Post $post): bool\n    {\n        return $user->id === $post->user_id;\n    }\n\n    public function before(User $user): ?bool\n    {\n        return $user->is_admin ? true : null;\n    }\n}",
+  "solutionNotes": "create بياخد المستخدم فقط لأنه مش مربوط بعنصر موجود.",
+  "improvements": [
+   "أضف سياسة للتعليقات.",
+   "أضف اختبارات.",
+   "أضف سجل تدقيق."
+  ],
+  "deliverable": "سياسة + مسارات + اختبارات."
+ },
+ "summary": [
+  "السياسة لموديل.",
+  "ميثود لكل فعل.",
+  "before للاستثناء.",
+  "اكتشاف بالاسم."
+ ],
+ "glossary": [
+  {
+   "ar": "سياسة",
+   "en": "Policy",
+   "meaning": "كلاس صلاحيات موديل."
+  },
+  {
+   "ar": "قائمة",
+   "en": "viewAny",
+   "meaning": "عرض القائمة."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Policies",
+   "url": "https://laravel.com/docs/11.x/authorization#creating-policies"
+  },
+  {
+   "title": "Laravel — Policy Filters",
+   "url": "https://laravel.com/docs/11.x/authorization#policy-filters"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/authorization/middleware_auth",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أنشئ سياسة.",
+  "أربطها بموديل.",
+  "أستخدم before."
+ ]
+}

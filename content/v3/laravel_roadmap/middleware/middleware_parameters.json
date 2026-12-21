@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/middleware/middleware_parameters",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "middleware",
+ "topicId": "middleware",
+ "lessonId": "middleware_parameters",
+ "slug": "middleware-parameters",
+ "titleAr": "معاملات الوسيط",
+ "titleEn": "Middleware Parameters",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 20,
+ "prerequisites": [
+  "laravel_roadmap/middleware/middleware_groups"
+ ],
+ "objectives": [
+  "تمرر معاملات لوسيط.",
+  "تستخدم معاملات متعددة.",
+  "تتحقق من صحتها."
+ ],
+ "introduction": "وسيط واحد بيخدم حالات كثيرة لو خد معاملات: دور مطلوب، حد أقصى، أو قائمة قيم. المعاملات بتوفر وسطاء منفصلين لكل حالة صغيرة.",
+ "what": "الشكل:\npublic function handle(Request $request, Closure $next, string $role): Response\n\nفي المسار:\nRoute::middleware('role:admin')->group(...);\n\nمعاملات متعددة بفواصل في المسار، ومتغيرات في الوسيط:\nRoute::middleware('role:admin,editor')->...\npublic function handle($request, $next, string ...$roles)\n\nمعامل افتراضي:\npublic function handle($request, $next, string $role = 'user')\n\nتنبيه: المعاملات نصية دايماً، فلو محتاج رقم حوّله بنفسك مع تحقق.",
+ "termEn": "Middleware Parameters",
+ "why": "بدون معاملات، كل اختلاف صغير بيحتاج وسيط جديد، والكود بيتكرر وبيتباعد. المعاملات بتحافظ على منطق واحد في مكان واحد. لكن المعامل جاي من تعريف المسار، فلازم تتحقق منه لو ممكن ييجي من إعداد خارجي أو يتحول لرقم.",
+ "analogy": {
+  "text": "الوسيط زي حارس عنده تعليمات فيها خانة: الدور المطلوب. نفس الحارس بيخدم أبواب كتير بخانة مختلفة.",
+  "examples": [
+   {
+    "scene": "خانة الدور.",
+    "maps": "role:admin"
+   },
+   {
+    "scene": "أكتر من دور.",
+    "maps": "admin,editor"
+   },
+   {
+    "scene": "قيمة افتراضية.",
+    "maps": "= 'user'"
+   }
+  ],
+  "diagram": "middleware('role:admin,editor') ← handle(..., ...$roles)",
+  "limits": "التشبيه مش بيوضح إن المعاملات بتتحلل كنص من تعريف المسار، فمفيش تحقق تلقائي منها."
+ },
+ "terms": [
+  {
+   "ar": "معامل",
+   "en": "Parameter",
+   "meaning": "قيمة تمرر للوسيط."
+  },
+  {
+   "ar": "متغيرات",
+   "en": "Variadic",
+   "meaning": "عدد غير محدد من المعاملات."
+  },
+  {
+   "ar": "افتراضي",
+   "en": "Default",
+   "meaning": "قيمة لو مش موجود."
+  }
+ ],
+ "syntax": {
+  "code": "class EnsureUserHasRole\n{\n    public function handle(Request $request, Closure $next, string ...$roles): Response\n    {\n        $user = $request->user();\n\n        if (!$user || !in_array($user->role, $roles, true)) {\n            abort(403, 'غير مسموح');\n        }\n\n        return $next($request);\n    }\n}\n\n// المسار\nRoute::middleware('role:admin,editor')->group(function () {\n    Route::get('/editor', [EditorController::class, 'index']);\n});",
+  "lang": "php",
+  "notes": [
+   "...$roles لمعاملات متعددة.",
+   "in_array صارمة.",
+   "abort(403) للرفض."
+  ]
+ },
+ "examples": [
+  {
+   "title": "وسيط بمعامل واحد",
+   "difficulty": "easy",
+   "objective": "تتحقق من دور محدد.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction handle(array $user, string $required, callable $next): string\n{\n    if (($user['role'] ?? '') !== $required) {\n        return '403 ممنوع';\n    }\n    return $next();\n}\n\n$next = fn () => 'دخول';\n$cases = [\n    ['مدير', ['role' => 'admin']],\n    ['محرر', ['role' => 'editor']],\n    ['زائر', []],\n];\n\nforeach ($cases as [$label, $user]) {\n    echo $label, ' → ', handle($user, 'admin', $next), \"\\n\";\n}",
+   "lines": [
+    [
+     "function handle(...)",
+     "وسيط بمعامل."
+    ],
+    [
+     "!== $required",
+     "المقارنة."
+    ],
+    [
+     "foreach ($cases ...)",
+     "ثلاث حالات."
+    ]
+   ],
+   "output": "مدير → دخول\nمحرر → 403 ممنوع\nزائر → 403 ممنوع"
+  },
+  {
+   "title": "معاملات متعددة",
+   "difficulty": "medium",
+   "objective": "تسمح بأكتر من دور.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction handle(array $user, array $roles, callable $next): string\n{\n    $role = $user['role'] ?? null;\n\n    if ($role === null) {\n        return '403 زائر';\n    }\n    if (!in_array($role, $roles, true)) {\n        return '403 دور غير مسموح';\n    }\n    return $next();\n}\n\n$next = fn () => 'دخول';\n$roles = ['admin', 'editor'];\n\nforeach (['admin', 'editor', 'viewer'] as $role) {\n    echo $role, ' → ', handle(['role' => $role], $roles, $next), \"\\n\";\n}\necho 'زائر → ', handle([], $roles, $next), \"\\n\";",
+   "lines": [
+    [
+     "function handle(...)",
+     "قائمة أدوار."
+    ],
+    [
+     "in_array($role, $roles, true)",
+     "مطابقة صارمة."
+    ],
+    [
+     "foreach (['admin', ...])",
+     "أربع حالات."
+    ]
+   ],
+   "output": "admin → دخول\neditor → دخول\nviewer → 403 دور غير مسموح\nزائر → 403 زائر"
+  },
+  {
+   "title": "تحويل معامل رقمي",
+   "difficulty": "hard",
+   "objective": "تتحقق من معامل نصي قبل استخدامه.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction parseLimit(?string $raw, int $default = 60, int $max = 300): int\n{\n    if ($raw === null || $raw === '') {\n        return $default;\n    }\n    if (!ctype_digit($raw)) {\n        return $default;\n    }\n    return min((int) $raw, $max);\n}\n\nforeach ([null, '30', '0', '9999', 'abc', '-5'] as $raw) {\n    echo var_export($raw, true), ' → ', parseLimit($raw), \"\\n\";\n}",
+   "lines": [
+    [
+     "function parseLimit(...)",
+     "تحويل آمن."
+    ],
+    [
+     "ctype_digit($raw)",
+     "أرقام فقط."
+    ],
+    [
+     "min((int) $raw, $max)",
+     "حد أقصى."
+    ]
+   ],
+   "output": "NULL → 60\n'30' → 30\n'0' → 0\n'9999' → 300\n'abc' → 60\n'-5' → 60"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "مقارنة غير صارمة",
+   "lang": "php",
+   "wrong": "in_array($role, $roles)",
+   "whyWrong": "0 == 'admin' قد تنجح.",
+   "error": "تجاوز صلاحيات.",
+   "right": "in_array(..., true)",
+   "prevent": "strict دايماً."
+  },
+  {
+   "title": "تحويل رقم بدون تحقق",
+   "lang": "php",
+   "wrong": "(int) $request->limit",
+   "whyWrong": "'abc' بتبقى 0.",
+   "error": "سلوك غريب.",
+   "right": "تحقق ثم حوّل.",
+   "prevent": "ctype_digit أو validate."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الوسيط بيرفض الكل",
+   "meaning": "المعامل مش متبعت أو فيه مسافة.",
+   "fix": "راجع تعريف المسار."
+  },
+  {
+   "error": "معامل متعدد مش شغال",
+   "meaning": "التوقيع مش variadic.",
+   "fix": "استخدم ...$roles."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "in_array صارمة.",
+   "تحقق من المعامل.",
+   "قيمة افتراضية."
+  ],
+  "should": [
+   "أسماء أدوار ثابتة.",
+   "اختبارات."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "معامل واحد",
+   "b": "variadic",
+   "when": "الأول لدور، والتاني لقائمة أدوار."
+  },
+  {
+   "a": "middleware param",
+   "b": "config",
+   "when": "الأول للمسار، والتاني لإعداد عام."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "مرر دور للوسيط.",
+   "hint": "role:admin",
+   "lang": "php",
+   "solution": "Route::middleware('role:admin')->group(...);"
+  },
+  {
+   "level": "medium",
+   "task": "اقبل دورين.",
+   "hint": "فواصل",
+   "lang": "php",
+   "solution": "Route::middleware('role:admin,editor')->group(...);"
+  },
+  {
+   "level": "hard",
+   "task": "اكتب توقيع variadic.",
+   "hint": "...$roles",
+   "lang": "php",
+   "solution": "public function handle(Request $request, Closure $next, string ...$roles): Response"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إزاي بتمرر معاملين؟",
+   "options": [
+    "role:admin,editor",
+    "role:admin|editor",
+    "role[admin,editor]",
+    "role=admin"
+   ],
+   "answer": 0,
+   "whyRight": "بفواصل.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه نوع المعامل في الوسيط؟",
+   "options": [
+    "نص",
+    "رقم",
+    "مصفوفة",
+    "كائن"
+   ],
+   "answer": 0,
+   "whyRight": "بيوصل كنص.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "in_array بدون strict آمنة للأدوار.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "مقارنة مرنة.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "معامل 'abc' اتحول لرقم بـ(int)، إيه القيمة؟",
+   "options": [
+    "0",
+    "1",
+    "null",
+    "خطأ"
+   ],
+   "answer": 0,
+   "whyRight": "تحويل نصي غير رقمي.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "وسيط أدوار",
+  "goal": "اكتب وسيط يقبل قائمة أدوار ويسجل الرفض.",
+  "requirements": [
+   "variadic.",
+   "strict.",
+   "تسجيل.",
+   "اختبار.",
+   "توثيق."
+  ],
+  "steps": [
+   "اكتب الوسيط.",
+   "سجله.",
+   "استخدمه.",
+   "اختبر.",
+   "وثّق."
+  ],
+  "lang": "php",
+  "starter": "public function handle(Request $request, Closure $next, string ...$roles)",
+  "solution": "class EnsureUserHasRole\n{\n    public function handle(Request $request, Closure $next, string ...$roles): Response\n    {\n        $user = $request->user();\n\n        if (!$user || !in_array($user->role, $roles, true)) {\n            Log::notice('authz.denied', [\n                'user' => $user?->id,\n                'role' => $user?->role,\n                'required' => $roles,\n                'path' => $request->path(),\n            ]);\n\n            abort(403, 'غير مسموح');\n        }\n\n        return $next($request);\n    }\n}",
+  "solutionNotes": "تسجيل الرفض بيساعدك تكتشف محاولات وصول غير طبيعية.",
+  "improvements": [
+   "أضف اختبار لكل دور.",
+   "أضف تنبيه.",
+   "أضف توثيق."
+  ],
+  "deliverable": "وسيط + اختبار."
+ },
+ "summary": [
+  "المعاملات نصية.",
+  "variadic لقائمة.",
+  "strict دايماً.",
+  "تحقق قبل التحويل."
+ ],
+ "glossary": [
+  {
+   "ar": "معامل",
+   "en": "Parameter",
+   "meaning": "قيمة للوسيط."
+  },
+  {
+   "ar": "افتراضي",
+   "en": "Default",
+   "meaning": "قيمة بديلة."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Middleware Parameters",
+   "url": "https://laravel.com/docs/11.x/middleware#middleware-parameters"
+  },
+  {
+   "title": "PHP — Variadic Functions",
+   "url": "https://www.php.net/manual/en/functions.arguments.php#functions.variable-arg-list"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/service_container/binding",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أمرر معاملات.",
+  "أستخدم متعددة.",
+  "أتحقق منها."
+ ]
+}

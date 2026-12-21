@@ -1,0 +1,356 @@
+{
+ "id": "laravel_roadmap/api_auth/passport",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "api_auth",
+ "topicId": "api_auth",
+ "lessonId": "passport",
+ "slug": "passport",
+ "titleAr": "Passport",
+ "titleEn": "Laravel Passport",
+ "difficulty": "advanced",
+ "level": 5,
+ "estimatedMinutes": 28,
+ "prerequisites": [
+  "laravel_roadmap/api_auth/sanctum"
+ ],
+ "objectives": [
+  "تفرّق بين Sanctum وPassport.",
+  "تثبت Passport.",
+  "تفهم OAuth والـscopes."
+ ],
+ "introduction": "Passport تنفيذ OAuth2 كامل داخل Laravel. بتستخدمه لما تحتاج تفويض تطبيقات خارجية على حساب المستخدم: تطبيق طرف ثالث، أو مزود هوية لتطبيقات متعددة، مش مجرد توكن لتطبيقك.",
+ "what": "التثبيت:\ncomposer require laravel/passport\nphp artisan migrate\nphp artisan passport:install   (بينشئ مفاتيح التشفير وعملاء)\n\nفي الموديل: use Laravel\\Passport\\HasApiTokens;\n\nأنواع التفويض:\n- Authorization Code + PKCE: لتطبيقات المستخدمين (الأفضل).\n- Client Credentials: خدمة لخدمة بدون مستخدم.\n- Password Grant: مش مستحسن في OAuth 2.1.\n- Personal Access Token: للاختبار والأدوات الشخصية.\n\nالحماية: middleware('auth:api') وسكوب middleware('scope:read').\n\nالمفاتيح في storage/oauth-*.key ومتنسخهاش في git.",
+ "termEn": "Laravel Passport",
+ "why": "OAuth2 مش سهل التنفيذ الصح: مفاتيح، رموز تحديث، سكوبات، وإلغاء. Passport بيوفر التنفيذ القياسي، فتقدر تفوض تطبيقات خارجية بدون ما تسلم كلمة مرور المستخدم. لكنه أثقل من Sanctum، واختياره في مشروع مش محتاج OAuth بيضيف تعقيد بلا فايدة.",
+ "analogy": {
+  "text": "Sanctum زي مفتاح لشقتك، وPassport زي نظام تصاريح لشركة: كل زائر بياخد تصريح بمدة ونطاق محدد، وبيتصادق عليه عند البوابة.",
+  "examples": [
+   {
+    "scene": "تصريح بمدة.",
+    "maps": "expiry"
+   },
+   {
+    "scene": "نطاق التصريح.",
+    "maps": "scopes"
+   },
+   {
+    "scene": "إلغاء تصريح.",
+    "maps": "revoke"
+   }
+  ],
+  "diagram": "Client ← code ← token ← scope ← Resource",
+  "limits": "التشبيه مش بيوضح إن مفاتيح التشفير هي أصل الثقة، وضياعها بيلغي أمان النظام كله."
+ },
+ "terms": [
+  {
+   "ar": "تفويض",
+   "en": "Grant",
+   "meaning": "نوع تدفق OAuth."
+  },
+  {
+   "ar": "نطاق",
+   "en": "Scope",
+   "meaning": "صلاحية محددة."
+  },
+  {
+   "ar": "رمز تحديث",
+   "en": "Refresh Token",
+   "meaning": "رمز لتجديد الوصول."
+  }
+ ],
+ "syntax": {
+  "code": "// تثبيت\ncomposer require laravel/passport\nphp artisan migrate\nphp artisan passport:install\n\n// الموديل\nuse Laravel\\Passport\\HasApiTokens;\n\n// حماية\nRoute::middleware('auth:api')->get('/user', fn (Request $r) => $r->user());\n\nRoute::middleware(['auth:api', 'scope:posts.read'])->group(function () {\n    Route::get('/posts', [PostController::class, 'index']);\n});\n\n// إصدار توكن شخصي\n$token = $user->createToken('cli', ['posts.read'])->accessToken;",
+  "lang": "php",
+  "notes": [
+   "passport:install للمفاتيح.",
+   "auth:api للحماية.",
+   "scope للصلاحيات."
+  ]
+ },
+ "examples": [
+  {
+   "title": "مقارنة Sanctum وPassport",
+   "difficulty": "easy",
+   "objective": "تختار الأداة الصح.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction choose(bool $thirdPartyApps, bool $needsRefreshTokens, bool $simpleTokens): string\n{\n    if ($thirdPartyApps || $needsRefreshTokens) {\n        return 'Passport';\n    }\n    if ($simpleTokens) {\n        return 'Sanctum';\n    }\n    return 'Sanctum (أبسط)';\n}\n\n$cases = [\n    ['تطبيق موبايل خاص', false, false, true],\n    ['تطبيقات طرف ثالث', true, false, false],\n    ['رمز تحديث مطلوب', false, true, false],\n    ['SPA على نفس النطاق', false, false, true],\n];\n\nforeach ($cases as [$label, $third, $refresh, $simple]) {\n    echo $label, ' → ', choose($third, $refresh, $simple), \"\\n\";\n}",
+   "lines": [
+    [
+     "function choose(...)",
+     "قاعدة اختيار."
+    ],
+    [
+     "if ($thirdPartyApps || ...)",
+     "شرط Passport."
+    ],
+    [
+     "foreach ($cases ...)",
+     "أربع حالات."
+    ]
+   ],
+   "output": "تطبيق موبايل خاص → Sanctum\nتطبيقات طرف ثالث → Passport\nرمز تحديث مطلوب → Passport\nSPA على نفس النطاق → Sanctum"
+  },
+  {
+   "title": "فحص السكوب",
+   "difficulty": "medium",
+   "objective": "تحدد صلاحية بمسافة أو نقطة.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction hasScope(array $scopes, string $needed): bool\n{\n    return in_array($needed, $scopes, true);\n}\n\n$tokens = [\n    ['label' => 'قراءة', 'scopes' => ['posts.read', 'user.read']],\n    ['label' => 'كتابة', 'scopes' => ['posts.read', 'posts.write']],\n];\n\nforeach ($tokens as $t) {\n    echo $t['label'], ': قراءة=', hasScope($t['scopes'], 'posts.read') ? '✓' : '✗',\n        ' كتابة=', hasScope($t['scopes'], 'posts.write') ? '✓' : '✗', \"\\n\";\n}",
+   "lines": [
+    [
+     "function hasScope(...)",
+     "فحص النطاق."
+    ],
+    [
+     "in_array($needed, $scopes, true)",
+     "مطابقة دقيقة."
+    ],
+    [
+     "foreach ($tokens ...)",
+     "حالتان."
+    ]
+   ],
+   "output": "قراءة: قراءة=✓ كتابة=✗\nكتابة: قراءة=✓ كتابة=✓"
+  },
+  {
+   "title": "دورة حياة التوكن",
+   "difficulty": "hard",
+   "objective": "تحسب الانتهاء والتجديد.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction isExpired(int $issuedAt, int $now, int $ttlSeconds): bool\n{\n    return ($now - $issuedAt) >= $ttlSeconds;\n}\n\nfunction shouldRefresh(int $issuedAt, int $now, int $ttlSeconds, float $at = 0.8): bool\n{\n    return ($now - $issuedAt) >= $ttlSeconds * $at;\n}\n\n$issued = 0;\n$ttl = 3600;\n\nforeach ([100, 2900, 3500, 3700] as $now) {\n    echo 'بعد ', $now, ' ثانية → ',\n        'منتهي؟ ', isExpired($issued, $now, $ttl) ? 'أيوه' : 'لأ',\n        ' | جدد؟ ', shouldRefresh($issued, $now, $ttl) ? 'أيوه' : 'لأ', \"\\n\";\n}",
+   "lines": [
+    [
+     "function isExpired(...)",
+     "فحص الانتهاء."
+    ],
+    [
+     "function shouldRefresh(...)",
+     "تجديد مبكر."
+    ],
+    [
+     "foreach ([100, 2900, ...])",
+     "أربع نقاط زمنية."
+    ]
+   ],
+   "output": "بعد 100 ثانية → منتهي؟ لأ | جدد؟ لأ\nبعد 2900 ثانية → منتهي؟ لأ | جدد؟ أيوه\nبعد 3500 ثانية → منتهي؟ لأ | جدد؟ أيوه\nبعد 3700 ثانية → منتهي؟ أيوه | جدد؟ أيوه"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "مفاتيح في git",
+   "lang": "php",
+   "wrong": "إضافة storage/oauth-private.key للمستودع",
+   "whyWrong": "تسريب المفاتيح.",
+   "error": "تزوير توكنز.",
+   "right": "استثنِ المفاتيح وولّدها في النشر.",
+   "prevent": "راجع .gitignore."
+  },
+  {
+   "title": "Passport لمشروع بسيط",
+   "lang": "php",
+   "wrong": "Passport لتطبيق موبايل واحد",
+   "whyWrong": "تعقيد بلا فايدة.",
+   "error": "صيانة أصعب.",
+   "right": "Sanctum.",
+   "prevent": "اختر حسب الحاجة."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "invalid_client",
+   "meaning": "عميل مش موجود أو سر غلط.",
+   "fix": "راجع passport:client."
+  },
+  {
+   "error": "Unauthenticated",
+   "meaning": "guard غلط أو توكن منتهي.",
+   "fix": "راجع auth:api وexpiry."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "مفاتيح خارج git.",
+   "PKCE للتطبيقات العامة.",
+   "سكوبات محددة."
+  ],
+  "should": [
+   "انتهاء قصير للوصول.",
+   "سجل إلغاء."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "Sanctum",
+   "b": "Passport",
+   "when": "Sanctum بسيط، وPassport OAuth كامل."
+  },
+  {
+   "a": "authorization code",
+   "b": "client credentials",
+   "when": "الأول بمستخدم، والتاني خدمة لخدمة."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "ثبت Passport.",
+   "hint": "passport:install",
+   "lang": "bash",
+   "solution": "composer require laravel/passport && php artisan passport:install"
+  },
+  {
+   "level": "medium",
+   "task": "احمِ مسار بسكوب.",
+   "hint": "scope:",
+   "lang": "php",
+   "solution": "Route::middleware(['auth:api', 'scope:posts.read'])->get('/posts', ...);"
+  },
+  {
+   "level": "hard",
+   "task": "اشرح متى تختار Passport.",
+   "hint": "طرف ثالث",
+   "lang": "text",
+   "solution": "لما تحتاج تفويض تطبيقات خارجية على حساب المستخدم، أو رموز تحديث، أو مزود هوية لتطبيقات متعددة. لو التطبيق واحد وبيصدر توكنز له، Sanctum أبسط وأقل تعقيدًا."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه نوع التفويض الأفضل لتطبيق مستخدم عام؟",
+   "options": [
+    "Authorization Code + PKCE",
+    "Password Grant",
+    "Client Credentials",
+    "Implicit"
+   ],
+   "answer": 0,
+   "whyRight": "الأكثر أمانًا.",
+   "whyWrong": [
+    "صح.",
+    "مش مستحسن.",
+    "خدمة لخدمة.",
+    "قديم."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيمنع تسريب المفاتيح؟",
+   "options": [
+    "استثناؤها من git",
+    "تشفيرها في الكود",
+    "طباعتها",
+    "نسخها"
+   ],
+   "answer": 0,
+   "whyRight": "خارج المستودع.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "Passport أخف من Sanctum.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "Passport أثقل.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "توكن بسكوب posts.read بيحاول يكتب، إيه النتيجة؟",
+   "options": [
+    "403",
+    "200",
+    "401",
+    "500"
+   ],
+   "answer": 0,
+   "whyRight": "السكوب ناقص.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "مزود OAuth",
+  "goal": "جهز Passport لتفويض تطبيق خارجي بقراءة المقالات فقط.",
+  "requirements": [
+   "تثبيت.",
+   "عميل.",
+   "سكوب.",
+   "حماية.",
+   "توثيق التدفق."
+  ],
+  "steps": [
+   "ثبت.",
+   "أنشئ عميل.",
+   "عرّف سكوب.",
+   "احمِ المسار.",
+   "اختبر.",
+   "وثّق."
+  ],
+  "lang": "php",
+  "starter": "php artisan passport:install",
+  "solution": "// 1) التثبيت\n// composer require laravel/passport\n// php artisan migrate\n// php artisan passport:install\n\n// 2) الموديل\nuse Laravel\\Passport\\HasApiTokens;\n\n// 3) العميل\n// php artisan passport:client --public\n\n// 4) المسار\nRoute::middleware(['auth:api', 'scope:posts.read'])->group(function () {\n    Route::get('/api/posts', [PostController::class, 'index']);\n});\n\n// 5) الانتهاء في AppServiceProvider\nPassport::tokensExpireIn(now()->addHours(2));\nPassport::refreshTokensExpireIn(now()->addDays(30));",
+  "solutionNotes": "مدة وصول قصيرة مع رمز تحديث طويل هي التركيبة المعتادة.",
+  "improvements": [
+   "أضف سجل إلغاء.",
+   "أضف اختبار تدفق.",
+   "أضف صفحة موافقة."
+  ],
+  "deliverable": "إعداد + مسارات + توثيق."
+ },
+ "summary": [
+  "Passport = OAuth2 كامل.",
+  "auth:api وscope.",
+  "مفاتيح خارج git.",
+  "Sanctum أبسط عادة."
+ ],
+ "glossary": [
+  {
+   "ar": "نطاق",
+   "en": "Scope",
+   "meaning": "صلاحية محددة."
+  },
+  {
+   "ar": "رمز تحديث",
+   "en": "Refresh Token",
+   "meaning": "تجديد الوصول."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel Passport",
+   "url": "https://laravel.com/docs/11.x/passport"
+  },
+  {
+   "title": "OAuth 2.0 — RFC 6749",
+   "url": "https://datatracker.ietf.org/doc/html/rfc6749"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/api_routes/api_routing",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أفرق بين Sanctum وPassport.",
+  "أثبت Passport.",
+  "أفهم OAuth."
+ ]
+}
