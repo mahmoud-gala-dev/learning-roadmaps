@@ -1,0 +1,461 @@
+{
+  "id": "wordpress_plugins_roadmap/capabilities/custom_capabilities",
+  "lessonId": "custom_capabilities",
+  "slug": "custom_capabilities",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "capabilities",
+  "topicId": "capabilities",
+  "titleAr": "صلاحيات مخصصة",
+  "titleEn": "Custom Capabilities",
+  "termEn": "custom capability",
+  "level": 5,
+  "difficulty": "advanced",
+  "estimatedMinutes": 45,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/capabilities/current_user_can"
+  ],
+  "objectives": [
+    "تنشئ صلاحيات مخصصة لإضافتك.",
+    "تمنحها وتسحبها بأمان.",
+    "تربطها بأنواع محتوى مخصصة.",
+    "تتعامل مع صلاحيات الآخرين.",
+    "تتجنب المنح الدائم بالغلط."
+  ],
+  "terms": [
+    {
+      "ar": "صلاحية مخصصة",
+      "en": "custom capability",
+      "meaning": "إذن بتعرّفه إضافتك."
+    },
+    {
+      "ar": "منح",
+      "en": "grant",
+      "meaning": "إضافة صلاحية لدور."
+    },
+    {
+      "ar": "سحب",
+      "en": "revoke",
+      "meaning": "إزالة الصلاحية."
+    },
+    {
+      "ar": "صلاحيات الآخرين",
+      "en": "others caps",
+      "meaning": "صلاحيات التعامل مع محتوى الغير."
+    }
+  ],
+  "analogy": {
+    "text": "الصلاحية المخصصة زي مفتاح جديد تقصّه لمكتبك: مش موجود في المبنى كله، ومحدش يقدر يدخل إلا لو إنت عطيته.\n\nولو نسيت تسحبه من حد، المفتاح بيفضل معاه حتى بعد ما يغير شغله.",
+    "examples": [
+      {
+        "scene": "مفتاح جديد",
+        "maps": "custom capability"
+      },
+      {
+        "scene": "تسليم المفتاح",
+        "maps": "add_cap"
+      },
+      {
+        "scene": "استرجاع المفتاح",
+        "maps": "remove_cap"
+      }
+    ],
+    "diagram": "التفعيل → add_cap للأدوار → current_user_can في الكود → الإيقاف/الحذف → remove_cap.",
+    "limits": "التشبيه مش بيوضح إن الصلاحيات بتتخزن في القاعدة لكل دور، فمنحها في كل تحميل بيكتب في القاعدة كل طلب."
+  },
+  "what": "الصلاحيات المخصصة:\n\n- عرّفها باسم واضح ببادئة: manage_kotobi.\n- امنحها عبر WP_Role::add_cap أو add_cap على الدور.\n- امنحها في التفعيل مش في كل تحميل.\n- اسحبها عند الإيقاف/الحذف.\n- لأنواع المحتوى المخصصة: capability_type بيعمل مجموعة صلاحيات.\n- افحصها بـcurrent_user_can زي أي صلاحية.\n\nقاعدة: البادئة إلزامية، والمنح في دورة الحياة.",
+  "why": "الصلاحيات المخصصة بتخلي إضافتك تحترم الأدوار بدل الاعتماد على manage_options في كل حاجة.\n\nوالمنح العشوائي بيدي وصولًا دائمًا لناس مش المفروض، وده من أخطر أخطاء الإضافات.",
+  "introduction": "الدرس ده عن تعريف صلاحيات خاصة بإضافتك: إزاي تنشئها ببادئة واضحة، تمنحها وتسحبها في الوقت الصح، وتربطها بأنواع محتوى مخصصة بدون ما تسيب وصولًا دائمًا بالغلط.",
+  "syntax": {
+    "code": "<?php\n// عند التفعيل\nfunction kotobi_activate_caps(): void\n{\n    $admin = get_role('administrator');\n    $editor = get_role('editor');\n\n    if ($admin) {\n        $admin->add_cap('manage_kotobi');\n        $admin->add_cap('edit_kotobi_books');\n        $admin->add_cap('delete_others_kotobi_books');\n    }\n\n    if ($editor) {\n        $editor->add_cap('edit_kotobi_books');\n    }\n}\nregister_activation_hook(__FILE__, 'kotobi_activate_caps');\n\n// الاستخدام\nif (!current_user_can('manage_kotobi')) {\n    wp_die(esc_html__('غير مصرح', 'kotobi'), 403);\n}",
+    "lang": "php",
+    "notes": [
+      "بادئة في كل صلاحية.",
+      "get_role قبل المنح.",
+      "المنح في التفعيل.",
+      "سحب عند الحذف.",
+      "افحص بـcurrent_user_can."
+    ]
+  },
+  "examples": [
+    {
+      "title": "منح وسحب",
+      "difficulty": "medium",
+      "objective": "تدير الصلاحيات بأمان.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// منح وسحب صلاحية مخصصة\nfunction grantCap(array &$roles, string $role, string $cap, bool $grant = true): array\n{\n    if (!isset($roles[$role])) {\n        return ['ok' => false, 'reason' => 'الدور غير موجود'];\n    }\n\n    $has = in_array($cap, $roles[$role], true);\n\n    if ($grant && $has) {\n        return ['ok' => false, 'reason' => 'الصلاحية موجودة'];\n    }\n    if (!$grant && !$has) {\n        return ['ok' => false, 'reason' => 'الصلاحية مش موجودة'];\n    }\n\n    if ($grant) {\n        $roles[$role][] = $cap;\n    } else {\n        $roles[$role] = array_values(array_filter($roles[$role], fn ($c) => $c !== $cap));\n    }\n\n    return ['ok' => true, 'reason' => $grant ? 'تم المنح' : 'تم السحب'];\n}\n\n$roles = [\n    'editor' => ['read', 'edit_posts'],\n    'author' => ['read', 'edit_posts'],\n];\n\necho json_encode(grantCap($roles, 'editor', 'manage_kotobi'), JSON_UNESCAPED_UNICODE) . PHP_EOL;\necho json_encode(grantCap($roles, 'editor', 'manage_kotobi'), JSON_UNESCAPED_UNICODE) . PHP_EOL;\necho json_encode(grantCap($roles, 'author', 'manage_kotobi', false), JSON_UNESCAPED_UNICODE) . PHP_EOL;\necho json_encode(grantCap($roles, 'ghost', 'manage_kotobi'), JSON_UNESCAPED_UNICODE) . PHP_EOL;\n\necho 'محرر: ' . implode(', ', $roles['editor']) . PHP_EOL;",
+      "lines": [
+        [
+          "منح",
+          "لو مش موجودة."
+        ],
+        [
+          "تكرار",
+          "مرفوض."
+        ],
+        [
+          "سحب",
+          "لو موجودة."
+        ],
+        [
+          "دور مجهول",
+          "مرفوض."
+        ]
+      ],
+      "output": "{\"ok\":true,\"reason\":\"تم المنح\"}\n{\"ok\":false,\"reason\":\"الصلاحية موجودة\"}\n{\"ok\":false,\"reason\":\"الصلاحية مش موجودة\"}\n{\"ok\":false,\"reason\":\"الدور غير موجود\"}\nمحرر: read, edit_posts, manage_kotobi",
+      "experiments": [
+        {
+          "change": "امنح في كل تحميل",
+          "result": "كتابة زايدة في القاعدة."
+        },
+        {
+          "change": "اسحب من دور مش موجود",
+          "result": "رسالة واضحة."
+        }
+      ]
+    },
+    {
+      "title": "مجموعة صلاحيات نوع محتوى",
+      "difficulty": "medium",
+      "objective": "تبني الصلاحيات التسع.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// صلاحيات مخصصة مرتبطة بأنواع محتوى\nfunction buildCaps(string $singular, string $plural): array\n{\n    return [\n        'edit_' . $singular,\n        'read_' . $singular,\n        'delete_' . $singular,\n        'edit_' . $plural,\n        'edit_others_' . $plural,\n        'publish_' . $plural,\n        'read_private_' . $plural,\n        'delete_' . $plural,\n        'delete_others_' . $plural,\n    ];\n}\n\n$caps = buildCaps('kotobi_book', 'kotobi_books');\n\nforeach ($caps as $i => $cap) {\n    echo ($i + 1) . '. ' . $cap . PHP_EOL;\n}\necho 'العدد: ' . count($caps) . PHP_EOL;\n\n$adminOnly = array_filter($caps, fn ($c) => str_contains($c, 'others') || str_contains($c, 'private'));\necho 'للمدير بس: ' . count($adminOnly) . PHP_EOL;",
+      "lines": [
+        [
+          "مفرد",
+          "edit_book."
+        ],
+        [
+          "جمع",
+          "edit_books."
+        ],
+        [
+          "آخرين",
+          "others."
+        ],
+        [
+          "خاص",
+          "private."
+        ]
+      ],
+      "output": "1. edit_kotobi_book\n2. read_kotobi_book\n3. delete_kotobi_book\n4. edit_kotobi_books\n5. edit_others_kotobi_books\n6. publish_kotobi_books\n7. read_private_kotobi_books\n8. delete_kotobi_books\n9. delete_others_kotobi_books\nالعدد: 9\nللمدير بس: 3",
+      "experiments": [
+        {
+          "change": "استخدم capability_type",
+          "result": "نفس المجموعة تلقائيًا."
+        },
+        {
+          "change": "امنح others للمحرر",
+          "result": "يقدر يعدل محتوى غيره."
+        }
+      ]
+    },
+    {
+      "title": "فحص الحذف",
+      "difficulty": "hard",
+      "objective": "تفصل بين حذف ملكك وحذف غيرك.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// فحص إمكانية الحذف بصلاحيات مخصصة\nfunction canDelete(array $userCaps, string $cap, bool $isOwner): bool\n{\n    if (!in_array($cap, $userCaps, true)) {\n        return false;\n    }\n\n    if ($isOwner) {\n        return true;\n    }\n\n    return in_array(str_replace('delete_', 'delete_others_', $cap), $userCaps, true);\n}\n\n$userCaps = ['read', 'delete_kotobi_books'];\n\n$cases = [\n    ['name' => 'صاحب', 'owner' => true],\n    ['name' => 'محرر', 'owner' => false],\n];\n\nforeach ($cases as $case) {\n    echo $case['name'] . ': ' . (canDelete($userCaps, 'delete_kotobi_books', $case['owner']) ? 'مسموح' : 'مرفوض') . PHP_EOL;\n}\n\n$adminCaps = ['read', 'delete_kotobi_books', 'delete_others_kotobi_books'];\necho 'مدير على محتوى غيره: ' . (canDelete($adminCaps, 'delete_kotobi_books', false) ? 'مسموح' : 'مرفوض') . PHP_EOL;",
+      "lines": [
+        [
+          "أساسية",
+          "delete_."
+        ],
+        [
+          "ملكية",
+          "صاحب."
+        ],
+        [
+          "آخرين",
+          "delete_others_."
+        ],
+        [
+          "قرار",
+          "نعم/لأ."
+        ]
+      ],
+      "output": "صاحب: مسموح\nمحرر: مرفوض\nمدير على محتوى غيره: مسموح",
+      "experiments": [
+        {
+          "change": "أضف delete_others للمحرر",
+          "result": "المحرر يبقى مسموح."
+        },
+        {
+          "change": "شيل delete_ من الأساسية",
+          "result": "الكل مرفوض."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "منح في كل تحميل",
+      "lang": "php",
+      "wrong": "add_action('init', function () { get_role('editor')->add_cap('manage_kotobi'); });",
+      "whyWrong": "بيكتب في القاعدة كل طلب.",
+      "error": "بطء وكتابة زايدة",
+      "right": "register_activation_hook(__FILE__, 'kotobi_activate_caps');",
+      "prevent": "المنح في دورة الحياة."
+    },
+    {
+      "title": "بدون بادئة",
+      "lang": "php",
+      "wrong": "add_cap('manage');",
+      "whyWrong": "اسم عام بيتعارض مع إضافات تانية.",
+      "error": "تعارض صلاحيات",
+      "right": "add_cap('manage_kotobi');",
+      "prevent": "بادئة دائمًا."
+    },
+    {
+      "title": "نسيان السحب",
+      "lang": "php",
+      "wrong": "منح بدون سحب عند الحذف",
+      "whyWrong": "الصلاحية بتفضل في القاعدة بعد إزالة الإضافة.",
+      "error": "بقايا صلاحيات",
+      "right": "remove_cap في uninstall.php.",
+      "prevent": "تنظيف كامل."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "الصلاحية مش شغالة",
+      "meaning": "الدور مش موجود أو المنح مش حصل.",
+      "fix": "راجع التفعيل والأدوار."
+    },
+    {
+      "error": "مستخدم بيفقد وصول",
+      "meaning": "سحب بالغلط.",
+      "fix": "راجع سجل التغييرات."
+    },
+    {
+      "error": "صلاحيات مكررة",
+      "meaning": "منح متكرر.",
+      "fix": "افحص الوجود أولًا."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "بادئة.",
+      "منح في التفعيل.",
+      "سحب عند الحذف.",
+      "فحص بـcurrent_user_can."
+    ],
+    "should": [
+      "توثيق الصلاحيات.",
+      "خريطة أفعال.",
+      "اختبار بالأدوار."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "صلاحية عامة",
+      "b": "صلاحية مخصصة",
+      "when": "الثانية أدق لإضافة."
+    },
+    {
+      "a": "add_cap",
+      "b": "remove_cap",
+      "when": "الأول منح؛ التاني سحب."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "منح",
+      "level": "easy",
+      "task": "امنح manage_kotobi للمدير في التفعيل.",
+      "hint": "get_role + add_cap.",
+      "solution": "<?php\nregister_activation_hook(__FILE__, function (): void {\n    $admin = get_role('administrator');\n    if ($admin) {\n        $admin->add_cap('manage_kotobi');\n    }\n});",
+      "tests": [
+        "هوك",
+        "منح"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "سحب",
+      "level": "medium",
+      "task": "اسحب الصلاحية عند الحذف.",
+      "hint": "remove_cap.",
+      "solution": "<?php\nforeach (['administrator', 'editor'] as $roleName) {\n    $role = get_role($roleName);\n    if ($role) {\n        $role->remove_cap('manage_kotobi');\n    }\n}",
+      "tests": [
+        "أدوار",
+        "سحب"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "مجموعة",
+      "level": "hard",
+      "task": "ابنِ مجموعة صلاحيات لنوع محتوى مخصص.",
+      "hint": "مفرد وجمع.",
+      "solution": "<?php\nfunction caps(string $s, string $p): array {\n    return [\"edit_$s\", \"read_$s\", \"delete_$s\", \"edit_{$p}\", \"edit_others_{$p}\", \"publish_{$p}\", \"read_private_{$p}\", \"delete_{$p}\", \"delete_others_{$p}\"];\n}",
+      "tests": [
+        "مجموعة",
+        "بادئة"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إمتى تمنح الصلاحية المخصصة؟",
+      "options": [
+        "كل تحميل",
+        "عند التفعيل",
+        "عند العرض",
+        "أبدًا"
+      ],
+      "answer": 1,
+      "whyRight": "دورة الحياة.",
+      "whyWrong": [
+        "بطء.",
+        "الإجابة الصحيحة.",
+        "متأخر.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إيه اللي لازم يكون في اسم الصلاحية؟",
+      "options": [
+        "رقم",
+        "بادئة",
+        "شرطة",
+        "مسافة"
+      ],
+      "answer": 1,
+      "whyRight": "بادئة.",
+      "whyWrong": [
+        "مش ضروري.",
+        "الإجابة الصحيحة.",
+        "ممنوعة.",
+        "ممنوعة."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "الصلاحية بتتشال تلقائيًا عند حذف الإضافة.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "لازم remove_cap.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو منحت صلاحية لدور مش موجود؟",
+      "options": [
+        "خطأ فادح",
+        "مفيش تأثير",
+        "بتتحفظ",
+        "بتتمسح"
+      ],
+      "answer": 1,
+      "whyRight": "get_role بترجع null.",
+      "whyWrong": [
+        "مش دايمًا.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لسحب صلاحية نستخدم remove____.",
+      "answer": "_cap",
+      "whyRight": "remove_cap."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: add_cap('manage');",
+      "answer": "add_cap('manage_kotobi');",
+      "whyRight": "بادئة."
+    }
+  ],
+  "miniProject": {
+    "title": "صلاحيات كتبي",
+    "goal": "مجموعة صلاحيات مخصصة بمنح وسحب.",
+    "lang": "php",
+    "deliverable": "includes/caps.php.",
+    "requirements": [
+      "صلاحيات ببادئة kotobi_.",
+      "منح في التفعيل.",
+      "سحب عند الحذف.",
+      "خريطة أفعال.",
+      "اختبار بالأدوار."
+    ],
+    "steps": [
+      "عرّف الصلاحيات.",
+      "امنحها في التفعيل.",
+      "استخدمها في الكود.",
+      "اسحبها عند الحذف.",
+      "اختبر."
+    ],
+    "starter": "<?php\nregister_activation_hook(__FILE__, 'kotobi_caps_install');\n",
+    "solution": "<?php\nregister_activation_hook(__FILE__, 'kotobi_caps_install');\nregister_deactivation_hook(__FILE__, 'kotobi_caps_remove');\n\nfunction kotobi_caps_list(): array\n{\n    return [\n        'manage_kotobi',\n        'edit_kotobi_books',\n        'edit_others_kotobi_books',\n        'publish_kotobi_books',\n        'delete_kotobi_books',\n        'delete_others_kotobi_books',\n    ];\n}\n\nfunction kotobi_caps_install(): void\n{\n    $admin = get_role('administrator');\n    $editor = get_role('editor');\n\n    foreach (kotobi_caps_list() as $cap) {\n        if ($admin) {\n            $admin->add_cap($cap);\n        }\n    }\n\n    if ($editor) {\n        $editor->add_cap('edit_kotobi_books');\n        $editor->add_cap('publish_kotobi_books');\n    }\n}\n\nfunction kotobi_caps_remove(): void\n{\n    foreach (['administrator', 'editor'] as $roleName) {\n        $role = get_role($roleName);\n        if (!$role) {\n            continue;\n        }\n        foreach (kotobi_caps_list() as $cap) {\n            $role->remove_cap($cap);\n        }\n    }\n}",
+    "solutionNotes": "قائمة واحدة للصلاحيات بتستخدم في المنح والسحب، فمفيش صلاحية بتنسى.",
+    "improvements": [
+      "أضف صلاحية لكل نوع محتوى.",
+      "أضف سجل تغييرات.",
+      "أضف واجهة إدارة."
+    ]
+  },
+  "summary": [
+    "بادئة في الاسم.",
+    "منح في التفعيل.",
+    "سحب عند الحذف.",
+    "فحص بـcurrent_user_can.",
+    "توثيق الصلاحيات."
+  ],
+  "checklist": [
+    "أعرّف الصلاحيات.",
+    "أمنح في التفعيل.",
+    "أسحب عند الحذف.",
+    "أختبر بالأدوار."
+  ],
+  "glossary": [
+    {
+      "ar": "صلاحية",
+      "en": "capability",
+      "meaning": "إذن."
+    },
+    {
+      "ar": "منح",
+      "en": "grant",
+      "meaning": "إضافة."
+    },
+    {
+      "ar": "سحب",
+      "en": "revoke",
+      "meaning": "إزالة."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — Roles and Capabilities",
+      "url": "https://wordpress.org/documentation/article/roles-and-capabilities/"
+    },
+    {
+      "title": "WordPress — add_cap",
+      "url": "https://developer.wordpress.org/reference/classes/wp_role/add_cap/"
+    },
+    {
+      "title": "WordPress — Plugin Security",
+      "url": "https://developer.wordpress.org/plugins/security/"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/capabilities/custom_roles",
+  "nextNote": "الدرس الجاي عن إنشاء أدوار مخصصة.",
+  "contentVersion": "3.0"
+}
