@@ -22,7 +22,14 @@ try {
 } catch (e) {
   // a degraded sandbox can refuse to fork; the preview still works from the dist/ on disk
   const mf = (() => { try { return JSON.parse(fs.readFileSync(path.join(DIST, 'v3-data/index.json'), 'utf8')); } catch { return null; } })();
-  const head = (() => { try { return execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(); } catch { return 'unknown'; } })();
+  const head = (() => {
+    // read the ref directly: in a sandbox that cannot fork, spawning git fails too
+    try {
+      const ref = fs.readFileSync(path.join(ROOT, '.git/HEAD'), 'utf8').trim();
+      const sha = ref.startsWith('ref: ') ? fs.readFileSync(path.join(ROOT, '.git', ref.slice(5)), 'utf8').trim() : ref;
+      return sha.slice(0, 7);
+    } catch { return 'unknown'; }
+  })();
   console.warn('!! split build did not run (' + (e.signal || e.code || e.message) + ') — FALLING BACK TO THE dist/ ON DISK');
   console.warn('!! that dist/ is: tree ' + head + ', ' + (mf ? mf.lessonCount + ' lessons, built ' + mf.generatedAt : 'manifest unreadable'));
   console.warn('!! if those numbers are not what you just merged, the preview you are about to publish is STALE');
