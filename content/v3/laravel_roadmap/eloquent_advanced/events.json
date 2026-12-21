@@ -1,0 +1,354 @@
+{
+ "id": "laravel_roadmap/eloquent_advanced/events",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "eloquent_advanced",
+ "topicId": "eloquent_advanced",
+ "lessonId": "events",
+ "slug": "model-events",
+ "titleAr": "أحداث الموديل",
+ "titleEn": "Model Events",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 25,
+ "prerequisites": [
+  "laravel_roadmap/eloquent_advanced/scopes"
+ ],
+ "objectives": [
+  "تعرف أحداث الموديل.",
+  "تربط حدث بمنطق.",
+  "تعرف متى تتجنب الأحداث."
+ ],
+ "introduction": "أحداث الموديل لحظات في حياة الصف: creating وcreated وupdating وdeleted. بتستخدمها لتنفيذ منطق تلقائي زي توليد slug أو تنظيف كاش، بدون تكرار الكود في الكنترولر.",
+ "what": "الأحداث الشائعة:\n- creating / created\n- updating / updated\n- saving / saved\n- deleting / deleted\n- retrieved\n\nالربط:\n1. داخل الموديل في booted().\n2. عبر Observers لفصل المنطق.\n\nتحذير: الأحداث مش بتشتغل مع تحديثات جماعية عبر الاستعلام (update() على الاستعلام)، لأنها بتتخطى الموديل.",
+ "termEn": "Model Events",
+ "why": "الأحداث بتضمن إن المنطق المرتبط بالصف بيحصل دايماً، زي توليد slug قبل الحفظ أو حذف الكاش بعد التحديث، حتى لو الحفظ جاي من مكان مختلف. لكن الاعتماد عليها في كل حاجة بيخلي السلوك غير واضح، ولازم تعرف إن التحديث الجماعي بيتخطاها، وإلا هتلاقي بيانات بدون المنطق المتوقع.",
+ "analogy": {
+  "text": "أحداث الموديل زي أجراس تنبيه في مستشفى: لما المريض يدخل، أو يتحرك، أو يخرج، فيه إجراء بيتنفذ تلقائياً في كل حالة.",
+  "examples": [
+   {
+    "scene": "جرس الدخول.",
+    "maps": "creating"
+   },
+   {
+    "scene": "إجراء بعد الخروج.",
+    "maps": "deleted"
+   },
+   {
+    "scene": "تنبيه بيتخطى حالة معينة.",
+    "maps": "تحديث جماعي بدون أحداث"
+   }
+  ],
+  "diagram": "creating → created → updating → updated → deleted",
+  "limits": "التشبيه مش بيوضح إن الأحداث بتتنفذ داخل عملية الحفظ، فأي خطأ فيها بيلغي العملية كلها."
+ },
+ "terms": [
+  {
+   "ar": "حدث",
+   "en": "Event",
+   "meaning": "لحظة في حياة الصف."
+  },
+  {
+   "ar": "مراقب",
+   "en": "Observer",
+   "meaning": "كلاس بيجمع مستمعي الأحداث."
+  },
+  {
+   "ar": "حفظ",
+   "en": "saving",
+   "meaning": "حدث قبل الحفظ."
+  }
+ ],
+ "syntax": {
+  "code": "protected static function booted(): void\n{\n    static::creating(function (Post $post) {\n        $post->slug = Str::slug($post->title);\n    });\n\n    static::deleted(function (Post $post) {\n        Cache::forget('posts.count');\n    });\n}\n\n// Observer\nphp artisan make:observer PostObserver --model=Post",
+  "lang": "php",
+  "notes": [
+   "booted للربط.",
+   "creating قبل الحفظ.",
+   "Observer لتنظيم."
+  ]
+ },
+ "examples": [
+  {
+   "title": "توليد slug قبل الحفظ",
+   "difficulty": "easy",
+   "objective": "تحاكي حدث creating بدالة.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction slugify(string $title): string\n{\n    $s = mb_strtolower(trim($title));\n    $s = preg_replace('/[^\\p{L}\\p{N}]+/u', '-', $s);\n    return trim($s, '-');\n}\n\n$titles = ['أساسيات Laravel', '  Eloquent  العلاقات  ', 'PHP 8.4'];\nforeach ($titles as $t) {\n    echo $t, ' → ', slugify($t), \"\\n\";\n}",
+   "lines": [
+    [
+     "function slugify(...)",
+     "منطق قبل الحفظ."
+    ],
+    [
+     "preg_replace('/[^\\p{L}\\p{N}]+/u', '-', $s)",
+     "استبدال الرموز."
+    ],
+    [
+     "echo $t, ' → ', ...",
+     "النتيجة."
+    ]
+   ],
+   "output": "أساسيات Laravel → أساسيات-laravel\n  Eloquent  العلاقات   → eloquent-العلاقات\nPHP 8.4 → php-8-4"
+  },
+  {
+   "title": "ترتيب الأحداث",
+   "difficulty": "medium",
+   "objective": "تشوف تسلسل التنفيذ.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$log = [];\n$handlers = [\n    'creating' => function () use (&$log) { $log[] = 'creating: توليد slug'; },\n    'created' => function () use (&$log) { $log[] = 'created: إرسال إشعار'; },\n    'updating' => function () use (&$log) { $log[] = 'updating: تنظيف كاش'; },\n    'updated' => function () use (&$log) { $log[] = 'updated: تسجيل التغيير'; },\n];\n\n$handlers['creating']();\n$handlers['created']();\n$handlers['updating']();\n$handlers['updated']();\n\nforeach ($log as $i => $line) {\n    echo $i + 1, '. ', $line, \"\\n\";\n}\necho 'عدد الأحداث: ', count($log), \"\\n\";",
+   "lines": [
+    [
+     "$handlers = [...]",
+     "مستمعون بيقفلوا على $log بالمرجع."
+    ],
+    [
+     "$handlers['created']();",
+     "التنفيذ بالترتيب."
+    ],
+    [
+     "echo 'عدد الأحداث: ...'",
+     "4."
+    ]
+   ],
+   "output": "1. creating: توليد slug\n2. created: إرسال إشعار\n3. updating: تنظيف كاش\n4. updated: تسجيل التغيير\nعدد الأحداث: 4"
+  },
+  {
+   "title": "فخ التحديث الجماعي",
+   "difficulty": "hard",
+   "objective": "تقارن التحديث الفردي بالجماعي.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction updateOne(array $row, array $changes, bool $fireEvents): array\n{\n    $row = array_merge($row, $changes);\n    if ($fireEvents) {\n        $row['slug'] = 'slug-' . $row['id'];\n    }\n    return $row;\n}\n\nfunction updateMany(array $rows, array $changes): array\n{\n    return array_map(fn ($r) => array_merge($r, $changes), $rows);\n}\n\n$rows = [['id' => 1, 'title' => 'أ'], ['id' => 2, 'title' => 'ب']];\n\n$one = updateOne($rows[0], ['title' => 'ج'], true);\n$many = updateMany($rows, ['published' => true]);\n\necho 'فردي فيه slug؟ ', isset($one['slug']) ? 'أيوه' : 'لأ', \"\\n\";\necho 'جماعي فيه slug؟ ', isset($many[0]['slug']) ? 'أيوه' : 'لأ', \"\\n\";\necho 'عدد الصفوف في الجماعي: ', count($many), \"\\n\";",
+   "lines": [
+    [
+     "function updateOne(...)",
+     "تحديث يمر بالموديل."
+    ],
+    [
+     "function updateMany(...)",
+     "تحديث على الاستعلام."
+    ],
+    [
+     "echo 'جماعي فيه slug؟ ...'",
+     "لأ."
+    ]
+   ],
+   "output": "فردي فيه slug؟ أيوه\nجماعي فيه slug؟ لأ\nعدد الصفوف في الجماعي: 2"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "الاعتماد على الأحداث مع update جماعي",
+   "lang": "php",
+   "wrong": "Post::where('x', 1)->update([...])",
+   "whyWrong": "الأحداث مش بتشتغل.",
+   "error": "بيانات بدون slug.",
+   "right": "loop على الموديلات أو service.",
+   "prevent": "راجع طريقة التحديث."
+  },
+  {
+   "title": "منطق ثقيل في created",
+   "lang": "php",
+   "wrong": "إرسال إيميل داخل created",
+   "whyWrong": "بيبطأ الحفظ وبيحصل داخل العملية.",
+   "error": "بطء وفشل الحفظ.",
+   "right": "استخدم job في الطابور.",
+   "prevent": "الأحداث للمنطق السريع."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "slug فاضي",
+   "meaning": "حدث مش مسجل أو تحديث جماعي.",
+   "fix": "راجع booted وطريقة الحفظ."
+  },
+  {
+   "error": "إشعارات مكررة",
+   "meaning": "المستمع مسجل مرتين.",
+   "fix": "راجع Observers والـ providers."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "منطق سريع في الأحداث.",
+   "Observer للتنظيم.",
+   "اختبار الأحداث."
+  ],
+  "should": [
+   "استخدم jobs للمهام الثقيلة.",
+   "وثّق الأحداث."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "creating",
+   "b": "created",
+   "when": "creating قبل الحفظ للتعديل، وcreated بعده للإشعار."
+  },
+  {
+   "a": "حدث موديل",
+   "b": "حدث تطبيق",
+   "when": "أحداث الموديل للصف، وأحداث التطبيق للعمليات الأوسع."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "سجّل حدث creating يولد slug.",
+   "hint": "booted",
+   "lang": "php",
+   "solution": "static::creating(function (Post $post) {\n    $post->slug = Str::slug($post->title);\n});"
+  },
+  {
+   "level": "medium",
+   "task": "أنشئ Observer للمقالات.",
+   "hint": "artisan",
+   "lang": "php",
+   "solution": "php artisan make:observer PostObserver --model=Post"
+  },
+  {
+   "level": "hard",
+   "task": "اشرح لماذا التحديث الجماعي بيتخطى الأحداث.",
+   "hint": "SQL مباشر",
+   "lang": "text",
+   "solution": "التحديث الجماعي بيتنفذ كاستعلام SQL واحد بدون تحميل الموديلات، فمفيش كائنات تشغل أحداثها، ولذلك لا creating ولا updating بيتنفذوا."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه الحدث المناسب لتوليد slug؟",
+   "options": [
+    "creating",
+    "created",
+    "deleted",
+    "retrieved"
+   ],
+   "answer": 0,
+   "whyRight": "قبل الحفظ.",
+   "whyWrong": [
+    "صح.",
+    "بعد الحفظ متأخر.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيتخطى أحداث الموديل؟",
+   "options": [
+    "التحديث الجماعي",
+    "save()",
+    "create()",
+    "delete()"
+   ],
+   "answer": 0,
+   "whyRight": "بيشتغل على الاستعلام.",
+   "whyWrong": [
+    "صح.",
+    "بيشغل الأحداث.",
+    "بيشغل الأحداث.",
+    "بيشغل الأحداث."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "منطق ثقيل في الأحداث بيأثر على سرعة الحفظ.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 0,
+   "whyRight": "بيتنفذ داخل العملية.",
+   "whyWrong": [
+    "صح.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "لو حدث creating رمى استثناء، إيه اللي بيحصل للحفظ؟",
+   "options": [
+    "يفشل",
+    "ينجح",
+    "يتأجل",
+    "يتكرر"
+   ],
+   "answer": 0,
+   "whyRight": "الاستثناء بيلغي العملية.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "أحداث مقال",
+  "goal": "أضف أحداث: توليد slug، تنظيف كاش بعد الحذف، وإشعار في job بعد الإنشاء.",
+  "requirements": [
+   "حدث creating.",
+   "حدث deleted.",
+   "job للإشعار.",
+   "اختبار."
+  ],
+  "steps": [
+   "اكتب الأحداث.",
+   "أضف Observer.",
+   "أضف job.",
+   "اختبر.",
+   "وثّق."
+  ],
+  "lang": "php",
+  "starter": "// Post.php",
+  "solution": "protected static function booted(): void\n{\n    static::creating(fn (Post $p) => $p->slug = Str::slug($p->title));\n    static::created(fn (Post $p) => SendPostCreated::dispatch($p->id));\n    static::deleted(fn (Post $p) => Cache::forget('posts.count'));\n}",
+  "solutionNotes": "الأحداث السريعة في الموديل، والمهام الثقيلة في job، والكاش بيتنظف بعد الحذف.",
+  "improvements": [
+   "أضف اختبار أحداث.",
+   "أضف Observer.",
+   "أضف مراقبة الطابور."
+  ],
+  "deliverable": "موديل + job + مخرجات."
+ },
+ "summary": [
+  "أحداث لحظات الصف.",
+  "creating قبل created.",
+  "Observer للتنظيم.",
+  "التحديث الجماعي بيتخطى."
+ ],
+ "glossary": [
+  {
+   "ar": "حدث",
+   "en": "Event",
+   "meaning": "لحظة في حياة الصف."
+  },
+  {
+   "ar": "مراقب",
+   "en": "Observer",
+   "meaning": "كلاس مستمعين."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Model Events",
+   "url": "https://laravel.com/docs/11.x/eloquent#events"
+  },
+  {
+   "title": "Laravel — Observers",
+   "url": "https://laravel.com/docs/11.x/eloquent#observers"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/eloquent_advanced/collections",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أعرف الأحداث.",
+  "أربط حدثاً.",
+  "أعرف الحدود."
+ ]
+}

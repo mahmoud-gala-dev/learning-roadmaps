@@ -1,0 +1,354 @@
+{
+ "id": "laravel_roadmap/validation/validation_basics",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "validation",
+ "topicId": "validation",
+ "lessonId": "validation_basics",
+ "slug": "validation-basics",
+ "titleAr": "أساسيات التحقق",
+ "titleEn": "Validation Basics",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "laravel_roadmap/request_handling/accessing_input"
+ ],
+ "objectives": [
+  "تتحقق من مدخلات الطلب.",
+  "تقرأ رسائل الأخطاء.",
+  "ترجع الأخطاء للفورم."
+ ],
+ "introduction": "التحقق هو الحاجز بين مدخلات المستخدم وقاعدة البيانات. Laravel بيوفّر validate() في الطلب، ولو فشل بيرجع المستخدم تلقائيًا بالأخطاء والقيم القديمة.",
+ "what": "الشكل الأساسي:\n\n$data = $request->validate([\n    'name' => 'required|string|max:255',\n    'email' => 'required|email|unique:users,email',\n]);\n\n- لو نجح، بيرجع المصفوفة المفلترة بس.\n- لو فشل في طلب ويب، بيرجع redirect مع $errors وold().\n- لو فشل في طلب JSON، بيرجع 422 مع الأخطاء.\n- $errors->first('email') و$errors->all().\n- @error('email') في Blade.\n\nالتحقق قبل أي كتابة في قاعدة البيانات.",
+ "termEn": "Validation Basics",
+ "why": "التحقق هو المكان اللي بتمنع فيه بيانات ناقصة أو مكررة أو ضارة من الوصول للقاعدة. القواعد الصريحة بتحمي من أخطاء المستخدم العادية ومن محاولات الحقن، وبترجع رسائل مفهومة بدل خطأ 500. والاعتماد على validate بيرجع الحقول المفلترة، فبيقلل خطر التحديث الجماعي.",
+ "analogy": {
+  "text": "التحقق زي موظف الاستقبال اللي بيراجع الأوراق قبل ما تدخل المبنى: لو ناقصة بيرجعها لصاحبها بورقة مكتوب فيها النقص.",
+  "examples": [
+   {
+    "scene": "مراجعة الأوراق.",
+    "maps": "قواعد التحقق"
+   },
+   {
+    "scene": "ورقة النقص.",
+    "maps": "رسائل الأخطاء"
+   },
+   {
+    "scene": "الرجوع للطابور.",
+    "maps": "redirect back"
+   }
+  ],
+  "diagram": "طلب ← validate ← نجاح: بيانات | فشل: أخطاء + old",
+  "limits": "التشبيه مش بيوضح إن التحقق بيرجع البيانات المفلترة بس، وهي دي اللي المفروض تتخزن."
+ },
+ "terms": [
+  {
+   "ar": "تحقق",
+   "en": "Validation",
+   "meaning": "فحص المدخلات بقواعد."
+  },
+  {
+   "ar": "قاعدة",
+   "en": "Rule",
+   "meaning": "شرط واحد على حقل."
+  },
+  {
+   "ar": "قيم قديمة",
+   "en": "Old input",
+   "meaning": "القيم السابقة لإعادة ملء الفورم."
+  }
+ ],
+ "syntax": {
+  "code": "$data = $request->validate([\n    'name'  => ['required', 'string', 'max:255'],\n    'email' => ['required', 'email', 'unique:users,email'],\n]);\n\nUser::create($data);\n\nreturn back()->with('status', 'تم الحفظ');",
+  "lang": "php",
+  "notes": [
+   "مصفوفة أفضل من النص للقواعد المتعددة.",
+   "unique:table,column.",
+   "back() للرجوع."
+  ]
+ },
+ "examples": [
+  {
+   "title": "محرك تحقق بسيط",
+   "difficulty": "easy",
+   "objective": "تفهم منطق required وmin.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction validate(array $data, array $rules): array\n{\n    $errors = [];\n    foreach ($rules as $field => $list) {\n        $value = $data[$field] ?? null;\n        foreach ($list as $rule) {\n            if ($rule === 'required' && ($value === null || $value === '')) {\n                $errors[$field][] = 'مطلوب';\n            }\n            if (str_starts_with($rule, 'min:')) {\n                $min = (int) substr($rule, 4);\n                if (is_string($value) && mb_strlen($value) < $min) {\n                    $errors[$field][] = \"أقل من {$min} حرف\";\n                }\n            }\n        }\n    }\n    return $errors;\n}\n\n$data = ['name' => 'س', 'email' => ''];\n$errors = validate($data, [\n    'name' => ['required', 'min:3'],\n    'email' => ['required'],\n]);\n\nforeach ($errors as $field => $list) {\n    echo $field, ': ', implode(' | ', $list), \"\\n\";\n}\necho 'عدد الحقول اللي فيها أخطاء: ', count($errors), \"\\n\";",
+   "lines": [
+    [
+     "function validate(...)",
+     "محرك قواعد مبسط."
+    ],
+    [
+     "str_starts_with($rule, 'min:')",
+     "قاعدة بالمعامل."
+    ],
+    [
+     "foreach ($errors ...)",
+     "عرض الأخطاء."
+    ]
+   ],
+   "output": "name: أقل من 3 حرف\nemail: مطلوب\nعدد الحقول اللي فيها أخطاء: 2"
+  },
+  {
+   "title": "فلترة الحقول الناجحة",
+   "difficulty": "medium",
+   "objective": "تخزن الحقول المتحققة فقط.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$rules = ['name', 'email'];\n$request = ['name' => 'سارة', 'email' => 's@e.com', 'is_admin' => '1'];\n\n$validated = [];\nforeach ($rules as $key) {\n    if (array_key_exists($key, $request)) {\n        $validated[$key] = $request[$key];\n    }\n}\n\necho 'الحقول المخزنة: ', implode(', ', array_keys($validated)), \"\\n\";\necho 'is_admin موجود؟ ', isset($validated['is_admin']) ? 'أيوه' : 'لأ', \"\\n\";",
+   "lines": [
+    [
+     "$rules = ['name', 'email']",
+     "الحقول المطلوبة."
+    ],
+    [
+     "foreach ($rules ...)",
+     "فلترة."
+    ],
+    [
+     "echo 'is_admin ...'",
+     "الحقل الخطر محذوف."
+    ]
+   ],
+   "output": "الحقول المخزنة: name, email\nis_admin موجود؟ لأ"
+  },
+  {
+   "title": "تجميع رسائل الأخطاء",
+   "difficulty": "hard",
+   "objective": "تشكل بنية أخطاء زي Laravel.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$errors = [\n    'email' => ['البريد مستخدم', 'البريد غير صالح'],\n    'name' => ['الاسم مطلوب'],\n];\n\nfunction first(array $errors, string $field): ?string\n{\n    return $errors[$field][0] ?? null;\n}\n\nfunction all(array $errors): array\n{\n    return array_merge(...array_values($errors));\n}\n\necho 'أول خطأ للبريد: ', first($errors, 'email'), \"\\n\";\necho 'أول خطأ للعمر: ', var_export(first($errors, 'age'), true), \"\\n\";\necho 'كل الأخطاء: ', implode(' / ', all($errors)), \"\\n\";",
+   "lines": [
+    [
+     "$errors = [...]",
+     "بنية أخطاء."
+    ],
+    [
+     "function first(...)",
+     "أول خطأ لحقل."
+    ],
+    [
+     "function all(...)",
+     "كل الأخطاء مسطحة."
+    ]
+   ],
+   "output": "أول خطأ للبريد: البريد مستخدم\nأول خطأ للعمر: NULL\nكل الأخطاء: البريد مستخدم / البريد غير صالح / الاسم مطلوب"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "التحقق بعد الحفظ",
+   "lang": "php",
+   "wrong": "User::create($request->all()); ثم validate",
+   "whyWrong": "بيانات غلط اتخزنت.",
+   "error": "بيانات تالفة.",
+   "right": "validate قبل الإنشاء.",
+   "prevent": "التحقق أول سطر."
+  },
+  {
+   "title": "الاعتماد على التحقق في الواجهة",
+   "lang": "php",
+   "wrong": "required في HTML فقط",
+   "whyWrong": "سهل تجاوزه.",
+   "error": "مدخلات غلط.",
+   "right": "تحقق في السيرفر دايماً.",
+   "prevent": "قاعدة ذهبية: السيرفر مصدر الثقة."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الرسائل مش ظاهرة",
+   "meaning": "الـ session أو العرض ناقص.",
+   "fix": "استخدم $errors في Blade."
+  },
+  {
+   "error": "422 في API",
+   "meaning": "تحقق فشل.",
+   "fix": "اقرأ errors في جسم الرد."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "validate قبل الكتابة.",
+   "قواعد صريحة.",
+   "عرض الأخطاء للمستخدم."
+  ],
+  "should": [
+   "استخدم validated().",
+   "رسائل مخصصة."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "validate",
+   "b": "Validator::make",
+   "when": "validate مباشر، وmake للتحكم اليدوي."
+  },
+  {
+   "a": "required",
+   "b": "nullable",
+   "when": "required إلزامي، وnullable اختياري."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "تحقق من اسم وبريد.",
+   "hint": "validate",
+   "lang": "php",
+   "solution": "$data = $request->validate(['name' => 'required|string', 'email' => 'required|email']);"
+  },
+  {
+   "level": "medium",
+   "task": "اعرض أول خطأ لحقل.",
+   "hint": "$errors->first",
+   "lang": "php",
+   "solution": "{{ $errors->first('email') }}"
+  },
+  {
+   "level": "hard",
+   "task": "اشرح الفرق بين فشل ويب وفشل API.",
+   "hint": "redirect مقابل 422",
+   "lang": "text",
+   "solution": "في طلب ويب بيرجع redirect للصفحة السابقة مع session errors وold input. في طلب JSON بيرجع 422 مع جسم فيه errors. الفرق بيخلي نفس الكود يخدم الواجهتين."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيرجعه validate عند النجاح؟",
+   "options": [
+    "الحقول المتحققة",
+    "كل الطلب",
+    "true",
+    "المستخدم"
+   ],
+   "answer": 0,
+   "whyRight": "مصفوفة مفلترة.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "مش bool.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه كود فشل التحقق في JSON؟",
+   "options": [
+    "422",
+    "200",
+    "500",
+    "404"
+   ],
+   "answer": 0,
+   "whyRight": "422 بيانات غير قابلة للمعالجة.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "خطأ سيرفر.",
+    "مش موجود."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "التحقق في HTML يكفي.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "سهل تجاوزه.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "لو الاسم فاضي وrequired، إيه اللي بيحصل في ويب؟",
+   "options": [
+    "redirect بالأخطاء",
+    "حفظ",
+    "500",
+    "تجاهل"
+   ],
+   "answer": 0,
+   "whyRight": "السلوك الافتراضي.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "فورم تسجيل",
+  "goal": "تحقق من الاسم والبريد وكلمة المرور، واعرض الأخطاء.",
+  "requirements": [
+   "قواعد.",
+   "رسائل.",
+   "old input.",
+   "حفظ بعد النجاح."
+  ],
+  "steps": [
+   "اكتب القواعد.",
+   "اعرض الأخطاء.",
+   "أعد ملء الفورم.",
+   "احفظ.",
+   "اختبر."
+  ],
+  "lang": "php",
+  "starter": "$request->validate([]);",
+  "solution": "$data = $request->validate([\n    'name' => ['required', 'string', 'max:255'],\n    'email' => ['required', 'email', 'unique:users,email'],\n    'password' => ['required', 'string', 'min:8', 'confirmed'],\n]);\n\n$user = User::create([\n    'name' => $data['name'],\n    'email' => $data['email'],\n    'password' => Hash::make($data['password']),\n]);\n\nauth()->login($user);\n\nreturn redirect()->route('home');",
+  "solutionNotes": "confirmed بيقارن password_confirmation تلقائيًا.",
+  "improvements": [
+   "أضف رسائل عربية.",
+   "أضف تحقق قوة كلمة المرور.",
+   "أضف اختبار."
+  ],
+  "deliverable": "كنترولر + عرض + اختبار."
+ },
+ "summary": [
+  "validate قبل الحفظ.",
+  "يرجع بيانات مفلترة.",
+  "422 في API.",
+  "old و$errors في الويب."
+ ],
+ "glossary": [
+  {
+   "ar": "تحقق",
+   "en": "Validation",
+   "meaning": "فحص بقواعد."
+  },
+  {
+   "ar": "قيم قديمة",
+   "en": "Old input",
+   "meaning": "قيم لإعادة الملء."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Validation",
+   "url": "https://laravel.com/docs/11.x/validation"
+  },
+  {
+   "title": "Laravel — Validation Quickstart",
+   "url": "https://laravel.com/docs/11.x/validation#validation-quickstart"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/validation/validation_rules",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أتحقق قبل الحفظ.",
+  "أعرض الأخطاء.",
+  "أفلتر الحقول."
+ ]
+}

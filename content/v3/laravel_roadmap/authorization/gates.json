@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/authorization/gates",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "authorization",
+ "topicId": "authorization",
+ "lessonId": "gates",
+ "slug": "gates",
+ "titleAr": "البوابات",
+ "titleEn": "Gates",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 25,
+ "prerequisites": [
+  "laravel_roadmap/authentication/password_reset"
+ ],
+ "objectives": [
+  "تعرف بوابة.",
+  "تستخدم can وcannot.",
+  "تفهم Gate::before."
+ ],
+ "introduction": "المصادقة بتقول مين المستخدم، والتفويض بيقول هو يقدر يعمل إيه. البوابة (Gate) هي أبسط شكل للتفويض: دالة بتاخد المستخدم والموضوع وبترجع true أو false.",
+ "what": "التعريف في AppServiceProvider:\nGate::define('update-post', function (User $user, Post $post) {\n    return $user->id === $post->user_id;\n});\n\nالاستخدام:\n- Gate::allows('update-post', $post)\n- Gate::denies(...)\n- $user->can('update-post', $post)\n- middleware('can:update-post,post')\n- @can('update-post', $post) في Blade\n\nGate::before بيشتغل قبل أي بوابة، ومفيد لمدير النظام:\nGate::before(fn (User $u) => $u->is_admin ? true : null);\n\nلاحظ: لازم ترجع null مش false، عشان البوابة العادية تكمل.",
+ "termEn": "Gates",
+ "why": "تشتيت شروط الصلاحية في الكنترولر والواجهة بيخلي الثغرات سهلة: تنسى الشرط في ميثود أو تخفيه في عرض. البوابة بتجمع القرار في مكان واحد، فتقدر تختبرها وتستخدمها في المسارات والواجهة بنفس النتيجة. وGate::before بيوفر استثناءات واضحة للمدير بدون تكرار.",
+ "analogy": {
+  "text": "البوابة زي حارس على مدخل قسم: بيشوف هويتك والموضوع اللي عايز تدخله، وبيقول أيوه أو لأ بقاعدة واحدة.",
+  "examples": [
+   {
+    "scene": "حارس واحد.",
+    "maps": "Gate::define"
+   },
+   {
+    "scene": "قرار واحد.",
+    "maps": "allows"
+   },
+   {
+    "scene": "تصريح مدير عام.",
+    "maps": "before"
+   }
+  ],
+  "diagram": "user + subject ← Gate ← true/false",
+  "limits": "التشبيه مش بيوضح إن البوابة مش بتحمي البيانات لوحدها، فلازم تنفذها في السيرفر مش في الواجهة فقط."
+ },
+ "terms": [
+  {
+   "ar": "بوابة",
+   "en": "Gate",
+   "meaning": "قاعدة تفويض لدالة."
+  },
+  {
+   "ar": "قدرة",
+   "en": "Ability",
+   "meaning": "اسم الفعل المسموح."
+  },
+  {
+   "ar": "قبل",
+   "en": "before",
+   "meaning": "قاعدة تسبق البوابات."
+  }
+ ],
+ "syntax": {
+  "code": "// AppServiceProvider::boot\nGate::define('update-post', function (User $user, Post $post) {\n    return $user->id === $post->user_id;\n});\n\nGate::before(function (User $user) {\n    return $user->is_admin ? true : null;\n});\n\n// Controller\n$this->authorize('update-post', $post);\n\n// Blade\n@can('update-post', $post)\n    <a href=\"...\">تعديل</a>\n@endcan",
+  "lang": "php",
+  "notes": [
+   "before بيرجع null للمتابعة.",
+   "authorize بيرمي 403.",
+   "can في المسار أو العرض."
+  ]
+ },
+ "examples": [
+  {
+   "title": "بوابة ملكية",
+   "difficulty": "easy",
+   "objective": "تتحقق من صاحب الموضوع.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction updatePost(array $user, array $post): bool\n{\n    return $user['id'] === $post['user_id'];\n}\n\n$post = ['id' => 10, 'user_id' => 7];\n\necho 'الصاحب: ', updatePost(['id' => 7], $post) ? 'مسموح' : 'ممنوع', \"\\n\";\necho 'مستخدم تاني: ', updatePost(['id' => 8], $post) ? 'مسموح' : 'ممنوع', \"\\n\";",
+   "lines": [
+    [
+     "function updatePost(...)",
+     "قاعدة الملكية."
+    ],
+    [
+     "$post = [...]",
+     "موضوع."
+    ],
+    [
+     "echo 'الصاحب ...'",
+     "حالتان."
+    ]
+   ],
+   "output": "الصاحب: مسموح\nمستخدم تاني: ممنوع"
+  },
+  {
+   "title": "before للمدير",
+   "difficulty": "medium",
+   "objective": "تفهم null مقابل false.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction before(array $user): ?bool\n{\n    return !empty($user['is_admin']) ? true : null;\n}\n\nfunction updatePost(array $user, array $post): bool\n{\n    return $user['id'] === $post['user_id'];\n}\n\nfunction allows(array $user, array $post): bool\n{\n    $b = before($user);\n    if ($b !== null) {\n        return $b;\n    }\n    return updatePost($user, $post);\n}\n\n$post = ['user_id' => 7];\n$cases = [\n    ['مدير', ['id' => 1, 'is_admin' => true]],\n    ['صاحب', ['id' => 7]],\n    ['تاني', ['id' => 9]],\n];\n\nforeach ($cases as [$label, $u]) {\n    echo $label, ' → ', allows($u, $post) ? 'مسموح' : 'ممنوع', \"\\n\";\n}",
+   "lines": [
+    [
+     "function before(...)",
+     "استثناء المدير."
+    ],
+    [
+     "if ($b !== null) return $b",
+     "null معناها كمل."
+    ],
+    [
+     "foreach ($cases ...)",
+     "ثلاث حالات."
+    ]
+   ],
+   "output": "مدير → مسموح\nصاحب → مسموح\nتاني → ممنوع"
+  },
+  {
+   "title": "بوابة بشرط مركب",
+   "difficulty": "hard",
+   "objective": "تجمع الملكية والحالة.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction canPublish(array $user, array $post): bool\n{\n    if ($user['id'] !== $post['user_id'] && empty($user['is_editor'])) {\n        return false;\n    }\n    if ($post['status'] !== 'draft') {\n        return false;\n    }\n    return true;\n}\n\n$posts = [\n    ['status' => 'draft', 'user_id' => 7],\n    ['status' => 'published', 'user_id' => 7],\n    ['status' => 'draft', 'user_id' => 9],\n];\n\n$users = [\n    'صاحب' => ['id' => 7],\n    'محرر' => ['id' => 1, 'is_editor' => true],\n];\n\nforeach ($users as $label => $u) {\n    foreach ($posts as $i => $p) {\n        echo $label, ' / مقال ', $i + 1, ': ', canPublish($u, $p) ? 'مسموح' : 'ممنوع', \"\\n\";\n    }\n}",
+   "lines": [
+    [
+     "function canPublish(...)",
+     "شرط مركب."
+    ],
+    [
+     "$post['status'] !== 'draft'",
+     "حالة الموضوع."
+    ],
+    [
+     "foreach ($users ...)",
+     "مصفوفة نتائج."
+    ]
+   ],
+   "output": "صاحب / مقال 1: مسموح\nصاحب / مقال 2: ممنوع\nصاحب / مقال 3: ممنوع\nمحرر / مقال 1: مسموح\nمحرر / مقال 2: ممنوع\nمحرر / مقال 3: مسموح"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "before بترجع false",
+   "lang": "php",
+   "wrong": "Gate::before(fn ($u) => $u->is_admin);",
+   "whyWrong": "بتمنع كل البوابات لغير المدير.",
+   "error": "منع الجميع.",
+   "right": "ارجع null للمتابعة.",
+   "prevent": "null مش false."
+  },
+  {
+   "title": "تفويض في الواجهة فقط",
+   "lang": "php",
+   "wrong": "@can لإخفاء الزر بدون تحقق في الكنترولر",
+   "whyWrong": "الطلب المباشر بيعدي.",
+   "error": "ثغرة تفويض.",
+   "right": "authorize أو can في المسار.",
+   "prevent": "التحقق في السيرفر."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "can دايماً false",
+   "meaning": "اسم البوابة غلط أو مش مسجلة.",
+   "fix": "راجع Gate::define."
+  },
+  {
+   "error": "403 غير متوقع",
+   "meaning": "before راجعة false.",
+   "fix": "رجع null."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "قرار في السيرفر.",
+   "أسماء واضحة.",
+   "null في before."
+  ],
+  "should": [
+   "اختبارات للبوابات.",
+   "توثيق القدرات."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "Gate",
+   "b": "Policy",
+   "when": "Gate لدالة واحدة، وPolicy لموديل كامل."
+  },
+  {
+   "a": "can",
+   "b": "authorize",
+   "when": "can بترجع bool، وauthorize بترمي 403."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "عرّف بوابة update-post.",
+   "hint": "Gate::define",
+   "lang": "php",
+   "solution": "Gate::define('update-post', fn (User $u, Post $p) => $u->id === $p->user_id);"
+  },
+  {
+   "level": "medium",
+   "task": "استخدم can في المسار.",
+   "hint": "middleware",
+   "lang": "php",
+   "solution": "Route::put('/posts/{post}', [PostController::class, 'update'])->middleware('can:update-post,post');"
+  },
+  {
+   "level": "hard",
+   "task": "أضف استثناء مدير.",
+   "hint": "before + null",
+   "lang": "php",
+   "solution": "Gate::before(fn (User $u) => $u->is_admin ? true : null);"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي لازم ترجعه before لغير المدير؟",
+   "options": [
+    "null",
+    "false",
+    "true",
+    "0"
+   ],
+   "answer": 0,
+   "whyRight": "عشان تكمل البوابة.",
+   "whyWrong": [
+    "صح.",
+    "بتمنع الكل.",
+    "بتسمح للكل.",
+    "مش bool."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه الفرق بين can وauthorize؟",
+   "options": [
+    "can ترجع bool وauthorize ترمي 403",
+    "مفيش فرق",
+    "authorize للواجهة",
+    "can للسياسات"
+   ],
+   "answer": 0,
+   "whyRight": "السلوك مختلف.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "إخفاء الزر بـ@can يكفي للحماية.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "لازم تحقق في السيرفر.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "مستخدم مش صاحب المقال وغير محرر، إيه النتيجة؟",
+   "options": [
+    "ممنوع",
+    "مسموح",
+    "403 فقط في العرض",
+    "خطأ"
+   ],
+   "answer": 0,
+   "whyRight": "شرط الملكية فشل.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "صلاحيات مقال",
+  "goal": "عرّف بوابات لعرض وتعديل ونشر مقال، واستخدمها في المسارات والعرض.",
+  "requirements": [
+   "ثلاث بوابات.",
+   "before للمدير.",
+   "middleware.",
+   "عرض شرطي.",
+   "اختبارات."
+  ],
+  "steps": [
+   "عرّف البوابات.",
+   "أضف before.",
+   "استخدم can.",
+   "استخدم @can.",
+   "اختبر."
+  ],
+  "lang": "php",
+  "starter": "Gate::define('view-post', function ($user, $post) { });",
+  "solution": "// AppServiceProvider::boot\nGate::before(fn (User $user) => $user->is_admin ? true : null);\n\nGate::define('update-post', fn (User $user, Post $post) => $user->id === $post->user_id);\n\nGate::define('publish-post', function (User $user, Post $post) {\n    return ($user->id === $post->user_id || $user->is_editor)\n        && $post->status === 'draft';\n});\n\n// Routes\nRoute::put('/posts/{post}', [PostController::class, 'update'])\n    ->middleware('can:update-post,post');\n\n// Controller\npublic function publish(Post $post)\n{\n    $this->authorize('publish-post', $post);\n    $post->update(['status' => 'published']);\n}",
+  "solutionNotes": "before بتشتغل في كل البوابات فتفضل استثناءات المدير في مكان واحد.",
+  "improvements": [
+   "انقل المنطق لسياسة.",
+   "أضف اختبارات.",
+   "أضف سجل تدقيق."
+  ],
+  "deliverable": "بوابات + مسارات + اختبارات."
+ },
+ "summary": [
+  "Gate للتفويض.",
+  "can بترجع bool.",
+  "before بيرجع null.",
+  "التحقق في السيرفر."
+ ],
+ "glossary": [
+  {
+   "ar": "بوابة",
+   "en": "Gate",
+   "meaning": "قاعدة تفويض."
+  },
+  {
+   "ar": "قدرة",
+   "en": "Ability",
+   "meaning": "اسم الفعل."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Gates",
+   "url": "https://laravel.com/docs/11.x/authorization#gates"
+  },
+  {
+   "title": "Laravel — Authorizing Actions",
+   "url": "https://laravel.com/docs/11.x/authorization#authorizing-actions-via-gates"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/authorization/policies",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أعرف البوابة.",
+  "أستخدم can.",
+  "أفهم before."
+ ]
+}
