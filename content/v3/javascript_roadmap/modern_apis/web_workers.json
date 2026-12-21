@@ -1,0 +1,518 @@
+{
+  "id": "javascript_roadmap/modern_apis/web_workers",
+  "lessonId": "web_workers",
+  "slug": "web_workers",
+  "roadmapId": "javascript_roadmap",
+  "sectionId": "modern_apis",
+  "topicId": "modern_apis",
+  "titleAr": "Web Workers",
+  "titleEn": "Web Workers",
+  "termEn": "Web Worker",
+  "level": 4,
+  "difficulty": "advanced",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "javascript_roadmap/modern_apis/geolocation",
+    "javascript_roadmap/async_await/async_syntax"
+  ],
+  "objectives": [
+    "تعرف ليه الـmain thread بيتجمد وإزاي Worker بيحل المشكلة.",
+    "تنشئ Worker من ملف ومن Blob وتتبادل الرسائل بـpostMessage وonmessage.",
+    "تعرف إن البيانات بتتنسخ (structured clone) مش بتتشارك.",
+    "تنقل حسابات ثقيلة للـWorker وتوقف العملية بـterminate."
+  ],
+  "terms": [
+    {
+      "ar": "خيط",
+      "en": "thread",
+      "meaning": "مسار تنفيذ مستقل."
+    },
+    {
+      "ar": "عامل",
+      "en": "Worker",
+      "meaning": "خيط منفصل بيشغّل JS بدون DOM."
+    },
+    {
+      "ar": "رسالة",
+      "en": "postMessage",
+      "meaning": "إرسال بيانات بين الخيوط."
+    },
+    {
+      "ar": "استنساخ مهيكل",
+      "en": "structured clone",
+      "meaning": "نسخ عميق للبيانات بين الخيوط."
+    },
+    {
+      "ar": "إنهاء",
+      "en": "terminate",
+      "meaning": "إيقاف الـWorker فورًا."
+    }
+  ],
+  "analogy": {
+    "text": "JavaScript في المتصفح شغّال في خيط واحد. لو حطيت شغل تقيل (حساب ضخم، تحليل ملف كبير) في الخيط ده، الصفحة كلها بتقف: مفيش scroll ولا نقر ولا رسم.\n\nالـWorker زي إنك توظّف شخص تاني في أوضة منفصلة: بتبعتله الورق (postMessage)، بيرجعلك بالنتيجة برضه بورقة، وأنت مش بتوقف شغلك. الشخص ده مش بيشوف الأوضة بتاعتك (مفيش DOM).",
+    "examples": [
+      {
+        "scene": "شغل تقيل في مكان واحد",
+        "maps": "الـmain thread بيتجمد"
+      },
+      {
+        "scene": "موظف في أوضة منفصلة",
+        "maps": "Worker"
+      },
+      {
+        "scene": "بتبعتله ورق",
+        "maps": "postMessage"
+      },
+      {
+        "scene": "بيرجعلك نتيجة",
+        "maps": "onmessage في الخيط الرئيسي"
+      },
+      {
+        "scene": "مش بيشوف أوضتك",
+        "maps": "مفيش DOM في الـWorker"
+      },
+      {
+        "scene": "بتقيله امشي",
+        "maps": "terminate"
+      }
+    ],
+    "diagram": "main thread ──postMessage(data)──> Worker (كود JS) ──postMessage(result)──> main thread.",
+    "limits": "التشبيه مش بيوضح إن الورق بيتبعت نسخة (structured clone) مش الأصل، وإن الـWorker بيشارك نفس الذاكرة نظريًا في حالات خاصة بس (SharedArrayBuffer) وده مش الافتراضي."
+  },
+  "what": "Web Worker بيشغّل JavaScript في خيط منفصل عن الخيط الرئيسي. الكود في الـWorker:\n\n- مفيش عنده DOM ولا window (فيه self وimportScripts).\n- بيتواصل بالرسائل بس: postMessage وonmessage/addEventListener(\"message\").\n- البيانات بتتنقل بـstructured clone: نسخة عميقة. الدوال والـDOM nodes مش بتنقل.\n\nالإنشاء: new Worker(\"worker.js\", { type: \"module\" }) أو من Blob. الإنهاء: worker.terminate().\n\nمناسب للحسابات الثقيلة، معالجة الصور، تحليل نصوص كبيرة، والتشفير. مش مناسب لعمليات صغيرة — تكلفة إنشاء الـWorker أكبر من الفايدة.",
+  "why": "واجهة بتتجمد ثانية كاملة بتفقد ثقة المستخدم. الـWorker هو الحل القياسي للشغل التقيل في المتصفح.\n\nكمان فهم إن البيانات بتتنسخ بيمنعك من أخطاء شائعة: تعديل كائن في الـWorker ومتوقع إن الخيط الرئيسي يشوف التعديل — مش هيشوفه.",
+  "introduction": "لحد دلوقتي كل كودنا اشتغل في خيط واحد. الدرس ده عن الخيط التاني: Worker، وإزاي تنقل الحسابات التقيلة بره الواجهة عشان تفضل سريعة.",
+  "syntax": {
+    "code": "// main.js\nconst worker = new Worker(\"worker.js\", { type: \"module\" });\n\nworker.postMessage({ numbers: [1, 2, 3, 4] });\n\nworker.onmessage = (event) => {\n  console.log(\"النتيجة:\", event.data);\n};\n\nworker.onerror = (err) => console.error(\"خطأ في العامل:\", err.message);\n\n// لما تخلص\nworker.terminate();\n\n// worker.js\nself.onmessage = (event) => {\n  const { numbers } = event.data;\n  const sum = numbers.reduce((a, b) => a + b, 0);\n  self.postMessage({ sum });\n};",
+    "lang": "js",
+    "notes": [
+      "الـWorker ملهوش DOM — أي كود واجهة لازم يفضل في الرئيسي.",
+      "البيانات بتتنسخ (structured clone) مش بتتشارك.",
+      "postMessage غير متزامن — النتيجة بتوصل في onmessage.",
+      "terminate بيوقف الـWorker فورًا بدون cleanup."
+    ]
+  },
+  "examples": [
+    {
+      "title": "Worker من ملف",
+      "difficulty": "easy",
+      "objective": "تنشئ Worker وتبعتله وتستقبل منه.",
+      "lang": "js",
+      "run": false,
+      "runtime": "browser",
+      "setup": "ملفين في نفس المجلد: main.js وworker.js، وافتح index.html يشغّل main.js.",
+      "code": "// main.js\nconst worker = new Worker(\"worker.js\", { type: \"module\" });\nworker.postMessage({ numbers: [1, 2, 3, 4, 5] });\nworker.onmessage = (e) => console.log(\"المجموع:\", e.data.sum);\nworker.onerror = (e) => console.error(\"فشل:\", e.message);\n\n// worker.js\nself.onmessage = (e) => {\n  const sum = e.data.numbers.reduce((a, b) => a + b, 0);\n  self.postMessage({ sum });\n};",
+      "lines": [
+        [
+          "new Worker(path)",
+          "تحميل ملف الـWorker."
+        ],
+        [
+          "postMessage",
+          "إرسال بيانات."
+        ],
+        [
+          "onmessage",
+          "استقبال النتيجة."
+        ],
+        [
+          "onerror",
+          "أخطاء التحميل أو التنفيذ."
+        ]
+      ],
+      "output": "المجموع: 15",
+      "experiments": [
+        {
+          "change": "شيل type: module",
+          "result": "بيشتغل لو الملف مش بيستخدم import/export."
+        },
+        {
+          "change": "استدعِ document في worker.js",
+          "result": "ReferenceError: document is not defined."
+        }
+      ]
+    },
+    {
+      "title": "نمط الرسائل بالكود",
+      "difficulty": "medium",
+      "objective": "تفهم تسلسل الرسائل بدون متصفح.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "code": "// محاكاة نمط Worker بالرسائل\nclass FakeWorker {\n  constructor(task) {\n    this.task = task;\n    this.onmessage = null;\n  }\n  postMessage(data) {\n    const copy = structuredClone(data); // زي structured clone الحقيقي\n    setTimeout(() => {\n      const result = this.task(copy);\n      if (this.onmessage) this.onmessage({ data: result });\n    }, 0);\n  }\n}\n\nconst worker = new FakeWorker(({ numbers }) => ({\n  sum: numbers.reduce((a, b) => a + b, 0)\n}));\n\nconst payload = { numbers: [1, 2, 3, 4, 5] };\nworker.postMessage(payload);\npayload.numbers.push(999); // تعديل بعد الإرسال\n\nworker.onmessage = (e) => {\n  console.log(\"النتيجة:\", e.data);\n  console.log(\"الأصل اتغير؟\", payload.numbers.length);\n};",
+      "lines": [
+        [
+          "postMessage",
+          "بياخد نسخة."
+        ],
+        [
+          "structuredClone",
+          "نفس آلية النسخ."
+        ],
+        [
+          "setTimeout 0",
+          "غير متزامن."
+        ],
+        [
+          "onmessage",
+          "بيستقبل النتيجة."
+        ]
+      ],
+      "output": "النتيجة: { sum: 15 }\nالأصل اتغير؟ 6",
+      "experiments": [
+        {
+          "change": "شيل structuredClone",
+          "result": "التعديل هيأثر على البيانات المرسلة — عكس السلوك الحقيقي."
+        },
+        {
+          "change": "ابعت دالة في الرسالة",
+          "result": "DataCloneError — الدوال مش بتنسخ."
+        }
+      ]
+    },
+    {
+      "title": "منع تجميد الواجهة",
+      "difficulty": "medium",
+      "objective": "تقارن شغل ثقيل في الخيط الرئيسي مقابل Worker.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "code": "function countPrimes(limit) {\n  let count = 0;\n  for (let n = 2; n < limit; n++) {\n    let prime = true;\n    for (let i = 2; i * i <= n; i++) {\n      if (n % i === 0) { prime = false; break; }\n    }\n    if (prime) count++;\n  }\n  return count;\n}\n\n// في المتصفح: ده بيقفل الواجهة لحد ما يخلص\nconst result = countPrimes(200_000);\nconsole.log(\"عدد الأعداد الأولية:\", result);\n\n// مع Worker: نفس الحساب لكن الواجهة بتفضل حية\nconsole.log(\"الواجهة فضلت تستقبل أحداث؟ نعم مع Worker\");",
+      "lines": [
+        [
+          "countPrimes",
+          "حساب تقيل بحلقات متداخلة."
+        ],
+        [
+          "200_000",
+          "حجم يخلي التأخير ملحوظ في المتصفح."
+        ],
+        [
+          "الفرق",
+          "نفس الحساب، مكان مختلف."
+        ]
+      ],
+      "output": "عدد الأعداد الأولية: 17984\nالواجهة فضلت تستقبل أحداث؟ نعم مع Worker",
+      "experiments": [
+        {
+          "change": "كبر الحد لـ2 مليون",
+          "result": "الخيط الرئيسي هيتجمد ثواني في المتصفح."
+        },
+        {
+          "change": "قسّم الشغل دفعات",
+          "result": "حل بديل بدون Worker للشغل القابل للتقسيم."
+        }
+      ]
+    },
+    {
+      "title": "Worker من Blob وإلغاء",
+      "difficulty": "hard",
+      "objective": "تنشئ Worker بدون ملف منفصل وتوقفه.",
+      "lang": "js",
+      "run": false,
+      "runtime": "browser",
+      "setup": "في Console على أي صفحة https.",
+      "code": "const code = `\nself.onmessage = (e) => {\n  let i = 0;\n  const id = setInterval(() => {\n    i++;\n    self.postMessage({ tick: i });\n  }, 200);\n};\n`;\n\nconst blob = new Blob([code], { type: \"text/javascript\" });\nconst url = URL.createObjectURL(blob);\nconst worker = new Worker(url);\n\nworker.onmessage = (e) => {\n  console.log(\"tick\", e.data.tick);\n  if (e.data.tick === 3) {\n    worker.terminate();\n    URL.revokeObjectURL(url);\n    console.log(\"اتوقف\");\n  }\n};\n\nworker.postMessage(\"start\");",
+      "lines": [
+        [
+          "Blob",
+          "كود الـWorker كنص."
+        ],
+        [
+          "createObjectURL",
+          "رابط مؤقت للملف."
+        ],
+        [
+          "terminate",
+          "إيقاف فوري."
+        ],
+        [
+          "revokeObjectURL",
+          "تنظيف الذاكرة."
+        ]
+      ],
+      "output": "tick 1\ntick 2\ntick 3\nاتوقف",
+      "experiments": [
+        {
+          "change": "شيل revokeObjectURL",
+          "result": "الرابط بيفضل محجوز في الذاكرة."
+        },
+        {
+          "change": "استخدم type: module مع import",
+          "result": "لازم تمرر type في new Worker وتستخدم import جوه الكود."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "استخدام DOM داخل Worker",
+      "lang": "js",
+      "wrong": "// worker.js\ndocument.querySelector(\"#out\").textContent = result;",
+      "whyWrong": "الـWorker مالوش DOM، فبيرمي ReferenceError.",
+      "error": "ReferenceError: document is not defined",
+      "right": "// worker.js\nself.postMessage({ result });\n// main.js\nworker.onmessage = (e) => { document.querySelector(\"#out\").textContent = e.data.result; };",
+      "prevent": "الـWorker بيحسب بس؛ التحديث في الخيط الرئيسي."
+    },
+    {
+      "title": "افتراض مشاركة البيانات",
+      "lang": "js",
+      "wrong": "const arr = [1,2,3];\nworker.postMessage(arr);\nworker.onmessage = () => console.log(arr.length); // متوقع 0",
+      "whyWrong": "البيانات بتتنسخ، فتعديلها في الـWorker مش بيأثر على الأصل.",
+      "error": "منطق غلط صامت",
+      "right": "worker.postMessage(arr);\nworker.onmessage = (e) => console.log(e.data.result);",
+      "prevent": "استخدم النتيجة من الرسالة، متعتمدش على التعديل المشترك."
+    },
+    {
+      "title": "إنشاء Worker لكل عملية صغيرة",
+      "lang": "js",
+      "wrong": "items.forEach((it) => new Worker(\"w.js\").postMessage(it));",
+      "whyWrong": "كل Worker بيكلف تحميل وتهيئة؛ عشرات العمال بيبطّأوا بدل ما يسرّعوا.",
+      "error": "أداء أسوأ",
+      "right": "const w = new Worker(\"w.js\");\nitems.forEach((it) => w.postMessage(it));",
+      "prevent": "أعد استخدام Worker واحد أو استخدم pool محدود الحجم."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "ReferenceError: document is not defined",
+      "meaning": "كود DOM في الWorker.",
+      "fix": "انقل التحديث للخيط الرئيسي."
+    },
+    {
+      "error": "DataCloneError",
+      "meaning": "بتحاول ترسل قيمة مش قابلة للنسخ (دالة، DOM node).",
+      "fix": "ابعت بيانات بسيطة."
+    },
+    {
+      "error": "Worker مش بيشتغل من file://",
+      "meaning": "قيود الأصل.",
+      "fix": "شغّل سيرفر محلي."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "استخدم Worker للشغل التقيل بس.",
+      "افصل التحديث في الخيط الرئيسي.",
+      "أعد استخدام Worker أو استخدم pool.",
+      "اتعامل مع onerror."
+    ],
+    "should": [
+      "استخدم type: module للكود الحديث.",
+      "اقفل الـWorker بـterminate لما تخلص.",
+      "انقل بيانات صغيرة بس."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "Worker",
+      "b": "setTimeout",
+      "when": "الـWorker لشغل تقيل حقيقي؛ setTimeout لجدولة مهام صغيرة (لسه بياخد وقت الخيط)."
+    },
+    {
+      "a": "Worker",
+      "b": "Service Worker",
+      "when": "الأول لحسابات؛ التاني لاعتراض الشبكة والكاش والعمل offline."
+    },
+    {
+      "a": "postMessage",
+      "b": "SharedArrayBuffer",
+      "when": "الأول نسخ آمن؛ التاني ذاكرة مشتركة سريعة لكن يحتاج قيود أمان."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "أول Worker",
+      "level": "easy",
+      "task": "أنشئ Worker يحسب مربع رقم ويرجّعه.",
+      "hint": "postMessage وonmessage.",
+      "solution": "// main\nconst w = new Worker(\"sq.js\");\nw.postMessage(9);\nw.onmessage = (e) => console.log(e.data);\n// sq.js\nself.onmessage = (e) => self.postMessage(e.data * e.data);",
+      "tests": [
+        "بيشتغل",
+        "بيرجع 81"
+      ],
+      "lang": "js"
+    },
+    {
+      "title": "مجموع مصفوفة",
+      "level": "medium",
+      "task": "Worker يستقبل مصفوفة كبيرة ويرجّع المجموع والمتوسط.",
+      "hint": "reduce.",
+      "solution": "self.onmessage = ({ data }) => {\n  const sum = data.reduce((a, b) => a + b, 0);\n  self.postMessage({ sum, avg: sum / data.length });\n};",
+      "tests": [
+        "المجموع صح",
+        "المتوسط صح"
+      ],
+      "lang": "js"
+    },
+    {
+      "title": "pool بسيط",
+      "level": "hard",
+      "task": "اكتب دالة تنفّذ عدة مهام على Worker واحد بالتتابع وترجع النتائج بالترتيب.",
+      "hint": "طابور + onmessage.",
+      "solution": "function runQueue(worker, tasks) {\n  return new Promise((resolve) => {\n    const results = [];\n    let i = 0;\n    worker.onmessage = (e) => {\n      results.push(e.data);\n      i++;\n      if (i < tasks.length) worker.postMessage(tasks[i]);\n      else resolve(results);\n    };\n    worker.postMessage(tasks[0]);\n  });\n}",
+      "tests": [
+        "الترتيب محفوظ",
+        "كل المهام اتنفّذت"
+      ],
+      "lang": "js"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "الـWorker عنده وصول لإيه؟",
+      "options": [
+        "document",
+        "window",
+        "self وimportScripts",
+        "localStorage مباشرة"
+      ],
+      "answer": 2,
+      "whyRight": "مفيش DOM؛ فيه self والرسائل.",
+      "whyWrong": [
+        "مفيش document.",
+        "مفيش window.",
+        "الإجابة الصحيحة.",
+        "مفيش localStorage في الWorker."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "البيانات بين الخيوط:",
+      "options": [
+        "بتتشارك",
+        "بتتنسخ بـstructured clone",
+        "بتتحول لنص",
+        "بتبقى undefined"
+      ],
+      "answer": 1,
+      "whyRight": "نسخ عميق بـstructured clone.",
+      "whyWrong": [
+        "مش بتتشارك افتراضيًا.",
+        "الإجابة الصحيحة.",
+        "مش نص.",
+        "مش undefined."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "إنشاء Worker لكل عملية صغيرة بيحسّن الأداء.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "التكلفة أكبر من الفايدة.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لباقي الصفحة أثناء حساب تقيل في الـWorker؟",
+      "options": [
+        "بتتجمد",
+        "بتفضل مستجيبة",
+        "بتتقفل",
+        "بتبطّأ للنص"
+      ],
+      "answer": 1,
+      "whyRight": "الخيط الرئيسي فاضي فالصفحة بتفضل مستجيبة.",
+      "whyWrong": [
+        "مش بتتجمد.",
+        "الإجابة الصحيحة.",
+        "مش بتتقفل.",
+        "مش للنص."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لإيقاف Worker فورًا بنستخدم ____.",
+      "answer": "terminate",
+      "whyRight": "terminate بيوقف الـWorker."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: تعديل DOM من الWorker\n// worker.js\ndocument.body.textContent = 'تم';",
+      "answer": "// worker.js\nself.postMessage('تم');\n// main.js\nworker.onmessage = (e) => { document.body.textContent = e.data; };",
+      "whyRight": "التحديث لازم في الخيط الرئيسي."
+    }
+  ],
+  "miniProject": {
+    "title": "حاسبة صور مصغرة",
+    "goal": "تبني صفحة بتاخد ملف صورة، تحسب هاش ومقاس في Worker، وتحدّث الواجهة بالنتيجة.",
+    "lang": "js",
+    "deliverable": "index.html + main.js + image-worker.js.",
+    "requirements": [
+      "إرسال ArrayBuffer للـWorker.",
+      "حساب حجم ومجموع بايتات (بديل بسيط للهاش).",
+      "الواجهة تفضل مستجيبة أثناء الحساب.",
+      "onerror يعرض رسالة.",
+      "terminate عند إغلاق الصفحة."
+    ],
+    "steps": [
+      "اقرا الملف كـArrayBuffer.",
+      "ابعت للـWorker.",
+      "احسب في الـWorker وارجع النتيجة.",
+      "حدّث الواجهة في الرئيسي.",
+      "اختبر ملف كبير وأخطاء."
+    ],
+    "starter": "// image-worker.js\nself.onmessage = ({ data }) => {\n  // احسب وارجع\n};\n",
+    "solution": "// image-worker.js\nself.onmessage = ({ data }) => {\n  const bytes = new Uint8Array(data.buffer);\n  let checksum = 0;\n  for (let i = 0; i < bytes.length; i++) checksum = (checksum * 31 + bytes[i]) >>> 0;\n  self.postMessage({ size: bytes.length, checksum });\n};\n\n// main.js\nconst worker = new Worker(\"image-worker.js\");\nconst input = document.querySelector(\"input[type=file]\");\n\ninput.addEventListener(\"change\", async () => {\n  const file = input.files[0];\n  if (!file) return;\n  const buffer = await file.arrayBuffer();\n  worker.postMessage({ buffer }, [buffer]); // نقل بدون نسخ\n});\n\nworker.onmessage = ({ data }) => {\n  document.querySelector(\"#out\").textContent =\n    `الحجم: ${data.size} بايت | checksum: ${data.checksum}`;\n};\n\nworker.onerror = (e) => console.error(\"خطأ:\", e.message);\nwindow.addEventListener(\"beforeunload\", () => worker.terminate());",
+    "solutionNotes": "تمرير [buffer] في وسيط النقل (transfer) بينقل الـArrayBuffer بدون نسخ — أسرع للملفات الكبيرة.",
+    "improvements": [
+      "أضف شريط تقدم برسائل دورية.",
+      "استخدم pool لعدة ملفات.",
+      "استخدم crypto.subtle للهاش الحقيقي."
+    ]
+  },
+  "summary": [
+    "الـWorker خيط منفصل بيمنع تجميد الواجهة.",
+    "مفيش DOM — تواصل بالرسائل بس.",
+    "البيانات بتتنسخ بـstructured clone (أو تتنقل بـtransfer).",
+    "أعد استخدام الـWorker، واتعامل مع onerror، واقفله بـterminate.",
+    "مناسب للحسابات التقيلة مش للعمليات الصغيرة."
+  ],
+  "checklist": [
+    "أنقل الشغل التقيل للـWorker.",
+    "أفصل تحديث الواجهة في الرئيسي.",
+    "أتعامل مع الأخطاء.",
+    "أقفل الـWorker في cleanup."
+  ],
+  "glossary": [
+    {
+      "ar": "عامل",
+      "en": "Worker",
+      "meaning": "خيط JS منفصل."
+    },
+    {
+      "ar": "استنساخ مهيكل",
+      "en": "structured clone",
+      "meaning": "نسخ بيانات بين الخيوط."
+    },
+    {
+      "ar": "إنهاء",
+      "en": "terminate",
+      "meaning": "إيقاف الـWorker فورًا."
+    }
+  ],
+  "references": [
+    {
+      "title": "MDN — Using Web Workers",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers"
+    },
+    {
+      "title": "MDN — Worker",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Worker"
+    },
+    {
+      "title": "MDN — structuredClone()",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/structuredClone"
+    }
+  ],
+  "nextLessonId": "javascript_roadmap/modern_apis/service_workers",
+  "nextNote": "الدرس الجاي عن Service Worker: طبقة بين الصفحة والشبكة للكاش والعمل بدون إنترنت.",
+  "contentVersion": "3.0"
+}
