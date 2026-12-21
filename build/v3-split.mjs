@@ -50,6 +50,17 @@ for (const [rm, lessons] of Object.entries(byRoadmap)) {
 }
 fs.writeFileSync(path.join(OUT, 'v3-data', 'index.json'), JSON.stringify(manifest, null, 1));
 
+// compact search index: a reader can search before opening any roadmap, so the box needs a
+// haystack per lesson without pulling 13 MB. Titles plus the opening of the lesson text.
+const sidx = [];
+for (const k of keys) {
+  const v = V3[k];
+  const txt = [v.titleAr, v.titleEn, (v.introduction || '').slice(0, 260), (v.what || '').slice(0, 200),
+    (v.terms || []).map(t => t.ar + ' ' + t.en).join(' '), (v.objectives || []).join(' ')].join(' ');
+  sidx.push([k, txt.toLowerCase()]);
+}
+fs.writeFileSync(path.join(OUT, 'v3-data', 'search.json'), JSON.stringify(sidx));
+
 // the page keeps an empty V3 and fills it per roadmap
 let out = html.replace(
   /\/\*V3-DATA:BEGIN\*\/const V3=[\s\S]*?;\/\*V3-DATA:END\*\//,

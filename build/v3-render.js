@@ -121,12 +121,29 @@ const V3TXT={};for(const _k in V3){V3TXT[_k]=v3index(V3[_k])}
 window.search=function(q){
  q=(q||'').trim().toLowerCase();
  if(!q){if(typeof go==='function'&&typeof cur!=='undefined')go(cur);return}
- var hits=[];
+ var main=document.querySelector('#main');if(!main)return;
+ var hits=[],seen={};
  DATA.forEach(function(r){lessons(r).forEach(function(l,i){
   var hay=[l.title,(l.topic||''),(l.sec||''),(EXPL[l.ek]||''),(V3TXT[l.ek]||'')].join(' ').toLowerCase();
-  if(hay.indexOf(q)>=0)hits.push([r,l,i]);
+  if(hay.indexOf(q)>=0&&!seen[l.ek]){seen[l.ek]=1;hits.push([r,l,i])}
  })});
- var main=document.querySelector('#main');if(!main)return;
+ /* the production build ships one JSON per roadmap, so a lesson that has not been opened yet
+    has no V3 text in memory. Its entry in the compact search index still matches. */
+ function fromIndex(){
+  (window.__v3Search||[]).forEach(function(e){
+   if(seen[e[0]]||e[1].indexOf(q)<0)return;
+   var f=v3find(e[0]);if(!f)return;
+   seen[e[0]]=1;hits.push([f[0],f[2],f[1]])
+  });
+ }
+ if(window.__v3Search)fromIndex();
+ else if(window.__v3Manifest&&window.__v3Manifest.length){
+  main.innerHTML='<p>بيبحث…</p>';
+  fetch('v3-data/search.json').then(function(r){return r.json()}).then(function(j){
+   window.__v3Search=j;window.search(q)
+  }).catch(function(){window.__v3Search=[];window.search(q)});
+  return;
+ }
  main.innerHTML='<h2>نتائج البحث ('+hits.length+')</h2>'+(hits.length?hits.slice(0,120).map(function(h){
   var r=h[0],l=h[1],i=h[2];
   return '<div class="hit" onclick="jump(\''+r.id+'\','+i+')">'+META[r.id][0]+' <b>'+esc(l.title)+'</b><br><small>'+META[r.id][1]+' · '+esc(l.sec||'')+(l.topic?' › '+esc(l.topic):'')+'</small></div>';
