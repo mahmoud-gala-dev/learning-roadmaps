@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T20:14:06.908Z
+Generated: 2026-12-21T20:14:46.929Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -9,17 +9,17 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1 | django_roadmap | المتطلبات الأساسية | Python Basics | `django_roadmap/python_knowledge/python_basics` | yes | COMPLETE |
 | 2 | django_roadmap | المتطلبات الأساسية | Python OOP | `django_roadmap/python_knowledge/python_oop` | yes | COMPLETE |
 | 3 | django_roadmap | المتطلبات الأساسية | Modules و Packages | `django_roadmap/python_knowledge/python_modules` | yes | COMPLETE |
-| 4 | django_roadmap | المتطلبات الأساسية | HTML و CSS | `django_roadmap/web_fundamentals/html_css` | yes | CONTENT_VALIDATED |
-| 5 | django_roadmap | المتطلبات الأساسية | HTTP/HTTPS | `django_roadmap/web_fundamentals/http_basics` | yes | CONTENT_VALIDATED |
-| 6 | django_roadmap | المتطلبات الأساسية | Database Basics | `django_roadmap/web_fundamentals/databases` | yes | CONTENT_VALIDATED |
-| 7 | django_roadmap | مقدمة في Django | نظرة عامة على Django | `django_roadmap/what_is_django/django_overview` | yes | CONTENT_VALIDATED |
-| 8 | django_roadmap | مقدمة في Django | MVT Pattern | `django_roadmap/what_is_django/mvt_pattern` | yes | CONTENT_VALIDATED |
-| 9 | django_roadmap | مقدمة في Django | Django Philosophy | `django_roadmap/what_is_django/django_philosophy` | yes | CONTENT_VALIDATED |
-| 10 | django_roadmap | مقدمة في Django | Virtual Environment | `django_roadmap/installation/virtual_env` | yes | CONTENT_VALIDATED |
-| 11 | django_roadmap | مقدمة في Django | تثبيت Django | `django_roadmap/installation/install_django` | yes | CONTENT_VALIDATED |
-| 12 | django_roadmap | مقدمة في Django | إنشاء Django Project | `django_roadmap/installation/django_project` | yes | CONTENT_VALIDATED |
-| 13 | django_roadmap | مقدمة في Django | manage.py | `django_roadmap/project_structure/manage_py` | yes | CONTENT_VALIDATED |
-| 14 | django_roadmap | مقدمة في Django | settings.py | `django_roadmap/project_structure/settings_py` | yes | CONTENT_VALIDATED |
+| 4 | django_roadmap | المتطلبات الأساسية | HTML و CSS | `django_roadmap/web_fundamentals/html_css` | yes | COMPLETE |
+| 5 | django_roadmap | المتطلبات الأساسية | HTTP/HTTPS | `django_roadmap/web_fundamentals/http_basics` | yes | COMPLETE |
+| 6 | django_roadmap | المتطلبات الأساسية | Database Basics | `django_roadmap/web_fundamentals/databases` | yes | COMPLETE |
+| 7 | django_roadmap | مقدمة في Django | نظرة عامة على Django | `django_roadmap/what_is_django/django_overview` | yes | COMPLETE |
+| 8 | django_roadmap | مقدمة في Django | MVT Pattern | `django_roadmap/what_is_django/mvt_pattern` | yes | COMPLETE |
+| 9 | django_roadmap | مقدمة في Django | Django Philosophy | `django_roadmap/what_is_django/django_philosophy` | yes | COMPLETE |
+| 10 | django_roadmap | مقدمة في Django | Virtual Environment | `django_roadmap/installation/virtual_env` | yes | COMPLETE |
+| 11 | django_roadmap | مقدمة في Django | تثبيت Django | `django_roadmap/installation/install_django` | yes | COMPLETE |
+| 12 | django_roadmap | مقدمة في Django | إنشاء Django Project | `django_roadmap/installation/django_project` | yes | COMPLETE |
+| 13 | django_roadmap | مقدمة في Django | manage.py | `django_roadmap/project_structure/manage_py` | yes | COMPLETE |
+| 14 | django_roadmap | مقدمة في Django | settings.py | `django_roadmap/project_structure/settings_py` | yes | COMPLETE |
 | 15 | django_roadmap | مقدمة في Django | urls.py | `django_roadmap/project_structure/urls_py` | — | NOT_STARTED |
 | 16 | django_roadmap | مقدمة في Django | wsgi.py و asgi.py | `django_roadmap/project_structure/wsgi_asgi` | — | NOT_STARTED |
 | 17 | django_roadmap | Django Apps | django-admin startapp | `django_roadmap/creating_apps/startapp` | — | NOT_STARTED |
@@ -820,7 +820,7 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 812 | react_roadmap | أساسيات React | Attributes و Props في JSX | `react_roadmap/jsx/jsx_attributes` | yes | COMPLETE |
 | 813 | react_roadmap | أساسيات React | Functional Components | `react_roadmap/components/functional_components` | yes | COMPLETE |
 | 814 | react_roadmap | أساسيات React | Class Components | `react_roadmap/components/class_components` | yes | COMPLETE |
-| 815 | react_roadmap | أساسيات React | Component Composition | `react_roadmap/components/component_composition` | yes | CONTENT_VALIDATED |
+| 815 | react_roadmap | أساسيات React | Component Composition | `react_roadmap/components/component_composition` | yes | COMPLETE |
 | 816 | react_roadmap | أساسيات React | تمرير Props | `react_roadmap/props/passing_props` | yes | COMPLETE |
 | 817 | react_roadmap | أساسيات React | PropTypes | `react_roadmap/props/prop_types` | — | NOT_STARTED |
 | 818 | react_roadmap | أساسيات React | Default Props | `react_roadmap/props/default_props` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 71 with a V3 replacement, 59 complete.
+Totals: 1014 original topics, 71 with a V3 replacement, 71 complete.

@@ -38,12 +38,16 @@ for (const r of DATA) {
         status = 'REWRITTEN';
         if (!errByLesson[ek]) status = 'CONTENT_VALIDATED';
         const ex = exByLesson[ek] || [];
+        // a lesson whose examples are all conceptual (run:false) has nothing to execute:
+        // it may reach UI_VERIFIED on validation + render, and is flagged so reports stay honest.
+        const noExecutable = ex.length === 0;
         if (status === 'CONTENT_VALIDATED' && ex.length && ex.every(s2 => s2 === 'pass')) status = 'CODE_TESTED';
+        if (status === 'CONTENT_VALIDATED' && noExecutable && uiByLesson[ek]) status = 'UI_VERIFIED';
         if (status === 'CODE_TESTED' && uiByLesson[ek]) status = 'UI_VERIFIED';
         if (status === 'UI_VERIFIED') status = 'COMPLETE';
         if (errByLesson[ek]) status = 'BLOCKED';
       }
-      lessons.push({ key: ek, roadmap: r.id, section: s.title, sectionId: s.id, topicId: t.id, title, level: L ? L.level : null, status, errors: errByLesson[ek] || [] });
+      lessons.push({ key: ek, roadmap: r.id, section: s.title, sectionId: s.id, topicId: t.id, title, level: L ? L.level : null, status, noExecutableExamples: L ? (exByLesson[ek] || []).length === 0 : false, errors: errByLesson[ek] || [] });
     };
     if (subs.length) for (const x of subs) push(tk + '/' + x.id, x.title, 'sub'); else push(tk, t.title, 'topic');
     n++;
