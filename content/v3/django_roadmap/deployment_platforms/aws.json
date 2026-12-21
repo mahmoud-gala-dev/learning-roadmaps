@@ -1,0 +1,525 @@
+{
+ "id": "django_roadmap/deployment_platforms/aws",
+ "roadmapId": "django_roadmap",
+ "sectionId": "deployment_platforms",
+ "topicId": "deployment_platforms",
+ "lessonId": "aws",
+ "slug": "aws",
+ "titleAr": "النشر على AWS",
+ "titleEn": "AWS",
+ "difficulty": "advanced",
+ "level": 5,
+ "estimatedMinutes": 32,
+ "prerequisites": [
+  "django_roadmap/deployment_platforms/heroku"
+ ],
+ "objectives": [
+  "تفهم خيارات AWS لنشر Django.",
+  "تنشر على EC2 مع gunicorn وnginx.",
+  "تستخدم RDS وS3.",
+  "تعرف حدود الأمان والشبكة."
+ ],
+ "introduction": "AWS فيه أكثر من طريق لنشر Django: خادم EC2 تديره بنفسك، أو خدمات مُدارة زي Elastic Beanstalk، أو حاويات على ECS.\n\nالفكرة واحدة: عندك حوسبة (EC2)، وقاعدة بيانات مُدارة (RDS)، وتخزين ملفات (S3)، وشبكة تحكمها (VPC وSecurity Groups).\n\nوالفايدة إنك بتتحكم في كل شيء وتقدر توسّع حسب الحاجة، لكن المسؤولية كلها عليك.\n\nوفي الدرس ده هتشوف الطريق الأبسط: EC2 مع gunicorn وnginx، وRDS، وS3 للملفات.",
+ "what": "بتعمل EC2 من نوع مناسب، وبتحط كودك عليه، وبتثبت بايثون والبيئة، وبتشغل gunicorn كخدمة systemd، وnginx أمامه.\n\nوقاعدة البيانات بتكون RDS، والـ Security Group بيسمح لـ EC2 فقط بالاتصال بها، مش للإنترنت.\n\nوالملفات بتروح S3 عبر django-storages، والشهادات من ACM أو Let's Encrypt، واسم النطاق من Route 53 أو أي مزود.\n\nوبتستخدم IAM role على الـ EC2 بدل مفاتيح مكتوبة في الكود، فالتطبيق بياخد صلاحية محدودة للـ S3.\n\nواللوج بيروح CloudWatch، والنسخ الاحتياطي لـ RDS تلقائي.",
+ "termEn": "EC2",
+ "why": "AWS بيدي تحكمًا كاملًا وسعرًا مرنًا، لكنه بيمرر المسؤولية إليك: تحديثات النظام، الشهادات، النسخ الاحتياطي، والمراقبة.\n\nوالأهم إن الأخطاء الشائعة مكلفة: Security Group مفتوح للعالم على قاعدة البيانات، أو مفتاح IAM مكتوب في الكود، أو حاوية S3 عامة.\n\nوالقاعدة العملية: ابدأ صغيرًا، اقفل الشبكة بأضيق نطاق، استخدم أدوار IAM، وفعّل النسخ الاحتياطي والتنبيهات من اليوم الأول.",
+ "analogy": {
+  "text": "فكّر في AWS كأنه «مخزن أدوات ضخم»: كل حاجة متاحة، لكن مفيش حد بيركبها لك.\n\nالـ EC2 هو الورشة، وRDS هو المخزن المحصّن، وS3 هو الدولاب المشترك.",
+  "examples": [
+   {
+    "scene": "الورشة.",
+    "maps": "EC2."
+   },
+   {
+    "scene": "المخزن المحصّن.",
+    "maps": "RDS."
+   },
+   {
+    "scene": "الدولاب المشترك.",
+    "maps": "S3."
+   },
+   {
+    "scene": "مفتاح الورشة.",
+    "maps": "IAM role."
+   }
+  ],
+  "diagram": "Route 53 → EC2 (nginx + gunicorn) → RDS، والملفات في S3.",
+  "limits": "التشبيه مفيد، لكن الورشة هنا في شبكة معزولة، والوصول بينها وبين المخزن بقواعد أمنية."
+ },
+ "terms": [
+  {
+   "ar": "خادم افتراضي",
+   "en": "EC2",
+   "meaning": "خادم سحابي تديره."
+  },
+  {
+   "ar": "قاعدة مُدارة",
+   "en": "RDS",
+   "meaning": "قاعدة بيانات تديرها AWS."
+  },
+  {
+   "ar": "تخزين كائنات",
+   "en": "S3",
+   "meaning": "تخزين ملفات."
+  },
+  {
+   "ar": "مجموعة أمان",
+   "en": "Security Group",
+   "meaning": "جدار حماية للشبكة."
+  }
+ ],
+ "syntax": {
+  "code": "# على EC2\nsudo apt install python3-venv nginx postgresql-client\npython3 -m venv .venv && . .venv/bin/activate\npip install -r requirements.txt gunicorn\n\n# systemd: /etc/systemd/system/app.service\n[Service]\nWorkingDirectory=/srv/app\nExecStart=/srv/app/.venv/bin/gunicorn -c gunicorn.conf.py config.wsgi:application\nRestart=always\nUser=www-data",
+  "lang": "shell",
+  "notes": [
+   "EC2 + بيئة.",
+   "gunicorn كخدمة.",
+   "nginx أمامه.",
+   "RDS وS3."
+  ]
+ },
+ "examples": [
+  {
+   "title": "خدمة systemd",
+   "difficulty": "easy",
+   "objective": "تشغيل دائم.",
+   "lang": "python",
+   "setup": null,
+   "code": "[Unit]\nDescription=Django app\nAfter=network.target\n\n[Service]\nWorkingDirectory=/srv/app\nExecStart=/srv/app/.venv/bin/gunicorn -c gunicorn.conf.py config.wsgi:application\nRestart=always\nUser=www-data\n\n[Install]\nWantedBy=multi-user.target",
+   "lines": [
+    [
+     "Restart",
+     "إعادة تلقائية."
+    ],
+    [
+     "User",
+     "صلاحيات محدودة."
+    ],
+    [
+     "WorkingDirectory",
+     "المسار."
+    ],
+    [
+     "الفايدة",
+     "تشغيل دائم."
+    ]
+   ],
+   "output": "التطبيق بيقوم مع السيرفر.",
+   "experiments": [
+    [
+     "تنسى Restart",
+     "الخدمة مش بترجع."
+    ],
+    [
+     "تستخدم root",
+     "خطر."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "قاعدة بيانات RDS",
+   "difficulty": "medium",
+   "objective": "اتصال.",
+   "lang": "python",
+   "setup": null,
+   "code": "DATABASES = {\n    \"default\": {\n        \"ENGINE\": \"django.db.backends.postgresql\",\n        \"NAME\": os.environ[\"DB_NAME\"],\n        \"USER\": os.environ[\"DB_USER\"],\n        \"PASSWORD\": os.environ[\"DB_PASSWORD\"],\n        \"HOST\": os.environ[\"DB_HOST\"],\n        \"PORT\": \"5432\",\n    }\n}",
+   "lines": [
+    [
+     "HOST",
+     "نقطة RDS."
+    ],
+    [
+     "Security Group",
+     "EC2 فقط."
+    ],
+    [
+     "PASSWORD",
+     "من البيئة."
+    ],
+    [
+     "الحذر",
+     "لا تفتح للعالم."
+    ]
+   ],
+   "output": "اتصال آمن بقاعدة مُدارة.",
+   "experiments": [
+    [
+     "تفتح RDS للعالم",
+     "خطر اختراق."
+    ],
+    [
+     "تحط كلمة السر في الكود",
+     "تسريب."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "ملفات على S3",
+   "difficulty": "hard",
+   "objective": "تخزين.",
+   "lang": "python",
+   "setup": null,
+   "code": "STORAGES = {\n    \"default\": {\"BACKEND\": \"storages.backends.s3.S3Storage\"},\n    \"staticfiles\": {\"BACKEND\": \"whitenoise.storage.CompressedManifestStaticFilesStorage\"},\n}\nAWS_STORAGE_BUCKET_NAME = os.environ[\"AWS_STORAGE_BUCKET_NAME\"]\nAWS_DEFAULT_ACL = \"private\"",
+   "lines": [
+    [
+     "default",
+     "الوسائط."
+    ],
+    [
+     "staticfiles",
+     "ثابت."
+    ],
+    [
+     "ACL",
+     "خاص."
+    ],
+    [
+     "الفايدة",
+     "ملفات دائمة."
+    ]
+   ],
+   "output": "وسائط في S3 وثابت محليًا.",
+   "experiments": [
+    [
+     "ACL public",
+     "تسريب ملفات."
+    ],
+    [
+     "بلا صلاحية",
+     "AccessDenied."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "IAM role",
+   "difficulty": "hard",
+   "objective": "صلاحيات.",
+   "lang": "python",
+   "setup": null,
+   "code": "# لا تكتب مفاتيح في الكود\n# اربط role بالـ EC2 بصلاحية s3:PutObject على الحاوية فقط\n\naws s3 ls s3://my-bucket/media/",
+   "lines": [
+    [
+     "role",
+     "بدل مفاتيح."
+    ],
+    [
+     "نطاق محدود",
+     "حاوية واحدة."
+    ],
+    [
+     "التدوير",
+     "تلقائي."
+    ],
+    [
+     "الفايدة",
+     "أمان أعلى."
+    ]
+   ],
+   "output": "التطبيق ياخد صلاحية تلقائيًا.",
+   "experiments": [
+    [
+     "مفتاح في .env",
+     "يتسرب في git."
+    ],
+    [
+     "role واسع",
+     "ضرر أكبر لو استُغل."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "مجموعة الأمان",
+   "difficulty": "hard",
+   "objective": "شبكة.",
+   "lang": "python",
+   "setup": null,
+   "code": "# EC2: 80/443 من العالم، 22 من IP الإدارة فقط\n# RDS: 5432 من Security Group الـ EC2 فقط",
+   "lines": [
+    [
+     "80/443",
+     "عام."
+    ],
+    [
+     "22",
+     "محدود."
+    ],
+    [
+     "5432",
+     "داخلي."
+    ],
+    [
+     "الفايدة",
+     "سطح هجوم أقل."
+    ]
+   ],
+   "output": "قاعدة البيانات غير مكشوفة.",
+   "experiments": [
+    [
+     "تفتح 5432 للعالم",
+     "هجمات تخمين."
+    ],
+    [
+     "تفتح 22 للعالم",
+     "محاولات دخول."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "فتح قاعدة البيانات للإنترنت",
+   "lang": "python",
+   "wrong": "# Security Group: 5432 من 0.0.0.0/0",
+   "whyWrong": "أي أحد على الإنترنت يقدر يحاول الاتصال بقاعدة البيانات، وده بيستدعي هجمات تخمين كلمات سر وهجمات ثغرات.",
+   "error": "محاولات اتصال لا نهائية على RDS",
+   "right": "# 5432 من Security Group الـ EC2 فقط",
+   "prevent": "اقصر الوصول على الشبكة الداخلية فقط."
+  },
+  {
+   "title": "مفاتيح AWS في المستودع",
+   "lang": "python",
+   "wrong": "AWS_ACCESS_KEY_ID = \"AKIA...\"  # في settings.py",
+   "whyWrong": "المفاتيح بتتسرب مع git، وممكن تتحول لتكلفة كبيرة أو تسريب بيانات.",
+   "error": "فاتورة ضخمة من استغلال مفاتيح",
+   "right": "# استخدم IAM role على EC2 بلا مفاتيح",
+   "prevent": "استخدم أدوار IAM ولا تكتب مفاتيح."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "محاولات اتصال لا نهائية على RDS",
+   "meaning": "أي أحد على الإنترنت يقدر يحاول الاتصال بقاعدة البيانات، وده بيستدعي هجمات تخمين كلمات سر وهجمات ثغرات.",
+   "fix": "اقصر الوصول على الشبكة الداخلية فقط."
+  },
+  {
+   "error": "فاتورة ضخمة من استغلال مفاتيح",
+   "meaning": "المفاتيح بتتسرب مع git، وممكن تتحول لتكلفة كبيرة أو تسريب بيانات.",
+   "fix": "استخدم أدوار IAM ولا تكتب مفاتيح."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "استخدم RDS لا قاعدة على نفس الخادم.",
+   "اقصر Security Groups.",
+   "استخدم IAM roles."
+  ],
+  "should": [
+   "استخدم S3 للملفات.",
+   "راقب بـ CloudWatch.",
+   "فعّل النسخ الاحتياطي."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "EC2",
+   "b": "Elastic Beanstalk",
+   "when": "الأول تحكم كامل؛ التاني إدارة أبسط."
+  },
+  {
+   "a": "RDS",
+   "b": "Postgres على EC2",
+   "when": "الأول مُدار؛ التاني مسؤوليتك."
+  },
+  {
+   "a": "S3",
+   "b": "EBS",
+   "when": "الأول كائنات؛ التاني قرص."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اكتب خدمة systemd للتطبيق.",
+   "hint": "خدمة.",
+   "solution": "[Service]\nExecStart=/srv/app/.venv/bin/gunicorn -c gunicorn.conf.py config.wsgi:application\nRestart=always",
+   "lang": "shell"
+  },
+  {
+   "level": "medium",
+   "task": "اضبط اتصال RDS من متغيرات البيئة.",
+   "hint": "قاعدة.",
+   "solution": "DATABASES = {\"default\": {\"ENGINE\": \"django.db.backends.postgresql\", \"HOST\": os.environ[\"DB_HOST\"]}}",
+   "lang": "python"
+  },
+  {
+   "level": "hard",
+   "task": "اقصر الوصول لقاعدة البيانات على الـ EC2 فقط.",
+   "hint": "شبكة.",
+   "solution": "# Security Group inbound: 5432 من sg-ec2 فقط",
+   "lang": "shell"
+  },
+  {
+   "level": "real",
+   "task": "تحقق من حالة الخدمة.",
+   "hint": "تشغيل.",
+   "solution": "sudo systemctl status app && sudo journalctl -u app -n 50",
+   "lang": "shell"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيحمي قاعدة البيانات على AWS؟",
+   "options": [
+    "IAM",
+    "Security Group",
+    "S3",
+    "Route 53"
+   ],
+   "answer": 1,
+   "whyRight": "جدار شبكة.",
+   "whyWrong": [
+    "ده صلاحيات.",
+    "صح.",
+    "ده تخزين.",
+    "ده DNS."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه الأفضل لصلاحيات S3 من EC2؟",
+   "options": [
+    "مفاتيح في الكود",
+    "IAM role",
+    "كلمة سر",
+    "شهادة"
+   ],
+   "answer": 1,
+   "whyRight": "دور مؤقت.",
+   "whyWrong": [
+    "تتسرب.",
+    "صح.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "RDS قاعدة مُدارة بنسخ احتياطي تلقائي.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 0,
+   "whyRight": "دي ميزتها.",
+   "whyWrong": [
+    "صح.",
+    "غلط."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "Security Group بـ5432 من 0.0.0.0/0؟",
+   "options": [
+    "آمن",
+    "مكشوف للعالم",
+    "لا يعمل",
+    "أسرع"
+   ],
+   "answer": 1,
+   "whyRight": "الكل يقدر يحاول.",
+   "whyWrong": [
+    "لأ.",
+    "صح.",
+    "يعمل.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "explain",
+   "q": "اشرح ليه AWS بيزيد المسؤولية عليك.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "لأنك بتدير النظام والتحديثات والشهادات والنسخ الاحتياطي والشبكة، والخدمة مش بتعملها بدالك إلا لو اخترت خدمة مُدارة.",
+   "modelAnswer": "لما تختار EC2، انت مسؤول عن نظام التشغيل: تحديثات أمنية، جدار حماية، مستخدمين، شهادات SSL، إعادة تشغيل الخدمة، ومتابعة القرص. ولو القاعدة على نفس الخادم، بتبقى مسؤول عن النسخ الاحتياطي والاستعادة. حتى مع خدمات مُدارة زي RDS، انت مسؤول عن إعداد الشبكة والصلاحيات والنسخ ومراقبة الحجم. الفرق عن منصة زي Heroku إنها بتدير الطبقة دي كلها مقابل سعر أعلى وتحكم أقل. عشان كده قبل AWS لازم يكون عندك خطة تحديثات، ومراقبة، ونسخ احتياطي مجرّب."
+  }
+ ],
+ "miniProject": {
+  "title": "نشر Django على AWS",
+  "goal": "تشغّل موقعًا كاملًا على EC2 مع RDS وS3.",
+  "requirements": [
+   "EC2 مع nginx.",
+   "gunicorn كخدمة.",
+   "RDS.",
+   "S3 للملفات.",
+   "شهادة SSL.",
+   "مراقبة."
+  ],
+  "steps": [
+   "أنشئ EC2.",
+   "جهّز البيئة.",
+   "اضبط الخدمة.",
+   "اربط RDS.",
+   "اربط S3.",
+   "أضف SSL."
+  ],
+  "starter": "[Service]\nExecStart=/srv/app/.venv/bin/gunicorn",
+  "solution": "# 1) EC2 + Security Groups\n#    inbound: 80, 443 من العالم؛ 22 من IP الإدارة\n\n# 2) RDS\n#    inbound: 5432 من Security Group الـ EC2 فقط\n\n# 3) systemd\n[Service]\nWorkingDirectory=/srv/app\nExecStart=/srv/app/.venv/bin/gunicorn -c gunicorn.conf.py config.wsgi:application\nRestart=always\nUser=www-data\n\n# 4) settings\nDATABASES = {\"default\": {\"ENGINE\": \"django.db.backends.postgresql\",\n                         \"HOST\": os.environ[\"DB_HOST\"],\n                         \"NAME\": os.environ[\"DB_NAME\"],\n                         \"USER\": os.environ[\"DB_USER\"],\n                         \"PASSWORD\": os.environ[\"DB_PASSWORD\"]}}\nSTORAGES = {\"default\": {\"BACKEND\": \"storages.backends.s3.S3Storage\"}}\n\n# 5) SSL من ACM أو Let's Encrypt، والتحويل في nginx",
+  "solutionNotes": "طبقات منفصلة، شبكة مقصورة، أدوار IAM، وتخزين خارجي، وشهادة SSL.",
+  "improvements": [
+   "أضف Auto Scaling.",
+   "أضف CloudWatch alarms.",
+   "أضف نسخًا احتياطيًا مجربًا."
+  ],
+  "deliverable": "بنية منشورة + توثيق.",
+  "lang": "shell"
+ },
+ "summary": [
+  "AWS يدي تحكمًا كاملًا ومسؤولية كاملة.",
+  "EC2 للحوسبة وRDS للبيانات.",
+  "S3 للملفات.",
+  "Security Groups خط الدفاع.",
+  "IAM roles بلا مفاتيح."
+ ],
+ "checklist": [
+  "أفهم خيارات AWS لنشر Django.",
+  "أنشر على EC2 مع gunicorn وnginx.",
+  "أستخدم RDS وS3.",
+  "أعرف حدود الأمان والشبكة."
+ ],
+ "glossary": [
+  {
+   "ar": "EC2",
+   "en": "EC2",
+   "meaning": "خادم سحابي."
+  },
+  {
+   "ar": "RDS",
+   "en": "RDS",
+   "meaning": "قاعدة بيانات مُدارة."
+  },
+  {
+   "ar": "IAM role",
+   "en": "دور IAM",
+   "meaning": "صلاحيات مؤقتة بلا مفاتيح."
+  }
+ ],
+ "references": [
+  {
+   "title": "AWS — Django on EC2",
+   "url": "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/create-deploy-python-django.html"
+  },
+  {
+   "title": "django-storages",
+   "url": "https://django-storages.readthedocs.io/en/latest/backends/amazon-S3.html"
+  }
+ ],
+ "nextLessonId": "django_roadmap/deployment_platforms/digitalocean",
+ "nextNote": "AWS اتغطى. الدرس الجاي عن DigitalOcean كبديل أبسط.",
+ "contentVersion": "3.0"
+}
