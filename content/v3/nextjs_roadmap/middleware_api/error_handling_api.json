@@ -1,0 +1,514 @@
+{
+ "id": "nextjs_roadmap/middleware_api/error_handling_api",
+ "roadmapId": "nextjs_roadmap",
+ "sectionId": "middleware_api",
+ "topicId": "middleware_api",
+ "lessonId": "error_handling_api",
+ "slug": "error-handling-api",
+ "titleAr": "معالجة الأخطاء في الـ API",
+ "titleEn": "API error handling",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "nextjs_roadmap/middleware_api/authentication_api"
+ ],
+ "objectives": [
+  "تعالج الأخطاء في Route Handler بشكل موحّد.",
+  "تربط كل نوع خطأ بالحالة المناسبة.",
+  "تسجّل التفاصيل في السيرفر بدون تسريبها للعميل.",
+  "تفرّق بين أخطاء العميل وأخطاء السيرفر."
+ ],
+ "introduction": "أي API بيتعامل مع أخطاء: مدخل غلط، مورد غائب، قاعدة بيانات واقعة، خدمة خارجية بطيئة. الفرق بين API محترم وآخر مزعج هو إن الأول بيرد بشكل واضح ومتوقع، والتاني بيرمي أخطاء غامضة أو بيسرّب تفاصيل داخلية.",
+ "what": "الشكل الموحّد للخطأ: كائن فيه كود رسالة ومفتاح ثابت، زي { error: { code, message } }. العميل بيتعامل معه بنفس الطريقة في كل نقطة نهاية.\n\nالربط بالحالة:\n• 400: الجسم أو الصيغة غير صالحة.\n• 401/403: مصادقة وتصريح.\n• 404: مورد غائب.\n• 409: تعارض (زي تكرار).\n• 422: صالح الشكل لكن غير منطقي.\n• 500: خطأ غير متوقع في السيرفر.\n• 503: خدمة غير متاحة مؤقتًا.\n\nالتسجيل: سجّل التفاصيل (رسالة الخطأ، المسار، معرّف الطلب) في السيرفر، وارجع للعميل رسالة عامة ومعرّف طلب لو محتاج تتبعه.",
+ "termEn": "API error handling",
+ "why": "الأخطاء غير المعالجة بتظهر كصفحة 500 بدون تفاصيل، والعميل بيعيد المحاولة بلا نهاية، والمراقبة بتتحول لضجيج. والمعالجة الزايدة (كشف stack) بتسرب مسارات داخلية وأسماء جداول.\n\nالمعالجة الصح بتخلي التشخيص أسرع، وبتخلي تجربة المستخدم مفهومة، وبتمنع تسريب المعلومات.",
+ "analogy": {
+  "text": "زي موظف استقبال مدرّب: لما الورق ناقص بيقول لك بالظبط إيه الناقص، ولما النظام واقع بيقول «فيه مشكلة مؤقتة، جرّب بعد شوية» بدل ما يقرا لك سجل الأعطال الداخلي.",
+  "examples": [
+   {
+    "scene": "«الورق ناقص» بوضوح.",
+    "maps": "400 أو 422 برسالة مفهومة."
+   },
+   {
+    "scene": "«مشكلة مؤقتة».",
+    "maps": "503 مع رسالة عامة."
+   },
+   {
+    "scene": "سجل الأعطال الداخلي مش للزوار.",
+    "maps": "التفاصيل في اللوج بس."
+   }
+  ],
+  "diagram": "طلب → تحقق (400/422) → منطق (500 عند الفشل) → تسجيل التفاصيل → رد موحّد للعميل.",
+  "limits": "التشبيه مفيد، لكن في الأنظمة الموزعة الأخطاء مش دايمًا واضحة: ممكن الفشل يكون في خدمة تالتة، وساعتها 502 أو 504 أدق من 500."
+ },
+ "terms": [
+  {
+   "ar": "خطأ متوقع",
+   "en": "Expected error",
+   "meaning": "حالة معروفة زي مدخل غلط."
+  },
+  {
+   "ar": "خطأ غير متوقع",
+   "en": "Unexpected error",
+   "meaning": "فشل داخلي مش معروف مسبقًا."
+  },
+  {
+   "ar": "معرّف طلب",
+   "en": "Request ID",
+   "meaning": "معرّف لتتبع الطلب في السجلات."
+  },
+  {
+   "ar": "شكل موحّد",
+   "en": "Error shape",
+   "meaning": "بنية ثابتة لردود الخطأ."
+  }
+ ],
+ "syntax": {
+  "code": "export async function POST(request) {\n  const requestId = crypto.randomUUID();\n  try {\n    const body = await request.json();\n    if (!body?.title) {\n      return Response.json({ error: { code: 'invalid_input', message: 'العنوان مطلوب' } }, { status: 422 });\n    }\n    const post = await db.post.create({ data: { title: body.title } });\n    return Response.json({ post }, { status: 201 });\n  } catch (error) {\n    console.error('api_error', { requestId, message: error.message });\n    return Response.json({ error: { code: 'internal', message: 'حصل خطأ، جرّب تاني', requestId } }, { status: 500 });\n  }\n}",
+  "lang": "jsx",
+  "notes": [
+   "الشكل موحّد في كل نقطة نهاية.",
+   "التفاصيل في السجل، والرسالة العامة للعميل.",
+   "معرّف الطلب بيربط الشكوى بالسجل.",
+   "الأخطاء المتوقعة بترجع قبل try لما ينفع."
+  ]
+ },
+ "examples": [
+  {
+   "title": "ربط الخطأ بالحالة",
+   "difficulty": "easy",
+   "objective": "تختار الحالة الصح لكل نوع خطأ.",
+   "lang": "js",
+   "code": "const errors = [\n  { kind: 'مدخل ناقص', status: 422 },\n  { kind: 'مورد غائب', status: 404 },\n  { kind: 'تعارض', status: 409 },\n  { kind: 'فشل قاعدة بيانات', status: 500 },\n  { kind: 'خدمة خارجية واقعة', status: 503 }\n];\nfor (const e of errors) {\n  console.log(e.kind + ':', e.status);\n}\nconst serverSide = errors.filter((e) => e.status >= 500).length;\nconsole.log('أخطاء من جهة السيرفر:', serverSide);",
+   "lines": [
+    [
+     "const errors = [",
+     "أنواع أخطاء مختلفة."
+    ],
+    [
+     "{ kind: 'مدخل ناقص', status: 422 },",
+     "422 لمدخل غير منطقي."
+    ],
+    [
+     "{ kind: 'مورد غائب', status: 404 },",
+     "404 لمورد غير موجود."
+    ],
+    [
+     "{ kind: 'تعارض', status: 409 },",
+     "409 لتعارض."
+    ],
+    [
+     "{ kind: 'فشل قاعدة بيانات', status: 500 },",
+     "500 لفشل داخلي."
+    ],
+    [
+     "{ kind: 'خدمة خارجية واقعة', status: 503 }",
+     "503 لعدم توفّر مؤقت."
+    ],
+    [
+     "];",
+     "قفل المصفوفة."
+    ],
+    [
+     "for (const e of errors) {",
+     "بنلف على الأخطاء."
+    ],
+    [
+     "console.log(e.kind + ':', e.status);",
+     "بنطبع الحالة لكل نوع."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "const serverSide = errors.filter((e) => e.status >= 500).length;",
+     "بنعدّ أخطاء السيرفر (5xx)."
+    ],
+    [
+     "console.log('أخطاء من جهة السيرفر:', serverSide);",
+     "عدد أخطاء السيرفر."
+    ]
+   ],
+   "output": "مدخل ناقص: 422\nمورد غائب: 404\nتعارض: 409\nفشل قاعدة بيانات: 500\nخدمة خارجية واقعة: 503\nأخطاء من جهة السيرفر: 2",
+   "experiments": [
+    {
+     "change": "غيّر تعارض لـ 400",
+     "result": "العميل مش هيفرق بين مدخل غلط وتعارض."
+    },
+    {
+     "change": "غيّر فشل قاعدة البيانات لـ 422",
+     "result": "خطأ سيرفر بيتحسب خطأ مستخدم، والمراقبة بتضيع."
+    }
+   ],
+   "related": [],
+   "run": true,
+   "runtime": "node"
+  },
+  {
+   "title": "غلاف موحّد للمعالجات",
+   "difficulty": "hard",
+   "objective": "توحّد معالجة الأخطاء بدون تكرار في كل ملف.",
+   "lang": "jsx",
+   "setup": "مشروع Next.js App Router فيه أكثر من نقطة نهاية.",
+   "code": "export function withErrors(handler) {\n  return async (request, context) => {\n    const requestId = crypto.randomUUID();\n    try {\n      return await handler(request, context, requestId);\n    } catch (error) {\n      console.error('api_error', { requestId, path: request.nextUrl.pathname, message: error.message });\n      return Response.json(\n        { error: { code: 'internal', message: 'حصل خطأ، جرّب تاني', requestId } },\n        { status: 500 }\n      );\n    }\n  };\n}\n\nexport const POST = withErrors(async (request, context, requestId) => {\n  const body = await request.json().catch(() => null);\n  if (!body?.title) {\n    return Response.json({ error: { code: 'invalid_input', message: 'العنوان مطلوب' } }, { status: 422 });\n  }\n  const post = await db.post.create({ data: { title: body.title } });\n  return Response.json({ post, requestId }, { status: 201 });\n});",
+   "lines": [
+    [
+     "export function withErrors(handler) {",
+     "دالة بتغلف أي معالج."
+    ],
+    [
+     "return async (request, context) => {",
+     "بترجع معالج جديد."
+    ],
+    [
+     "const requestId = crypto.randomUUID();",
+     "معرّف طلب للتتبع."
+    ],
+    [
+     "try {",
+     "بننفذ المعالج الأصلي."
+    ],
+    [
+     "return await handler(request, context, requestId);",
+     "بنمرر معرّف الطلب."
+    ],
+    [
+     "} catch (error) {",
+     "أي خطأ غير متوقع."
+    ],
+    [
+     "console.error('api_error', { requestId, path: request.nextUrl.pathname, message: error.message });",
+     "بننسخ التفاصيل في السجل."
+    ],
+    [
+     "return Response.json(",
+     "بنرد بشكل موحّد."
+    ],
+    [
+     "{ error: { code: 'internal', message: 'حصل خطأ، جرّب تاني', requestId } },",
+     "رد عام بدون تفاصيل داخلية."
+    ],
+    [
+     "{ status: 500 }",
+     "حالة الفشل الداخلي."
+    ],
+    [
+     ");",
+     "قفل الرجوع."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "};",
+     "بنقفل الغلاف."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "export const POST = withErrors(async (request, context, requestId) => {",
+     "المعالج مغلف، فالأخطاء بتتعالج مرة واحدة."
+    ],
+    [
+     "const body = await request.json().catch(() => null);",
+     "بنقرا الجسم بأمان."
+    ],
+    [
+     "if (!body?.title) {",
+     "تحقق من المدخل."
+    ],
+    [
+     "return Response.json({ error: { code: 'invalid_input', message: 'العنوان مطلوب' } }, { status: 422 });",
+     "رد 422 للمدخل الناقص."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "const post = await db.post.create({ data: { title: body.title } });",
+     "بنحفظ المقال."
+    ],
+    [
+     "return Response.json({ post, requestId }, { status: 201 });",
+     "رد 201 مع معرّف الطلب."
+    ],
+    [
+     "});",
+     "بنقفل نداء الغلاف."
+    ]
+   ],
+   "output": "أي خطأ غير متوقع بيرجع 500 بشكل موحّد مع معرّف طلب، والتفاصيل بتتسجل في السيرفر بس.",
+   "experiments": [
+    {
+     "change": "ارجع error.message للعميل",
+     "result": "تسريب تفاصيل داخلية."
+    },
+    {
+     "change": "شيل requestId",
+     "result": "صعب تربط شكوى المستخدم بالسجل."
+    }
+   ],
+   "related": []
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "كشف رسالة الخطأ الأصلية",
+   "lang": "jsx",
+   "wrong": "return Response.json({ error: error.message }, { status: 500 });",
+   "whyWrong": "رسائل قاعدة البيانات بتكشف أسماء جداول ومسارات.",
+   "error": "مفيش خطأ: تسريب معلومات.",
+   "right": "رسالة عامة + معرّف طلب",
+   "prevent": "التفاصيل في السجل بس."
+  },
+  {
+   "title": "استخدام 500 لكل فشل",
+   "lang": "jsx",
+   "wrong": "return Response.json({ error: \"bad\" }, { status: 500 });",
+   "whyWrong": "مدخل غلط مش خطأ سيرفر، والعميل هيعيد المحاولة بلا داعي.",
+   "error": "مفيش خطأ: حالة مضللة.",
+   "right": "400/422 للمدخل و500 للفشل الداخلي",
+   "prevent": "كل خطأ ليه حالته."
+  },
+  {
+   "title": "بدون try/catch حول await",
+   "lang": "jsx",
+   "wrong": "const body = await request.json();",
+   "whyWrong": "جسم غير صالح بيرمي استثناء غير معالج، والرد بيبقى 500 غامض.",
+   "error": "500 غير واضح.",
+   "right": "catch مع 400",
+   "prevent": "أي قراءة مدخل خارجي محتاجة معالجة."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "500 بدون أي تفاصيل",
+   "meaning": "مفيش معالجة ولا سجل.",
+   "fix": "أضف try/catch وتسجيل ومعرّف طلب."
+  },
+  {
+   "error": "العميل بيعيد المحاولة بلا نهاية",
+   "meaning": "رد 500 أو 4xx بشكل غير مفهوم.",
+   "fix": "وضّح الحالة وأضف تلميح للتوقيت في 503."
+  },
+  {
+   "error": "صعب تتبع شكوى مستخدم",
+   "meaning": "مفيش معرّف طلب.",
+   "fix": "ولّد requestId وارجعه في الرد والسجل."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "شكل خطأ موحّد في كل نقطة نهاية.",
+   "التفاصيل في السجل، والرسالة العامة للعميل.",
+   "حالة مناسبة لكل نوع خطأ.",
+   "معرّف طلب لتتبع الشكاوى."
+  ],
+  "should": [
+   "غلّف المعالجات بدالة موحّدة.",
+   "أضف مهلة زمنية للخدمات الخارجية.",
+   "راقب نسبة 5xx وأعِد المحاولة بذكاء."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "422",
+   "b": "400",
+   "when": "422 للشكل الصالح غير المنطقي. 400 للجسم غير صالح."
+  },
+  {
+   "a": "500",
+   "b": "503",
+   "when": "500 لفشل غير متوقع. 503 لعدم توفر مؤقت."
+  },
+  {
+   "a": "معالجة محلية",
+   "b": "غلاف موحّد",
+   "when": "المعالجة المحلية لحالات خاصة. الغلاف لكل نقطة نهاية."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أضف try/catch حول قراءة الجسم ورد 400.",
+   "hint": "catch مع 400.",
+   "lang": "jsx",
+   "solution": "let body;\ntry { body = await request.json(); } catch { return Response.json({ error: { code: 'invalid_json', message: 'بيانات غير صالحة' } }, { status: 400 }); }"
+  },
+  {
+   "level": "medium",
+   "task": "اكتب شكل خطأ موحّد واستخدمه في حالتين.",
+   "hint": "code + message.",
+   "lang": "jsx",
+   "solution": "const fail = (code, message, status) => Response.json({ error: { code, message } }, { status });\nfail('invalid_input', 'العنوان مطلوب', 422);\nfail('not_found', 'المقال مش موجود', 404);"
+  },
+  {
+   "level": "hard",
+   "task": "اكتب غلاف withErrors وطبقه على معالجين.",
+   "hint": "دالة عالية الرتبة.",
+   "lang": "jsx",
+   "solution": "export function withErrors(handler) {\n  return async (request, context) => {\n    const requestId = crypto.randomUUID();\n    try { return await handler(request, context, requestId); }\n    catch (error) {\n      console.error('api_error', { requestId, message: error.message });\n      return Response.json({ error: { code: 'internal', message: 'حصل خطأ', requestId } }, { status: 500 });\n    }\n  };\n}"
+  },
+  {
+   "level": "real",
+   "task": "افحص سجلاتك وحدد أكتر 3 أخطاء تكرارًا وحالتها الحالية.",
+   "hint": "لاگ.",
+   "lang": "bash",
+   "solution": "جدول: الخطأ، التكرار، الحالة الحالية، الحالة الأنسب، والإجراء."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه الحالة الأنسب لمدخل ناقص؟",
+   "options": [
+    "500",
+    "422",
+    "503",
+    "304"
+   ],
+   "answer": 1,
+   "whyRight": "الشكل صالح لكن القيمة ناقصة.",
+   "whyWrong": [
+    "مش سيرفر.",
+    "صح.",
+    "مش توفّر.",
+    "مش كاش."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "ينفع نرجع error.message للعميل.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "ممكن تكشف تفاصيل داخلية.",
+   "whyWrong": [
+    "غلط.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه أثر 500 لكل خطأ؟",
+   "options": [
+    "وضوح أعلى",
+    "إعادة محاولة غير مجدية ومراقبة مضللة",
+    "أمان أعلى",
+    "سرعة أعلى"
+   ],
+   "answer": 1,
+   "whyRight": "العميل مش هيفرق بين المدخل والفشل الداخلي.",
+   "whyWrong": [
+    "مش أوضح.",
+    "صح.",
+    "مش أمان.",
+    "مش سرعة."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه فايدة requestId؟",
+   "options": [
+    "بيسرّع الرد",
+    "بيربط شكوى المستخدم بالسجل",
+    "بيخفي الخطأ",
+    "بيقلل الطلبات"
+   ],
+   "answer": 1,
+   "whyRight": "تتبع دقيق بدون كشف تفاصيل.",
+   "whyWrong": [
+    "مش سرعة.",
+    "صح.",
+    "مش بيخفي.",
+    "مش بيقلل."
+   ]
+  },
+  {
+   "type": "fill",
+   "q": "أكمل: 503 معناها الخدمة غير متاحة ___.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "مؤقتًا.",
+   "modelAnswer": "مؤقتًا"
+  }
+ ],
+ "miniProject": {
+  "title": "أخطاء موحّدة في API",
+  "goal": "توحّد شكل الأخطاء والحالات في كل نقاط النهاية.",
+  "requirements": [
+   "غلاف withErrors.",
+   "شكل خطأ موحّد.",
+   "requestId في السجل والرد.",
+   "اختبار أربع حالات."
+  ],
+  "steps": [
+   "اكتب الغلاف.",
+   "طبقه على المعالجات.",
+   "وحّد الشكل.",
+   "أضف السجل.",
+   "اختبر.",
+   "سجّل النتائج."
+  ],
+  "lang": "jsx",
+  "starter": "export function withErrors(handler) {\n  return handler;\n}",
+  "solution": "export function withErrors(handler) {\n  return async (request, context) => {\n    const requestId = crypto.randomUUID();\n    try {\n      return await handler(request, context, requestId);\n    } catch (error) {\n      console.error('api_error', { requestId, path: request.nextUrl.pathname, message: error.message });\n      return Response.json({ error: { code: 'internal', message: 'حصل خطأ، جرّب تاني', requestId } }, { status: 500 });\n    }\n  };\n}\n\nexport const GET = withErrors(async () => {\n  const posts = await db.post.findMany();\n  return Response.json({ posts });\n});",
+  "solutionNotes": "الغلاف بيمنع تكرار معالجة الأخطاء، والرد الموحّد بيسهّل العميل، ومعرّف الطلب بيربط الشكوى بالسجل.",
+  "improvements": [
+   "أضف رموز أخطاء ثابتة للعميل.",
+   "أضف مهلة زمنية للاستعلامات.",
+   "أضف تنبيه عند زيادة 5xx."
+  ],
+  "deliverable": "API بأخطاء موحّدة وجدول اختبار موثّق."
+ },
+ "summary": [
+  "الشكل الموحّد للخطأ بيسهّل التعامل للعميل.",
+  "كل نوع خطأ ليه حالته: 400/422/404/409/500/503.",
+  "التفاصيل في السجل، والرسالة العامة للعميل.",
+  "معرّف الطلب بيربط الشكوى بالسجل.",
+  "الغلاف الموحّد بيمنع تكرار المعالجة."
+ ],
+ "glossary": [
+  {
+   "ar": "غلاف",
+   "en": "Wrapper",
+   "meaning": "دالة بتغلف معالج."
+  },
+  {
+   "ar": "معرّف طلب",
+   "en": "Request ID",
+   "meaning": "معرّف للتتبع."
+  },
+  {
+   "ar": "سجل",
+   "en": "Log",
+   "meaning": "سجل الأحداث والأخطاء."
+  }
+ ],
+ "references": [
+  {
+   "title": "Next.js — Route Handlers",
+   "url": "https://nextjs.org/docs/app/building-your-application/routing/route-handlers"
+  },
+  {
+   "title": "Next.js — Authentication",
+   "url": "https://nextjs.org/docs/app/guides/authentication"
+  }
+ ],
+ "nextLessonId": "nextjs_roadmap/css_methods/css_modules",
+ "contentVersion": "3.0",
+ "checklist": [
+  "تعالج الأخطاء في Route Handler بشكل موحّد.",
+  "تربط كل نوع خطأ بالحالة المناسبة.",
+  "تسجّل التفاصيل في السيرفر بدون تسريبها للعميل.",
+  "تفرّق بين أخطاء العميل وأخطاء السيرفر."
+ ]
+}
