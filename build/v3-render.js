@@ -95,7 +95,7 @@ function v3Card(x){
  S.push(['sum',V3T.sum,sb]);
  var rb='<div class="v3gl">'+(L.glossary||[]).map(function(g){return '<div class="r"><dt>'+esc(g.ar)+'</dt><dd dir="ltr">'+esc(g.en)+'</dd><dd>'+v3t(g.meaning)+'</dd></div>'}).join('')+'</div>'
   +'<p class="v3refs"><b>مصادر:</b> '+v3arr(L.references).map(function(r){return '<a href="'+esc(r.url)+'" target="_blank" rel="noopener">'+esc(r.title)+'</a>'}).join(' · ')+'</p>';
- if(L.nextLessonId)rb+='<p class="v3next"><b>الدرس التالي:</b> '+v3link(L.nextLessonId)+(L.nextNote?'<br><span class="v3nextn">'+v3t(L.nextNote)+'</span>':'')+'</p>';
+ if(L.nextLessonId||L.nextNote)rb+='<p class="v3next">'+(L.nextLessonId?'<b>الدرس التالي:</b> '+v3link(L.nextLessonId):'<b>آخر درس في المسار.</b>')+(L.nextNote?'<br><span class="v3nextn">'+v3t(L.nextNote)+'</span>':'')+'</p>';
  S.push(['ref',V3T.ref,rb]);
  var base='v3s-'+x.ek.replace(/[^a-z0-9]/gi,'-')+'-';
  var toc=S.map(function(s2){return '<a class="ltoc" href="#'+base+s2[0]+'" onclick="event.preventDefault();var e=document.getElementById(\''+base+s2[0]+'\');if(e)e.scrollIntoView({behavior:\'smooth\',block:\'start\'})">'+s2[1]+'</a>'}).join('');

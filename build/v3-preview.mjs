@@ -21,7 +21,11 @@ try {
   execFileSync(process.execPath, [path.join(ROOT, 'build/v3-split.mjs')], { stdio: 'ignore' });
 } catch (e) {
   // a degraded sandbox can refuse to fork; the preview still works from the dist/ on disk
-  console.warn('v3-split did not run (' + (e.signal || e.code || e.message) + ') — using existing dist/');
+  const mf = (() => { try { return JSON.parse(fs.readFileSync(path.join(DIST, 'v3-data/index.json'), 'utf8')); } catch { return null; } })();
+  const head = (() => { try { return execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(); } catch { return 'unknown'; } })();
+  console.warn('!! split build did not run (' + (e.signal || e.code || e.message) + ') — FALLING BACK TO THE dist/ ON DISK');
+  console.warn('!! that dist/ is: tree ' + head + ', ' + (mf ? mf.lessonCount + ' lessons, built ' + mf.generatedAt : 'manifest unreadable'));
+  console.warn('!! if those numbers are not what you just merged, the preview you are about to publish is STALE');
 }
 
 const manifest = JSON.parse(fs.readFileSync(path.join(DIST, 'v3-data', 'index.json'), 'utf8'));
