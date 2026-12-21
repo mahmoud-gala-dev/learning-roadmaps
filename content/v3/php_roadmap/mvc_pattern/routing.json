@@ -1,0 +1,450 @@
+{
+ "id": "php_roadmap/mvc_pattern/routing",
+ "roadmapId": "php_roadmap",
+ "sectionId": "php_modern",
+ "topicId": "mvc_pattern",
+ "lessonId": "routing",
+ "slug": "routing",
+ "titleAr": "التوجيه (Routing)",
+ "titleEn": "Routing",
+ "difficulty": "intermediate",
+ "level": 4,
+ "estimatedMinutes": 40,
+ "prerequisites": [
+  "php_roadmap/mvc_pattern/mvc_concept"
+ ],
+ "objectives": [
+  "تربط مسارًا بمتحكم.",
+  "تستخرج متغيرات من المسار.",
+  "تفرّق بين 404 و 405.",
+  "تفصل نص المسار عن الاستعلام."
+ ],
+ "introduction": "كل رابط بيدخل على موقعك محتاج حد يقرر: أنهي كود ينفّذ؟ الرابط /products/15 معناه منتج رقم 15، والرابط /nope مالوش وجود.\n\nالتوجيه هو الخريطة اللي بتحوّل الرابط لتنفيذ. من غيره، كل صفحة هتبقى ملفًا مستقلًا في السيرفر.",
+ "what": "التوجيه (routing) جدول فيه لكل مسار: طريقة الطلب (GET أو POST) والنمط والدالة أو المتحكم اللي بيتنفّذ.\n\nفي PHP، نقطة الدخول بتقرأ $_SERVER['REQUEST_METHOD'] و $_SERVER['REQUEST_URI']، وتفصل الجزء الخاص بالمسار عن سلسلة الاستعلام (query string)، وبعدين تقارن المسار بالأنماط. لو النمط فيه أجزاء متغيرة زي /products/{id}، الأجزاء دي بتتستخرج كمتغيرات وبتتمرر للمتحكم.",
+ "termEn": "Routing",
+ "why": "التوجيه بيدي عناوين نظيفة (/products/15 بدل product.php?id=15) وده أفضل للمستخدم وللبحث. وبيخلي كل الطلبات تدخل من مكان واحد، فتقدر تضيف تحققًا أو تسجيلًا أو صلاحيات مرة واحدة.\n\nوبيخلي الاستجابات القياسية واضحة: 404 لمسار غير موجود، و405 لطريقة غير مسموحة على مسار موجود.",
+ "analogy": {
+  "text": "التوجيه زي لوحة إرشادات في مول: كل ممر له اسم، واللوحة بتقولك أي محل في أي ممر، ولو الممر مش موجود بتلاقي لافتة إن العنوان غلط.",
+  "examples": [
+   {
+    "scene": "الممر",
+    "maps": "المسار."
+   },
+   {
+    "scene": "طريقة الدخول",
+    "maps": "طريقة الطلب GET أو POST."
+   },
+   {
+    "scene": "المحل",
+    "maps": "المتحكم."
+   },
+   {
+    "scene": "لافتة غلط",
+    "maps": "404."
+   }
+  ],
+  "diagram": "رابط ← مطابقة نمط ← متحكم ← استجابة.",
+  "limits": "التشبيه مابيوضحش إن نفس المسار ممكن يسمح بطريقة واحدة بس، وده اللي بيولّد 405."
+ },
+ "terms": [
+  {
+   "ar": "مسار",
+   "en": "Route",
+   "meaning": "ربط نمط بمنفّذ."
+  },
+  {
+   "ar": "متغير مسار",
+   "en": "Route parameter",
+   "meaning": "جزء متغير من المسار."
+  },
+  {
+   "ar": "نقطة دخول",
+   "en": "Front controller",
+   "meaning": "ملف يستقبل كل الطلبات."
+  },
+  {
+   "ar": "إعادة كتابة",
+   "en": "URL rewriting",
+   "meaning": "تحويل الروابط لملف واحد."
+  },
+  {
+   "ar": "طريقة غير مسموحة",
+   "en": "405",
+   "meaning": "مسار موجود بطريقة مختلفة."
+  }
+ ],
+ "syntax": {
+  "code": "<?php\nfunction dispatch(string $method, string $uri, array $routes): string\n{\n    $path = parse_url($uri, PHP_URL_PATH) ?? '/';\n\n    foreach ($routes as [$routeMethod, $pattern, $handler]) {\n        if ($routeMethod !== $method) {\n            continue;\n        }\n\n        if ($pattern === $path) {\n            return $handler([]);\n        }\n\n        $regex = '#^' . preg_replace('#\\{(\\w+)\\}#', '(\\d+)', $pattern) . '$#';\n\n        if (preg_match($regex, $path, $matches) === 1) {\n            array_shift($matches);\n\n            return $handler($matches);\n        }\n    }\n\n    return \"404: \" . $path;\n}\n\n$routes = [\n    ['GET', '/products', fn (array $p) => \"كل المنتجات\"],\n    ['GET', '/products/{id}', fn (array $p) => \"المنتج \" . $p[0]],\n];\n\necho dispatch('GET', '/products', $routes) . PHP_EOL;\necho dispatch('GET', '/products/15?ref=mail', $routes) . PHP_EOL;\necho dispatch('GET', '/nope', $routes) . PHP_EOL;",
+  "lang": "php",
+  "notes": [
+   "parse_url بتفصل المسار عن الاستعلام.",
+   "المقارنة الحرفية للمسارات الثابتة.",
+   "preg_replace بتحوّل {id} إلى مجموعة.",
+   "array_shift بتشيل المطابقة الكاملة."
+  ]
+ },
+ "examples": [
+  {
+   "title": "موجّه بسيط",
+   "difficulty": "easy",
+   "objective": "توجّه مسارات ثابتة بالطريقة.",
+   "lang": "php",
+   "code": "<?php\nfunction matchExact(string $method, string $path): string\n{\n    $routes = [\n        'GET /' => \"الصفحة الرئيسية\",\n        'GET /about' => \"من نحن\",\n        'POST /contact' => \"تم إرسال الرسالة\",\n        'GET /contact' => \"صفحة الاتصال\",\n    ];\n\n    return $routes[$method . \" \" . $path] ?? \"404: مفيش مسار \" . $method . \" \" . $path;\n}\n\n$requests = [\n    ['GET', '/'],\n    ['GET', '/about'],\n    ['GET', '/contact'],\n    ['POST', '/contact'],\n    ['DELETE', '/about'],\n];\n\nforeach ($requests as [$method, $path]) {\n    echo str_pad($method, 7) . str_pad($path, 10) . \" → \" . matchExact($method, $path) . PHP_EOL;\n}",
+   "lines": [
+    [
+     "مفتاح مركّب",
+     "الطريقة + المسار."
+    ],
+    [
+     "GET و POST لنفس المسار",
+     "استجابتان مختلفتان."
+    ],
+    [
+     "DELETE",
+     "طريقة غير مسجّلة."
+    ],
+    [
+     "?? \"404\"",
+     "افتراضي للمسارات غير الموجودة."
+    ]
+   ],
+   "output": "GET    /          → الصفحة الرئيسية\nGET    /about     → من نحن\nGET    /contact   → صفحة الاتصال\nPOST   /contact   → تم إرسال الرسالة\nDELETE /about     → 404: مفيش مسار DELETE /about",
+   "experiments": [
+    {
+     "change": "تستخدم المسار فقط كمفتاح",
+     "result": "GET و POST هيتعارضوا."
+    },
+    {
+     "change": "تضيف شرطة في نهاية المسار",
+     "result": "/about/ مش هيطابق /about."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "متغيرات المسار",
+   "difficulty": "medium",
+   "objective": "تستخرج قيمًا من المسار.",
+   "lang": "php",
+   "code": "<?php\nfunction compile(string $pattern): string\n{\n    $regex = preg_replace('#\\{(\\w+)\\}#', '(?P<$1>[^/]+)', $pattern);\n\n    return '#^' . $regex . '$#';\n}\n\nfunction matchRoute(string $pattern, string $path): ?array\n{\n    if (preg_match(compile($pattern), $path, $m) !== 1) {\n        return null;\n    }\n\n    return array_filter($m, 'is_string', ARRAY_FILTER_USE_KEY);\n}\n\n$tests = [\n    ['/products/{id}', '/products/15'],\n    ['/products/{id}', '/products/abc'],\n    ['/posts/{year}/{slug}', '/posts/2026/php-routing'],\n    ['/posts/{year}/{slug}', '/posts/2026/'],\n    ['/posts/{year}/{slug}', '/posts/2026/a/b'],\n];\n\nforeach ($tests as [$pattern, $path]) {\n    $params = matchRoute($pattern, $path);\n\n    if ($params === null) {\n        echo $path . \" → مفيش مطابقة\" . PHP_EOL;\n        continue;\n    }\n\n    $parts = [];\n\n    foreach ($params as $key => $value) {\n        $parts[] = $key . \"=\" . $value;\n    }\n\n    echo $path . \" → \" . implode(\"، \", $parts) . PHP_EOL;\n}\n\necho \"---\" . PHP_EOL;\necho \"النمط الناتج: \" . compile('/posts/{year}/{slug}') . PHP_EOL;",
+   "lines": [
+    [
+     "(?P<name>...)",
+     "مجموعة باسم لاستخراج القيمة."
+    ],
+    [
+     "[^/]+",
+     "مايسمحش بشرطة داخل الجزء."
+    ],
+    [
+     "ARRAY_FILTER_USE_KEY",
+     "المفاتيح النصية فقط."
+    ],
+    [
+     "/posts/2026/",
+     "مفيش مطابقة لأن الجزء الأخير فاضي."
+    ]
+   ],
+   "output": "/products/15 → id=15\n/products/abc → id=abc\n/posts/2026/php-routing → year=2026، slug=php-routing\n/posts/2026/ → مفيش مطابقة\n/posts/2026/a/b → مفيش مطابقة\n---\nالنمط الناتج: #^/posts/(?P<year>[^/]+)/(?P<slug>[^/]+)$#",
+   "experiments": [
+    {
+     "change": "تستخدم .* بدل [^/]+",
+     "result": "جزء واحد هيبلع عدة أجزاء."
+    },
+    {
+     "change": "تسمح بالشرطة داخل الجزء",
+     "result": "مسارات متعددة هتطابق نفس النمط."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "موجّه كامل مع 404 و 405",
+   "difficulty": "hard",
+   "objective": "تفرّق بين أنواع الأخطاء.",
+   "lang": "php",
+   "code": "<?php\nfinal class Router\n{\n    private array $routes = [];\n\n    public function add(string $method, string $pattern, callable $handler): void\n    {\n        $this->routes[] = [$method, $pattern, $handler];\n    }\n\n    public function dispatch(string $method, string $uri): string\n    {\n        $path = rtrim(parse_url($uri, PHP_URL_PATH) ?: '/', '/') ?: '/';\n        parse_str((string) parse_url($uri, PHP_URL_QUERY), $query);\n\n        $pathMatched = false;\n\n        foreach ($this->routes as [$routeMethod, $pattern, $handler]) {\n            $params = $this->match($pattern, $path);\n\n            if ($params === null) {\n                continue;\n            }\n\n            $pathMatched = true;\n\n            if ($routeMethod !== $method) {\n                continue;\n            }\n\n            $result = $handler($params, $query);\n\n            return $result;\n        }\n\n        return $pathMatched\n            ? \"405: الطريقة \" . $method . \" مش مسموحة على \" . $path\n            : \"404: \" . $path;\n    }\n\n    private function match(string $pattern, string $path): ?array\n    {\n        $regex = '#^' . preg_replace('#\\{(\\w+)\\}#', '(?P<$1>[^/]+)', $pattern) . '$#';\n\n        if (preg_match($regex, $path, $m) !== 1) {\n            return null;\n        }\n\n        return array_filter($m, 'is_string', ARRAY_FILTER_USE_KEY);\n    }\n}\n\n$router = new Router();\n\n$router->add('GET', '/', fn () => \"الرئيسية\");\n$router->add('GET', '/products', fn (array $p, array $q) => \"المنتجات\" . (isset($q['page']) ? \" صفحة \" . $q['page'] : \"\"));\n$router->add('GET', '/products/{id}', fn (array $p) => \"المنتج \" . $p['id']);\n$router->add('POST', '/products', fn () => \"تمت الإضافة\");\n$router->add('DELETE', '/products/{id}', fn (array $p) => \"تم حذف \" . $p['id']);\n\n$requests = [\n    ['GET', '/'],\n    ['GET', '/products?page=2'],\n    ['GET', '/products/15'],\n    ['POST', '/products'],\n    ['PUT', '/products/15'],\n    ['GET', '/unknown'],\n];\n\nforeach ($requests as [$method, $uri]) {\n    echo str_pad($method, 7) . str_pad($uri, 22) . \" → \" . $router->dispatch($method, $uri) . PHP_EOL;\n}",
+   "lines": [
+    [
+     "rtrim للشرطة",
+     "/products/ و /products واحد."
+    ],
+    [
+     "parse_str",
+     "الاستعلام بيتفصل في مصفوفة."
+    ],
+    [
+     "pathMatched",
+     "بيعرف إن المسار موجود لكن الطريقة غلط."
+    ],
+    [
+     "405",
+     "استجابة قياسية للطريقة غير المسموحة."
+    ]
+   ],
+   "output": "GET    /                      → الرئيسية\nGET    /products?page=2       → المنتجات صفحة 2\nGET    /products/15           → المنتج 15\nPOST   /products              → تمت الإضافة\nPUT    /products/15           → 405: الطريقة PUT مش مسموحة على /products/15\nGET    /unknown               → 404: /unknown",
+   "experiments": [
+    {
+     "change": "تشيل parse_str",
+     "result": "قيم الاستعلام هتضيع."
+    },
+    {
+     "change": "تشيل pathMatched",
+     "result": "كل شيء هيبقى 404 حتى الطريقة الغلط."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "مقارنة URI كامل",
+   "wrong": "if ($_SERVER[\"REQUEST_URI\"] === \"/products\")",
+   "whyWrong": "الاستعلام بيكسر المقارنة.",
+   "error": "404 غلط",
+   "right": "parse_url للـ PATH",
+   "prevent": "افصل المسار."
+  },
+  {
+   "title": "نمط بلا مراسي",
+   "wrong": "preg_match(\"#/products/(\\d+)#\", $path)",
+   "whyWrong": "بيقبل /products/1/x.",
+   "error": "توجيه خاطئ",
+   "right": "أضف ^ و$",
+   "prevent": "قيّد النمط."
+  },
+  {
+   "title": "404 لكل خطأ",
+   "wrong": "مفيش 405",
+   "whyWrong": "المستخدم مش هيفهم المشكلة.",
+   "error": "تجربة سيئة وتصحيح صعب",
+   "right": "تفريق 404 و 405",
+   "prevent": "أرجع الكود الصح."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "كل المسارات 404",
+   "meaning": "إعادة الكتابة (rewrite) مش مضبوطة.",
+   "fix": "وجّه كل الطلبات إلى index.php."
+  },
+  {
+   "error": "مسار بشرطة زائدة مش بيلاقي",
+   "meaning": "الشرطة في النهاية.",
+   "fix": "طبّع المسار قبل المقارنة."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "تفصل المسار عن الاستعلام.",
+   "تقيّد الأنماط بمراسي.",
+   "تفرّق 404 عن 405.",
+   "تستخدم نقطة دخول واحدة."
+  ],
+  "should": [
+   "نمط متغيرات واضح {id}.",
+   "ترتيب المسارات من الأخص للأعم.",
+   "تسمية المسارات للاستخدام في الروابط."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "مسار ثابت",
+   "b": "مسار متغير",
+   "when": "مقارنة حرفية مقابل نمط."
+  },
+  {
+   "a": "404",
+   "b": "405",
+   "when": "مسار غير موجود مقابل طريقة غير مسموحة."
+  },
+  {
+   "a": "توجيه يدوي",
+   "b": "إطار عمل",
+   "when": "تحكم كامل مقابل مزايا جاهزة."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اكتب نمطًا لمسار منتج برقم.",
+   "hint": "متغير.",
+   "solution": "/products/{id}",
+   "lang": "php"
+  },
+  {
+   "level": "medium",
+   "task": "حوّل {id} إلى تعبير نمطي.",
+   "hint": "مجموعة.",
+   "solution": "(?P<id>[^/]+)",
+   "lang": "php"
+  },
+  {
+   "level": "hard",
+   "task": "إمتى ترجع 405؟",
+   "hint": "المسار موجود.",
+   "solution": "لما المسار يطابق نمطًا وطريقة الطلب مختلفة.",
+   "lang": "php"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "من فين بنقرأ المسار؟",
+   "options": [
+    "$_POST",
+    "parse_url",
+    "$_SESSION",
+    "PDO"
+   ],
+   "answer": 1,
+   "whyRight": "parse_url للتفكيك.",
+   "whyWrong": [
+    "ده جسم الطلب.",
+    "صح.",
+    "جلسة.",
+    "قاعدة بيانات."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "الكود الصح لطريقة غير مسموحة؟",
+   "options": [
+    "404",
+    "500",
+    "405",
+    "302"
+   ],
+   "answer": 2,
+   "whyRight": "405.",
+   "whyWrong": [
+    "ده غير موجود.",
+    "ده خطأ سيرفر.",
+    "صح.",
+    "ده تحويل."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "طلب /products/15?ref=mail مع نمط /products/{id}، القيمة المستخرجة؟",
+   "options": [
+    "15",
+    "15?ref=mail",
+    "mail",
+    "مفيش مطابقة"
+   ],
+   "answer": 0,
+   "whyRight": "الاستعلام مش جزء من المسار.",
+   "whyWrong": [
+    "صح.",
+    "ده الـ URI كامل.",
+    "ده الاستعلام.",
+    "فيه مطابقة."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "المسار /products/ و /products مختلفان دائمًا.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "الأفضل توحيدهما.",
+   "whyWrong": [
+    "لأ، الأفضل التطبيع.",
+    "صح."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "موجّه مسارات",
+  "goal": "تبني موجّهًا يدعم متغيرات و404 و405.",
+  "requirements": [
+   "جدول مسارات بـ GET و POST.",
+   "متغير واحد على الأقل.",
+   "تفريق أنواع الأخطاء."
+  ],
+  "steps": [
+   "اكتب كلاس Router.",
+   "أضف طرقًا لمطابقة الأنماط.",
+   "اختبر ستة طلبات."
+  ],
+  "lang": "php",
+  "starter": "<?php\nclass Router { public function add(string $m, string $p, callable $h): void {} }\n",
+  "solution": "<?php\nfunction route(string $method, string $path, array $table): string\n{\n    $found = false;\n\n    foreach ($table as [$m, $pattern, $label]) {\n        if ($pattern !== $path) {\n            continue;\n        }\n\n        $found = true;\n\n        if ($m === $method) {\n            return $label;\n        }\n    }\n\n    return $found ? \"405\" : \"404\";\n}\n\n$table = [\n    ['GET', '/products', \"قائمة المنتجات\"],\n    ['POST', '/products', \"إضافة منتج\"],\n];\n\necho route('GET', '/products', $table) . PHP_EOL;\necho route('DELETE', '/products', $table) . PHP_EOL;\necho route('GET', '/other', $table) . PHP_EOL;",
+  "solutionNotes": "الدالة بتفرّق بين مسار غير موجود (404) ومسار موجود بطريقة غلط (405) باستخدام علم found، وده الفرق العملي اللي المستخدم والـ API محتاجينه.",
+  "improvements": [
+   "أضف متغيرات مسار.",
+   "أضف فصل الاستعلام."
+  ],
+  "deliverable": "ملف فيه الموجّه وجدول المسارات والمخرج."
+ },
+ "summary": [
+  "التوجيه بيربط المسار بمتحكم.",
+  "المسار بيتفصل عن الاستعلام بـ parse_url.",
+  "الأنماط بتتحول لمجموعات مسماة.",
+  "404 للمسار الغائب و405 للطريقة الغلط.",
+  "نقطة دخول واحدة لكل الطلبات."
+ ],
+ "checklist": [
+  "أعرف أبني جدول مسارات.",
+  "أعرف أستخرج متغيرات.",
+  "أعرف أفرّق أنواع الأخطاء.",
+  "أعرف أطبّع المسار."
+ ],
+ "glossary": [
+  {
+   "ar": "مسار",
+   "en": "Route",
+   "meaning": "ربط نمط بمنفّذ."
+  },
+  {
+   "ar": "متغير مسار",
+   "en": "Route parameter",
+   "meaning": "جزء متغير من المسار."
+  },
+  {
+   "ar": "نقطة دخول",
+   "en": "Front controller",
+   "meaning": "ملف يستقبل كل الطلبات."
+  },
+  {
+   "ar": "إعادة كتابة",
+   "en": "URL rewriting",
+   "meaning": "تحويل الروابط لملف واحد."
+  },
+  {
+   "ar": "طريقة غير مسموحة",
+   "en": "405",
+   "meaning": "مسار موجود بطريقة مختلفة."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Controllers",
+   "url": "https://laravel.com/docs/12.x/controllers"
+  },
+  {
+   "title": "Laravel — Routing",
+   "url": "https://laravel.com/docs/12.x/routing"
+  },
+  {
+   "title": "Laravel — Views",
+   "url": "https://laravel.com/docs/12.x/views"
+  },
+  {
+   "title": "MDN — HTTP request methods",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods"
+  },
+  {
+   "title": "MDN — HTTP response status codes",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status"
+  }
+ ],
+ "nextLessonId": "php_roadmap/mvc_pattern/controllers",
+ "contentVersion": "3.0"
+}
