@@ -1,44 +1,46 @@
 # 08 — Content quality scorecard
 
-Generated: 2026-12-21T19:21:58.611Z
+Generated: 2026-12-21T19:50:40.761Z
 
 Method: each lesson is scored against the brief's eight weighted criteria. Every point comes from a measurable
 fact (field lengths, counts, validator result, executed example result, rendered page). Semantic quality —
 is the Arabic clear, is the analogy honest, is the explanation correct — is **not** machine-checkable and is
 flagged as pending editorial review rather than counted as passed.
 
-Lessons scored: **23**
+Lessons scored: **25**
 
-Average structural score: **94/100** (target 90)
+Average structural score: **96/100** (target 90)
 
 | roadmap | lessons scored | average |
 |---|---|---|
-| javascript_roadmap | 23 | 94 |
+| javascript_roadmap | 25 | 96 |
 
 ## Per lesson
 
 | lesson | beginner 15 | accuracy 20 | analogies 10 | code 15 | progression 10 | exercises 10 | practical 10 | complete 10 | total |
 |---|---|---|---|---|---|---|---|---|---|
-| javascript_roadmap/control_flow/if_else | 13 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **96** |
-| javascript_roadmap/control_flow/switch | 11 | 20 | 10 | 14 | 10 | 10 | 10 | 8 | **92** |
-| javascript_roadmap/control_flow/ternary | 11 | 20 | 8 | 14 | 10 | 10 | 10 | 8 | **91** |
-| javascript_roadmap/function_advanced/callback | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **93** |
-| javascript_roadmap/function_advanced/higher_order | 11 | 20 | 10 | 14 | 10 | 10 | 10 | 8 | **92** |
-| javascript_roadmap/function_advanced/parameters | 11 | 20 | 10 | 14 | 10 | 10 | 10 | 8 | **93** |
-| javascript_roadmap/function_advanced/rest_spread | 11 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **94** |
-| javascript_roadmap/function_basics/arrow_functions | 13 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **96** |
-| javascript_roadmap/function_basics/function_declaration | 12 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **95** |
-| javascript_roadmap/function_basics/function_expression | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 8 | **96** |
+| javascript_roadmap/control_flow/if_else | 13 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **98** |
+| javascript_roadmap/control_flow/switch | 11 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **94** |
+| javascript_roadmap/control_flow/ternary | 11 | 20 | 8 | 14 | 10 | 10 | 10 | 10 | **93** |
+| javascript_roadmap/function_advanced/callback | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **95** |
+| javascript_roadmap/function_advanced/higher_order | 11 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **94** |
+| javascript_roadmap/function_advanced/parameters | 11 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **95** |
+| javascript_roadmap/function_advanced/rest_spread | 11 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **96** |
+| javascript_roadmap/function_basics/arrow_functions | 13 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **98** |
+| javascript_roadmap/function_basics/function_declaration | 12 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **97** |
+| javascript_roadmap/function_basics/function_expression | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **98** |
 | javascript_roadmap/js_intro/js_history | 15 | 20 | 8 | 12 | 10 | 10 | 10 | 10 | **95** |
 | javascript_roadmap/js_intro/setup_environment | 15 | 20 | 8 | 12 | 10 | 10 | 10 | 10 | **95** |
 | javascript_roadmap/js_intro/what_is_js | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
-| javascript_roadmap/loops/for_in_of | 10 | 20 | 8 | 15 | 10 | 10 | 10 | 8 | **91** |
-| javascript_roadmap/loops/for_loop | 12 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **95** |
-| javascript_roadmap/loops/while_loop | 12 | 20 | 8 | 14 | 10 | 10 | 10 | 8 | **92** |
+| javascript_roadmap/loops/for_in_of | 10 | 20 | 8 | 15 | 10 | 10 | 10 | 10 | **93** |
+| javascript_roadmap/loops/for_loop | 12 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **97** |
+| javascript_roadmap/loops/while_loop | 12 | 20 | 8 | 14 | 10 | 10 | 10 | 10 | **94** |
 | javascript_roadmap/operators/arithmetic_operators | 11 | 20 | 8 | 15 | 10 | 10 | 10 | 10 | **94** |
-| javascript_roadmap/operators/comparison_operators | 13 | 20 | 8 | 14 | 10 | 10 | 10 | 8 | **92** |
-| javascript_roadmap/operators/logical_operators | 12 | 20 | 8 | 14 | 10 | 10 | 10 | 8 | **91** |
-| javascript_roadmap/scope_closure/scope | 14 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **97** |
+| javascript_roadmap/operators/comparison_operators | 13 | 20 | 8 | 14 | 10 | 10 | 10 | 10 | **94** |
+| javascript_roadmap/operators/logical_operators | 12 | 20 | 8 | 14 | 10 | 10 | 10 | 10 | **93** |
+| javascript_roadmap/scope_closure/closure | 13 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **98** |
+| javascript_roadmap/scope_closure/lexical_scope | 11 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **96** |
+| javascript_roadmap/scope_closure/scope | 14 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **99** |
 | javascript_roadmap/variables/data_types | 14 | 20 | 8 | 14 | 10 | 10 | 10 | 10 | **96** |
 | javascript_roadmap/variables/type_conversion | 12 | 20 | 8 | 14 | 10 | 10 | 10 | 10 | **94** |
 | javascript_roadmap/variables/var_let_const | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |

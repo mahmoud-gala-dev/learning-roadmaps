@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T19:21:58.505Z
+Generated: 2026-12-21T19:50:40.614Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -277,24 +277,24 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 269 | javascript_roadmap | الأساسيات | أنواع البيانات (String, Number, Boolean, Null, Undefined) | `javascript_roadmap/variables/data_types` | yes | COMPLETE |
 | 270 | javascript_roadmap | الأساسيات | تحويل الأنواع | `javascript_roadmap/variables/type_conversion` | yes | COMPLETE |
 | 271 | javascript_roadmap | الأساسيات | المعاملات الحسابية | `javascript_roadmap/operators/arithmetic_operators` | yes | COMPLETE |
-| 272 | javascript_roadmap | الأساسيات | معاملات المقارنة | `javascript_roadmap/operators/comparison_operators` | yes | CODE_TESTED |
-| 273 | javascript_roadmap | الأساسيات | المعاملات المنطقية | `javascript_roadmap/operators/logical_operators` | yes | CODE_TESTED |
-| 274 | javascript_roadmap | الأساسيات | if, else, else if | `javascript_roadmap/control_flow/if_else` | yes | CODE_TESTED |
-| 275 | javascript_roadmap | الأساسيات | Switch Statement | `javascript_roadmap/control_flow/switch` | yes | CODE_TESTED |
-| 276 | javascript_roadmap | الأساسيات | Ternary Operator | `javascript_roadmap/control_flow/ternary` | yes | CODE_TESTED |
-| 277 | javascript_roadmap | الأساسيات | For Loop | `javascript_roadmap/loops/for_loop` | yes | CODE_TESTED |
-| 278 | javascript_roadmap | الأساسيات | While و Do-While | `javascript_roadmap/loops/while_loop` | yes | CODE_TESTED |
-| 279 | javascript_roadmap | الأساسيات | For...in و For...of | `javascript_roadmap/loops/for_in_of` | yes | CODE_TESTED |
-| 280 | javascript_roadmap | الدوال (Functions) | تعريف الدوال | `javascript_roadmap/function_basics/function_declaration` | yes | CODE_TESTED |
-| 281 | javascript_roadmap | الدوال (Functions) | Function Expressions | `javascript_roadmap/function_basics/function_expression` | yes | CODE_TESTED |
-| 282 | javascript_roadmap | الدوال (Functions) | Arrow Functions | `javascript_roadmap/function_basics/arrow_functions` | yes | CODE_TESTED |
-| 283 | javascript_roadmap | الدوال (Functions) | المعاملات وقيمها الافتراضية | `javascript_roadmap/function_advanced/parameters` | yes | CODE_TESTED |
-| 284 | javascript_roadmap | الدوال (Functions) | Rest و Spread Operators | `javascript_roadmap/function_advanced/rest_spread` | yes | CODE_TESTED |
-| 285 | javascript_roadmap | الدوال (Functions) | Callback Functions | `javascript_roadmap/function_advanced/callback` | yes | CODE_TESTED |
-| 286 | javascript_roadmap | الدوال (Functions) | Higher Order Functions | `javascript_roadmap/function_advanced/higher_order` | yes | CODE_TESTED |
-| 287 | javascript_roadmap | الدوال (Functions) | Global و Local Scope | `javascript_roadmap/scope_closure/scope` | yes | CODE_TESTED |
-| 288 | javascript_roadmap | الدوال (Functions) | Closures | `javascript_roadmap/scope_closure/closure` | — | NOT_STARTED |
-| 289 | javascript_roadmap | الدوال (Functions) | Lexical Scope | `javascript_roadmap/scope_closure/lexical_scope` | — | NOT_STARTED |
+| 272 | javascript_roadmap | الأساسيات | معاملات المقارنة | `javascript_roadmap/operators/comparison_operators` | yes | COMPLETE |
+| 273 | javascript_roadmap | الأساسيات | المعاملات المنطقية | `javascript_roadmap/operators/logical_operators` | yes | COMPLETE |
+| 274 | javascript_roadmap | الأساسيات | if, else, else if | `javascript_roadmap/control_flow/if_else` | yes | COMPLETE |
+| 275 | javascript_roadmap | الأساسيات | Switch Statement | `javascript_roadmap/control_flow/switch` | yes | COMPLETE |
+| 276 | javascript_roadmap | الأساسيات | Ternary Operator | `javascript_roadmap/control_flow/ternary` | yes | COMPLETE |
+| 277 | javascript_roadmap | الأساسيات | For Loop | `javascript_roadmap/loops/for_loop` | yes | COMPLETE |
+| 278 | javascript_roadmap | الأساسيات | While و Do-While | `javascript_roadmap/loops/while_loop` | yes | COMPLETE |
+| 279 | javascript_roadmap | الأساسيات | For...in و For...of | `javascript_roadmap/loops/for_in_of` | yes | COMPLETE |
+| 280 | javascript_roadmap | الدوال (Functions) | تعريف الدوال | `javascript_roadmap/function_basics/function_declaration` | yes | COMPLETE |
+| 281 | javascript_roadmap | الدوال (Functions) | Function Expressions | `javascript_roadmap/function_basics/function_expression` | yes | COMPLETE |
+| 282 | javascript_roadmap | الدوال (Functions) | Arrow Functions | `javascript_roadmap/function_basics/arrow_functions` | yes | COMPLETE |
+| 283 | javascript_roadmap | الدوال (Functions) | المعاملات وقيمها الافتراضية | `javascript_roadmap/function_advanced/parameters` | yes | COMPLETE |
+| 284 | javascript_roadmap | الدوال (Functions) | Rest و Spread Operators | `javascript_roadmap/function_advanced/rest_spread` | yes | COMPLETE |
+| 285 | javascript_roadmap | الدوال (Functions) | Callback Functions | `javascript_roadmap/function_advanced/callback` | yes | COMPLETE |
+| 286 | javascript_roadmap | الدوال (Functions) | Higher Order Functions | `javascript_roadmap/function_advanced/higher_order` | yes | COMPLETE |
+| 287 | javascript_roadmap | الدوال (Functions) | Global و Local Scope | `javascript_roadmap/scope_closure/scope` | yes | COMPLETE |
+| 288 | javascript_roadmap | الدوال (Functions) | Closures | `javascript_roadmap/scope_closure/closure` | yes | COMPLETE |
+| 289 | javascript_roadmap | الدوال (Functions) | Lexical Scope | `javascript_roadmap/scope_closure/lexical_scope` | yes | COMPLETE |
 | 290 | javascript_roadmap | هياكل البيانات | أساسيات المصفوفات | `javascript_roadmap/arrays/array_basics` | — | NOT_STARTED |
 | 291 | javascript_roadmap | هياكل البيانات | Array Methods (push, pop, shift, unshift, slice, splice) | `javascript_roadmap/arrays/array_methods` | — | NOT_STARTED |
 | 292 | javascript_roadmap | هياكل البيانات | Iteration Methods (forEach, map, filter, reduce, find) | `javascript_roadmap/arrays/array_iteration` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 23 with a V3 replacement, 7 complete.
+Totals: 1014 original topics, 25 with a V3 replacement, 25 complete.
