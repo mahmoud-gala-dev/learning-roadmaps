@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/queues/queue_workers",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "queues",
+ "topicId": "queues",
+ "lessonId": "queue_workers",
+ "slug": "queue-workers",
+ "titleAr": "عمال الطابور",
+ "titleEn": "Queue Workers",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 25,
+ "prerequisites": [
+  "laravel_roadmap/queues/dispatching_jobs"
+ ],
+ "objectives": [
+  "تشغل عاملًا.",
+  "تضبط الأولويات.",
+  "تعرف متى تعيد التشغيل."
+ ],
+ "introduction": "الوظائف مش بتتنفذ لوحدها: محتاج عامل (Worker) بيقرأ من الطابور وينفذ. إعداد العامل هو الفرق بين طابور بيمشي بسلاسة وطابور بيتراكم أو بيعيد تشغيل وظائف مرتين.",
+ "what": "الأوامر:\n- php artisan queue:work: عملية طويلة الأمد (الأفضل في الإنتاج).\n- php artisan queue:listen: يعيد تحميل الكود كل وظيفة (بطيء، للتطوير).\n\nخيارات مهمة:\n- --queue=high,default: ترتيب الأولويات.\n- --tries=3 --timeout=60.\n- --sleep=3: انتظار لو الطابور فاضي.\n- --max-jobs=1000 أو --max-time=3600: إعادة تشغيل دورية.\n\nفي الإنتاج: Supervisor أو systemd بيعيد تشغيل العامل لو وقع.\nبعد كل نشر: php artisan queue:restart عشان العمال يحملوا الكود الجديد.",
+ "termEn": "Queue Workers",
+ "why": "العامل عملية طويلة الأمد، فالكود القديم بيفضل محمّل فيه لحد إعادة التشغيل. النشر بدون queue:restart بيخلي بعض الوظائف تتنفذ بكود قديم، وده مصدر أخطاء محيّر. وكذلك تعدد العمال على نفس الطابور معناه إن الترتيب مش مضمون، فلازم تصمم وظائف آمنة للتزامن.",
+ "analogy": {
+  "text": "العامل زي كاشير في طابور: بياخد اللي في الأول، ولو الطابور فاضي بيستنى شوية، ولو تعب بيتغير بواحد جديد.",
+  "examples": [
+   {
+    "scene": "الكاشير.",
+    "maps": "queue:work"
+   },
+   {
+    "scene": "طابور مستعجل.",
+    "maps": "--queue=high"
+   },
+   {
+    "scene": "تغيير الوردية.",
+    "maps": "queue:restart"
+   }
+  ],
+  "diagram": "queue ← worker(s) ← handle ← ack/delete",
+  "limits": "التشبيه مش بيوضح إن عامل واحد بياخد وظيفة واحدة في الوقت، فالتوازي بيجي من عدد العمال مش من العامل نفسه."
+ },
+ "terms": [
+  {
+   "ar": "عامل",
+   "en": "Worker",
+   "meaning": "عملية تنفذ الوظائف."
+  },
+  {
+   "ar": "أولوية",
+   "en": "Priority",
+   "meaning": "ترتيب الطوابير."
+  },
+  {
+   "ar": "مشرف",
+   "en": "Supervisor",
+   "meaning": "مدير عمليات بيعيد التشغيل."
+  }
+ ],
+ "syntax": {
+  "code": "# تطوير\nphp artisan queue:work --queue=high,default --tries=3 --timeout=60\n\n# بعد كل نشر\nphp artisan queue:restart\n\n# Supervisor\n[program:laravel-worker]\ncommand=php /var/www/app/artisan queue:work --sleep=3 --tries=3 --max-time=3600\nnumprocs=2\nautostart=true\nautorestart=true",
+  "lang": "bash",
+  "notes": [
+   "--queue للأولويات.",
+   "--max-time لإعادة التشغيل.",
+   "restart بعد النشر."
+  ]
+ },
+ "examples": [
+  {
+   "title": "أولويات الطوابير",
+   "difficulty": "easy",
+   "objective": "تشوف ترتيب السحب.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$queues = [\n    'high' => ['password-reset'],\n    'default' => ['send-invoice', 'update-stats'],\n    'low' => ['cleanup-temp'],\n];\n\nfunction nextJob(array &$queues, array $order): ?string\n{\n    foreach ($order as $q) {\n        if (!empty($queues[$q])) {\n            return array_shift($queues[$q]);\n        }\n    }\n    return null;\n}\n\n$order = ['high', 'default', 'low'];\n\nwhile ($job = nextJob($queues, $order)) {\n    echo $job, \"\\n\";\n}",
+   "lines": [
+    [
+     "$queues = [...]",
+     "ثلاثة طوابير."
+    ],
+    [
+     "foreach ($order as $q)",
+     "الأولوية."
+    ],
+    [
+     "while ($job = ...)",
+     "السحب بالترتيب."
+    ]
+   ],
+   "output": "password-reset\nsend-invoice\nupdate-stats\ncleanup-temp"
+  },
+  {
+   "title": "عامل بياخد وقت",
+   "difficulty": "medium",
+   "objective": "تفهم timeout وإعادة التشغيل.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction runJob(int $durationSec, int $timeout): string\n{\n    if ($durationSec > $timeout) {\n        return 'تجاوز الوقت، هيتوقف ويعاد';\n    }\n    return 'خلص في ' . $durationSec . ' ثانية';\n}\n\n$cases = [\n    ['سريع', 5, 30],\n    ['متوسط', 25, 30],\n    ['طويل', 45, 30],\n];\n\nforeach ($cases as [$label, $d, $t]) {\n    echo $label, ' (', $d, ' من ', $t, ') → ', runJob($d, $t), \"\\n\";\n}\n\necho 'ملاحظة: الوظيفة اللي اتوقفت ممكن تتنفذ مرتين، فلازم تكون آمنة للتكرار', \"\\n\";",
+   "lines": [
+    [
+     "function runJob(...)",
+     "فحص المدة."
+    ],
+    [
+     "$durationSec > $timeout",
+     "التجاوز."
+    ],
+    [
+     "foreach ($cases ...)",
+     "ثلاث حالات."
+    ]
+   ],
+   "output": "سريع (5 من 30) → خلص في 5 ثانية\nمتوسط (25 من 30) → خلص في 25 ثانية\nطويل (45 من 30) → تجاوز الوقت، هيتوقف ويعاد\nملاحظة: الوظيفة اللي اتوقفت ممكن تتنفذ مرتين، فلازم تكون آمنة للتكرار"
+  },
+  {
+   "title": "إعادة تشغيل دورية",
+   "difficulty": "hard",
+   "objective": "تحسب عدد إعادة التشغيل.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction restarts(int $runtimeSec, int $maxTime): int\n{\n    if ($maxTime <= 0) {\n        return 0;\n    }\n    return intdiv($runtimeSec, $maxTime);\n}\n\nforeach ([3600, 7200, 21600, 86400] as $runtime) {\n    echo 'تشغيل ', $runtime, ' ثانية → ', restarts($runtime, 3600), ' إعادة تشغيل', \"\\n\";\n}\n\necho 'كل إعادة بتقلل خطر تسريب الذاكرة', \"\\n\";",
+   "lines": [
+    [
+     "function restarts(...)",
+     "حساب الإعادات."
+    ],
+    [
+     "intdiv($runtimeSec, $maxTime)",
+     "عدد الفترات."
+    ],
+    [
+     "foreach ([3600, ...])",
+     "أربع حالات."
+    ]
+   ],
+   "output": "تشغيل 3600 ثانية → 1 إعادة تشغيل\nتشغيل 7200 ثانية → 2 إعادة تشغيل\nتشغيل 21600 ثانية → 6 إعادة تشغيل\nتشغيل 86400 ثانية → 24 إعادة تشغيل\nكل إعادة بتقلل خطر تسريب الذاكرة"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "نسيان queue:restart بعد النشر",
+   "lang": "bash",
+   "wrong": "deploy ثم لا شيء",
+   "whyWrong": "الكود القديم محمّل.",
+   "error": "أخطاء غامضة.",
+   "right": "أضف restart لسكربت النشر.",
+   "prevent": "خطوة إلزامية."
+  },
+  {
+   "title": "عامل واحد لعمل كثير",
+   "lang": "bash",
+   "wrong": "numprocs=1 مع آلاف الوظائف",
+   "whyWrong": "الطابور بيتراكم.",
+   "error": "تأخير كبير.",
+   "right": "زد العمال أو استخدم Horizon.",
+   "prevent": "راقب طول الطابور."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الوظائف بتتراكم",
+   "meaning": "عامل متوقف أو بطيء.",
+   "fix": "راجع Supervisor واللوج."
+  },
+  {
+   "error": "وظيفة بتتنفذ مرتين",
+   "meaning": "timeout أقل من مدة العمل.",
+   "fix": "زد timeout أو قصّر العمل."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "Supervisor للإنتاج.",
+   "restart بعد النشر.",
+   "timeout مناسب."
+  ],
+  "should": [
+   "--max-time.",
+   "مراقبة طول الطابور."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "queue:work",
+   "b": "queue:listen",
+   "when": "الأول للإنتاج، والتاني للتطوير."
+  },
+  {
+   "a": "tries",
+   "b": "timeout",
+   "when": "الأول عدد المحاولات، والتاني مدة الواحدة."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "شغل عاملًا.",
+   "hint": "queue:work",
+   "lang": "bash",
+   "solution": "php artisan queue:work"
+  },
+  {
+   "level": "medium",
+   "task": "أضف أولويات.",
+   "hint": "--queue",
+   "lang": "bash",
+   "solution": "php artisan queue:work --queue=high,default"
+  },
+  {
+   "level": "hard",
+   "task": "أعد تشغيل العمال بعد النشر.",
+   "hint": "queue:restart",
+   "lang": "bash",
+   "solution": "php artisan queue:restart"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيعيد تشغيل العمال بالكود الجديد؟",
+   "options": [
+    "queue:restart",
+    "queue:work",
+    "config:cache",
+    "migrate"
+   ],
+   "answer": 0,
+   "whyRight": "إشارة إعادة التشغيل.",
+   "whyWrong": [
+    "صح.",
+    "تشغيل.",
+    "كاش إعداد.",
+    "قاعدة بيانات."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيدير العمال في الإنتاج؟",
+   "options": [
+    "Supervisor",
+    "artisan serve",
+    "npm",
+    "composer"
+   ],
+   "answer": 0,
+   "whyRight": "مدير عمليات.",
+   "whyWrong": [
+    "صح.",
+    "سيرفر تطوير.",
+    "لأ.",
+    "تبعيات."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "timeout أقل من مدة الوظيفة بيسبب تنفيذ مزدوج.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 0,
+   "whyRight": "الوظيفة بتتقطع وتعاد.",
+   "whyWrong": [
+    "صح.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "عاملان على نفس الطابور، هل الترتيب مضمون؟",
+   "options": [
+    "لأ",
+    "أيوه",
+    "دايماً FIFO",
+    "حسب الكاش"
+   ],
+   "answer": 0,
+   "whyRight": "تنفيذ متوازٍ.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "إعداد عمال",
+  "goal": "جهز إعداد Supervisor لعاملين مع أولويات وإعادة تشغيل.",
+  "requirements": [
+   "طابورين.",
+   "أولويات.",
+   "Supervisor.",
+   "restart في النشر.",
+   "مراقبة."
+  ],
+  "steps": [
+   "اكتب إعداد Supervisor.",
+   "حدد الطوابير.",
+   "أضف restart.",
+   "راقب.",
+   "وثّق."
+  ],
+  "lang": "bash",
+  "starter": "command=php artisan queue:work --queue=high,default",
+  "solution": "[program:laravel-worker]\ncommand=php /var/www/app/artisan queue:work --queue=high,default --sleep=3 --tries=3 --timeout=60 --max-time=3600\nnumprocs=2\nuser=www-data\nautostart=true\nautorestart=true\nstopasgroup=true\nkillasgroup=true\nstderr_logfile=/var/log/laravel-worker.err.log\nstdout_logfile=/var/log/laravel-worker.out.log",
+  "solutionNotes": "stopasgroup وkillasgroup بيمنعوا عمليات معلقة لما Supervisor يعيد التشغيل.",
+  "improvements": [
+   "أضف Horizon.",
+   "أضف تنبيه طول الطابور.",
+   "أضف توثيق."
+  ],
+  "deliverable": "إعداد + سكربت نشر + توثيق."
+ },
+ "summary": [
+  "queue:work للإنتاج.",
+  "--queue للأولويات.",
+  "restart بعد النشر.",
+  "Supervisor للإدارة."
+ ],
+ "glossary": [
+  {
+   "ar": "عامل",
+   "en": "Worker",
+   "meaning": "منفذ وظائف."
+  },
+  {
+   "ar": "أولوية",
+   "en": "Priority",
+   "meaning": "ترتيب الطوابير."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Running the Queue Worker",
+   "url": "https://laravel.com/docs/11.x/queues#running-the-queue-worker"
+  },
+  {
+   "title": "Laravel — Supervisor Configuration",
+   "url": "https://laravel.com/docs/11.x/queues#supervisor-configuration"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/queues/failed_jobs",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أشغل عاملًا.",
+  "أضبط الأولويات.",
+  "أعيد التشغيل."
+ ]
+}

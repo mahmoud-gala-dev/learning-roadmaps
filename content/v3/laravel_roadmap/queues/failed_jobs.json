@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/queues/failed_jobs",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "queues",
+ "topicId": "queues",
+ "lessonId": "failed_jobs",
+ "slug": "failed-jobs",
+ "titleAr": "الوظائف الفاشلة",
+ "titleEn": "Failed Jobs",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 24,
+ "prerequisites": [
+  "laravel_roadmap/queues/queue_workers"
+ ],
+ "objectives": [
+  "تفهم جدول الفشل.",
+  "تعيد المحاولة بأمان.",
+  "تميز الخطأ الدائم من المؤقت."
+ ],
+ "introduction": "الوظيفة بتفشل لأسباب كتير: خدمة خارجية واقعة، بيانات ناقصة، أو كود غلط. Laravel بيسجل الفشل في جدول failed_jobs، والقرار المهم هو هل تعيد المحاولة ولا تعالج الخطأ.",
+ "what": "الأوامر:\n- php artisan queue:failed: قائمة الفشل.\n- queue:retry {id} أو queue:retry all.\n- queue:forget {id}: حذف سجل واحد.\n- queue:flush: حذف كل السجلات.\n\nفي الوظيفة:\n- public function failed(Throwable $e): void { ... } للتنبيه.\n\nأنواع الأخطاء:\n- مؤقت: شبكة، خدمة خارجية، قفل قاعدة بيانات — إعادة المحاولة مفيدة.\n- دائم: بيانات غلط، صلاحية مرفوضة، كود به خطأ — إعادة المحاولة بتكرر الفشل.\n\nretry_after في config/queue.php لازم يكون أكبر من أطول وظيفة، وإلا الوظيفة بتتنفذ مرتين.",
+ "termEn": "Failed Jobs",
+ "why": "إعادة المحاولة العمياء على خطأ دائم بتضخم الطابور وتغرق الخدمة اللي واقعة أصلًا. والتمييز بين المؤقت والدائم بيحدد السياسة: عدد محاولات وتأخير متزايد للمؤقت، وتنبيه فوري للدائم. كمان مراجعة الفشل بانتظام هي اللي بتكشف مشاكل صامتة في الإنتاج.",
+ "analogy": {
+  "text": "الوظيفة الفاشلة زي طلب مرتجع في المخزن: بيتحط في رف المعلقة، وكل واحد له سبب مكتوب، وبعضه يستاهل إعادة إرسال وبعضه تالف.",
+  "examples": [
+   {
+    "scene": "رف المعلقة.",
+    "maps": "failed_jobs"
+   },
+   {
+    "scene": "إعادة إرسال.",
+    "maps": "queue:retry"
+   },
+   {
+    "scene": "طلب تالف.",
+    "maps": "خطأ دائم"
+   }
+  ],
+  "diagram": "job ← fail ← failed_jobs ← retry | forget",
+  "limits": "التشبيه مش بيوضح إن إعادة المحاولة بتاخد نسخة البيانات القديمة، فقد تكون غير صالحة دلوقتي."
+ },
+ "terms": [
+  {
+   "ar": "فشل",
+   "en": "Failure",
+   "meaning": "وظيفة لم تكتمل."
+  },
+  {
+   "ar": "إعادة محاولة",
+   "en": "Retry",
+   "meaning": "تنفيذ مرة أخرى."
+  },
+  {
+   "ar": "خطأ دائم",
+   "en": "Permanent error",
+   "meaning": "لن ينجح بالإعادة."
+  }
+ ],
+ "syntax": {
+  "code": "php artisan queue:failed\nphp artisan queue:retry 5\nphp artisan queue:retry all\nphp artisan queue:forget 5\nphp artisan queue:flush\n\n// داخل الوظيفة\npublic function failed(Throwable $e): void\n{\n    Log::error('job.failed', [\n        'job' => static::class,\n        'error' => $e->getMessage(),\n    ]);\n\n    Notification::route('mail', config('app.admin_email'))\n        ->notify(new JobFailedNotice(static::class, $e->getMessage()));\n}",
+  "lang": "php",
+  "notes": [
+   "retry لإعادة المحاولة.",
+   "failed للتنبيه.",
+   "flush لحذف الكل."
+  ]
+ },
+ "examples": [
+  {
+   "title": "سياسة إعادة المحاولة",
+   "difficulty": "easy",
+   "objective": "تميز مؤقت من دائم.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction classify(Throwable $e): string\n{\n    return match (true) {\n        $e instanceof InvalidArgumentException => 'دائم',\n        $e instanceof RuntimeException && str_contains($e->getMessage(), 'timeout') => 'مؤقت',\n        $e instanceof PDOException => 'مؤقت',\n        default => 'غير معروف',\n    };\n}\n\n$errors = [\n    new InvalidArgumentException('بيانات ناقصة'),\n    new RuntimeException('timeout من الخدمة'),\n    new PDOException('deadlock'),\n    new LogicException('خطأ برمجي'),\n];\n\nforeach ($errors as $e) {\n    echo (new ReflectionClass($e))->getShortName(), ' → ', classify($e), \"\\n\";\n}",
+   "lines": [
+    [
+     "function classify(...)",
+     "تصنيف الخطأ."
+    ],
+    [
+     "match (true)",
+     "شروط متعددة."
+    ],
+    [
+     "foreach ($errors ...)",
+     "أربعة أنواع."
+    ]
+   ],
+   "output": "InvalidArgumentException → دائم\nRuntimeException → مؤقت\nPDOException → مؤقت\nLogicException → غير معروف"
+  },
+  {
+   "title": "إعادة بتأخير متزايد",
+   "difficulty": "medium",
+   "objective": "تحسب زمن المحاولات.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction schedule(int $attempts, array $backoff): array\n{\n    $times = [];\n    $t = 0;\n    for ($i = 0; $i < $attempts; $i++) {\n        $times[] = $t;\n        $t += $backoff[$i] ?? end($backoff);\n    }\n    return $times;\n}\n\n$short = schedule(3, [10, 30]);\n$long = schedule(4, [60, 300, 900]);\n\necho 'سريع: ', implode(', ', $short), ' ثانية', \"\\n\";\necho 'طويل: ', implode(', ', $long), ' ثانية', \"\\n\";\necho 'الأخير بعد ', $long[count($long) - 1], ' ثانية', \"\\n\";",
+   "lines": [
+    [
+     "function schedule(...)",
+     "جدول المحاولات."
+    ],
+    [
+     "$t += $backoff[$i] ?? end($backoff)",
+     "تأخير متزايد."
+    ],
+    [
+     "echo 'طويل: ...'",
+     "مقارنة السياستين."
+    ]
+   ],
+   "output": "سريع: 0, 10, 40 ثانية\nطويل: 0, 60, 360, 1260 ثانية\nالأخير بعد 1260 ثانية"
+  },
+  {
+   "title": "retry_after وازدواج التنفيذ",
+   "difficulty": "hard",
+   "objective": "تكتشف سبب التنفيذ المزدوج.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction riskOfDuplicate(int $jobSeconds, int $retryAfter, int $timeout): string\n{\n    if ($retryAfter < $jobSeconds) {\n        return 'خطر عالي: الوظيفة ممكن تتسحب وهي شغالة';\n    }\n    if ($timeout > $retryAfter) {\n        return 'خطر: timeout أطول من retry_after';\n    }\n    return 'إعداد متسق';\n}\n\n$cases = [\n    ['سريع', 10, 90, 30],\n    ['بطيء', 120, 90, 60],\n    ['timeout كبير', 30, 90, 120],\n];\n\nforeach ($cases as [$label, $job, $retry, $timeout]) {\n    echo $label, ' (وظيفة ', $job, ' / retry_after ', $retry, ' / timeout ', $timeout, ') → ', riskOfDuplicate($job, $retry, $timeout), \"\\n\";\n}",
+   "lines": [
+    [
+     "function riskOfDuplicate(...)",
+     "قاعدة الاتساق."
+    ],
+    [
+     "$retryAfter < $jobSeconds",
+     "خطر التزامن."
+    ],
+    [
+     "foreach ($cases ...)",
+     "ثلاث حالات."
+    ]
+   ],
+   "output": "سريع (وظيفة 10 / retry_after 90 / timeout 30) → إعداد متسق\nبطيء (وظيفة 120 / retry_after 90 / timeout 60) → خطر عالي: الوظيفة ممكن تتسحب وهي شغالة\ntimeout كبير (وظيفة 30 / retry_after 90 / timeout 120) → خطر: timeout أطول من retry_after"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "retry all بدون مراجعة",
+   "lang": "bash",
+   "wrong": "queue:retry all مع خطأ دائم",
+   "whyWrong": "بيعيد نفس الفشل.",
+   "error": "ضغط على الخدمة.",
+   "right": "راجع السبب أولًا.",
+   "prevent": "صنّف ثم أعد."
+  },
+  {
+   "title": "retry_after أقل من مدة الوظيفة",
+   "lang": "bash",
+   "wrong": "retry_after=60 ووظيفة 120 ثانية",
+   "whyWrong": "وظيفة تانية بتسحبها.",
+   "error": "تنفيذ مزدوج.",
+   "right": "retry_after > أطول وظيفة",
+   "prevent": "راجع الإعداد."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "وظيفة بتفشل دايماً",
+   "meaning": "خطأ دائم أو بيانات قديمة.",
+   "fix": "اقرأ السجل وأصلح البيانات."
+  },
+  {
+   "error": "الفشل مش مسجل",
+   "meaning": "جدول failed_jobs مش موجود.",
+   "fix": "php artisan queue:failed-table ثم migrate."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "تصنيف الأخطاء.",
+   "retry_after متسق.",
+   "تنبيه على الفشل."
+  ],
+  "should": [
+   "مراجعة دورية للفشل.",
+   "لوحة مراقبة."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "retry",
+   "b": "forget",
+   "when": "retry يعيد، وforget يحذف السجل."
+  },
+  {
+   "a": "خطأ مؤقت",
+   "b": "دائم",
+   "when": "المؤقت يستاهل إعادة، والدائم يحتاج إصلاح."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اعرض الوظائف الفاشلة.",
+   "hint": "queue:failed",
+   "lang": "bash",
+   "solution": "php artisan queue:failed"
+  },
+  {
+   "level": "medium",
+   "task": "أعد محاولة وظيفة.",
+   "hint": "retry",
+   "lang": "bash",
+   "solution": "php artisan queue:retry 5"
+  },
+  {
+   "level": "hard",
+   "task": "أضف تنبيه عند الفشل.",
+   "hint": "failed()",
+   "lang": "php",
+   "solution": "public function failed(Throwable $e): void { Log::error('job.failed', ['error' => $e->getMessage()]); }"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إين بتتسجل الوظائف الفاشلة؟",
+   "options": [
+    "failed_jobs",
+    "jobs",
+    "cache",
+    "sessions"
+   ],
+   "answer": 0,
+   "whyRight": "جدول مخصص.",
+   "whyWrong": [
+    "صح.",
+    "جدول الطابور.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيحذف كل السجلات؟",
+   "options": [
+    "queue:flush",
+    "queue:retry",
+    "queue:work",
+    "queue:restart"
+   ],
+   "answer": 0,
+   "whyRight": "حذف الكل.",
+   "whyWrong": [
+    "صح.",
+    "إعادة.",
+    "تشغيل.",
+    "إعادة تشغيل."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "إعادة المحاولة على خطأ دائم مفيدة.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "بتكرر الفشل.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "retry_after أقل من مدة الوظيفة، إيه النتيجة؟",
+   "options": [
+    "تنفيذ مزدوج",
+    "لا شيء",
+    "فشل دائم",
+    "بطء فقط"
+   ],
+   "answer": 0,
+   "whyRight": "الوظيفة بتتسحب تاني.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "معالجة فشل",
+  "goal": "أضف تنبيه فشل وسياسة إعادة محاولة آمنة للطابور.",
+  "requirements": [
+   "failed().",
+   "تصنيف.",
+   "retry_after.",
+   "مراجعة.",
+   "توثيق."
+  ],
+  "steps": [
+   "أضف failed.",
+   "صنّف الأخطاء.",
+   "اضبط retry_after.",
+   "وثّق سياسة الإعادة.",
+   "اختبر."
+  ],
+  "lang": "php",
+  "starter": "public function failed(Throwable $e): void { }",
+  "solution": "public function failed(Throwable $e): void\n{\n    $permanent = $e instanceof InvalidArgumentException;\n\n    Log::error('job.failed', [\n        'job' => static::class,\n        'error' => $e->getMessage(),\n        'permanent' => $permanent,\n    ]);\n\n    if ($permanent) {\n        Notification::route('mail', config('app.admin_email'))\n            ->notify(new JobFailedNotice(static::class, $e->getMessage()));\n    }\n}",
+  "solutionNotes": "التنبيه للخطأ الدائم فقط بيمنع ضجيج متكرر من أخطاء الشبكة المؤقتة.",
+  "improvements": [
+   "أضف لوحة مراقبة.",
+   "أضف تصنيف تلقائي.",
+   "أضف توثيق."
+  ],
+  "deliverable": "وظيفة + إعداد + توثيق."
+ },
+ "summary": [
+  "failed_jobs للسجل.",
+  "retry وforget.",
+  "صنّف الخطأ.",
+  "retry_after أكبر من الوظيفة."
+ ],
+ "glossary": [
+  {
+   "ar": "فشل",
+   "en": "Failure",
+   "meaning": "وظيفة لم تكتمل."
+  },
+  {
+   "ar": "خطأ دائم",
+   "en": "Permanent error",
+   "meaning": "لا ينجح بالإعادة."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Dealing With Failed Jobs",
+   "url": "https://laravel.com/docs/11.x/queues#dealing-with-failed-jobs"
+  },
+  {
+   "title": "Laravel — Failed Job Events",
+   "url": "https://laravel.com/docs/11.x/queues#failed-job-events"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/notifications/creating_notifications",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أفهم جدول الفشل.",
+  "أعيد بأمان.",
+  "أميز الخطأ."
+ ]
+}

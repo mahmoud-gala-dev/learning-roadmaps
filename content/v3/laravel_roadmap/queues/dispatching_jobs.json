@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/queues/dispatching_jobs",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "queues",
+ "topicId": "queues",
+ "lessonId": "dispatching_jobs",
+ "slug": "dispatching-jobs",
+ "titleAr": "إطلاق الوظائف",
+ "titleEn": "Dispatching Jobs",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "laravel_roadmap/queues/creating_jobs"
+ ],
+ "objectives": [
+  "تطلق وظيفة.",
+  "تستخدم التأخير.",
+  "تسلسل الوظائف."
+ ],
+ "introduction": "الوظيفة مش بتتنفذ لما تعملها new: لازم تطلقها. الإطلاق هو اللي بيحطها في الطابور، وبيتحكم في الطابور المستهدف والتأخير وترتيب التنفيذ بين خطوات مترابطة.",
+ "what": "الطرق:\n- SendInvoice::dispatch($id);\n- SendInvoice::dispatch($id)->onQueue('emails');\n- ->delay(now()->addMinutes(10));\n- dispatchSync() للتنفيذ الفوري (بدون طابور).\n- dispatchAfterResponse() بعد إرسال الرد.\n- Bus::chain([...])->dispatch();\n- Bus::batch([...])->dispatch();\n- ->afterCommit() للتأكد إن المعاملة خلصت.\n\nنقطة حرجة: لو أطلقت الوظيفة جوه معاملة قاعدة بيانات والمحاولة اترجعت، الوظيفة ممكن تتنفذ على بيانات مش موجودة. استخدم afterCommit.",
+ "termEn": "Dispatching Jobs",
+ "why": "الإطلاق جوه معاملة قبل الـcommit بيخلق حالة غريبة: العامل بيشوف الوظيفة قبل البيانات. afterCommit بيحل ده. والتسلسل (chain) بيمنع ترتيب عشوائي بين خطوات لازم تكون بالترتيب، والـdelay بيمنع تنفيذ عمل قبل ما يبقى له معنى.",
+ "analogy": {
+  "text": "الإطلاق زي وضع أوراق في صندوق البريد: بتحدد الصندوق، وامتى تتفتح، وهل الورقة مرتبطة بورقة تانية بعدها.",
+  "examples": [
+   {
+    "scene": "الصندوق.",
+    "maps": "onQueue"
+   },
+   {
+    "scene": "وقت التفتيش.",
+    "maps": "delay"
+   },
+   {
+    "scene": "ورقتين بالترتيب.",
+    "maps": "chain"
+   }
+  ],
+  "diagram": "dispatch ← queue ← worker ← handle",
+  "limits": "التشبيه مش بيوضح إن الطابور مش مضمون الترتيب بين وظائف مستقلة، فالترتيب لازم يتفرض بالتصميم."
+ },
+ "terms": [
+  {
+   "ar": "إطلاق",
+   "en": "Dispatch",
+   "meaning": "وضع الوظيفة في الطابور."
+  },
+  {
+   "ar": "تأخير",
+   "en": "Delay",
+   "meaning": "تنفيذ بعد وقت."
+  },
+  {
+   "ar": "سلسلة",
+   "en": "Chain",
+   "meaning": "وظائف بالترتيب."
+  }
+ ],
+ "syntax": {
+  "code": "// إطلاق بسيط\nSendInvoice::dispatch($invoiceId);\n\n// طابور وتأخير\nSendInvoice::dispatch($invoiceId)\n    ->onQueue('emails')\n    ->delay(now()->addMinutes(5));\n\n// بعد المعاملة\nSendInvoice::dispatch($invoiceId)->afterCommit();\n\n// سلسلة\nBus::chain([\n    new ChargeCard($orderId),\n    new SendInvoice($orderId),\n])->dispatch();\n\n// تنفيذ فوري\ndispatch_sync(new SendInvoice($invoiceId));",
+  "lang": "php",
+  "notes": [
+   "dispatch للطابور.",
+   "afterCommit للمعاملات.",
+   "Bus::chain للترتيب."
+  ]
+ },
+ "examples": [
+  {
+   "title": "ترتيب بالطابور",
+   "difficulty": "easy",
+   "objective": "تفهم الطابور FIFO.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$queue = [];\n\nfunction dispatch(array &$queue, string $job): void\n{\n    $queue[] = $job;\n}\n\nfunction work(array &$queue): array\n{\n    $done = [];\n    while ($queue) {\n        $done[] = array_shift($queue);\n    }\n    return $done;\n}\n\ndispatch($queue, 'SendInvoice#7');\ndispatch($queue, 'SendInvoice#8');\ndispatch($queue, 'NotifyAdmin');\n\necho 'قبل التنفيذ: ', count($queue), \"\\n\";\nforeach (work($queue) as $i => $job) {\n    echo $i + 1, '. ', $job, \"\\n\";\n}\necho 'بعد التنفيذ: ', count($queue), \"\\n\";",
+   "lines": [
+    [
+     "function dispatch(...)",
+     "إضافة للطابور."
+    ],
+    [
+     "array_shift($queue)",
+     "أول داخل أول خارج."
+    ],
+    [
+     "foreach (work($queue) ...)",
+     "الترتيب."
+    ]
+   ],
+   "output": "قبل التنفيذ: 3\n1. SendInvoice#7\n2. SendInvoice#8\n3. NotifyAdmin\nبعد التنفيذ: 0"
+  },
+  {
+   "title": "تأخير",
+   "difficulty": "medium",
+   "objective": "تطلق وظيفة لوقت لاحق.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$jobs = [];\n\nfunction dispatchAt(array &$jobs, string $job, int $runAt): void\n{\n    $jobs[] = ['job' => $job, 'run_at' => $runAt];\n}\n\nfunction due(array $jobs, int $now): array\n{\n    $ready = array_values(array_filter($jobs, fn ($j) => $j['run_at'] <= $now));\n    usort($ready, fn ($a, $b) => $a['run_at'] <=> $b['run_at']);\n    return $ready;\n}\n\ndispatchAt($jobs, 'SendInvoice#7', 100);\ndispatchAt($jobs, 'RemindPayment#7', 1600);\n\necho 'الوقت 50: ', count(due($jobs, 50)), ' جاهزة', \"\\n\";\necho 'الوقت 120: ', count(due($jobs, 120)), ' جاهزة', \"\\n\";\necho 'الوقت 2000: ', count(due($jobs, 2000)), ' جاهزة', \"\\n\";",
+   "lines": [
+    [
+     "function dispatchAt(...)",
+     "إطلاق بوقت."
+    ],
+    [
+     "array_filter(...)",
+     "الجاهز فقط."
+    ],
+    [
+     "echo 'الوقت 120 ...'",
+     "التأخير بيمنع التنفيذ."
+    ]
+   ],
+   "output": "الوقت 50: 0 جاهزة\nالوقت 120: 1 جاهزة\nالوقت 2000: 2 جاهزة"
+  },
+  {
+   "title": "سلسلة وظائف",
+   "difficulty": "hard",
+   "objective": "تضمن ترتيب الخطوات.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction chain(array $steps, array $failAt = []): array\n{\n    $log = [];\n    foreach ($steps as $i => $step) {\n        if (in_array($i, $failAt, true)) {\n            $log[] = $step . ' فشلت، السلسلة اتوقفت';\n            break;\n        }\n        $log[] = $step . ' نجحت';\n    }\n    return $log;\n}\n\n$steps = ['ChargeCard', 'SendInvoice', 'NotifyWarehouse'];\n\nforeach (chain($steps) as $line) {\n    echo $line, \"\\n\";\n}\n\necho '---', \"\\n\";\nforeach (chain($steps, [1]) as $line) {\n    echo $line, \"\\n\";\n}",
+   "lines": [
+    [
+     "function chain(...)",
+     "تنفيذ متسلسل."
+    ],
+    [
+     "if (in_array($i, $failAt, true))",
+     "توقف عند الفشل."
+    ],
+    [
+     "chain($steps, [1])",
+     "الخطوة التانية فشلت."
+    ]
+   ],
+   "output": "ChargeCard نجحت\nSendInvoice نجحت\nNotifyWarehouse نجحت\n---\nChargeCard نجحت\nSendInvoice فشلت، السلسلة اتوقفت"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "إطلاق قبل commit",
+   "lang": "php",
+   "wrong": "DB::transaction(fn () => SendInvoice::dispatch($id))",
+   "whyWrong": "الوظيفة بتشوف بيانات مش موجودة.",
+   "error": "وظائف فاشلة.",
+   "right": "afterCommit",
+   "prevent": "afterCommit دايماً مع المعاملات."
+  },
+  {
+   "title": "dispatchSync في مسار مستخدم",
+   "lang": "php",
+   "wrong": "dispatchSync لعمل تقيل",
+   "whyWrong": "بيرجع بطيء.",
+   "error": "تجربة سيئة.",
+   "right": "dispatch عادي",
+   "prevent": "sync للاختبار فقط."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الوظيفة مش بتتنفذ",
+   "meaning": "الطابور مش متشغل.",
+   "fix": "شغل worker."
+  },
+  {
+   "error": "وظيفة بتتنفذ قبل البيانات",
+   "meaning": "إطلاق قبل commit.",
+   "fix": "afterCommit."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "afterCommit مع المعاملات.",
+   "طابور مخصص للأنواع.",
+   "سلسلة للخطوات المرتبة."
+  ],
+  "should": [
+   "مراقبة الطوابير.",
+   "اختبار dispatch."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "dispatch",
+   "b": "dispatchSync",
+   "when": "الأول طابور، والتاني فوري."
+  },
+  {
+   "a": "chain",
+   "b": "batch",
+   "when": "chain بالترتيب، وbatch مجموعة متوازية."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أطلق وظيفة.",
+   "hint": "dispatch",
+   "lang": "php",
+   "solution": "SendInvoice::dispatch($invoiceId);"
+  },
+  {
+   "level": "medium",
+   "task": "أطلق مع تأخير.",
+   "hint": "delay",
+   "lang": "php",
+   "solution": "SendInvoice::dispatch($id)->delay(now()->addMinutes(5));"
+  },
+  {
+   "level": "hard",
+   "task": "أطلق بعد commit.",
+   "hint": "afterCommit",
+   "lang": "php",
+   "solution": "SendInvoice::dispatch($id)->afterCommit();"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيضمن الإطلاق بعد المعاملة؟",
+   "options": [
+    "afterCommit",
+    "delay",
+    "chain",
+    "onQueue"
+   ],
+   "answer": 0,
+   "whyRight": "بعد الالتزام.",
+   "whyWrong": [
+    "صح.",
+    "تأخير.",
+    "ترتيب.",
+    "طابور."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيمنع الترتيب العشوائي؟",
+   "options": [
+    "chain",
+    "batch",
+    "delay",
+    "sync"
+   ],
+   "answer": 0,
+   "whyRight": "تنفيذ متسلسل.",
+   "whyWrong": [
+    "صح.",
+    "متوازي.",
+    "تأخير.",
+    "فوري."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "dispatchSync بيمر بالطابور.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "تنفيذ فوري.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إطلاق جوه معاملة اترجعت، إيه الخطر؟",
+   "options": [
+    "وظيفة على بيانات غير موجودة",
+    "لا خطر",
+    "الوظيفة بتتلغي",
+    "خطأ 500"
+   ],
+   "answer": 0,
+   "whyRight": "التراجع مش بيشمل الطابور.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "طلب مدفوع",
+  "goal": "أطلق سلسلة وظائف بعد تأكيد الدفع بأمان.",
+  "requirements": [
+   "afterCommit.",
+   "chain.",
+   "طابور.",
+   "اختبار.",
+   "توثيق."
+  ],
+  "steps": [
+   "أطلق بعد commit.",
+   "استخدم chain.",
+   "حدد الطوابير.",
+   "اختبر.",
+   "وثّق."
+  ],
+  "lang": "php",
+  "starter": "Bus::chain([...])->dispatch();",
+  "solution": "DB::transaction(function () use ($order) {\n    $order->update(['status' => 'paid']);\n    Payment::create(['order_id' => $order->id, 'amount' => $order->total]);\n\n    Bus::chain([\n        new SendInvoice($order->id),\n        new NotifyWarehouse($order->id),\n        new UpdateStats($order->id),\n    ])->onQueue('orders')->afterCommit()->dispatch();\n});",
+  "solutionNotes": "afterCommit على السلسلة كلها بيضمن إن مفيش خطوة بتشوف بيانات غير ملتزمة.",
+  "improvements": [
+   "أضف معالجة فشل السلسلة.",
+   "أضف مراقبة.",
+   "أضف اختبار."
+  ],
+  "deliverable": "خدمة + سلسلة + اختبار."
+ },
+ "summary": [
+  "dispatch للطابور.",
+  "delay للتأخير.",
+  "chain للترتيب.",
+  "afterCommit للمعاملات."
+ ],
+ "glossary": [
+  {
+   "ar": "إطلاق",
+   "en": "Dispatch",
+   "meaning": "وضع في الطابور."
+  },
+  {
+   "ar": "سلسلة",
+   "en": "Chain",
+   "meaning": "وظائف مرتبة."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Dispatching Jobs",
+   "url": "https://laravel.com/docs/11.x/queues#dispatching-jobs"
+  },
+  {
+   "title": "Laravel — Job Chaining",
+   "url": "https://laravel.com/docs/11.x/queues#job-chaining"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/queues/queue_workers",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أطلق وظيفة.",
+  "أستخدم التأخير.",
+  "أسلسل الوظائف."
+ ]
+}
