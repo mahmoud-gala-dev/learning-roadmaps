@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T22:02:37.530Z
+Generated: 2026-12-21T22:08:47.590Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -116,18 +116,18 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 108 | django_roadmap | Django REST Framework | Pagination | `django_roadmap/drf_advanced/pagination` | yes | COMPLETE |
 | 109 | django_roadmap | Django REST Framework | Filtering و Searching | `django_roadmap/drf_advanced/filtering` | yes | COMPLETE |
 | 110 | django_roadmap | Django REST Framework | Throttling | `django_roadmap/drf_advanced/throttling` | yes | COMPLETE |
-| 111 | django_roadmap | Testing | unittest Framework | `django_roadmap/testing_basics/unittest` | yes | CODE_TESTED |
-| 112 | django_roadmap | Testing | TestCase Class | `django_roadmap/testing_basics/testcase` | yes | CONTENT_VALIDATED |
-| 113 | django_roadmap | Testing | Running Tests | `django_roadmap/testing_basics/running_tests` | yes | CONTENT_VALIDATED |
-| 114 | django_roadmap | Testing | Test Client | `django_roadmap/testing_advanced/test_client` | yes | CONTENT_VALIDATED |
-| 115 | django_roadmap | Testing | Fixtures | `django_roadmap/testing_advanced/fixtures` | yes | CONTENT_VALIDATED |
-| 116 | django_roadmap | Testing | pytest-django | `django_roadmap/testing_advanced/pytest` | yes | CONTENT_VALIDATED |
+| 111 | django_roadmap | Testing | unittest Framework | `django_roadmap/testing_basics/unittest` | yes | COMPLETE |
+| 112 | django_roadmap | Testing | TestCase Class | `django_roadmap/testing_basics/testcase` | yes | COMPLETE |
+| 113 | django_roadmap | Testing | Running Tests | `django_roadmap/testing_basics/running_tests` | yes | COMPLETE |
+| 114 | django_roadmap | Testing | Test Client | `django_roadmap/testing_advanced/test_client` | yes | COMPLETE |
+| 115 | django_roadmap | Testing | Fixtures | `django_roadmap/testing_advanced/fixtures` | yes | COMPLETE |
+| 116 | django_roadmap | Testing | pytest-django | `django_roadmap/testing_advanced/pytest` | yes | COMPLETE |
 | 117 | django_roadmap | Deployment و Production | DEBUG = False | `django_roadmap/deployment_prep/debug_false` | yes | CONTENT_VALIDATED |
 | 118 | django_roadmap | Deployment و Production | ALLOWED_HOSTS | `django_roadmap/deployment_prep/allowed_hosts` | yes | CONTENT_VALIDATED |
 | 119 | django_roadmap | Deployment و Production | Security Settings | `django_roadmap/deployment_prep/security_settings` | yes | CONTENT_VALIDATED |
-| 120 | django_roadmap | Deployment و Production | Gunicorn | `django_roadmap/web_servers/gunicorn` | yes | CONTENT_VALIDATED |
-| 121 | django_roadmap | Deployment و Production | uWSGI | `django_roadmap/web_servers/uwsgi` | yes | CONTENT_VALIDATED |
-| 122 | django_roadmap | Deployment و Production | Nginx | `django_roadmap/web_servers/nginx` | yes | CONTENT_VALIDATED |
+| 120 | django_roadmap | Deployment و Production | Gunicorn | `django_roadmap/web_servers/gunicorn` | yes | COMPLETE |
+| 121 | django_roadmap | Deployment و Production | uWSGI | `django_roadmap/web_servers/uwsgi` | yes | COMPLETE |
+| 122 | django_roadmap | Deployment و Production | Nginx | `django_roadmap/web_servers/nginx` | yes | COMPLETE |
 | 123 | django_roadmap | Deployment و Production | Heroku | `django_roadmap/deployment_platforms/heroku` | yes | CONTENT_VALIDATED |
 | 124 | django_roadmap | Deployment و Production | AWS | `django_roadmap/deployment_platforms/aws` | yes | CONTENT_VALIDATED |
 | 125 | django_roadmap | Deployment و Production | DigitalOcean | `django_roadmap/deployment_platforms/digitalocean` | yes | CONTENT_VALIDATED |
@@ -198,7 +198,7 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 190 | git_roadmap | Undoing Changes | git commit --amend | `git_roadmap/amending/commit_amend` | yes | CONTENT_VALIDATED |
 | 191 | git_roadmap | Rebase | ما هو Rebase؟ | `git_roadmap/rebase_basics/what_is_rebase` | yes | CODE_TESTED |
 | 192 | git_roadmap | Rebase | git rebase | `git_roadmap/rebase_basics/git_rebase` | yes | CONTENT_VALIDATED |
-| 193 | git_roadmap | Rebase | Rebase vs Merge | `git_roadmap/rebase_basics/rebase_vs_merge` | — | NOT_STARTED |
+| 193 | git_roadmap | Rebase | Rebase vs Merge | `git_roadmap/rebase_basics/rebase_vs_merge` | yes | CONTENT_VALIDATED |
 | 194 | git_roadmap | Rebase | git rebase -i | `git_roadmap/interactive_rebase/rebase_i` | yes | CODE_TESTED |
 | 195 | git_roadmap | Rebase | Squashing Commits | `git_roadmap/interactive_rebase/squash` | yes | CODE_TESTED |
 | 196 | git_roadmap | Rebase | Rewording Commits | `git_roadmap/interactive_rebase/reword` | yes | CONTENT_VALIDATED |
@@ -246,30 +246,30 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 238 | git_roadmap | Git Workflows | Best Practices | `git_roadmap/feature_branch/feature_best_practices` | yes | CODE_TESTED |
 | 239 | git_roadmap | Git Workflows | Main Branches (main, develop) | `git_roadmap/gitflow_workflow/gitflow_branches` | yes | CONTENT_VALIDATED |
 | 240 | git_roadmap | Git Workflows | Supporting Branches (feature, release, hotfix) | `git_roadmap/gitflow_workflow/gitflow_supporting` | yes | CONTENT_VALIDATED |
-| 241 | git_roadmap | Git Workflows | المفهوم | `git_roadmap/forking_workflow/forking_concept` | — | NOT_STARTED |
-| 242 | git_roadmap | Git Workflows | Open Source Contributions | `git_roadmap/forking_workflow/open_source` | — | NOT_STARTED |
-| 243 | git_roadmap | Best Practices | Atomic Commits | `git_roadmap/commit_practices/atomic_commits` | — | NOT_STARTED |
-| 244 | git_roadmap | Best Practices | Commit Frequency | `git_roadmap/commit_practices/commit_frequency` | — | NOT_STARTED |
-| 245 | git_roadmap | Best Practices | Conventional Commits | `git_roadmap/commit_practices/conventional_commits` | — | NOT_STARTED |
-| 246 | git_roadmap | Best Practices | Branch Naming Conventions | `git_roadmap/branch_practices/branch_naming` | — | NOT_STARTED |
-| 247 | git_roadmap | Best Practices | Short-Lived Branches | `git_roadmap/branch_practices/short_lived` | — | NOT_STARTED |
-| 248 | git_roadmap | Best Practices | Delete Merged Branches | `git_roadmap/branch_practices/delete_merged` | — | NOT_STARTED |
-| 249 | git_roadmap | Best Practices | Pull Before Push | `git_roadmap/collaboration_practices/pull_before_push` | — | NOT_STARTED |
-| 250 | git_roadmap | Best Practices | Code Reviews | `git_roadmap/collaboration_practices/code_review` | — | NOT_STARTED |
-| 251 | git_roadmap | Best Practices | Documentation (README, CONTRIBUTING) | `git_roadmap/collaboration_practices/documentation` | — | NOT_STARTED |
-| 252 | git_roadmap | Git Tools و GUI | Git Aliases | `git_roadmap/cli_tools/git_aliases` | — | NOT_STARTED |
-| 253 | git_roadmap | Git Tools و GUI | Tig | `git_roadmap/cli_tools/tig` | — | NOT_STARTED |
-| 254 | git_roadmap | Git Tools و GUI | LazyGit | `git_roadmap/cli_tools/lazygit` | — | NOT_STARTED |
-| 255 | git_roadmap | Git Tools و GUI | GitHub Desktop | `git_roadmap/gui_clients/github_desktop` | — | NOT_STARTED |
-| 256 | git_roadmap | Git Tools و GUI | Sourcetree | `git_roadmap/gui_clients/sourcetree` | — | NOT_STARTED |
-| 257 | git_roadmap | Git Tools و GUI | GitKraken | `git_roadmap/gui_clients/gitkraken` | — | NOT_STARTED |
-| 258 | git_roadmap | Git Tools و GUI | Source Control Panel | `git_roadmap/vscode_git/source_control` | — | NOT_STARTED |
-| 259 | git_roadmap | Git Tools و GUI | GitLens Extension | `git_roadmap/vscode_git/gitlens` | — | NOT_STARTED |
-| 260 | git_roadmap | Troubleshooting | Detached HEAD | `git_roadmap/common_issues/detached_head` | — | NOT_STARTED |
-| 261 | git_roadmap | Troubleshooting | Merge Conflicts | `git_roadmap/common_issues/merge_conflicts` | — | NOT_STARTED |
-| 262 | git_roadmap | Troubleshooting | Push Rejected | `git_roadmap/common_issues/push_rejected` | — | NOT_STARTED |
-| 263 | git_roadmap | Troubleshooting | Recovering Deleted Branches | `git_roadmap/recovery/recover_deleted_branch` | — | NOT_STARTED |
-| 264 | git_roadmap | Troubleshooting | Undoing Mistakes | `git_roadmap/recovery/undo_mistakes` | — | NOT_STARTED |
+| 241 | git_roadmap | Git Workflows | المفهوم | `git_roadmap/forking_workflow/forking_concept` | yes | CONTENT_VALIDATED |
+| 242 | git_roadmap | Git Workflows | Open Source Contributions | `git_roadmap/forking_workflow/open_source` | yes | CONTENT_VALIDATED |
+| 243 | git_roadmap | Best Practices | Atomic Commits | `git_roadmap/commit_practices/atomic_commits` | yes | CONTENT_VALIDATED |
+| 244 | git_roadmap | Best Practices | Commit Frequency | `git_roadmap/commit_practices/commit_frequency` | yes | CONTENT_VALIDATED |
+| 245 | git_roadmap | Best Practices | Conventional Commits | `git_roadmap/commit_practices/conventional_commits` | yes | CONTENT_VALIDATED |
+| 246 | git_roadmap | Best Practices | Branch Naming Conventions | `git_roadmap/branch_practices/branch_naming` | yes | CONTENT_VALIDATED |
+| 247 | git_roadmap | Best Practices | Short-Lived Branches | `git_roadmap/branch_practices/short_lived` | yes | CONTENT_VALIDATED |
+| 248 | git_roadmap | Best Practices | Delete Merged Branches | `git_roadmap/branch_practices/delete_merged` | yes | CONTENT_VALIDATED |
+| 249 | git_roadmap | Best Practices | Pull Before Push | `git_roadmap/collaboration_practices/pull_before_push` | yes | CONTENT_VALIDATED |
+| 250 | git_roadmap | Best Practices | Code Reviews | `git_roadmap/collaboration_practices/code_review` | yes | CONTENT_VALIDATED |
+| 251 | git_roadmap | Best Practices | Documentation (README, CONTRIBUTING) | `git_roadmap/collaboration_practices/documentation` | yes | CONTENT_VALIDATED |
+| 252 | git_roadmap | Git Tools و GUI | Git Aliases | `git_roadmap/cli_tools/git_aliases` | yes | CONTENT_VALIDATED |
+| 253 | git_roadmap | Git Tools و GUI | Tig | `git_roadmap/cli_tools/tig` | yes | CONTENT_VALIDATED |
+| 254 | git_roadmap | Git Tools و GUI | LazyGit | `git_roadmap/cli_tools/lazygit` | yes | CONTENT_VALIDATED |
+| 255 | git_roadmap | Git Tools و GUI | GitHub Desktop | `git_roadmap/gui_clients/github_desktop` | yes | CONTENT_VALIDATED |
+| 256 | git_roadmap | Git Tools و GUI | Sourcetree | `git_roadmap/gui_clients/sourcetree` | yes | CONTENT_VALIDATED |
+| 257 | git_roadmap | Git Tools و GUI | GitKraken | `git_roadmap/gui_clients/gitkraken` | yes | CONTENT_VALIDATED |
+| 258 | git_roadmap | Git Tools و GUI | Source Control Panel | `git_roadmap/vscode_git/source_control` | yes | CONTENT_VALIDATED |
+| 259 | git_roadmap | Git Tools و GUI | GitLens Extension | `git_roadmap/vscode_git/gitlens` | yes | CONTENT_VALIDATED |
+| 260 | git_roadmap | Troubleshooting | Detached HEAD | `git_roadmap/common_issues/detached_head` | yes | CONTENT_VALIDATED |
+| 261 | git_roadmap | Troubleshooting | Merge Conflicts | `git_roadmap/common_issues/merge_conflicts` | yes | CONTENT_VALIDATED |
+| 262 | git_roadmap | Troubleshooting | Push Rejected | `git_roadmap/common_issues/push_rejected` | yes | CONTENT_VALIDATED |
+| 263 | git_roadmap | Troubleshooting | Recovering Deleted Branches | `git_roadmap/recovery/recover_deleted_branch` | yes | CONTENT_VALIDATED |
+| 264 | git_roadmap | Troubleshooting | Undoing Mistakes | `git_roadmap/recovery/undo_mistakes` | yes | CONTENT_VALIDATED |
 | 265 | javascript_roadmap | الأساسيات | ما هي JavaScript؟ | `javascript_roadmap/js_intro/what_is_js` | yes | COMPLETE |
 | 266 | javascript_roadmap | الأساسيات | تاريخ JavaScript | `javascript_roadmap/js_intro/js_history` | yes | COMPLETE |
 | 267 | javascript_roadmap | الأساسيات | إعداد بيئة التطوير | `javascript_roadmap/js_intro/setup_environment` | yes | COMPLETE |
@@ -456,26 +456,26 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 448 | laravel_roadmap | المفاهيم المتقدمة | Resolving | `laravel_roadmap/service_container/resolving` | yes | CONTENT_VALIDATED |
 | 449 | laravel_roadmap | المفاهيم المتقدمة | Service Providers | `laravel_roadmap/service_container/service_providers` | yes | CONTENT_VALIDATED |
 | 450 | laravel_roadmap | المفاهيم المتقدمة | Defining Events | `laravel_roadmap/events_listeners/defining_events` | yes | CONTENT_VALIDATED |
-| 451 | laravel_roadmap | المفاهيم المتقدمة | Event Listeners | `laravel_roadmap/events_listeners/event_listeners` | — | NOT_STARTED |
-| 452 | laravel_roadmap | المفاهيم المتقدمة | Queued Event Listeners | `laravel_roadmap/events_listeners/queued_listeners` | — | NOT_STARTED |
-| 453 | laravel_roadmap | المفاهيم المتقدمة | Creating Jobs | `laravel_roadmap/queues/creating_jobs` | — | NOT_STARTED |
-| 454 | laravel_roadmap | المفاهيم المتقدمة | Dispatching Jobs | `laravel_roadmap/queues/dispatching_jobs` | — | NOT_STARTED |
-| 455 | laravel_roadmap | المفاهيم المتقدمة | Running Queue Workers | `laravel_roadmap/queues/queue_workers` | — | NOT_STARTED |
-| 456 | laravel_roadmap | المفاهيم المتقدمة | Failed Jobs | `laravel_roadmap/queues/failed_jobs` | — | NOT_STARTED |
-| 457 | laravel_roadmap | المفاهيم المتقدمة | Creating Notifications | `laravel_roadmap/notifications/creating_notifications` | — | NOT_STARTED |
-| 458 | laravel_roadmap | المفاهيم المتقدمة | Notification Channels (Mail, Database, SMS) | `laravel_roadmap/notifications/notification_channels` | — | NOT_STARTED |
-| 459 | laravel_roadmap | المفاهيم المتقدمة | Queued Notifications | `laravel_roadmap/notifications/queued_notifications` | — | NOT_STARTED |
-| 460 | laravel_roadmap | المفاهيم المتقدمة | Local Storage | `laravel_roadmap/storage_filesystem/local_storage` | — | NOT_STARTED |
-| 461 | laravel_roadmap | المفاهيم المتقدمة | Cloud Storage (S3, etc.) | `laravel_roadmap/storage_filesystem/cloud_storage` | — | NOT_STARTED |
-| 462 | laravel_roadmap | المفاهيم المتقدمة | File Operations | `laravel_roadmap/storage_filesystem/file_operations` | — | NOT_STARTED |
-| 463 | laravel_roadmap | Testing | PHPUnit | `laravel_roadmap/testing_basics/phpunit` | — | NOT_STARTED |
-| 464 | laravel_roadmap | Testing | Feature Tests | `laravel_roadmap/testing_basics/feature_tests` | — | NOT_STARTED |
-| 465 | laravel_roadmap | Testing | Unit Tests | `laravel_roadmap/testing_basics/unit_tests` | — | NOT_STARTED |
-| 466 | laravel_roadmap | Testing | Testing Routes | `laravel_roadmap/http_testing/testing_routes` | — | NOT_STARTED |
-| 467 | laravel_roadmap | Testing | Testing JSON APIs | `laravel_roadmap/http_testing/testing_json` | — | NOT_STARTED |
-| 468 | laravel_roadmap | Testing | Session و Authentication Testing | `laravel_roadmap/http_testing/session_authentication` | — | NOT_STARTED |
-| 469 | laravel_roadmap | Testing | Model Factories | `laravel_roadmap/database_testing/factories` | — | NOT_STARTED |
-| 470 | laravel_roadmap | Testing | Database Seeders | `laravel_roadmap/database_testing/seeders` | — | NOT_STARTED |
+| 451 | laravel_roadmap | المفاهيم المتقدمة | Event Listeners | `laravel_roadmap/events_listeners/event_listeners` | yes | CONTENT_VALIDATED |
+| 452 | laravel_roadmap | المفاهيم المتقدمة | Queued Event Listeners | `laravel_roadmap/events_listeners/queued_listeners` | yes | CONTENT_VALIDATED |
+| 453 | laravel_roadmap | المفاهيم المتقدمة | Creating Jobs | `laravel_roadmap/queues/creating_jobs` | yes | CONTENT_VALIDATED |
+| 454 | laravel_roadmap | المفاهيم المتقدمة | Dispatching Jobs | `laravel_roadmap/queues/dispatching_jobs` | yes | CONTENT_VALIDATED |
+| 455 | laravel_roadmap | المفاهيم المتقدمة | Running Queue Workers | `laravel_roadmap/queues/queue_workers` | yes | CONTENT_VALIDATED |
+| 456 | laravel_roadmap | المفاهيم المتقدمة | Failed Jobs | `laravel_roadmap/queues/failed_jobs` | yes | CONTENT_VALIDATED |
+| 457 | laravel_roadmap | المفاهيم المتقدمة | Creating Notifications | `laravel_roadmap/notifications/creating_notifications` | yes | CONTENT_VALIDATED |
+| 458 | laravel_roadmap | المفاهيم المتقدمة | Notification Channels (Mail, Database, SMS) | `laravel_roadmap/notifications/notification_channels` | yes | CONTENT_VALIDATED |
+| 459 | laravel_roadmap | المفاهيم المتقدمة | Queued Notifications | `laravel_roadmap/notifications/queued_notifications` | yes | CONTENT_VALIDATED |
+| 460 | laravel_roadmap | المفاهيم المتقدمة | Local Storage | `laravel_roadmap/storage_filesystem/local_storage` | yes | CONTENT_VALIDATED |
+| 461 | laravel_roadmap | المفاهيم المتقدمة | Cloud Storage (S3, etc.) | `laravel_roadmap/storage_filesystem/cloud_storage` | yes | CONTENT_VALIDATED |
+| 462 | laravel_roadmap | المفاهيم المتقدمة | File Operations | `laravel_roadmap/storage_filesystem/file_operations` | yes | CONTENT_VALIDATED |
+| 463 | laravel_roadmap | Testing | PHPUnit | `laravel_roadmap/testing_basics/phpunit` | yes | CONTENT_VALIDATED |
+| 464 | laravel_roadmap | Testing | Feature Tests | `laravel_roadmap/testing_basics/feature_tests` | yes | CONTENT_VALIDATED |
+| 465 | laravel_roadmap | Testing | Unit Tests | `laravel_roadmap/testing_basics/unit_tests` | yes | CONTENT_VALIDATED |
+| 466 | laravel_roadmap | Testing | Testing Routes | `laravel_roadmap/http_testing/testing_routes` | yes | CONTENT_VALIDATED |
+| 467 | laravel_roadmap | Testing | Testing JSON APIs | `laravel_roadmap/http_testing/testing_json` | yes | CONTENT_VALIDATED |
+| 468 | laravel_roadmap | Testing | Session و Authentication Testing | `laravel_roadmap/http_testing/session_authentication` | yes | CONTENT_VALIDATED |
+| 469 | laravel_roadmap | Testing | Model Factories | `laravel_roadmap/database_testing/factories` | yes | CONTENT_VALIDATED |
+| 470 | laravel_roadmap | Testing | Database Seeders | `laravel_roadmap/database_testing/seeders` | yes | CONTENT_VALIDATED |
 | 471 | laravel_roadmap | Testing | Testing Migrations | `laravel_roadmap/database_testing/database_migrations_testing` | — | NOT_STARTED |
 | 472 | laravel_roadmap | Laravel Packages | Laravel Livewire | `laravel_roadmap/popular_packages/livewire` | — | NOT_STARTED |
 | 473 | laravel_roadmap | Laravel Packages | Inertia.js | `laravel_roadmap/popular_packages/inertia` | — | NOT_STARTED |
@@ -774,10 +774,10 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 766 | php_roadmap | الأمان (Security) | SQL Injection | `php_roadmap/common_vulnerabilities/sql_injection` | yes | COMPLETE |
 | 767 | php_roadmap | الأمان (Security) | Cross-Site Scripting (XSS) | `php_roadmap/common_vulnerabilities/xss` | yes | COMPLETE |
 | 768 | php_roadmap | الأمان (Security) | CSRF (Cross-Site Request Forgery) | `php_roadmap/common_vulnerabilities/csrf` | yes | COMPLETE |
-| 769 | php_roadmap | الأمان (Security) | Password Hashing | `php_roadmap/security_practices/password_hashing` | yes | CONTENT_VALIDATED |
-| 770 | php_roadmap | الأمان (Security) | Input Validation | `php_roadmap/security_practices/input_validation` | yes | CONTENT_VALIDATED |
-| 771 | php_roadmap | الأمان (Security) | Output Escaping | `php_roadmap/security_practices/output_escaping` | yes | CONTENT_VALIDATED |
-| 772 | php_roadmap | الأمان (Security) | HTTPS | `php_roadmap/security_practices/https` | yes | CONTENT_VALIDATED |
+| 769 | php_roadmap | الأمان (Security) | Password Hashing | `php_roadmap/security_practices/password_hashing` | yes | COMPLETE |
+| 770 | php_roadmap | الأمان (Security) | Input Validation | `php_roadmap/security_practices/input_validation` | yes | COMPLETE |
+| 771 | php_roadmap | الأمان (Security) | Output Escaping | `php_roadmap/security_practices/output_escaping` | yes | COMPLETE |
+| 772 | php_roadmap | الأمان (Security) | HTTPS | `php_roadmap/security_practices/https` | yes | COMPLETE |
 | 773 | php_roadmap | المفاهيم المتقدمة | Try/Catch/Finally | `php_roadmap/error_handling/try_catch` | yes | COMPLETE |
 | 774 | php_roadmap | المفاهيم المتقدمة | Custom Exceptions | `php_roadmap/error_handling/custom_exceptions` | yes | COMPLETE |
 | 775 | php_roadmap | المفاهيم المتقدمة | Error Reporting | `php_roadmap/error_handling/error_reporting` | yes | COMPLETE |
@@ -797,11 +797,11 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 789 | php_roadmap | Modern PHP | Routing | `php_roadmap/mvc_pattern/routing` | yes | CONTENT_VALIDATED |
 | 790 | php_roadmap | Modern PHP | Controllers | `php_roadmap/mvc_pattern/controllers` | yes | CONTENT_VALIDATED |
 | 791 | php_roadmap | Modern PHP | API Basics | `php_roadmap/rest_api/api_basics` | yes | CONTENT_VALIDATED |
-| 792 | php_roadmap | Modern PHP | JSON Responses | `php_roadmap/rest_api/json_response` | yes | CONTENT_VALIDATED |
-| 793 | php_roadmap | Modern PHP | API Authentication (JWT, OAuth) | `php_roadmap/rest_api/authentication` | yes | CONTENT_VALIDATED |
-| 794 | php_roadmap | Testing و Deployment | PHPUnit | `php_roadmap/testing/phpunit` | yes | CONTENT_VALIDATED |
-| 795 | php_roadmap | Testing و Deployment | Unit Testing | `php_roadmap/testing/unit_testing` | yes | CONTENT_VALIDATED |
-| 796 | php_roadmap | Testing و Deployment | Integration Testing | `php_roadmap/testing/integration_testing` | yes | CONTENT_VALIDATED |
+| 792 | php_roadmap | Modern PHP | JSON Responses | `php_roadmap/rest_api/json_response` | yes | COMPLETE |
+| 793 | php_roadmap | Modern PHP | API Authentication (JWT, OAuth) | `php_roadmap/rest_api/authentication` | yes | COMPLETE |
+| 794 | php_roadmap | Testing و Deployment | PHPUnit | `php_roadmap/testing/phpunit` | yes | COMPLETE |
+| 795 | php_roadmap | Testing و Deployment | Unit Testing | `php_roadmap/testing/unit_testing` | yes | COMPLETE |
+| 796 | php_roadmap | Testing و Deployment | Integration Testing | `php_roadmap/testing/integration_testing` | yes | COMPLETE |
 | 797 | php_roadmap | Testing و Deployment | Shared Hosting | `php_roadmap/deployment/shared_hosting` | yes | COMPLETE |
 | 798 | php_roadmap | Testing و Deployment | VPS | `php_roadmap/deployment/vps` | yes | COMPLETE |
 | 799 | php_roadmap | Testing و Deployment | Docker | `php_roadmap/deployment/docker` | yes | COMPLETE |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 799 with a V3 replacement, 459 complete.
+Totals: 1014 original topics, 844 with a V3 replacement, 477 complete.
