@@ -1,0 +1,478 @@
+{
+ "id": "laravel_roadmap/resource_controllers/api_resources",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "resource_controllers",
+ "topicId": "resource_controllers",
+ "lessonId": "api_resources",
+ "slug": "api-resources",
+ "titleAr": "متحكمات API",
+ "titleEn": "API Resources",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 26,
+ "prerequisites": [
+  "laravel_roadmap/resource_controllers/resource_methods"
+ ],
+ "objectives": [
+  "تولّد متحكم API.",
+  "تفهم الفرق بينه وبين متحكم الويب.",
+  "ترجع JSON بأكواد حالة صحيحة.",
+  "تتجنب خلط الويب وAPI في متحكم واحد."
+ ],
+ "introduction": "متحكم API هو متحكم موارد بلا صفحات HTML: خمس دوال فقط، وكلها بترجع JSON.\n\nبتولّده بـ--api، وبتربطه بـRoute::apiResource، فبياخد بادئة /api ووسائط أقل.\n\nوالفايدة إن الواجهة بتاخد شكلًا واحدًا متوقعًا للعميل، والكود بيبقى منفصلًا عن متحكم الصفحات، فتعديل صفحة مش بيأثر على API.\n\nوفي الدرس ده هتشوف الدوال الخمس، وأكواد الحالة، وشكل الاستجابة.",
+ "what": "apiResource بيولّد index وstore وshow وupdate وdestroy، وبيستثني create وedit لأنهما صفحات.\n\nوالـController بلا redirect عادة: بيرجع response()->json() أو Resource.\n\nوأكواد الحالة: 200 للقراءة، و201 للإنشاء، و204 للحذف، و422 لخطأ التحقق، و404 لغير موجود، و403 لصلاحية.\n\nوبتستخدم API Resource (كلاس تحويل) لتشكيل البيانات، وبيخلي الشكل موحدًا ومستقلًا عن حقول الموديل.\n\nوبتستخدم Sanctum أو Passport للمصادقة، وترقيم الاستجابات بـpaginate مع meta.\n\nوبتفصل مسارات api.php عن web.php، والاستثناءات في الـAPI بترجع JSON لا صفحة خطأ.",
+ "termEn": "apiResource controller",
+ "why": "خلط الويب وAPI في متحكم واحد بيخلق شروطًا معقدة: لو الطلب JSON ارجع كذا وإلا كذا.\n\nوالأهم إن العميل الآلي بيعتمد على الكود والشكل، فأي تغيير في Redirect أو HTML بيكسره.\n\nوالقاعدة العملية: متحكم API منفصل، وJSON دائمًا، وأكواد حالة صحيحة، وموارد (Resources) لتشكيل الشكل.",
+ "analogy": {
+  "text": "فكّر في متحكم API كأنه «شباك خدمة سريع بلا ورق»: بياخد بيانات ويرجع بيانات.\n\nشباك الصفحات بيدي مطبوعات. لو خلطت الشباكين، كل عميل بيستلم الشيء الغلط.",
+  "examples": [
+   {
+    "scene": "شباك API.",
+    "maps": "apiResource controller."
+   },
+   {
+    "scene": "البيانات.",
+    "maps": "JSON."
+   },
+   {
+    "scene": "الكود.",
+    "maps": "status code."
+   },
+   {
+    "scene": "الشكل.",
+    "maps": "Resource class."
+   }
+  ],
+  "diagram": "طلب JSON → متحكم API → Resource → status + data.",
+  "limits": "العميل هنا برنامج، فكل شيء لازم يكون قابلًا للتحليل آليًا: كود + JSON."
+ },
+ "terms": [
+  {
+   "ar": "متحكم API",
+   "en": "api controller",
+   "meaning": "متحكم بلا صفحات."
+  },
+  {
+   "ar": "مورد",
+   "en": "Resource",
+   "meaning": "كلاس تشكيل استجابة."
+  },
+  {
+   "ar": "كود حالة",
+   "en": "status",
+   "meaning": "نتيجة الطلب."
+  },
+  {
+   "ar": "توكن",
+   "en": "token",
+   "meaning": "مصادقة API."
+  }
+ ],
+ "syntax": {
+  "code": "<?php\n\nnamespace App\\Http\\Controllers\\Api;\n\nuse App\\Http\\Resources\\ProductResource;\nuse App\\Models\\Product;\nuse Illuminate\\Http\\Request;\n\nclass ProductController extends Controller\n{\n    public function index()\n    {\n        return ProductResource::collection(Product::paginate(20));\n    }\n\n    public function store(Request $request)\n    {\n        $product = Product::create($request->validate([\n            'name' => ['required', 'max:120'],\n            'price' => ['required', 'numeric', 'min:0'],\n        ]));\n\n        return new ProductResource($product);   // 201\n    }\n\n    public function show(Product $product)\n    {\n        return new ProductResource($product);\n    }\n\n    public function update(Request $request, Product $product)\n    {\n        $product->update($request->validate(['name' => ['required']]));\n\n        return new ProductResource($product);\n    }\n\n    public function destroy(Product $product)\n    {\n        $product->delete();\n\n        return response()->noContent();   // 204\n    }\n}",
+  "lang": "php",
+  "notes": [
+   "خمس دوال.",
+   "Resource للتشكيل.",
+   "201 و204.",
+   "لا redirect."
+  ]
+ },
+ "examples": [
+  {
+   "title": "الخمس دوال",
+   "difficulty": "easy",
+   "objective": "خريطة.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\n$actions = [\n    'index' => ['GET', '/api/products', 200],\n    'store' => ['POST', '/api/products', 201],\n    'show' => ['GET', '/api/products/{id}', 200],\n    'update' => ['PATCH', '/api/products/{id}', 200],\n    'destroy' => ['DELETE', '/api/products/{id}', 204],\n];\n\nforeach ($actions as $a => [$m, $p, $code]) {\n    echo str_pad($m, 7) . str_pad($p, 26) . $a . \" → $code\" . PHP_EOL;\n}",
+   "lines": [
+    [
+     "index",
+     "200."
+    ],
+    [
+     "store",
+     "201."
+    ],
+    [
+     "destroy",
+     "204."
+    ],
+    [
+     "الفايدة",
+     "عقد واضح."
+    ]
+   ],
+   "output": "GET    /api/products             index → 200\nPOST   /api/products             store → 201\nGET    /api/products/{id}        show → 200\nPATCH  /api/products/{id}        update → 200\nDELETE /api/products/{id}        destroy → 204",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "شكل الاستجابة",
+   "difficulty": "medium",
+   "objective": "JSON.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\n$product = ['id' => 5, 'name' => 'Laptop', 'price' => 1000];\n\n$resource = [\n    'data' => [\n        'id' => $product['id'],\n        'name' => $product['name'],\n        'price' => number_format($product['price'], 2, '.', ''),\n        'links' => ['self' => '/api/products/5'],\n    ],\n];\n\necho json_encode($resource, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;",
+   "lines": [
+    [
+     "data",
+     "الغلاف."
+    ],
+    [
+     "حقول مختارة.",
+     "لا كل الحقول."
+    ],
+    [
+     "links",
+     "روابط."
+    ],
+    [
+     "الفايدة",
+     "شكل ثابت."
+    ]
+   ],
+   "output": "{\"data\":{\"id\":5,\"name\":\"Laptop\",\"price\":\"1000.00\",\"links\":{\"self\":\"/api/products/5\"}}}",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "أكواد الحالة",
+   "difficulty": "medium",
+   "objective": "قرار.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\nfunction statusFor(string $action, bool $ok, bool $exists): int\n{\n    if (! $ok) {\n        return 422;\n    }\n    if (! $exists) {\n        return 404;\n    }\n    return match ($action) {\n        'store' => 201,\n        'destroy' => 204,\n        default => 200,\n    };\n}\n\necho statusFor('store', true, true), PHP_EOL;\necho statusFor('destroy', true, true), PHP_EOL;\necho statusFor('show', true, false), PHP_EOL;",
+   "lines": [
+    [
+     "201",
+     "إنشاء."
+    ],
+    [
+     "204",
+     "حذف."
+    ],
+    [
+     "404",
+     "غير موجود."
+    ],
+    [
+     "422",
+     "تحقق."
+    ]
+   ],
+   "output": "201\n204\n404",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "خطأ تحقق JSON",
+   "difficulty": "hard",
+   "objective": "استثناء.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\n$errors = ['name' => ['الاسم مطلوب']];\n\nhttp_response_code(422);\necho json_encode([\n    'message' => 'البيانات غير صحيحة',\n    'errors' => $errors,\n], JSON_UNESCAPED_UNICODE), PHP_EOL;\n\n// في Laravel: طلب يتوقع JSON بيرجع 422 مع errors تلقائيًا",
+   "lines": [
+    [
+     "422",
+     "كود."
+    ],
+    [
+     "message",
+     "عام."
+    ],
+    [
+     "errors",
+     "حقول."
+    ],
+    [
+     "الفايدة",
+     "عميل يفهم."
+    ]
+   ],
+   "output": "{\"message\":\"البيانات غير صحيحة\",\"errors\":{\"name\":[\"الاسم مطلوب\"]}}",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "لا redirect",
+   "difficulty": "medium",
+   "objective": "فرق.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\n// خطأ في API\n// return redirect()->route('products.index');\n\n// صح\n// return response()->json(['data' => $product], 201);\n\necho \"API: JSON + كود\" . PHP_EOL;\necho \"الويب: redirect + رسالة\" . PHP_EOL;",
+   "lines": [
+    [
+     "API",
+     "JSON."
+    ],
+    [
+     "الويب",
+     "redirect."
+    ],
+    [
+     "السبب",
+     "العميل مختلف."
+    ],
+    [
+     "الفايدة",
+     "عقد صحيح."
+    ]
+   ],
+   "output": "API: JSON + كود\nالويب: redirect + رسالة",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "استخدام redirect في متحكم API",
+   "lang": "python",
+   "wrong": "return redirect()->route('products.index');",
+   "whyWrong": "العميل الآلي بيستقبل 302 وصفحة HTML، فبيرفضها أو يعتبرها فشلًا.",
+   "error": "عميل يرى 302 وHTML",
+   "right": "return new ProductResource($product);",
+   "prevent": "ارجع JSON مع الكود المناسب."
+  },
+  {
+   "title": "إرجاع الموديل مباشرة",
+   "lang": "python",
+   "wrong": "return Product::find($id);",
+   "whyWrong": "كل حقول الجدول بتتعرّض، بما فيها حقول داخلية، والشكل بيتغير مع أي تعديل في الموديل.",
+   "error": "كشف حقول داخلية أو password",
+   "right": "return new ProductResource($product);",
+   "prevent": "استخدم Resource لتحديد الحقول."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "عميل يرى 302 وHTML",
+   "meaning": "العميل الآلي بيستقبل 302 وصفحة HTML، فبيرفضها أو يعتبرها فشلًا.",
+   "fix": "ارجع JSON مع الكود المناسب."
+  },
+  {
+   "error": "كشف حقول داخلية أو password",
+   "meaning": "كل حقول الجدول بتتعرّض، بما فيها حقول داخلية، والشكل بيتغير مع أي تعديل في الموديل.",
+   "fix": "استخدم Resource لتحديد الحقول."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "افصل متحكم API.",
+   "أرجع JSON بأكواد صحيحة.",
+   "استخدم Resources للشكل."
+  ],
+  "should": [
+   "استخدم Sanctum للمصادقة.",
+   "أضف ترقيمًا.",
+   "أضف توثيقًا."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "apiResource",
+   "b": "resource",
+   "when": "الأول خمس دوال؛ التاني سبع."
+  },
+  {
+   "a": "201",
+   "b": "200",
+   "when": "الأول إنشاء؛ التاني قراءة."
+  },
+  {
+   "a": "Resource",
+   "b": "الموديل",
+   "when": "الأول شكل محدد؛ التاني كل الحقول."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "ولّد متحكم API.",
+   "hint": "أمر.",
+   "solution": "php artisan make:controller Api/ProductController --api",
+   "lang": "shell"
+  },
+  {
+   "level": "medium",
+   "task": "أرجع موردًا من show.",
+   "hint": "JSON.",
+   "solution": "return new ProductResource($product);",
+   "lang": "php"
+  },
+  {
+   "level": "hard",
+   "task": "أرجع 204 للحذف.",
+   "hint": "كود.",
+   "solution": "return response()->noContent();",
+   "lang": "php"
+  },
+  {
+   "level": "real",
+   "task": "اختبر إنشاء عبر API.",
+   "hint": "curl.",
+   "solution": "curl -s -X POST -H \"Accept: application/json\" -d \"name=Laptop&price=100\" http://localhost/api/products",
+   "lang": "shell"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "كم دالة في متحكم API؟",
+   "options": [
+    "4",
+    "5",
+    "6",
+    "7"
+   ],
+   "answer": 1,
+   "whyRight": "خمس.",
+   "whyWrong": [
+    "ناقص.",
+    "صح.",
+    "أكثر.",
+    "ده الويب."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه كود الحذف الناجح؟",
+   "options": [
+    "200",
+    "201",
+    "204",
+    "302"
+   ],
+   "answer": 2,
+   "whyRight": "No Content.",
+   "whyWrong": [
+    "بجسم.",
+    "إنشاء.",
+    "صح.",
+    "تحويل."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "redirect مناسب في API.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "العميل آلي.",
+   "whyWrong": [
+    "غلط.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إرجاع الموديل مباشرة؟",
+   "options": [
+    "آمن",
+    "يكشف كل الحقول",
+    "أسرع",
+    "خطأ"
+   ],
+   "answer": 1,
+   "whyRight": "تسريب حقول.",
+   "whyWrong": [
+    "لأ.",
+    "صح.",
+    "لأ.",
+    "يعمل لكن خطر."
+   ]
+  },
+  {
+   "type": "explain",
+   "q": "اشرح ليه Resource مفيد.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "لأنه بيعرّف شكل الاستجابة صراحة، فالحقول الداخلية مش بتتسرّب، والشكل بيفضل ثابتًا حتى لو الموديل اتغير.",
+   "modelAnswer": "إرجاع الموديل مباشرة معناه إن كل الأعمدة بتتحول JSON: حقول داخلية، ومعرّفات، وربما بيانات حساسة لو الحماية غير دقيقة. وكمان أي عمود جديد يظهر للعميل بلا قرار، وأي تغيير في الاسم بيكسر العميل. مع Resource، انت بتكتب الحقول المسموحة والشكل، فتقدر تغيّر اسم الحقل أو تحسب قيمة، والعميل بيفضل على نفس العقد. وكمان بيوحّد شكل العلاقات والتواريخ، وبيخلي التوثيق أسهل."
+  }
+ ],
+ "miniProject": {
+  "title": "API موارد كامل",
+  "goal": "تبني متحكم API بخمس دوال وموارد.",
+  "requirements": [
+   "خمس دوال.",
+   "Resource للتشكيل.",
+   "أكواد 201/204/422.",
+   "ترقيم.",
+   "اختبارات."
+  ],
+  "steps": [
+   "ولّد المتحكم.",
+   "أنشئ Resource.",
+   "اكتب الدوال.",
+   "اختبر.",
+   "وثّق."
+  ],
+  "starter": "class ProductController extends Controller {}",
+  "solution": "<?php\n\n// php artisan make:controller Api/ProductController --api\n// php artisan make:resource ProductResource\n\nnamespace App\\Http\\Controllers\\Api;\n\nuse App\\Http\\Resources\\ProductResource;\nuse App\\Models\\Product;\nuse Illuminate\\Http\\Request;\n\nclass ProductController extends Controller\n{\n    public function index()\n    {\n        return ProductResource::collection(Product::latest()->paginate(20));\n    }\n\n    public function store(Request $request)\n    {\n        $product = Product::create($request->validate([\n            'name' => ['required', 'max:120'],\n            'price' => ['required', 'numeric', 'min:0'],\n        ]));\n\n        return (new ProductResource($product))->response()->setStatusCode(201);\n    }\n\n    public function show(Product $product)\n    {\n        return new ProductResource($product);\n    }\n\n    public function update(Request $request, Product $product)\n    {\n        $product->update($request->validate(['name' => ['required']]));\n\n        return new ProductResource($product);\n    }\n\n    public function destroy(Product $product)\n    {\n        $product->delete();\n\n        return response()->noContent();\n    }\n}",
+  "solutionNotes": "JSON فقط، أكواد صحيحة، وشكل موحد عبر Resource.",
+  "improvements": [
+   "أضف Sanctum.",
+   "أضف فلاتر.",
+   "أضف OpenAPI."
+  ],
+  "deliverable": "متحكم API + Resource + اختبارات.",
+  "lang": "php"
+ },
+ "summary": [
+  "apiResource خمس دوال.",
+  "JSON دائمًا.",
+  "201 و204 و422.",
+  "Resource للشكل.",
+  "لا تخلط الويب وAPI."
+ ],
+ "checklist": [
+  "أولّد متحكم API.",
+  "أفهم الفرق بينه وبين متحكم الويب.",
+  "أرجع JSON بأكواد حالة صحيحة.",
+  "أتجنب خلط الويب وAPI في متحكم واحد."
+ ],
+ "glossary": [
+  {
+   "ar": "api controller",
+   "en": "متحكم API",
+   "meaning": "متحكم JSON."
+  },
+  {
+   "ar": "Resource",
+   "en": "Resource",
+   "meaning": "كلاس تشكيل."
+  },
+  {
+   "ar": "204",
+   "en": "204",
+   "meaning": "بلا محتوى."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — API resources",
+   "url": "https://laravel.com/docs/11.x/eloquent-resources"
+  },
+  {
+   "title": "Laravel — Controllers API",
+   "url": "https://laravel.com/docs/11.x/controllers#api-resource-routes"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/dependency_injection/constructor_injection",
+ "nextNote": "متحكمات API اتغطت. الدرس الجاي عن حقن التبعيات في المُنشئ.",
+ "contentVersion": "3.0"
+}

@@ -1,0 +1,478 @@
+{
+ "id": "laravel_roadmap/resource_controllers/resource_methods",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "resource_controllers",
+ "topicId": "resource_controllers",
+ "lessonId": "resource_methods",
+ "slug": "resource-methods",
+ "titleAr": "تفاصيل دوال الموارد",
+ "titleEn": "Resource Methods",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 28,
+ "prerequisites": [
+  "laravel_roadmap/resource_controllers/restful_resources"
+ ],
+ "objectives": [
+  "تكتب كل دالة موارد بشكل صحيح.",
+  "تفهم ترتيب المدخلات في update.",
+  "تتعامل مع الترقيم والفلترة في index.",
+  "تتجنب أخطاء الحفظ والتحديث."
+ ],
+ "introduction": "بعد ما تعرف الدوال السبع، السؤال الحقيقي هو إزاي تكتب كل واحدة بشكل صح.\n\nكل دالة ليها مدخلات متوقعة واستجابة مناسبة، ولو خالفتها بيظهر خطأ أو سلوك غريب.\n\nوالفايدة إن الدوال لما تتكتب صح، بيبقى التطبيق متوقع وسهل الاختبار، والمستخدم بيشوف رسائل واضحة.\n\nوفي الدرس ده هتكتب index بترقيم، وstore بتحقق، وupdate بترتيب صحيح، وdestroy آمن.",
+ "what": "index: استعلام مع ترقيم (paginate) وفلترة اختيارية، وإرجاع view أو JSON.\n\ncreate: إرجاع نموذج فارغ مع بيانات مساعدة (قوائم اختيار مثلًا).\n\nstore: تحقق، إنشاء، تحويل مع رسالة نجاح.\n\nshow: ربط النماذج، وإرجاع view أو JSON، ويمكن تحميل العلاقات مسبقًا.\n\nedit: إرجاع نموذج مملوء بالصف.\n\nupdate: التوقيع (Request $request, Product $product) — الطلب أولًا ثم الصف، والتحقق قبل التحديث.\n\ndestroy: تحقق من الصلاحية، ثم حذف أو حذف منطقي، ثم تحويل.\n\nوالتحقق المسبق بـFormRequest بيخلي الدوال أنظف، والأخطاء بترجع 422 تلقائيًا في الـAPI وredirect مع أخطاء في الويب.",
+ "termEn": "index/store/update",
+ "why": "أخطاء الدوال دي أشهر أسباب المشاكل في تطبيقات Laravel: تحديث صف ببيانات غير متحققة، أو ترتيب مدخلات مقلوب، أو index بيرجع كل الصفوف فيبطأ.\n\nوالأهم إن الرسائل والتحويلات جزء من التجربة، ومستخدم بلا رسالة نجاح بيفتكر إن العملية فشلت فيعيدها.\n\nوالقاعدة العملية: تحقق دائمًا قبل الكتابة، رقّم القوائم، وأرجع رسالة واضحة بعد كل عملية، واحمِ destroy بصلاحية.",
+ "analogy": {
+  "text": "فكّر في الدوال كأنها «خطوات في نموذج ورقي»: كل خطوة ليها ترتيب ومكان.\n\nلو قدّمت خطوة على التانية، النموذج بيترفض.",
+  "examples": [
+   {
+    "scene": "الخطوة.",
+    "maps": "الدالة."
+   },
+   {
+    "scene": "الترتيب.",
+    "maps": "توقيع الدالة."
+   },
+   {
+    "scene": "المراجعة.",
+    "maps": "التحقق."
+   },
+   {
+    "scene": "الختم.",
+    "maps": "redirect أو JSON."
+   }
+  ],
+  "diagram": "تحقق → إنشاء أو تحديث → redirect أو JSON → رسالة.",
+  "limits": "الترتيب في التوقيع جزء من العقد: Request أولًا ثم الصف في update."
+ },
+ "terms": [
+  {
+   "ar": "ترقيم",
+   "en": "paginate",
+   "meaning": "تقسيم النتائج."
+  },
+  {
+   "ar": "تحقق",
+   "en": "validate",
+   "meaning": "فحص المدخلات."
+  },
+  {
+   "ar": "حذف منطقي",
+   "en": "soft delete",
+   "meaning": "تعليم بدل حذف."
+  },
+  {
+   "ar": "رسالة",
+   "en": "flash",
+   "meaning": "رسالة في الجلسة."
+  }
+ ],
+ "syntax": {
+  "code": "<?php\n\npublic function index()\n{\n    $products = Product::query()\n        ->when(request('q'), fn ($q, $s) => $q->where('name', 'like', \"%$s%\"))\n        ->latest()\n        ->paginate(20);\n\n    return view('products.index', compact('products'));\n}\n\npublic function update(Request $request, Product $product)\n{\n    $data = $request->validate([\n        'name' => ['required', 'max:120'],\n        'price' => ['required', 'numeric', 'min:0'],\n    ]);\n\n    $product->update($data);\n\n    return redirect()->route('products.show', $product)->with('status', 'تم التحديث');\n}",
+  "lang": "php",
+  "notes": [
+   "when للفلترة.",
+   "paginate للترقيم.",
+   "Request ثم الصف.",
+   "with للرسالة."
+  ]
+ },
+ "examples": [
+  {
+   "title": "index بترقيم",
+   "difficulty": "easy",
+   "objective": "قائمة.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\n$rows = range(1, 45);\n$perPage = 20;\n$page = 2;\n\n$total = count($rows);\n$lastPage = (int) ceil($total / $perPage);\n$slice = array_slice($rows, ($page - 1) * $perPage, $perPage);\n\necho \"الإجمالي: $total\" . PHP_EOL;\necho \"الصفحات: $lastPage\" . PHP_EOL;\necho \"عناصر الصفحة: \" . count($slice) . PHP_EOL;",
+   "lines": [
+    [
+     "paginate",
+     "تقسيم."
+    ],
+    [
+     "total",
+     "45."
+    ],
+    [
+     "pages",
+     "3."
+    ],
+    [
+     "الفايدة",
+     "أداء."
+    ]
+   ],
+   "output": "الإجمالي: 45\nالصفحات: 3\nعناصر الصفحة: 20",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "store بتحقق",
+   "difficulty": "medium",
+   "objective": "إنشاء.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\nfunction store(array $input): array\n{\n    $errors = [];\n    if (trim($input['name'] ?? '') === '') {\n        $errors['name'] = 'الاسم مطلوب';\n    }\n    if (! is_numeric($input['price'] ?? null) || ($input['price'] ?? 0) < 0) {\n        $errors['price'] = 'السعر غير صالح';\n    }\n\n    if ($errors !== []) {\n        return ['status' => 422, 'errors' => $errors];\n    }\n\n    return ['status' => 201, 'data' => ['name' => $input['name'], 'price' => (float) $input['price']]];\n}\n\necho json_encode(store(['name' => '', 'price' => 'abc']), JSON_UNESCAPED_UNICODE), PHP_EOL;\necho json_encode(store(['name' => 'Laptop', 'price' => '100']), JSON_UNESCAPED_UNICODE), PHP_EOL;",
+   "lines": [
+    [
+     "تحقق",
+     "قبل الحفظ."
+    ],
+    [
+     "422",
+     "خطأ."
+    ],
+    [
+     "201",
+     "إنشاء."
+    ],
+    [
+     "الفايدة",
+     "عقد واضح."
+    ]
+   ],
+   "output": "{\"status\":422,\"errors\":{\"name\":\"الاسم مطلوب\",\"price\":\"السعر غير صالح\"}}\n{\"status\":201,\"data\":{\"name\":\"Laptop\",\"price\":100}}",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "ترتيب update",
+   "difficulty": "hard",
+   "objective": "خطأ شائع.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\n// صح: Request أولًا ثم الصف\nfunction update(array $request, array $product): array\n{\n    return ['id' => $product['id'], 'name' => $request['name']];\n}\n\n// خطأ: الصف أولًا يخلي Laravel يحقن Request في مكانه\necho json_encode(update(['name' => 'جديد'], ['id' => 5, 'name' => 'قديم']), JSON_UNESCAPED_UNICODE), PHP_EOL;",
+   "lines": [
+    [
+     "الترتيب",
+     "Request ثم الصف."
+    ],
+    [
+     "السبب",
+     "الحقن."
+    ],
+    [
+     "الفايدة",
+     "سلوك صحيح."
+    ],
+    [
+     "الحذر",
+     "خطأ 500."
+    ]
+   ],
+   "output": "{\"id\":5,\"name\":\"جديد\"}",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "destroy آمن",
+   "difficulty": "medium",
+   "objective": "حذف.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\nfunction destroy(bool $canDelete, bool $softDeletes, array $row): array\n{\n    if (! $canDelete) {\n        return ['status' => 403];\n    }\n\n    return $softDeletes\n        ? ['status' => 302, 'action' => 'حذف منطقي', 'id' => $row['id']]\n        : ['status' => 302, 'action' => 'حذف نهائي', 'id' => $row['id']];\n}\n\necho json_encode(destroy(false, true, ['id' => 5]), JSON_UNESCAPED_UNICODE), PHP_EOL;\necho json_encode(destroy(true, true, ['id' => 5]), JSON_UNESCAPED_UNICODE), PHP_EOL;",
+   "lines": [
+    [
+     "الصلاحية",
+     "أولًا."
+    ],
+    [
+     "منطقي",
+     "آمن."
+    ],
+    [
+     "403",
+     "ممنوع."
+    ],
+    [
+     "الفايدة",
+     "حماية."
+    ]
+   ],
+   "output": "{\"status\":403}\n{\"status\":302,\"action\":\"حذف منطقي\",\"id\":5}",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "فلترة في index",
+   "difficulty": "medium",
+   "objective": "when.",
+   "lang": "php",
+   "setup": null,
+   "code": "<?php\n\n$rows = [\n    ['name' => 'Laptop', 'price' => 1000],\n    ['name' => 'Mouse', 'price' => 100],\n    ['name' => 'Laptop Pro', 'price' => 2000],\n];\n\n$q = 'Laptop';\n$filtered = array_values(array_filter($rows, fn ($r) => str_contains($r['name'], $q)));\n\necho count($filtered) . ' نتيجة' . PHP_EOL;\nforeach ($filtered as $r) {\n    echo $r['name'] . PHP_EOL;\n}",
+   "lines": [
+    [
+     "when",
+     "فلتر شرطي."
+    ],
+    [
+     "النتيجة",
+     "2."
+    ],
+    [
+     "الفايدة",
+     "بحث."
+    ],
+    [
+     "الحذر",
+     "like مع فهرس."
+    ]
+   ],
+   "output": "2 نتيجة\nLaptop\nLaptop Pro",
+   "experiments": [],
+   "related": [],
+   "run": true,
+   "runtime": "php"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "update بترتيب مقلوب",
+   "lang": "python",
+   "wrong": "public function update(Product $product, Request $request)",
+   "whyWrong": "Laravel بيحقن الطلب حسب النوع، لكن ربط النماذج بيعتمد على الاسم والترتيب المتوقع، فقد يحصل خطأ أو صف خاطئ.",
+   "error": "TypeError أو صف غير صحيح",
+   "right": "public function update(Request $request, Product $product)",
+   "prevent": "الطلب أولًا ثم الصف."
+  },
+  {
+   "title": "index بلا ترقيم",
+   "lang": "python",
+   "wrong": "$products = Product::all();",
+   "whyWrong": "الصفحة بتحمّل كل الصفوف في الذاكرة، وبتفتح بطءًا كبيرًا مع نمو البيانات.",
+   "error": "صفحة بطيئة مع 50 ألف صف",
+   "right": "$products = Product::latest()->paginate(20);",
+   "prevent": "استخدم paginate دائمًا في القوائم."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "TypeError أو صف غير صحيح",
+   "meaning": "Laravel بيحقن الطلب حسب النوع، لكن ربط النماذج بيعتمد على الاسم والترتيب المتوقع، فقد يحصل خطأ أو صف خاطئ.",
+   "fix": "الطلب أولًا ثم الصف."
+  },
+  {
+   "error": "صفحة بطيئة مع 50 ألف صف",
+   "meaning": "الصفحة بتحمّل كل الصفوف في الذاكرة، وبتفتح بطءًا كبيرًا مع نمو البيانات.",
+   "fix": "استخدم paginate دائمًا في القوائم."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "رقّم القوائم.",
+   "تحقّق قبل الكتابة.",
+   "رتّب مدخلات update."
+  ],
+  "should": [
+   "استخدم when للفلترة.",
+   "أرجع رسالة بعد كل عملية.",
+   "أضف صلاحية للحذف."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "paginate",
+   "b": "all",
+   "when": "الأول مقيد؛ التاني يحمّل الكل."
+  },
+  {
+   "a": "store",
+   "b": "update",
+   "when": "الأول ينشئ؛ التاني يعدّل."
+  },
+  {
+   "a": "حذف منطقي",
+   "b": "حذف نهائي",
+   "when": "الأول قابل للاستعادة؛ التاني لا."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "رقّم قائمة.",
+   "hint": "paginate.",
+   "solution": "Product::latest()->paginate(20)",
+   "lang": "php"
+  },
+  {
+   "level": "medium",
+   "task": "تحقّق في update.",
+   "hint": "تحقق.",
+   "solution": "$product->update($request->validate(['name' => ['required']]));",
+   "lang": "php"
+  },
+  {
+   "level": "hard",
+   "task": "أضف فلترة شرطية.",
+   "hint": "when.",
+   "solution": "->when(request('q'), fn ($q, $s) => $q->where('name', 'like', \"%$s%\"))",
+   "lang": "php"
+  },
+  {
+   "level": "real",
+   "task": "اختبر تحديث صف.",
+   "hint": "curl.",
+   "solution": "curl -s -X PATCH -d \"name=New\" http://localhost/products/1",
+   "lang": "shell"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه ترتيب update؟",
+   "options": [
+    "الصف ثم الطلب",
+    "الطلب ثم الصف",
+    "الصف فقط",
+    "الطلب فقط"
+   ],
+   "answer": 1,
+   "whyRight": "Request أولًا.",
+   "whyWrong": [
+    "مقلوب.",
+    "صح.",
+    "ناقص.",
+    "ناقص."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيمنع تحميل كل الصفوف؟",
+   "options": [
+    "all",
+    "paginate",
+    "get",
+    "first"
+   ],
+   "answer": 1,
+   "whyRight": "ترقيم.",
+   "whyWrong": [
+    "كلها.",
+    "صح.",
+    "كلها.",
+    "واحد."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "الحذف المنطقي قابل للاستعادة.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 0,
+   "whyRight": "بيعلّم بدل الحذف.",
+   "whyWrong": [
+    "صح.",
+    "غلط."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "index بلا ترقيم مع بيانات كبيرة؟",
+   "options": [
+    "سريع",
+    "بطء وذاكرة",
+    "خطأ",
+    "405"
+   ],
+   "answer": 1,
+   "whyRight": "تحميل كامل.",
+   "whyWrong": [
+    "لأ.",
+    "صح.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "explain",
+   "q": "اشرح ليه التحقق قبل الكتابة ضروري.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "لأن الكتابة بلا تحقق بتخلي المستخدم يحدد قيمًا غير صالحة أو محمية، فتدخل بيانات تالفة أو تتغير حقول لا يجب أن يلمسها.",
+   "modelAnswer": "لو حفظت $request->all()، فالمستخدم يقدر يبعت أي حقل في النموذج، بما فيه is_admin أو price أو status. والتحقق مش بس عن الأنواع: هو كمان بيحدد الحقول المسموحة، فبقية الحقول تُهمل. وكمان بيانات غير صالحة بتدخل القاعدة وتسبب أخطاء لاحقًا في التقارير والحسابات، وإصلاحها بيحتاج ترحيل بيانات. عشان كده التحقق بيحصل قبل الكتابة، وبيرجع 422 مع رسائل واضحة، وبيخلي الدالة آمنة ومتوقعة."
+  }
+ ],
+ "miniProject": {
+  "title": "دوال موارد كاملة",
+  "goal": "تكتب الخمس دوال الأساسية بجودة إنتاجية.",
+  "requirements": [
+   "index بترقيم وفلترة.",
+   "store بتحقق.",
+   "update بترتيب صحيح.",
+   "destroy بصلاحية.",
+   "رسائل نجاح."
+  ],
+  "steps": [
+   "اكتب index.",
+   "اكتب store.",
+   "اكتب update.",
+   "اكتب destroy.",
+   "اختبر."
+  ],
+  "starter": "public function index() {}",
+  "solution": "<?php\n\npublic function index()\n{\n    $products = Product::query()\n        ->when(request('q'), fn ($q, $s) => $q->where('name', 'like', \"%$s%\"))\n        ->latest()\n        ->paginate(20);\n\n    return view('products.index', compact('products'));\n}\n\npublic function store(Request $request)\n{\n    $data = $request->validate([\n        'name' => ['required', 'max:120'],\n        'price' => ['required', 'numeric', 'min:0'],\n    ]);\n\n    $product = Product::create($data);\n\n    return redirect()->route('products.show', $product)->with('status', 'تم الإنشاء');\n}\n\npublic function update(Request $request, Product $product)\n{\n    $data = $request->validate([\n        'name' => ['required', 'max:120'],\n        'price' => ['required', 'numeric', 'min:0'],\n    ]);\n\n    $product->update($data);\n\n    return redirect()->route('products.show', $product)->with('status', 'تم التحديث');\n}\n\npublic function destroy(Product $product)\n{\n    $this->authorize('delete', $product);\n    $product->delete();\n\n    return redirect()->route('products.index')->with('status', 'تم الحذف');\n}",
+  "solutionNotes": "ترقيم وفلترة، تحقق قبل الكتابة، ترتيب صحيح، وصلاحية للحذف.",
+  "improvements": [
+   "انقل التحقق لـFormRequest.",
+   "أضف حذفًا منطقيًا.",
+   "أضف اختبارات."
+  ],
+  "deliverable": "متحكم كامل + اختبارات.",
+  "lang": "php"
+ },
+ "summary": [
+  "index بترقيم وفلترة.",
+  "store بتحقق.",
+  "update: Request ثم الصف.",
+  "destroy بصلاحية.",
+  "رسالة بعد كل عملية."
+ ],
+ "checklist": [
+  "أكتب كل دالة موارد بشكل صحيح.",
+  "أفهم ترتيب المدخلات في update.",
+  "أتعامل مع الترقيم والفلترة في index.",
+  "أتجنب أخطاء الحفظ والتحديث."
+ ],
+ "glossary": [
+  {
+   "ar": "paginate",
+   "en": "paginate",
+   "meaning": "ترقيم النتائج."
+  },
+  {
+   "ar": "when",
+   "en": "when",
+   "meaning": "شرط في الاستعلام."
+  },
+  {
+   "ar": "soft delete",
+   "en": "حذف منطقي",
+   "meaning": "تعليم بدل حذف."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Controllers",
+   "url": "https://laravel.com/docs/11.x/controllers"
+  },
+  {
+   "title": "Laravel — Pagination",
+   "url": "https://laravel.com/docs/11.x/pagination"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/resource_controllers/api_resources",
+ "nextNote": "الدوال اتغطت. الدرس الجاي عن متحكمات API والفرق عن الويب.",
+ "contentVersion": "3.0"
+}
