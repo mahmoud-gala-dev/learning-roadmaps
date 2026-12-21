@@ -1,0 +1,448 @@
+{
+ "id": "php_roadmap/deployment/vps",
+ "roadmapId": "php_roadmap",
+ "sectionId": "php_testing_deployment",
+ "topicId": "deployment",
+ "lessonId": "vps",
+ "slug": "vps-deployment",
+ "titleAr": "النشر على VPS",
+ "titleEn": "VPS deployment",
+ "difficulty": "advanced",
+ "level": 5,
+ "estimatedMinutes": 50,
+ "prerequisites": [
+  "php_roadmap/deployment/shared_hosting"
+ ],
+ "objectives": [
+  "تجهّز سيرفر Ubuntu لتشغيل PHP.",
+  "تربط nginx مع php-fpm.",
+  "تؤمّن السيرفر وتضبط الشهادة.",
+  "تنشر بإصدارات وتراجع سريع."
+ ],
+ "introduction": "على VPS إنت مسؤول عن كل شيء: المستخدمين، الجدار الناري، الإصدارات، الشهادة، والسجلات.\n\nالخبر الحلو إن التحكم كامل: تقدر تحدد إصدار PHP، وتضبط الأداء، وتعمل نشرًا بتراجع في ثوانٍ.",
+ "what": "التقسيم المعتاد: nginx بيستقبل HTTP ويمرر طلبات PHP إلى php-fpm عبر مقبس Unix، وphp-fpm بيشغّل الكود بمستخدم خاص، وsystemd بيدير الخدمات.\n\nالتأمين الأساسي: مستخدم غير root، مفاتيح SSH بدل كلمة المرور، جدار ناري يسمح بـ 22 و80 و443 فقط، وشهادة SSL عبر Let's Encrypt، وتحديثات أمنية تلقائية. والنشر بإصدارات في مجلدات مع رابط رمزي (symlink) للنسخة الحالية.",
+ "termEn": "php-fpm",
+ "why": "الفصل بين nginx وphp-fpm بيسمح بضبط الأداء والصلاحيات بدقة، فلو الكود اتخترق، المستخدم اللي بيشغله محدود الصلاحيات.\n\nوالنشر بالرابط الرمزي بيدي تراجعًا فوريًا: لو النسخة الجديدة فشلت، بترجّع الرابط للنسخة السابقة في لحظة.",
+ "analogy": {
+  "text": "الـ VPS زي ورشة خاصة بتملكها: إنت اللي بتركب الأبواب وتحدد المفاتيح، بس كمان إنت المسؤول لو حد دخل من شباك مفتوح.",
+  "examples": [
+   {
+    "scene": "الباب الرئيسي",
+    "maps": "nginx."
+   },
+   {
+    "scene": "العامل جوّه",
+    "maps": "php-fpm."
+   },
+   {
+    "scene": "مفتاح الورشة",
+    "maps": "SSH بالمفاتيح."
+   },
+   {
+    "scene": "كاميرات المراقبة",
+    "maps": "السجلات."
+   }
+  ],
+  "diagram": "طلب ← nginx ← php-fpm ← كود ← استجابة.",
+  "limits": "التشبيه مابيوضحش إن php-fpm بيشتغل بمستخدم منفصل، وإن ده خط الدفاع الأهم لو الكود فيه ثغرة."
+ },
+ "terms": [
+  {
+   "ar": "خدمة PHP",
+   "en": "php-fpm",
+   "meaning": "مدير عمليات PHP."
+  },
+  {
+   "ar": "وكيل عكسي",
+   "en": "Reverse proxy",
+   "meaning": "سيرفر ويب يمرر الطلبات."
+  },
+  {
+   "ar": "رابط رمزي",
+   "en": "Symlink",
+   "meaning": "مسار يشير لنسخة حالية."
+  },
+  {
+   "ar": "جدار ناري",
+   "en": "Firewall",
+   "meaning": "منافذ مسموحة فقط."
+  },
+  {
+   "ar": "شهادة SSL",
+   "en": "SSL certificate",
+   "meaning": "تشفير الاتصال."
+  }
+ ],
+ "syntax": {
+  "code": "<?php\n// public/index.php على VPS\ndeclare(strict_types=1);\n\n$path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';\n$version = getenv('APP_VERSION') ?: 'unknown';\n\nif ($path === '/health') {\n    header('Content-Type: application/json; charset=utf-8');\n    echo json_encode([\n        'status' => 'ok',\n        'version' => $version,\n        'php' => PHP_VERSION,\n    ], JSON_UNESCAPED_UNICODE);\n\n    return;\n}\n\necho \"النسخة الحالية: \" . $version;\n\n// النشر: /srv/app/releases/2026-12-21 ثم symlink /srv/app/current",
+  "lang": "php",
+  "notes": [
+   "نقطة دخول واحدة.",
+   "مسار صحة للمراقبة.",
+   "الإصدار من متغير البيئة.",
+   "النشر بمجلدات إصدارات."
+  ]
+ },
+ "examples": [
+  {
+   "title": "تجهيز السيرفر",
+   "difficulty": "easy",
+   "objective": "تنصّب الحزم وتؤمّن الأساسيات.",
+   "lang": "sh",
+   "code": "# 1) مستخدم غير جذري\nadduser deploy\nusermod -aG sudo deploy\n\n# 2) الحزم المطلوبة\nsudo apt update\nsudo apt install -y nginx php8.4-fpm php8.4-mbstring php8.4-pdo \\\n    php8.4-sqlite3 php8.4-curl unzip git\n\n# 3) جدار ناري\nsudo ufw allow OpenSSH\nsudo ufw allow 'Nginx Full'\nsudo ufw --force enable\n\n# 4) شهادة SSL\nsudo apt install -y certbot python3-certbot-nginx\nsudo certbot --nginx -d example.com -d www.example.com\n\n# 5) تحديثات أمنية تلقائية\nsudo apt install -y unattended-upgrades\nsudo dpkg-reconfigure -plow unattended-upgrades",
+   "lines": [
+    [
+     "adduser",
+     "مستخدم للنشر."
+    ],
+    [
+     "php8.4-fpm",
+     "خدمة PHP."
+    ],
+    [
+     "ufw",
+     "منافذ محدودة."
+    ],
+    [
+     "certbot",
+     "شهادة مجانية بتجديد تلقائي."
+    ]
+   ],
+   "output": "Status: active\nTo                         Action      From\n--                         ------      ----\nOpenSSH                    ALLOW       Anywhere\nNginx Full                 ALLOW       Anywhere\n\nSuccessfully deployed certificate for example.com",
+   "experiments": [
+    {
+     "change": "تشغّل كل شيء بـ root",
+     "result": "أي ثغرة بتاخد السيرفر كله."
+    },
+    {
+     "change": "تفتح كل المنافذ",
+     "result": "سطح هجوم أوسع."
+    }
+   ],
+   "run": false
+  },
+  {
+   "title": "ربط nginx مع php-fpm",
+   "difficulty": "medium",
+   "objective": "تضبط موقعًا بجذر عام محدود.",
+   "lang": "nginx",
+   "code": "server {\n    listen 80;\n    server_name example.com www.example.com;\n    root /srv/app/current/public;\n    index index.php;\n\n    add_header X-Content-Type-Options nosniff;\n    add_header X-Frame-Options SAMEORIGIN;\n\n    location / {\n        try_files $uri $uri/ /index.php?$query_string;\n    }\n\n    location ~ \\.php$ {\n        include snippets/fastcgi-php.conf;\n        fastcgi_pass unix:/run/php/php8.4-fpm.sock;\n        fastcgi_param APP_ENV production;\n    }\n\n    location ~ /\\.(env|git) {\n        deny all;\n    }\n\n    access_log /var/log/nginx/app-access.log;\n    error_log  /var/log/nginx/app-error.log;\n}",
+   "lines": [
+    [
+     "root إلى public",
+     "الكود خارج الجذر العام."
+    ],
+    [
+     "try_files",
+     "كل شيء إلى index.php."
+    ],
+    [
+     "fastcgi_pass",
+     "مقبس php-fpm."
+    ],
+    [
+     "deny .env",
+     "حماية الملفات السرية."
+    ]
+   ],
+   "output": "$ sudo nginx -t\nnginx: configuration file /etc/nginx/nginx.conf test is successful\n\n$ curl -sI https://example.com/health\nHTTP/2 200\ncontent-type: application/json; charset=utf-8\n\n$ curl -sI https://example.com/.env\nHTTP/2 403",
+   "experiments": [
+    {
+     "change": "تضع root على مجلد المشروع",
+     "result": ".env و vendor مكشوفان."
+    },
+    {
+     "change": "تستخدم fastcgi_pass على IP عام",
+     "result": "أقل أمانًا من المقبس المحلي."
+    }
+   ],
+   "run": false
+  },
+  {
+   "title": "فحص جاهزية التشغيل",
+   "difficulty": "hard",
+   "objective": "تتحقق من إعدادات الإنتاج من الكود.",
+   "lang": "php",
+   "code": "<?php\nfunction row(string $label, string $value, bool $ok): void\n{\n    echo ($ok ? \"✓\" : \"✗\") . \" \" . str_pad($label, 26) . $value . PHP_EOL;\n}\n\n$limits = [\n    'memory_limit' => ini_get('memory_limit'),\n    'upload_max_filesize' => ini_get('upload_max_filesize'),\n    'post_max_size' => ini_get('post_max_size'),\n    'max_execution_time' => ini_get('max_execution_time'),\n];\n\nrow(\"إصدار PHP\", PHP_VERSION, PHP_VERSION_ID >= 80000);\n\nforeach ($limits as $key => $value) {\n    row($key, (string) $value, $value !== false && $value !== '');\n}\n\nrow(\"عرض الأخطاء\", var_export(ini_get('display_errors'), true), in_array(ini_get('display_errors'), ['0', ''], true));\nrow(\"opcache\", extension_loaded('Zend OPcache') ? \"متاح\" : \"غير متاح\", extension_loaded('Zend OPcache'));\nrow(\"PDO\", extension_loaded('pdo') ? \"متاح\" : \"غير متاح\", extension_loaded('pdo'));\n\necho \"---\" . PHP_EOL;\n\n$toBytes = static function (string $value): int {\n    $unit = strtolower(substr($value, -1));\n    $number = (int) $value;\n\n    return match ($unit) {\n        'g' => $number * 1024 ** 3,\n        'm' => $number * 1024 ** 2,\n        'k' => $number * 1024,\n        default => $number,\n    };\n};\n\n$upload = $toBytes((string) ini_get('upload_max_filesize'));\n$post = $toBytes((string) ini_get('post_max_size'));\n\necho \"post_max_size أكبر من upload_max_filesize؟ \" . ($post >= $upload ? \"أيوه\" : \"لأ\") . PHP_EOL;\necho \"الحجم الأقصى للرفع: \" . $upload . \" بايت\" . PHP_EOL;",
+   "lines": [
+    [
+     "ini_get",
+     "القيم الفعلية لا المتوقعة."
+    ],
+    [
+     "match",
+     "تحويل الوحدات."
+    ],
+    [
+     "opcache",
+     "أداء الإنتاج."
+    ],
+    [
+     "post_max_size",
+     "لازم يكون أكبر من حجم الرفع."
+    ]
+   ],
+   "output": "✓ إصدار PHP            8.4.29\n✓ memory_limit              128M\n✓ upload_max_filesize       2M\n✓ post_max_size             8M\n✓ max_execution_time        0\n✗ عرض الأخطاء     '1'\n✗ opcache                   غير متاح\n✓ PDO                       متاح\n---\npost_max_size أكبر من upload_max_filesize؟ أيوه\nالحجم الأقصى للرفع: 2097152 بايت",
+   "experiments": [
+    {
+     "change": "تعتمد على php.ini المتوقع",
+     "result": "قد يختلف عن المفعّل فعلًا."
+    },
+    {
+     "change": "تترك display_errors on",
+     "result": "تسريب تفاصيل."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "root على مجلد المشروع",
+   "wrong": "root /srv/app",
+   "whyWrong": "ملفات سرية مكشوفة.",
+   "error": "تسريب",
+   "right": "root /srv/app/current/public",
+   "prevent": "الجذر العام هو public فقط."
+  },
+  {
+   "title": "دخول root بكلمة مرور",
+   "wrong": "PermitRootLogin yes",
+   "whyWrong": "تعرض للتخمين.",
+   "error": "اختراق",
+   "right": "مفاتيح SSH فقط",
+   "prevent": "أغلق كلمة المرور."
+  },
+  {
+   "title": "نشر مباشر على current",
+   "wrong": "تعديل الملفات الحية",
+   "whyWrong": "مفيش تراجع.",
+   "error": "توقف طويل",
+   "right": "إصدارات + symlink",
+   "prevent": "انشر في مجلد جديد."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "502 Bad Gateway",
+   "meaning": "php-fpm متوقف أو المقبس غلط",
+   "fix": "افحص systemctl status php8.4-fpm"
+  },
+  {
+   "error": "403 لكل الطلبات",
+   "meaning": "صلاحيات المجلد أو SELinux",
+   "fix": "تأكد من ملكية المجلد وقراءته"
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "مستخدم غير جذري للنشر.",
+   "SSH بالمفاتيح وجدار ناري.",
+   "SSL إلزامي.",
+   "الكود خارج الجذر العام."
+  ],
+  "should": [
+   "opcache مفعّل.",
+   "سجلات منفصلة للوصول والأخطاء.",
+   "نشر بإصدارات وتراجع فوري."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "nginx",
+   "b": "apache",
+   "when": "أداء ومرونة مقابل بساطة ووحدات."
+  },
+  {
+   "a": "php-fpm",
+   "b": "mod_php",
+   "when": "عملية منفصلة آمنة مقابل داخل السيرفر."
+  },
+  {
+   "a": "symlink",
+   "b": "نسخ فوق القديم",
+   "when": "تراجع فوري مقابل لا تراجع."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اكتب أمر فحص إعداد nginx.",
+   "hint": "nginx -t.",
+   "solution": "sudo nginx -t",
+   "lang": "php"
+  },
+  {
+   "level": "medium",
+   "task": "أين جذر الموقع؟",
+   "hint": "public.",
+   "solution": "/srv/app/current/public",
+   "lang": "php"
+  },
+  {
+   "level": "hard",
+   "task": "فايدة الرابط الرمزي في النشر؟",
+   "hint": "التراجع.",
+   "solution": "بترجّع النسخة السابقة بتغيير رابط واحد.",
+   "lang": "php"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "مين بيشغّل كود PHP؟",
+   "options": [
+    "nginx",
+    "php-fpm",
+    "systemd",
+    "certbot"
+   ],
+   "answer": 1,
+   "whyRight": "php-fpm.",
+   "whyWrong": [
+    "بيمرر.",
+    "صح.",
+    "بيدير الخدمات.",
+    "شهادات."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "الجذر العام الصحيح؟",
+   "options": [
+    "/srv/app",
+    "/srv/app/current/public",
+    "/srv/app/vendor",
+    "/var/www"
+   ],
+   "answer": 1,
+   "whyRight": "public فقط.",
+   "whyWrong": [
+    "سري.",
+    "صح.",
+    "حزم.",
+    "عام جدًا."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "نسخة جديدة فشلت بعد النشر؟",
+   "options": [
+    "إعادة تنصيب",
+    "تغيير symlink",
+    "إعادة تشغيل",
+    "انتظار"
+   ],
+   "answer": 1,
+   "whyRight": "تراجع فوري.",
+   "whyWrong": [
+    "مش لازم.",
+    "صح.",
+    "مش كافي.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "SSH بكلمة مرور آمن بما يكفي.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "المفاتيح أفضل.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "سيرفر إنتاج",
+  "goal": "تكتب دليل تجهيز VPS من الصفر لموقع PHP.",
+  "requirements": [
+   "خطوات تأمين.",
+   "إعداد nginx وphp-fpm.",
+   "خطة نشر وتراجع."
+  ],
+  "steps": [
+   "اكتب الخطوات بالترتيب.",
+   "أضف أوامر الفحص.",
+   "أضف خطة التراجع."
+  ],
+  "lang": "sh",
+  "starter": "sudo apt install -y nginx php8.4-fpm\n",
+  "solution": "# دليل التجهيز\n1. adduser deploy && usermod -aG sudo deploy\n2. مفاتيح SSH وإغلاق كلمة المرور\n3. apt install nginx php8.4-fpm php8.4-mbstring php8.4-pdo\n4. ufw allow OpenSSH && ufw allow 'Nginx Full'\n5. nginx root = /srv/app/current/public\n6. certbot --nginx -d example.com\n7. نشر: releases/2026-12-21 ثم ln -sfn releases/2026-12-21 current\n8. تراجع: ln -sfn releases/2026-12-20 current && systemctl reload php8.4-fpm",
+  "solutionNotes": "الدليل بيرتب التجهيز من التأمين للأداء للنشر، والتراجع فيه خطوة واحدة واضحة بدل إعادة نشر كامل.",
+  "improvements": [
+   "أضف مراقبة للصحة.",
+   "أضف نسخًا احتياطيًا مجدولًا."
+  ],
+  "deliverable": "ملف دليل تجهيز جاهز للتنفيذ."
+ },
+ "summary": [
+  "nginx + php-fpm هو التقسيم القياسي.",
+  "مستخدم غير جذري وجدار ناري وSSL.",
+  "الكود خارج الجذر العام.",
+  "النشر بإصدارات ورابط رمزي.",
+  "افحص الإعدادات من الكود."
+ ],
+ "checklist": [
+  "أعرف أجهّز السيرفر.",
+  "أعرف أربط nginx بـ php-fpm.",
+  "أعرف أؤمّن الخدمة.",
+  "أعرف أنشر وأتراجع."
+ ],
+ "glossary": [
+  {
+   "ar": "خدمة PHP",
+   "en": "php-fpm",
+   "meaning": "مدير عمليات PHP."
+  },
+  {
+   "ar": "وكيل عكسي",
+   "en": "Reverse proxy",
+   "meaning": "سيرفر ويب يمرر الطلبات."
+  },
+  {
+   "ar": "رابط رمزي",
+   "en": "Symlink",
+   "meaning": "مسار يشير لنسخة حالية."
+  },
+  {
+   "ar": "جدار ناري",
+   "en": "Firewall",
+   "meaning": "منافذ مسموحة فقط."
+  },
+  {
+   "ar": "شهادة SSL",
+   "en": "SSL certificate",
+   "meaning": "تشفير الاتصال."
+  }
+ ],
+ "references": [
+  {
+   "title": "PHP Manual — Installation and Configuration",
+   "url": "https://www.php.net/manual/en/install.php"
+  },
+  {
+   "title": "PHP Manual — php.ini directives",
+   "url": "https://www.php.net/manual/en/ini.core.php"
+  },
+  {
+   "title": "PHP Manual — Security",
+   "url": "https://www.php.net/manual/en/security.php"
+  },
+  {
+   "title": "OWASP — Cross Site Scripting (XSS)",
+   "url": "https://owasp.org/www-community/attacks/xss"
+  },
+  {
+   "title": "OWASP — Cross Site Request Forgery (CSRF)",
+   "url": "https://owasp.org/www-community/attacks/csrf"
+  }
+ ],
+ "nextLessonId": "php_roadmap/deployment/docker",
+ "contentVersion": "3.0"
+}

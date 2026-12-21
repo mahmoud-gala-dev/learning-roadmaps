@@ -1,0 +1,433 @@
+{
+ "id": "php_roadmap/common_vulnerabilities/csrf",
+ "roadmapId": "php_roadmap",
+ "sectionId": "php_security",
+ "topicId": "common_vulnerabilities",
+ "lessonId": "csrf",
+ "slug": "cross-site-request-forgery",
+ "titleAr": "ثغرة CSRF",
+ "titleEn": "Cross-site request forgery",
+ "difficulty": "advanced",
+ "level": 5,
+ "estimatedMinutes": 35,
+ "prerequisites": [
+  "php_roadmap/common_vulnerabilities/xss"
+ ],
+ "objectives": [
+  "تفهم إزاي CSRF بيشتغل.",
+  "تعرف ليه الجلسة لوحدها مش كفاية.",
+  "تنفذ رمز CSRF (token) صح.",
+  "تستخدم SameSite كطبقة مساندة."
+ ],
+ "introduction": "CSRF مش سرقة بيانات، هو استغلال ثقة الموقع في متصفح المستخدم: صفحة تانية بتخلي المتصفح يبعت طلب للموقع وانت مسجل دخول، فالموقع بينفذه لأنه شايف جلسة صحيحة.\n\nالنتيجة: تغيير بريد، تحويل فلوس، أو حذف حساب — من غير ما المستخدم يعمل حاجة.",
+ "what": "الحماية الأساسية: رمز CSRF عشوائي بيتحط في الفورم (حقل مخفي) وفي الجلسة، والموقع بيقارنهم عند كل طلب يغيّر حالة. الصفحة التانية مابتعرفش الرمز، فطلبها بيترفض.\n\nمساندة: SameSite=Lax أو Strict للكوكيز، والتحقق من هيدر Origin أو Referer، وعدم استخدام GET لعمليات تغيّر حالة، وتأكيد بكلمة السر في العمليات الحساسة.",
+ "termEn": "CSRF",
+ "why": "من غير رمز CSRF، أي موقع يقدر يعمل فورم مخفي يبعت لموقعك، والمتصفح بيبعت الكوكي تلقائيًا. والمستخدم مش هيلاحظ حاجة.\n\nوالحماية بالـ SameSite لوحدها مش كافية، لأن الإعدادات بتختلف بين المتصفحات، ومش كل الحالات مغطاة.",
+ "analogy": {
+  "text": "CSRF زي ما حد يبعت خطاب باسمك وانت مسجل في شركة: الشركة بتشوف التوقيع وبتنفذ، من غير ما تتأكد إنك انت اللي كتبته.",
+  "examples": [
+   {
+    "scene": "خطاب باسمك.",
+    "maps": "طلب من صفحة تانية بمتصفحك."
+   },
+   {
+    "scene": "الشركة بتشوف التوقيع.",
+    "maps": "كوكي الجلسة بيتبعت تلقائيًا."
+   },
+   {
+    "scene": "بتنفذ.",
+    "maps": "العملية بتحصل باسمك."
+   }
+  ],
+  "diagram": "موقع تاني ← طلب لمتصفحك ← كوكي الجلسة ← تنفيذ غير مقصود.",
+  "limits": "التشبيه مابيوضحش إن الحل هو سر مشترك (الرمز) الصفحة التانية مابتعرفهوش."
+ },
+ "terms": [
+  {
+   "ar": "تزوير طلب",
+   "en": "CSRF",
+   "meaning": "استغلال جلسة المستخدم لتنفيذ طلب غير مقصود."
+  },
+  {
+   "ar": "رمز",
+   "en": "CSRF token",
+   "meaning": "قيمة عشوائية تثبت إن الفورم من موقعك."
+  },
+  {
+   "ar": "نفس الموقع",
+   "en": "SameSite",
+   "meaning": "خاصية كوكي بتمنع إرسالها مع طلبات عابرة."
+  },
+  {
+   "ar": "أصل الطلب",
+   "en": "Origin",
+   "meaning": "هيدر بيحدد مصدر الطلب."
+  }
+ ],
+ "syntax": {
+  "code": "<?php\nsession_start();\n\nif (empty($_SESSION[\"csrf\"])) {\n    $_SESSION[\"csrf\"] = bin2hex(random_bytes(32));\n}\n\n$token = $_SESSION[\"csrf\"];\n\nfunction checkToken(?string $sent, string $expected): bool\n{\n    return is_string($sent) && $sent !== \"\" && hash_equals($expected, $sent);\n}\n\necho '<form method=\"post\">';\\necho '<input type=\"hidden\" name=\"csrf\" value=\"' . htmlspecialchars($token, ENT_QUOTES, \"UTF-8\") . '\">';\\necho '<input type=\"text\" name=\"email\">';\\necho '<button type=\"submit\">حفظ</button>';\\necho '</form>';",
+  "lang": "php",
+  "notes": [
+   "الرمز بيتولد مرة ويتحفظ في الجلسة.",
+   "bin2hex(random_bytes(32)) بيدي قيمة عشوائية قوية.",
+   "hash_equals لمقارنة آمنة ضد هجمات التوقيت.",
+   "الرمز بيتطبع في الفورم بتأمين HTML."
+  ]
+ },
+ "examples": [
+  {
+   "title": "توليد الرمز والتحقق منه",
+   "difficulty": "easy",
+   "objective": "تنشئ رمزًا وتتحقق منه.",
+   "lang": "php",
+   "code": "<?php\nfunction generateToken(): string\n{\n    return bin2hex(random_bytes(32));\n}\n\n$stored = generateToken();\n\nfunction verify(?string $sent, string $stored): bool\n{\n    if (!is_string($sent) || $sent === \"\") {\n        return false;\n    }\n\n    return hash_equals($stored, $sent);\n}\n\necho \"طول الرمز: \" . strlen($stored) . \" حرف\" . PHP_EOL;\necho \"الرمز صحيح؟ \" . (verify($stored, $stored) ? \"أيوه\" : \"لأ\") . PHP_EOL;\necho \"رمز غلط؟ \" . (verify(\"wrong\", $stored) ? \"أيوه\" : \"لأ\") . PHP_EOL;\necho \"بدون رمز؟ \" . (verify(null, $stored) ? \"أيوه\" : \"لأ\") . PHP_EOL;\necho \"رمزين مختلفين؟ \" . (generateToken() !== generateToken() ? \"أيوه\" : \"لأ\") . PHP_EOL;",
+   "lines": [
+    [
+     "random_bytes(32)",
+     "مصدر عشوائي آمن تشفيريًا."
+    ],
+    [
+     "bin2hex",
+     "بيحول البايتات لنص سهل وضعه في فورم."
+    ],
+    [
+     "hash_equals",
+     "مقارنة بوقت ثابت تمنع استنتاج الرمز من فروق التوقيت."
+    ],
+    [
+     "الفحص الفارغ",
+     "رمز فاضي أو null بيترفض من الأول."
+    ]
+   ],
+   "output": "طول الرمز: 64 حرف\nالرمز صحيح؟ أيوه\nرمز غلط؟ لأ\nبدون رمز؟ لأ\nرمزين مختلفين؟ أيوه",
+   "experiments": [
+    {
+     "change": "استخدم rand أو uniqid",
+     "result": "عشوائية ضعيفة وقابلة للتخمين."
+    },
+    {
+     "change": "استخدم == للمقارنة",
+     "result": "مقارنة غير آمنة ضد التوقيت."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "سيناريو هجوم ورفض",
+   "difficulty": "medium",
+   "objective": "تشوف الهجوم والحماية في نفس المثال.",
+   "lang": "php",
+   "code": "<?php\n$session = [\"csrf\" => bin2hex(random_bytes(16))];\n\nfunction handlePost(array $post, array $session): string\n{\n    if (!hash_equals($session[\"csrf\"], $post[\"csrf\"] ?? \"\")) {\n        return \"مرفوض: رمز CSRF غير صحيح\";\n    }\n\n    return \"تم تنفيذ العملية: \" . ($post[\"action\"] ?? \"بدون إجراء\");\n}\n\n$legit = [\"csrf\" => $session[\"csrf\"], \"action\" => \"تغيير البريد\"];\n$attack = [\"action\" => \"تحويل أموال\"];\n$guessed = [\"csrf\" => \"0000\", \"action\" => \"حذف الحساب\"];\n\necho \"طلب شرعي: \" . handlePost($legit, $session) . PHP_EOL;\necho \"طلب من موقع تاني (بدون رمز): \" . handlePost($attack, $session) . PHP_EOL;\necho \"طلب برمز مخمّن: \" . handlePost($guessed, $session) . PHP_EOL;\necho \"طلب برمز فاضي: \" . handlePost([\"csrf\" => \"\", \"action\" => \"x\"], $session) . PHP_EOL;",
+   "lines": [
+    [
+     "handlePost",
+     "دالة بتمثل معالج أي طلب يغيّر حالة."
+    ],
+    [
+     "الطلب الشرعي",
+     "فيه الرمز الصحيح، فبينجح."
+    ],
+    [
+     "الطلب من موقع تاني",
+     "مالوش الرمز، فبيترفض."
+    ],
+    [
+     "الرمز المخمّن",
+     "مستحيل يتطابق مع 32 بايت عشوائية."
+    ]
+   ],
+   "output": "طلب شرعي: تم تنفيذ العملية: تغيير البريد\nطلب من موقع تاني (بدون رمز): مرفوض: رمز CSRF غير صحيح\nطلب برمز مخمّن: مرفوض: رمز CSRF غير صحيح\nطلب برمز فاضي: مرفوض: رمز CSRF غير صحيح",
+   "experiments": [
+    {
+     "change": "اقبل الطلب بدون رمز",
+     "result": "كل هجمات CSRF هتنجح."
+    },
+    {
+     "change": "اقبل أي رمز غير فاضي",
+     "result": "المهاجم يحط أي قيمة وينجح."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "SameSite وOrigin كطبقات",
+   "difficulty": "hard",
+   "objective": "تضيف طبقات مساندة للرمز.",
+   "lang": "php",
+   "code": "<?php\nfunction cookieOptions(): array\n{\n    return [\n        \"samesite\" => \"Lax\",\n        \"secure\" => true,\n        \"httponly\" => true,\n        \"path\" => \"/\",\n    ];\n}\n\nfunction originAllowed(?string $origin, array $allowedHosts): bool\n{\n    if ($origin === null || $origin === \"\") {\n        return false;\n    }\n\n    $host = parse_url($origin, PHP_URL_HOST);\n\n    return is_string($host) && in_array($host, $allowedHosts, true);\n}\n\nfunction requirePost(string $method): bool\n{\n    return strtoupper($method) === \"POST\";\n}\n\n$opts = cookieOptions();\necho \"SameSite: \" . $opts[\"samesite\"] . PHP_EOL;\necho \"httponly: \" . ($opts[\"httponly\"] ? \"true\" : \"false\") . PHP_EOL;\n\necho \"أصل مسموح: \" . (originAllowed(\"https://mysite.com/page\", [\"mysite.com\"]) ? \"أيوه\" : \"لأ\") . PHP_EOL;\necho \"أصل غريب: \" . (originAllowed(\"https://evil.com/x\", [\"mysite.com\"]) ? \"أيوه\" : \"لأ\") . PHP_EOL;\necho \"بدون أصل: \" . (originAllowed(null, [\"mysite.com\"]) ? \"أيوه\" : \"لأ\") . PHP_EOL;\n\necho \"POST مسموح: \" . (requirePost(\"post\") ? \"أيوه\" : \"لأ\") . PHP_EOL;\necho \"GET مرفوض لعملية تغيير: \" . (requirePost(\"GET\") ? \"أيوه\" : \"لأ\") . PHP_EOL;",
+   "lines": [
+    [
+     "SameSite=Lax",
+     "بتمنع إرسال الكوكي مع معظم الطلبات العابرة."
+    ],
+    [
+     "originAllowed",
+     "بتتحقق من نطاق الطلب، وطبقة إضافية للطلبات الحساسة."
+    ],
+    [
+     "requirePost",
+     "العمليات اللي بتغيّر حالة تبقى POST بس."
+    ],
+    [
+     "بدون أصل",
+     "بيترفض كإجراء احترازي."
+    ]
+   ],
+   "output": "SameSite: Lax\nhttponly: true\nأصل مسموح: أيوه\nأصل غريب: لأ\nبدون أصل: لأ\nPOST مسموح: أيوه\nGET مرفوض لعملية تغيير: لأ",
+   "experiments": [
+    {
+     "change": "اسمح بـ GET للتغيير",
+     "result": "روابط وصور بتقدر تنفذ عمليات."
+    },
+    {
+     "change": "اعتمد على SameSite بس",
+     "result": "بعض المتصفحات القديمة مابتطبقهاش، والرمز ضروري."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "الاعتماد على الجلسة بس",
+   "wrong": "<?php\nif ($_SESSION[\"user_id\"]) { $db->delete(...); }",
+   "whyWrong": "المتصفح بيبعت الجلسة مع طلب من موقع تاني.",
+   "error": "تنفيذ غير مقصود",
+   "right": "<?php\nif (!hash_equals($_SESSION[\"csrf\"], $_POST[\"csrf\"] ?? \"\")) die(\"مرفوض\");",
+   "prevent": "أضف رمز CSRF."
+  },
+  {
+   "title": "عملية تغيير بـ GET",
+   "wrong": "<?php\nif ($_GET[\"action\"] === \"delete\") { $db->delete($id); }",
+   "whyWrong": "صورة أو رابط واحد ينفذ الحذف.",
+   "error": "حذف بضغطة رابط",
+   "right": "<?php\nif ($_SERVER[\"REQUEST_METHOD\"] !== \"POST\") die(\"POST فقط\");",
+   "prevent": "استخدم POST."
+  },
+  {
+   "title": "رمز ثابت لكل المستخدمين",
+   "wrong": "<?php\nconst CSRF = \"abc123\";",
+   "whyWrong": "لو اتكشف مرة، الحماية بتبقى صفر.",
+   "error": "هجوم ناجح",
+   "right": "<?php\n$_SESSION[\"csrf\"] = bin2hex(random_bytes(32));",
+   "prevent": "رمز عشوائي لكل جلسة."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "كل الطلبات بترفض",
+   "meaning": "الرمز مش محفوظ في الجلسة أو الفورم بيبعت رمزًا قديمًا.",
+   "fix": "راجع الجلسة وتوليد الرمز، وتأكد من وجوده في الفورم."
+  },
+  {
+   "error": "الطلب بينجح من موقع تاني",
+   "meaning": "مفيش تحقق من الرمز أصلًا.",
+   "fix": "أضف التحقق في كل مسار يغيّر حالة."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "رمز CSRF لكل فورم يغيّر حالة.",
+   "مقارنة بـ hash_equals.",
+   "POST للعمليات اللي بتغيّر حالة.",
+   "SameSite وOrigin كطبقات مساندة."
+  ],
+  "should": [
+   "رمز لكل فورم أو لكل جلسة مع تدوير.",
+   "تأكيد بكلمة السر للعمليات الحساسة.",
+   "دالة موحدة للتحقق."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "CSRF",
+   "b": "XSS",
+   "when": "CSRF بيستغل ثقة الموقع في المتصفح، وXSS بينفذ كود في المتصفح."
+  },
+  {
+   "a": "hash_equals",
+   "b": "==",
+   "when": "الأولى وقت ثابت وآمنة ضد التوقيت."
+  },
+  {
+   "a": "SameSite=Lax",
+   "b": "Strict",
+   "when": "Lax بيسمح ببعض الطلبات العابرة، وStrict بيمنعها كلها."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "ولّد رمز CSRF.",
+   "hint": "random_bytes.",
+   "solution": "<?php\necho bin2hex(random_bytes(32));",
+   "lang": "php"
+  },
+  {
+   "level": "medium",
+   "task": "تحقق من الرمز بـ hash_equals.",
+   "hint": "قارن بالجلسة.",
+   "solution": "<?php\nif (!hash_equals($_SESSION[\"csrf\"], $_POST[\"csrf\"] ?? \"\")) { die(\"مرفوض\"); }",
+   "lang": "php"
+  },
+  {
+   "level": "hard",
+   "task": "اكتب دالة requireValidCsrf ترمي استثناء عند الفشل.",
+   "hint": "تحقق + استثناء.",
+   "solution": "<?php\nfunction requireValidCsrf(array $post, array $session): void {\n  if (!hash_equals($session[\"csrf\"] ?? \"\", $post[\"csrf\"] ?? \"\")) throw new RuntimeException(\"CSRF\");\n}",
+   "lang": "php"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيمنع CSRF؟",
+   "options": [
+    "تشفير البيانات",
+    "رمز عشوائي في الفورم والجلسة",
+    "httponly",
+    "htmlspecialchars"
+   ],
+   "answer": 1,
+   "whyRight": "الرمز هو الحماية الأساسية.",
+   "whyWrong": [
+    "مالهاش علاقة.",
+    "صح.",
+    "بيقلل أثر XSS.",
+    "للعرض."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "ليه ممنوع نستخدم GET لتغيير حالة؟",
+   "options": [
+    "أبطأ",
+    "لأن رابط أو صورة واحدة تنفذ العملية",
+    "مش مدعوم",
+    "بيكسر الكاش"
+   ],
+   "answer": 1,
+   "whyRight": "GET بيتم بدون إرادة المستخدم.",
+   "whyWrong": [
+    "مش سرعة.",
+    "صح.",
+    "مدعوم.",
+    "مش الكاش."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "طلب من موقع تاني بدون رمز، إيه النتيجة؟",
+   "options": [
+    "بينجح",
+    "بيترفض",
+    "بيتأجل",
+    "بيرجع 500"
+   ],
+   "answer": 1,
+   "whyRight": "الرمز غايب فبيترفض.",
+   "whyWrong": [
+    "دي الثغرة.",
+    "صح.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "SameSite لوحده كفاية للحماية.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "طبقة مساندة، والرمز ضروري.",
+   "whyWrong": [
+    "مش كفاية.",
+    "صح."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "حماية فورم بتغيير البريد",
+  "goal": "فورم فيه رمز CSRF، ومعالج بيتحقق منه ويطبع النتيجة، مع محاولة هجوم من موقع تاني.",
+  "requirements": [
+   "توليد رمز في الجلسة.",
+   "حقل مخفي في الفورم.",
+   "تحقق بـ hash_equals ورفض الهجوم."
+  ],
+  "steps": [
+   "اعمل csrf.php فيه الدوال.",
+   "جرّب طلب شرعي وطلب بدون رمز.",
+   "اطبع النتيجة لكل حالة."
+  ],
+  "lang": "php",
+  "starter": "<?php\n// csrf.php\n",
+  "solution": "<?php\nfunction token(array &$session): string\n{\n    if (empty($session[\"csrf\"])) {\n        $session[\"csrf\"] = bin2hex(random_bytes(32));\n    }\n\n    return $session[\"csrf\"];\n}\n\nfunction csrfField(string $token): string\n{\n    return '<input type=\"hidden\" name=\"csrf\" value=\"' . htmlspecialchars($token, ENT_QUOTES, \"UTF-8\") . '\">';\n}\n\nfunction handle(array $post, array $session): string\n{\n    if (strtoupper($post[\"method\"] ?? \"GET\") !== \"POST\") {\n        return \"مرفوض: لازم POST\";\n    }\n\n    if (!hash_equals($session[\"csrf\"] ?? \"\", $post[\"csrf\"] ?? \"\")) {\n        return \"مرفوض: رمز غير صحيح\";\n    }\n\n    $email = filter_var($post[\"email\"] ?? \"\", FILTER_VALIDATE_EMAIL);\n\n    if ($email === false) {\n        return \"مرفوض: بريد غير صحيح\";\n    }\n\n    return \"تم تغيير البريد إلى \" . $email;\n}\n\n$session = [];\n$token = token($session);\n\necho \"الفورم يحتوي: \" . csrfField($token) . PHP_EOL;\necho \"طول الرمز: \" . strlen($token) . PHP_EOL;\n\necho handle([\"method\" => \"POST\", \"csrf\" => $token, \"email\" => \"new@example.com\"], $session) . PHP_EOL;\necho handle([\"method\" => \"POST\", \"email\" => \"hack@evil.com\"], $session) . PHP_EOL;\necho handle([\"method\" => \"GET\", \"csrf\" => $token, \"email\" => \"x@example.com\"], $session) . PHP_EOL;\necho handle([\"method\" => \"POST\", \"csrf\" => $token, \"email\" => \"bad-email\"], $session) . PHP_EOL;\necho \"الرمز فضل ثابت في الجلسة: \" . ($session[\"csrf\"] === $token ? \"أيوه\" : \"لأ\") . PHP_EOL;",
+  "solutionNotes": "الحل بيفصل توليد الرمز عن عرضه عن التحقق، والتحقق بيستخدم hash_equals، والمعالج بيرفض GET والرمز الغائب والبريد الغلط. محاولة الهجوم الثانية اترفضت لعدم وجود الرمز.",
+  "improvements": [
+   "أضف تدوير للرمز بعد كل استخدام.",
+   "أضف تحقق Origin.",
+   "أضف رسالة خطأ موحدة بدون تفاصيل."
+  ],
+  "deliverable": "ملف csrf.php ومخرجه في الترمنال."
+ },
+ "summary": [
+  "CSRF بيستغل جلسة المستخدم لتنفيذ طلب غير مقصود.",
+  "الرمز العشوائي في الفورم والجلسة هو الحماية الأساسية.",
+  "المقارنة بـ hash_equals.",
+  "العمليات اللي بتغيّر حالة تبقى POST.",
+  "SameSite وOrigin طبقات مساندة."
+ ],
+ "checklist": [
+  "أعرف أشرح هجوم CSRF.",
+  "أعرف أولد رمزًا وأتحقق منه.",
+  "أعرف ليه GET خطر.",
+  "أعرف الطبقات المساندة."
+ ],
+ "glossary": [
+  {
+   "ar": "تزوير طلب",
+   "en": "CSRF",
+   "meaning": "استغلال جلسة المستخدم لتنفيذ طلب غير مقصود."
+  },
+  {
+   "ar": "رمز",
+   "en": "CSRF token",
+   "meaning": "قيمة عشوائية تثبت إن الفورم من موقعك."
+  },
+  {
+   "ar": "نفس الموقع",
+   "en": "SameSite",
+   "meaning": "خاصية كوكي بتمنع إرسالها مع طلبات عابرة."
+  },
+  {
+   "ar": "أصل الطلب",
+   "en": "Origin",
+   "meaning": "هيدر بيحدد مصدر الطلب."
+  }
+ ],
+ "references": [
+  {
+   "title": "OWASP — Cross Site Request Forgery (CSRF)",
+   "url": "https://owasp.org/www-community/attacks/csrf"
+  },
+  {
+   "title": "PHP Manual — Sessions",
+   "url": "https://www.php.net/manual/en/book.session.php"
+  },
+  {
+   "title": "PHP Manual — Security",
+   "url": "https://www.php.net/manual/en/security.php"
+  },
+  {
+   "title": "OWASP — Cross Site Scripting (XSS)",
+   "url": "https://owasp.org/www-community/attacks/xss"
+  }
+ ],
+ "nextLessonId": "php_roadmap/security_practices/password_hashing",
+ "contentVersion": "3.0"
+}

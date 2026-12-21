@@ -1,0 +1,441 @@
+{
+ "id": "php_roadmap/security_practices/https",
+ "roadmapId": "php_roadmap",
+ "sectionId": "php_security",
+ "topicId": "security_practices",
+ "lessonId": "https",
+ "slug": "https-and-transport-security",
+ "titleAr": "HTTPS وحماية النقل",
+ "titleEn": "HTTPS and transport security",
+ "difficulty": "advanced",
+ "level": 5,
+ "estimatedMinutes": 25,
+ "prerequisites": [
+  "php_roadmap/security_practices/output_escaping"
+ ],
+ "objectives": [
+  "تفهم ليه HTTPS ضروري مش رفاهية.",
+  "تفرض HTTPS في تطبيقك.",
+  "تضبط هيدرات الأمان الأساسية.",
+  "تعرف أثر HTTPS على الكوكيز والجلسات."
+ ],
+ "introduction": "من غير HTTPS، كل حاجة بتبعت بين المستخدم والسيرفر مكشوفة: كلمة السر، معرّف الجلسة، وكل بيانات الصفحة. أي شخص على الشبكة يقدر يقراها أو يعدّلها.\n\nالدرس ده عن فرض HTTPS في الكود، وعن الهيدرات اللي بتقلل الهجمات.",
+ "what": "فرض HTTPS في PHP بيتم بفحص $_SERVER[\"HTTPS\"] أو X-Forwarded-Proto (ورا بروكسي موثوق)، وبعدها تحويل 301 للمستخدم لو الطلب HTTP. والكوكيز لازم تبقى secure عشان ماتتبعتش على HTTP.\n\nوهيدرات مساندة: Strict-Transport-Security (HSTS) بيمنع المتصفح من HTTP لمدة، وX-Content-Type-Options، وReferrer-Policy، وX-Frame-Options لمنع التأطير.",
+ "termEn": "HTTPS",
+ "why": "معرّف الجلسة لو اتقرا من الشبكة، المهاجم بياخد الجلسة كلها. وكلمة السر لو اتبعتت على HTTP، بتبقى معروفة لأي حد على نفس الشبكة.\n\nوHSTS بيحمي من محاولات تخفيض الاتصال لـ HTTP، وده هجوم شائع على شبكات عامة.",
+ "analogy": {
+  "text": "HTTPS زي مظروف مقفول بدل بطاقة مكشوفة: المحتوى نفسه، لكن محدش يقدر يقراه في الطريق.",
+  "examples": [
+   {
+    "scene": "المحتوى.",
+    "maps": "البيانات زي ما هي."
+   },
+   {
+    "scene": "المظروف.",
+    "maps": "تشفير TLS."
+   },
+   {
+    "scene": "القفل.",
+    "maps": "شهادة تتحقق من السيرفر."
+   }
+  ],
+  "diagram": "طلب HTTPS ← TLS ← تشفير ← سيرفر متحقق.",
+  "limits": "التشبيه مابيوضحش إن التحقق من الشهادة جزء من الحماية، وشهادة غلط معناها اتصال غير موثوق."
+ },
+ "terms": [
+  {
+   "ar": "TLS",
+   "en": "Transport Layer Security",
+   "meaning": "بروتوكول تشفير اتصال الشبكة."
+  },
+  {
+   "ar": "HSTS",
+   "en": "Strict-Transport-Security",
+   "meaning": "هيدر بيجبر المتصفح على HTTPS."
+  },
+  {
+   "ar": "تحويل",
+   "en": "Redirect",
+   "meaning": "نقل الطلب من HTTP لـ HTTPS."
+  },
+  {
+   "ar": "كوكي آمنة",
+   "en": "Secure cookie",
+   "meaning": "كوكي بتتبعت على HTTPS فقط."
+  }
+ ],
+ "syntax": {
+  "code": "<?php\nfunction isHttps(): bool\n{\n    if (!empty($_SERVER[\"HTTPS\"]) && $_SERVER[\"HTTPS\"] !== \"off\") {\n        return true;\n    }\n\n    return ($_SERVER[\"HTTP_X_FORWARDED_PROTO\"] ?? \"\") === \"https\";\n}\n\nif (!isHttps()) {\n    $target = \"https://\" . ($_SERVER[\"HTTP_HOST\"] ?? \"localhost\") . ($_SERVER[\"REQUEST_URI\"] ?? \"/\");\n    header(\"Location: \" . $target, true, 301);\n    exit;\n}\n\necho \"اتصال آمن\" . PHP_EOL;",
+  "lang": "php",
+  "notes": [
+   "الفحص بيدعم البروكسي عبر X-Forwarded-Proto.",
+   "التحويل 301 دائم.",
+   "exit بعد التحويل ضروري.",
+   "الكوكيز لازم تكون secure بعد كده."
+  ]
+ },
+ "examples": [
+  {
+   "title": "كشف HTTPS وبناء التحويل",
+   "difficulty": "easy",
+   "objective": "تحدد إذا كان الطلب آمنًا.",
+   "lang": "php",
+   "code": "<?php\nfunction isHttps(array $server): bool\n{\n    if (!empty($server[\"HTTPS\"]) && $server[\"HTTPS\"] !== \"off\") {\n        return true;\n    }\n\n    return ($server[\"HTTP_X_FORWARDED_PROTO\"] ?? \"\") === \"https\";\n}\n\nfunction httpsUrl(array $server): string\n{\n    return \"https://\" . ($server[\"HTTP_HOST\"] ?? \"example.com\") . ($server[\"REQUEST_URI\"] ?? \"/\");\n}\n\n$cases = [\n    \"مباشر\" => [\"HTTPS\" => \"on\", \"HTTP_HOST\" => \"site.com\"],\n    \"بروكسي\" => [\"HTTP_X_FORWARDED_PROTO\" => \"https\", \"HTTP_HOST\" => \"site.com\"],\n    \"HTTP عادي\" => [\"HTTP_HOST\" => \"site.com\", \"REQUEST_URI\" => \"/login?x=1\"],\n    \"HTTPS=off\" => [\"HTTPS\" => \"off\", \"HTTP_HOST\" => \"site.com\", \"REQUEST_URI\" => \"/\"],\n];\n\nforeach ($cases as $label => $server) {\n    echo $label . \": آمن؟ \" . (isHttps($server) ? \"أيوه\" : \"لأ\") . PHP_EOL;\n\n    if (!isHttps($server)) {\n        echo \"  تحويل إلى: \" . httpsUrl($server) . PHP_EOL;\n    }\n}",
+   "lines": [
+    [
+     "$server[\"HTTPS\"]",
+     "بتتحط من السيرفر لما الاتصال يبقى TLS."
+    ],
+    [
+     "X-Forwarded-Proto",
+     "بتحتاج بروكسي موثوق بيضيفها."
+    ],
+    [
+     "HTTPS=off",
+     "قيمة بتظهر في بعض الإعدادات، وبتتحسب غير آمنة."
+    ],
+    [
+     "httpsUrl",
+     "بتبني عنوان التحويل من الطلب."
+    ]
+   ],
+   "output": "مباشر: آمن؟ أيوه\nبروكسي: آمن؟ أيوه\nHTTP عادي: آمن؟ لأ\n  تحويل إلى: https://site.com/login?x=1\nHTTPS=off: آمن؟ لأ\n  تحويل إلى: https://site.com/",
+   "experiments": [
+    {
+     "change": "اعتمد على X-Forwarded-Proto من أي مصدر",
+     "result": "المستخدم يقدر يزور الهيدر لو مش ورا بروكسي موثوق."
+    },
+    {
+     "change": "انسَ exit بعد التحويل",
+     "result": "الكود بيكمل وينفذ العملية على HTTP."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "هيدرات أمان",
+   "difficulty": "medium",
+   "objective": "تبني مجموعة الهيدرات الموصى بها.",
+   "lang": "php",
+   "code": "<?php\nfunction securityHeaders(bool $https = true, int $hstsDays = 180): array\n{\n    $headers = [\n        \"X-Content-Type-Options: nosniff\",\n        \"Referrer-Policy: strict-origin-when-cross-origin\",\n        \"X-Frame-Options: SAMEORIGIN\",\n    ];\n\n    if ($https) {\n        $headers[] = \"Strict-Transport-Security: max-age=\" . ($hstsDays * 86400) . \"; includeSubDomains\";\n    }\n\n    return $headers;\n}\n\n$headers = securityHeaders();\n\nforeach ($headers as $h) {\n    echo $h . PHP_EOL;\n}\n\necho \"عدد الهيدرات: \" . count($headers) . PHP_EOL;\necho \"HSTS موجود؟ \" . (str_contains(implode(\"\\n\", $headers), \"Strict-Transport-Security\") ? \"أيوه\" : \"لأ\") . PHP_EOL;\necho \"بدون HTTPS: \" . count(securityHeaders(false)) . \" هيدر\" . PHP_EOL;",
+   "lines": [
+    [
+     "nosniff",
+     "بيمنع المتصفح من تخمين نوع المحتوى."
+    ],
+    [
+     "Referrer-Policy",
+     "بيقلل تسريب الروابط لمواقع تانية."
+    ],
+    [
+     "X-Frame-Options",
+     "بيمنع تأطير الموقع في صفحة تانية."
+    ],
+    [
+     "HSTS",
+     "بيجبر HTTPS لمدة محددة، وبيتضاف على HTTPS بس."
+    ]
+   ],
+   "output": "X-Content-Type-Options: nosniff\nReferrer-Policy: strict-origin-when-cross-origin\nX-Frame-Options: SAMEORIGIN\nStrict-Transport-Security: max-age=15552000; includeSubDomains\nعدد الهيدرات: 4\nHSTS موجود؟ أيوه\nبدون HTTPS: 3 هيدر",
+   "experiments": [
+    {
+     "change": "أضف HSTS على HTTP",
+     "result": "المتصفح بيتجاهله، والأفضل إرساله على HTTPS فقط."
+    },
+    {
+     "change": "خلي max-age قصير جدًا",
+     "result": "الحماية بتضعف."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "HTTPS والكوكيز والجلسات",
+   "difficulty": "hard",
+   "objective": "تتحقق من إعدادات الكوكي مع HTTPS.",
+   "lang": "php",
+   "code": "<?php\nfunction cookieAudit(array $options, bool $https): array\n{\n    $issues = [];\n\n    if ($https && empty($options[\"secure\"])) {\n        $issues[] = \"الكوكي لازم تكون secure على HTTPS\";\n    }\n\n    if (empty($options[\"httponly\"])) {\n        $issues[] = \"httponly مفعّلة أقل خطر XSS\";\n    }\n\n    if (($options[\"samesite\"] ?? \"\") === \"\") {\n        $issues[] = \"samesite مطلوبة\";\n    }\n\n    return $issues;\n}\n\n$good = [\"secure\" => true, \"httponly\" => true, \"samesite\" => \"Lax\"];\n$bad = [\"secure\" => false, \"httponly\" => false, \"samesite\" => \"\"];\n\necho \"إعدادات جيدة: \" . (cookieAudit($good, true) ? implode(\" | \", cookieAudit($good, true)) : \"سليمة\") . PHP_EOL;\necho \"إعدادات سيئة: \" . count(cookieAudit($bad, true)) . \" مشكلة\" . PHP_EOL;\n\nforeach (cookieAudit($bad, true) as $issue) {\n    echo \"  - \" . $issue . PHP_EOL;\n}\n\necho \"على HTTP: \" . count(cookieAudit($bad, false)) . \" مشكلة (secure مش مطلوبة)\" . PHP_EOL;",
+   "lines": [
+    [
+     "secure",
+     "بتمنع إرسال الكوكي على HTTP."
+    ],
+    [
+     "httponly",
+     "بتمنع قراءتها من جافاسكريبت."
+    ],
+    [
+     "samesite",
+     "بتقلل CSRF."
+    ],
+    [
+     "$https كمعامل",
+     "بعض الفحوص بتختلف حسب البيئة."
+    ]
+   ],
+   "output": "إعدادات جيدة: سليمة\nإعدادات سيئة: 3 مشكلة\n  - الكوكي لازم تكون secure على HTTPS\n  - httponly مفعّلة أقل خطر XSS\n  - samesite مطلوبة\nعلى HTTP: 2 مشكلة (secure مش مطلوبة)",
+   "experiments": [
+    {
+     "change": "شيل secure على HTTPS",
+     "result": "الكوكي ممكن تتبعت على HTTP لو المستخدم كتب العنوان يدويًا."
+    },
+    {
+     "change": "افترض إن HTTPS لوحده كفاية",
+     "result": "لازم الكوكي تكون secure صراحةً."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "تحويل من غير exit",
+   "wrong": "<?php\nheader(\"Location: https://...\");\n// كود بيكمل",
+   "whyWrong": "الكود بيكمل تنفيذ على HTTP.",
+   "error": "تنفيذ غير آمن",
+   "right": "<?php\nheader(\"Location: https://...\");\nexit;",
+   "prevent": "أضف exit."
+  },
+  {
+   "title": "كوكي بدون secure",
+   "wrong": "<?php\nsetcookie(\"s\", \"1\", [\"httponly\" => true]);",
+   "whyWrong": "الكوكي بتتبعت على HTTP كمان.",
+   "error": "سرقة جلسة",
+   "right": "<?php\nsetcookie(\"s\", \"1\", [\"secure\" => true, \"httponly\" => true, \"samesite\" => \"Lax\"]);",
+   "prevent": "أضف secure."
+  },
+  {
+   "title": "الثقة في X-Forwarded-Proto دايمًا",
+   "wrong": "<?php\n$https = $_SERVER[\"HTTP_X_FORWARDED_PROTO\"] === \"https\";",
+   "whyWrong": "المستخدم يقدر يزور الهيدر لو مفيش بروكسي موثوق.",
+   "error": "تجاوز الحماية",
+   "right": "<?php\n$https = !empty($_SERVER[\"HTTPS\"]); // أو من بروكسي موثوق فقط",
+   "prevent": "تحقق من المصدر."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "حلقة تحويل لا نهائية",
+   "meaning": "الفحص بيقول HTTP ورا بروكسي بيعمل terminate للTLS.",
+   "fix": "استخدم X-Forwarded-Proto من البروكسي الموثوق."
+  },
+  {
+   "error": "الكوكي مش بتوصل",
+   "meaning": "secure مفعّلة والموقع على HTTP في التطوير.",
+   "fix": "فعّل secure في الإنتاج بس."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "افرض HTTPS وحوّل مع exit.",
+   "كوكيز secure وhttponly وsamesite.",
+   "HSTS على HTTPS.",
+   "X-Content-Type-Options وReferrer-Policy."
+  ],
+  "should": [
+   "اختبار التطوير على HTTPS محلي.",
+   "مراقبة الشهادات وتجديدها.",
+   "إعداد البروكسي بشكل موثوق."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "HTTP",
+   "b": "HTTPS",
+   "when": "الأول مكشوف، والتاني مشفر ومتحقق من السيرفر."
+  },
+  {
+   "a": "301",
+   "b": "302",
+   "when": "تحويل دائم مقابل مؤقت."
+  },
+  {
+   "a": "HSTS",
+   "b": "تحويل",
+   "when": "HSTS في المتصفح، والتحويل على السيرفر."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "افحص إذا كان الطلب HTTPS.",
+   "hint": "استخدم $_SERVER[\"HTTPS\"].",
+   "solution": "<?php\n$https = !empty($_SERVER[\"HTTPS\"]) && $_SERVER[\"HTTPS\"] !== \"off\";",
+   "lang": "php"
+  },
+  {
+   "level": "medium",
+   "task": "ابنِ هيدر HSTS.",
+   "hint": "max-age بالثواني.",
+   "solution": "<?php\nheader(\"Strict-Transport-Security: max-age=15552000; includeSubDomains\");",
+   "lang": "php"
+  },
+  {
+   "level": "hard",
+   "task": "اكتب دالة تفرض HTTPS وتحوّل وتخرج.",
+   "hint": "header + exit.",
+   "solution": "<?php\nfunction forceHttps(): void {\n  if (!empty($_SERVER[\"HTTPS\"])) return;\n  header(\"Location: https://\" . $_SERVER[\"HTTP_HOST\"] . $_SERVER[\"REQUEST_URI\"], true, 301);\n  exit;\n}",
+   "lang": "php"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيشفّر الاتصال؟",
+   "options": [
+    "HTML",
+    "TLS",
+    "CSS",
+    "PHP"
+   ],
+   "answer": 1,
+   "whyRight": "TLS هو بروتوكول التشفير.",
+   "whyWrong": [
+    "مش تشفير.",
+    "صح.",
+    "للتصميم.",
+    "لغة برمجة."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه وظيفة HSTS؟",
+   "options": [
+    "تشفير البيانات",
+    "إجبار المتصفح على HTTPS",
+    "منع XSS",
+    "تسريع الموقع"
+   ],
+   "answer": 1,
+   "whyRight": "بيمنع الرجوع لـ HTTP.",
+   "whyWrong": [
+    "دي TLS.",
+    "صح.",
+    "مش للXSS.",
+    "مالهاش علاقة."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه اللي يحصل لو التحويل من غير exit؟",
+   "options": [
+    "الحماية تكتمل",
+    "الكود بيكمل على HTTP",
+    "المتصفح بيتجاهل",
+    "خطأ"
+   ],
+   "answer": 1,
+   "whyRight": "لازم توقف التنفيذ.",
+   "whyWrong": [
+    "ناقص.",
+    "صح.",
+    "مش بيتجاهل.",
+    "مفيش خطأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "الكوكي secure بتتبعت على HTTP لو الموقع HTTPS.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "secure بتمنع الإرسال على HTTP.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "طبقة أمان النقل",
+  "goal": "ملف bootstrap بيفرض HTTPS ويضيف هيدرات الأمان ويراجع إعدادات الكوكي.",
+  "requirements": [
+   "فرض HTTPS مع تحويل وخروج.",
+   "هيدرات HSTS وnosniff وReferrer.",
+   "مراجعة إعدادات الكوكي."
+  ],
+  "steps": [
+   "اعمل transport.php فيه الدوال.",
+   "جرّب حالة HTTPS وحالة HTTP.",
+   "اطبع الهيدرات والمشاكل."
+  ],
+  "lang": "php",
+  "starter": "<?php\n// transport.php\n",
+  "solution": "<?php\nfunction isHttps(array $server): bool\n{\n    if (!empty($server[\"HTTPS\"]) && $server[\"HTTPS\"] !== \"off\") {\n        return true;\n    }\n\n    return ($server[\"HTTP_X_FORWARDED_PROTO\"] ?? \"\") === \"https\";\n}\n\nfunction securityHeaders(bool $https): array\n{\n    $headers = [\n        \"X-Content-Type-Options: nosniff\",\n        \"Referrer-Policy: strict-origin-when-cross-origin\",\n    ];\n\n    if ($https) {\n        $headers[] = \"Strict-Transport-Security: max-age=15552000; includeSubDomains\";\n    }\n\n    return $headers;\n}\n\nfunction cookieOptions(bool $https): array\n{\n    return [\"secure\" => $https, \"httponly\" => true, \"samesite\" => \"Lax\", \"path\" => \"/\"];\n}\n\nforeach ([[\"HTTPS\" => \"on\"], [\"HTTPS\" => \"off\", \"HTTP_HOST\" => \"site.com\", \"REQUEST_URI\" => \"/x\"]] as $server) {\n    $https = isHttps($server);\n    echo \"الطلب: \" . ($https ? \"HTTPS\" : \"HTTP\") . PHP_EOL;\n\n    foreach (securityHeaders($https) as $h) {\n        echo \"  [هيدر] \" . $h . PHP_EOL;\n    }\n\n    $opts = cookieOptions($https);\n    echo \"  كوكي secure: \" . ($opts[\"secure\"] ? \"أيوه\" : \"لأ\") . PHP_EOL;\n\n    if (!$https) {\n        echo \"  تحويل إلى https://\" . ($server[\"HTTP_HOST\"] ?? \"site.com\") . ($server[\"REQUEST_URI\"] ?? \"/\") . PHP_EOL;\n    }\n}",
+  "solutionNotes": "الحل بيفصل فحص HTTPS عن الهيدرات عن إعدادات الكوكي، والهيدرات الحساسة بتتضاف على HTTPS بس، والتحويل بيتطبع بدل ما يبعت هيدر حقيقي عشان المثال يشتغل في الترمنال.",
+  "improvements": [
+   "أضف فحص شهادة.",
+   "أضف سياسة CSP.",
+   "أضف تسجيل للطلبات على HTTP."
+  ],
+  "deliverable": "ملف transport.php ومخرجه في الترمنال."
+ },
+ "summary": [
+  "HTTPS بيشفّر الاتصال ويحمي كلمات السر والجلسات.",
+  "افرض التحويل مع exit.",
+  "الكوكيز secure وhttponly وsamesite.",
+  "HSTS وnosniff وReferrer-Policy هيدرات أساسية.",
+  "وثق البروكسي لمصدر X-Forwarded-Proto."
+ ],
+ "checklist": [
+  "أعرف أفرض HTTPS.",
+  "أعرف أضيف هيدرات أمان.",
+  "أعرف أربط الكوكي بالHTTPS.",
+  "أعرف أشخّص حلقات التحويل."
+ ],
+ "glossary": [
+  {
+   "ar": "TLS",
+   "en": "Transport Layer Security",
+   "meaning": "بروتوكول تشفير اتصال الشبكة."
+  },
+  {
+   "ar": "HSTS",
+   "en": "Strict-Transport-Security",
+   "meaning": "هيدر بيجبر المتصفح على HTTPS."
+  },
+  {
+   "ar": "تحويل",
+   "en": "Redirect",
+   "meaning": "نقل الطلب من HTTP لـ HTTPS."
+  },
+  {
+   "ar": "كوكي آمنة",
+   "en": "Secure cookie",
+   "meaning": "كوكي بتتبعت على HTTPS فقط."
+  }
+ ],
+ "references": [
+  {
+   "title": "PHP Manual — Security",
+   "url": "https://www.php.net/manual/en/security.php"
+  },
+  {
+   "title": "OWASP — Cross Site Scripting (XSS)",
+   "url": "https://owasp.org/www-community/attacks/xss"
+  },
+  {
+   "title": "OWASP — Cross Site Request Forgery (CSRF)",
+   "url": "https://owasp.org/www-community/attacks/csrf"
+  },
+  {
+   "title": "PHP Manual — Session security",
+   "url": "https://www.php.net/manual/en/session.security.php"
+  },
+  {
+   "title": "PHP Manual — Sessions",
+   "url": "https://www.php.net/manual/en/book.session.php"
+  },
+  {
+   "title": "PHP Manual — session_start()",
+   "url": "https://www.php.net/manual/en/function.session-start.php"
+  }
+ ],
+ "nextLessonId": "php_roadmap/error_handling/try_catch",
+ "contentVersion": "3.0"
+}

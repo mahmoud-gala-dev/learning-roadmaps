@@ -1,0 +1,466 @@
+{
+ "id": "php_roadmap/rest_api/authentication",
+ "roadmapId": "php_roadmap",
+ "sectionId": "php_modern",
+ "topicId": "rest_api",
+ "lessonId": "authentication",
+ "slug": "api-authentication",
+ "titleAr": "مصادقة الـ API",
+ "titleEn": "API authentication",
+ "difficulty": "advanced",
+ "level": 5,
+ "estimatedMinutes": 50,
+ "prerequisites": [
+  "php_roadmap/rest_api/json_response"
+ ],
+ "objectives": [
+  "تفرّق بين المصادقة والتصريح.",
+  "تقرأ رمز Bearer من الطلب.",
+  "تخزّن الرموز مشفّرة (hashed).",
+  "تبني رمزًا موقّعًا بصلاحية."
+ ],
+ "introduction": "الـ API مفتوح على الإنترنت، فكل طلب لازم يثبت مين صاحبه. الجلسات (sessions) شغالة مع المتصفح، لكن تطبيق الموبايل أو خدمة تانية محتاجة طريقة تانية.\n\nالدرس ده عن المصادقة بالرموز (tokens): إزاي تُصدر، تُخزّن، تُتحقق، وتُلغى.",
+ "what": "المصادقة (authentication) بتثبت الهوية، والتصريح (authorization) بيحدد الصلاحيات. رمز Bearer بيتكتب في رأس الطلب: Authorization: Bearer <token>.\n\nالتخزين الصحيح: ماينفعش تخزّن الرمز نفسه في قاعدة البيانات، خزّن تجزئته (hash) زي sha256، وقارن بـ hash_equals لمنع هجمات التوقيت. ولو استخدمت رمزًا موقّعًا (JWT)، بيتكوّن من ثلاثة أجزاء: الترويسة والحمولة والتوقيع، والتوقيع بـ hash_hmac بمفتاح سري.",
+ "termEn": "Bearer token",
+ "why": "التخزين كتجزئة معناه إن تسريب قاعدة البيانات مايديش المهاجم رموزًا صالحة. والصلاحية (expiry) بتقلل أثر الرمز المسروق.\n\nوالإلغاء (revocation) مهم: الرمز الموقّع ماينفعش يتلغى قبل انتهاء صلاحيته إلا بقائمة إلغاء، فخلي الصلاحية قصيرة.",
+ "analogy": {
+  "text": "الرمز زي تذكرة دخول موقّعة: عليها ختم لا يتزوّر، ومكتوب فيها المدة، والبواب بيتأكد من الختم والتاريخ مش من شكل الورق.",
+  "examples": [
+   {
+    "scene": "التذكرة",
+    "maps": "الرمز."
+   },
+   {
+    "scene": "الختم",
+    "maps": "التوقيع."
+   },
+   {
+    "scene": "المدة",
+    "maps": "الصلاحية."
+   },
+   {
+    "scene": "البواب",
+    "maps": "التحقق."
+   }
+  ],
+  "diagram": "طلب ← رأس ← رمز ← تحقق ← هوية ← صلاحية.",
+  "limits": "التشبيه مابيوضحش إن التوقيع بيتحسب على محتوى التذكرة، فأي تغيير في الحمولة بيكسر الختم."
+ },
+ "terms": [
+  {
+   "ar": "مصادقة",
+   "en": "Authentication",
+   "meaning": "إثبات الهوية."
+  },
+  {
+   "ar": "تصريح",
+   "en": "Authorization",
+   "meaning": "تحديد الصلاحيات."
+  },
+  {
+   "ar": "رمز حامل",
+   "en": "Bearer token",
+   "meaning": "رمز في رأس الطلب."
+  },
+  {
+   "ar": "تجزئة",
+   "en": "Hash",
+   "meaning": "ناتج أحادي الاتجاه."
+  },
+  {
+   "ar": "توقيع",
+   "en": "Signature",
+   "meaning": "تأكيد سلامة البيانات."
+  }
+ ],
+ "syntax": {
+  "code": "<?php\nfunction bearerToken(array $headers): ?string\n{\n    $authorization = $headers['Authorization'] ?? $headers['authorization'] ?? '';\n\n    if (preg_match('/^Bearer\\s+(\\S+)$/i', $authorization, $m) !== 1) {\n        return null;\n    }\n\n    return $m[1];\n}\n\n$headers = ['Authorization' => 'Bearer abc123'];\n$token = bearerToken($headers);\n\necho $token === null ? \"مفيش رمز\" : \"طول الرمز: \" . strlen($token);\necho PHP_EOL;\n\necho bearerToken(['Authorization' => 'Basic abc']) === null ? \"شكل غير مدعوم\" : \"مدعوم\";\necho PHP_EOL;\n\n$storedHash = hash('sha256', \"abc123\");\necho \"المطابقة: \" . (hash_equals($storedHash, hash('sha256', (string) $token)) ? \"أيوه\" : \"لأ\") . PHP_EOL;",
+  "lang": "php",
+  "notes": [
+   "استخراج بنمط صارم.",
+   "رفض الأشكال الأخرى.",
+   "تخزين التجزئة مش الرمز.",
+   "hash_equals لمقارنة آمنة."
+  ]
+ },
+ "examples": [
+  {
+   "title": "قراءة الرمز من الطلب",
+   "difficulty": "easy",
+   "objective": "تستخرج Bearer وتتحقق منه.",
+   "lang": "php",
+   "code": "<?php\nfunction extractToken(array $headers): ?string\n{\n    $value = $headers['Authorization'] ?? $headers['authorization'] ?? '';\n\n    if (preg_match('/^Bearer\\s+([A-Za-z0-9\\-\\._~+\\/]+=*)$/i', $value, $m) !== 1) {\n        return null;\n    }\n\n    return $m[1];\n}\n\n$cases = [\n    ['Authorization' => 'Bearer abc.def-123_~'],\n    ['authorization' => 'bearer lower'],\n    ['Authorization' => 'Basic dXNlcjpwYXNz'],\n    ['Authorization' => 'Bearer '],\n    [],\n];\n\nforeach ($cases as $i => $headers) {\n    $token = extractToken($headers);\n    echo \"الحالة \" . ($i + 1) . \": \" . ($token === null ? \"مرفوض\" : \"مقبول بطول \" . strlen($token)) . PHP_EOL;\n}\n\necho \"---\" . PHP_EOL;\n\n$known = ['abc123' => ['id' => 1, 'name' => \"محمود\"]];\n$incoming = 'abc123';\n\n$user = null;\n\nforeach ($known as $token => $candidate) {\n    if (hash_equals($token, $incoming)) {\n        $user = $candidate;\n    }\n}\n\necho $user === null ? \"401\" : \"مرحبًا \" . $user['name'];\necho PHP_EOL;",
+   "lines": [
+    [
+     "نمط صارم",
+     "يرفض الرموز ذات الرموز الغريبة."
+    ],
+    [
+     "حالة الأحرف",
+     "Bearer أو bearer مقبول."
+    ],
+    [
+     "Basic",
+     "مرفوض."
+    ],
+    [
+     "hash_equals",
+     "مقارنة بزمن ثابت."
+    ]
+   ],
+   "output": "الحالة 1: مقبول بطول 13\nالحالة 2: مقبول بطول 5\nالحالة 3: مرفوض\nالحالة 4: مرفوض\nالحالة 5: مرفوض\n---\nمرحبًا محمود",
+   "experiments": [
+    {
+     "change": "تستخدم == للمقارنة",
+     "result": "توقيت المقارنة ممكن يسرب معلومات."
+    },
+    {
+     "change": "تقرأ من $_GET",
+     "result": "الرمز في الرابط بيتسجل في السجلات."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "تخزين الرموز كتجزئة",
+   "difficulty": "medium",
+   "objective": "تصدر رمزًا وتتحقق منه بأمان.",
+   "lang": "php",
+   "code": "<?php\nfinal class TokenStore\n{\n    private array $hashes = [];\n\n    public function issue(int $userId, string $rawToken): void\n    {\n        $this->hashes[hash('sha256', $rawToken)] = [\n            'user_id' => $userId,\n            'expires_at' => 1_800_000_000,\n        ];\n    }\n\n    public function verify(string $rawToken, int $now): ?int\n    {\n        $hash = hash('sha256', $rawToken);\n\n        if (!isset($this->hashes[$hash])) {\n            return null;\n        }\n\n        $record = $this->hashes[$hash];\n\n        if ($record['expires_at'] <= $now) {\n            return null;\n        }\n\n        return $record['user_id'];\n    }\n\n    public function revoke(string $rawToken): void\n    {\n        unset($this->hashes[hash('sha256', $rawToken)]);\n    }\n\n    public function count(): int\n    {\n        return count($this->hashes);\n    }\n}\n\n$store = new TokenStore();\n$store->issue(7, \"token-alpha\");\n$store->issue(9, \"token-beta\");\n\n$now = 1_799_999_999;\n\necho \"alpha → \" . ($store->verify(\"token-alpha\", $now) ?? \"مرفوض\") . PHP_EOL;\necho \"غريب → \" . ($store->verify(\"token-unknown\", $now) ?? \"مرفوض\") . PHP_EOL;\necho \"منتهي → \" . ($store->verify(\"token-alpha\", 1_800_000_001) ?? \"مرفوض\") . PHP_EOL;\n\n$store->revoke(\"token-beta\");\necho \"beta بعد الإلغاء → \" . ($store->verify(\"token-beta\", $now) ?? \"مرفوض\") . PHP_EOL;\n\necho \"عدد الرموز المخزّنة: \" . $store->count() . PHP_EOL;\necho \"طول التجزئة: \" . strlen(hash('sha256', \"token-alpha\")) . PHP_EOL;\necho \"التجزئة ما بتكشفش الرمز نفسه.\" . PHP_EOL;",
+   "lines": [
+    [
+     "hash sha256",
+     "التخزين تجزئة فقط."
+    ],
+    [
+     "expires_at",
+     "صلاحية صريحة."
+    ],
+    [
+     "revoke",
+     "إلغاء بالحذف."
+    ],
+    [
+     "الطول",
+     "64 حرفًا سداسيًا."
+    ]
+   ],
+   "output": "alpha → 7\nغريب → مرفوض\nمنتهي → مرفوض\nbeta بعد الإلغاء → مرفوض\nعدد الرموز المخزّنة: 1\nطول التجزئة: 64\nالتجزئة ما بتكشفش الرمز نفسه.",
+   "experiments": [
+    {
+     "change": "تخزّن الرمز نفسه",
+     "result": "تسريب القاعدة معناه رموز صالحة."
+    },
+    {
+     "change": "تستخدم md5",
+     "result": "غير آمن للتخزين."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  },
+  {
+   "title": "رمز موقّع بصلاحية",
+   "difficulty": "hard",
+   "objective": "تبني رمزًا موقّعًا وتكشف التلاعب.",
+   "lang": "php",
+   "code": "<?php\nfunction base64UrlEncode(string $data): string\n{\n    return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');\n}\n\nfunction base64UrlDecode(string $data): string\n{\n    return base64_decode(strtr($data, '-_', '+/'), true) ?: '';\n}\n\nfunction sign(array $payload, string $secret): string\n{\n    $header = base64UrlEncode(json_encode(['alg' => 'HS256', 'typ' => 'JWT']));\n    $body = base64UrlEncode(json_encode($payload, JSON_UNESCAPED_UNICODE));\n    $signature = base64UrlEncode(hash_hmac('sha256', $header . '.' . $body, $secret, true));\n\n    return $header . '.' . $body . '.' . $signature;\n}\n\nfunction verify(string $token, string $secret, int $now): array\n{\n    $parts = explode('.', $token);\n\n    if (count($parts) !== 3) {\n        return ['ok' => false, 'reason' => \"شكل غلط\"];\n    }\n\n    [$header, $body, $signature] = $parts;\n\n    $expected = base64UrlEncode(hash_hmac('sha256', $header . '.' . $body, $secret, true));\n\n    if (!hash_equals($expected, $signature)) {\n        return ['ok' => false, 'reason' => \"توقيع غير صالح\"];\n    }\n\n    $payload = json_decode(base64UrlDecode($body), true);\n\n    if (!is_array($payload)) {\n        return ['ok' => false, 'reason' => \"حمولة غير صالحة\"];\n    }\n\n    if (($payload['exp'] ?? 0) <= $now) {\n        return ['ok' => false, 'reason' => \"منتهي الصلاحية\"];\n    }\n\n    return ['ok' => true, 'payload' => $payload];\n}\n\n$secret = \"s3cr3t-key\";\n$now = 1_799_999_000;\n\n$token = sign(['sub' => 7, 'role' => \"admin\", 'exp' => 1_800_000_000], $secret);\necho \"عدد الأجزاء: \" . count(explode('.', $token)) . PHP_EOL;\necho \"طول الرمز: \" . strlen($token) . PHP_EOL;\n\n$result = verify($token, $secret, $now);\necho \"تحقق سليم: \" . ($result['ok'] ? \"أيوه، الدور \" . $result['payload']['role'] : $result['reason']) . PHP_EOL;\n\n$tampered = $token;\n$tampered[0] = $tampered[0] === 'e' ? 'f' : 'e';\necho \"بعد تعديل الترويسة: \" . verify($tampered, $secret, $now)['reason'] . PHP_EOL;\n\necho \"بمفتاح غلط: \" . verify($token, \"wrong-key\", $now)['reason'] . PHP_EOL;\necho \"بعد انتهاء الصلاحية: \" . verify($token, $secret, 1_800_000_001)['reason'] . PHP_EOL;",
+   "lines": [
+    [
+     "base64url",
+     "تشفير آمن للروابط."
+    ],
+    [
+     "hash_hmac",
+     "توقيع بمفتاح سري."
+    ],
+    [
+     "hash_equals",
+     "مقارنة توقيع آمنة."
+    ],
+    [
+     "exp",
+     "صلاحية إلزامية."
+    ]
+   ],
+   "output": "عدد الأجزاء: 3\nطول الرمز: 136\nتحقق سليم: أيوه، الدور admin\nبعد تعديل الترويسة: توقيع غير صالح\nبمفتاح غلط: توقيع غير صالح\nبعد انتهاء الصلاحية: منتهي الصلاحية",
+   "experiments": [
+    {
+     "change": "تضع السر في الكود",
+     "result": "أي تسريب للمستودع بيكسر كل الرموز."
+    },
+    {
+     "change": "تتجاهل exp",
+     "result": "الرمز المسروق بيبقى صالحًا للأبد."
+    }
+   ],
+   "run": true,
+   "runtime": "php"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "تخزين الرمز نفسه",
+   "wrong": "INSERT INTO tokens (token) VALUES (\"abc\")",
+   "whyWrong": "تسريب القاعدة بياخد رموزًا صالحة.",
+   "error": "اختراق كامل",
+   "right": "خزّن hash فقط",
+   "prevent": "استخدم sha256."
+  },
+  {
+   "title": "رمز في الرابط",
+   "wrong": "GET /api?token=abc",
+   "whyWrong": "بيتسجل في السجلات والتاريخ.",
+   "error": "تسريب رمز",
+   "right": "رأس Authorization",
+   "prevent": "استخدم Bearer."
+  },
+  {
+   "title": "مقارنة بـ ==",
+   "wrong": "if ($row[\"token\"] == $input)",
+   "whyWrong": "مقارنة غير آمنة زمنيًا.",
+   "error": "تسريب تدريجي",
+   "right": "hash_equals",
+   "prevent": "استخدم مقارنة ثابتة الزمن."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "401 دائمًا",
+   "meaning": "الرأس مش واصل أو الشكل مختلف",
+   "fix": "اطبع أسماء الرؤوس لا قيمها وتأكد من نمط Bearer"
+  },
+  {
+   "error": "توقيع غير صالح مع رمز صحيح",
+   "meaning": "مفتاح مختلف أو تغيير في الحمولة",
+   "fix": "تأكد من نفس المفتاح وعدم تعديل الحمولة"
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "استخدم HTTPS دائمًا.",
+   "خزّن تجزئة الرمز لا الرمز.",
+   "قارن بـ hash_equals.",
+   "حدد صلاحية قصيرة للرموز."
+  ],
+  "should": [
+   "حدّ من المحاولات (rate limiting).",
+   "سجّل الإلغاء والانتهاء.",
+   "راجع الصلاحيات بعد المصادقة."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "جلسة",
+   "b": "رمز",
+   "when": "حالة على السيرفر مقابل مستقل."
+  },
+  {
+   "a": "401",
+   "b": "403",
+   "when": "غير مصادق مقابل غير مصرح."
+  },
+  {
+   "a": "مفتاح API",
+   "b": "رمز مستخدم",
+   "when": "هوية تطبيق مقابل هوية شخص."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اكتب رأس Bearer.",
+   "hint": "رأس.",
+   "solution": "Authorization: Bearer abc123",
+   "lang": "php"
+  },
+  {
+   "level": "medium",
+   "task": "كيف تخزن الرمز؟",
+   "hint": "تجزئة.",
+   "solution": "hash(\"sha256\", $token)",
+   "lang": "php"
+  },
+  {
+   "level": "hard",
+   "task": "لماذا الصلاحية القصيرة؟",
+   "hint": "أثر التسريب.",
+   "solution": "لتقليل زمن استغلال رمز مسروق لأن الإلغاء صعب مع الرموز الموقّعة.",
+   "lang": "php"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "رأس المصادقة الصحيح؟",
+   "options": [
+    "Token: abc",
+    "Authorization: Bearer abc",
+    "Auth: abc",
+    "Bearer-abc"
+   ],
+   "answer": 1,
+   "whyRight": "شكل Bearer.",
+   "whyWrong": [
+    "غلط.",
+    "صح.",
+    "غلط.",
+    "غلط."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "كيف نخزن الرمز؟",
+   "options": [
+    "نص صريح",
+    "تجزئة",
+    "مشفّر بمفتاح عام",
+    "في الكوكيز"
+   ],
+   "answer": 1,
+   "whyRight": "تجزئة فقط.",
+   "whyWrong": [
+    "خطر.",
+    "صح.",
+    "مش عملي.",
+    "مش للـ API."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "تعديل الحمولة بدون التوقيع؟",
+   "options": [
+    "مقبول",
+    "مرفوض",
+    "ينجح جزئيًا",
+    "يتجاهل"
+   ],
+   "answer": 1,
+   "whyRight": "التوقيع بيكسر.",
+   "whyWrong": [
+    "لأ.",
+    "صح.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "403 معناه المستخدم مش مصادق.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "403 تصريح لا مصادقة.",
+   "whyWrong": [
+    "لأ، ده 401.",
+    "صح."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "مصادقة رمزية",
+  "goal": "تبني طبقة إصدار وتحقق للرموز مع صلاحية وإلغاء.",
+  "requirements": [
+   "إصدار رمز وتخزين تجزئته.",
+   "تحقق من الصلاحية.",
+   "إلغاء صريح."
+  ],
+  "steps": [
+   "اكتب المخزن.",
+   "اكتب التحقق.",
+   "اختبر رمزًا صحيحًا ومنتهيًا وملغى."
+  ],
+  "lang": "php",
+  "starter": "<?php\nfinal class Tokens { public function issue(int $id, string $t): void {} }\n",
+  "solution": "<?php\nfinal class Tokens\n{\n    private array $rows = [];\n\n    public function issue(int $userId, string $token, int $expiresAt): void\n    {\n        $this->rows[hash('sha256', $token)] = [$userId, $expiresAt];\n    }\n\n    public function check(string $token, int $now): ?int\n    {\n        $row = $this->rows[hash('sha256', $token)] ?? null;\n\n        if ($row === null || $row[1] <= $now) {\n            return null;\n        }\n\n        return $row[0];\n    }\n}\n\n$tokens = new Tokens();\n$tokens->issue(7, \"abc123\", 1_800_000_000);\n\necho \"صالح: \" . ($tokens->check(\"abc123\", 1_799_999_000) ?? \"مرفوض\") . PHP_EOL;\necho \"منتهي: \" . ($tokens->check(\"abc123\", 1_800_000_001) ?? \"مرفوض\") . PHP_EOL;\necho \"مجهول: \" . ($tokens->check(\"nope\", 1_799_999_000) ?? \"مرفوض\") . PHP_EOL;",
+  "solutionNotes": "المخزن بيحتفظ بالتجزئة فقط، والتحقق بيقارن التجزئة ويتأكد من الصلاحية، فالرمز الأصلي مش موجود في أي مكان على السيرفر.",
+  "improvements": [
+   "أضف أدوارًا للتصريح.",
+   "أضف عدّاد محاولات."
+  ],
+  "deliverable": "ملف فيه المخزن والمخرج."
+ },
+ "summary": [
+  "المصادقة تثبت الهوية والتصريح يحدد الصلاحية.",
+  "الرمز في رأس Bearer.",
+  "خزّن التجزئة لا الرمز.",
+  "hash_equals للمقارنة.",
+  "صلاحية قصيرة وإلغاء واضح."
+ ],
+ "checklist": [
+  "أعرف أستخرج الرمز.",
+  "أعرف أخزنه بأمان.",
+  "أعرف أبني رمزًا موقّعًا.",
+  "أعرف أفرّق 401 و403."
+ ],
+ "glossary": [
+  {
+   "ar": "مصادقة",
+   "en": "Authentication",
+   "meaning": "إثبات الهوية."
+  },
+  {
+   "ar": "تصريح",
+   "en": "Authorization",
+   "meaning": "تحديد الصلاحيات."
+  },
+  {
+   "ar": "رمز حامل",
+   "en": "Bearer token",
+   "meaning": "رمز في رأس الطلب."
+  },
+  {
+   "ar": "تجزئة",
+   "en": "Hash",
+   "meaning": "ناتج أحادي الاتجاه."
+  },
+  {
+   "ar": "توقيع",
+   "en": "Signature",
+   "meaning": "تأكيد سلامة البيانات."
+  }
+ ],
+ "references": [
+  {
+   "title": "MDN — HTTP request methods",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods"
+  },
+  {
+   "title": "Laravel — Eloquent: API Resources",
+   "url": "https://laravel.com/docs/12.x/eloquent-resources"
+  },
+  {
+   "title": "MDN — HTTP response status codes",
+   "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status"
+  },
+  {
+   "title": "PHP Manual — Security",
+   "url": "https://www.php.net/manual/en/security.php"
+  },
+  {
+   "title": "OWASP — Cross Site Scripting (XSS)",
+   "url": "https://owasp.org/www-community/attacks/xss"
+  },
+  {
+   "title": "OWASP — Cross Site Request Forgery (CSRF)",
+   "url": "https://owasp.org/www-community/attacks/csrf"
+  },
+  {
+   "title": "Laravel — Sanctum",
+   "url": "https://laravel.com/docs/12.x/sanctum"
+  },
+  {
+   "title": "Laravel — Passport",
+   "url": "https://laravel.com/docs/12.x/passport"
+  },
+  {
+   "title": "Laravel — Rate Limiting",
+   "url": "https://laravel.com/docs/12.x/rate-limiting"
+  }
+ ],
+ "nextLessonId": "php_roadmap/testing/phpunit",
+ "contentVersion": "3.0"
+}
