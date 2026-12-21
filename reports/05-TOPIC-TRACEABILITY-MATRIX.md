@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T20:37:45.248Z
+Generated: 2026-12-21T20:38:41.060Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -526,13 +526,13 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 518 | nextjs_roadmap | Rendering Strategies | مفهوم ISR | `nextjs_roadmap/isr/isr_concept` | yes | COMPLETE |
 | 519 | nextjs_roadmap | Rendering Strategies | Revalidate Option | `nextjs_roadmap/isr/revalidate` | yes | COMPLETE |
 | 520 | nextjs_roadmap | Rendering Strategies | On-Demand Revalidation | `nextjs_roadmap/isr/on_demand_revalidation` | yes | COMPLETE |
-| 521 | nextjs_roadmap | Rendering Strategies | Data Fetching مع useEffect | `nextjs_roadmap/csr/useeffect_fetching` | — | NOT_STARTED |
-| 522 | nextjs_roadmap | Rendering Strategies | SWR و React Query | `nextjs_roadmap/csr/swr_react_query` | — | NOT_STARTED |
-| 523 | nextjs_roadmap | جلب البيانات | Fetch API | `nextjs_roadmap/server_side_fetching/fetch_api` | — | NOT_STARTED |
-| 524 | nextjs_roadmap | جلب البيانات | Data Fetching في Server Components | `nextjs_roadmap/server_side_fetching/server_components_data` | — | NOT_STARTED |
-| 525 | nextjs_roadmap | جلب البيانات | Parallel و Sequential Fetching | `nextjs_roadmap/server_side_fetching/parallel_sequential` | — | NOT_STARTED |
-| 526 | nextjs_roadmap | جلب البيانات | SWR | `nextjs_roadmap/client_side_fetching/swr` | — | NOT_STARTED |
-| 527 | nextjs_roadmap | جلب البيانات | React Query | `nextjs_roadmap/client_side_fetching/react_query` | — | NOT_STARTED |
+| 521 | nextjs_roadmap | Rendering Strategies | Data Fetching مع useEffect | `nextjs_roadmap/csr/useeffect_fetching` | yes | CODE_TESTED |
+| 522 | nextjs_roadmap | Rendering Strategies | SWR و React Query | `nextjs_roadmap/csr/swr_react_query` | yes | CODE_TESTED |
+| 523 | nextjs_roadmap | جلب البيانات | Fetch API | `nextjs_roadmap/server_side_fetching/fetch_api` | yes | CODE_TESTED |
+| 524 | nextjs_roadmap | جلب البيانات | Data Fetching في Server Components | `nextjs_roadmap/server_side_fetching/server_components_data` | yes | CODE_TESTED |
+| 525 | nextjs_roadmap | جلب البيانات | Parallel و Sequential Fetching | `nextjs_roadmap/server_side_fetching/parallel_sequential` | yes | CODE_TESTED |
+| 526 | nextjs_roadmap | جلب البيانات | SWR | `nextjs_roadmap/client_side_fetching/swr` | yes | CODE_TESTED |
+| 527 | nextjs_roadmap | جلب البيانات | React Query | `nextjs_roadmap/client_side_fetching/react_query` | yes | CODE_TESTED |
 | 528 | nextjs_roadmap | جلب البيانات | Request Memoization | `nextjs_roadmap/caching/request_memoization` | — | NOT_STARTED |
 | 529 | nextjs_roadmap | جلب البيانات | Data Cache | `nextjs_roadmap/caching/data_cache` | — | NOT_STARTED |
 | 530 | nextjs_roadmap | جلب البيانات | Full Route Cache | `nextjs_roadmap/caching/full_route_cache` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 175 with a V3 replacement, 175 complete.
+Totals: 1014 original topics, 182 with a V3 replacement, 175 complete.

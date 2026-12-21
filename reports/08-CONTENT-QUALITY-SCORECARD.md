@@ -1,13 +1,13 @@
 # 08 — Content quality scorecard
 
-Generated: 2026-12-21T20:37:45.550Z
+Generated: 2026-12-21T20:38:41.337Z
 
 Method: each lesson is scored against the brief's eight weighted criteria. Every point comes from a measurable
 fact (field lengths, counts, validator result, executed example result, rendered page). Semantic quality —
 is the Arabic clear, is the analogy honest, is the explanation correct — is **not** machine-checkable and is
 flagged as pending editorial review rather than counted as passed.
 
-Lessons scored: **175**
+Lessons scored: **182**
 
 Average structural score: **95/100** (target 90)
 
@@ -15,7 +15,7 @@ Average structural score: **95/100** (target 90)
 |---|---|---|
 | django_roadmap | 46 | 93 |
 | javascript_roadmap | 52 | 96 |
-| nextjs_roadmap | 32 | 97 |
+| nextjs_roadmap | 39 | 96 |
 | react_roadmap | 45 | 96 |
 
 ## Per lesson
@@ -124,6 +124,10 @@ Average structural score: **95/100** (target 90)
 | nextjs_roadmap/app_router/layouts | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/app_router/server_components | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/app_router/templates | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| nextjs_roadmap/client_side_fetching/react_query | 11 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **91** |
+| nextjs_roadmap/client_side_fetching/swr | 11 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **91** |
+| nextjs_roadmap/csr/swr_react_query | 14 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **93** |
+| nextjs_roadmap/csr/useeffect_fetching | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **94** |
 | nextjs_roadmap/isr/isr_concept | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **96** |
 | nextjs_roadmap/isr/on_demand_revalidation | 13 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **94** |
 | nextjs_roadmap/isr/revalidate | 13 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **94** |
@@ -137,6 +141,9 @@ Average structural score: **95/100** (target 90)
 | nextjs_roadmap/react_knowledge/react_components | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
 | nextjs_roadmap/react_knowledge/react_hooks | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
 | nextjs_roadmap/react_knowledge/react_router | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
+| nextjs_roadmap/server_side_fetching/fetch_api | 14 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **93** |
+| nextjs_roadmap/server_side_fetching/parallel_sequential | 13 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **91** |
+| nextjs_roadmap/server_side_fetching/server_components_data | 12 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **90** |
 | nextjs_roadmap/setup/create_next_app | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/setup/dev_environment | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/setup/project_structure | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
