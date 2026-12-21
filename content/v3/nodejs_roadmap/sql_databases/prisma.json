@@ -1,0 +1,430 @@
+{
+ "id": "nodejs_roadmap/sql_databases/prisma",
+ "roadmapId": "nodejs_roadmap",
+ "sectionId": "nodejs_databases",
+ "topicId": "sql_databases",
+ "lessonId": "prisma",
+ "slug": "prisma",
+ "titleAr": "Prisma",
+ "titleEn": "Prisma ORM",
+ "difficulty": "intermediate",
+ "level": 5,
+ "estimatedMinutes": 35,
+ "prerequisites": [
+  "nodejs_roadmap/sql_databases/sequelize"
+ ],
+ "objectives": [
+  "تعرف دور Prisma ومكوناته.",
+  "تقرأ schema.prisma.",
+  "تعرف شكل عميل Prisma.",
+  "تستخدم select وinclude.",
+  "تعرف تدفق الهجرة (migrate)."
+ ],
+ "introduction": "Prisma ORM بيشتغل بطريقة مختلفة: بتكتب مخططًا في ملف schema.prisma، وأداة prisma بتولّد عميلًا مكتوبًا بـTypeScript بيعرف أنواع الجداول.\n\nالنتيجة إكمال تلقائي وأخطاء أنواع وقت الكتابة، لكن المخطط هو مصدر الحقيقة.",
+ "what": "المكونات:\n\nschema.prisma: مصدر الحقول والعلاقات ومصدر البيانات.\nprisma generate: بيولّد العميل في node_modules.\nprisma migrate dev: بيولّد ملفات SQL ويطبقها على قاعدة التطوير.\nالعميل: prisma.book.findMany({ where, orderBy, take, select, include }).\n\nوكل استعلام بيرجع وعدًا، والأنواع بتشتغل تلقائيًا في TypeScript.",
+ "termEn": "Prisma",
+ "why": "المخطط الواحد بيخلي قاعدة البيانات والكود متسقين، والهجرات مسجلة كملفات قابلة للمراجعة.\n\nلكن التوليد خطوة إلزامية: من غير prisma generate العميل مش موجود، وده أشهر خطأ في البداية.",
+ "analogy": {
+  "text": "فكّر في schema.prisma كأنه عقد بين الكود والقاعدة: الأداة بتقرأ العقد وتولّد مترجمًا يعرف كل الأسماء.\n\nلو غيّرت العقد، لازم تعيد التوليد.",
+  "examples": [
+   {
+    "scene": "عقد مكتوب.",
+    "maps": "schema.prisma."
+   },
+   {
+    "scene": "مترجم متولد.",
+    "maps": "prisma generate."
+   },
+   {
+    "scene": "تعديل موثق.",
+    "maps": "migration."
+   }
+  ],
+  "diagram": "schema.prisma → prisma generate → client → SQL",
+  "limits": "العميل المولّد لازم يتولد في كل بيئة تثبيت. والاستعلامات الغريبة أحيانًا محتاجة $queryRaw. والـmigrations محتاجة مراجعة قبل الإنتاج."
+ },
+ "terms": [
+  {
+   "ar": "مخطط",
+   "en": "schema",
+   "meaning": "تعريف البيانات في ملف."
+  },
+  {
+   "ar": "توليد",
+   "en": "generate",
+   "meaning": "إنشاء العميل من المخطط."
+  },
+  {
+   "ar": "هجرة",
+   "en": "migration",
+   "meaning": "تغيير مخطط مسجل."
+  },
+  {
+   "ar": "عميل",
+   "en": "client",
+   "meaning": "كائن الاستعلامات المولد."
+  }
+ ],
+ "syntax": {
+  "code": "// schema.prisma\nmodel Book {\n  id    Int    @id @default(autoincrement())\n  title String\n  price Int\n  author Author @relation(fields: [authorId], references: [id])\n  authorId Int\n}\n\n// code\nconst books = await prisma.book.findMany({\n  where: { price: { gte: 100 } },\n  orderBy: { price: \"desc\" },\n  take: 10,\n  select: { id: true, title: true }\n});",
+  "lang": "js",
+  "notes": [
+   "model بيتعرف في المخطط.",
+   "findMany بترجع وعدًا.",
+   "select لاختيار الحقول.",
+   "take بدل limit."
+  ]
+ },
+ "examples": [
+  {
+   "title": "قراءة المخطط",
+   "difficulty": "easy",
+   "objective": "تستخرج حقول نموذج من المخطط.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "setup": "بدون حزم",
+   "code": "const schema = `\nmodel Book {\n  id    Int    @id @default(autoincrement())\n  title String\n  price Int\n}\n`;\n\nconst block = schema.match(/model Book \\{([\\s\\S]*?)\\}/)[1];\nconst fields = block.trim().split(\"\\n\").map((l) => l.trim().split(/\\s+/)[0]).filter(Boolean);\nconsole.log(fields.join(\",\"));\nconsole.log(fields.length);",
+   "lines": [
+    [
+     "model Book",
+     "تعريف جدول."
+    ],
+    [
+     "استخراج الحقول",
+     "أول كلمة في كل سطر."
+    ],
+    [
+     "length",
+     "عدد الحقول."
+    ]
+   ],
+   "output": "id,title,price\n3",
+   "experiments": [
+    {
+     "change": "أضف حقلًا",
+     "result": "العدد يزيد."
+    },
+    {
+     "change": "أضف @id",
+     "result": "السطر يبقى المفتاح الأساسي."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "شكل الاستعلام",
+   "difficulty": "medium",
+   "objective": "تبني استعلامًا وتفلتره محليًا.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "setup": "بدون حزم",
+   "code": "const query = { where: { price: { gte: 100 } }, orderBy: { price: \"desc\" }, take: 2 };\n\nconst books = [\n  { id: 1, title: \"A\", price: 150 },\n  { id: 2, title: \"B\", price: 90 },\n  { id: 3, title: \"C\", price: 300 },\n  { id: 4, title: \"D\", price: 200 }\n];\n\nconst out = books\n  .filter((b) => b.price >= query.where.price.gte)\n  .sort((a, b) => (query.orderBy.price === \"desc\" ? b.price - a.price : a.price - b.price))\n  .slice(0, query.take);\n\nconsole.log(JSON.stringify(query));\nconsole.log(out.map((b) => b.title).join(\",\"));",
+   "lines": [
+    [
+     "where.gte",
+     "شرط أكبر أو يساوي."
+    ],
+    [
+     "orderBy",
+     "ترتيب."
+    ],
+    [
+     "take",
+     "عدد النتائج."
+    ]
+   ],
+   "output": "{\"where\":{\"price\":{\"gte\":100}},\"orderBy\":{\"price\":\"desc\"},\"take\":2}\nC,D",
+   "experiments": [
+    {
+     "change": "استخدم take: 1",
+     "result": "نتيجة واحدة."
+    },
+    {
+     "change": "استخدم lte",
+     "result": "شرط أصغر أو يساوي."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "select وinclude",
+   "difficulty": "medium",
+   "objective": "تختار الحقول والعلاقات.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "setup": "بدون حزم",
+   "code": "const row = { id: 1, title: \"Node\", price: 150, author: { id: 9, name: \"محمود\" } };\n\nconst select = { id: true, title: true };\nconst included = { author: true };\n\nconst projected = Object.fromEntries(Object.keys(select).filter((k) => select[k]).map((k) => [k, row[k]]));\nconst withAuthor = { ...projected, author: included.author ? row.author.name : undefined };\n\nconsole.log(JSON.stringify(projected));\nconsole.log(JSON.stringify(withAuthor));",
+   "lines": [
+    [
+     "select",
+     "الحقول الراجعة."
+    ],
+    [
+     "include",
+     "العلاقة المرافقة."
+    ],
+    [
+     "Object.fromEntries",
+     "بناء الكائن."
+    ]
+   ],
+   "output": "{\"id\":1,\"title\":\"Node\"}\n{\"id\":1,\"title\":\"Node\",\"author\":\"محمود\"}",
+   "experiments": [
+    {
+     "change": "أضف price: true",
+     "result": "السعر يظهر."
+    },
+    {
+     "change": "استخدم select داخل include",
+     "result": "حقول العلاقة محددة."
+    }
+   ],
+   "related": []
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "نسيان generate",
+   "lang": "js",
+   "wrong": "const { PrismaClient } = require(\"@prisma/client\");\nconst prisma = new PrismaClient();",
+   "whyWrong": "العميل مش متولد، فبيبقى غير مهيأ.",
+   "error": "@prisma/client did not initialize yet.",
+   "right": "npx prisma generate\n// ثم شغل الكود",
+   "prevent": "شغّل generate بعد التثبيت وأي تعديل مخطط."
+  },
+  {
+   "title": "تعديل القاعدة يدويًا",
+   "lang": "js",
+   "wrong": "ALTER TABLE books ADD COLUMN x int;",
+   "whyWrong": "المخطط والهجرة مش متزامنين.",
+   "error": "اختلاف بين الكود والقاعدة.",
+   "right": "عدّل schema.prisma ثم npx prisma migrate dev --name add_x",
+   "prevent": "كل تغيير من المخطط."
+  },
+  {
+   "title": "جلب كل الحقول دائمًا",
+   "lang": "js",
+   "wrong": "await prisma.book.findMany();",
+   "whyWrong": "بيجيب بيانات كبيرة مش محتاجها.",
+   "error": "ردود ثقيلة وأداء أبطأ.",
+   "right": "await prisma.book.findMany({ select: { id: true, title: true } });",
+   "prevent": "استخدم select أو include بحسب الحاجة."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "did not initialize yet",
+   "meaning": "مفيش generate.",
+   "fix": "npx prisma generate."
+  },
+  {
+   "error": "P2002",
+   "meaning": "تكرار في حقل فريد.",
+   "fix": "عالجه كتعارض 409."
+  },
+  {
+   "error": "P2025",
+   "meaning": "سجل غير موجود للتحديث أو الحذف.",
+   "fix": "تحقق من المعرّف ورد 404."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "المخطط مصدر الحقيقة.",
+   "generate بعد كل تعديل.",
+   "select أو include صريح."
+  ],
+  "should": [
+   "راجع ملفات الهجرة قبل التطبيق.",
+   "أخفِ DATABASE_URL في متغير بيئة.",
+   "أغلق العميل عند الإيقاف."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "Prisma",
+   "b": "Sequelize",
+   "when": "Prisma بتوليد أنواع قوي، وSequelize أنضج في بعض الحالات القديمة."
+  },
+  {
+   "a": "select",
+   "b": "include",
+   "when": "الأول حقول، والتاني علاقات."
+  },
+  {
+   "a": "migrate dev",
+   "b": "db push",
+   "when": "الأول يسجل هجرة، والتاني يطبق مباشرة للتطوير السريع."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اقرأ حقول نموذج من المخطط.",
+   "hint": "split",
+   "lang": "js",
+   "solution": "schema.match(/model Book \\{([\\s\\S]*?)\\}/)[1]"
+  },
+  {
+   "level": "medium",
+   "task": "ابنِ استعلام findMany بشرط وترتيب.",
+   "hint": "where/orderBy",
+   "lang": "js",
+   "solution": "{ where: { price: { gte: 100 } }, orderBy: { price: \"desc\" }, take: 10 }"
+  },
+  {
+   "level": "hard",
+   "task": "اختر حقولًا محددة فقط.",
+   "hint": "select",
+   "lang": "js",
+   "solution": "{ select: { id: true, title: true } }"
+  },
+  {
+   "level": "real",
+   "task": "راجع مخطط Prisma في مشروعك وأضف select للاستعلامات الثقيلة.",
+   "hint": "select",
+   "lang": "js",
+   "solution": "حدد الحقول المستخدمة فعلًا في كل استعلام وأضفها في select."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيولّد عميل Prisma؟",
+   "options": [
+    "prisma migrate",
+    "prisma generate",
+    "prisma studio",
+    "prisma format"
+   ],
+   "answer": 1,
+   "whyRight": "generate.",
+   "whyWrong": [
+    "ده هجرة.",
+    "صح.",
+    "ده واجهة.",
+    "ده تنسيق."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "تعديل الجدول يدويًا في القاعدة متوافق مع Prisma.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "لازم من المخطط والهجرة.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه معنى P2002؟",
+   "options": [
+    "سجل غير موجود",
+    "تكرار فريد",
+    "خطأ اتصال",
+    "صلاحية"
+   ],
+   "answer": 1,
+   "whyRight": "تكرار في حقل فريد.",
+   "whyWrong": [
+    "ده P2025.",
+    "صح.",
+    "ده P1001.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "fill",
+   "q": "أكمل لعدد النتائج: findMany({ ____: 10 })",
+   "answer": 0,
+   "options": [],
+   "whyRight": "الصح take.",
+   "modelAnswer": "findMany({ take: 10 })"
+  },
+  {
+   "type": "explain",
+   "q": "اشرح ليه Prisma بيحتاج خطوة توليد.",
+   "answer": 0,
+   "whyRight": "لأن العميل بيتولد من المخطط ليعرف الأنواع والجداول.",
+   "options": [],
+   "modelAnswer": "Prisma بيقرأ schema.prisma ويولّد كود عميل مكتوب بلغة تعرف كل نموذج وحقله وأنواعه. عشان كده الكود بياخد إكمالًا وأخطاء أنواع وقت الكتابة. ولو المخطط اتغير ومشغلتش generate، العميل القديم مش هيعرف التغيير، وده سبب الخطأ الشائع did not initialize yet."
+  }
+ ],
+ "miniProject": {
+  "title": "نموذج Prisma",
+  "goal": "تكتب مخططًا وتستخرج حقوله وتبني استعلامًا.",
+  "requirements": [
+   "مخطط بجدولين وعلاقة.",
+   "استخراج الحقول.",
+   "استعلام where وorderBy وtake.",
+   "select صريح."
+  ],
+  "steps": [
+   "اكتب المخطط.",
+   "اقرأ الحقول.",
+   "ابنِ الاستعلام.",
+   "اختبر."
+  ],
+  "lang": "js",
+  "starter": "const schema = `model Book { ... }`;\n// اقرأ الحقول",
+  "solution": "const schema = `\nmodel Author {\n  id    Int    @id @default(autoincrement())\n  name  String\n  books Book[]\n}\n\nmodel Book {\n  id       Int    @id @default(autoincrement())\n  title    String\n  price    Int\n  author   Author @relation(fields: [authorId], references: [id])\n  authorId Int\n}\n`;\n\nconst fieldsOf = (name) => {\n  const block = schema.match(new RegExp(`model ${name} \\\\{([\\\\s\\\\S]*?)\\\\}`))[1];\n  return block.trim().split(\"\\n\").map((l) => l.trim().split(/\\s+/)[0]).filter(Boolean);\n};\n\nconst query = { where: { price: { gte: 100 } }, orderBy: { price: \"desc\" }, take: 2, select: { id: true, title: true } };\nconsole.log(fieldsOf(\"Book\").join(\",\"));\nconsole.log(JSON.stringify(query));",
+  "solutionNotes": "الحقول مستخرجة من المخطط، والاستعلام فيه شرط وترتيب وحد وحقول محددة.",
+  "improvements": [
+   "شغّل prisma generate مع مخطط حقيقي.",
+   "أضف migration.",
+   "أضف علاقة include.",
+   "أضف اختبارات."
+  ],
+  "deliverable": "ملف prisma-notes.js + مخطط schema.prisma."
+ },
+ "summary": [
+  "Prisma بيعتمد على schema.prisma.",
+  "generate بيولّد العميل.",
+  "migrate بيسجل تغييرات المخطط.",
+  "select وinclude للتحكم في النتيجة.",
+  "findMany بترجع وعدًا."
+ ],
+ "checklist": [
+  "أقرأ المخطط.",
+  "أستخدم العميل.",
+  "أحدد الحقول.",
+  "أدير الهجرات."
+ ],
+ "glossary": [
+  {
+   "ar": "مخطط",
+   "en": "schema",
+   "meaning": "تعريف البيانات."
+  },
+  {
+   "ar": "توليد",
+   "en": "generate",
+   "meaning": "إنشاء العميل."
+  },
+  {
+   "ar": "هجرة",
+   "en": "migration",
+   "meaning": "تغيير مخطط مسجل."
+  }
+ ],
+ "references": [
+  {
+   "title": "Prisma — Getting started",
+   "url": "https://www.prisma.io/docs/getting-started"
+  },
+  {
+   "title": "Prisma — Schema reference",
+   "url": "https://www.prisma.io/docs/orm/prisma-schema"
+  }
+ ],
+ "nextLessonId": "nodejs_roadmap/database_design/relationships",
+ "contentVersion": "3.0"
+}

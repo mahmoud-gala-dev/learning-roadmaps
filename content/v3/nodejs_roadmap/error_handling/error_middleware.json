@@ -1,0 +1,466 @@
+{
+ "id": "nodejs_roadmap/error_handling/error_middleware",
+ "roadmapId": "nodejs_roadmap",
+ "sectionId": "nodejs_express",
+ "topicId": "error_handling",
+ "lessonId": "error_middleware",
+ "slug": "error-middleware",
+ "titleAr": "ميدلوير الأخطاء",
+ "titleEn": "Error Middleware",
+ "difficulty": "intermediate",
+ "level": 4,
+ "estimatedMinutes": 30,
+ "prerequisites": [
+  "nodejs_roadmap/routing_advanced/express_router"
+ ],
+ "objectives": [
+  "تكتب معالج أخطاء بأربع وسائط.",
+  "تمرر الخطأ بـnext(err).",
+  "ترتب معالجات متعددة.",
+  "تخفي التفاصيل في الإنتاج.",
+  "تضيف 404 قبل معالج الأخطاء."
+ ],
+ "introduction": "معالج الأخطاء في Express ميدلوير بأربع وسائط، ومكانه آخر السلسلة. كل خطأ متبعت بـnext(err) بيوصله.\n\nالهدف إن كل خطأ يتحول لرد منظم بكود مناسب، بدل صفحة HTML افتراضية أو طلب معلّق.",
+ "what": "الشكل: app.use((err, req, res, next) => { ... }).\n\nمصادر الأخطاء: next(err) من أي ميدلوير، أو خطأ متزامن في مسار، أو رفض وعد في Express 5.\n\nولو حطيت أربع وسائط، Express بيعرفها كمعالج أخطاء. وتقدر تحط أكثر من واحد، وكل واحد ينادي next(err) لو عايز يمرر للتالي.\n\nوقبل معالج الأخطاء تحط ميدلوير 404 عادية (ثلاث وسائط).",
+ "termEn": "error-handling middleware",
+ "why": "من غير معالج أخطاء، Express بيرد بـHTML فيه stack trace، وده بيسرب تفاصيل داخلية ومش مفيد لعميل API.\n\nوالمعالج الموحد بيخلي شكل الأخطاء ثابتًا، ويسهل اللوج والمراقبة.",
+ "analogy": {
+  "text": "فكّر في معالج الأخطاء كقسم شكاوى في خدمة العملاء: أي مشكلة بتتحول لتذكرة برقم ورد واضح للعميل.\n\nوالقسم مش بيقول للعميل تفاصيل داخلية، لكن بيسجلها للفريق.",
+  "examples": [
+   {
+    "scene": "تذكرة برقم.",
+    "maps": "رد موحد بكود."
+   },
+   {
+    "scene": "تحويل الشكوى لقسم أعلى.",
+    "maps": "next(err)."
+   },
+   {
+    "scene": "تسجيل داخلي.",
+    "maps": "console.error أو لوج."
+   }
+  ],
+  "diagram": "مسار → next(err) → معالج 1 → next(err) → معالج 2 → رد",
+  "limits": "معالج الأخطاء لازم يكون آخر حاجة بعد المسارات و404. والخطأ المتزامن في ميدلوير قبل next بيتمسك، لكن الخطأ داخل setTimeout مش بيتمسك. ومتحطش stack في رد الإنتاج."
+ },
+ "terms": [
+  {
+   "ar": "معالج أخطاء",
+   "en": "error handler",
+   "meaning": "ميدلوير بأربع وسائط."
+  },
+  {
+   "ar": "مرر",
+   "en": "forward",
+   "meaning": "تمرير الخطأ للتالي بـnext."
+  },
+  {
+   "ar": "سرب",
+   "en": "leak",
+   "meaning": "كشف تفاصيل داخلية للعميل."
+  },
+  {
+   "ar": "كود حالة",
+   "en": "status code",
+   "meaning": "رقم HTTP للنتيجة."
+  }
+ ],
+ "syntax": {
+  "code": "app.use((req, res) => res.status(404).json({ error: \"غير موجود\" }));\n\napp.use((err, req, res, next) => {\n  console.error(err);\n  const status = err.status || 500;\n  res.status(status).json({ error: status === 500 ? \"خطأ داخلي\" : err.message });\n});",
+  "lang": "js",
+  "notes": [
+   "أربع وسائط = معالج أخطاء.",
+   "404 قبل المعالج.",
+   "الحالة من err.status.",
+   "متفصحش عن التفاصيل في 500."
+  ]
+ },
+ "examples": [
+  {
+   "title": "معالج أساسي",
+   "difficulty": "easy",
+   "objective": "تلتقط خطأ وترد بكود.",
+   "lang": "js",
+   "run": false,
+   "runtime": "node",
+   "setup": "npm install express",
+   "code": "const express = require(\"express\");\nconst app = express();\n\napp.get(\"/fail\", (req, res, next) => next(new Error(\"فشل\")));\n\napp.use((err, req, res, next) => res.status(500).json({ error: err.message }));\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  const res = await fetch(`http://127.0.0.1:${port}/fail`);\n  console.log(res.status, await res.text());\n  server.close();\n});",
+   "lines": [
+    [
+     "next(new Error(...))",
+     "تمرير الخطأ."
+    ],
+    [
+     "(err, req, res, next)",
+     "معالج الأخطاء."
+    ],
+    [
+     "500",
+     "كود موحد."
+    ]
+   ],
+   "output": "500 {\"error\":\"فشل\"}",
+   "experiments": [
+    {
+     "change": "شيل المعالج",
+     "result": "رد HTML افتراضي فيه stack."
+    },
+    {
+     "change": "استخدم err.status",
+     "result": "تقدر تحدد كودًا مخصصًا."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "404 قبل المعالج",
+   "difficulty": "medium",
+   "objective": "ترتب 404 ومعالج الأخطاء.",
+   "lang": "js",
+   "run": false,
+   "runtime": "node",
+   "setup": "npm install express",
+   "code": "const express = require(\"express\");\nconst app = express();\n\napp.get(\"/ok\", (req, res) => res.json({ ok: true }));\n\napp.use((req, res) => res.status(404).json({ error: \"غير موجود\", path: req.path }));\n\napp.use((err, req, res, next) => res.status(err.status || 500).json({ error: err.message }));\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  for (const p of [\"/ok\", \"/missing\"]) {\n    const res = await fetch(`http://127.0.0.1:${port}${p}`);\n    console.log(p, res.status, await res.text());\n  }\n  server.close();\n});",
+   "lines": [
+    [
+     "app.use بثلاث وسائط",
+     "ميدلوير 404 عادية."
+    ],
+    [
+     "app.use بأربع",
+     "معالج الأخطاء."
+    ],
+    [
+     "الترتيب",
+     "404 قبل المعالج."
+    ]
+   ],
+   "output": "/ok 200 {\"ok\":true}\n/missing 404 {\"error\":\"غير موجود\",\"path\":\"/missing\"}",
+   "experiments": [
+    {
+     "change": "انقل 404 بعد المعالج",
+     "result": "مش هتشتغل لأن المعالج بياخد الأخطاء فقط."
+    },
+    {
+     "change": "اجعل 404 تنادي next(err)",
+     "result": "الخطأ يروح للمعالج برد موحد."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "معالجان متتاليان",
+   "difficulty": "medium",
+   "objective": "تمرر الخطأ بين معالجين.",
+   "lang": "js",
+   "run": false,
+   "runtime": "node",
+   "setup": "npm install express",
+   "code": "const express = require(\"express\");\nconst app = express();\n\napp.get(\"/boom\", (req, res, next) => next(Object.assign(new Error(\"خطأ متوقع\"), { status: 400 })));\n\napp.use((err, req, res, next) => {\n  console.log(\"معالج 1:\", err.message);\n  if (err.status === 400) return res.status(400).json({ error: err.message });\n  next(err);\n});\n\napp.use((err, req, res, next) => {\n  console.log(\"معالج 2:\", err.message);\n  res.status(500).json({ error: \"خطأ داخلي\" });\n});\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  const res = await fetch(`http://127.0.0.1:${port}/boom`);\n  console.log(res.status, await res.text());\n  server.close();\n});",
+   "lines": [
+    [
+     "err.status = 400",
+     "خطأ متوقع بحالة محددة."
+    ],
+    [
+     "next(err)",
+     "تمرير للتالي."
+    ],
+    [
+     "معالج 2",
+     "شبكة أمان للأخطاء غير المتوقعة."
+    ]
+   ],
+   "output": "معالج 1: خطأ متوقع\n400 {\"error\":\"خطأ متوقع\"}",
+   "experiments": [
+    {
+     "change": "ارفع الخطأ بدون status",
+     "result": "معالج 1 يمرره لمعالج 2 فيرد 500."
+    },
+    {
+     "change": "شيل معالج 2",
+     "result": "الخطأ غير المتوقع بيرجع لمعالج Express الافتراضي."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "إخفاء التفاصيل في الإنتاج",
+   "difficulty": "hard",
+   "objective": "تفصل رسالة التطوير عن الإنتاج.",
+   "lang": "js",
+   "run": false,
+   "runtime": "node",
+   "setup": "npm install express",
+   "code": "const express = require(\"express\");\nconst app = express();\nconst isDev = process.env.NODE_ENV !== \"production\";\n\napp.get(\"/boom\", (req, res, next) => next(new Error(\"تفاصيل داخلية سرية\")));\n\napp.use((err, req, res, next) => {\n  const status = err.status || 500;\n  const body = { error: status === 500 ? \"خطأ داخلي\" : err.message };\n  if (isDev) body.detail = err.message;\n  res.status(status).json(body);\n});\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  const res = await fetch(`http://127.0.0.1:${port}/boom`);\n  console.log(res.status, await res.text());\n  server.close();\n});",
+   "lines": [
+    [
+     "isDev",
+     "فحص البيئة."
+    ],
+    [
+     "error ثابت",
+     "رسالة عامة للعميل."
+    ],
+    [
+     "detail في التطوير",
+     "تفاصيل للتشخيص فقط."
+    ]
+   ],
+   "output": "500 {\"error\":\"خطأ داخلي\",\"detail\":\"تفاصيل داخلية سرية\"}",
+   "experiments": [
+    {
+     "change": "شغّل بـNODE_ENV=production",
+     "result": "الرد يبقى بدون detail."
+    },
+    {
+     "change": "اترك stack في الرد",
+     "result": "تسريب مسارات وأسماء ملفات."
+    }
+   ],
+   "related": []
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "معالج بثلاث وسائط",
+   "lang": "js",
+   "wrong": "app.use((err, req, res) => { res.status(500).end(); });",
+   "whyWrong": "مش معالج أخطاء لأنه ناقص next.",
+   "error": "الأخطاء بترجع للافتراضي.",
+   "right": "app.use((err, req, res, next) => { res.status(500).end(); });",
+   "prevent": "اكتب الأربع وسائط كاملة."
+  },
+  {
+   "title": "معالج قبل المسارات",
+   "lang": "js",
+   "wrong": "app.use(errorHandler);\napp.get(\"/x\", h);",
+   "whyWrong": "معالج الأخطاء في الأول مش هيستقبل أخطاء المسارات اللي بعده.",
+   "error": "أخطاء غير معالجة.",
+   "right": "app.get(\"/x\", h);\napp.use(errorHandler);",
+   "prevent": "المعالج آخر السلسلة."
+  },
+  {
+   "title": "كشف stack للعميل",
+   "lang": "js",
+   "wrong": "res.status(500).json({ stack: err.stack });",
+   "whyWrong": "بيسرب مسارات وأسماء ملفات.",
+   "error": "تسريب معلومات.",
+   "right": "res.status(500).json({ error: \"خطأ داخلي\" });",
+   "prevent": "التفاصيل في اللوج فقط."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الخطأ مش بيتعالج",
+   "meaning": "المعالج قبل المسار أو بثلاث وسائط.",
+   "fix": "انقله للآخر واكتب أربع وسائط."
+  },
+  {
+   "error": "HTML بدل JSON",
+   "meaning": "مفيش معالج أخطاء.",
+   "fix": "أضف معالجًا موحدًا."
+  },
+  {
+   "error": "404 غلط",
+   "meaning": "ميدلوير 404 قبل الراوترات.",
+   "fix": "انقلها بعد المسارات."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "معالج أخطاء موحد في الآخر.",
+   "404 قبله.",
+   "متفصحش عن stack."
+  ],
+  "should": [
+   "استخدم err.status للحالة.",
+   "سجّل الخطأ مع معرّف الطلب.",
+   "اختبر ردود الأخطاء."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "next()",
+   "b": "next(err)",
+   "when": "الأول يكمل، والتاني يروح لمعالج الأخطاء."
+  },
+  {
+   "a": "معالج واحد",
+   "b": "معالجات متتالية",
+   "when": "المتتالية للأخطاء المتوقعة ثم العامة."
+  },
+  {
+   "a": "404",
+   "b": "500",
+   "when": "الأول مورد غير موجود، والتاني خطأ سيرفر."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أضف معالج أخطاء يرد 500 JSON.",
+   "hint": "أربع وسائط",
+   "lang": "js",
+   "solution": "app.use((err,req,res,next)=>res.status(500).json({error:\"خطأ داخلي\"}));"
+  },
+  {
+   "level": "medium",
+   "task": "أضف 404 قبل المعالج.",
+   "hint": "app.use",
+   "lang": "js",
+   "solution": "app.use((req,res)=>res.status(404).json({error:\"غير موجود\"}));"
+  },
+  {
+   "level": "hard",
+   "task": "مرر الخطأ بين معالجين حسب الحالة.",
+   "hint": "next(err)",
+   "lang": "js",
+   "solution": "if (err.status===400) return res.status(400).json({error:err.message}); next(err);"
+  },
+  {
+   "level": "real",
+   "task": "راجع مشروعك وتأكد إن الردود ما بتسربش stack.",
+   "hint": "NODE_ENV",
+   "lang": "js",
+   "solution": "راجع معالج الأخطاء واستخدم رسالة عامة في 500."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "كام وسيط بيعرّفوا معالج أخطاء؟",
+   "options": [
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "answer": 2,
+   "whyRight": "أربع: err, req, res, next.",
+   "whyWrong": [
+    "لأ.",
+    "ده ميدلوير عادية.",
+    "صح.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "معالج الأخطاء لازم يتسجل قبل المسارات.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "لازم بعدهم.",
+   "whyWrong": [
+    "لأ، بعدهم.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه اللي يحصل لو شيلنا معالج الأخطاء؟",
+   "options": [
+    "الطلب يعلّق",
+    "رد HTML افتراضي",
+    "404",
+    "200"
+   ],
+   "answer": 1,
+   "whyRight": "Express بيرد بصفحة خطأ افتراضية.",
+   "whyWrong": [
+    "مش بيعلّق.",
+    "صح.",
+    "مش 404.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "fill",
+   "q": "أكمل لتمرير خطأ: return ____(err);",
+   "answer": 0,
+   "options": [],
+   "whyRight": "الصح next.",
+   "modelAnswer": "return next(err);"
+  },
+  {
+   "type": "explain",
+   "q": "اشرح ليه بنخفي تفاصيل الخطأ في الإنتاج.",
+   "answer": 0,
+   "whyRight": "لأن التفاصيل بتكشف بنية الكود وبتساعد المهاجم.",
+   "options": [],
+   "modelAnswer": "رسائل الأخطاء التفصيلية وstack trace بيكشفوا مسارات الملفات وأسماء الدوال وإصدارات المكتبات. المهاجم بيستخدم المعلومات دي لتحديد نقاط ضعف. عشان كده الرد للعميل بيبقى عامًا، والتفاصيل بتتسجل في اللوج الداخلي فقط."
+  }
+ ],
+ "miniProject": {
+  "title": "أخطاء موحدة",
+  "goal": "تبني تطبيق بردود أخطاء موحدة و404 وبيئة تطوير.",
+  "requirements": [
+   "مسار بيرمي خطأ متوقع.",
+   "ميدلوير 404.",
+   "معالج أخطاء موحد.",
+   "إخفاء التفاصيل في الإنتاج."
+  ],
+  "steps": [
+   "عرّف المسارات.",
+   "أضف 404.",
+   "أضف المعالج.",
+   "اختبر الحالات."
+  ],
+  "lang": "js",
+  "starter": "const express = require(\"express\");\nconst app = express();\n// أضف المسارات والمعالجات",
+  "solution": "const express = require(\"express\");\nconst app = express();\nconst isDev = process.env.NODE_ENV !== \"production\";\n\napp.get(\"/ok\", (req, res) => res.json({ ok: true }));\napp.get(\"/bad\", (req, res, next) => next(Object.assign(new Error(\"طلب غير صالح\"), { status: 400 })));\napp.get(\"/boom\", (req, res, next) => next(new Error(\"خطأ داخلي سري\")));\n\napp.use((req, res) => res.status(404).json({ error: \"غير موجود\" }));\n\napp.use((err, req, res, next) => {\n  const status = err.status || 500;\n  const body = { error: status === 500 ? \"خطأ داخلي\" : err.message };\n  if (isDev) body.detail = err.message;\n  res.status(status).json(body);\n});\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  for (const p of [\"/ok\", \"/bad\", \"/boom\", \"/nope\"]) {\n    const res = await fetch(`http://127.0.0.1:${port}${p}`);\n    console.log(p, res.status, await res.text());\n  }\n  server.close();\n});",
+  "solutionNotes": "المسارات أولًا، ثم 404، ثم معالج الأخطاء. الحالة من err.status والتفاصيل في التطوير فقط.",
+  "improvements": [
+   "أضف معرّف طلب في الرد.",
+   "سجّل الأخطاء في ملف.",
+   "أضف رموز أخطاء.",
+   "أضف اختبارات."
+  ],
+  "deliverable": "ملف errors.js + مخرجات الاختبار."
+ },
+ "summary": [
+  "معالج الأخطاء أربع وسائط.",
+  "next(err) بتمرر الخطأ.",
+  "404 قبل المعالج.",
+  "معالجات متتالية للأخطاء المتوقعة.",
+  "متفصحش عن التفاصيل."
+ ],
+ "checklist": [
+  "أكتب معالج أخطاء موحدًا.",
+  "أرتب 404.",
+  "أمرر بين معالجين.",
+  "أخفي التفاصيل."
+ ],
+ "glossary": [
+  {
+   "ar": "تمرير",
+   "en": "forward",
+   "meaning": "نقل الخطأ بـnext."
+  },
+  {
+   "ar": "سرب",
+   "en": "leak",
+   "meaning": "كشف تفاصيل داخلية."
+  },
+  {
+   "ar": "حالة",
+   "en": "status",
+   "meaning": "كود HTTP للرد."
+  }
+ ],
+ "references": [
+  {
+   "title": "Express — Error handling",
+   "url": "https://expressjs.com/en/guide/error-handling.html"
+  },
+  {
+   "title": "Express — Production best practices: errors",
+   "url": "https://expressjs.com/en/advanced/best-practice-performance.html"
+  }
+ ],
+ "nextLessonId": "nodejs_roadmap/error_handling/async_errors",
+ "contentVersion": "3.0"
+}

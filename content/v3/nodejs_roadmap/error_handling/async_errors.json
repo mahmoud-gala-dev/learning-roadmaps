@@ -1,0 +1,466 @@
+{
+ "id": "nodejs_roadmap/error_handling/async_errors",
+ "roadmapId": "nodejs_roadmap",
+ "sectionId": "nodejs_express",
+ "topicId": "error_handling",
+ "lessonId": "async_errors",
+ "slug": "async-errors",
+ "titleAr": "أخطاء غير متزامنة",
+ "titleEn": "Async Errors",
+ "difficulty": "intermediate",
+ "level": 4,
+ "estimatedMinutes": 25,
+ "prerequisites": [
+  "nodejs_roadmap/error_handling/error_middleware"
+ ],
+ "objectives": [
+  "تعرف سلوك Express 5 مع الوعود.",
+  "تلتقط خطأ await بـtry/catch.",
+  "تستخدم غلافًا للتوافق مع Express 4.",
+  "تمرر حالة مخصصة مع الخطأ.",
+  "تميز حدود async اللي مش بتتمسك."
+ ],
+ "introduction": "كل شيء في Node غير متزامن، وأخطاء الوعود مكانها مش واضح في الأول: هل تمسكها Express ولا لازم تعملها بنفسك؟\n\nالإجابة بتعتمد على الإصدار: Express 5 بيلتقط رفض الوعود تلقائيًا، وExpress 4 محتاج مساعدة.",
+ "what": "في Express 5: أي رفض وعد في مسار بيتحول لـnext(err) تلقائيًا، فمعالج الأخطاء بيستقبله.\n\nفي Express 4: لازم try/catch مع next(err) أو غلاف:\nconst wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);\n\nوحدود مهمة: الخطأ داخل setTimeout أو callback خارج الوعد مش بيتمسك، لأن Express مش شايفه.",
+ "termEn": "async error handling",
+ "why": "الخطأ غير الملتقط بيعلّق الطلب أو بيوقع العملية، والاتنين أسوأ من رد خطأ واضح.\n\nومعرفة الفرق بين Express 4 و5 بتمنع سلوك مفاجئ لما تطور أو تنقل المشروع.",
+ "analogy": {
+  "text": "فكّر في الغلاف كشبكة أمان تحت العامل: أي وقوع بيتمسك وينزل بسلام لمعالج الأخطاء.\n\nلكن لو العامل خرج بره المبنى (setTimeout)، الشبكة مش هتلحقه.",
+  "examples": [
+   {
+    "scene": "شبكة تحت العامل.",
+    "maps": "wrap."
+   },
+   {
+    "scene": "العامل بيقول إنه وقع.",
+    "maps": "try/catch + next(err)."
+   },
+   {
+    "scene": "وقوع بره المبنى.",
+    "maps": "خطأ داخل setTimeout."
+   }
+  ],
+  "diagram": "handler async → رفض الوعد → Express 5: next(err) تلقائيًا | Express 4: wrap",
+  "limits": "الغلاف مش بيمسك الأخطاء داخل callbacks خارجية أو مؤقتات. ولازم معالج أخطاء مسجل، وإلا الرد الافتراضي هو اللي بيظهر."
+ },
+ "terms": [
+  {
+   "ar": "رفض",
+   "en": "rejection",
+   "meaning": "فشل وعد."
+  },
+  {
+   "ar": "غلاف",
+   "en": "wrapper",
+   "meaning": "دالة بتلف دالة."
+  },
+  {
+   "ar": "حد async",
+   "en": "async boundary",
+   "meaning": "نقطة خروج من سلسلة الوعود."
+  },
+  {
+   "ar": "غير ملتقط",
+   "en": "uncaught",
+   "meaning": "خطأ مفيش كود مسكه."
+  }
+ ],
+ "syntax": {
+  "code": "// Express 5: تلقائي\napp.get(\"/a\", async (req, res) => { throw new Error(\"x\"); });\n\n// صريح\napp.get(\"/b\", async (req, res, next) => {\n  try { await work(); } catch (e) { next(e); }\n});\n\n// غلاف للتوافق\nconst wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);\napp.get(\"/c\", wrap(async (req, res) => { await work(); }));",
+  "lang": "js",
+  "notes": [
+   "Express 5 بيلتقط الرفض.",
+   "try/catch تحكم صريح.",
+   "الغلاف للتوافق.",
+   "المؤقتات خارج السلسلة."
+  ]
+ },
+ "examples": [
+  {
+   "title": "Express 5 تلقائيًا",
+   "difficulty": "easy",
+   "objective": "تشوف رفض وعد بيوصل للمعالج.",
+   "lang": "js",
+   "run": false,
+   "runtime": "node",
+   "setup": "npm install express (5.x)",
+   "code": "const express = require(\"express\");\nconst app = express();\n\napp.get(\"/boom\", async (req, res) => {\n  await new Promise((r) => setTimeout(r, 5));\n  throw new Error(\"فشل غير متزامن\");\n});\n\napp.use((err, req, res, next) => res.status(500).json({ error: err.message }));\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  const res = await fetch(`http://127.0.0.1:${port}/boom`);\n  console.log(res.status, await res.text());\n  server.close();\n});",
+   "lines": [
+    [
+     "async handler",
+     "بيرجع وعد."
+    ],
+    [
+     "throw بعد await",
+     "رفض وعد."
+    ],
+    [
+     "Express 5",
+     "بيحوله لـnext(err)."
+    ]
+   ],
+   "output": "500 {\"error\":\"فشل غير متزامن\"}",
+   "experiments": [
+    {
+     "change": "جرّبه على Express 4",
+     "result": "الطلب بيعلّق لأن الرفض مش بيتحول."
+    },
+    {
+     "change": "استخدم wrap",
+     "result": "يشتغل في الإصدارين."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "try/catch مع next",
+   "difficulty": "medium",
+   "objective": "تتحكم في الخطأ صريحًا.",
+   "lang": "js",
+   "run": false,
+   "runtime": "node",
+   "setup": "npm install express",
+   "code": "const express = require(\"express\");\nconst app = express();\n\nasync function findUser(id) {\n  if (id !== \"1\") throw Object.assign(new Error(\"المستخدم غير موجود\"), { status: 404 });\n  return { id: 1, name: \"محمود\" };\n}\n\napp.get(\"/users/:id\", async (req, res, next) => {\n  try {\n    const user = await findUser(req.params.id);\n    res.json(user);\n  } catch (e) {\n    next(e);\n  }\n});\n\napp.use((err, req, res, next) => res.status(err.status || 500).json({ error: err.message }));\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  for (const id of [\"1\", \"2\"]) {\n    const res = await fetch(`http://127.0.0.1:${port}/users/${id}`);\n    console.log(id, res.status, await res.text());\n  }\n  server.close();\n});",
+   "lines": [
+    [
+     "try/catch",
+     "التقاط صريح."
+    ],
+    [
+     "next(e)",
+     "تمرير للمعالج."
+    ],
+    [
+     "err.status = 404",
+     "حالة مناسبة للخطأ."
+    ]
+   ],
+   "output": "1 200 {\"id\":1,\"name\":\"محمود\"}\n2 404 {\"error\":\"المستخدم غير موجود\"}",
+   "experiments": [
+    {
+     "change": "شيل catch",
+     "result": "Express 5 بيمسكها برضه، لكن Express 4 لأ."
+    },
+    {
+     "change": "استخدم status 422",
+     "result": "الرد يبقى 422."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "غلاف للتوافق",
+   "difficulty": "medium",
+   "objective": "تغلف المسارات async بمساعد واحد.",
+   "lang": "js",
+   "run": false,
+   "runtime": "node",
+   "setup": "npm install express",
+   "code": "const express = require(\"express\");\nconst app = express();\n\nconst wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);\n\napp.get(\"/a\", wrap(async (req, res) => { throw new Error(\"من A\"); }));\napp.get(\"/b\", wrap(async (req, res) => { throw new Error(\"من B\"); }));\n\napp.use((err, req, res, next) => res.status(500).json({ error: err.message }));\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  for (const p of [\"/a\", \"/b\"]) {\n    const res = await fetch(`http://127.0.0.1:${port}${p}`);\n    console.log(p, res.status, await res.text());\n  }\n  server.close();\n});",
+   "lines": [
+    [
+     "wrap(fn)",
+     "بيرجع ميدلوير."
+    ],
+    [
+     ".catch(next)",
+     "تحويل الرفض لخطأ Express."
+    ],
+    [
+     "استخدام متكرر",
+     "بدون تكرار try/catch."
+    ]
+   ],
+   "output": "/a 500 {\"error\":\"من A\"}\n/b 500 {\"error\":\"من B\"}",
+   "experiments": [
+    {
+     "change": "شيل wrap من مسار",
+     "result": "في Express 5 يشتغل، وفي 4 يعلّق."
+    },
+    {
+     "change": "أضف wrap داخل راوتر",
+     "result": "يشتغل على كل مسارات الراوتر."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "حد المؤقت",
+   "difficulty": "hard",
+   "objective": "تشوف خطأ داخل setTimeout مش بيتمسك.",
+   "lang": "js",
+   "run": false,
+   "runtime": "node",
+   "setup": "npm install express",
+   "code": "const express = require(\"express\");\nconst app = express();\n\napp.get(\"/timer\", (req, res, next) => {\n  setTimeout(() => {\n    try { throw new Error(\"داخل المؤقت\"); } catch (e) { console.log(\"تمسك محليًا:\", e.message); next(e); }\n  }, 5);\n});\n\napp.use((err, req, res, next) => res.status(500).json({ error: err.message }));\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  const res = await fetch(`http://127.0.0.1:${port}/timer`);\n  console.log(res.status, await res.text());\n  server.close();\n});",
+   "lines": [
+    [
+     "setTimeout",
+     "حد async خارج الوعد."
+    ],
+    [
+     "try/catch داخل المؤقت",
+     "لازم محلي."
+    ],
+    [
+     "next(e)",
+     "تمرير يدوي بعد الالتقاط."
+    ]
+   ],
+   "output": "تمسك محليًا: داخل المؤقت\n500 {\"error\":\"داخل المؤقت\"}",
+   "experiments": [
+    {
+     "change": "ارمِ الخطأ بدون catch داخل المؤقت",
+     "result": "بيطلع uncaughtException وبيوقع العملية."
+    },
+    {
+     "change": "استخدم await new Promise",
+     "result": "يرجع لسلسلة الوعود فيتمسك تلقائيًا."
+    }
+   ],
+   "related": []
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "الاعتماد على التقاط تلقائي في Express 4",
+   "lang": "js",
+   "wrong": "app.get(\"/x\", async (req,res) => { throw new Error(\"x\"); });",
+   "whyWrong": "Express 4 مش بيلتقط الرفض.",
+   "error": "طلب معلّق + unhandled rejection.",
+   "right": "app.get(\"/x\", wrap(async (req,res) => { throw new Error(\"x\"); }));",
+   "prevent": "غلاف أو try/catch مع next."
+  },
+  {
+   "title": "خطأ داخل مؤقت بدون catch",
+   "lang": "js",
+   "wrong": "setTimeout(() => { throw new Error(\"x\"); }, 10);",
+   "whyWrong": "خارج سلسلة الوعود والطلب.",
+   "error": "uncaughtException ووقوع العملية.",
+   "right": "setTimeout(() => { try { throw new Error(\"x\"); } catch (e) { next(e); } }, 10);",
+   "prevent": "التقط داخل الحدود غير المتزامنة."
+  },
+  {
+   "title": "رد بعد next",
+   "lang": "js",
+   "wrong": "catch (e) { next(e); res.json({ ok: false }); }",
+   "whyWrong": "رد مزدوج بعد تمرير الخطأ.",
+   "error": "ERR_HTTP_HEADERS_SENT",
+   "right": "catch (e) { return next(e); }",
+   "prevent": "return بعد next."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "طلب معلّق",
+   "meaning": "رفض وعد في Express 4 بدون غلاف.",
+   "fix": "أضف wrap."
+  },
+  {
+   "error": "uncaughtException",
+   "meaning": "خطأ في مؤقت أو callback خارجي.",
+   "fix": "try/catch داخل الحد."
+  },
+  {
+   "error": "رد مزدوج",
+   "meaning": "رد بعد next.",
+   "fix": "return بعد next."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "غلاف أو try/catch لكل مسار async في Express 4.",
+   "return بعد next.",
+   "معالج أخطاء مسجل."
+  ],
+  "should": [
+   "غلاف واحد مشترك.",
+   "اختبر مسارات الفشل.",
+   "راقب unhandled rejections."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "Express 5",
+   "b": "Express 4",
+   "when": "الأول بيلتقط الرفض تلقائيًا، والتاني محتاج مساعدة."
+  },
+  {
+   "a": "wrap",
+   "b": "try/catch",
+   "when": "wrap أقل تكرارًا، وtry/catch أدق للتحكم الموضعي."
+  },
+  {
+   "a": "await",
+   "b": "setTimeout",
+   "when": "await داخل السلسلة، والمؤقت خارجها."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اكتب مسار async يرمي خطأ ويوصل للمعالج.",
+   "hint": "throw",
+   "lang": "js",
+   "solution": "app.get(\"/x\", async (req,res)=>{ throw new Error(\"x\"); });"
+  },
+  {
+   "level": "medium",
+   "task": "اكتب غلاف wrap.",
+   "hint": "Promise.resolve",
+   "lang": "js",
+   "solution": "const wrap=(fn)=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);"
+  },
+  {
+   "level": "hard",
+   "task": "مرر خطأ بحالة 404 من دالة async.",
+   "hint": "err.status",
+   "lang": "js",
+   "solution": "throw Object.assign(new Error(\"غير موجود\"), { status: 404 });"
+  },
+  {
+   "level": "real",
+   "task": "راجع مسارات مشروعك async وأضف wrap حيث يلزم.",
+   "hint": "ابحث async",
+   "lang": "js",
+   "solution": "غلف كل مسار async بـwrap أو تأكد أنك على Express 5."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه سلوك Express 5 مع رفض الوعود في المسارات؟",
+   "options": [
+    "بيتجاهله",
+    "بيحوله لمعالج الأخطاء",
+    "بيعلّق الطلب",
+    "بيوقّف العملية"
+   ],
+   "answer": 1,
+   "whyRight": "بيتحول لـnext(err) تلقائيًا.",
+   "whyWrong": [
+    "لأ.",
+    "صح.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "خطأ داخل setTimeout بيتمسك تلقائيًا في Express.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "لازم التقاط محلي.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه اللي يحصل لو رميت خطأ داخل مؤقت بدون catch؟",
+   "options": [
+    "500 عادي",
+    "uncaughtException",
+    "404",
+    "مفيش حاجة"
+   ],
+   "answer": 1,
+   "whyRight": "بيطلع للعملية.",
+   "whyWrong": [
+    "لأ.",
+    "صح.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "fill",
+   "q": "أكمل الغلاف: Promise.resolve(fn(...)).____(next)",
+   "answer": 0,
+   "options": [],
+   "whyRight": "الصح catch.",
+   "modelAnswer": "Promise.resolve(fn(req,res,next)).catch(next)"
+  },
+  {
+   "type": "explain",
+   "q": "اشرح ليه الغلاف مهم في Express 4.",
+   "answer": 0,
+   "whyRight": "لأن Express 4 مش بيلتقط رفض الوعود، فبدونه الطلب بيعلّق.",
+   "options": [],
+   "modelAnswer": "في Express 4، لو الدالة async ورمت خطأ، Express مش شايف الوعد فمش بيبعت الخطأ لمعالج الأخطاء. النتيجة إن الطلب بيفضل معلّق والخطأ بيظهر كـunhandled rejection. الغلاف بيحول الوعد لسلسلة يمسكها ويعمل next(err)."
+  }
+ ],
+ "miniProject": {
+  "title": "مسارات async آمنة",
+  "goal": "تبني تطبيق بمسارات async كلها بتوصل أخطاءها لمعالج موحد.",
+  "requirements": [
+   "غلاف wrap.",
+   "مسار ناجح ومسار فاشل بحالة 404.",
+   "خطأ داخل مؤقت ممسوك محليًا.",
+   "معالج أخطاء موحد."
+  ],
+  "steps": [
+   "عرّف الغلاف.",
+   "أضف المسارات.",
+   "أضف المعالج.",
+   "اختبر."
+  ],
+  "lang": "js",
+  "starter": "const express = require(\"express\");\nconst app = express();\n// أضف الغلاف والمسارات",
+  "solution": "const express = require(\"express\");\nconst app = express();\nconst wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);\n\napp.get(\"/ok\", wrap(async (req, res) => res.json({ ok: true })));\napp.get(\"/missing\", wrap(async (req, res) => { throw Object.assign(new Error(\"غير موجود\"), { status: 404 }); }));\napp.get(\"/timer\", (req, res, next) => {\n  setTimeout(() => {\n    try { throw new Error(\"داخل المؤقت\"); } catch (e) { next(e); }\n  }, 5);\n});\n\napp.use((err, req, res, next) => res.status(err.status || 500).json({ error: err.message }));\n\nconst server = app.listen(0, \"127.0.0.1\", async () => {\n  const port = server.address().port;\n  for (const p of [\"/ok\", \"/missing\", \"/timer\"]) {\n    const res = await fetch(`http://127.0.0.1:${port}${p}`);\n    console.log(p, res.status, await res.text());\n  }\n  server.close();\n});",
+  "solutionNotes": "كل مسار async مغلف، والمؤقت بيلتقط محليًا ثم يمرر، والمعالج بيستخدم err.status.",
+  "improvements": [
+   "سجّل الأخطاء.",
+   "أضف رموز أخطاء.",
+   "راقب unhandledRejection.",
+   "أضف اختبارات."
+  ],
+  "deliverable": "ملف async-errors.js + مخرجات الاختبار."
+ },
+ "summary": [
+  "Express 5 بيلتقط رفض الوعود.",
+  "Express 4 محتاج wrap أو try/catch.",
+  "return بعد next.",
+  "المؤقتات حدود خارجية.",
+  "معالج أخطاء مسجل دايمًا."
+ ],
+ "checklist": [
+  "ألتقط أخطاء async.",
+  "أستخدم غلافًا.",
+  "أمرر الحالة.",
+  "أتعامل مع الحدود الخارجية."
+ ],
+ "glossary": [
+  {
+   "ar": "رفض",
+   "en": "rejection",
+   "meaning": "فشل وعد."
+  },
+  {
+   "ar": "حد",
+   "en": "boundary",
+   "meaning": "نقطة خروج من السلسلة."
+  },
+  {
+   "ar": "غلاف",
+   "en": "wrapper",
+   "meaning": "دالة بتلف دالة."
+  }
+ ],
+ "references": [
+  {
+   "title": "Express — Error handling (async)",
+   "url": "https://expressjs.com/en/guide/error-handling.html"
+  },
+  {
+   "title": "Express 5 migration guide",
+   "url": "https://expressjs.com/en/guide/migrating-5.html"
+  }
+ ],
+ "nextLessonId": "nodejs_roadmap/error_handling/custom_errors",
+ "contentVersion": "3.0"
+}
