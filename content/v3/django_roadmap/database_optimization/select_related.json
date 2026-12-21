@@ -1,0 +1,523 @@
+{
+ "id": "django_roadmap/database_optimization/select_related",
+ "roadmapId": "django_roadmap",
+ "sectionId": "database_optimization",
+ "topicId": "database_optimization",
+ "lessonId": "select_related",
+ "slug": "select-related",
+ "titleAr": "select_related",
+ "titleEn": "select_related",
+ "difficulty": "intermediate",
+ "level": 4,
+ "estimatedMinutes": 26,
+ "prerequisites": [
+  "django_roadmap/monitoring/new_relic"
+ ],
+ "objectives": [
+  "تفهم مشكلة N+1 مع العلاقات.",
+  "تستخدم select_related للمفاتيح الأجنبية.",
+  "تختبر عدد الاستعلامات.",
+  "تعرف حدود select_related."
+ ],
+ "introduction": "select_related هو أول تحسين استعلامات هتحتاجه في Django، وبيحل مشكلة شائعة جدًا اسمها N+1.\n\nالمشكلة بتحصل لما تجيب قائمة منتجات، وبعدها في القالب تطلب category.name لكل منتج، فيطلع استعلام لكل صف.\n\nوالفايدة إن select_related بيجيب الجدول المرتبط في نفس الاستعلام بـ JOIN، فالعدد بينزل من مئات لعشرة أو واحد.\n\nوفي الدرس ده هتشوف المشكلة بالرقم، وتصلحها، وتتأكد من الفرق.",
+ "what": "select_related بيشتغل مع العلاقات التي لها صف واحد: ForeignKey وOneToOne، وبيستخدم JOIN في SQL.\n\nالاستخدام: Product.objects.select_related(\"category\") أو select_related(\"category__parent\") للعلاقات المتداخلة.\n\nوبتقدر تستخدم Prefetch للأصناف اللي بتتطلب كتير، أو تحديد الحقول بـ only، لكن خلي بالك إن تحديد حقول قليلة ممكن يسبب استعلامات إضافية لو احتجت حقولًا أخرى.\n\nوبتقدر تقيس العدد بـ django.db.connection.queries في وضع DEBUG، أو بـ assertNumQueries في الاختبارات، وده الأسلوب الأدق.\n\nوالتحسين الحقيقي إنك تشوف الاستعلامات في الصفحة قبل وبعد، لا تفترض.",
+ "termEn": "select_related",
+ "why": "مشكلة N+1 هي أشهر سبب لبطء صفحات Django، وبتظهر بوضوح مع القوائم الطويلة.\n\nوالأهم إنها بتكبر بشكل خطي: عشر منتجات = أحد عشر استعلامًا، ومئة = مئة وواحد، فالصفحة بتبقى أبطأ كل ما البيانات تزيد.\n\nوكمان كل استعلام له زمن شبكة، فالمشكلة أسوأ لو القاعدة على سيرفر منفصل.\n\nوالقاعدة العملية: استخدم select_related في أي مكان بتعرض فيه علاقة في قائمة، وقيس بعدد الاستعلامات لا بالإحساس.",
+ "analogy": {
+  "text": "فكّر في select_related كأنك «تطلب الطبق مع المقبلات في نفس الطلب» بدل ما تطلب كل حاجة في رحلة منفصلة.\n\nالرحلة الواحدة أسرع من عشر رحلات.",
+  "examples": [
+   {
+    "scene": "الطلب الكامل.",
+    "maps": "JOIN."
+   },
+   {
+    "scene": "رحلة منفصلة.",
+    "maps": "استعلام لكل صف."
+   },
+   {
+    "scene": "عدد الرحلات.",
+    "maps": "عدد الاستعلامات."
+   },
+   {
+    "scene": "الفاتورة.",
+    "maps": "زمن الاستجابة."
+   }
+  ],
+  "diagram": "queryset.select_related → SQL JOIN → استعلام واحد.",
+  "limits": "التشبيه مفيد، لكن هنا الجدول الواحد ممكن يكبر بسرعة، فالـ JOIN لازم يكون على علاقة بصف واحد."
+ },
+ "terms": [
+  {
+   "ar": "مشكلة N+1",
+   "en": "N+1",
+   "meaning": "استعلام لكل صف."
+  },
+  {
+   "ar": "ربط",
+   "en": "JOIN",
+   "meaning": "جمع جدولين في استعلام."
+  },
+  {
+   "ar": "جلب مسبق",
+   "en": "select_related",
+   "meaning": "جلب العلاقة مع الصف."
+  },
+  {
+   "ar": "قياس",
+   "en": "assertNumQueries",
+   "meaning": "تحقق من عدد الاستعلامات."
+  }
+ ],
+ "syntax": {
+  "code": "# قبل\nproducts = Product.objects.all()          # 1 استعلام\nfor p in products:\n    print(p.category.name)               # استعلام لكل منتج\n\n# بعد\nproducts = Product.objects.select_related(\"category\")  # 1 استعلام فقط\nfor p in products:\n    print(p.category.name)",
+  "lang": "python",
+  "notes": [
+   "قبل: N+1.",
+   "بعد: JOIN.",
+   "علاقات بصف واحد.",
+   "قِس العدد."
+  ]
+ },
+ "examples": [
+  {
+   "title": "المشكلة بالرقم",
+   "difficulty": "easy",
+   "objective": "تشخيص.",
+   "lang": "python",
+   "setup": null,
+   "code": "from django.test.utils import CaptureQueriesContext\nfrom django.db import connection\n\nwith CaptureQueriesContext(connection) as ctx:\n    for product in Product.objects.all():\n        _ = product.category.name\n\nprint(\"عدد الاستعلامات:\", len(ctx))",
+   "lines": [
+    [
+     "N+1",
+     "استعلام لكل صف."
+    ],
+    [
+     "Capture",
+     "قياس."
+    ],
+    [
+     "الرقم",
+     "يكبر خطيًا."
+    ],
+    [
+     "الفايدة",
+     "دليل."
+    ]
+   ],
+   "output": "العدد = عدد المنتجات + 1.",
+   "experiments": [
+    [
+     "تقيس بعد التحسين",
+     "1."
+    ],
+    [
+     "تنسى القياس",
+     "تفترض."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "الإصلاح",
+   "difficulty": "medium",
+   "objective": "JOIN.",
+   "lang": "python",
+   "setup": null,
+   "code": "products = Product.objects.select_related(\"category\").all()\n\nwith CaptureQueriesContext(connection) as ctx:\n    for product in products:\n        _ = product.category.name\n\nprint(\"عدد الاستعلامات:\", len(ctx))",
+   "lines": [
+    [
+     "select_related",
+     "JOIN."
+    ],
+    [
+     "النتيجة",
+     "استعلام واحد."
+    ],
+    [
+     "الفايدة",
+     "أسرع بكتير."
+    ],
+    [
+     "الحذر",
+     "بيزيد عرض الصفوف."
+    ]
+   ],
+   "output": "استعلام واحد بدل مئات.",
+   "experiments": [
+    [
+     "تستخدمه مع ManyToMany",
+     "لا يعمل."
+    ],
+    [
+     "تنسى الحقل",
+     "نفس المشكلة."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "علاقة متداخلة",
+   "difficulty": "medium",
+   "objective": "سلسلة.",
+   "lang": "python",
+   "setup": null,
+   "code": "Product.objects.select_related(\"category__parent\", \"created_by\")",
+   "lines": [
+    [
+     "__",
+     "تسلسل."
+    ],
+    [
+     "أكثر من علاقة",
+     "مفصولة بفاصلة."
+    ],
+    [
+     "الفايدة",
+     "كل العلاقات."
+    ],
+    [
+     "الحذر",
+     "JOIN كبير."
+    ]
+   ],
+   "output": "جلب الفئة وأب الفئة والمنشئ.",
+   "experiments": [
+    [
+     "تستخدم اسم حقل خطأ",
+     "FieldError."
+    ],
+    [
+     "تجلب كل شيء",
+     "بطء."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "اختبار العدد",
+   "difficulty": "hard",
+   "objective": "حماية من التراجع.",
+   "lang": "python",
+   "setup": null,
+   "code": "from django.test import TestCase\n\nclass ProductQueryTest(TestCase):\n    def test_list_queries(self):\n        with self.assertNumQueries(2):\n            products = list(Product.objects.select_related(\"category\"))\n            for p in products:\n                _ = p.category.name",
+   "lines": [
+    [
+     "assertNumQueries",
+     "حد ثابت."
+    ],
+    [
+     "الرقم",
+     "2."
+    ],
+    [
+     "الفايدة",
+     "منع التراجع."
+    ],
+    [
+     "الحذر",
+     "رقم هش."
+    ]
+   ],
+   "output": "اختبار بيمنع رجوع N+1.",
+   "experiments": [
+    [
+     "تشيل select_related",
+     "الاختبار يفشل."
+    ],
+    [
+     "تحدد رقمًا خطأ",
+     "فشل مضلل."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  },
+  {
+   "title": "حدود select_related",
+   "difficulty": "hard",
+   "objective": "متى لا يصلح.",
+   "lang": "python",
+   "setup": null,
+   "code": "# لا يصلح مع ManyToMany أو reverse FK\n# Product.objects.select_related(\"tags\")  ← خطأ\n\n# الصح\nProduct.objects.prefetch_related(\"tags\")",
+   "lines": [
+    [
+     "ForeignKey",
+     "select_related."
+    ],
+    [
+     "ManyToMany",
+     "prefetch_related."
+    ],
+    [
+     "reverse FK",
+     "prefetch_related."
+    ],
+    [
+     "الفايدة",
+     "أداة صحيحة."
+    ]
+   ],
+   "output": "الاختيار حسب نوع العلاقة.",
+   "experiments": [
+    [
+     "تستخدمه مع M2M",
+     "FieldError."
+    ],
+    [
+     "تستخدم prefetch في كل شيء",
+     "استعلامان."
+    ]
+   ],
+   "related": [],
+   "run": false,
+   "runtime": "python"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "عرض العلاقة في قائمة بلا select_related",
+   "lang": "python",
+   "wrong": "for product in Product.objects.all():\n    print(product.category.name)",
+   "whyWrong": "كل منتج بيولّد استعلامًا لجلب فئته، فصفحة فيها مئة منتج بتعمل 101 استعلام وبتاخد ثواني.",
+   "error": "صفحة بطيئة مع نمو البيانات",
+   "right": "Product.objects.select_related(\"category\")",
+   "prevent": "استخدم select_related لكل علاقة بصف واحد."
+  },
+  {
+   "title": "استخدام select_related مع ManyToMany",
+   "lang": "python",
+   "wrong": "Product.objects.select_related(\"tags\")",
+   "whyWrong": "select_related لا يدعم العلاقات المتعددة، فبيرمي FieldError.",
+   "error": "FieldError: Invalid field name",
+   "right": "Product.objects.prefetch_related(\"tags\")",
+   "prevent": "استخدم prefetch_related للعلاقات المتعددة."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "صفحة بطيئة مع نمو البيانات",
+   "meaning": "كل منتج بيولّد استعلامًا لجلب فئته، فصفحة فيها مئة منتج بتعمل 101 استعلام وبتاخد ثواني.",
+   "fix": "استخدم select_related لكل علاقة بصف واحد."
+  },
+  {
+   "error": "FieldError: Invalid field name",
+   "meaning": "select_related لا يدعم العلاقات المتعددة، فبيرمي FieldError.",
+   "fix": "استخدم prefetch_related للعلاقات المتعددة."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "استخدم select_related للـForeignKey.",
+   "قِس عدد الاستعلامات.",
+   "أضف اختبار عدد استعلامات."
+  ],
+  "should": [
+   "استخدم التسلسل للعلاقات المتداخلة.",
+   "لا تجلب كل الحقول دائمًا.",
+   "راجع القوالب للعلاقات."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "select_related",
+   "b": "prefetch_related",
+   "when": "الأول JOIN؛ التاني استعلام منفصل."
+  },
+  {
+   "a": "ForeignKey",
+   "b": "ManyToMany",
+   "when": "الأول بصف واحد؛ التاني متعدد."
+  },
+  {
+   "a": "assertNumQueries",
+   "b": "Time",
+   "when": "الأول دقيق؛ التاني متغير."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أضف select_related للفئة.",
+   "hint": "JOIN.",
+   "solution": "Product.objects.select_related(\"category\")",
+   "lang": "python"
+  },
+  {
+   "level": "medium",
+   "task": "اجلب علاقة متداخلة.",
+   "hint": "تسلسل.",
+   "solution": "Product.objects.select_related(\"category__parent\")",
+   "lang": "python"
+  },
+  {
+   "level": "hard",
+   "task": "اكتب اختبار عدد استعلامات.",
+   "hint": "قياس.",
+   "solution": "with self.assertNumQueries(1):\n    list(Product.objects.select_related(\"category\"))",
+   "lang": "python"
+  },
+  {
+   "level": "real",
+   "task": "اعرض آخر استعلامات في shell.",
+   "hint": "تشخيص.",
+   "solution": "python manage.py shell -c \"from django.db import connection; from shop.models import Product; list(Product.objects.select_related('category')); print(len(connection.queries))\"",
+   "lang": "shell"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه نوع العلاقة اللي يدعمه select_related؟",
+   "options": [
+    "ManyToMany",
+    "ForeignKey",
+    "GenericRelation",
+    "reverse FK"
+   ],
+   "answer": 1,
+   "whyRight": "علاقة بصف واحد.",
+   "whyWrong": [
+    "لأ.",
+    "صح.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيسببه N+1؟",
+   "options": [
+    "استعلام واحد",
+    "استعلام لكل صف",
+    "خطأ",
+    "بطء الكتابة"
+   ],
+   "answer": 1,
+   "whyRight": "عدد كبير.",
+   "whyWrong": [
+    "ده الحل.",
+    "صح.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "select_related بيقلل عدد الاستعلامات.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 0,
+   "whyRight": "ده هدفه.",
+   "whyWrong": [
+    "صح.",
+    "غلط."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "10 منتجات بلا select_related مع فئة؟",
+   "options": [
+    "1 استعلام",
+    "10",
+    "11",
+    "100"
+   ],
+   "answer": 2,
+   "whyRight": "واحد للقائمة وعشرة للفئات.",
+   "whyWrong": [
+    "لأ.",
+    "ناقص واحد.",
+    "صح.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "explain",
+   "q": "اشرح ليه N+1 بيزيد سوءًا مع نمو البيانات.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "لأن عدد الاستعلامات بيساوي عدد الصفوف، فالزمن بيكبر خطيًا مع البيانات، وكمان كل استعلام له زمن شبكة لو القاعدة منفصلة.",
+   "modelAnswer": "لو صفحتك بتعرض 20 منتجًا، فهي بتعمل 21 استعلامًا. لما البيانات تكبر وتبقى 200 منتج، بتعمل 201 استعلامًا، فالزمن بيزيد عشر مرات تقريبًا. ولو القاعدة على سيرفر منفصل، كل استعلام بيضيف زمن شبكة، فالمشكلة بتتضاعف. والقالب ممكن يكون بريء تمامًا، فالمطوّر مش شايف السبب. select_related بيحوّل العشرات لمئة الاستعلامات إلى استعلام واحد بـ JOIN، فالزمن بيبقى شبه ثابت مهما زاد عدد الصفوف، مع تكلفة بسيطة في عرض البيانات."
+  }
+ ],
+ "miniProject": {
+  "title": "تحسين صفحة قائمة",
+  "goal": "تنقل صفحة من N+1 إلى استعلامين.",
+  "requirements": [
+   "قياس قبل.",
+   "select_related.",
+   "قياس بعد.",
+   "اختبار عدد.",
+   "تقرير فرق."
+  ],
+  "steps": [
+   "قِس الحالي.",
+   "حدد العلاقات.",
+   "أضف select_related.",
+   "أعد القياس.",
+   "أضف اختبارًا."
+  ],
+  "starter": "Product.objects.all()",
+  "solution": "# قبل: 101 استعلام\n# بعد: استعلامان (منتجات + عدد للترقيم)\n\nfrom django.test.utils import CaptureQueriesContext\nfrom django.db import connection\n\nqs = (\n    Product.objects\n    .select_related(\"category\", \"created_by\")\n    .only(\"id\", \"name\", \"price\", \"category__name\", \"created_by__username\")\n)\n\nwith CaptureQueriesContext(connection) as ctx:\n    rows = [(p.name, p.category.name) for p in qs]\n\nprint(\"عدد الاستعلامات:\", len(ctx))",
+  "solutionNotes": "العلاقات جوه استعلام واحد، وتحديد الحقول قلل البيانات المنقولة.",
+  "improvements": [
+   "أضف prefetch للوسوم.",
+   "أضف فهارس.",
+   "راقب بـ APM."
+  ],
+  "deliverable": "queryset محسّن + اختبار.",
+  "lang": "python"
+ },
+ "summary": [
+  "N+1 سبب شائع للبطء.",
+  "select_related يعمل JOIN.",
+  "لعلاقات بصف واحد فقط.",
+  "قِس بـ assertNumQueries.",
+  "القياس أهم من الإحساس."
+ ],
+ "checklist": [
+  "أفهم مشكلة N+1 مع العلاقات.",
+  "أستخدم select_related للمفاتيح الأجنبية.",
+  "أختبر عدد الاستعلامات.",
+  "أعرف حدود select_related."
+ ],
+ "glossary": [
+  {
+   "ar": "select_related",
+   "en": "select_related",
+   "meaning": "جلب علاقة بصف واحد بـJOIN."
+  },
+  {
+   "ar": "N+1",
+   "en": "مشكلة N+1",
+   "meaning": "استعلام لكل صف."
+  },
+  {
+   "ar": "assertNumQueries",
+   "en": "assertNumQueries",
+   "meaning": "تحقق من عدد الاستعلامات."
+  }
+ ],
+ "references": [
+  {
+   "title": "Django — select_related",
+   "url": "https://docs.djangoproject.com/en/5.1/ref/models/querysets/#select-related"
+  },
+  {
+   "title": "Django — Database optimization",
+   "url": "https://docs.djangoproject.com/en/5.1/topics/db/optimization/"
+  }
+ ],
+ "nextLessonId": "django_roadmap/database_optimization/prefetch_related",
+ "nextNote": "select_related اتغطى. الدرس الجاي عن prefetch_related للعلاقات المتعددة.",
+ "contentVersion": "3.0"
+}
