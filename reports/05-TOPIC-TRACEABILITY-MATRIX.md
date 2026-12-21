@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T20:14:46.929Z
+Generated: 2026-12-21T20:17:22.813Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -310,7 +310,7 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 302 | javascript_roadmap | البرمجة الكائنية (OOP) | Constructor Functions | `javascript_roadmap/classes/constructor` | yes | COMPLETE |
 | 303 | javascript_roadmap | البرمجة الكائنية (OOP) | Methods و Properties | `javascript_roadmap/classes/class_methods` | yes | COMPLETE |
 | 304 | javascript_roadmap | البرمجة الكائنية (OOP) | Extends Keyword | `javascript_roadmap/inheritance/extends` | yes | COMPLETE |
-| 305 | javascript_roadmap | البرمجة الكائنية (OOP) | Super Keyword | `javascript_roadmap/inheritance/super` | — | NOT_STARTED |
+| 305 | javascript_roadmap | البرمجة الكائنية (OOP) | Super Keyword | `javascript_roadmap/inheritance/super` | yes | CODE_TESTED |
 | 306 | javascript_roadmap | البرمجة الكائنية (OOP) | Prototypal Inheritance | `javascript_roadmap/inheritance/prototypal_inheritance` | — | NOT_STARTED |
 | 307 | javascript_roadmap | البرمجة الكائنية (OOP) | Private Fields | `javascript_roadmap/encapsulation/private_fields` | — | NOT_STARTED |
 | 308 | javascript_roadmap | البرمجة الكائنية (OOP) | Getters و Setters | `javascript_roadmap/encapsulation/getters_setters` | — | NOT_STARTED |
@@ -822,13 +822,13 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 814 | react_roadmap | أساسيات React | Class Components | `react_roadmap/components/class_components` | yes | COMPLETE |
 | 815 | react_roadmap | أساسيات React | Component Composition | `react_roadmap/components/component_composition` | yes | COMPLETE |
 | 816 | react_roadmap | أساسيات React | تمرير Props | `react_roadmap/props/passing_props` | yes | COMPLETE |
-| 817 | react_roadmap | أساسيات React | PropTypes | `react_roadmap/props/prop_types` | — | NOT_STARTED |
-| 818 | react_roadmap | أساسيات React | Default Props | `react_roadmap/props/default_props` | — | NOT_STARTED |
-| 819 | react_roadmap | أساسيات React | Children Prop | `react_roadmap/props/children_prop` | — | NOT_STARTED |
-| 820 | react_roadmap | State والأحداث | useState Hook | `react_roadmap/state_management/usestate_hook` | — | NOT_STARTED |
-| 821 | react_roadmap | State والأحداث | تحديث State | `react_roadmap/state_management/state_updates` | — | NOT_STARTED |
-| 822 | react_roadmap | State والأحداث | إدارة عدة States | `react_roadmap/state_management/multiple_states` | — | NOT_STARTED |
-| 823 | react_roadmap | State والأحداث | Event Handlers | `react_roadmap/events/event_handling` | — | NOT_STARTED |
+| 817 | react_roadmap | أساسيات React | PropTypes | `react_roadmap/props/prop_types` | yes | COMPLETE |
+| 818 | react_roadmap | أساسيات React | Default Props | `react_roadmap/props/default_props` | yes | COMPLETE |
+| 819 | react_roadmap | أساسيات React | Children Prop | `react_roadmap/props/children_prop` | yes | COMPLETE |
+| 820 | react_roadmap | State والأحداث | useState Hook | `react_roadmap/state_management/usestate_hook` | yes | COMPLETE |
+| 821 | react_roadmap | State والأحداث | تحديث State | `react_roadmap/state_management/state_updates` | yes | COMPLETE |
+| 822 | react_roadmap | State والأحداث | إدارة عدة States | `react_roadmap/state_management/multiple_states` | yes | COMPLETE |
+| 823 | react_roadmap | State والأحداث | Event Handlers | `react_roadmap/events/event_handling` | yes | COMPLETE |
 | 824 | react_roadmap | State والأحداث | Event Object في React | `react_roadmap/events/event_object` | — | NOT_STARTED |
 | 825 | react_roadmap | State والأحداث | تمرير المعاملات للأحداث | `react_roadmap/events/passing_arguments` | — | NOT_STARTED |
 | 826 | react_roadmap | State والأحداث | Controlled Components | `react_roadmap/forms/controlled_components` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 71 with a V3 replacement, 71 complete.
+Totals: 1014 original topics, 79 with a V3 replacement, 78 complete.
