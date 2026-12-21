@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T23:53:12.256Z
+Generated: 2026-12-21T23:54:15.008Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -681,8 +681,8 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 673 | nodejs_roadmap | المفاهيم المتقدمة | Real-time Applications | `nodejs_roadmap/websockets/realtime_apps` | yes | COMPLETE |
 | 674 | nodejs_roadmap | المفاهيم المتقدمة | Redis | `nodejs_roadmap/caching/redis` | yes | COMPLETE |
 | 675 | nodejs_roadmap | المفاهيم المتقدمة | Caching Strategies | `nodejs_roadmap/caching/cache_strategies` | yes | COMPLETE |
-| 676 | nodejs_roadmap | النشر والإنتاج | PM2 | `nodejs_roadmap/process_management/pm2` | — | NOT_STARTED |
-| 677 | nodejs_roadmap | النشر والإنتاج | Docker | `nodejs_roadmap/process_management/docker` | — | NOT_STARTED |
+| 676 | nodejs_roadmap | النشر والإنتاج | PM2 | `nodejs_roadmap/process_management/pm2` | yes | COMPLETE |
+| 677 | nodejs_roadmap | النشر والإنتاج | Docker | `nodejs_roadmap/process_management/docker` | yes | COMPLETE |
 | 678 | nodejs_roadmap | النشر والإنتاج | Kubernetes (مقدمة) | `nodejs_roadmap/process_management/kubernetes` | — | NOT_STARTED |
 | 679 | nodejs_roadmap | النشر والإنتاج | Winston | `nodejs_roadmap/logging_monitoring/winston` | — | NOT_STARTED |
 | 680 | nodejs_roadmap | النشر والإنتاج | Morgan | `nodejs_roadmap/logging_monitoring/morgan` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | yes | COMPLETE |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | yes | COMPLETE |
 
-Totals: 1014 original topics, 1001 with a V3 replacement, 1001 complete.
+Totals: 1014 original topics, 1003 with a V3 replacement, 1003 complete.

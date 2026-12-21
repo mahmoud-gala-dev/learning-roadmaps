@@ -1,13 +1,13 @@
 # 08 — Content quality scorecard
 
-Generated: 2026-12-21T23:53:12.940Z
+Generated: 2026-12-21T23:54:17.090Z
 
 Method: each lesson is scored against the brief's eight weighted criteria. Every point comes from a measurable
 fact (field lengths, counts, validator result, executed example result, rendered page). Semantic quality —
 is the Arabic clear, is the analogy honest, is the explanation correct — is **not** machine-checkable and is
 flagged as pending editorial review rather than counted as passed.
 
-Lessons scored: **1001**
+Lessons scored: **1003**
 
 Average structural score: **91/100** (target 90)
 
@@ -18,7 +18,7 @@ Average structural score: **91/100** (target 90)
 | javascript_roadmap | 98 | 96 |
 | laravel_roadmap | 126 | 89 |
 | nextjs_roadmap | 95 | 94 |
-| nodejs_roadmap | 92 | 91 |
+| nodejs_roadmap | 94 | 91 |
 | php_roadmap | 111 | 88 |
 | react_roadmap | 97 | 94 |
 | wordpress_plugins_roadmap | 118 | 89 |
@@ -674,6 +674,8 @@ Average structural score: **91/100** (target 90)
 | nodejs_roadmap/package_managers/yarn | 12 | 14 | 10 | 14 | 10 | 10 | 10 | 10 | **90** |
 | nodejs_roadmap/path_module/dirname_filename | 13 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **97** |
 | nodejs_roadmap/path_module/path_methods | 14 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **99** |
+| nodejs_roadmap/process_management/docker | 9 | 20 | 10 | 14 | 10 | 10 | 10 | 8 | **91** |
+| nodejs_roadmap/process_management/pm2 | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **90** |
 | nodejs_roadmap/rest_principles/http_methods | 8 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **88** |
 | nodejs_roadmap/rest_principles/rest_best_practices | 8 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **88** |
 | nodejs_roadmap/rest_principles/status_codes | 8 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
