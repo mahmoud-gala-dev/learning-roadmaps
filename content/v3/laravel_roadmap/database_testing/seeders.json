@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/database_testing/seeders",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "database_testing",
+ "topicId": "database_testing",
+ "lessonId": "seeders",
+ "slug": "seeders",
+ "titleAr": "البذور",
+ "titleEn": "Seeders",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 20,
+ "prerequisites": [
+  "laravel_roadmap/database_testing/factories"
+ ],
+ "objectives": [
+  "تنشئ seeder.",
+  "تشغله.",
+  "تجعله آمن للتكرار."
+ ],
+ "introduction": "البذرة (Seeder) بتملأ قاعدة البيانات ببيانات أساسية: أدوار، تصنيفات، أو بيانات تجريبية. أهم صفة فيها إنها تشتغل أكتر من مرة بدون تكرار أو كسر.",
+ "what": "الإنشاء:\nphp artisan make:seeder RoleSeeder\n\nالشكل:\nclass RoleSeeder extends Seeder {\n    public function run(): void {\n        foreach (['admin', 'editor', 'member'] as $name) {\n            Role::firstOrCreate(['name' => $name]);\n        }\n    }\n}\n\nالتشغيل:\nphp artisan db:seed\nphp artisan db:seed --class=RoleSeeder\nphp artisan migrate:fresh --seed\n\nDatabaseSeeder بينادي الباقي بـ$this->call([...]).\n\nفي الإنتاج: بذر البيانات الأساسية فقط (أدوار، إعدادات)، مش بيانات تجريبية.",
+ "termEn": "Seeders",
+ "why": "البذرة اللي بتعمل insert كل مرة بتفشل على القيد الفريد أو بتكرر البيانات. firstOrCreate أو upsert بيخليها آمنة للتكرار، وده مهم لأن التشغيل بيحصل في النشر والاختبارات. والبذر في الإنتاج لازم يكون محدود، لأن بيانات تجريبية في الإنتاج بتختلط بالحقيقية.",
+ "analogy": {
+  "text": "البذرة زي تجهيز غرفة قبل النزيل: بتحط الأساسيات مرة واحدة، ولو رجعت تاني مش بتحط سرير تاني فوق الأول.",
+  "examples": [
+   {
+    "scene": "الأساسيات.",
+    "maps": "seed"
+   },
+   {
+    "scene": "مرة واحدة.",
+    "maps": "firstOrCreate"
+   },
+   {
+    "scene": "غرفة تانية.",
+    "maps": "call"
+   }
+  ],
+  "diagram": "db:seed ← DatabaseSeeder ← call(Seeders) ← firstOrCreate",
+  "limits": "التشبيه مش بيوضح إن البذرة ممكن تعتمد على ترتيب، فالأدوار لازم تتزرع قبل المستخدمين."
+ },
+ "terms": [
+  {
+   "ar": "بذرة",
+   "en": "Seeder",
+   "meaning": "ملء بيانات أساسية."
+  },
+  {
+   "ar": "تكرار آمن",
+   "en": "Idempotent",
+   "meaning": "نفس النتيجة لو اتنفذ مرات."
+  },
+  {
+   "ar": "تحديث أو إدخال",
+   "en": "Upsert",
+   "meaning": "إدخال أو تحديث."
+  }
+ ],
+ "syntax": {
+  "code": "class RoleSeeder extends Seeder\n{\n    public function run(): void\n    {\n        $roles = ['admin', 'editor', 'member'];\n\n        foreach ($roles as $name) {\n            Role::firstOrCreate(['name' => $name]);\n        }\n    }\n}\n\n// DatabaseSeeder\npublic function run(): void\n{\n    $this->call([\n        RoleSeeder::class,\n        CategorySeeder::class,\n    ]);\n}",
+  "lang": "php",
+  "notes": [
+   "firstOrCreate للتكرار الآمن.",
+   "call للترتيب.",
+   "migrate:fresh --seed للبيئة النظيفة."
+  ]
+ },
+ "examples": [
+  {
+   "title": "بذرة آمنة للتكرار",
+   "difficulty": "easy",
+   "objective": "تشغل البذرة مرتين بدون تكرار.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$table = [];\n\nfunction firstOrCreate(array &$table, array $where, array $values = []): array\n{\n    foreach ($table as $row) {\n        $match = true;\n        foreach ($where as $k => $v) {\n            if (($row[$k] ?? null) !== $v) {\n                $match = false;\n                break;\n            }\n        }\n        if ($match) {\n            return $row;\n        }\n    }\n\n    $row = array_merge($where, $values);\n    $row['id'] = count($table) + 1;\n    $table[] = $row;\n\n    return $row;\n}\n\nforeach (['admin', 'editor', 'member'] as $name) {\n    firstOrCreate($table, ['name' => $name]);\n}\necho 'بعد التشغيل الأول: ', count($table), \"\\n\";\n\nforeach (['admin', 'editor', 'member'] as $name) {\n    firstOrCreate($table, ['name' => $name]);\n}\necho 'بعد التشغيل التاني: ', count($table), \"\\n\";\necho 'الأسماء: ', implode(', ', array_column($table, 'name')), \"\\n\";",
+   "lines": [
+    [
+     "function firstOrCreate(...)",
+     "إدخال أو إرجاع."
+    ],
+    [
+     "foreach (...) firstOrCreate(...)",
+     "التشغيل الأول."
+    ],
+    [
+     "foreach (...) تاني",
+     "التشغيل التاني بدون تكرار."
+    ]
+   ],
+   "output": "بعد التشغيل الأول: 3\nبعد التشغيل التاني: 3\nالأسماء: admin, editor, member"
+  },
+  {
+   "title": "ترتيب البذور",
+   "difficulty": "medium",
+   "objective": "تعتمد على بيانات سابقة.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$db = ['roles' => [], 'users' => []];\n\n$seeders = [\n    'RoleSeeder' => function (&$db) {\n        foreach (['admin', 'member'] as $r) {\n            $db['roles'][] = ['id' => count($db['roles']) + 1, 'name' => $r];\n        }\n    },\n    'UserSeeder' => function (&$db) {\n        if (empty($db['roles'])) {\n            throw new RuntimeException('الأدوار لازم تتزرع أولًا');\n        }\n        $roleId = $db['roles'][0]['id'];\n        $db['users'][] = ['id' => 1, 'email' => 'admin@e.com', 'role_id' => $roleId];\n    },\n];\n\nforeach ($seeders as $name => $fn) {\n    try {\n        $fn($db);\n        echo $name, ': تم', \"\\n\";\n    } catch (RuntimeException $e) {\n        echo $name, ': فشل - ', $e->getMessage(), \"\\n\";\n    }\n}\n\necho 'الأدوار: ', count($db['roles']), ' | المستخدمون: ', count($db['users']), \"\\n\";",
+   "lines": [
+    [
+     "$seeders = [...]",
+     "قائمة مرتبة."
+    ],
+    [
+     "if (empty($db['roles'])) throw",
+     "اعتماد على ترتيب."
+    ],
+    [
+     "foreach ($seeders ...)",
+     "التنفيذ بالترتيب."
+    ]
+   ],
+   "output": "RoleSeeder: تم\nUserSeeder: تم\nالأدوار: 2 | المستخدمون: 1"
+  },
+  {
+   "title": "بيانات تجريبية مقابل أساسية",
+   "difficulty": "hard",
+   "objective": "تفصل البذر حسب البيئة.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction seedFor(string $env): array\n{\n    $core = ['roles', 'categories', 'settings'];\n    $demo = ['users', 'posts', 'comments', 'orders'];\n\n    return $env === 'production' ? $core : array_merge($core, $demo);\n}\n\nforeach (['production', 'local', 'testing'] as $env) {\n    $list = seedFor($env);\n    echo $env, ': ', count($list), ' بذرة → ', implode(', ', $list), \"\\n\";\n}\n\necho 'بيانات تجريبية في الإنتاج؟ ';\necho in_array('posts', seedFor('production'), true) ? 'أيوه' : 'لأ', \"\\n\";",
+   "lines": [
+    [
+     "function seedFor(...)",
+     "تحديد حسب البيئة."
+    ],
+    [
+     "$env === 'production'",
+     "الإنتاج أساسي فقط."
+    ],
+    [
+     "foreach (...) ...",
+     "ثلاث بيئات."
+    ]
+   ],
+   "output": "production: 3 بذرة → roles, categories, settings\nlocal: 7 بذرة → roles, categories, settings, users, posts, comments, orders\ntesting: 7 بذرة → roles, categories, settings, users, posts, comments, orders\nبيانات تجريبية في الإنتاج؟ لأ"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "insert بدون حماية",
+   "lang": "php",
+   "wrong": "Role::insert([...]) في كل تشغيل",
+   "whyWrong": "تكرار أو فشل قيد.",
+   "error": "بذرة بتفشل.",
+   "right": "firstOrCreate أو upsert.",
+   "prevent": "تكرار آمن."
+  },
+  {
+   "title": "بيانات تجريبية في الإنتاج",
+   "lang": "php",
+   "wrong": "db:seed كامل في النشر",
+   "whyWrong": "بيانات وهمية مع الحقيقية.",
+   "error": "تلوث البيانات.",
+   "right": "بذر أساسي فقط.",
+   "prevent": "افصل حسب البيئة."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "Seeder class not found",
+   "meaning": "autoload أو اسم غلط.",
+   "fix": "composer dump-autoload."
+  },
+  {
+   "error": "بذرة بتفشل على قيد فريد",
+   "meaning": "بيانات موجودة.",
+   "fix": "firstOrCreate."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "تكرار آمن.",
+   "فصل حسب البيئة.",
+   "ترتيب واضح."
+  ],
+  "should": [
+   "بيانات أساسية في النشر.",
+   "اختبار البذور."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "Seeder",
+   "b": "Factory",
+   "when": "Seeder لبيانات ثابتة، وFactory لبيانات عشوائية."
+  },
+  {
+   "a": "db:seed",
+   "b": "migrate:fresh --seed",
+   "when": "الأول يضيف، والتاني يعيد البناء."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أنشئ seeder.",
+   "hint": "make:seeder",
+   "lang": "bash",
+   "solution": "php artisan make:seeder RoleSeeder"
+  },
+  {
+   "level": "medium",
+   "task": "اجعلها آمنة للتكرار.",
+   "hint": "firstOrCreate",
+   "lang": "php",
+   "solution": "Role::firstOrCreate(['name' => $name]);"
+  },
+  {
+   "level": "hard",
+   "task": "نادِ بذرتين بالترتيب.",
+   "hint": "call",
+   "lang": "php",
+   "solution": "$this->call([RoleSeeder::class, UserSeeder::class]);"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيخلي البذرة آمنة للتكرار؟",
+   "options": [
+    "firstOrCreate",
+    "insert",
+    "truncate",
+    "raw"
+   ],
+   "answer": 0,
+   "whyRight": "إدخال أو إرجاع.",
+   "whyWrong": [
+    "صح.",
+    "يكرر.",
+    "يمسح.",
+    "خطير."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بينادي بذور تانية؟",
+   "options": [
+    "call",
+    "run",
+    "seed",
+    "boot"
+   ],
+   "answer": 0,
+   "whyRight": "استدعاء.",
+   "whyWrong": [
+    "صح.",
+    "التنفيذ.",
+    "أمر.",
+    "إقلاع."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "db:seed آمن في الإنتاج دايماً.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "ممكن يضيف تجريبي.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "بذرة مستخدمين قبل الأدوار، إيه النتيجة؟",
+   "options": [
+    "فشل مرجع",
+    "نجاح",
+    "تخطي",
+    "تكرار"
+   ],
+   "answer": 0,
+   "whyRight": "ترتيب غلط.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "بذور أساسية",
+  "goal": "أنشئ بذور أدوار وتصنيفات آمنة للتكرار.",
+  "requirements": [
+   "firstOrCreate.",
+   "call.",
+   "فصل بيئة.",
+   "تشغيل مرتين.",
+   "توثيق."
+  ],
+  "steps": [
+   "أنشئ البذور.",
+   "اكتب run.",
+   "اربط call.",
+   "شغل مرتين.",
+   "وثّق."
+  ],
+  "lang": "php",
+  "starter": "php artisan make:seeder RoleSeeder",
+  "solution": "class RoleSeeder extends Seeder\n{\n    public function run(): void\n    {\n        foreach (['admin', 'editor', 'member'] as $name) {\n            Role::firstOrCreate(['name' => $name]);\n        }\n    }\n}\n\nclass DatabaseSeeder extends Seeder\n{\n    public function run(): void\n    {\n        $this->call([\n            RoleSeeder::class,\n            CategorySeeder::class,\n        ]);\n\n        if (!app()->environment('production')) {\n            $this->call(DemoDataSeeder::class);\n        }\n    }\n}",
+  "solutionNotes": "شرط البيئة بيمنع بيانات العرض من الوصول للإنتاج بالغلط.",
+  "improvements": [
+   "أضف اختبار بذرة.",
+   "أضف upsert للكميات.",
+   "أضف توثيق."
+  ],
+  "deliverable": "بذور + توثيق."
+ },
+ "summary": [
+  "Seeder للبيانات الأساسية.",
+  "firstOrCreate للتكرار.",
+  "call للترتيب.",
+  "افصل البيئات."
+ ],
+ "glossary": [
+  {
+   "ar": "بذرة",
+   "en": "Seeder",
+   "meaning": "ملء بيانات."
+  },
+  {
+   "ar": "تكرار آمن",
+   "en": "Idempotent",
+   "meaning": "نفس النتيجة."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Database Seeding",
+   "url": "https://laravel.com/docs/11.x/seeding"
+  },
+  {
+   "title": "Laravel — Writing Seeders",
+   "url": "https://laravel.com/docs/11.x/seeding#writing-seeders"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/database_testing/database_migrations_testing",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أنشئ seeder.",
+  "أشغله.",
+  "أمنع التكرار."
+ ]
+}
