@@ -1,0 +1,460 @@
+{
+  "id": "wordpress_plugins_roadmap/testing/wp_unit_tests",
+  "lessonId": "wp_unit_tests",
+  "slug": "wp_unit_tests",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "testing",
+  "topicId": "testing",
+  "titleAr": "اختبارات WordPress",
+  "titleEn": "WordPress Unit Tests",
+  "termEn": "WP_UnitTestCase",
+  "level": 5,
+  "difficulty": "advanced",
+  "estimatedMinutes": 45,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/testing/phpunit"
+  ],
+  "objectives": [
+    "تجهّز بيئة اختبار WordPress.",
+    "تستخدم مصانع البيانات.",
+    "تعرف معاملة التراجع.",
+    "تكتب اختبارًا لإضافة.",
+    "تتجنب الاعتماد على بيانات حقيقية."
+  ],
+  "terms": [
+    {
+      "ar": "حزمة الاختبار",
+      "en": "test suite",
+      "meaning": "مكتبة اختبارات WordPress."
+    },
+    {
+      "ar": "مصنع",
+      "en": "factory",
+      "meaning": "أداة لإنشاء بيانات اختبار."
+    },
+    {
+      "ar": "تراجع",
+      "en": "rollback",
+      "meaning": "إلغاء تغييرات الاختبار."
+    },
+    {
+      "ar": "تهيئة",
+      "en": "bootstrap",
+      "meaning": "تحميل WordPress للاختبار."
+    }
+  ],
+  "analogy": {
+    "text": "اختبارات WordPress زي بروفة على مسرح مصغّر: نفس الديكور، لكن كل مشهد بيترجع من الأول بعد ما يخلص، فمفيش فوضى بتنتقل للمشهد اللي بعده.\n\nولو البروفة اتعملت على المسرح الحقيقي، الجمهور هيشوف التعديلات.",
+    "examples": [
+      {
+        "scene": "المسرح المصغّر",
+        "maps": "test install"
+      },
+      {
+        "scene": "الديكور الجاهز",
+        "maps": "factory"
+      },
+      {
+        "scene": "رجوع المشهد",
+        "maps": "rollback"
+      }
+    ],
+    "diagram": "install-wp-tests.sh → bootstrap.php → WP_UnitTestCase → factory + rollback → نتيجة.",
+    "limits": "التشبيه مش بيوضح إن قاعدة الاختبار لازم تكون منفصلة تمامًا، وإن كل اختبار بيلف في معاملة واحدة بتترجع في الآخر."
+  },
+  "what": "اختبارات WordPress:\n\n- حزمة wordpress-develop فيها WP_UnitTestCase.\n- install-wp-tests.sh بتجهّز قاعدة اختبار.\n- bootstrap.php بيحمّل WordPress.\n- $this->factory->post->create() لإنشاء بيانات.\n- كل اختبار في معاملة بتترجع.\n\nقواعد:\n- قاعدة منفصلة تمامًا.\n- بيانات من المصنع.\n- بدون اعتماد على بيانات موجودة.\n- شغّل على نفس إصدار WordPress.",
+  "why": "اختبار الإضافة داخل بيئة WordPress حقيقية بيكشف مشاكل الهوكس والاستعلامات اللي اختبار PHPUnit العادي مش بيشوفها.\n\nوالتراجع بيضمن إن الاختبارات مش بتلوّث القاعدة.",
+  "introduction": "الدرس ده عن اختبارات WordPress: إزاي تجهّز بيئة اختبار منفصلة، تستخدم المصانع لإنشاء بيانات، تعتمد على التراجع بعد كل اختبار، وتتحقق من متطلبات التشغيل قبل ما تبدأ.",
+  "syntax": {
+    "code": "<?php\n// اختبار داخل بيئة WordPress (يحتاج حزمة الاختبار)\nfinal class BookTest extends WP_UnitTestCase\n{\n    public function test_book_is_created(): void\n    {\n        $id = $this->factory->post->create([\n            'post_type' => 'book',\n            'post_title' => 'كتاب PHP',\n        ]);\n\n        $this->assertSame('كتاب PHP', get_the_title($id));\n        $this->assertSame('book', get_post_type($id));\n    }\n}",
+    "lang": "php",
+    "notes": [
+      "WP_UnitTestCase أساس.",
+      "factory لإنشاء البيانات.",
+      "التراجع تلقائي.",
+      "قاعدة منفصلة."
+    ]
+  },
+  "examples": [
+    {
+      "title": "مصنع بيانات",
+      "difficulty": "medium",
+      "objective": "تنشئ بيانات اختبار بشكل متوقع.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// مصنع بيانات يشبه factory في اختبارات WordPress\nfinal class PostFactory\n{\n    private array $posts = [];\n\n    public function create(array $args = []): int\n    {\n        $id = count($this->posts) + 1;\n        $this->posts[$id] = [\n            'ID' => $id,\n            'post_type' => $args['post_type'] ?? 'post',\n            'post_title' => $args['post_title'] ?? 'Untitled',\n        ];\n\n        return $id;\n    }\n\n    public function all(): array\n    {\n        return $this->posts;\n    }\n}\n\n$factory = new PostFactory();\n$first = $factory->create(['post_type' => 'book', 'post_title' => 'كتاب PHP']);\n$second = $factory->create(['post_type' => 'book']);\n\n$books = array_filter($factory->all(), fn (array $p): bool => $p['post_type'] === 'book');\n\necho 'عدد الكتب: ' . count($books) . PHP_EOL;\necho 'المعرفات: ' . $first . ', ' . $second . PHP_EOL;\necho 'عنوان الأول: ' . $factory->all()[$first]['post_title'] . PHP_EOL;",
+      "lines": [
+        [
+          "إنشاء",
+          "بيرجع معرف."
+        ],
+        [
+          "نوع",
+          "من المعاملات."
+        ],
+        [
+          "تصفية",
+          "بالنوع."
+        ],
+        [
+          "عدّ",
+          "كتابين."
+        ]
+      ],
+      "output": "عدد الكتب: 2\nالمعرفات: 1, 2\nعنوان الأول: كتاب PHP",
+      "experiments": [
+        {
+          "change": "أضف مقالة",
+          "result": "الكتب لسه 2."
+        },
+        {
+          "change": "شيل النوع",
+          "result": "بيبقى post."
+        }
+      ]
+    },
+    {
+      "title": "التراجع",
+      "difficulty": "medium",
+      "objective": "تتأكد إن الاختبار مش بيسيب أثر.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// كل اختبار بيلف في معاملة وبيترجع بعدها\n$state = ['posts' => 0];\n\nfunction startTest(array &$state): void\n{\n    $state['_snapshot'] = $state['posts'];\n}\n\nfunction rollback(array &$state): void\n{\n    $state['posts'] = $state['_snapshot'];\n    unset($state['_snapshot']);\n}\n\nstartTest($state);\n$state['posts']++;\necho 'داخل الاختبار: ' . $state['posts'] . PHP_EOL;\nrollback($state);\necho 'بعد التراجع: ' . $state['posts'] . PHP_EOL;\n\nstartTest($state);\n$state['posts'] += 5;\nrollback($state);\necho 'بعد اختبار تاني: ' . $state['posts'] . PHP_EOL;",
+      "lines": [
+        [
+          "لقطة",
+          "قبل الاختبار."
+        ],
+        [
+          "تغيير",
+          "داخل الاختبار."
+        ],
+        [
+          "تراجع",
+          "بعد الاختبار."
+        ],
+        [
+          "ناتج",
+          "صفر."
+        ]
+      ],
+      "output": "داخل الاختبار: 1\nبعد التراجع: 0\nبعد اختبار تاني: 0",
+      "experiments": [
+        {
+          "change": "شيل التراجع",
+          "result": "الرقم بيفضل."
+        },
+        {
+          "change": "أضف 5",
+          "result": "بيرجع صفر برضه."
+        }
+      ]
+    },
+    {
+      "title": "متطلبات البيئة",
+      "difficulty": "easy",
+      "objective": "تعرف الناقص قبل التشغيل.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// فحص متطلبات بيئة الاختبار\n$env = [\n    'WP_TESTS_DIR' => '/tmp/wordpress-tests-lib',\n    'DB_NAME' => 'wp_tests',\n    'DB_USER' => 'root',\n    'DB_HOST' => '127.0.0.1',\n];\n\n$required = ['WP_TESTS_DIR', 'DB_NAME', 'DB_USER', 'DB_HOST', 'ABSPATH'];\n$missing = array_values(array_diff($required, array_keys($env)));\n\nforeach ($required as $key) {\n    echo $key . ': ' . (isset($env[$key]) ? 'موجود' : 'ناقص') . PHP_EOL;\n}\n\necho 'الناقص: ' . count($missing) . PHP_EOL;\necho 'الحكم: ' . ($missing === [] ? 'جاهز للتشغيل' : 'كمّل الإعداد') . PHP_EOL;",
+      "lines": [
+        [
+          "مجلد",
+          "WP_TESTS_DIR."
+        ],
+        [
+          "قاعدة",
+          "اسم ومستخدم."
+        ],
+        [
+          "ABSPATH",
+          "ناقص."
+        ],
+        [
+          "حكم",
+          "كمّل."
+        ]
+      ],
+      "output": "WP_TESTS_DIR: موجود\nDB_NAME: موجود\nDB_USER: موجود\nDB_HOST: موجود\nABSPATH: ناقص\nالناقص: 1\nالحكم: كمّل الإعداد",
+      "experiments": [
+        {
+          "change": "أضف ABSPATH",
+          "result": "جاهز."
+        },
+        {
+          "change": "شيل DB_NAME",
+          "result": "ناقص واحد."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "قاعدة إنتاج",
+      "lang": "php",
+      "wrong": "تشغيل الاختبارات على قاعدة الموقع",
+      "whyWrong": "الاختبارات بتنشئ وتحذف بيانات.",
+      "error": "تلف بيانات",
+      "right": "قاعدة اختبار منفصلة.",
+      "prevent": "تحقق من الاسم قبل التشغيل."
+    },
+    {
+      "title": "بيانات ثابتة",
+      "lang": "php",
+      "wrong": "الاعتماد على مقالة بمعرف 1",
+      "whyWrong": "المعرف مش مضمون في بيئة نظيفة.",
+      "error": "فشل في CI",
+      "right": "أنشئ البيانات بالمصنع.",
+      "prevent": "factory دايمًا."
+    },
+    {
+      "title": "نسيان تحميل الإضافة",
+      "lang": "php",
+      "wrong": "اختبار هوكس الإضافة بدون تفعيلها",
+      "whyWrong": "الهوكس مش مسجّلة والاختبار بيفشل.",
+      "error": "نتيجة غلط",
+      "right": "فعّل الإضافة في bootstrap.",
+      "prevent": "تحميل صريح."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "Call to undefined function",
+      "meaning": "bootstrap مش محمّل.",
+      "fix": "راجع phpunit.xml."
+    },
+    {
+      "error": "الاختبار بيفشل في CI بس",
+      "meaning": "بيانات أو إصدار مختلف.",
+      "fix": "ثبّت الإصدار وأنشئ البيانات."
+    },
+    {
+      "error": "بيانات بتفضل بعد الاختبار",
+      "meaning": "التراجع متعطّل.",
+      "fix": "راجع إعداد المعاملات."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "قاعدة منفصلة.",
+      "مصانع للبيانات.",
+      "تراجع.",
+      "نفس إصدار WordPress."
+    ],
+    "should": [
+      "تشغيل في CI.",
+      "اختبارات للهوكس.",
+      "تنظيف بعد التشغيل."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "PHPUnit",
+      "b": "WP_UnitTestCase",
+      "when": "الثاني فيه بيئة WordPress ومصانع."
+    },
+    {
+      "a": "factory",
+      "b": "بيانات ثابتة",
+      "when": "الأول أنسب للاختبارات."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "إنشاء",
+      "level": "easy",
+      "task": "أنشئ كتابًا في الاختبار.",
+      "hint": "factory->post->create.",
+      "solution": "<?php\n$id = $this->factory->post->create(['post_type' => 'book', 'post_title' => 'كتاب']);",
+      "tests": [
+        "مصنع",
+        "كتاب"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "توكيد",
+      "level": "medium",
+      "task": "تأكد إن النوع book.",
+      "hint": "get_post_type.",
+      "solution": "<?php\n$this->assertSame('book', get_post_type($id));",
+      "tests": [
+        "نوع",
+        "توكيد"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "بيئة",
+      "level": "hard",
+      "task": "تحقق من إعدادات الاختبار قبل التشغيل.",
+      "hint": "قارن المطلوب بالموجود.",
+      "solution": "<?php\nfunction envOk(array $env): bool {\n    foreach (['WP_TESTS_DIR', 'DB_NAME', 'DB_USER'] as $key) {\n        if (empty($env[$key])) {\n            return false;\n        }\n    }\n    return true;\n}",
+      "tests": [
+        "تحقق",
+        "إعداد"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه فايدة المصنع في الاختبار؟",
+      "options": [
+        "أداء أسرع",
+        "إنشاء بيانات متوقعة",
+        "حذف القاعدة",
+        "تحميل القالب"
+      ],
+      "answer": 1,
+      "whyRight": "بيانات متوقعة بمعرفات واضحة.",
+      "whyWrong": [
+        "مش الأساس.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إيه اللي بيضمن إن الاختبار مش بيلوّث القاعدة؟",
+      "options": [
+        "المصنع",
+        "التراجع في معاملة",
+        "bootstrap",
+        "القالب"
+      ],
+      "answer": 1,
+      "whyRight": "التراجع.",
+      "whyWrong": [
+        "بينشئ بس.",
+        "الإجابة الصحيحة.",
+        "بيحمّل.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "ينفع تشغّل اختبارات WordPress على قاعدة الموقع الحقيقي.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "خطر تلف البيانات.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو استخدمت معرف مقالة ثابت 1؟",
+      "options": [
+        "بيشتغل دايمًا",
+        "بيفشل في بيئة نظيفة",
+        "بيتحذف",
+        "بيتجاهل"
+      ],
+      "answer": 1,
+      "whyRight": "المعرف مش مضمون.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: الكلاس الأساسي لاختبارات WordPress اسمه WP_Unit____.",
+      "answer": "TestCase",
+      "whyRight": "WP_UnitTestCase."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: اختبار بيعتمد على مقالة موجودة مسبقًا",
+      "answer": "أنشئ المقالة داخل الاختبار بالمصنع.",
+      "whyRight": "استقلال وثبات."
+    }
+  ],
+  "miniProject": {
+    "title": "اختبار لإضافة كتب",
+    "goal": "اختبار وحدة داخل بيئة WordPress.",
+    "lang": "php",
+    "deliverable": "tests/test-book.php + bootstrap.",
+    "requirements": [
+      "قاعدة منفصلة.",
+      "بيانات من المصنع.",
+      "اختبار إنشاء وقراءة.",
+      "توكيدات صارمة.",
+      "بدون بيانات ثابتة."
+    ],
+    "steps": [
+      "جهّز البيئة.",
+      "اكتب bootstrap.",
+      "اكتب الاختبار.",
+      "شغّل.",
+      "أضف حالة حدية."
+    ],
+    "starter": "<?php\n// tests/test-book.php\n",
+    "solution": "<?php\n// tests/test-book.php\nfinal class BookTest extends WP_UnitTestCase\n{\n    public function test_create_and_read_book(): void\n    {\n        $id = $this->factory->post->create([\n            'post_type' => 'book',\n            'post_title' => 'كتاب PHP',\n        ]);\n\n        $this->assertSame('كتاب PHP', get_the_title($id));\n        $this->assertSame('book', get_post_type($id));\n    }\n\n    public function test_meta_roundtrip(): void\n    {\n        $id = $this->factory->post->create(['post_type' => 'book']);\n        update_post_meta($id, 'kotobi_price', 120);\n\n        $this->assertSame(120, (int) get_post_meta($id, 'kotobi_price', true));\n    }\n}",
+    "solutionNotes": "بيانات من المصنع، وتوكيدات صارمة، وكل اختبار مستقل.",
+    "improvements": [
+      "أضف اختبار هوك.",
+      "أضف اختبار صلاحيات.",
+      "شغّل في CI."
+    ]
+  },
+  "summary": [
+    "WP_UnitTestCase للبيئة.",
+    "install-wp-tests.sh للتجهيز.",
+    "factory للبيانات.",
+    "التراجع بعد كل اختبار.",
+    "قاعدة منفصلة."
+  ],
+  "checklist": [
+    "أجهّز البيئة.",
+    "أكتب bootstrap.",
+    "أكتب الاختبارات.",
+    "أشغّل."
+  ],
+  "glossary": [
+    {
+      "ar": "مصنع",
+      "en": "factory",
+      "meaning": "أداة إنشاء بيانات."
+    },
+    {
+      "ar": "تراجع",
+      "en": "rollback",
+      "meaning": "إلغاء تغييرات الاختبار."
+    },
+    {
+      "ar": "حزمة",
+      "en": "suite",
+      "meaning": "مكتبة اختبارات."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — Automated Testing",
+      "url": "https://make.wordpress.org/core/handbook/testing/automated-testing/"
+    },
+    {
+      "title": "WordPress — PHPUnit",
+      "url": "https://make.wordpress.org/core/handbook/testing/automated-testing/phpunit/"
+    },
+    {
+      "title": "WordPress — Plugin Unit Tests",
+      "url": "https://github.com/wp-cli/scaffold-command/blob/main/templates/plugin-tests/phpunit.xml.dist"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/plugin_repository/submission_process",
+  "nextNote": "الدرس الجاي عن تقديم الإضافة لمستودع WordPress.",
+  "contentVersion": "3.0"
+}

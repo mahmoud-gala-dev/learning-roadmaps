@@ -1,0 +1,457 @@
+{
+  "id": "wordpress_plugins_roadmap/custom_blocks/register_block_type",
+  "lessonId": "register_block_type",
+  "slug": "register_block_type",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "custom_blocks",
+  "topicId": "custom_blocks",
+  "titleAr": "تسجيل كتلة مخصصة",
+  "titleEn": "register_block_type()",
+  "termEn": "register_block_type",
+  "level": 5,
+  "difficulty": "advanced",
+  "estimatedMinutes": 45,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/block_basics/block_anatomy"
+  ],
+  "objectives": [
+    "تسجّل كتلة من مجلد أو بيان.",
+    "تدمج إعدادات PHP مع block.json.",
+    "تحمي التسجيل من التكرار.",
+    "تفهم أثر supports على المحرر.",
+    "تتجنب أخطاء المسارات والأسماء."
+  ],
+  "terms": [
+    {
+      "ar": "تسجيل",
+      "en": "register",
+      "meaning": "إعلام WordPress بالكتلة."
+    },
+    {
+      "ar": "بيان",
+      "en": "metadata",
+      "meaning": "تعريف الكتلة في block.json."
+    },
+    {
+      "ar": "دعم",
+      "en": "supports",
+      "meaning": "ميزات المحرر المتاحة للكتلة."
+    },
+    {
+      "ar": "مسجلة",
+      "en": "registered",
+      "meaning": "الكتلة متاحة في المحرر."
+    }
+  ],
+  "analogy": {
+    "text": "التسجيل زي إضافة منتج للكتالوج: لازم اسم صحيح ومواصفات، وإلا العميل مش هيلاقيه.\n\nولو سجلت نفس المنتج مرتين، الكتالوج بيلخبط.",
+    "examples": [
+      {
+        "scene": "الكتالوج",
+        "maps": "block registry"
+      },
+      {
+        "scene": "المواصفات",
+        "maps": "block.json"
+      },
+      {
+        "scene": "اسم المنتج",
+        "maps": "namespace/block"
+      }
+    ],
+    "diagram": "init → register_block_type(path|name, args) → المحرر يقرا من REST → الكتلة متاحة.",
+    "limits": "التشبيه مش بيوضح إن التسجيل لازم يحصل على init بعد تحميل ملفات الكتلة، وإن المسار لازم يكون موجود على السيرفر."
+  },
+  "what": "register_block_type:\n\n- يقبل مسار مجلد فيه block.json، أو مسار الملف، أو اسم + args.\n- args بتضيف أو تعدل إعدادات البيان (render_callback، style).\n- بيتنادى على init.\n- اسم الكتلة namespace/block بحروف صغيرة.\n- supports بتحدد الميزات (align، color، html).\n- الكتلة المسجلة بتظهر في المحرر بعد تحميل السكربتات.\n\nقاعدة: مسار صحيح + اسم صالح + تسجيل مرة واحدة.",
+  "why": "التسجيل هو اللي بيخلي الكتلة موجودة أصلًا. أخطاء المسار والاسم بتسبب كتلة مش ظاهرة بدون رسالة واضحة، وده بيضيع وقت طويل.\n\nوالفهم الصح بيخلي إضافة الكتل تعمل من أول مرة.",
+  "introduction": "الدرس ده عن الخطوة اللي بتحوّل ملفات الكتلة لكتلة حقيقية: إزاي تسجّل من مجلد أو بيان، تدمج إعدادات PHP، تتحقق من الاسم، وتتجنب التسجيل المكرر.",
+  "syntax": {
+    "code": "<?php\nadd_action('init', 'kotobi_register_blocks');\n\nfunction kotobi_register_blocks(): void\n{\n    $path = KOTOBI_PATH . 'blocks/book-card';\n\n    if (!file_exists($path . '/block.json')) {\n        return;\n    }\n\n    register_block_type($path, [\n        'render_callback' => 'kotobi_render_card',\n    ]);\n}\n\nfunction kotobi_render_card(array $attributes, string $content = ''): string\n{\n    $id = isset($attributes['bookId']) ? (int) $attributes['bookId'] : 0;\n\n    return $id > 0 ? '<div class=\"kotobi-card\">' . esc_html(get_the_title($id)) . '</div>' : '';\n}",
+    "lang": "php",
+    "notes": [
+      "init للتسجيل.",
+      "فحص وجود البيان.",
+      "render_callback من PHP.",
+      "اسم namespace/block.",
+      "تسجيل مرة واحدة."
+    ]
+  },
+  "examples": [
+    {
+      "title": "مسار الكتلة",
+      "difficulty": "easy",
+      "objective": "تتحقق من مصدر الكتلة.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// تسجيل كتلة من مجلد أو من مسار بيان\nfunction resolveBlockSource(array $paths): array\n{\n    $result = ['json' => null, 'dir' => null, 'errors' => []];\n\n    if (isset($paths['dir'])) {\n        $dir = rtrim($paths['dir'], '/');\n        if (is_dir($dir) && file_exists($dir . '/block.json')) {\n            $result['dir'] = $dir;\n            $result['json'] = $dir . '/block.json';\n        } else {\n            $result['errors'][] = 'المجلد مش موجود أو مفيش block.json';\n        }\n    }\n\n    if (isset($paths['json'])) {\n        if (is_file($paths['json'])) {\n            $result['json'] = $paths['json'];\n        } else {\n            $result['errors'][] = 'ملف البيان مش موجود';\n        }\n    }\n\n    return $result;\n}\n\n$valid = resolveBlockSource(['dir' => '/workspace/lr/blocks/book-card']);\n$invalid = resolveBlockSource(['json' => '/nope/block.json']);\n\necho 'مجلد صالح: ' . ($valid['dir'] ?? 'لأ') . PHP_EOL;\necho 'أخطاء غير صالح: ' . implode(' | ', $invalid['errors']) . PHP_EOL;",
+      "lines": [
+        [
+          "مجلد",
+          "block.json."
+        ],
+        [
+          "ملف",
+          "مسار مباشر."
+        ],
+        [
+          "أخطاء",
+          "واضحة."
+        ],
+        [
+          "نتيجة",
+          "منظمة."
+        ]
+      ],
+      "output": "مجلد صالح: لأ\nأخطاء غير صالح: ملف البيان مش موجود",
+      "experiments": [
+        {
+          "change": "مرّر مجلد موجود",
+          "result": "بيرجع المسار."
+        },
+        {
+          "change": "شيل الفحص",
+          "result": "خطأ غامض."
+        }
+      ]
+    },
+    {
+      "title": "دمج الإعدادات",
+      "difficulty": "medium",
+      "objective": "تدمج PHP مع البيان.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// وسائط التسجيل: دمج البيان مع إعدادات PHP\nfunction registerArgs(array $json, array $overrides): array\n{\n    $args = [\n        'render_callback' => $overrides['render_callback'] ?? null,\n        'attributes' => $json['attributes'] ?? [],\n        'supports' => $json['supports'] ?? [],\n    ];\n\n    foreach ($overrides as $key => $value) {\n        if ($key === 'render_callback') {\n            continue;\n        }\n        $args[$key] = $value;\n    }\n\n    return $args;\n}\n\n$json = [\n    'name' => 'kotobi/book-card',\n    'attributes' => ['bookId' => ['type' => 'number']],\n    'supports' => ['html' => false, 'align' => true],\n];\n\n$args = registerArgs($json, ['render_callback' => 'kotobi_render_card', 'style' => 'kotobi-card']);\n\necho 'سمات: ' . implode(', ', array_keys($args['attributes'])) . PHP_EOL;\necho 'دعم: ' . implode(', ', array_keys($args['supports'])) . PHP_EOL;\necho 'عرض: ' . $args['render_callback'] . PHP_EOL;\necho 'نمط: ' . $args['style'] . PHP_EOL;",
+      "lines": [
+        [
+          "بيان",
+          "الأساس."
+        ],
+        [
+          "تجاوز",
+          "إعدادات PHP."
+        ],
+        [
+          "دعم",
+          "من البيان."
+        ],
+        [
+          "نمط",
+          "إضافة."
+        ]
+      ],
+      "output": "سمات: bookId\nدعم: html, align\nعرض: kotobi_render_card\nنمط: kotobi-card",
+      "experiments": [
+        {
+          "change": "شيل render",
+          "result": "كتلة ثابتة بس."
+        },
+        {
+          "change": "أضف دعمًا",
+          "result": "بيظهر في المحرر."
+        }
+      ]
+    },
+    {
+      "title": "تسجيل آمن",
+      "difficulty": "hard",
+      "objective": "تمنع التكرار والأسماء الغلط.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// حماية التسجيل من التكرار والأخطاء\nfunction safeRegister(array &$registered, string $name, callable $register): array\n{\n    if (!preg_match('#^[a-z0-9-]+/[a-z0-9-]+$#', $name)) {\n        return ['ok' => false, 'reason' => 'اسم غير صالح'];\n    }\n\n    if (isset($registered[$name])) {\n        return ['ok' => false, 'reason' => 'مسجلة قبل كده'];\n    }\n\n    $register();\n    $registered[$name] = true;\n\n    return ['ok' => true, 'reason' => 'تم التسجيل'];\n}\n\n$registered = [];\n\n$attempts = [\n    ['kotobi/book-card', fn () => null],\n    ['kotobi/book-card', fn () => null],\n    ['book-card', fn () => null],\n    ['kotobi/list', fn () => null],\n];\n\nforeach ($attempts as [$name, $fn]) {\n    $r = safeRegister($registered, $name, $fn);\n    echo $name . ': ' . ($r['ok'] ? 'نجح' : 'فشل — ' . $r['reason']) . PHP_EOL;\n}\n\necho 'المسجل: ' . count($registered) . PHP_EOL;",
+      "lines": [
+        [
+          "اسم",
+          "نمط صارم."
+        ],
+        [
+          "تكرار",
+          "فحص."
+        ],
+        [
+          "تسجيل",
+          "مرة واحدة."
+        ],
+        [
+          "عد",
+          "المسجل."
+        ]
+      ],
+      "output": "kotobi/book-card: نجح\nkotobi/book-card: فشل — مسجلة قبل كده\nbook-card: فشل — اسم غير صالح\nkotobi/list: نجح\nالمسجل: 2",
+      "experiments": [
+        {
+          "change": "شيل فحص التكرار",
+          "result": "تحذيرات."
+        },
+        {
+          "change": "استخدم حروف كبيرة",
+          "result": "اسم غير صالح."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "مسار غلط",
+      "lang": "php",
+      "wrong": "register_block_type('blocks/card', ...);",
+      "whyWrong": "مسار نسبي غير محدد من جذر الإضافة.",
+      "error": "كتلة مش ظاهرة",
+      "right": "register_block_type(KOTOBI_PATH . 'blocks/card', ...);",
+      "prevent": "مسار من الثابت."
+    },
+    {
+      "title": "تسجيل على هوك غلط",
+      "lang": "php",
+      "wrong": "add_action('wp_loaded', 'register');",
+      "whyWrong": "متأخر عن init.",
+      "error": "كتلة غير مسجلة",
+      "right": "add_action('init', 'register');",
+      "prevent": "init."
+    },
+    {
+      "title": "اسم بحروف كبيرة",
+      "lang": "php",
+      "wrong": "\"name\": \"Kotobi/BookCard\"",
+      "whyWrong": "الأسماء لازم حروف صغيرة.",
+      "error": "فشل تسجيل",
+      "right": "\"name\": \"kotobi/book-card\"",
+      "prevent": "حروف صغيرة."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "الكتلة مش في القائمة",
+      "meaning": "مسار أو اسم غلط.",
+      "fix": "راجع register_block_type والملف."
+    },
+    {
+      "error": "خطأ في المحرر",
+      "meaning": "سكربت الكتلة مش محمّل.",
+      "fix": "راجع ملف JS والـdependencies."
+    },
+    {
+      "error": "العرض فاضي",
+      "meaning": "render_callback ناقص.",
+      "fix": "أضفه أو أضف render في البيان."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "init.",
+      "مسار صحيح.",
+      "اسم صالح.",
+      "تسجيل مرة واحدة."
+    ],
+    "should": [
+      "فحص وجود البيان.",
+      "render آمن.",
+      "اختبار في المحرر."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "register_block_type(path)",
+      "b": "register_block_type(name, args)",
+      "when": "الأول للبيان الحديث."
+    },
+    {
+      "a": "save",
+      "b": "render_callback",
+      "when": "ثابت مقابل ديناميكي."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "تسجيل",
+      "level": "easy",
+      "task": "سجّل كتلة من مجلد.",
+      "hint": "register_block_type + مسار.",
+      "solution": "<?php\nadd_action('init', function (): void {\n    register_block_type(KOTOBI_PATH . 'blocks/card');\n});",
+      "tests": [
+        "هوك",
+        "مسار"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "عرض",
+      "level": "medium",
+      "task": "أضف render_callback.",
+      "hint": "args.",
+      "solution": "<?php\nregister_block_type(KOTOBI_PATH . 'blocks/card', [\n    'render_callback' => 'kotobi_render_card',\n]);",
+      "tests": [
+        "callback",
+        "args"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "تحقق",
+      "level": "hard",
+      "task": "تحقق من الاسم قبل التسجيل.",
+      "hint": "preg_match.",
+      "solution": "<?php\nfunction validName(string $n): bool {\n    return (bool) preg_match('#^[a-z0-9-]+/[a-z0-9-]+$#', $n);\n}",
+      "tests": [
+        "نمط",
+        "قرار"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "على أي هوك تسجّل الكتل؟",
+      "options": [
+        "init",
+        "wp_loaded",
+        "admin_menu",
+        "save_post"
+      ],
+      "answer": 0,
+      "whyRight": "init.",
+      "whyWrong": [
+        "الإجابة الصحيحة.",
+        "متأخر.",
+        "للإدارة.",
+        "للحفظ."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إيه اللي بيحدد ميزات المحرر للكتلة؟",
+      "options": [
+        "attributes",
+        "supports",
+        "render",
+        "icon"
+      ],
+      "answer": 1,
+      "whyRight": "supports.",
+      "whyWrong": [
+        "للبيانات.",
+        "الإجابة الصحيحة.",
+        "للعرض.",
+        "للأيقونة."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "اسم الكتلة ممكن يكون بحروف كبيرة.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "حروف صغيرة.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو مسار الكتلة غلط؟",
+      "options": [
+        "بتشتغل",
+        "كتلة مش ظاهرة",
+        "خطأ فادح",
+        "بتتسجل مرتين"
+      ],
+      "answer": 1,
+      "whyRight": "تسجيل فاشل.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لتسجيل كتلة نستخدم register_block____.",
+      "answer": "_type",
+      "whyRight": "register_block_type."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: register_block_type('blocks/card');",
+      "answer": "register_block_type(KOTOBI_PATH . 'blocks/card');",
+      "whyRight": "مسار مطلق."
+    }
+  ],
+  "miniProject": {
+    "title": "تسجيل كتلة كتبي",
+    "goal": "تسجيل آمن بمسار صحيح وعرض محمي.",
+    "lang": "php",
+    "deliverable": "includes/register-blocks.php.",
+    "requirements": [
+      "init.",
+      "مسار من ثابت.",
+      "فحص وجود البيان.",
+      "render آمن.",
+      "تسجيل مرة واحدة."
+    ],
+    "steps": [
+      "حدد المسار.",
+      "أضف الهوك.",
+      "سجّل.",
+      "أضف render.",
+      "اختبر."
+    ],
+    "starter": "<?php\nadd_action('init', 'kotobi_blocks');\n",
+    "solution": "<?php\nadd_action('init', 'kotobi_blocks');\n\nfunction kotobi_blocks(): void\n{\n    $path = KOTOBI_PATH . 'blocks/book-card';\n\n    if (!file_exists($path . '/block.json')) {\n        return;\n    }\n\n    register_block_type($path, [\n        'render_callback' => 'kotobi_block_card_render',\n    ]);\n}\n\nfunction kotobi_block_card_render(array $attributes, string $content = ''): string\n{\n    $id = isset($attributes['bookId']) ? (int) $attributes['bookId'] : 0;\n\n    if ($id <= 0 || 'kotobi_book' !== get_post_type($id)) {\n        return '';\n    }\n\n    return sprintf(\n        '<div %s><h3><a href=\"%s\">%s</a></h3></div>',\n        get_block_wrapper_attributes(),\n        esc_url(get_permalink($id)),\n        esc_html(get_the_title($id))\n    );\n}",
+    "solutionNotes": "المسار من ثابت، والفحص بيمنع أخطاء، والعرض بيتحقق من النوع ويعمل escape.",
+    "improvements": [
+      "أضف كتلة تانية.",
+      "أضف أنماطًا.",
+      "أضف معاينة."
+    ]
+  },
+  "summary": [
+    "init.",
+    "مسار من ثابت.",
+    "اسم صالح.",
+    "render آمن.",
+    "تسجيل مرة واحدة."
+  ],
+  "checklist": [
+    "أحدد المسار.",
+    "أسجّل.",
+    "أضيف render.",
+    "أختبر."
+  ],
+  "glossary": [
+    {
+      "ar": "تسجيل",
+      "en": "register",
+      "meaning": "إتاحة الكتلة."
+    },
+    {
+      "ar": "بيان",
+      "en": "metadata",
+      "meaning": "تعريف."
+    },
+    {
+      "ar": "دعم",
+      "en": "supports",
+      "meaning": "ميزات."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — register_block_type",
+      "url": "https://developer.wordpress.org/reference/functions/register_block_type/"
+    },
+    {
+      "title": "WordPress — Block Registration",
+      "url": "https://developer.wordpress.org/block-editor/reference-guides/block-api/block-registration/"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/custom_blocks/block_attributes",
+  "nextNote": "الدرس الجاي عن سمات الكتل بالتفصيل.",
+  "contentVersion": "3.0"
+}
