@@ -81,26 +81,26 @@
    "objective": "تربط بروفايل بمستخدم.",
    "lang": "python",
    "setup": null,
-   "code": "from django.conf import settings\n\nclass Profile(models.Model):\n    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name=\"profile\")\n    bio = models.TextField(blank=True)\n    city = models.CharField(max_length=60, blank=True)\n\n# في الكود\nprofile, created = Profile.objects.get_or_create(user=request.user)\nprofile.bio = \"مهندس برمجيات\"\nprofile.save()",
+   "code": "from django.contrib.auth import get_user_model\n\nfrom store.models import Profile\n\nUser = get_user_model()\nuser = User.objects.create_user(\"karim\", \"karim@nour.example\", \"demo12345\")\n\nprofile, created = Profile.objects.get_or_create(user=user, defaults={\"city\": \"طنطا\"})\nprint(\"اتعمل؟\", created, \"| المدينة:\", profile.city)\n\nagain, created2 = Profile.objects.get_or_create(user=user)\nprint(\"تاني مرة:\", created2, \"| عدد البروفايلات:\", Profile.objects.filter(user=user).count())",
    "lines": [
     [
-     "settings.AUTH_USER_MODEL",
-     "مرجع للمستخدم المخصص."
+     "OneToOneField",
+     "قيد unique على العمود."
     ],
     [
      "get_or_create",
-     "إنشاء آمن."
+     "بيجيب أو ينشئ في خطوة."
     ],
     [
-     "related_name",
-     "user.profile."
+     "defaults",
+     "قيم بتتحط عند الإنشاء بس."
     ],
     [
-     "blank",
-     "حقول اختيارية."
+     "النتيجة",
+     "بروفايل واحد لكل مستخدم."
     ]
    ],
-   "output": "كل مستخدم عنده بروفايل واحد.",
+   "output": "اتعمل؟ True | المدينة: طنطا\nتاني مرة: False | عدد البروفايلات: 1",
    "experiments": [
     [
      "تستخدم ForeignKey بدلها",
@@ -112,8 +112,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "الوصول من الطرفين",
@@ -121,26 +121,26 @@
    "objective": "تقرأ العلاقة في الاتجاهين.",
    "lang": "python",
    "setup": null,
-   "code": "profile = request.user.profile          # من المستخدم للبروفايل\nprofile.user.email                      # من البروفايل للمستخدم\n\n# لو مش متأكد من وجود البروفايل\nfrom django.core.exceptions import ObjectDoesNotExist\ntry:\n    bio = request.user.profile.bio\nexcept ObjectDoesNotExist:\n    bio = \"\"",
+   "code": "from django.contrib.auth import get_user_model\nfrom django.core.exceptions import ObjectDoesNotExist\n\nUser = get_user_model()\nuser = User.objects.get(username=\"sara\")\n\nprint(\"من المستخدم للبروفايل:\", user.profile.city)\nprint(\"من البروفايل للمستخدم:\", user.profile.user.email)\n\ntry:\n    User.objects.get(username=\"admin\").profile.city\nexcept ObjectDoesNotExist:\n    print(\"admin ملهوش بروفايل: ObjectDoesNotExist\")",
    "lines": [
     [
      "user.profile",
-     "كائن واحد."
+     "الوصول العكسي بالـrelated_name."
     ],
     [
      "profile.user",
-     "كائن واحد."
+     "الوصول المباشر للمستخدم."
     ],
     [
-     "الغياب",
-     "بيرفع استثناء."
+     "ObjectDoesNotExist",
+     "بيترفع لو مفيش بروفايل."
     ],
     [
-     "الحل",
-     "get_or_create أو try."
+     "البديل",
+     "hasattr(user, \"profile\") قبل القراءة."
     ]
    ],
-   "output": "قراءة آمنة في الاتجاهين.",
+   "output": "من المستخدم للبروفايل: القاهرة\nمن البروفايل للمستخدم: sara@nour.example\nadmin ملهوش بروفايل: ObjectDoesNotExist",
    "experiments": [
     [
      "تفترض وجود البروفايل",
@@ -152,8 +152,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "إنشاء تلقائي بإشارة",
@@ -161,26 +161,26 @@
    "objective": "تنشئ بروفايل مع المستخدم.",
    "lang": "python",
    "setup": null,
-   "code": "from django.db.models.signals import post_save\nfrom django.dispatch import receiver\nfrom django.conf import settings\nfrom .models import Profile\n\n@receiver(post_save, sender=settings.AUTH_USER_MODEL)\ndef create_profile(sender, instance, created, **kwargs):\n    if created:\n        Profile.objects.create(user=instance)",
+   "code": "from django.contrib.auth import get_user_model\nfrom django.db.models.signals import post_save\nfrom django.dispatch import receiver\n\nfrom store.models import Profile\n\nUser = get_user_model()\n\n\n@receiver(post_save, sender=User)\ndef create_profile(sender, instance, created, **kwargs):\n    if created:\n        Profile.objects.create(user=instance, city=\"غير محدد\")\n\n\nnew_user = User.objects.create_user(\"mona\", \"mona@nour.example\", \"demo12345\")\nprint(\"بروفايل مونًا:\", Profile.objects.filter(user=new_user).count())\nprint(\"مدينة مونًا:\", new_user.profile.city)",
    "lines": [
     [
      "post_save",
-     "بعد حفظ المستخدم."
+     "إشارة بتتنفّذ بعد الحفظ."
     ],
     [
      "created",
-     "فقط عند الإنشاء."
+     "True أول مرة بس."
     ],
     [
-     "الفايدة",
-     "مفيش بروفايل ناقص."
+     "receiver",
+     "بيربط الدالة بالإشارة."
     ],
     [
-     "البديل",
-     "get_or_create في العرض."
+     "النتيجة",
+     "كل مستخدم جديد عنده بروفايل فورًا."
     ]
    ],
-   "output": "كل مستخدم جديد عنده بروفايل فورًا.",
+   "output": "بروفايل مونًا: 1\nمدينة مونًا: غير محدد",
    "experiments": [
     [
      "تنسى شرط created",
@@ -192,8 +192,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "select_related على OneToOne",
@@ -201,26 +201,26 @@
    "objective": "تقلل الاستعلامات.",
    "lang": "python",
    "setup": null,
-   "code": "# بطيء\nfor u in User.objects.all():\n    print(u.profile.city)\n\n# سريع\nfor u in User.objects.select_related(\"profile\"):\n    print(u.profile.city)\n\n# مع فلترة على البروفايل\nUser.objects.filter(profile__city=\"طنطا\").select_related(\"profile\")",
+   "code": "from django.db import connection\nfrom django.test.utils import CaptureQueriesContext\n\nfrom store.models import Profile\n\nwith CaptureQueriesContext(connection) as slow:\n    for p in Profile.objects.all():\n        p.user.username\n\nwith CaptureQueriesContext(connection) as fast:\n    for p in Profile.objects.select_related(\"user\"):\n        p.user.username\n\nprint(\"بدون select_related:\", len(slow.captured_queries), \"استعلام\")\nprint(\"مع select_related:\", len(fast.captured_queries), \"استعلام\")\nprint(\"فلترة عبر العلاقة:\", [p.user.username for p in Profile.objects.filter(user__is_staff=True)])",
    "lines": [
     [
      "select_related",
-     "JOIN واحد."
+     "JOIN على جدول المستخدم."
     ],
     [
-     "الفلترة",
-     "عبر profile__."
+     "المقياس",
+     "عدد الاستعلامات قبل وبعد."
     ],
     [
-     "الحذر",
-     "مستخدم بدون بروفايل ممكن يُستبعد مع INNER JOIN."
+     "user__is_staff",
+     "فلترة بحقل في الجدول المرتبط."
     ],
     [
-     "البديل",
-     "outer join بـ filter(isnull)"
+     "النتيجة",
+     "استعلام واحد لصفحة كاملة."
     ]
    ],
-   "output": "استعلام واحد لصفحة المستخدمين.",
+   "output": "بدون select_related: 3 استعلام\nمع select_related: 1 استعلام\nفلترة عبر العلاقة: []",
    "experiments": [
     [
      "تستخدم prefetch_related",
@@ -232,8 +232,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "تقسيم موديل كبير",
@@ -241,26 +241,26 @@
    "objective": "تفصل بيانات ثقيلة.",
    "lang": "python",
    "setup": null,
-   "code": "class Account(models.Model):\n    email = models.EmailField(unique=True)\n\nclass AccountSettings(models.Model):\n    account = models.OneToOneField(Account, on_delete=models.CASCADE, related_name=\"settings\")\n    newsletter = models.BooleanField(default=True)\n    theme = models.CharField(max_length=20, default=\"light\")\n\n# الحقول الثقيلة تُجلب عند الحاجة فقط\naccount = Account.objects.get(pk=1)\ntheme = account.settings.theme",
+   "code": "from django.db import models\n\nfrom store.models import Profile\n\n\nclass AccountSettings(models.Model):\n    newsletter = models.BooleanField(default=True)\n    theme = models.CharField(max_length=20, default=\"light\")\n\n    class Meta:\n        app_label = \"demo\"\n\n\nprint(\"حقول Profile:\", [f.name for f in Profile._meta.fields])\nprint(\"حقول الإعدادات:\", [f.name for f in AccountSettings._meta.fields])\n\nprofile = Profile.objects.select_related(\"user\").first()\nprint(\"قراءة الحقل الخفيف:\", profile.user.username)\nprint(\"جدول الإعدادات:\", AccountSettings._meta.db_table)",
    "lines": [
     [
-     "التقسيم",
-     "جدولان."
+     "تقسيم الموديل",
+     "البيانات الثقيلة في جدول منفصل."
     ],
     [
-     "الاستعلام",
-     "الحقول الثقيلة عند الحاجة."
+     "OneToOneField",
+     "بيربط الإعدادات بالحساب."
     ],
     [
-     "CASCADE",
-     "الإعدادات تتبع الحساب."
+     "select_related",
+     "بيجيبها في نفس الاستعلام لو محتاجها."
     ],
     [
      "الفايدة",
-     "استعلامات أخف على القوائم."
+     "استعلام المستخدم بيبقى أخف."
     ]
    ],
-   "output": "بيانات أساسية خفيفة وبيانات إعدادات منفصلة.",
+   "output": "حقول Profile: ['id', 'user', 'city', 'phone']\nحقول الإعدادات: ['id', 'newsletter', 'theme']\nقراءة الحقل الخفيف: mahmoud\nجدول الإعدادات: demo_accountsettings",
    "experiments": [
     [
      "تستخدم OneToOne لحقل واحد بسيط",
@@ -272,8 +272,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [

@@ -81,26 +81,26 @@
    "objective": "تربط مقالات بوسوم.",
    "lang": "python",
    "setup": null,
-   "code": "class Tag(models.Model):\n    name = models.CharField(max_length=40, unique=True)\n\nclass Article(models.Model):\n    title = models.CharField(max_length=200)\n    tags = models.ManyToManyField(Tag, related_name=\"articles\", blank=True)\n\nt = Tag.objects.create(name=\"django\")\na = Article.objects.create(title=\"مقدمة\")\na.tags.add(t)\na.tags.count()      # 1\nt.articles.all()    # [<Article: مقدمة>]",
+   "code": "from store.models import Product, Tag\n\ntag = Tag.objects.get_or_create(name=\"django\")[0]\np = Product.objects.get(sku=\"SKU-1001\")\np.tags.add(tag)\n\nprint(\"عدد الوسوم:\", p.tags.count())\nprint(\"الوصول العكسي:\", [x.name for x in tag.products.all()])\nprint(\"جدول العلاقة:\", p.tags.through._meta.db_table)",
    "lines": [
     [
+     "ManyToManyField",
+     "جدول وسيط تلقائي."
+    ],
+    [
      "add",
-     "إضافة علاقة."
+     "بيضيف صف في الجدول الوسيط."
     ],
     [
-     "count",
-     "عدد الوسوم."
+     "related_name",
+     "بيخلي الوصول العكسي مقروء."
     ],
     [
-     "عكسي",
-     "t.articles."
-    ],
-    [
-     "الجدول",
-     "article_tags."
+     "through",
+     "الجدول اللي شايل الربط."
     ]
    ],
-   "output": "مقال بوسم، ووسم بيعرف مقالاته.",
+   "output": "عدد الوسوم: 3\nالوصول العكسي: ['شاشة 27 بوصة']\nجدول العلاقة: store_product_tags",
    "experiments": [
     [
      "تضيف نفس الوسم مرتين",
@@ -112,8 +112,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "عمليات العلاقة",
@@ -121,26 +121,26 @@
    "objective": "تتحكم في العناصر.",
    "lang": "python",
    "setup": null,
-   "code": "a.tags.add(t1, t2)          # إضافة\na.tags.remove(t1)           # إزالة\na.tags.set([t2, t3])        # استبدال كامل\na.tags.clear()              # مسح الكل\na.tags.all()                # قراءة\n\n# تمرير ids\na.tags.add(1, 2)\na.tags.set([1, 3])",
+   "code": "from store.models import Product, Tag\n\np = Product.objects.get(sku=\"SKU-1001\")\nt1 = Tag.objects.get_or_create(name=\"عرض\")[0]\nt2 = Tag.objects.get_or_create(name=\"جديد\")[0]\nt3 = Tag.objects.get_or_create(name=\"مميز\")[0]\n\np.tags.add(t1, t2)\nprint(\"بعد add:\", sorted(p.tags.values_list(\"name\", flat=True)))\n\np.tags.remove(t1)\nprint(\"بعد remove:\", sorted(p.tags.values_list(\"name\", flat=True)))\n\np.tags.set([t2, t3])\nprint(\"بعد set:\", sorted(p.tags.values_list(\"name\", flat=True)))\n\np.tags.clear()\nprint(\"بعد clear:\", p.tags.count())",
    "lines": [
     [
      "add",
-     "بيقبل كائنات أو ids."
+     "بيضيف عنصر أو أكتر."
+    ],
+    [
+     "remove",
+     "بيشيل عنصر بس."
     ],
     [
      "set",
-     "بيمسح ويضيف."
+     "بيستبدل المجموعة كلها."
     ],
     [
      "clear",
-     "بيحذف كل العلاقات."
-    ],
-    [
-     "الحفظ",
-     "العمليات بتتحفظ فورًا."
+     "بيمسح كل الروابط."
     ]
    ],
-   "output": "تحكم كامل في وسوم المقال.",
+   "output": "بعد add: ['الأكثر مبيعًا', 'جديد', 'عرض']\nبعد remove: ['الأكثر مبيعًا', 'جديد']\nبعد set: ['جديد', 'مميز']\nبعد clear: 0",
    "experiments": [
     [
      "تستخدم set بقائمة فاضية",
@@ -152,8 +152,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "through model",
@@ -161,26 +161,26 @@
    "objective": "تضيف حقولًا للعلاقة.",
    "lang": "python",
    "setup": null,
-   "code": "class Contributor(models.Model):\n    article = models.ForeignKey(Article, on_delete=models.CASCADE)\n    user = models.ForeignKey(\"auth.User\", on_delete=models.CASCADE)\n    role = models.CharField(max_length=40, default=\"author\")\n    added_at = models.DateTimeField(auto_now_add=True)\n\n    class Meta:\n        constraints = [models.UniqueConstraint(fields=[\"article\", \"user\"], name=\"uniq_contributor\")]\n\nclass Article(models.Model):\n    contributors = models.ManyToManyField(\"auth.User\", through=\"Contributor\", related_name=\"articles\")",
+   "code": "from django.conf import settings\nfrom django.db import models\n\n\nclass ArticleWithThrough(models.Model):\n    title = models.CharField(max_length=200)\n    contributors = models.ManyToManyField(settings.AUTH_USER_MODEL, through=\"Contribution\", related_name=\"demo_articles\")\n\n    class Meta:\n        app_label = \"demo\"\n\n\nclass Contribution(models.Model):\n    article = models.ForeignKey(ArticleWithThrough, on_delete=models.CASCADE)\n    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)\n    role = models.CharField(max_length=40, default=\"author\")\n\n    class Meta:\n        app_label = \"demo\"\n        constraints = [models.UniqueConstraint(fields=[\"article\", \"user\"], name=\"uniq_contribution\")]\n\n\nthrough = ArticleWithThrough._meta.get_field(\"contributors\").remote_field.through\nprint(\"جدول العلاقة:\", through._meta.db_table)\nprint(\"حقول زيادة:\", [f.name for f in through._meta.fields if f.name not in (\"id\", \"article\", \"user\")])\nprint(\"قيود:\", [c.name for c in through._meta.constraints])",
    "lines": [
     [
      "through",
-     "جدول وسيط صريح."
+     "بتحدد الموديل الوسيط بنفسك."
     ],
     [
-     "حقول إضافية",
-     "role وadded_at."
+     "حقول زيادة",
+     "زي الدور وتاريخ الإضافة."
     ],
     [
-     "قيد",
-     "منع التكرار."
+     "UniqueConstraint",
+     "بيمنع تكرار نفس المساهم."
     ],
     [
-     "الإضافة",
-     "Contributor.objects.create."
+     ".add()",
+     "مع through مش بيشتغل، لازم تنشئ الصف بنفسك."
     ]
    ],
-   "output": "مقال بمحررين وأدوارهم.",
+   "output": "جدول العلاقة: demo_contribution\nحقول زيادة: ['role']\nقيود: ['uniq_contribution']",
    "experiments": [
     [
      "تستخدم add مع through بدون defaults",
@@ -192,8 +192,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "prefetch_related",
@@ -201,26 +201,26 @@
    "objective": "تحل N+1 للعلاقات المتعددة.",
    "lang": "python",
    "setup": null,
-   "code": "# بطيء\nfor a in Article.objects.all():\n    print([t.name for t in a.tags.all()])\n\n# سريع\nfor a in Article.objects.prefetch_related(\"tags\"):\n    print([t.name for t in a.tags.all()])",
+   "code": "from django.db import connection\nfrom django.test.utils import CaptureQueriesContext\n\nfrom store.models import Product\n\nwith CaptureQueriesContext(connection) as slow:\n    for p in Product.objects.all()[:6]:\n        list(p.tags.all())\n\nwith CaptureQueriesContext(connection) as fast:\n    for p in Product.objects.prefetch_related(\"tags\")[:6]:\n        list(p.tags.all())\n\nprint(\"بدون prefetch:\", len(slow.captured_queries), \"استعلام\")\nprint(\"مع prefetch:\", len(fast.captured_queries), \"استعلام\")",
    "lines": [
     [
      "prefetch_related",
-     "استعلامان فقط."
+     "استعلام تاني بيجيب كل الروابط مرة واحدة."
+    ],
+    [
+     "بدونها",
+     "استعلام لكل صف."
+    ],
+    [
+     "الفرق",
+     "استعلامان بدل عشرات."
     ],
     [
      "select_related",
-     "مش مناسب للمتعدد."
-    ],
-    [
-     "N+1",
-     "استعلام لكل مقال."
-    ],
-    [
-     "القياس",
-     "connection.queries."
+     "للفردي بس، مش للمتعدد."
     ]
    ],
-   "output": "استعلامان بدل عشرات.",
+   "output": "بدون prefetch: 7 استعلام\nمع prefetch: 2 استعلام",
    "experiments": [
     [
      "استخدم select_related على ManyToMany",
@@ -232,8 +232,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "الفلترة عبر العلاقة",
@@ -241,26 +241,26 @@
    "objective": "تستعلم بالوسوم.",
    "lang": "python",
    "setup": null,
-   "code": "Article.objects.filter(tags__name=\"django\").distinct()\nArticle.objects.filter(tags__name__in=[\"django\", \"python\"]).distinct()\nArticle.objects.annotate(n=Count(\"tags\", distinct=True)).filter(n__gt=2)\nTag.objects.annotate(n=Count(\"articles\")).order_by(\"-n\")",
+   "code": "from django.db.models import Count\n\nfrom store.models import Product, Tag\n\nprint(\"وسم معيّن:\", [p.name for p in Product.objects.filter(tags__name=\"جديد\").distinct()])\nprint(\"عدة وسوم:\", Product.objects.filter(tags__name__in=[\"جديد\", \"خصم\"]).distinct().count())\n\nfor row in Product.objects.annotate(n=Count(\"tags\", distinct=True)).filter(n__gt=0).values(\"name\", \"n\"):\n    print(row)\n\nprint(\"وسوم بعدد المنتجات:\", list(Tag.objects.annotate(n=Count(\"products\")).values_list(\"name\", \"n\")))",
    "lines": [
     [
      "tags__name",
-     "JOIN."
+     "فلترة عبر علاقة متعددة."
     ],
     [
      "distinct",
-     "منع تكرار."
+     "بيمنع تكرار المنتج لو عليه أكتر من وسم مطابق."
     ],
     [
-     "Count distinct",
-     "أعداد صحيحة."
+     "annotate + Count",
+     "بيعدّ العناصر لكل صف."
     ],
     [
-     "من الوسم",
-     "وسوم بعدد المقالات."
+     "ترتيب",
+     "order_by(\"-n\") بيرتب بالأكثر استخدامًا."
     ]
    ],
-   "output": "مقالات بوسم معيّن، ووسوم بعدد المقالات.",
+   "output": "وسم معيّن: ['شاشة 27 بوصة']\nعدة وسوم: 3\n{'name': 'شاشة 27 بوصة', 'n': 2}\n{'name': 'كيبورد ميكانيكي', 'n': 1}\n{'name': 'سماعة بلوتوث', 'n': 1}\nوسوم بعدد المنتجات: [('جديد', 1), ('خصم', 2), ('الأكثر مبيعًا', 1)]",
    "experiments": [
     [
      "تنسى distinct",
@@ -272,8 +272,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [
