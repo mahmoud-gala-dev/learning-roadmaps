@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T21:59:43.865Z
+Generated: 2026-12-21T22:02:37.530Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -781,9 +781,9 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 773 | php_roadmap | المفاهيم المتقدمة | Try/Catch/Finally | `php_roadmap/error_handling/try_catch` | yes | COMPLETE |
 | 774 | php_roadmap | المفاهيم المتقدمة | Custom Exceptions | `php_roadmap/error_handling/custom_exceptions` | yes | COMPLETE |
 | 775 | php_roadmap | المفاهيم المتقدمة | Error Reporting | `php_roadmap/error_handling/error_reporting` | yes | COMPLETE |
-| 776 | php_roadmap | المفاهيم المتقدمة | Reading Files | `php_roadmap/file_handling/reading_files` | yes | CONTENT_VALIDATED |
-| 777 | php_roadmap | المفاهيم المتقدمة | Writing Files | `php_roadmap/file_handling/writing_files` | yes | CONTENT_VALIDATED |
-| 778 | php_roadmap | المفاهيم المتقدمة | File Operations | `php_roadmap/file_handling/file_operations` | yes | CONTENT_VALIDATED |
+| 776 | php_roadmap | المفاهيم المتقدمة | Reading Files | `php_roadmap/file_handling/reading_files` | yes | COMPLETE |
+| 777 | php_roadmap | المفاهيم المتقدمة | Writing Files | `php_roadmap/file_handling/writing_files` | yes | COMPLETE |
+| 778 | php_roadmap | المفاهيم المتقدمة | File Operations | `php_roadmap/file_handling/file_operations` | yes | COMPLETE |
 | 779 | php_roadmap | المفاهيم المتقدمة | Regex Basics | `php_roadmap/regex/regex_basics` | yes | CONTENT_VALIDATED |
 | 780 | php_roadmap | المفاهيم المتقدمة | preg_match, preg_replace | `php_roadmap/regex/preg_functions` | yes | CONTENT_VALIDATED |
 | 781 | php_roadmap | المفاهيم المتقدمة | إعداد Composer | `php_roadmap/composer/composer_setup` | yes | COMPLETE |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 799 with a V3 replacement, 456 complete.
+Totals: 1014 original topics, 799 with a V3 replacement, 459 complete.
