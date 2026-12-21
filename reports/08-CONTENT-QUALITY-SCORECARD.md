@@ -1,29 +1,38 @@
 # 08 — Content quality scorecard
 
-Generated: 2026-12-21T20:02:46.661Z
+Generated: 2026-12-21T20:05:33.108Z
 
 Method: each lesson is scored against the brief's eight weighted criteria. Every point comes from a measurable
 fact (field lengths, counts, validator result, executed example result, rendered page). Semantic quality —
 is the Arabic clear, is the analogy honest, is the explanation correct — is **not** machine-checkable and is
 flagged as pending editorial review rather than counted as passed.
 
-Lessons scored: **37**
+Lessons scored: **52**
 
 Average structural score: **94/100** (target 90)
 
 | roadmap | lessons scored | average |
 |---|---|---|
-| javascript_roadmap | 37 | 94 |
+| django_roadmap | 6 | 93 |
+| javascript_roadmap | 38 | 94 |
+| react_roadmap | 8 | 98 |
 
 ## Per lesson
 
 | lesson | beginner 15 | accuracy 20 | analogies 10 | code 15 | progression 10 | exercises 10 | practical 10 | complete 10 | total |
 |---|---|---|---|---|---|---|---|---|---|
+| django_roadmap/python_knowledge/python_basics | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 8 | **97** |
+| django_roadmap/python_knowledge/python_modules | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 8 | **97** |
+| django_roadmap/python_knowledge/python_oop | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 8 | **97** |
+| django_roadmap/web_fundamentals/databases | 15 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
+| django_roadmap/web_fundamentals/html_css | 15 | 14 | 10 | 12 | 8 | 10 | 10 | 8 | **87** |
+| django_roadmap/web_fundamentals/http_basics | 15 | 14 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
 | javascript_roadmap/arrays/array_basics | 11 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **94** |
 | javascript_roadmap/arrays/array_destructuring | 9 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
 | javascript_roadmap/arrays/array_iteration | 12 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **95** |
 | javascript_roadmap/arrays/array_methods | 11 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **94** |
-| javascript_roadmap/classes/class_syntax | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **95** |
+| javascript_roadmap/classes/class_syntax | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **93** |
+| javascript_roadmap/classes/constructor | 9 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **92** |
 | javascript_roadmap/control_flow/if_else | 13 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **96** |
 | javascript_roadmap/control_flow/switch | 11 | 20 | 10 | 14 | 10 | 10 | 10 | 8 | **92** |
 | javascript_roadmap/control_flow/ternary | 11 | 20 | 8 | 14 | 10 | 10 | 10 | 8 | **91** |
@@ -56,10 +65,18 @@ Average structural score: **94/100** (target 90)
 | javascript_roadmap/variables/data_types | 14 | 20 | 8 | 14 | 10 | 10 | 10 | 8 | **94** |
 | javascript_roadmap/variables/type_conversion | 12 | 20 | 8 | 14 | 10 | 10 | 10 | 8 | **92** |
 | javascript_roadmap/variables/var_let_const | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 8 | **98** |
+| react_roadmap/html_css/css3 | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| react_roadmap/html_css/flexbox_grid | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
+| react_roadmap/html_css/html5 | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| react_roadmap/js_fundamentals/array_methods | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
+| react_roadmap/js_fundamentals/destructuring | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **99** |
+| react_roadmap/js_fundamentals/es6_plus | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| react_roadmap/js_fundamentals/spread_rest | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| react_roadmap/react_intro/what_is_react | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 
 ## Limits of this scorecard
 
 - Technical accuracy is only partly measurable: it counts executed examples, valid references, mistakes and debugging coverage. It cannot prove that a sentence is correct.
 - Beginner-friendliness is proxied by prose length, not by readability. A human read is still required.
 - Lessons not yet rewritten are not scored at all (they are listed as NOT_STARTED in `06-CONTENT-REWRITE-PROGRESS.json`).
-- Every scored lesson is at or above 90 on the structural scale.
+- Lessons under 90: django_roadmap/web_fundamentals/databases (89), django_roadmap/web_fundamentals/html_css (87), django_roadmap/web_fundamentals/http_basics (89)

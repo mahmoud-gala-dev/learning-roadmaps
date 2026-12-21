@@ -26,11 +26,13 @@ for (const f of walk(CDIR).sort()) {
   (L.examples || []).forEach((ex, i) => {
     if (!ex.run) { skipped++; return; }
     const runtime = ex.runtime || 'node';
-    if (runtime !== 'node') { skipped++; rows.push({ lesson: L.id, ex: i + 1, status: 'skipped', note: `runtime ${runtime} not executed here` }); return; }
+    if (!['node', 'python', 'py'].includes(runtime)) { skipped++; rows.push({ lesson: L.id, ex: i + 1, status: 'skipped', note: `runtime ${runtime} not executed here` }); return; }
     ran++;
     let out;
     try {
-      out = execFileSync(process.execPath, ['-e', ex.code], { encoding: 'utf8', timeout: 10000, stdio: ['ignore', 'pipe', 'pipe'] });
+      out = runtime === 'node'
+        ? execFileSync(process.execPath, ['-e', ex.code], { encoding: 'utf8', timeout: 15000, stdio: ['ignore', 'pipe', 'pipe'] })
+        : execFileSync('python3', ['-c', ex.code], { encoding: 'utf8', timeout: 15000, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PYTHONIOENCODING: 'utf-8' } });
     } catch (e) {
       failed++; rows.push({ lesson: L.id, ex: i + 1, status: 'error', got: String(e.stderr || e.message).slice(0, 400) }); return;
     }

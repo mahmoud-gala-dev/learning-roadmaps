@@ -1,17 +1,17 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T20:02:46.533Z
+Generated: 2026-12-21T20:05:32.969Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
 | # | roadmap | section | original topic | lesson key | V3 lesson | status |
 |---|---|---|---|---|---|---|
-| 1 | django_roadmap | المتطلبات الأساسية | Python Basics | `django_roadmap/python_knowledge/python_basics` | — | NOT_STARTED |
-| 2 | django_roadmap | المتطلبات الأساسية | Python OOP | `django_roadmap/python_knowledge/python_oop` | — | NOT_STARTED |
-| 3 | django_roadmap | المتطلبات الأساسية | Modules و Packages | `django_roadmap/python_knowledge/python_modules` | — | NOT_STARTED |
-| 4 | django_roadmap | المتطلبات الأساسية | HTML و CSS | `django_roadmap/web_fundamentals/html_css` | — | NOT_STARTED |
-| 5 | django_roadmap | المتطلبات الأساسية | HTTP/HTTPS | `django_roadmap/web_fundamentals/http_basics` | — | NOT_STARTED |
-| 6 | django_roadmap | المتطلبات الأساسية | Database Basics | `django_roadmap/web_fundamentals/databases` | — | NOT_STARTED |
+| 1 | django_roadmap | المتطلبات الأساسية | Python Basics | `django_roadmap/python_knowledge/python_basics` | yes | CODE_TESTED |
+| 2 | django_roadmap | المتطلبات الأساسية | Python OOP | `django_roadmap/python_knowledge/python_oop` | yes | CODE_TESTED |
+| 3 | django_roadmap | المتطلبات الأساسية | Modules و Packages | `django_roadmap/python_knowledge/python_modules` | yes | CODE_TESTED |
+| 4 | django_roadmap | المتطلبات الأساسية | HTML و CSS | `django_roadmap/web_fundamentals/html_css` | yes | CONTENT_VALIDATED |
+| 5 | django_roadmap | المتطلبات الأساسية | HTTP/HTTPS | `django_roadmap/web_fundamentals/http_basics` | yes | CONTENT_VALIDATED |
+| 6 | django_roadmap | المتطلبات الأساسية | Database Basics | `django_roadmap/web_fundamentals/databases` | yes | CONTENT_VALIDATED |
 | 7 | django_roadmap | مقدمة في Django | نظرة عامة على Django | `django_roadmap/what_is_django/django_overview` | — | NOT_STARTED |
 | 8 | django_roadmap | مقدمة في Django | MVT Pattern | `django_roadmap/what_is_django/mvt_pattern` | — | NOT_STARTED |
 | 9 | django_roadmap | مقدمة في Django | Django Philosophy | `django_roadmap/what_is_django/django_philosophy` | — | NOT_STARTED |
@@ -306,8 +306,8 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 298 | javascript_roadmap | هياكل البيانات | Map | `javascript_roadmap/other_structures/map` | yes | CODE_TESTED |
 | 299 | javascript_roadmap | هياكل البيانات | Set | `javascript_roadmap/other_structures/set` | yes | CODE_TESTED |
 | 300 | javascript_roadmap | هياكل البيانات | WeakMap و WeakSet | `javascript_roadmap/other_structures/weakmap_weakset` | yes | CODE_TESTED |
-| 301 | javascript_roadmap | البرمجة الكائنية (OOP) | Class Syntax | `javascript_roadmap/classes/class_syntax` | yes | COMPLETE |
-| 302 | javascript_roadmap | البرمجة الكائنية (OOP) | Constructor Functions | `javascript_roadmap/classes/constructor` | — | NOT_STARTED |
+| 301 | javascript_roadmap | البرمجة الكائنية (OOP) | Class Syntax | `javascript_roadmap/classes/class_syntax` | yes | CODE_TESTED |
+| 302 | javascript_roadmap | البرمجة الكائنية (OOP) | Constructor Functions | `javascript_roadmap/classes/constructor` | yes | CODE_TESTED |
 | 303 | javascript_roadmap | البرمجة الكائنية (OOP) | Methods و Properties | `javascript_roadmap/classes/class_methods` | — | NOT_STARTED |
 | 304 | javascript_roadmap | البرمجة الكائنية (OOP) | Extends Keyword | `javascript_roadmap/inheritance/extends` | — | NOT_STARTED |
 | 305 | javascript_roadmap | البرمجة الكائنية (OOP) | Super Keyword | `javascript_roadmap/inheritance/super` | — | NOT_STARTED |
@@ -805,14 +805,14 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 797 | php_roadmap | Testing و Deployment | Shared Hosting | `php_roadmap/deployment/shared_hosting` | — | NOT_STARTED |
 | 798 | php_roadmap | Testing و Deployment | VPS | `php_roadmap/deployment/vps` | — | NOT_STARTED |
 | 799 | php_roadmap | Testing و Deployment | Docker | `php_roadmap/deployment/docker` | — | NOT_STARTED |
-| 800 | react_roadmap | المتطلبات الأساسية | HTML5 الأساسي | `react_roadmap/html_css/html5` | — | NOT_STARTED |
-| 801 | react_roadmap | المتطلبات الأساسية | CSS3 والتنسيق | `react_roadmap/html_css/css3` | — | NOT_STARTED |
-| 802 | react_roadmap | المتطلبات الأساسية | Flexbox و Grid | `react_roadmap/html_css/flexbox_grid` | — | NOT_STARTED |
-| 803 | react_roadmap | المتطلبات الأساسية | ES6+ Features | `react_roadmap/js_fundamentals/es6_plus` | — | NOT_STARTED |
-| 804 | react_roadmap | المتطلبات الأساسية | Array Methods (map, filter, reduce) | `react_roadmap/js_fundamentals/array_methods` | — | NOT_STARTED |
-| 805 | react_roadmap | المتطلبات الأساسية | Destructuring | `react_roadmap/js_fundamentals/destructuring` | — | NOT_STARTED |
-| 806 | react_roadmap | المتطلبات الأساسية | Spread و Rest Operators | `react_roadmap/js_fundamentals/spread_rest` | — | NOT_STARTED |
-| 807 | react_roadmap | أساسيات React | ما هي React؟ | `react_roadmap/react_intro/what_is_react` | — | NOT_STARTED |
+| 800 | react_roadmap | المتطلبات الأساسية | HTML5 الأساسي | `react_roadmap/html_css/html5` | yes | COMPLETE |
+| 801 | react_roadmap | المتطلبات الأساسية | CSS3 والتنسيق | `react_roadmap/html_css/css3` | yes | COMPLETE |
+| 802 | react_roadmap | المتطلبات الأساسية | Flexbox و Grid | `react_roadmap/html_css/flexbox_grid` | yes | COMPLETE |
+| 803 | react_roadmap | المتطلبات الأساسية | ES6+ Features | `react_roadmap/js_fundamentals/es6_plus` | yes | COMPLETE |
+| 804 | react_roadmap | المتطلبات الأساسية | Array Methods (map, filter, reduce) | `react_roadmap/js_fundamentals/array_methods` | yes | COMPLETE |
+| 805 | react_roadmap | المتطلبات الأساسية | Destructuring | `react_roadmap/js_fundamentals/destructuring` | yes | COMPLETE |
+| 806 | react_roadmap | المتطلبات الأساسية | Spread و Rest Operators | `react_roadmap/js_fundamentals/spread_rest` | yes | COMPLETE |
+| 807 | react_roadmap | أساسيات React | ما هي React؟ | `react_roadmap/react_intro/what_is_react` | yes | COMPLETE |
 | 808 | react_roadmap | أساسيات React | Virtual DOM | `react_roadmap/react_intro/virtual_dom` | — | NOT_STARTED |
 | 809 | react_roadmap | أساسيات React | إعداد بيئة React (Create React App, Vite) | `react_roadmap/react_intro/setup_react` | — | NOT_STARTED |
 | 810 | react_roadmap | أساسيات React | JSX Syntax | `react_roadmap/jsx/jsx_syntax` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 37 with a V3 replacement, 1 complete.
+Totals: 1014 original topics, 52 with a V3 replacement, 8 complete.
