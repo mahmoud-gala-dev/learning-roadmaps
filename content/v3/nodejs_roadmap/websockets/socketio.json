@@ -1,0 +1,430 @@
+{
+ "id": "nodejs_roadmap/websockets/socketio",
+ "roadmapId": "nodejs_roadmap",
+ "sectionId": "nodejs_advanced",
+ "topicId": "websockets",
+ "lessonId": "socketio",
+ "slug": "socketio",
+ "titleAr": "Socket.IO",
+ "titleEn": "Socket.IO",
+ "difficulty": "advanced",
+ "level": 6,
+ "estimatedMinutes": 30,
+ "prerequisites": [
+  "nodejs_roadmap/graphql/resolvers"
+ ],
+ "objectives": [
+  "تفهم الفرق بين WebSocket وSocket.IO.",
+  "تعرف الأحداث (events).",
+  "تستخدم البث (broadcast).",
+  "تعمل بالغرف (rooms).",
+  "تعرف إعادة الاتصال."
+ ],
+ "introduction": "Socket.IO مكتبة اتصال ثنائي الاتجاه فوق WebSocket، ومعاها بديل (polling) لو WebSocket مش متاح، وإعادة اتصال تلقائية، وأحداث باسم.\n\nفي الدرس ده الأمثلة محاكاة في نفس العملية: بنعيد تنفيذ ناقل الأحداث والغرف بـJS عادي، لأن خادم socket.io مش مثبت في بيئة الشرح. الشكل نفسه هو اللي هتكتبه مع المكتبة الحقيقية.",
+ "what": "المفاهيم:\n\nio: الخادم.\nsocket: اتصال عميل واحد.\nio.on('connection'): اتصال جديد.\nsocket.on('event'): حدث من العميل.\nsocket.emit: للعميل ده.\nio.emit: للكل.\nsocket.join('room'): غرفة.\nio.to('room').emit: للغرفة.\n\nوSocket.IO مش WebSocket خام: عنده طبقة أحداث وتسليم وإعادة اتصال.",
+ "termEn": "Socket.IO",
+ "why": "الأحداث بتحل مشكلة الدفع من السيرفر للعميل بدون سؤال متكرر. والغرف بتخلي البث منظمًا بدل ما تبعت للكل.\n\nوده بيفيد في الدردشة والإشعارات والتحديثات الحية.",
+ "analogy": {
+  "text": "فكّر في Socket.IO كغرفة اجتماعات فيها ميكروفون: تقدر تكلم واحد أو تكلم غرفة كاملة أو الكل.\n\nوالغرف زي قاعات داخل القاعة الكبيرة: الرسالة بتوصل بس للي فيها.",
+  "examples": [
+   {
+    "scene": "ميكروفون لواحد.",
+    "maps": "socket.emit."
+   },
+   {
+    "scene": "إعلان للقاعة.",
+    "maps": "io.emit."
+   },
+   {
+    "scene": "قاعة صغيرة.",
+    "maps": "room."
+   }
+  ],
+  "diagram": "client → WebSocket/polling → socket.io server → rooms → clients",
+  "limits": "الغرف مش مخزنة على القرص. وإعادة الاتصال ممكن تكرر الأحداث لو مفيش معرّف. والتوسع الأفقي محتاج محول (adapter) مثل Redis."
+ },
+ "terms": [
+  {
+   "ar": "حدث",
+   "en": "event",
+   "meaning": "اسم رسالة."
+  },
+  {
+   "ar": "بث",
+   "en": "broadcast",
+   "meaning": "إرسال للكل."
+  },
+  {
+   "ar": "غرفة",
+   "en": "room",
+   "meaning": "مجموعة اتصالات."
+  },
+  {
+   "ar": "محول",
+   "en": "adapter",
+   "meaning": "مزامنة بين الخوادم."
+  }
+ ],
+ "syntax": {
+  "code": "const { Server } = require(\"socket.io\");\nconst http = require(\"node:http\");\n\nconst server = http.createServer();\nconst io = new Server(server, { cors: { origin: \"*\" } });\n\nio.on(\"connection\", (socket) => {\n  socket.join(\"books\");\n  socket.on(\"chat:message\", (msg) => io.to(\"books\").emit(\"chat:message\", msg));\n  socket.on(\"disconnect\", () => console.log(\"خرج\", socket.id));\n});\n\nserver.listen(3000);",
+  "lang": "js",
+  "notes": [
+   "io.on للاتصال.",
+   "socket.emit لواحد.",
+   "io.emit للكل.",
+   "to(room) للغرفة."
+  ]
+ },
+ "examples": [
+  {
+   "title": "اتصال وبث",
+   "difficulty": "easy",
+   "objective": "تفرق بين emit للكل وemit لواحد.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "setup": "بدون حزم — محاكاة بديلة عن socket.io (ناقل أحداث في نفس العملية)",
+   "code": "// محاكاة: ناقل أحداث في نفس العملية بدل خادم socket.io حقيقي\nconst makeServer = () => {\n  const handlers = [];\n  const io = {\n    on: (event, fn) => { if (event === \"connection\") handlers.push(fn); },\n    emit: (event, payload) => sockets.forEach((s) => s.receive(event, payload))\n  };\n  const sockets = [];\n  const connect = (id) => {\n    const s = {\n      id,\n      received: [],\n      receive(event, payload) { this.received.push([event, payload]); },\n      emit(event, payload) { this.received.push([event, payload]); }\n    };\n    sockets.push(s);\n    handlers.forEach((h) => h(s));\n    return s;\n  };\n  return { io, connect };\n};\n\nconst { io, connect } = makeServer();\nio.on(\"connection\", (socket) => {\n  console.log(\"اتصل:\", socket.id);\n});\n\nconst a = connect(\"s1\");\nconst b = connect(\"s2\");\nio.emit(\"news\", { text: \"مرحبا\" });\nconsole.log(a.received.length, b.received.length);\nconsole.log(a.received[0][0], a.received[0][1].text);",
+   "lines": [
+    [
+     "io.on('connection')",
+     "مستمع الاتصال."
+    ],
+    [
+     "connect",
+     "اتصال وهمي."
+    ],
+    [
+     "io.emit",
+     "بث للكل."
+    ]
+   ],
+   "output": "اتصل: s1\nاتصل: s2\n1 1\nnews مرحبا",
+   "experiments": [
+    {
+     "change": "استخدم socket.emit بدل io.emit",
+     "result": "واحد بس يستقبل."
+    },
+    {
+     "change": "اقفل الاتصال",
+     "result": "اتصال جديد ما يوصلش."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "الغرف",
+   "difficulty": "medium",
+   "objective": "تبث لغرفة محددة.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "setup": "بدون حزم — محاكاة بديلة عن غرف socket.io (Sets في نفس العملية)",
+   "code": "// محاكاة: ناقل أحداث في نفس العملية بدل خادم socket.io حقيقي\nconst rooms = new Map();\nconst join = (socketId, room) => {\n  if (!rooms.has(room)) rooms.set(room, new Set());\n  rooms.get(room).add(socketId);\n};\nconst toRoom = (room, event, payload) => {\n  const ids = [...(rooms.get(room) || [])];\n  return ids.map((id) => `${id}:${event}:${payload.text}`);\n};\n\njoin(\"s1\", \"books\");\njoin(\"s2\", \"books\");\njoin(\"s3\", \"news\");\n\nconsole.log(toRoom(\"books\", \"update\", { text: \"كتاب جديد\" }).join(\" | \"));\nconsole.log(toRoom(\"news\", \"update\", { text: \"خبر\" }).join(\" | \"));\nconsole.log(rooms.get(\"books\").size);",
+   "lines": [
+    [
+     "join",
+     "إضافة للغرفة."
+    ],
+    [
+     "to(room)",
+     "بث للغرفة."
+    ],
+    [
+     "Set",
+     "منع التكرار."
+    ]
+   ],
+   "output": "s1:update:كتاب جديد | s2:update:كتاب جديد\ns3:update:خبر\n2",
+   "experiments": [
+    {
+     "change": "أضف s3 لغرفة books",
+     "result": "يبقى 3 أعضاء."
+    },
+    {
+     "change": "ابعت بدون غرفة",
+     "result": "الكل يستقبل."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "أحداث الدردشة",
+   "difficulty": "medium",
+   "objective": "تفصل أنواع الأحداث.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "setup": "بدون حزم — محاكاة بديلة عن ناقل أحداث socket.io",
+   "code": "// محاكاة: ناقل أحداث في نفس العملية بدل خادم socket.io حقيقي\nconst events = [];\nconst emit = (event, payload) => events.push({ event, payload, at: Date.now() });\n\nemit(\"chat:message\", { user: \"محمود\", text: \"أهلا\" });\nemit(\"chat:typing\", { user: \"سارة\" });\nemit(\"chat:message\", { user: \"سارة\", text: \"إزيك\" });\n\nconst messages = events.filter((e) => e.event === \"chat:message\");\nconsole.log(messages.length);\nconsole.log(messages.map((m) => m.payload.user).join(\",\"));\nconsole.log(events.length - messages.length);",
+   "lines": [
+    [
+     "chat:message",
+     "حدث رسالة."
+    ],
+    [
+     "chat:typing",
+     "حدث كتابة."
+    ],
+    [
+     "filter",
+     "فصل الأنواع."
+    ]
+   ],
+   "output": "2\nمحمود,سارة\n1",
+   "experiments": [
+    {
+     "change": "أضف حدث chat:seen",
+     "result": "العدّاد يزيد."
+    },
+    {
+     "change": "ابعت للغرفة",
+     "result": "المشتركين بس."
+    }
+   ],
+   "related": []
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "استخدام io.emit لكل شيء",
+   "lang": "js",
+   "wrong": "io.emit('chat:message', msg)",
+   "whyWrong": "بيوصل لكل المتصلين حتى غير المعنيين.",
+   "error": "تسريب رسائل.",
+   "right": "io.to(room).emit(...)",
+   "prevent": "غرف للأحاديث."
+  },
+  {
+   "title": "نقل المصادقة في الحدث",
+   "lang": "js",
+   "wrong": "socket.on('auth', ({ token }) => ...)",
+   "whyWrong": "بعد الاتصال، والأفضل في المصافحة.",
+   "error": "جلسات مفتوحة.",
+   "right": "اقرأ التوكن في handshake",
+   "prevent": "مصادقة عند الاتصال."
+  },
+  {
+   "title": "تجاهل إعادة الاتصال",
+   "lang": "js",
+   "wrong": "إرسال رسالة بدون معرّف فريد",
+   "whyWrong": "إعادة الإرسال ممكن تكررها.",
+   "error": "رسائل مكررة.",
+   "right": "أضف معرّفًا وتجاهل المكرر",
+   "prevent": "Idempotency."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الاتصال يفشل من المتصفح",
+   "meaning": "CORS أو مسار مختلف.",
+   "fix": "اضبط cors ومسار الاتصال."
+  },
+  {
+   "error": "أحداث مش بتوصل",
+   "meaning": "اسم مختلف بين العميل والخادم.",
+   "fix": "طابق الأسماء."
+  },
+  {
+   "error": "رسائل مكررة",
+   "meaning": "إعادة اتصال بدون معرّف.",
+   "fix": "أضف معرّفًا للرسالة."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "أسماء أحداث واضحة.",
+   "غرف بدل البث للكل.",
+   "مصادقة عند الاتصال."
+  ],
+  "should": [
+   "معرّفات للرسائل.",
+   "محول عند التوسع.",
+   "تسجيل الأخطاء."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "WebSocket خام",
+   "b": "Socket.IO",
+   "when": "الأول تحكم كامل، والتاني مزايا جاهزة."
+  },
+  {
+   "a": "socket.emit",
+   "b": "io.emit",
+   "when": "الأول لواحد، والتاني للكل."
+  },
+  {
+   "a": "room",
+   "b": "namespace",
+   "when": "الأول مجموعة داخل نفس المسار، والتاني مسار منفصل."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "ابعت رسالة لغرفة.",
+   "hint": "to",
+   "lang": "js",
+   "solution": "io.to('books').emit('update', { ok: true });"
+  },
+  {
+   "level": "medium",
+   "task": "افصل نوعين من الأحداث.",
+   "hint": "filter",
+   "lang": "js",
+   "solution": "افصل بالاسم ثم عالج كل نوع."
+  },
+  {
+   "level": "hard",
+   "task": "امنع تكرار الرسائل بعد إعادة الاتصال.",
+   "hint": "id",
+   "lang": "js",
+   "solution": "اقرأ messageId وتجاهل ما تم معالجته."
+  },
+  {
+   "level": "real",
+   "task": "راجع مشروعك بحثًا عن io.emit غير ضروري.",
+   "hint": "rooms",
+   "lang": "js",
+   "solution": "استبدله ببث غرفة مناسبة."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي يبعت لكل المتصلين؟",
+   "options": [
+    "socket.emit",
+    "io.emit",
+    "socket.join",
+    "io.of"
+   ],
+   "answer": 1,
+   "whyRight": "io.emit.",
+   "whyWrong": [
+    "لواحد.",
+    "صح.",
+    "للغرفة.",
+    "لمسار."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "Socket.IO بيستخدم WebSocket فقط.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "عنده بديل polling.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه اللي يحصل لبث الغرفة لو العضو خرج؟",
+   "options": [
+    "يفضل",
+    "يتشال",
+    "خطأ",
+    "يتكرر"
+   ],
+   "answer": 1,
+   "whyRight": "بيتشال من الغرفة.",
+   "whyWrong": [
+    "لأ.",
+    "صح.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "fill",
+   "q": "أكمل: io.____('books').emit('update', data)",
+   "answer": 0,
+   "options": [],
+   "whyRight": "to.",
+   "modelAnswer": "io.to('books').emit('update', data)"
+  },
+  {
+   "type": "explain",
+   "q": "اشرح ليه التوسع الأفقي محتاج محول.",
+   "answer": 0,
+   "whyRight": "لأن كل خادم عارف اتصالاته فقط، فالمحول بيوزع الأحداث بينهم.",
+   "options": [],
+   "modelAnswer": "كل نسخة من التطبيق بتحتفظ باتصالات العملاء المتصلين بيها فقط. لما عميل يبعت حدثًا وهدفه عميل متصل بنسخة تانية، النسخة الأولى مش عارفة توصله. المحول (adapter) زي Redis adapter بينشر الحدث بين النسخ، فكل نسخة توصل للي عندها. من غيره البث بيبقى داخل النسخة الواحدة بس."
+  }
+ ],
+ "miniProject": {
+  "title": "دردشة بغرف",
+  "goal": "تبني ناقل أحداث بغرف وإعادة اتصال.",
+  "requirements": [
+   "اتصال.",
+   "غرف.",
+   "بث للغرفة.",
+   "معرّف رسالة."
+  ],
+  "steps": [
+   "عرّف الغرف.",
+   "اربط الاتصال.",
+   "ابث للغرفة.",
+   "امنع التكرار."
+  ],
+  "lang": "js",
+  "starter": "const rooms = new Map();\n// اكتب المنطق",
+  "solution": "// محاكاة بديلة عن socket.io\nconst rooms = new Map();\nconst seen = new Set();\nconst log = [];\n\nconst join = (id, room) => {\n  if (!rooms.has(room)) rooms.set(room, new Set());\n  rooms.get(room).add(id);\n};\n\nconst message = (from, room, msg) => {\n  if (seen.has(msg.id)) return \"مكرر\";\n  seen.add(msg.id);\n  const ids = [...(rooms.get(room) || [])].filter((i) => i !== from);\n  ids.forEach((i) => log.push(`${i}<-${msg.text}`));\n  return ids.length;\n};\n\njoin(\"s1\", \"books\");\njoin(\"s2\", \"books\");\njoin(\"s3\", \"books\");\n\nconsole.log(message(\"s1\", \"books\", { id: \"m1\", text: \"أهلا\" }));\nconsole.log(message(\"s1\", \"books\", { id: \"m1\", text: \"أهلا\" }));\nconsole.log(log.join(\" | \"));",
+  "solutionNotes": "الغرفة بتحدد المستقبلين، ومعرّف الرسالة بيمنع التكرار بعد إعادة الاتصال.",
+  "improvements": [
+   "استخدم socket.io الحقيقية.",
+   "أضف مصادقة في المصافحة.",
+   "أضف محول Redis.",
+   "أضف اختبارات."
+  ],
+  "deliverable": "ملف chat-rooms.js + مخرجات التشغيل."
+ },
+ "summary": [
+  "Socket.IO فوق WebSocket.",
+  "الأحداث باسم.",
+  "socket.emit لواحد، io.emit للكل.",
+  "الغرف تنظم البث.",
+  "المحول للتوسع."
+ ],
+ "checklist": [
+  "أفرق بين البث والواحد.",
+  "أستخدم غرفة.",
+  "أفصل أنواع الأحداث.",
+  "أمنع التكرار."
+ ],
+ "glossary": [
+  {
+   "ar": "حدث",
+   "en": "event",
+   "meaning": "رسالة باسم."
+  },
+  {
+   "ar": "غرفة",
+   "en": "room",
+   "meaning": "مجموعة."
+  },
+  {
+   "ar": "محول",
+   "en": "adapter",
+   "meaning": "مزامنة خوادم."
+  }
+ ],
+ "references": [
+  {
+   "title": "Socket.IO — Docs",
+   "url": "https://socket.io/docs/v4/"
+  },
+  {
+   "title": "Socket.IO — Rooms",
+   "url": "https://socket.io/docs/v4/rooms/"
+  }
+ ],
+ "nextLessonId": "nodejs_roadmap/websockets/realtime_apps",
+ "contentVersion": "3.0"
+}
