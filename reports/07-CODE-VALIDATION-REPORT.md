@@ -1,11 +1,11 @@
 # Code example validation
 
-Generated: 2026-12-21T20:52:08.693Z
+Generated: 2026-12-21T20:55:17.354Z
 
 | metric | count |
 |---|---|
-| executed | 476 |
-| passed | 476 |
+| executed | 577 |
+| passed | 577 |
 | failed | 0 |
-| not executed | 519 |
+| not executed | 578 |
 

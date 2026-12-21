@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T20:49:13.718Z
+Generated: 2026-12-21T20:55:18.963Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -69,24 +69,24 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 61 | django_roadmap | Forms | Form Fields | `django_roadmap/form_basics/form_fields` | yes | COMPLETE |
 | 62 | django_roadmap | Forms | Rendering Forms | `django_roadmap/form_basics/form_rendering` | yes | COMPLETE |
 | 63 | django_roadmap | Forms | ModelForm Class | `django_roadmap/modelforms/modelform_class` | yes | COMPLETE |
-| 64 | django_roadmap | Forms | Meta Options | `django_roadmap/modelforms/modelform_meta` | — | NOT_STARTED |
-| 65 | django_roadmap | Forms | save() Method | `django_roadmap/modelforms/modelform_save` | — | NOT_STARTED |
-| 66 | django_roadmap | Forms | Field-level Validation | `django_roadmap/form_validation/field_validation` | — | NOT_STARTED |
-| 67 | django_roadmap | Forms | Form-level Validation (clean) | `django_roadmap/form_validation/form_validation_clean` | — | NOT_STARTED |
-| 68 | django_roadmap | Forms | Custom Validators | `django_roadmap/form_validation/custom_validators` | — | NOT_STARTED |
-| 69 | django_roadmap | Django Admin | Admin Site | `django_roadmap/admin_basics/admin_site` | — | NOT_STARTED |
-| 70 | django_roadmap | Django Admin | Registering Models | `django_roadmap/admin_basics/register_models` | — | NOT_STARTED |
-| 71 | django_roadmap | Django Admin | ModelAdmin Class | `django_roadmap/admin_basics/modeladmin` | — | NOT_STARTED |
-| 72 | django_roadmap | Django Admin | list_display | `django_roadmap/admin_customization/list_display` | — | NOT_STARTED |
-| 73 | django_roadmap | Django Admin | list_filter و search_fields | `django_roadmap/admin_customization/list_filter` | — | NOT_STARTED |
-| 74 | django_roadmap | Django Admin | fieldsets | `django_roadmap/admin_customization/fieldsets` | — | NOT_STARTED |
-| 75 | django_roadmap | Django Admin | Inline Models | `django_roadmap/admin_customization/inline_models` | — | NOT_STARTED |
-| 76 | django_roadmap | Authentication و Authorization | User Model | `django_roadmap/user_authentication/user_model` | — | NOT_STARTED |
-| 77 | django_roadmap | Authentication و Authorization | Login و Logout | `django_roadmap/user_authentication/login_logout` | — | NOT_STARTED |
-| 78 | django_roadmap | Authentication و Authorization | Password Management | `django_roadmap/user_authentication/password_management` | — | NOT_STARTED |
-| 79 | django_roadmap | Authentication و Authorization | Permissions System | `django_roadmap/permissions/permissions_system` | — | NOT_STARTED |
-| 80 | django_roadmap | Authentication و Authorization | Groups | `django_roadmap/permissions/groups` | — | NOT_STARTED |
-| 81 | django_roadmap | Authentication و Authorization | login_required Decorator | `django_roadmap/permissions/login_required` | — | NOT_STARTED |
+| 64 | django_roadmap | Forms | Meta Options | `django_roadmap/modelforms/modelform_meta` | yes | COMPLETE |
+| 65 | django_roadmap | Forms | save() Method | `django_roadmap/modelforms/modelform_save` | yes | COMPLETE |
+| 66 | django_roadmap | Forms | Field-level Validation | `django_roadmap/form_validation/field_validation` | yes | COMPLETE |
+| 67 | django_roadmap | Forms | Form-level Validation (clean) | `django_roadmap/form_validation/form_validation_clean` | yes | COMPLETE |
+| 68 | django_roadmap | Forms | Custom Validators | `django_roadmap/form_validation/custom_validators` | yes | COMPLETE |
+| 69 | django_roadmap | Django Admin | Admin Site | `django_roadmap/admin_basics/admin_site` | yes | COMPLETE |
+| 70 | django_roadmap | Django Admin | Registering Models | `django_roadmap/admin_basics/register_models` | yes | COMPLETE |
+| 71 | django_roadmap | Django Admin | ModelAdmin Class | `django_roadmap/admin_basics/modeladmin` | yes | COMPLETE |
+| 72 | django_roadmap | Django Admin | list_display | `django_roadmap/admin_customization/list_display` | yes | COMPLETE |
+| 73 | django_roadmap | Django Admin | list_filter و search_fields | `django_roadmap/admin_customization/list_filter` | yes | COMPLETE |
+| 74 | django_roadmap | Django Admin | fieldsets | `django_roadmap/admin_customization/fieldsets` | yes | COMPLETE |
+| 75 | django_roadmap | Django Admin | Inline Models | `django_roadmap/admin_customization/inline_models` | yes | COMPLETE |
+| 76 | django_roadmap | Authentication و Authorization | User Model | `django_roadmap/user_authentication/user_model` | yes | CONTENT_VALIDATED |
+| 77 | django_roadmap | Authentication و Authorization | Login و Logout | `django_roadmap/user_authentication/login_logout` | yes | CONTENT_VALIDATED |
+| 78 | django_roadmap | Authentication و Authorization | Password Management | `django_roadmap/user_authentication/password_management` | yes | CONTENT_VALIDATED |
+| 79 | django_roadmap | Authentication و Authorization | Permissions System | `django_roadmap/permissions/permissions_system` | yes | CONTENT_VALIDATED |
+| 80 | django_roadmap | Authentication و Authorization | Groups | `django_roadmap/permissions/groups` | yes | CONTENT_VALIDATED |
+| 81 | django_roadmap | Authentication و Authorization | login_required Decorator | `django_roadmap/permissions/login_required` | yes | CONTENT_VALIDATED |
 | 82 | django_roadmap | Authentication و Authorization | AbstractUser | `django_roadmap/custom_user/abstractuser` | — | NOT_STARTED |
 | 83 | django_roadmap | Authentication و Authorization | AbstractBaseUser | `django_roadmap/custom_user/abstractbaseuser` | — | NOT_STARTED |
 | 84 | django_roadmap | Static Files و Media | STATIC_URL و STATIC_ROOT | `django_roadmap/static_files/static_settings` | — | NOT_STARTED |
@@ -338,13 +338,13 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 330 | javascript_roadmap | المفاهيم المتقدمة | Try/Catch/Finally | `javascript_roadmap/error_handling/try_catch` | yes | COMPLETE |
 | 331 | javascript_roadmap | المفاهيم المتقدمة | Throw Statement | `javascript_roadmap/error_handling/throw` | yes | COMPLETE |
 | 332 | javascript_roadmap | المفاهيم المتقدمة | Custom Error Objects | `javascript_roadmap/error_handling/custom_errors` | yes | COMPLETE |
-| 333 | javascript_roadmap | المفاهيم المتقدمة | أساسيات Regex | `javascript_roadmap/regex/regex_basics` | — | NOT_STARTED |
-| 334 | javascript_roadmap | المفاهيم المتقدمة | Regex Methods (test, match, replace) | `javascript_roadmap/regex/regex_methods` | — | NOT_STARTED |
-| 335 | javascript_roadmap | المفاهيم المتقدمة | Patterns و Flags | `javascript_roadmap/regex/regex_patterns` | — | NOT_STARTED |
-| 336 | javascript_roadmap | المفاهيم المتقدمة | LocalStorage | `javascript_roadmap/storage/local_storage` | — | NOT_STARTED |
-| 337 | javascript_roadmap | المفاهيم المتقدمة | SessionStorage | `javascript_roadmap/storage/session_storage` | — | NOT_STARTED |
-| 338 | javascript_roadmap | المفاهيم المتقدمة | Cookies | `javascript_roadmap/storage/cookies` | — | NOT_STARTED |
-| 339 | javascript_roadmap | APIs والتطبيقات الحديثة | أساسيات Fetch | `javascript_roadmap/fetch_api/fetch_basics` | — | NOT_STARTED |
+| 333 | javascript_roadmap | المفاهيم المتقدمة | أساسيات Regex | `javascript_roadmap/regex/regex_basics` | yes | COMPLETE |
+| 334 | javascript_roadmap | المفاهيم المتقدمة | Regex Methods (test, match, replace) | `javascript_roadmap/regex/regex_methods` | yes | COMPLETE |
+| 335 | javascript_roadmap | المفاهيم المتقدمة | Patterns و Flags | `javascript_roadmap/regex/regex_patterns` | yes | COMPLETE |
+| 336 | javascript_roadmap | المفاهيم المتقدمة | LocalStorage | `javascript_roadmap/storage/local_storage` | yes | COMPLETE |
+| 337 | javascript_roadmap | المفاهيم المتقدمة | SessionStorage | `javascript_roadmap/storage/session_storage` | yes | COMPLETE |
+| 338 | javascript_roadmap | المفاهيم المتقدمة | Cookies | `javascript_roadmap/storage/cookies` | yes | COMPLETE |
+| 339 | javascript_roadmap | APIs والتطبيقات الحديثة | أساسيات Fetch | `javascript_roadmap/fetch_api/fetch_basics` | yes | COMPLETE |
 | 340 | javascript_roadmap | APIs والتطبيقات الحديثة | HTTP Methods (GET, POST, PUT, DELETE) | `javascript_roadmap/fetch_api/http_methods` | — | NOT_STARTED |
 | 341 | javascript_roadmap | APIs والتطبيقات الحديثة | Headers و Request Options | `javascript_roadmap/fetch_api/headers` | — | NOT_STARTED |
 | 342 | javascript_roadmap | APIs والتطبيقات الحديثة | JSON.parse | `javascript_roadmap/json/json_parse` | — | NOT_STARTED |
@@ -536,23 +536,23 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 528 | nextjs_roadmap | جلب البيانات | Request Memoization | `nextjs_roadmap/caching/request_memoization` | yes | COMPLETE |
 | 529 | nextjs_roadmap | جلب البيانات | Data Cache | `nextjs_roadmap/caching/data_cache` | yes | COMPLETE |
 | 530 | nextjs_roadmap | جلب البيانات | Full Route Cache | `nextjs_roadmap/caching/full_route_cache` | yes | COMPLETE |
-| 531 | nextjs_roadmap | API Routes | إنشاء API Routes | `nextjs_roadmap/api_basics/creating_apis` | — | NOT_STARTED |
-| 532 | nextjs_roadmap | API Routes | Request و Response | `nextjs_roadmap/api_basics/request_response` | — | NOT_STARTED |
-| 533 | nextjs_roadmap | API Routes | HTTP Methods | `nextjs_roadmap/api_basics/http_methods` | — | NOT_STARTED |
-| 534 | nextjs_roadmap | API Routes | route.js/route.ts | `nextjs_roadmap/route_handlers/route_js` | — | NOT_STARTED |
-| 535 | nextjs_roadmap | API Routes | Dynamic Route Handlers | `nextjs_roadmap/route_handlers/dynamic_route_handlers` | — | NOT_STARTED |
-| 536 | nextjs_roadmap | API Routes | Authentication | `nextjs_roadmap/middleware_api/authentication_api` | — | NOT_STARTED |
-| 537 | nextjs_roadmap | API Routes | Error Handling | `nextjs_roadmap/middleware_api/error_handling_api` | — | NOT_STARTED |
-| 538 | nextjs_roadmap | التنسيق (Styling) | CSS Modules | `nextjs_roadmap/css_methods/css_modules` | — | NOT_STARTED |
-| 539 | nextjs_roadmap | التنسيق (Styling) | Global CSS | `nextjs_roadmap/css_methods/global_css` | — | NOT_STARTED |
-| 540 | nextjs_roadmap | التنسيق (Styling) | Sass/SCSS | `nextjs_roadmap/css_methods/sass_scss` | — | NOT_STARTED |
-| 541 | nextjs_roadmap | التنسيق (Styling) | Styled Components | `nextjs_roadmap/css_in_js/styled_components` | — | NOT_STARTED |
-| 542 | nextjs_roadmap | التنسيق (Styling) | Emotion | `nextjs_roadmap/css_in_js/emotion` | — | NOT_STARTED |
-| 543 | nextjs_roadmap | التنسيق (Styling) | إعداد Tailwind | `nextjs_roadmap/tailwind/tailwind_setup` | — | NOT_STARTED |
-| 544 | nextjs_roadmap | التنسيق (Styling) | Tailwind Optimization | `nextjs_roadmap/tailwind/tailwind_optimization` | — | NOT_STARTED |
-| 545 | nextjs_roadmap | التحسين والأداء | next/image Component | `nextjs_roadmap/image_optimization/next_image` | — | NOT_STARTED |
-| 546 | nextjs_roadmap | التحسين والأداء | Image Formats و Sizes | `nextjs_roadmap/image_optimization/image_formats` | — | NOT_STARTED |
-| 547 | nextjs_roadmap | التحسين والأداء | Lazy Loading | `nextjs_roadmap/image_optimization/lazy_loading_images` | — | NOT_STARTED |
+| 531 | nextjs_roadmap | API Routes | إنشاء API Routes | `nextjs_roadmap/api_basics/creating_apis` | yes | CODE_TESTED |
+| 532 | nextjs_roadmap | API Routes | Request و Response | `nextjs_roadmap/api_basics/request_response` | yes | CODE_TESTED |
+| 533 | nextjs_roadmap | API Routes | HTTP Methods | `nextjs_roadmap/api_basics/http_methods` | yes | CODE_TESTED |
+| 534 | nextjs_roadmap | API Routes | route.js/route.ts | `nextjs_roadmap/route_handlers/route_js` | yes | CODE_TESTED |
+| 535 | nextjs_roadmap | API Routes | Dynamic Route Handlers | `nextjs_roadmap/route_handlers/dynamic_route_handlers` | yes | CODE_TESTED |
+| 536 | nextjs_roadmap | API Routes | Authentication | `nextjs_roadmap/middleware_api/authentication_api` | yes | CODE_TESTED |
+| 537 | nextjs_roadmap | API Routes | Error Handling | `nextjs_roadmap/middleware_api/error_handling_api` | yes | CODE_TESTED |
+| 538 | nextjs_roadmap | التنسيق (Styling) | CSS Modules | `nextjs_roadmap/css_methods/css_modules` | yes | CODE_TESTED |
+| 539 | nextjs_roadmap | التنسيق (Styling) | Global CSS | `nextjs_roadmap/css_methods/global_css` | yes | CODE_TESTED |
+| 540 | nextjs_roadmap | التنسيق (Styling) | Sass/SCSS | `nextjs_roadmap/css_methods/sass_scss` | yes | CODE_TESTED |
+| 541 | nextjs_roadmap | التنسيق (Styling) | Styled Components | `nextjs_roadmap/css_in_js/styled_components` | yes | CODE_TESTED |
+| 542 | nextjs_roadmap | التنسيق (Styling) | Emotion | `nextjs_roadmap/css_in_js/emotion` | yes | CODE_TESTED |
+| 543 | nextjs_roadmap | التنسيق (Styling) | إعداد Tailwind | `nextjs_roadmap/tailwind/tailwind_setup` | yes | CODE_TESTED |
+| 544 | nextjs_roadmap | التنسيق (Styling) | Tailwind Optimization | `nextjs_roadmap/tailwind/tailwind_optimization` | yes | CODE_TESTED |
+| 545 | nextjs_roadmap | التحسين والأداء | next/image Component | `nextjs_roadmap/image_optimization/next_image` | yes | CODE_TESTED |
+| 546 | nextjs_roadmap | التحسين والأداء | Image Formats و Sizes | `nextjs_roadmap/image_optimization/image_formats` | yes | CODE_TESTED |
+| 547 | nextjs_roadmap | التحسين والأداء | Lazy Loading | `nextjs_roadmap/image_optimization/lazy_loading_images` | yes | CODE_TESTED |
 | 548 | nextjs_roadmap | التحسين والأداء | next/font | `nextjs_roadmap/font_optimization/next_font` | — | NOT_STARTED |
 | 549 | nextjs_roadmap | التحسين والأداء | Google Fonts | `nextjs_roadmap/font_optimization/google_fonts` | — | NOT_STARTED |
 | 550 | nextjs_roadmap | التحسين والأداء | Code Splitting | `nextjs_roadmap/code_optimization/code_splitting` | — | NOT_STARTED |
@@ -865,21 +865,21 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 857 | react_roadmap | جلب البيانات | Fetch API | `react_roadmap/api_calls/fetch_api` | yes | COMPLETE |
 | 858 | react_roadmap | جلب البيانات | Axios | `react_roadmap/api_calls/axios` | yes | COMPLETE |
 | 859 | react_roadmap | جلب البيانات | Async/Await مع useEffect | `react_roadmap/api_calls/async_await` | yes | COMPLETE |
-| 860 | react_roadmap | جلب البيانات | React Query (TanStack Query) | `react_roadmap/data_libraries/react_query` | — | NOT_STARTED |
-| 861 | react_roadmap | جلب البيانات | SWR | `react_roadmap/data_libraries/swr` | — | NOT_STARTED |
-| 862 | react_roadmap | جلب البيانات | RTK Query | `react_roadmap/data_libraries/rtk_query` | — | NOT_STARTED |
-| 863 | react_roadmap | إدارة الحالة المتقدمة | أساسيات Redux | `react_roadmap/redux/redux_basics` | — | NOT_STARTED |
-| 864 | react_roadmap | إدارة الحالة المتقدمة | Actions و Reducers | `react_roadmap/redux/actions_reducers` | — | NOT_STARTED |
-| 865 | react_roadmap | إدارة الحالة المتقدمة | Store و Provider | `react_roadmap/redux/redux_store` | — | NOT_STARTED |
-| 866 | react_roadmap | إدارة الحالة المتقدمة | إعداد Redux Toolkit | `react_roadmap/redux_toolkit/rtk_setup` | — | NOT_STARTED |
-| 867 | react_roadmap | إدارة الحالة المتقدمة | createSlice | `react_roadmap/redux_toolkit/create_slice` | — | NOT_STARTED |
-| 868 | react_roadmap | إدارة الحالة المتقدمة | Async Thunks | `react_roadmap/redux_toolkit/async_thunks` | — | NOT_STARTED |
-| 869 | react_roadmap | إدارة الحالة المتقدمة | Zustand | `react_roadmap/other_state_managers/zustand` | — | NOT_STARTED |
-| 870 | react_roadmap | إدارة الحالة المتقدمة | Recoil | `react_roadmap/other_state_managers/recoil` | — | NOT_STARTED |
-| 871 | react_roadmap | إدارة الحالة المتقدمة | MobX | `react_roadmap/other_state_managers/mobx` | — | NOT_STARTED |
-| 872 | react_roadmap | تحسين الأداء | React.memo | `react_roadmap/optimization_techniques/react_memo` | — | NOT_STARTED |
-| 873 | react_roadmap | تحسين الأداء | useMemo و useCallback | `react_roadmap/optimization_techniques/usememo_usecallback` | — | NOT_STARTED |
-| 874 | react_roadmap | تحسين الأداء | Code Splitting | `react_roadmap/optimization_techniques/code_splitting` | — | NOT_STARTED |
+| 860 | react_roadmap | جلب البيانات | React Query (TanStack Query) | `react_roadmap/data_libraries/react_query` | yes | COMPLETE |
+| 861 | react_roadmap | جلب البيانات | SWR | `react_roadmap/data_libraries/swr` | yes | COMPLETE |
+| 862 | react_roadmap | جلب البيانات | RTK Query | `react_roadmap/data_libraries/rtk_query` | yes | COMPLETE |
+| 863 | react_roadmap | إدارة الحالة المتقدمة | أساسيات Redux | `react_roadmap/redux/redux_basics` | yes | CODE_TESTED |
+| 864 | react_roadmap | إدارة الحالة المتقدمة | Actions و Reducers | `react_roadmap/redux/actions_reducers` | yes | CODE_TESTED |
+| 865 | react_roadmap | إدارة الحالة المتقدمة | Store و Provider | `react_roadmap/redux/redux_store` | yes | CODE_TESTED |
+| 866 | react_roadmap | إدارة الحالة المتقدمة | إعداد Redux Toolkit | `react_roadmap/redux_toolkit/rtk_setup` | yes | CODE_TESTED |
+| 867 | react_roadmap | إدارة الحالة المتقدمة | createSlice | `react_roadmap/redux_toolkit/create_slice` | yes | CODE_TESTED |
+| 868 | react_roadmap | إدارة الحالة المتقدمة | Async Thunks | `react_roadmap/redux_toolkit/async_thunks` | yes | CODE_TESTED |
+| 869 | react_roadmap | إدارة الحالة المتقدمة | Zustand | `react_roadmap/other_state_managers/zustand` | yes | CODE_TESTED |
+| 870 | react_roadmap | إدارة الحالة المتقدمة | Recoil | `react_roadmap/other_state_managers/recoil` | yes | CODE_TESTED |
+| 871 | react_roadmap | إدارة الحالة المتقدمة | MobX | `react_roadmap/other_state_managers/mobx` | yes | CODE_TESTED |
+| 872 | react_roadmap | تحسين الأداء | React.memo | `react_roadmap/optimization_techniques/react_memo` | yes | COMPLETE |
+| 873 | react_roadmap | تحسين الأداء | useMemo و useCallback | `react_roadmap/optimization_techniques/usememo_usecallback` | yes | COMPLETE |
+| 874 | react_roadmap | تحسين الأداء | Code Splitting | `react_roadmap/optimization_techniques/code_splitting` | yes | COMPLETE |
 | 875 | react_roadmap | تحسين الأداء | Lazy Loading | `react_roadmap/optimization_techniques/lazy_loading` | — | NOT_STARTED |
 | 876 | react_roadmap | تحسين الأداء | React DevTools Profiler | `react_roadmap/profiling/react_devtools` | — | NOT_STARTED |
 | 877 | react_roadmap | تحسين الأداء | مراقبة الأداء | `react_roadmap/profiling/performance_monitoring` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 233 with a V3 replacement, 233 complete.
+Totals: 1014 original topics, 290 with a V3 replacement, 258 complete.
