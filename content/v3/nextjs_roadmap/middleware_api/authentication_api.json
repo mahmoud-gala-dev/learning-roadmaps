@@ -1,0 +1,498 @@
+{
+ "id": "nextjs_roadmap/middleware_api/authentication_api",
+ "roadmapId": "nextjs_roadmap",
+ "sectionId": "middleware_api",
+ "topicId": "middleware_api",
+ "lessonId": "authentication_api",
+ "slug": "authentication-api",
+ "titleAr": "مصادقة الـ API",
+ "titleEn": "API authentication",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 24,
+ "prerequisites": [
+  "nextjs_roadmap/route_handlers/dynamic_route_handlers"
+ ],
+ "objectives": [
+  "تفرّق بين المصادقة والتصريح.",
+  "تتحقق من جلسة أو توكن في Route Handler.",
+  "ترد 401 و403 في الحالات الصح.",
+  "تتجنّب الأخطاء الشائعة في حماية الـ API."
+ ],
+ "introduction": "أي API بيوصل لبيانات مستخدم لازم يعرف مين بيطلب. المصادقة بتثبت الهوية، والتصريح بيحدد المسموح. الاتنين مختلفين، وأغلب الثغرات بتحصل لما حد يخلط بينهم أو يتحقق من الأول بس.",
+ "what": "الأنماط الشائعة في Next.js:\n• جلسة بكوكي: بتقرا الجلسة من السيرفر (auth() أو دالة مشابهة) وتتحقق منها.\n• توكن Bearer في الهيدر: العميل بيبعت Authorization: Bearer <token>، والسيرفر بيتحقق من التوقيع والصلاحية.\n\nالردود:\n• 401 لما مفيش هوية صالحة.\n• 403 لما الهوية صالحة لكن مش مسموح بالعملية.\n\nقواعد أساسية: التحقق في السيرفر بس، ممنوع الاعتماد على المتصفح، وأي نقطة نهاية بتغيّر بيانات لازم تتحقق من الصلاحية مش الهوية بس.",
+ "termEn": "API authentication",
+ "why": "لو التحقق مش موجود، أي حد بيعرف العنوان يقدر يقرا أو يعدّل. ولو التحقق من الهوية بس بدون تصريح، مستخدم عادي يقدر يعمل عمليات إدارية. ولو التحقق في المتصفح، أي حد يقدر يتجاوزه.\n\nالفصل الصح بين 401 و403 بيسهّل التشخيص ويمنع تسريب معلومات عن وجود الموارد.",
+ "analogy": {
+  "text": "زي بوابة مبنى: البطاقة بتثبت إنك موظف (مصادقة). لكن الدخول للمخزن محتاج تصريح خاص (تصريح). لو البوابة بتفتح لكل موظف، المخزن مفتوح للكل.",
+  "examples": [
+   {
+    "scene": "بطاقة الموظف.",
+    "maps": "المصادقة: مين أنت."
+   },
+   {
+    "scene": "تصريح المخزن.",
+    "maps": "التصريح: إيه المسموح."
+   },
+   {
+    "scene": "رفض الدخول بدون تصريح.",
+    "maps": "403."
+   }
+  ],
+  "diagram": "طلب → هل فيه هوية صالحة؟ لا → 401. أيوة → هل مسموح بالعملية؟ لا → 403. أيوة → تنفيذ.",
+  "limits": "التشبيه مفيد، لكن في الويب الهوية ممكن تيجي بأشكال مختلفة (كوكي، توكن، مفتاح)، وكل شكل له مخاطر مختلفة في التسريب."
+ },
+ "terms": [
+  {
+   "ar": "مصادقة",
+   "en": "Authentication",
+   "meaning": "إثبات الهوية."
+  },
+  {
+   "ar": "تصريح",
+   "en": "Authorization",
+   "meaning": "تحديد المسموح."
+  },
+  {
+   "ar": "توكن حامل",
+   "en": "Bearer token",
+   "meaning": "توكن في هيدر التفويض."
+  },
+  {
+   "ar": "جلسة",
+   "en": "Session",
+   "meaning": "حالة تسجيل الدخول."
+  }
+ ],
+ "syntax": {
+  "code": "import { auth } from '@/lib/auth';\n\nexport async function POST(request) {\n  const session = await auth();\n  if (!session?.user) {\n    return Response.json({ error: 'مش مسجل دخول' }, { status: 401 });\n  }\n\n  const body = await request.json().catch(() => null);\n  if (!body?.postId) {\n    return Response.json({ error: 'بيانات ناقصة' }, { status: 400 });\n  }\n\n  const post = await db.post.findUnique({ where: { id: body.postId } });\n  if (!post) {\n    return Response.json({ error: 'مش موجود' }, { status: 404 });\n  }\n  if (post.authorId !== session.user.id && session.user.role !== 'admin') {\n    return Response.json({ error: 'مش مسموح' }, { status: 403 });\n  }\n\n  await db.post.delete({ where: { id: post.id } });\n  return new Response(null, { status: 204 });\n}",
+  "lang": "jsx",
+  "notes": [
+   "التحقق في السيرفر بس.",
+   "401 لغياب الهوية، و403 لمنع العملية.",
+   "تحقق من الملكية أو الدور قبل التعديل.",
+   "التحقق من الهوية لوحده مش كفاية."
+  ]
+ },
+ "examples": [
+  {
+   "title": "ترتيب فحوص الصلاحية",
+   "difficulty": "easy",
+   "objective": "تتأكد إن كل فحص بيتم قبل العملية وبالترتيب الصح.",
+   "lang": "js",
+   "code": "function handle(session, post, userId) {\n  if (!session) return 401;\n  if (!post) return 404;\n  if (post.authorId !== userId && session.role !== 'admin') return 403;\n  return 204;\n}\nconst cases = [\n  { name: 'بدون جلسة', session: null, post: { authorId: 'u1' }, userId: 'u1' },\n  { name: 'مقال غائب', session: { role: 'user' }, post: null, userId: 'u1' },\n  { name: 'مش المالك', session: { role: 'user' }, post: { authorId: 'u2' }, userId: 'u1' },\n  { name: 'المالك', session: { role: 'user' }, post: { authorId: 'u1' }, userId: 'u1' }\n];\nfor (const c of cases) {\n  console.log(c.name + ':', handle(c.session, c.post, c.userId));\n}",
+   "lines": [
+    [
+     "function handle(session, post, userId) {",
+     "دالة بتحاكي المعالج."
+    ],
+    [
+     "if (!session) return 401;",
+     "مفيش هوية."
+    ],
+    [
+     "if (!post) return 404;",
+     "المورد غائب."
+    ],
+    [
+     "if (post.authorId !== userId && session.role !== 'admin') return 403;",
+     "التحقق من الملكية أو دور المدير."
+    ],
+    [
+     "return 204;",
+     "تنفيذ ناجح."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "const cases = [",
+     "حالات اختبار."
+    ],
+    [
+     "{ name: 'بدون جلسة', session: null, post: { authorId: 'u1' }, userId: 'u1' },",
+     "هيرجع 401."
+    ],
+    [
+     "{ name: 'مقال غائب', session: { role: 'user' }, post: null, userId: 'u1' },",
+     "هيرجع 404."
+    ],
+    [
+     "{ name: 'مش المالك', session: { role: 'user' }, post: { authorId: 'u2' }, userId: 'u1' },",
+     "هيرجع 403."
+    ],
+    [
+     "{ name: 'المالك', session: { role: 'user' }, post: { authorId: 'u1' }, userId: 'u1' }",
+     "هيرجع 204."
+    ],
+    [
+     "];",
+     "قفل المصفوفة."
+    ],
+    [
+     "for (const c of cases) {",
+     "بنلف على الحالات."
+    ],
+    [
+     "console.log(c.name + ':', handle(c.session, c.post, c.userId));",
+     "بنطبع نتيجة كل حالة."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ]
+   ],
+   "output": "بدون جلسة: 401\nمقال غائب: 404\nمش المالك: 403\nالمالك: 204",
+   "experiments": [
+    {
+     "change": "خلي role admin لكل الحالات",
+     "result": "كلها هتنجح ما عدا غياب الجلسة أو المقال."
+    },
+    {
+     "change": "قدم فحص 404 قبل 401",
+     "result": "هتسرب معلومة إن المورد موجود لحد مش مسجل دخول."
+    }
+   ],
+   "related": [],
+   "run": true,
+   "runtime": "node"
+  },
+  {
+   "title": "حماية نقطة نهاية بتوكن Bearer",
+   "difficulty": "hard",
+   "objective": "تتحقق من التوكن وترد 401 بدقة بدون كشف تفاصيل.",
+   "lang": "jsx",
+   "setup": "مشروع Next.js App Router ونظام توكنات موقّعة.",
+   "code": "import { verifyToken } from '@/lib/tokens';\n\nexport async function GET(request) {\n  const header = request.headers.get('authorization') ?? '';\n  const [scheme, token] = header.split(' ');\n\n  if (scheme !== 'Bearer' || !token) {\n    return Response.json({ error: 'توكن مطلوب' }, { status: 401 });\n  }\n\n  let payload;\n  try {\n    payload = await verifyToken(token);\n  } catch {\n    return Response.json({ error: 'توكن غير صالح' }, { status: 401 });\n  }\n\n  return Response.json({ userId: payload.sub });\n}",
+   "lines": [
+    [
+     "import { verifyToken } from '@/lib/tokens';",
+     "دالة التحقق من التوكن."
+    ],
+    [
+     "export async function GET(request) {",
+     "معالج القراءة."
+    ],
+    [
+     "const header = request.headers.get('authorization') ?? '';",
+     "بنقرا هيدر التفويض."
+    ],
+    [
+     "const [scheme, token] = header.split(' ');",
+     "بنفصل النوع عن التوكن."
+    ],
+    [
+     "if (scheme !== 'Bearer' || !token) {",
+     "لازم النوع Bearer والتوكن موجود."
+    ],
+    [
+     "return Response.json({ error: 'توكن مطلوب' }, { status: 401 });",
+     "رد 401 لو ناقص."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "let payload;",
+     "متغير بيانات التوكن."
+    ],
+    [
+     "try {",
+     "بنحاول نتحقق."
+    ],
+    [
+     "payload = await verifyToken(token);",
+     "التحقق من التوقيع والصلاحية."
+    ],
+    [
+     "} catch {",
+     "لو التوكن غلط أو منتهي."
+    ],
+    [
+     "return Response.json({ error: 'توكن غير صالح' }, { status: 401 });",
+     "رد 401."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ],
+    [
+     "return Response.json({ userId: payload.sub });",
+     "رد 200 بالمعرّف."
+    ],
+    [
+     "}",
+     "قفل الدالة."
+    ]
+   ],
+   "output": "الطلب بدون توكن بيرجع 401، والتوكن الغلط بيرجع 401 برسالة عامة، والتوكن الصالح بيرجع معرّف المستخدم.",
+   "experiments": [
+    {
+     "change": "ارجع تفاصيل الخطأ من verifyToken",
+     "result": "تسريب معلومات تساعد المهاجم."
+    },
+    {
+     "change": "اقبل أي نوع غير Bearer",
+     "result": "ثغرة في التحقق من شكل الهيدر."
+    }
+   ],
+   "related": []
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "التحقق من الهوية بدون تصريح",
+   "lang": "jsx",
+   "wrong": "const session = await auth();\nif (!session) return 401;\nawait db.post.delete({ where: { id } });",
+   "whyWrong": "أي مستخدم مسجل يقدر يحذف أي مقال.",
+   "error": "مفيش خطأ: تصريح مفقود.",
+   "right": "تحقق من الملكية أو الدور",
+   "prevent": "كل عملية على مورد بيتحقق مين مالكه."
+  },
+  {
+   "title": "الاعتماد على تحقق في العميل",
+   "lang": "jsx",
+   "wrong": "if (user.role === 'admin') { await fetch('/api/delete', { method: 'POST' }); }",
+   "whyWrong": "أي حد يقدر ينادي الـ API مباشرة بدون المرور بالواجهة.",
+   "error": "مفيش خطأ: تجاوز كامل.",
+   "right": "التحقق في السيرفر دائمًا",
+   "prevent": "العميل للعرض، والسيرفر للتحقق."
+  },
+  {
+   "title": "تسريب وجود المورد",
+   "lang": "jsx",
+   "wrong": "return 404 لو مش موجود، و403 لو موجود لكن مش ملكك",
+   "whyWrong": "ده بيكشف للمهاجم أي المعرّفات موجودة.",
+   "error": "مفيش خطأ: تسريب معلومات.",
+   "right": "ارجع 404 للحالتين في الموارد الحساسة",
+   "prevent": "فكّر إيه المعلومة اللي الرد بيكشفها."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "401 لكل الطلبات",
+   "meaning": "الكوكي مش بتتبعت أو auth مش مضبوط.",
+   "fix": "راجع إعداد الجلسة والمجال."
+  },
+  {
+   "error": "403 لمستخدم المفروض مسموح",
+   "meaning": "فحص الملكية بيقارن حقول غلط.",
+   "fix": "راجع نوع المعرّف وقيمته."
+  },
+  {
+   "error": "توكن صالح بيترفض",
+   "meaning": "التحقق من التوقيع أو الجمهور أو الانتهاء.",
+   "fix": "سجّل سبب الرفض في السيرفر بس."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "التحقق في السيرفر بس.",
+   "افصل 401 عن 403.",
+   "تحقق من الملكية أو الدور لكل مورد.",
+   "متسربش تفاصيل تساعد المهاجم."
+  ],
+  "should": [
+   "وحّد دالة تحقق مشتركة.",
+   "سجّل محاولات الرفض بمعدل معقول.",
+   "أضف حد معدل الطلبات على نقاط الدخول."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "مصادقة",
+   "b": "تصريح",
+   "when": "المصادقة مين أنت. التصريح إيه المسموح لك."
+  },
+  {
+   "a": "401",
+   "b": "403",
+   "when": "401 لغياب هوية صالحة. 403 لهوية صالحة بدون صلاحية."
+  },
+  {
+   "a": "كوكي جلسة",
+   "b": "توكن Bearer",
+   "when": "الكوكي أنسب لتطبيق ويب. التوكن أنسب لتطبيقات وخدمات خارجية."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أضف تحقق جلسة لنقطة نهاية ورد 401.",
+   "hint": "auth() + 401.",
+   "lang": "jsx",
+   "solution": "const session = await auth();\nif (!session?.user) return Response.json({ error: 'مش مسجل دخول' }, { status: 401 });"
+  },
+  {
+   "level": "medium",
+   "task": "أضف تحقق ملكية قبل التعديل.",
+   "hint": "قارن authorId.",
+   "lang": "jsx",
+   "solution": "if (post.authorId !== session.user.id) return Response.json({ error: 'مش مسموح' }, { status: 403 });"
+  },
+  {
+   "level": "hard",
+   "task": "اكتب دالة verifyBearer بترجع المستخدم أو null.",
+   "hint": "فصل الهيدر والتحقق.",
+   "lang": "jsx",
+   "solution": "export async function verifyBearer(request) {\n  const header = request.headers.get('authorization') ?? '';\n  const [scheme, token] = header.split(' ');\n  if (scheme !== 'Bearer' || !token) return null;\n  try { return await verifyToken(token); } catch { return null; }\n}"
+  },
+  {
+   "level": "real",
+   "task": "راجع نقاط النهاية في مشروعك وحدد أيها محتاج مصادقة وأيها محتاج تصريح.",
+   "hint": "جدول.",
+   "lang": "bash",
+   "solution": "وثّق لكل نقطة: هل تحتاج هوية، وإيه الصلاحية المطلوبة، ومين المسموح له."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه 401؟",
+   "options": [
+    "مفيش هوية صالحة",
+    "ممنوع",
+    "مش موجود",
+    "خطأ سيرفر"
+   ],
+   "answer": 0,
+   "whyRight": "401 للمصادقة الفاشلة.",
+   "whyWrong": [
+    "صح.",
+    "ده 403.",
+    "ده 404.",
+    "ده 500."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "التحقق من الهوية كفاية لحماية العمليات.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "لازم تصريح لكل عملية.",
+   "whyWrong": [
+    "غلط.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه خطر التحقق في المتصفح؟",
+   "options": [
+    "بطء",
+    "تجاوز كامل للحماية",
+    "خطأ في العرض",
+    "مفيش خطر"
+   ],
+   "answer": 1,
+   "whyRight": "أي حد يقدر ينادي الـ API مباشرة.",
+   "whyWrong": [
+    "مش علاقة.",
+    "صح.",
+    "مش كده.",
+    "فيه خطر كبير."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه الأنسب لتطبيق موبايل خارجي؟",
+   "options": [
+    "كوكي جلسة",
+    "توكن Bearer",
+    "لا شيء",
+    "هيدر مخصص باسم عشوائي"
+   ],
+   "answer": 1,
+   "whyRight": "التوكن أنسب للعملاء الخارجيين.",
+   "whyWrong": [
+    "مش الأمثل.",
+    "صح.",
+    "غير آمن.",
+    "مش قياسي."
+   ]
+  },
+  {
+   "type": "fill",
+   "q": "أكمل: 403 معناها الهوية صالحة لكن ___ ممنوع.",
+   "options": [],
+   "answer": 0,
+   "whyRight": "التصريح.",
+   "modelAnswer": "التصريح"
+  }
+ ],
+ "miniProject": {
+  "title": "API محمي بمصادقة وتصريح",
+  "goal": "تبني نقطة نهاية تعديل مقال بتحقق هوية وتصريح وردود واضحة.",
+  "requirements": [
+   "تحقق جلسة أو توكن.",
+   "401 لغياب الهوية.",
+   "403 لعدم الصلاحية.",
+   "اختبار أربع حالات."
+  ],
+  "steps": [
+   "اكتب دالة التحقق.",
+   "أضف 401.",
+   "أضف فحص الملكية.",
+   "أضف 403.",
+   "اختبر.",
+   "سجّل النتائج."
+  ],
+  "lang": "jsx",
+  "starter": "export async function PATCH(request, { params }) {\n  return Response.json({});\n}",
+  "solution": "import { auth } from '@/lib/auth';\n\nexport async function PATCH(request, { params }) {\n  const session = await auth();\n  if (!session?.user) return Response.json({ error: 'مش مسجل دخول' }, { status: 401 });\n\n  const { id } = await params;\n  const post = await db.post.findUnique({ where: { id } });\n  if (!post) return Response.json({ error: 'مش موجود' }, { status: 404 });\n  if (post.authorId !== session.user.id && session.user.role !== 'admin') {\n    return Response.json({ error: 'مش مسموح' }, { status: 403 });\n  }\n\n  const body = await request.json().catch(() => null);\n  if (!body?.title) return Response.json({ error: 'العنوان مطلوب' }, { status: 400 });\n  const updated = await db.post.update({ where: { id }, data: { title: body.title } });\n  return Response.json({ post: updated });\n}",
+  "solutionNotes": "الترتيب مهم: هوية ثم وجود ثم صلاحية ثم تحقق من المدخلات. كل حالة ليها كود واضح، والرسائل عامة.",
+  "improvements": [
+   "أضف حد معدل الطلبات.",
+   "أضف سجل تدقيق للعمليات الحساسة.",
+   "أضف اختبارات آلية للحالات الأربع."
+  ],
+  "deliverable": "نقطة نهاية محمية وجدول اختبار موثّق."
+ },
+ "summary": [
+  "المصادقة بتثبت الهوية، والتصريح بيحدد المسموح.",
+  "401 لغياب الهوية، و403 لمنع العملية.",
+  "التحقق في السيرفر دائمًا.",
+  "كل عملية على مورد بيتحقق مين مالكه.",
+  "متسربش معلومة وجود المورد في الموارد الحساسة."
+ ],
+ "glossary": [
+  {
+   "ar": "مصادقة",
+   "en": "Authentication",
+   "meaning": "إثبات الهوية."
+  },
+  {
+   "ar": "تصريح",
+   "en": "Authorization",
+   "meaning": "تحديد المسموح."
+  },
+  {
+   "ar": "جلسة",
+   "en": "Session",
+   "meaning": "حالة تسجيل الدخول."
+  }
+ ],
+ "references": [
+  {
+   "title": "Next.js — Authentication",
+   "url": "https://nextjs.org/docs/app/guides/authentication"
+  },
+  {
+   "title": "Next.js — Route Handlers",
+   "url": "https://nextjs.org/docs/app/building-your-application/routing/route-handlers"
+  }
+ ],
+ "nextLessonId": "nextjs_roadmap/middleware_api/error_handling_api",
+ "contentVersion": "3.0",
+ "checklist": [
+  "تفرّق بين المصادقة والتصريح.",
+  "تتحقق من جلسة أو توكن في Route Handler.",
+  "ترد 401 و403 في الحالات الصح.",
+  "تتجنّب الأخطاء الشائعة في حماية الـ API."
+ ]
+}
