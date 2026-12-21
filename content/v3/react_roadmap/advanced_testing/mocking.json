@@ -1,0 +1,407 @@
+{
+ "id": "react_roadmap/advanced_testing/mocking",
+ "roadmapId": "react_roadmap",
+ "sectionId": "testing",
+ "topicId": "advanced_testing",
+ "lessonId": "mocking",
+ "slug": "mocking",
+ "titleAr": "Mocking",
+ "titleEn": "Mocking",
+ "difficulty": "advanced",
+ "level": 5,
+ "estimatedMinutes": 30,
+ "prerequisites": [
+  "react_roadmap/advanced_testing/e2e_testing"
+ ],
+ "objectives": [
+  "تستخدم jest.fn وjest.spyOn.",
+  "تحاكي الوحدات بـ jest.mock.",
+  "تستخدم fake timers.",
+  "تعرف مخاطر المحاكاة الزائدة",
+  "تنظّف المحاكاة بين الاختبارات."
+ ],
+ "introduction": "المحاكاة (mocking) معناها تستبدل جزء خارجي بنسخة تحت سيطرتك: دالة، وحدة، مؤقت، أو شبكة. الهدف إن الاختبار يبقى محدد وسريع، من غير ما يعتمد على العالم الخارجي.",
+ "what": "أنواع:\n1. jest.fn(): دالة وهمية بتسجّل النداءات.\n2. jest.spyOn(obj, \"method\"): مراقبة دالة موجودة بدون استبدال كامل.\n3. jest.mock(\"./module\"): استبدال وحدة كاملة.\n4. jest.useFakeTimers(): تحكم كامل في الوقت.\n5. msw: محاكاة الشبكة على مستوى الطلب (الأقرب للواقع).\n\nقاعدة: حاكي الحدود الخارجية بس (شبكة، تخزين، وقت، مكتبات غالية)، ومتحاكيش منطقك نفسه وإلا الاختبار مش بيختبر حاجة.",
+ "termEn": "Mocking",
+ "why": "المحاكاة بتخلي الاختبار حتمي وسريع، وبتسمح باختبار حالات مستحيلة عملياً زي انتهاء المهلة أو فشل الشبكة. ومن غيرها الاختبارات بتبقى بطيئة ومتقلبة.",
+ "analogy": {
+  "text": "فكّر في المحاكاة كأنها دمية تدريب للطبيب: بتتدرب على الحالات بدون مريض حقيقي. مفيدة، لكنها مش مريض حقيقي، فمتعتمدش عليها لوحدها.",
+  "examples": [
+   {
+    "scene": "دمية تدريب.",
+    "maps": "كائن وهمي"
+   },
+   {
+    "scene": "تكرار حالة نادرة.",
+    "maps": "محاكاة الفشل"
+   },
+   {
+    "scene": "الدمية مش مريض.",
+    "maps": "مخاطر المحاكاة الزائدة"
+   }
+  ],
+  "diagram": "اختبار ← بديل محاكى ← تسجيل النداءات ← توقّع",
+  "limits": "التشبيه بيفترض إن الدمية بتغطي كل الحالات، لكن المحاكاة ممكن تتطابق مع شكل مختلف عن الواقع، وساعتها الاختبار بينجح والتطبيق بيفشل."
+ },
+ "terms": [
+  {
+   "ar": "دالة وهمية",
+   "en": "jest.fn",
+   "meaning": "دالة بتسجّل النداءات."
+  },
+  {
+   "ar": "مراقبة",
+   "en": "spyOn",
+   "meaning": "مراقبة دالة موجودة."
+  },
+  {
+   "ar": "محاكاة وحدة",
+   "en": "jest.mock",
+   "meaning": "استبدال وحدة كاملة."
+  },
+  {
+   "ar": "مؤقتات وهمية",
+   "en": "fake timers",
+   "meaning": "تحكم كامل في الوقت."
+  }
+ ],
+ "syntax": {
+  "code": "import { render, screen } from \"@testing-library/react\";\nimport userEvent from \"@testing-library/user-event\";\nimport { saveOrder } from \"./api\";\nimport OrderForm from \"./OrderForm\";\n\njest.mock(\"./api\");\n\ntest(\"بيستدعي الحفظ بالقيمة الصح\", async () => {\n  saveOrder.mockResolvedValue({ id: 1 });\n  const user = userEvent.setup();\n  render(<OrderForm />);\n\n  await user.type(screen.getByLabelText(\"الاسم\"), \"منى\");\n  await user.click(screen.getByRole(\"button\", { name: \"احفظ\" }));\n\n  expect(saveOrder).toHaveBeenCalledTimes(1);\n  expect(saveOrder).toHaveBeenCalledWith({ name: \"منى\" });\n});\n\ntest(\"بيتعامل مع الفشل\", async () => {\n  saveOrder.mockRejectedValue(new Error(\"فشل\"));\n  const user = userEvent.setup();\n  render(<OrderForm />);\n\n  await user.click(screen.getByRole(\"button\", { name: \"احفظ\" }));\n  expect(await screen.findByRole(\"alert\")).toHaveTextContent(\"فشل\");\n});",
+  "lang": "jsx",
+  "notes": [
+   "jest.mock بيستبدل الوحدة.",
+   "mockResolvedValue للنجاح.",
+   "toHaveBeenCalledWith للتحقق من الوسائط.",
+   "mockRejectedValue لاختبار الفشل."
+  ]
+ },
+ "examples": [
+  {
+   "title": "دالة وهمية بتسجّل النداءات",
+   "difficulty": "easy",
+   "objective": "تفهم شكل التحقق.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "code": "function makeMock(impl = () => undefined) {\n  const calls = [];\n  const fn = (...args) => {\n    calls.push(args);\n    return impl(...args);\n  };\n  fn.calls = calls;\n  return fn;\n}\n\nconst onSave = makeMock((data) => `حفظ ${data.name}`);\n\nconsole.log(onSave({ name: \"منى\" }));\nconsole.log(onSave({ name: \"سارة\" }));\nconsole.log(\"عدد النداءات:\", onSave.calls.length);\nconsole.log(\"أول وسيط:\", JSON.stringify(onSave.calls[0][0]));",
+   "lines": [
+    [
+     "const calls = [];",
+     "بنحتفظ بكل نداء."
+    ],
+    [
+     "return impl(...args);",
+     "بننفذ السلوك المطلوب."
+    ],
+    [
+     "console.log(\"عدد النداءات:\", onSave.calls.length);",
+     "ده معنى toHaveBeenCalledTimes."
+    ]
+   ],
+   "output": "حفظ منى\nحفظ سارة\nعدد النداءات: 2\nأول وسيط: {\"name\":\"منى\"}",
+   "experiments": [
+    {
+     "change": "أضف reset للنداءات",
+     "result": "كل اختبار بيبدأ نضيف، وده معنى clearAllMocks."
+    }
+   ],
+   "related": [
+    "react_roadmap/testing_basics/jest"
+   ]
+  },
+  {
+   "title": "مؤقتات وهمية",
+   "difficulty": "medium",
+   "objective": "تتحكم في الوقت بدون انتظار.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "code": "let now = 0;\nconst timers = [];\n\nfunction setTimeoutMock(fn, ms) {\n  timers.push({ fn, at: now + ms });\n  return timers.length;\n}\n\nfunction advance(ms) {\n  now += ms;\n  for (const t of timers.filter((t) => t.at <= now)) t.fn();\n}\n\nlet done = false;\nsetTimeoutMock(() => { done = true; }, 300);\n\nconsole.log(\"قبل:\", done);\nadvance(299);\nconsole.log(\"بعد 299ms:\", done);\nadvance(1);\nconsole.log(\"بعد 300ms:\", done);",
+   "lines": [
+    [
+     "timers.push({ fn, at: now + ms });",
+     "بنخزن المؤقت مع وقته."
+    ],
+    [
+     "now += ms;",
+     "بنقدّم الوقت يدوياً."
+    ],
+    [
+     "advance(300) عملياً",
+     "المؤقت بيتنفذ فوراً بدون انتظار حقيقي."
+    ]
+   ],
+   "output": "قبل: false\nبعد 299ms: false\nبعد 300ms: true",
+   "experiments": [
+    {
+     "change": "استخدم jest.advanceTimersByTime",
+     "result": "نفس الفكرة في Jest."
+    }
+   ],
+   "related": [
+    "react_roadmap/useeffect/cleanup"
+   ]
+  },
+  {
+   "title": "خطر المحاكاة الزائدة",
+   "difficulty": "hard",
+   "objective": "تشوف اختبار بينجح مع محاكاة غلط.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "code": "// الواقع: الدالة بترجّع { data } والمحاكاة بترجّع المصفوفة مباشرة\nasync function realApi() {\n  return { data: [{ id: 1 }] };\n}\n\nfunction component(api) {\n  return api().then((res) => res.map((i) => i.id)); // يفترض مصفوفة\n}\n\n// محاكاة مطابقة للمصدر الحقيقي\nconst correctMock = async () => ({ data: [{ id: 1 }] });\n// محاكاة غير مطابقة\nconst wrongMock = async () => [{ id: 1 }];\n\ncomponent(correctMock).then(console.log).catch((e) => console.log(\"فشل حقيقي:\", e.message));\ncomponent(wrongMock).then((v) => console.log(\"نجح مع محاكاة غلط:\", v));",
+   "lines": [
+    [
+     "async function realApi() { return { data: [...] } }",
+     "الشكل الحقيقي فيه data."
+    ],
+    [
+     "component(correctMock)",
+     "المحاكاة المطابقة بتكشف الخطأ."
+    ],
+    [
+     "component(wrongMock)",
+     "المحاكاة الغلط بتخفي المشكلة."
+    ]
+   ],
+   "output": "نجح مع محاكاة غلط: [ 1 ]\nفشل حقيقي: res.map is not a function",
+   "experiments": [
+    {
+     "change": "استخدم msw بدل mock يدوي",
+     "result": "المحاكاة بتبقى أقرب لشكل الشبكة الحقيقي."
+    }
+   ],
+   "related": [
+    "react_roadmap/advanced_testing/integration_tests"
+   ]
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "محاكاة كل شيء",
+   "lang": "js",
+   "wrong": "jest.mock(\"./utils\"); jest.mock(\"./format\"); jest.mock(\"./logic\");",
+   "whyWrong": "الاختبار بيختبر المحاكاة مش الكود.",
+   "error": "ثقة زائفة.",
+   "right": "حاكي الحدود الخارجية بس.",
+   "prevent": "حاكي الشبكة والوقت والتخزين."
+  },
+  {
+   "title": "نسيان استرجاع المحاكاة",
+   "lang": "js",
+   "wrong": "jest.spyOn(console, \"error\"); // بدون restore",
+   "whyWrong": "التأثير بيفضل على اختبارات تانية.",
+   "error": "سلوك غريب في اختبارات لاحقة.",
+   "right": "afterEach(() => jest.restoreAllMocks());",
+   "prevent": "نظّف المحاكاة دايماً."
+  },
+  {
+   "title": "محاكاة بشكل مختلف عن الواقع",
+   "lang": "js",
+   "wrong": "mockResolvedValue([1, 2]) بينما الواقع { data: [...] }",
+   "whyWrong": "الاختبار بينجح والكود الحقيقي بيفشل.",
+   "error": "خطأ في الإنتاج.",
+   "right": "طابق شكل الاستجابة الحقيقي.",
+   "prevent": "راجع شكل الـ API أو استخدم msw."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "mock is not a function",
+   "meaning": "jest.mock مش مستورد أو المسار غلط.",
+   "fix": "تأكد من المسار والاستيراد بعد الـ mock."
+  },
+  {
+   "error": "فشل في اختبار لاحق",
+   "meaning": "محاكاة مش مسترجعة.",
+   "fix": "أضف restoreAllMocks في afterEach."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "حاكي الحدود الخارجية.",
+   "طابق الشكل الحقيقي.",
+   "نظّف المحاكاة.",
+   "fake timers للوقت."
+  ],
+  "should": [
+   "msw للشبكة.",
+   "توقعات على النداءات المهمة.",
+   "متستخدمش mock لاختبار منطقك."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "jest.fn",
+   "b": "jest.spyOn",
+   "when": "fn لدالة جديدة، وspyOn لمراقبة دالة موجودة."
+  },
+  {
+   "a": "mock يدوي",
+   "b": "msw",
+   "when": "msw أقرب للواقع وأقل عرضة للانحراف."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اعمل دالة وهمية وتحقق من نداء واحد.",
+   "hint": "toHaveBeenCalledTimes",
+   "lang": "js",
+   "solution": "const save = jest.fn();\nsave({ id: 1 });\nexpect(save).toHaveBeenCalledTimes(1);\nexpect(save).toHaveBeenCalledWith({ id: 1 });"
+  },
+  {
+   "level": "medium",
+   "task": "حاكي فشل دالة API.",
+   "hint": "mockRejectedValue",
+   "lang": "js",
+   "solution": "saveOrder.mockRejectedValue(new Error(\"فشل\"));\nawait user.click(screen.getByRole(\"button\", { name: \"احفظ\" }));\nexpect(await screen.findByRole(\"alert\")).toHaveTextContent(\"فشل\");"
+  },
+  {
+   "level": "hard",
+   "task": "استخدم fake timers لاختبار debounce.",
+   "hint": "advanceTimersByTime",
+   "lang": "js",
+   "solution": "jest.useFakeTimers();\nconst fn = jest.fn();\nconst debounced = debounce(fn, 300);\ndebounced();\njest.advanceTimersByTime(299);\nexpect(fn).not.toHaveBeenCalled();\njest.advanceTimersByTime(1);\nexpect(fn).toHaveBeenCalledTimes(1);"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي يستحق المحاكاة؟",
+   "options": [
+    "الحدود الخارجية",
+    "كل دالة داخلية",
+    "المنطق الأساسي",
+    "المكوّنات"
+   ],
+   "answer": 0,
+   "whyRight": "الشبكة والوقت والتخزين.",
+   "whyWrong": [
+    "صح.",
+    "بيضعف الاختبار.",
+    "لأ.",
+    "مش مطلوب."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه فايدة fake timers؟",
+   "options": [
+    "التحكم في الوقت بدون انتظار",
+    "تسريع الشبكة",
+    "توليد بيانات",
+    "قياس الأداء"
+   ],
+   "answer": 0,
+   "whyRight": "بتقدم الوقت يدوياً.",
+   "whyWrong": [
+    "صح.",
+    "مش شبكة.",
+    "مش بيانات.",
+    "مش أداء."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "محاكاة بشكل مختلف عن الواقع ممارسة آمنة.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "بتخفي أخطاء حقيقية.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه اللي بيحصل لو نسيت restoreAllMocks؟",
+   "options": [
+    "اختبارات لاحقة تتأثر",
+    "مفيش تأثير",
+    "الاختبار يبقى أسرع",
+    "بيتحول لـ integration"
+   ],
+   "answer": 0,
+   "whyRight": "المحاكاة بتفضل فعالة.",
+   "whyWrong": [
+    "صح.",
+    "فيه تأثير.",
+    "مش أسرع.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "اختبارات نموذج بحدود محاكاة",
+  "goal": "اختبر نموذج حفظ مع محاكاة API، وحالة فشل، ومؤقت تأخير، وتنظيف المحاكاة.",
+  "requirements": [
+   "jest.mock لوحدة API.",
+   "حالة نجاح وفشل.",
+   "fake timers للتأخير.",
+   "تنظيف في afterEach."
+  ],
+  "steps": [
+   "حاكي وحدة API.",
+   "اختبر النجاح.",
+   "اختبر الفشل.",
+   "اختبر التأخير.",
+   "أضف التنظيف."
+  ],
+  "lang": "jsx",
+  "starter": "jest.mock(\"./api\");",
+  "solution": "jest.mock(\"./api\");\n\nafterEach(() => {\n  jest.clearAllMocks();\n  jest.useRealTimers();\n});\n\ntest(\"نجاح\", async () => {\n  saveOrder.mockResolvedValue({ id: 1 });\n  const user = userEvent.setup();\n  render(<OrderForm />);\n  await user.click(screen.getByRole(\"button\", { name: \"احفظ\" }));\n  expect(saveOrder).toHaveBeenCalledTimes(1);\n  expect(await screen.findByText(\"تم الحفظ\")).toBeInTheDocument();\n});\n\ntest(\"فشل\", async () => {\n  saveOrder.mockRejectedValue(new Error(\"فشل\"));\n  const user = userEvent.setup();\n  render(<OrderForm />);\n  await user.click(screen.getByRole(\"button\", { name: \"احفظ\" }));\n  expect(await screen.findByRole(\"alert\")).toHaveTextContent(\"فشل\");\n});\n\ntest(\"تأخير البحث\", () => {\n  jest.useFakeTimers();\n  const search = jest.fn();\n  const debounced = debounce(search, 300);\n  debounced(\"a\");\n  debounced(\"ab\");\n  jest.advanceTimersByTime(300);\n  expect(search).toHaveBeenCalledTimes(1);\n  expect(search).toHaveBeenCalledWith(\"ab\");\n});",
+  "solutionNotes": "المحاكاة على حدود API والوقت بس، والتنظيف بيمنع التلوث، والتوقعات على السلوك.",
+  "improvements": [
+   "استخدم msw بدل mock يدوي.",
+   "أضف اختبار انتهاء المهلة.",
+   "أضف اختبار الإلغاء."
+  ],
+  "deliverable": "ملف OrderForm.test.jsx + setup."
+ },
+ "summary": [
+  "المحاكاة بتستبدل الحدود الخارجية.",
+  "jest.fn وspyOn وjest.mock.",
+  "fake timers للوقت.",
+  "طابق الشكل الحقيقي.",
+  "نظّف المحاكاة بين الاختبارات."
+ ],
+ "glossary": [
+  {
+   "ar": "دالة وهمية",
+   "en": "jest.fn",
+   "meaning": "دالة بتسجّل النداءات."
+  },
+  {
+   "ar": "محاكاة وحدة",
+   "en": "jest.mock",
+   "meaning": "استبدال وحدة."
+  },
+  {
+   "ar": "مؤقتات وهمية",
+   "en": "fake timers",
+   "meaning": "تحكم في الوقت."
+  }
+ ],
+ "references": [
+  {
+   "title": "Jest — Mock functions",
+   "url": "https://jestjs.io/docs/mock-functions"
+  },
+  {
+   "title": "Jest — Timer mocks",
+   "url": "https://jestjs.io/docs/timer-mocks"
+  }
+ ],
+ "nextLessonId": "react_roadmap/typescript_react/ts_setup",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أستخدم jest.fn وspyOn.",
+  "أحاكي الوحدات.",
+  "أستخدم fake timers.",
+  "أنظّف المحاكاة."
+ ]
+}

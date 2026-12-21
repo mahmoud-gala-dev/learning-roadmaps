@@ -1,0 +1,356 @@
+{
+ "id": "react_roadmap/patterns/compound_components",
+ "roadmapId": "react_roadmap",
+ "sectionId": "patterns",
+ "topicId": "patterns",
+ "lessonId": "compound_components",
+ "slug": "compound-components",
+ "titleAr": "Compound Components",
+ "titleEn": "Compound Components",
+ "difficulty": "advanced",
+ "level": 5,
+ "estimatedMinutes": 30,
+ "prerequisites": ["react_roadmap/patterns/render_props"],
+ "objectives": [
+  "تبني مكوّنات مركبة بسياق مشترك.",
+  "تفهم فايدة الواجهة التصريحية.",
+  "تستخدم useId وaria للربط.",
+  "تتجنب مشاكل السياق مع أبناء غير مباشرين"
+ ],
+ "introduction": "المكوّنات المركبة زي <Tabs> و<Tabs.List> و<Tabs.Panel>: بتشتغل مع بعض بشكل واضح للمستخدم، وبتخفي إدارة الحالة جوه سياق مشترك. ده نمط شائع في مكتبات الواجهات.",
+ "what": "الفكرة:\n1. مكوّن أب بيحمل الحالة ويعرض سياق.\n2. مكوّنات أبناء بتقرأ السياق وتعرض.\n3. المستخدم بيركّبهم بأي ترتيب.\n\nمثال:\n<Tabs defaultValue=\"a\">\n  <Tabs.List>\n    <Tabs.Tab value=\"a\">الأول</Tabs.Tab>\n  </Tabs.List>\n  <Tabs.Panel value=\"a\">محتوى</Tabs.Panel>\n</Tabs>\n\nنقط مهمة:\n- استخدم createContext + خطاف بضمان.\n- useId لربط tab بـ panel للإتاحة.\n- لو الأبناء ممكن يتحطوا في مكوّن وسيط، لازم السياق يعدّي (وهو بيعدي تلقائياً في React).",
+ "termEn": "Compound Components",
+ "why": "الواجهة بتقرأ زي HTML طبيعي، والتفاصيل الداخلية مخفية. وده بيخلي المكوّن مرن في التركيب بدون props كتير، وبيقلل الشروط في المكوّن الواحد.",
+ "analogy": {
+  "text": "فكّر في المكوّنات المركبة كأنها قطع أثاث بتتركب مع بعض: الكرسي والترابيزة من نفس الطقم. كل قطعة بتعرف دورها، والطقم شغال لما يتركبوا صح.",
+  "examples": [
+   {
+    "scene": "طقم أثاث.",
+    "maps": "العائلة"
+   },
+   {
+    "scene": "كل قطعة ليها دور.",
+    "maps": "المكوّن الفرعي"
+   },
+   {
+    "scene": "الطقم بيشتغل لما يتركب.",
+    "maps": "السياق المشترك"
+   }
+  ],
+  "diagram": "Tabs (سياق) ← List/Tab/Panel (قراءة) ← تركيب حر",
+  "limits": "التشبيه بيفترض إن القطع بتشتغل في أي ترتيب، لكن بعض المكوّنات المركبة محتاجة ترتيب أو أب معين، ولو استخدمت جزء لوحده هيفشل."
+ },
+ "terms": [
+  {
+   "ar": "مكوّنات مركبة",
+   "en": "Compound Components",
+   "meaning": "عائلة مكوّنات بتشتغل مع بعض."
+  },
+  {
+   "ar": "سياق داخلي",
+   "en": "Internal Context",
+   "meaning": "سياق بين الأب والأبناء."
+  },
+  {
+   "ar": "معرّف فريد",
+   "en": "useId",
+   "meaning": "خطاف بيولد معرّف ثابت."
+  },
+  {
+   "ar": "إتاحة",
+   "en": "Accessibility",
+   "meaning": "دعم قارئ الشاشة والكيبورد."
+  }
+ ],
+ "syntax": {
+  "code": "const TabsContext = createContext(null);\n\nfunction useTabs() {\n  const ctx = useContext(TabsContext);\n  if (!ctx) throw new Error(\"Tabs.* لازم يكون جوه Tabs\");\n  return ctx;\n}\n\nfunction Tabs({ defaultValue, children }) {\n  const [value, setValue] = useState(defaultValue);\n  const id = useId();\n  return <TabsContext.Provider value={{ value, setValue, id }}>{children}</TabsContext.Provider>;\n}\n\nfunction Tab({ value, children }) {\n  const ctx = useTabs();\n  const selected = ctx.value === value;\n  return (\n    <button\n      type=\"button\"\n      role=\"tab\"\n      id={`${ctx.id}-tab-${value}`}\n      aria-selected={selected}\n      aria-controls={`${ctx.id}-panel-${value}`}\n      onClick={() => ctx.setValue(value)}\n    >\n      {children}\n    </button>\n  );\n}\n\nfunction Panel({ value, children }) {\n  const ctx = useTabs();\n  if (ctx.value !== value) return null;\n  return (\n    <div role=\"tabpanel\" id={`${ctx.id}-panel-${value}`} aria-labelledby={`${ctx.id}-tab-${value}`}>\n      {children}\n    </div>\n  );\n}\n\nTabs.Tab = Tab;\nTabs.Panel = Panel;\nTabs.List = ({ children }) => <div role=\"tablist\">{children}</div>;",
+  "lang": "jsx",
+  "notes": [
+   "الأب بيحمل الحالة.",
+   "الخطاف بضمان بيرمي لو السياق ناقص.",
+   "useId بيربط العناصر.",
+   "الأجزاء متعلقة على الأب."
+  ]
+ },
+ "examples": [
+  {
+   "title": "سياق مشترك بسيط",
+   "difficulty": "easy",
+   "objective": "تفهم تدفق البيانات.",
+   "lang": "js", "run": true, "runtime": "node",
+   "code": "const ctx = { value: \"a\" };\n\nfunction Tab(value) {\n  return { type: \"tab\", value, selected: ctx.value === value };\n}\n\nfunction Panel(value) {\n  return ctx.value === value ? { type: \"panel\", value } : null;\n}\n\nconsole.log(JSON.stringify(Tab(\"a\")));\nconsole.log(JSON.stringify(Tab(\"b\")));\nconsole.log(JSON.stringify(Panel(\"a\")));\nconsole.log(\"لوحة b:\", Panel(\"b\"));",
+   "lines": [
+    ["const ctx = { value: \"a\" };", "الحالة المشتركة."],
+    ["selected: ctx.value === value", "كل تاب بتعرف لو مختارة."],
+    ["console.log(\"لوحة b:\", Panel(\"b\"));", "اللوحة غير المختارة مش بتتعرض."]
+   ],
+   "output": "{\"type\":\"tab\",\"value\":\"a\",\"selected\":true}\n{\"type\":\"tab\",\"value\":\"b\",\"selected\":false}\n{\"type\":\"panel\",\"value\":\"a\"}\nلوحة b: null",
+   "experiments": [
+    {"change": "غيّر ctx.value لـ b", "result": "الاختيار بيتقلب بين التاب واللوحة."}
+   ],
+   "related": ["react_roadmap/usecontext/context_api"]
+  },
+  {
+   "title": "الربط بالإتاحة",
+   "difficulty": "medium",
+   "objective": "تولّد معرّفات مترابطة.",
+   "lang": "js", "run": true, "runtime": "node",
+   "code": "function useIdLike(prefix) {\n  return `${prefix}-1`;\n}\n\nconst id = useIdLike(\"tabs\");\nconst tabId = `${id}-tab-a`;\nconst panelId = `${id}-panel-a`;\n\nconst tab = { role: \"tab\", id: tabId, \"aria-controls\": panelId, \"aria-selected\": true };\nconst panel = { role: \"tabpanel\", id: panelId, \"aria-labelledby\": tabId };\n\nconsole.log(JSON.stringify(tab));\nconsole.log(JSON.stringify(panel));\nconsole.log(\"مترابطين؟\", tab[\"aria-controls\"] === panel.id && panel[\"aria-labelledby\"] === tab.id);",
+   "lines": [
+    ["const id = useIdLike(\"tabs\");", "معرّف مشترك للعائلة."],
+    ["const tabId = `${id}-tab-a`;", "معرّف التاب."],
+    ["console.log(\"مترابطين؟\", ...)", "الربط صح."]
+   ],
+   "output": "{\"role\":\"tab\",\"id\":\"tabs-1-tab-a\",\"aria-controls\":\"tabs-1-panel-a\",\"aria-selected\":true}\n{\"role\":\"tabpanel\",\"id\":\"tabs-1-panel-a\",\"aria-labelledby\":\"tabs-1-tab-a\"}\nمترابطين؟ true",
+   "experiments": [
+    {"change": "شيل aria-controls", "result": "قارئ الشاشة مش هيعرف العلاقة بين التاب واللوحة."}
+   ],
+   "related": ["react_roadmap/usecontext/provider_consumer"]
+  },
+  {
+   "title": "خطاف بضمان",
+   "difficulty": "hard",
+   "objective": "تكتشف الاستخدام الغلط.",
+   "lang": "js", "run": true, "runtime": "node",
+   "code": "function useTabsLike(ctx) {\n  if (!ctx) throw new Error(\"Tabs.* لازم يكون جوه Tabs\");\n  return ctx;\n}\n\ntry {\n  useTabsLike(null);\n} catch (e) {\n  console.log(\"خطأ واضح:\", e.message);\n}\n\nconst ctx = { value: \"a\", setValue: () => {} };\nconsole.log(\"مع سياق:\", useTabsLike(ctx).value);",
+   "lines": [
+    ["if (!ctx) throw new Error(...)", "رسالة واضحة للمطور."],
+    ["useTabsLike(null)", "الاستخدام الغلط بيتمسك فوراً."],
+    ["console.log(\"مع سياق:\", ...)", "الاستخدام الصح شغال."]
+   ],
+   "output": "خطأ واضح: Tabs.* لازم يكون جوه Tabs\nمع سياق: a",
+   "experiments": [
+    {"change": "شيل التحقق", "result": "المكوّن هيقع عند قراءة value من null، ورسالة الخطأ أقل وضوحاً."}
+   ],
+   "related": ["react_roadmap/usecontext/usecontext_usage"]
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "سياق بقيمة افتراضية وهمية",
+   "lang": "jsx",
+   "wrong": "createContext({ value: \"a\", setValue: () => {} })",
+   "whyWrong": "بيخفي استخدام الجزء بره الأب.",
+   "error": "سلوك صامت غريب.",
+   "right": "createContext(null) + خطاف بضمان",
+   "prevent": "الخطاف يتحقق من السياق."
+  },
+  {
+   "title": "تعريف الحالة في كل جزء",
+   "lang": "jsx",
+   "wrong": "function Tab() { const [v, setV] = useState(); }",
+   "whyWrong": "كل تاب هيبقى ليه حالته، فمفيش تزامن.",
+   "error": "تابات مش متناسقة.",
+   "right": "الحالة في الأب والسياق بيوصلها.",
+   "prevent": "مصدر واحد للحالة."
+  },
+  {
+   "title": "نسيان role وaria",
+   "lang": "jsx",
+   "wrong": "<div onClick={select}>",
+   "whyWrong": "مش دلالي ومش متاح للكيبورد.",
+   "error": "قارئ الشاشة مش بيفهم العنصر.",
+   "right": "<button type=\"button\" role=\"tab\" aria-selected={...}>",
+   "prevent": "أضف الأدوار والخصائص."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "Tabs.* لازم يكون جوه Tabs",
+   "meaning": "الجزء مستخدم بره الأب.",
+   "fix": "ركّبه جوه Tabs."
+  },
+  {
+   "error": "التاب مش بيغيّر المحتوى",
+   "meaning": "value غير متطابق بين التاب واللوحة.",
+   "fix": "وحّد قيم value."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "سياق داخلي بضمان.",
+   "الحالة في الأب.",
+   "أدوار وaria.",
+   "قيم value متطابقة."
+  ],
+  "should": [
+   "useId للمعرّفات.",
+   "دعم الكيبورد.",
+   "أجزاء متعلقة على الأب."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "compound components",
+   "b": "props كتير",
+   "when": "المركبة أوضح في التركيب، والprops أبسط لمكوّن صغير."
+  },
+  {
+   "a": "compound",
+   "b": "context عام",
+   "when": "السياق هنا داخلي للعائلة مش للتطبيق كله."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اعمل سياق لتابات مع value وsetValue.",
+   "hint": "createContext",
+   "lang": "jsx",
+   "solution": "const TabsContext = createContext(null);\n\nfunction Tabs({ defaultValue, children }) {\n  const [value, setValue] = useState(defaultValue);\n  return <TabsContext.Provider value={{ value, setValue }}>{children}</TabsContext.Provider>;\n}"
+  },
+  {
+   "level": "medium",
+   "task": "اكتب Tab بتقرأ السياق وتعرض aria-selected.",
+   "hint": "aria-selected",
+   "lang": "jsx",
+   "solution": "function Tab({ value, children }) {\n  const ctx = useTabs();\n  return (\n    <button type=\"button\" role=\"tab\" aria-selected={ctx.value === value} onClick={() => ctx.setValue(value)}>\n      {children}\n    </button>\n  );\n}"
+  },
+  {
+   "level": "hard",
+   "task": "أضف Panel واربطها بالتاب بـ useId.",
+   "hint": "aria-labelledby",
+   "lang": "jsx",
+   "solution": "function Panel({ value, children }) {\n  const ctx = useTabs();\n  if (ctx.value !== value) return null;\n  return (\n    <div role=\"tabpanel\" id={`${ctx.id}-panel-${value}`} aria-labelledby={`${ctx.id}-tab-${value}`}>\n      {children}\n    </div>\n  );\n}"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "فين لازم تكون الحالة في المكوّنات المركبة؟",
+   "options": [
+    "في الأب",
+    "في كل ابن",
+    "في كل تاب",
+    "في CSS"
+   ],
+   "answer": 0,
+   "whyRight": "مصدر واحد للتزامن.",
+   "whyWrong": [
+    "صح.",
+    "بيسبب تعارض.",
+    "بيسبب تعارض.",
+    "مش مكانها."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه فايدة useId؟",
+   "options": [
+    "معرّفات ثابتة للربط",
+    "تحسين الأداء",
+    "توليد مفاتيح عشوائية",
+    "تعريف السياق"
+   ],
+   "answer": 0,
+   "whyRight": "بيربط tab وpanel.",
+   "whyWrong": [
+    "صح.",
+    "مش ده.",
+    "مش عشوائي.",
+    "مش ده."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "الخطاف بضمان بيكشف الاستخدام بره الأب.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 0,
+   "whyRight": "بيرمي برسالة واضحة.",
+   "whyWrong": [
+    "صح.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه اللي بيحصل لو كل تاب ليه حالته؟",
+   "options": [
+    "تابات مش متناسقة",
+    "أداء أفضل",
+    "مفيش مشكلة",
+    "السياق بيتعطل"
+   ],
+   "answer": 0,
+   "whyRight": "مفيش مصدر واحد.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "فيه مشكلة.",
+    "لسه شغال."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "مكوّن تابات كامل",
+  "goal": "تبني Tabs وList وTab وPanel بسياق داخلي وإتاحة كاملة.",
+  "requirements": [
+   "سياق داخلي بضمان.",
+   "الحالة في الأب.",
+   "aria-selected وaria-controls.",
+   "دعم الكيبورد."
+  ],
+  "steps": [
+   "اكتب الأب والسياق.",
+   "اكتب Tab وPanel.",
+   "اربط بـ useId.",
+   "أضف دعم الأسهم.",
+   "اختبر بقارئ شاشة."
+  ],
+  "lang": "jsx",
+  "starter": "const TabsContext = createContext(null);",
+  "solution": "const TabsContext = createContext(null);\n\nfunction useTabs() {\n  const ctx = useContext(TabsContext);\n  if (!ctx) throw new Error(\"Tabs.* لازم يكون جوه Tabs\");\n  return ctx;\n}\n\nexport function Tabs({ defaultValue, children }) {\n  const [value, setValue] = useState(defaultValue);\n  const id = useId();\n  return <TabsContext.Provider value={{ value, setValue, id }}>{children}</TabsContext.Provider>;\n}\n\nexport function TabList({ children }) {\n  return <div role=\"tablist\" aria-label=\"تبويبات\">{children}</div>;\n}\n\nexport function Tab({ value, children }) {\n  const ctx = useTabs();\n  return (\n    <button\n      type=\"button\"\n      role=\"tab\"\n      id={`${ctx.id}-tab-${value}`}\n      aria-selected={ctx.value === value}\n      aria-controls={`${ctx.id}-panel-${value}`}\n      tabIndex={ctx.value === value ? 0 : -1}\n      onClick={() => ctx.setValue(value)}\n    >\n      {children}\n    </button>\n  );\n}\n\nexport function TabPanel({ value, children }) {\n  const ctx = useTabs();\n  if (ctx.value !== value) return null;\n  return (\n    <div role=\"tabpanel\" id={`${ctx.id}-panel-${value}`} aria-labelledby={`${ctx.id}-tab-${value}`} tabIndex={0}>\n      {children}\n    </div>\n  );\n}\n\nTabs.List = TabList;\nTabs.Tab = Tab;\nTabs.Panel = TabPanel;",
+  "solutionNotes": "الأب بيحمل الحالة والمعرّف، والأجزاء بتقرأ السياق، والإتاحة مربوطة بشكل صحيح.",
+  "improvements": [
+   "أضف تنقل بالأسهم.",
+   "أضف أنيميشن للتبديل.",
+   "أضف اختبارات إتاحة."
+  ],
+  "deliverable": "مكوّن Tabs + صفحة استخدام."
+ },
+ "summary": [
+  "المكوّنات المركبة عائلة بسياق مشترك.",
+  "الحالة في الأب.",
+  "الخطاف بضمان بيكشف الغلط.",
+  "useId للإتاحة.",
+  "الواجهة تصريحية للمستخدم."
+ ],
+ "glossary": [
+  {
+   "ar": "مكوّنات مركبة",
+   "en": "Compound Components",
+   "meaning": "عائلة بتشتغل مع بعض."
+  },
+  {
+   "ar": "معرّف فريد",
+   "en": "useId",
+   "meaning": "معرّف ثابت للربط."
+  },
+  {
+   "ar": "إتاحة",
+   "en": "Accessibility",
+   "meaning": "دعم قارئ الشاشة."
+  }
+ ],
+ "references": [
+  {
+   "title": "React docs — useId",
+   "url": "https://react.dev/reference/react/useId"
+  },
+  {
+   "title": "React docs — Passing Data Deeply with Context",
+   "url": "https://react.dev/learn/passing-data-deeply-with-context"
+  }
+ ],
+ "nextLessonId": "react_roadmap/patterns/portal",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أبني مكوّنات مركبة.",
+  "أستخدم سياق داخلي.",
+  "أربط بالإتاحة.",
+  "أحفظ الحالة في الأب."
+ ]
+}
