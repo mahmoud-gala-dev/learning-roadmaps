@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/api_resources/resource_collections",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "api_resources",
+ "topicId": "api_resources",
+ "lessonId": "resource_collections",
+ "slug": "resource-collections",
+ "titleAr": "مجموعات الموارد",
+ "titleEn": "Resource Collections",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 24,
+ "prerequisites": [
+  "laravel_roadmap/api_resources/resource_classes"
+ ],
+ "objectives": [
+  "تستخدم collection.",
+  "تضيف بيانات وصفية.",
+  "تفهم شكل pagination."
+ ],
+ "introduction": "القوائم في API مش مجرد مصفوفة: محتاج عدد العناصر، والصفحات، وروابط التنقل، وأي بيانات إضافية. مجموعات الموارد (Resource Collections) بتنظم ده كله في شكل ثابت.",
+ "what": "الإنشاء:\nphp artisan make:resource PostCollection\n\nأو بسرعة: PostResource::collection($posts)\n\nفي الـCollection:\npublic function toArray(Request $request): array {\n    return [\n        'data' => $this->collection,\n        'meta' => ['total' => $this->total()],\n    ];\n}\n\nمع pagination تلقائي:\n{\n  \"data\": [...],\n  \"links\": {\"first\": \"...\", \"next\": \"...\"},\n  \"meta\": {\"current_page\": 1, \"per_page\": 15, \"total\": 42}\n}\n\nخصّص paginationInformation() لإعادة تسمية الحقول، أو استخدم ->additional([...]) لإضافة مفاتيح.",
+ "termEn": "Resource Collections",
+ "why": "القوائم بدون بيانات وصفية بتجبر العميل يخمن عدد الصفحات، وده بيسبب طلبات زيادة أو بيانات ناقصة. والشكل الموحد للـpagination بيخلي كل الواجهات تتعامل بنفس الكود. كمان لف المصفوفة في data بيمنع كسر العقد لو احتجت تضيف meta بعدين.",
+ "analogy": {
+  "text": "المجموعة زي كتالوج فيه الأصناف وفهرس في الآخر: عدد الصفحات ورقم الصفحة الحالية واللي بعدها.",
+  "examples": [
+   {
+    "scene": "الأصناف.",
+    "maps": "data"
+   },
+   {
+    "scene": "الفهرس.",
+    "maps": "meta"
+   },
+   {
+    "scene": "الصفحة التالية.",
+    "maps": "links"
+   }
+  ],
+  "diagram": "Collection ← data + links + meta",
+  "limits": "التشبيه مش بيوضح إن روابط الصفحات لازم تتحفظ مع فلاتر البحث، وإلا التنقل بيلغي الفلتر."
+ },
+ "terms": [
+  {
+   "ar": "مجموعة",
+   "en": "Collection",
+   "meaning": "مورد لقائمة."
+  },
+  {
+   "ar": "بيانات وصفية",
+   "en": "Meta",
+   "meaning": "معلومات عن القائمة."
+  },
+  {
+   "ar": "ترقيم صفحات",
+   "en": "Pagination",
+   "meaning": "تقسيم النتائج."
+  }
+ ],
+ "syntax": {
+  "code": "class PostCollection extends ResourceCollection\n{\n    public function toArray(Request $request): array\n    {\n        return [\n            'data' => $this->collection,\n            'meta' => [\n                'total' => $this->total(),\n                'per_page' => $this->perPage(),\n            ],\n        ];\n    }\n}\n\n// Controller\nreturn new PostCollection(Post::with('user')->paginate(15));",
+  "lang": "php",
+  "notes": [
+   "collection بيستخدم Resource تلقائيًا.",
+   "paginate بيضيف links وmeta.",
+   "additional لإضافة مفاتيح."
+  ]
+ },
+ "examples": [
+  {
+   "title": "شكل الترقيم",
+   "difficulty": "easy",
+   "objective": "تحسب عدد الصفحات.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$total = 42;\n$perPage = 15;\n$pages = (int) ceil($total / $perPage);\n\nfor ($p = 1; $p <= $pages; $p++) {\n    $from = ($p - 1) * $perPage + 1;\n    $to = min($p * $perPage, $total);\n    echo 'صفحة ', $p, ': من ', $from, ' إلى ', $to, \"\\n\";\n}\n\necho 'عدد الصفحات: ', $pages, \"\\n\";\necho 'الصفحة الأخيرة أقل من 15؟ ', ($total % $perPage) !== 0 ? 'أيوه' : 'لأ', \"\\n\";",
+   "lines": [
+    [
+     "ceil($total / $perPage)",
+     "عدد الصفحات."
+    ],
+    [
+     "min($p * $perPage, $total)",
+     "حد العنصر الأخير."
+    ],
+    [
+     "for ($p = 1; ...)",
+     "ثلاث صفحات."
+    ]
+   ],
+   "output": "صفحة 1: من 1 إلى 15\nصفحة 2: من 16 إلى 30\nصفحة 3: من 31 إلى 42\nعدد الصفحات: 3\nالصفحة الأخيرة أقل من 15؟ أيوه"
+  },
+  {
+   "title": "بناء بيانات وصفية",
+   "difficulty": "medium",
+   "objective": "تنتج data وlinks وmeta.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction paginated(array $items, int $total, int $perPage, int $page, string $base = '/api/v1/posts'): array\n{\n    $last = (int) ceil($total / $perPage);\n    return [\n        'data' => $items,\n        'links' => [\n            'prev' => $page > 1 ? $base . '?page=' . ($page - 1) : null,\n            'next' => $page < $last ? $base . '?page=' . ($page + 1) : null,\n        ],\n        'meta' => [\n            'current_page' => $page,\n            'last_page' => $last,\n            'per_page' => $perPage,\n            'total' => $total,\n        ],\n    ];\n}\n\n$r = paginated([['id' => 16], ['id' => 17]], 42, 15, 2);\necho json_encode($r['links'], JSON_UNESCAPED_SLASHES), \"\\n\";\necho json_encode($r['meta']), \"\\n\";",
+   "lines": [
+    [
+     "function paginated(...)",
+     "بناء الرد."
+    ],
+    [
+     "'prev' => $page > 1 ? ... : null",
+     "روابط شرطية."
+    ],
+    [
+     "echo json_encode($r['meta'])",
+     "البيانات الوصفية."
+    ]
+   ],
+   "output": "{\"prev\":\"/api/v1/posts?page=1\",\"next\":\"/api/v1/posts?page=3\"}\n{\"current_page\":2,\"last_page\":3,\"per_page\":15,\"total\":42}"
+  },
+  {
+   "title": "فلاتر مع الترقيم",
+   "difficulty": "hard",
+   "objective": "تحافظ على الفلتر في روابط الصفحات.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction buildUrl(string $base, array $params): string\n{\n    $params = array_filter($params, fn ($v) => $v !== null && $v !== '');\n    return $base . ($params ? '?' . http_build_query($params) : '');\n}\n\n$filters = ['status' => 'published', 'sort' => '-created_at'];\n\necho buildUrl('/api/v1/posts', array_merge($filters, ['page' => 2])), \"\\n\";\necho buildUrl('/api/v1/posts', array_merge($filters, ['page' => 3])), \"\\n\";\necho buildUrl('/api/v1/posts', array_merge($filters, ['page' => 1])), \"\\n\";\n",
+   "lines": [
+    [
+     "function buildUrl(...)",
+     "بناء رابط بالفلتر."
+    ],
+    [
+     "array_merge($filters, ['page' => 2])",
+     "الفلتر + رقم الصفحة."
+    ],
+    [
+     "http_build_query($params)",
+     "ترميز آمن."
+    ]
+   ],
+   "output": "/api/v1/posts?status=published&sort=-created_at&page=2\n/api/v1/posts?status=published&sort=-created_at&page=3\n/api/v1/posts?status=published&sort=-created_at&page=1"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "إرجاع مصفوفة بدون meta",
+   "lang": "php",
+   "wrong": "return PostResource::collection($posts); بدون paginate",
+   "whyWrong": "العميل مش عارف الإجمالي.",
+   "error": "طلبات زيادة.",
+   "right": "paginate مع collection.",
+   "prevent": "استخدم paginate للقوائم."
+  },
+  {
+   "title": "فقدان الفلتر في الروابط",
+   "lang": "php",
+   "wrong": "next => '/posts?page=2'",
+   "whyWrong": "بيلغي الفلتر.",
+   "error": "نتائج غلط.",
+   "right": "appends(request()->query())",
+   "prevent": "احتفظ بالاستعلام."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "links فاضية",
+   "meaning": "المصدر مش paginator.",
+   "fix": "استخدم paginate()."
+  },
+  {
+   "error": "data مكررة في meta",
+   "meaning": "بنية الرد غلط.",
+   "fix": "راجع toArray."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "data وlinks وmeta.",
+   "paginate.",
+   "الحفاظ على الفلاتر."
+  ],
+  "should": [
+   "per_page قابل للضبط بحد أقصى.",
+   "توثيق الشكل."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "Resource::collection",
+   "b": "ResourceCollection",
+   "when": "الأول سريع، والتاني لتخصيص كامل."
+  },
+  {
+   "a": "paginate",
+   "b": "simplePaginate",
+   "when": "paginate بعدد كلي، وsimple بدون عدد."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أرجع قائمة مرقمة.",
+   "hint": "paginate",
+   "lang": "php",
+   "solution": "return PostResource::collection(Post::paginate(15));"
+  },
+  {
+   "level": "medium",
+   "task": "أنشئ PostCollection.",
+   "hint": "make:resource",
+   "lang": "bash",
+   "solution": "php artisan make:resource PostCollection"
+  },
+  {
+   "level": "hard",
+   "task": "احفظ الفلاتر في الروابط.",
+   "hint": "appends",
+   "lang": "php",
+   "solution": "$paginator->appends($request->query());"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيضيف links وmeta؟",
+   "options": [
+    "paginate",
+    "get",
+    "first",
+    "find"
+   ],
+   "answer": 0,
+   "whyRight": "بيانات ترقيم.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه المفتاح اللي فيه العناصر؟",
+   "options": [
+    "data",
+    "items",
+    "rows",
+    "list"
+   ],
+   "answer": 0,
+   "whyRight": "شكل Laravel.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "simplePaginate بيرجع العدد الكلي.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "بدون total.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "قائمة بدون ترقيم وفيها ألف عنصر، إيه المشكلة؟",
+   "options": [
+    "رد كبير وبطء",
+    "لا مشكلة",
+    "خطأ 500",
+    "حقول ناقصة"
+   ],
+   "answer": 0,
+   "whyRight": "حجم وذاكرة.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "قائمة مقالات مرقمة",
+  "goal": "أرجع قائمة مع ترقيم وفلاتر محفوظة وبيانات وصفية.",
+  "requirements": [
+   "paginate.",
+   "ResourceCollection.",
+   "appends.",
+   "per_page بحد أقصى.",
+   "اختبار."
+  ],
+  "steps": [
+   "اكتب المورد.",
+   "استخدم paginate.",
+   "احفظ الفلاتر.",
+   "حدد per_page.",
+   "اختبر."
+  ],
+  "lang": "php",
+  "starter": "return PostResource::collection(Post::paginate(15));",
+  "solution": "public function index(Request $request)\n{\n    $perPage = min((int) $request->query('per_page', 15), 50);\n\n    $posts = Post::query()\n        ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))\n        ->with('user')\n        ->latest()\n        ->paginate($perPage)\n        ->appends($request->query());\n\n    return PostResource::collection($posts);\n}",
+  "solutionNotes": "min(per_page, 50) بيمنع العميل يطلب ألف عنصر في الطلب الواحد.",
+  "improvements": [
+   "أضف فلاتر بحث.",
+   "أضف توثيق.",
+   "أضف اختبارات."
+  ],
+  "deliverable": "كنترولر + اختبار."
+ },
+ "summary": [
+  "collection للقوائم.",
+  "paginate للترقيم.",
+  "appends للفلاتر.",
+  "data وlinks وmeta."
+ ],
+ "glossary": [
+  {
+   "ar": "مجموعة",
+   "en": "Collection",
+   "meaning": "مورد قائمة."
+  },
+  {
+   "ar": "ترقيم",
+   "en": "Pagination",
+   "meaning": "تقسيم النتائج."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Resource Collections",
+   "url": "https://laravel.com/docs/11.x/eloquent-resources#resource-collections"
+  },
+  {
+   "title": "Laravel — Pagination",
+   "url": "https://laravel.com/docs/11.x/pagination"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/api_resources/conditional_attributes",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أستخدم collection.",
+  "أضيف meta.",
+  "أفهم الترقيم."
+ ]
+}

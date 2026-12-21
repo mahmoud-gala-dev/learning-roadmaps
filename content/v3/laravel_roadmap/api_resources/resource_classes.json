@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/api_resources/resource_classes",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "api_resources",
+ "topicId": "api_resources",
+ "lessonId": "resource_classes",
+ "slug": "resource-classes",
+ "titleAr": "كلاسات الموارد",
+ "titleEn": "Resource Classes",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 24,
+ "prerequisites": [
+  "laravel_roadmap/api_routes/route_versioning"
+ ],
+ "objectives": [
+  "تنشئ Resource.",
+  "تتحكم في شكل الرد.",
+  "تفصل الموديل عن العقد."
+ ],
+ "introduction": "الـResource طبقة تحويل بين الموديل والرد. بدل ما ترجع الموديل كما هو، بتحدد إنت عايز إيه بالظبط في الرد، فالواجهة البرمجية تبقى عقد واضح مش انعكاس لقاعدة البيانات.",
+ "what": "الإنشاء:\nphp artisan make:resource PostResource\n\nالشكل:\nclass PostResource extends JsonResource {\n    public function toArray(Request $request): array {\n        return [\n            'id' => $this->id,\n            'title' => $this->title,\n            'author' => new UserResource($this->whenLoaded('user')),\n            'created_at' => $this->created_at->toIso8601String(),\n        ];\n    }\n}\n\nالاستخدام:\nreturn new PostResource($post);\nreturn PostResource::collection($posts);\n\nفوائد: تحكم في المفاتيح، إخفاء الحقول الحساسة، وتنسيق التواريخ.",
+ "termEn": "Resource Classes",
+ "why": "إرجاع الموديل مباشرة بيسرب أعمدة داخلية زي is_admin أو ملاحظات، وبيبني العقد على بنية الجدول، فأي ترحيل بيغير الرد. الـResource بيثبت العقد، ويخفي الحقول، ويوحد تنسيق التواريخ، ويقلل حجم الرد. وده بيقلل التسريبات غير المقصودة وأعطال العملاء.",
+ "analogy": {
+  "text": "الـResource زي موظف تغليف: بياخد المنتج الخام ويطلع شنطة فيها الحاجات المطلوبة بس، بشكل ثابت مهما اتغير المخزن.",
+  "examples": [
+   {
+    "scene": "شنطة مختارة.",
+    "maps": "toArray"
+   },
+   {
+    "scene": "بدون أسرار.",
+    "maps": "إخفاء الحقول"
+   },
+   {
+    "scene": "شكل ثابت.",
+    "maps": "العقد"
+   }
+  ],
+  "diagram": "Model ← Resource::toArray ← JSON",
+  "limits": "التشبيه مش بيوضح إن كل Resource بيضيف استعلامات لو استخدمت whenLoaded بدون eager loading."
+ },
+ "terms": [
+  {
+   "ar": "مورد",
+   "en": "Resource",
+   "meaning": "محوّل الرد."
+  },
+  {
+   "ar": "عقد",
+   "en": "Contract",
+   "meaning": "شكل الرد المتفق عليه."
+  },
+  {
+   "ar": "محمّل مسبقًا",
+   "en": "whenLoaded",
+   "meaning": "علاقة محملة فقط."
+  }
+ ],
+ "syntax": {
+  "code": "class PostResource extends JsonResource\n{\n    public function toArray(Request $request): array\n    {\n        return [\n            'id' => $this->id,\n            'title' => $this->title,\n            'excerpt' => Str::limit($this->body, 120),\n            'author' => new UserResource($this->whenLoaded('user')),\n            'created_at' => $this->created_at?->toIso8601String(),\n        ];\n    }\n}\n\n// Controller\nreturn PostResource::collection(Post::with('user')->paginate());",
+  "lang": "php",
+  "notes": [
+   "toArray إلزامي.",
+   "whenLoaded للعلاقات.",
+   "collection للقوائم."
+  ]
+ },
+ "examples": [
+  {
+   "title": "تحويل موديل",
+   "difficulty": "easy",
+   "objective": "تحدد الحقول الظاهرة.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction postResource(array $post): array\n{\n    return [\n        'id' => $post['id'],\n        'title' => $post['title'],\n        'excerpt' => mb_substr($post['body'], 0, 20) . '...',\n    ];\n}\n\n$post = ['id' => 1, 'title' => 'عنوان', 'body' => 'نص طويل جدا للمقالة', 'is_admin' => true];\n\n$out = postResource($post);\necho json_encode($out, JSON_UNESCAPED_UNICODE), \"\\n\";\necho 'is_admin ظاهر؟ ', isset($out['is_admin']) ? 'أيوه' : 'لأ', \"\\n\";",
+   "lines": [
+    [
+     "function postResource(...)",
+     "تحويل الحقول."
+    ],
+    [
+     "mb_substr($post['body'], 0, 20)",
+     "مقتطف."
+    ],
+    [
+     "echo 'is_admin ظاهر؟ ...'",
+     "الحقل مخفي."
+    ]
+   ],
+   "output": "{\"id\":1,\"title\":\"عنوان\",\"excerpt\":\"نص طويل جدا للمقالة...\"}\nis_admin ظاهر؟ لأ"
+  },
+  {
+   "title": "علاقة محملة فقط",
+   "difficulty": "medium",
+   "objective": "تقلد whenLoaded.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction resource(array $post, bool $userLoaded): array\n{\n    $out = ['id' => $post['id'], 'title' => $post['title']];\n\n    if ($userLoaded && isset($post['user'])) {\n        $out['author'] = ['id' => $post['user']['id'], 'name' => $post['user']['name']];\n    }\n\n    return $out;\n}\n\n$post = ['id' => 1, 'title' => 'عنوان', 'user' => ['id' => 7, 'name' => 'سارة']];\n\necho 'بدون تحميل: ', json_encode(resource($post, false), JSON_UNESCAPED_UNICODE), \"\\n\";\necho 'مع تحميل: ', json_encode(resource($post, true), JSON_UNESCAPED_UNICODE), \"\\n\";",
+   "lines": [
+    [
+     "function resource(...)",
+     "whenLoaded يدوي."
+    ],
+    [
+     "if ($userLoaded && isset(...))",
+     "شرط التحميل."
+    ],
+    [
+     "echo 'بدون تحميل: ...'",
+     "الفرق."
+    ]
+   ],
+   "output": "بدون تحميل: {\"id\":1,\"title\":\"عنوان\"}\nمع تحميل: {\"id\":1,\"title\":\"عنوان\",\"author\":{\"id\":7,\"name\":\"سارة\"}}"
+  },
+  {
+   "title": "قائمة موارد",
+   "difficulty": "hard",
+   "objective": "تحول مجموعة وتوحد التواريخ.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$posts = [\n    ['id' => 1, 'title' => 'أول', 'created_at' => '2026-01-05 10:00:00'],\n    ['id' => 2, 'title' => 'تاني', 'created_at' => '2026-02-10 12:30:00'],\n];\n\nfunction collection(array $items): array\n{\n    return array_map(function ($p) {\n        $date = new DateTimeImmutable($p['created_at'], new DateTimeZone('Africa/Cairo'));\n        return [\n            'id' => $p['id'],\n            'title' => $p['title'],\n            'created_at' => $date->format(DATE_ATOM),\n        ];\n    }, $items);\n}\n\n$out = collection($posts);\necho 'عدد العناصر: ', count($out), \"\\n\";\nforeach ($out as $o) {\n    echo $o['id'], ' | ', $o['title'], ' | ', $o['created_at'], \"\\n\";\n}",
+   "lines": [
+    [
+     "function collection(...)",
+     "تحويل مجموعة."
+    ],
+    [
+     "new DateTimeImmutable(...)",
+     "تنسيق موحد."
+    ],
+    [
+     "format(DATE_ATOM)",
+     "ISO 8601."
+    ]
+   ],
+   "output": "عدد العناصر: 2\n1 | أول | 2026-01-05T10:00:00+02:00\n2 | تاني | 2026-02-10T12:30:00+02:00"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "إرجاع الموديل مباشرة",
+   "lang": "php",
+   "wrong": "return $post;",
+   "whyWrong": "بيسرب كل الأعمدة.",
+   "error": "تسريب بيانات.",
+   "right": "return new PostResource($post);",
+   "prevent": "Resource دايماً."
+  },
+  {
+   "title": "استخدام whenLoaded بدون eager load",
+   "lang": "php",
+   "wrong": "new UserResource($this->whenLoaded('user')) مع استعلامات N+1",
+   "whyWrong": "بيضيع الفايدة.",
+   "error": "بطء.",
+   "right": "with('user') قبل التحويل.",
+   "prevent": "eager loading."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "حقل ناقص في الرد",
+   "meaning": "مش موجود في toArray.",
+   "fix": "أضفه."
+  },
+  {
+   "error": "علاقة دايماً null",
+   "meaning": "مش محملة.",
+   "fix": "استخدم with()."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "حقول صريحة.",
+   "whenLoaded للعلاقات.",
+   "تنسيق تواريخ موحد."
+  ],
+  "should": [
+   "Resource لكل موديل.",
+   "اختبارات شكل الرد."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "Resource",
+   "b": "Collection",
+   "when": "Resource لعنصر، وCollection لقائمة مع بيانات وصفية."
+  },
+  {
+   "a": "toArray",
+   "b": "with",
+   "when": "toArray للبيانات، وwith لبيانات إضافية أعلى الرد."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "أنشئ PostResource.",
+   "hint": "make:resource",
+   "lang": "bash",
+   "solution": "php artisan make:resource PostResource"
+  },
+  {
+   "level": "medium",
+   "task": "أرجع مورد واحد.",
+   "hint": "new PostResource",
+   "lang": "php",
+   "solution": "return new PostResource($post);"
+  },
+  {
+   "level": "hard",
+   "task": "أرجع قائمة مع علاقة.",
+   "hint": "collection + with",
+   "lang": "php",
+   "solution": "return PostResource::collection(Post::with('user')->paginate());"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه الميثود الأساسية في Resource؟",
+   "options": [
+    "toArray",
+    "toJson",
+    "render",
+    "handle"
+   ],
+   "answer": 0,
+   "whyRight": "بترجع المصفوفة.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه فايدة whenLoaded؟",
+   "options": [
+    "منع استعلامات N+1",
+    "تسريع الحفظ",
+    "تشفير",
+    "إصدار"
+   ],
+   "answer": 0,
+   "whyRight": "بتظهر العلاقة لو محملة.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "إرجاع الموديل مباشرة آمن.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "بيسرب أعمدة.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "علاقة غير محملة مع whenLoaded، إيه النتيجة؟",
+   "options": [
+    "الحقل بيختفي",
+    "null صريح",
+    "خطأ",
+    "استعلام تلقائي"
+   ],
+   "answer": 0,
+   "whyRight": "مش بتظهر.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "عقد مقال",
+  "goal": "عرّف PostResource بعقد ثابت وعلاقة محملة وتنسيق تاريخ.",
+  "requirements": [
+   "حقول محددة.",
+   "علاقة whenLoaded.",
+   "تاريخ ISO.",
+   "قائمة.",
+   "اختبار شكل."
+  ],
+  "steps": [
+   "أنشئ المورد.",
+   "اكتب toArray.",
+   "أضف العلاقة.",
+   "استخدم collection.",
+   "اختبر."
+  ],
+  "lang": "php",
+  "starter": "php artisan make:resource PostResource",
+  "solution": "class PostResource extends JsonResource\n{\n    public function toArray(Request $request): array\n    {\n        return [\n            'id' => $this->id,\n            'title' => $this->title,\n            'excerpt' => Str::limit(strip_tags($this->body), 140),\n            'author' => new UserResource($this->whenLoaded('user')),\n            'tags' => TagResource::collection($this->whenLoaded('tags')),\n            'created_at' => $this->created_at?->toIso8601String(),\n            'updated_at' => $this->updated_at?->toIso8601String(),\n        ];\n    }\n}",
+  "solutionNotes": "strip_tags بيمنع تسريب HTML في المقتطف، وده أمان إضافي للرد.",
+  "improvements": [
+   "أضف اختبار عقد.",
+   "أضف توثيق.",
+   "أضف counts."
+  ],
+  "deliverable": "Resource + كنترولر + اختبار."
+ },
+ "summary": [
+  "Resource يعرّف العقد.",
+  "toArray للحقول.",
+  "whenLoaded للعلاقات.",
+  "collection للقوائم."
+ ],
+ "glossary": [
+  {
+   "ar": "مورد",
+   "en": "Resource",
+   "meaning": "محوّل الرد."
+  },
+  {
+   "ar": "عقد",
+   "en": "Contract",
+   "meaning": "شكل الرد."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Eloquent Resources",
+   "url": "https://laravel.com/docs/11.x/eloquent-resources"
+  },
+  {
+   "title": "Laravel — Generating Resources",
+   "url": "https://laravel.com/docs/11.x/eloquent-resources#generating-resources"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/api_resources/resource_collections",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أنشئ Resource.",
+  "أتحكم في الشكل.",
+  "أفصل الموديل عن العقد."
+ ]
+}
