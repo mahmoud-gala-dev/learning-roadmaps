@@ -37,7 +37,12 @@ for (const r of DATA) {
       if (L) {
         status = 'REWRITTEN';
         if (!errByLesson[ek]) status = 'CONTENT_VALIDATED';
-        const ex = exByLesson[ek] || [];
+        // 'skipped' rows are examples the runner could not execute (run:false or a runtime it
+        // does not run). They are not evidence either way, so they must not block the lesson
+        // from reaching UI_VERIFIED; only a real failure does.
+        const exAll = exByLesson[ek] || [];
+        const ex = exAll.filter(s2 => s2 !== 'skipped');
+        const skippedOnly = exAll.length > 0 && ex.length === 0;
         // a lesson whose examples are all conceptual (run:false) has nothing to execute:
         // it may reach UI_VERIFIED on validation + render, and is flagged so reports stay honest.
         const noExecutable = ex.length === 0;
@@ -47,7 +52,7 @@ for (const r of DATA) {
         if (status === 'UI_VERIFIED') status = 'COMPLETE';
         if (errByLesson[ek]) status = 'BLOCKED';
       }
-      lessons.push({ key: ek, roadmap: r.id, section: s.title, sectionId: s.id, topicId: t.id, title, level: L ? L.level : null, status, noExecutableExamples: L ? (exByLesson[ek] || []).length === 0 : false, errors: errByLesson[ek] || [] });
+      lessons.push({ key: ek, roadmap: r.id, section: s.title, sectionId: s.id, topicId: t.id, title, level: L ? L.level : null, status, noExecutableExamples: L ? ((exByLesson[ek] || []).filter(s2 => s2 !== 'skipped').length === 0) : false, errors: errByLesson[ek] || [] });
     };
     if (subs.length) for (const x of subs) push(tk + '/' + x.id, x.title, 'sub'); else push(tk, t.title, 'topic');
     n++;

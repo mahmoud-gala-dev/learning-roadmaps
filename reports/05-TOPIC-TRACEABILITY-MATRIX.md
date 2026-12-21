@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T21:49:33.436Z
+Generated: 2026-12-21T21:59:43.865Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -191,61 +191,61 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 183 | git_roadmap | GitHub و Collaboration | GitHub Pages | `git_roadmap/github_features/github_pages` | yes | CODE_TESTED |
 | 184 | git_roadmap | Undoing Changes | git restore | `git_roadmap/basic_undo/git_restore` | yes | CONTENT_VALIDATED |
 | 185 | git_roadmap | Undoing Changes | git reset | `git_roadmap/basic_undo/git_reset` | yes | CONTENT_VALIDATED |
-| 186 | git_roadmap | Undoing Changes | Reset Modes (--soft, --mixed, --hard) | `git_roadmap/basic_undo/reset_modes` | yes | CONTENT_VALIDATED |
+| 186 | git_roadmap | Undoing Changes | Reset Modes (--soft, --mixed, --hard) | `git_roadmap/basic_undo/reset_modes` | yes | CODE_TESTED |
 | 187 | git_roadmap | Undoing Changes | git revert | `git_roadmap/advanced_undo/git_revert` | yes | CONTENT_VALIDATED |
 | 188 | git_roadmap | Undoing Changes | git checkout (للملفات) | `git_roadmap/advanced_undo/git_checkout_file` | yes | CONTENT_VALIDATED |
 | 189 | git_roadmap | Undoing Changes | git clean | `git_roadmap/advanced_undo/git_clean` | yes | CONTENT_VALIDATED |
 | 190 | git_roadmap | Undoing Changes | git commit --amend | `git_roadmap/amending/commit_amend` | yes | CONTENT_VALIDATED |
-| 191 | git_roadmap | Rebase | ما هو Rebase؟ | `git_roadmap/rebase_basics/what_is_rebase` | yes | CONTENT_VALIDATED |
+| 191 | git_roadmap | Rebase | ما هو Rebase؟ | `git_roadmap/rebase_basics/what_is_rebase` | yes | CODE_TESTED |
 | 192 | git_roadmap | Rebase | git rebase | `git_roadmap/rebase_basics/git_rebase` | yes | CONTENT_VALIDATED |
 | 193 | git_roadmap | Rebase | Rebase vs Merge | `git_roadmap/rebase_basics/rebase_vs_merge` | — | NOT_STARTED |
-| 194 | git_roadmap | Rebase | git rebase -i | `git_roadmap/interactive_rebase/rebase_i` | yes | CONTENT_VALIDATED |
-| 195 | git_roadmap | Rebase | Squashing Commits | `git_roadmap/interactive_rebase/squash` | yes | CONTENT_VALIDATED |
+| 194 | git_roadmap | Rebase | git rebase -i | `git_roadmap/interactive_rebase/rebase_i` | yes | CODE_TESTED |
+| 195 | git_roadmap | Rebase | Squashing Commits | `git_roadmap/interactive_rebase/squash` | yes | CODE_TESTED |
 | 196 | git_roadmap | Rebase | Rewording Commits | `git_roadmap/interactive_rebase/reword` | yes | CONTENT_VALIDATED |
 | 197 | git_roadmap | Rebase | Reordering Commits | `git_roadmap/interactive_rebase/reorder` | yes | CONTENT_VALIDATED |
-| 198 | git_roadmap | Rebase | متى لا نستخدم Rebase | `git_roadmap/rebase_golden_rule/when_not_rebase` | yes | CONTENT_VALIDATED |
+| 198 | git_roadmap | Rebase | متى لا نستخدم Rebase | `git_roadmap/rebase_golden_rule/when_not_rebase` | yes | CODE_TESTED |
 | 199 | git_roadmap | Stashing | git stash | `git_roadmap/stash_basics/git_stash` | yes | CONTENT_VALIDATED |
-| 200 | git_roadmap | Stashing | git stash list | `git_roadmap/stash_basics/stash_list` | yes | CONTENT_VALIDATED |
+| 200 | git_roadmap | Stashing | git stash list | `git_roadmap/stash_basics/stash_list` | yes | CODE_TESTED |
 | 201 | git_roadmap | Stashing | git stash apply | `git_roadmap/stash_basics/stash_apply` | yes | CONTENT_VALIDATED |
 | 202 | git_roadmap | Stashing | git stash pop | `git_roadmap/stash_basics/stash_pop` | yes | CONTENT_VALIDATED |
-| 203 | git_roadmap | Stashing | Named Stashes | `git_roadmap/stash_advanced/stash_named` | — | NOT_STARTED |
-| 204 | git_roadmap | Stashing | git stash branch | `git_roadmap/stash_advanced/stash_branch` | — | NOT_STARTED |
-| 205 | git_roadmap | Tags | ما هو Tag؟ | `git_roadmap/tag_basics/what_is_tag` | yes | CONTENT_VALIDATED |
+| 203 | git_roadmap | Stashing | Named Stashes | `git_roadmap/stash_advanced/stash_named` | yes | CODE_TESTED |
+| 204 | git_roadmap | Stashing | git stash branch | `git_roadmap/stash_advanced/stash_branch` | yes | CONTENT_VALIDATED |
+| 205 | git_roadmap | Tags | ما هو Tag؟ | `git_roadmap/tag_basics/what_is_tag` | yes | CODE_TESTED |
 | 206 | git_roadmap | Tags | Lightweight Tags | `git_roadmap/tag_basics/lightweight_tag` | yes | CONTENT_VALIDATED |
-| 207 | git_roadmap | Tags | Annotated Tags | `git_roadmap/tag_basics/annotated_tag` | — | NOT_STARTED |
-| 208 | git_roadmap | Tags | Creating Tags | `git_roadmap/tag_operations/create_tag` | — | NOT_STARTED |
-| 209 | git_roadmap | Tags | Pushing Tags | `git_roadmap/tag_operations/push_tags` | — | NOT_STARTED |
-| 210 | git_roadmap | Tags | Deleting Tags | `git_roadmap/tag_operations/delete_tag` | — | NOT_STARTED |
-| 211 | git_roadmap | المفاهيم المتقدمة | git cherry-pick | `git_roadmap/cherry_pick/git_cherry_pick` | — | NOT_STARTED |
-| 212 | git_roadmap | المفاهيم المتقدمة | git reflog | `git_roadmap/reflog/git_reflog` | — | NOT_STARTED |
-| 213 | git_roadmap | المفاهيم المتقدمة | Recovering Lost Commits | `git_roadmap/reflog/recovering_commits` | — | NOT_STARTED |
-| 214 | git_roadmap | المفاهيم المتقدمة | git bisect | `git_roadmap/bisect/git_bisect` | — | NOT_STARTED |
-| 215 | git_roadmap | المفاهيم المتقدمة | Finding Bugs with Bisect | `git_roadmap/bisect/finding_bugs` | — | NOT_STARTED |
-| 216 | git_roadmap | المفاهيم المتقدمة | git submodule | `git_roadmap/submodules/git_submodule` | — | NOT_STARTED |
-| 217 | git_roadmap | المفاهيم المتقدمة | Adding Submodules | `git_roadmap/submodules/adding_submodule` | — | NOT_STARTED |
-| 218 | git_roadmap | المفاهيم المتقدمة | Updating Submodules | `git_roadmap/submodules/updating_submodule` | — | NOT_STARTED |
-| 219 | git_roadmap | المفاهيم المتقدمة | git worktree | `git_roadmap/worktrees/git_worktree` | — | NOT_STARTED |
-| 220 | git_roadmap | المفاهيم المتقدمة | Working on Multiple Branches | `git_roadmap/worktrees/multiple_branches` | — | NOT_STARTED |
-| 221 | git_roadmap | .gitignore | ما هو .gitignore؟ | `git_roadmap/gitignore_basics/what_is_gitignore` | — | NOT_STARTED |
-| 222 | git_roadmap | .gitignore | Patterns | `git_roadmap/gitignore_basics/gitignore_patterns` | — | NOT_STARTED |
-| 223 | git_roadmap | .gitignore | Templates | `git_roadmap/gitignore_basics/gitignore_templates` | — | NOT_STARTED |
-| 224 | git_roadmap | .gitignore | core.excludesfile | `git_roadmap/global_gitignore/core_excludesfile` | — | NOT_STARTED |
-| 225 | git_roadmap | Git Hooks | ما هي Git Hooks؟ | `git_roadmap/hooks_basics/what_are_hooks` | — | NOT_STARTED |
-| 226 | git_roadmap | Git Hooks | .git/hooks Directory | `git_roadmap/hooks_basics/hooks_location` | — | NOT_STARTED |
-| 227 | git_roadmap | Git Hooks | pre-commit | `git_roadmap/client_hooks/pre_commit` | — | NOT_STARTED |
-| 228 | git_roadmap | Git Hooks | prepare-commit-msg | `git_roadmap/client_hooks/prepare_commit_msg` | — | NOT_STARTED |
-| 229 | git_roadmap | Git Hooks | commit-msg | `git_roadmap/client_hooks/commit_msg` | — | NOT_STARTED |
-| 230 | git_roadmap | Git Hooks | post-commit | `git_roadmap/client_hooks/post_commit` | — | NOT_STARTED |
-| 231 | git_roadmap | Git Hooks | pre-receive | `git_roadmap/server_hooks/pre_receive` | — | NOT_STARTED |
-| 232 | git_roadmap | Git Hooks | update | `git_roadmap/server_hooks/update` | — | NOT_STARTED |
-| 233 | git_roadmap | Git Hooks | post-receive | `git_roadmap/server_hooks/post_receive` | — | NOT_STARTED |
-| 234 | git_roadmap | Git Hooks | Husky Setup | `git_roadmap/husky/husky_setup` | — | NOT_STARTED |
-| 235 | git_roadmap | Git Hooks | Configuring Hooks with Husky | `git_roadmap/husky/husky_hooks` | — | NOT_STARTED |
-| 236 | git_roadmap | Git Workflows | المفهوم | `git_roadmap/centralized/centralized_concept` | — | NOT_STARTED |
-| 237 | git_roadmap | Git Workflows | المفهوم | `git_roadmap/feature_branch/feature_concept` | — | NOT_STARTED |
-| 238 | git_roadmap | Git Workflows | Best Practices | `git_roadmap/feature_branch/feature_best_practices` | — | NOT_STARTED |
-| 239 | git_roadmap | Git Workflows | Main Branches (main, develop) | `git_roadmap/gitflow_workflow/gitflow_branches` | — | NOT_STARTED |
-| 240 | git_roadmap | Git Workflows | Supporting Branches (feature, release, hotfix) | `git_roadmap/gitflow_workflow/gitflow_supporting` | — | NOT_STARTED |
+| 207 | git_roadmap | Tags | Annotated Tags | `git_roadmap/tag_basics/annotated_tag` | yes | CODE_TESTED |
+| 208 | git_roadmap | Tags | Creating Tags | `git_roadmap/tag_operations/create_tag` | yes | CONTENT_VALIDATED |
+| 209 | git_roadmap | Tags | Pushing Tags | `git_roadmap/tag_operations/push_tags` | yes | CONTENT_VALIDATED |
+| 210 | git_roadmap | Tags | Deleting Tags | `git_roadmap/tag_operations/delete_tag` | yes | CONTENT_VALIDATED |
+| 211 | git_roadmap | المفاهيم المتقدمة | git cherry-pick | `git_roadmap/cherry_pick/git_cherry_pick` | yes | CONTENT_VALIDATED |
+| 212 | git_roadmap | المفاهيم المتقدمة | git reflog | `git_roadmap/reflog/git_reflog` | yes | CONTENT_VALIDATED |
+| 213 | git_roadmap | المفاهيم المتقدمة | Recovering Lost Commits | `git_roadmap/reflog/recovering_commits` | yes | CONTENT_VALIDATED |
+| 214 | git_roadmap | المفاهيم المتقدمة | git bisect | `git_roadmap/bisect/git_bisect` | yes | CODE_TESTED |
+| 215 | git_roadmap | المفاهيم المتقدمة | Finding Bugs with Bisect | `git_roadmap/bisect/finding_bugs` | yes | CODE_TESTED |
+| 216 | git_roadmap | المفاهيم المتقدمة | git submodule | `git_roadmap/submodules/git_submodule` | yes | CODE_TESTED |
+| 217 | git_roadmap | المفاهيم المتقدمة | Adding Submodules | `git_roadmap/submodules/adding_submodule` | yes | CONTENT_VALIDATED |
+| 218 | git_roadmap | المفاهيم المتقدمة | Updating Submodules | `git_roadmap/submodules/updating_submodule` | yes | CONTENT_VALIDATED |
+| 219 | git_roadmap | المفاهيم المتقدمة | git worktree | `git_roadmap/worktrees/git_worktree` | yes | CONTENT_VALIDATED |
+| 220 | git_roadmap | المفاهيم المتقدمة | Working on Multiple Branches | `git_roadmap/worktrees/multiple_branches` | yes | CONTENT_VALIDATED |
+| 221 | git_roadmap | .gitignore | ما هو .gitignore؟ | `git_roadmap/gitignore_basics/what_is_gitignore` | yes | CONTENT_VALIDATED |
+| 222 | git_roadmap | .gitignore | Patterns | `git_roadmap/gitignore_basics/gitignore_patterns` | yes | CONTENT_VALIDATED |
+| 223 | git_roadmap | .gitignore | Templates | `git_roadmap/gitignore_basics/gitignore_templates` | yes | CODE_TESTED |
+| 224 | git_roadmap | .gitignore | core.excludesfile | `git_roadmap/global_gitignore/core_excludesfile` | yes | CONTENT_VALIDATED |
+| 225 | git_roadmap | Git Hooks | ما هي Git Hooks؟ | `git_roadmap/hooks_basics/what_are_hooks` | yes | CODE_TESTED |
+| 226 | git_roadmap | Git Hooks | .git/hooks Directory | `git_roadmap/hooks_basics/hooks_location` | yes | CONTENT_VALIDATED |
+| 227 | git_roadmap | Git Hooks | pre-commit | `git_roadmap/client_hooks/pre_commit` | yes | CONTENT_VALIDATED |
+| 228 | git_roadmap | Git Hooks | prepare-commit-msg | `git_roadmap/client_hooks/prepare_commit_msg` | yes | CONTENT_VALIDATED |
+| 229 | git_roadmap | Git Hooks | commit-msg | `git_roadmap/client_hooks/commit_msg` | yes | CONTENT_VALIDATED |
+| 230 | git_roadmap | Git Hooks | post-commit | `git_roadmap/client_hooks/post_commit` | yes | CODE_TESTED |
+| 231 | git_roadmap | Git Hooks | pre-receive | `git_roadmap/server_hooks/pre_receive` | yes | CONTENT_VALIDATED |
+| 232 | git_roadmap | Git Hooks | update | `git_roadmap/server_hooks/update` | yes | CONTENT_VALIDATED |
+| 233 | git_roadmap | Git Hooks | post-receive | `git_roadmap/server_hooks/post_receive` | yes | CONTENT_VALIDATED |
+| 234 | git_roadmap | Git Hooks | Husky Setup | `git_roadmap/husky/husky_setup` | yes | CODE_TESTED |
+| 235 | git_roadmap | Git Hooks | Configuring Hooks with Husky | `git_roadmap/husky/husky_hooks` | yes | CODE_TESTED |
+| 236 | git_roadmap | Git Workflows | المفهوم | `git_roadmap/centralized/centralized_concept` | yes | CODE_TESTED |
+| 237 | git_roadmap | Git Workflows | المفهوم | `git_roadmap/feature_branch/feature_concept` | yes | CONTENT_VALIDATED |
+| 238 | git_roadmap | Git Workflows | Best Practices | `git_roadmap/feature_branch/feature_best_practices` | yes | CODE_TESTED |
+| 239 | git_roadmap | Git Workflows | Main Branches (main, develop) | `git_roadmap/gitflow_workflow/gitflow_branches` | yes | CONTENT_VALIDATED |
+| 240 | git_roadmap | Git Workflows | Supporting Branches (feature, release, hotfix) | `git_roadmap/gitflow_workflow/gitflow_supporting` | yes | CONTENT_VALIDATED |
 | 241 | git_roadmap | Git Workflows | المفهوم | `git_roadmap/forking_workflow/forking_concept` | — | NOT_STARTED |
 | 242 | git_roadmap | Git Workflows | Open Source Contributions | `git_roadmap/forking_workflow/open_source` | — | NOT_STARTED |
 | 243 | git_roadmap | Best Practices | Atomic Commits | `git_roadmap/commit_practices/atomic_commits` | — | NOT_STARTED |
@@ -694,101 +694,101 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 686 | nodejs_roadmap | النشر والإنتاج | Profiling | `nodejs_roadmap/performance/profiling` | — | NOT_STARTED |
 | 687 | nodejs_roadmap | النشر والإنتاج | Load Balancing | `nodejs_roadmap/performance/load_balancing` | — | NOT_STARTED |
 | 688 | nodejs_roadmap | النشر والإنتاج | Compression | `nodejs_roadmap/performance/compression` | — | NOT_STARTED |
-| 689 | php_roadmap | الأساسيات | ما هي PHP؟ | `php_roadmap/php_intro/what_is_php` | yes | CONTENT_VALIDATED |
-| 690 | php_roadmap | الأساسيات | تاريخ PHP | `php_roadmap/php_intro/php_history` | yes | CONTENT_VALIDATED |
-| 691 | php_roadmap | الأساسيات | إعداد بيئة التطوير (XAMPP, WAMP, MAMP) | `php_roadmap/php_intro/setup_environment` | yes | CONTENT_VALIDATED |
-| 692 | php_roadmap | الأساسيات | PHP Tags | `php_roadmap/syntax_basics/php_tags` | yes | CONTENT_VALIDATED |
-| 693 | php_roadmap | الأساسيات | Echo و Print | `php_roadmap/syntax_basics/echo_print` | yes | CONTENT_VALIDATED |
-| 694 | php_roadmap | الأساسيات | Comments | `php_roadmap/syntax_basics/comments` | yes | CONTENT_VALIDATED |
-| 695 | php_roadmap | الأساسيات | Variables | `php_roadmap/variables_datatypes/variables` | yes | CONTENT_VALIDATED |
-| 696 | php_roadmap | الأساسيات | أنواع البيانات (String, Integer, Float, Boolean, Array) | `php_roadmap/variables_datatypes/data_types` | yes | CONTENT_VALIDATED |
-| 697 | php_roadmap | الأساسيات | Type Casting | `php_roadmap/variables_datatypes/type_casting` | yes | CONTENT_VALIDATED |
-| 698 | php_roadmap | الأساسيات | Constants | `php_roadmap/variables_datatypes/constants` | yes | CONTENT_VALIDATED |
-| 699 | php_roadmap | الأساسيات | Arithmetic Operators | `php_roadmap/operators/arithmetic` | yes | CONTENT_VALIDATED |
-| 700 | php_roadmap | الأساسيات | Comparison Operators | `php_roadmap/operators/comparison` | yes | CONTENT_VALIDATED |
-| 701 | php_roadmap | الأساسيات | Logical Operators | `php_roadmap/operators/logical` | yes | CONTENT_VALIDATED |
-| 702 | php_roadmap | الأساسيات | String Operators | `php_roadmap/operators/string_operators` | yes | CONTENT_VALIDATED |
-| 703 | php_roadmap | الأساسيات | if, else, elseif | `php_roadmap/control_structures/if_else` | yes | CONTENT_VALIDATED |
-| 704 | php_roadmap | الأساسيات | Switch | `php_roadmap/control_structures/switch` | yes | CONTENT_VALIDATED |
-| 705 | php_roadmap | الأساسيات | Ternary Operator | `php_roadmap/control_structures/ternary` | yes | CONTENT_VALIDATED |
-| 706 | php_roadmap | الأساسيات | For Loop | `php_roadmap/loops/for_loop` | yes | CONTENT_VALIDATED |
-| 707 | php_roadmap | الأساسيات | While و Do-While | `php_roadmap/loops/while_do_while` | yes | CONTENT_VALIDATED |
-| 708 | php_roadmap | الأساسيات | Foreach | `php_roadmap/loops/foreach` | yes | CONTENT_VALIDATED |
-| 709 | php_roadmap | Functions | تعريف Functions | `php_roadmap/function_basics/defining_functions` | yes | CONTENT_VALIDATED |
-| 710 | php_roadmap | Functions | Parameters و Arguments | `php_roadmap/function_basics/parameters_arguments` | yes | CONTENT_VALIDATED |
-| 711 | php_roadmap | Functions | Return Values | `php_roadmap/function_basics/return_values` | yes | CONTENT_VALIDATED |
-| 712 | php_roadmap | Functions | Default Parameters | `php_roadmap/function_basics/default_parameters` | yes | CONTENT_VALIDATED |
-| 713 | php_roadmap | Functions | Variable Functions | `php_roadmap/advanced_functions/variable_functions` | yes | CONTENT_VALIDATED |
-| 714 | php_roadmap | Functions | Anonymous Functions | `php_roadmap/advanced_functions/anonymous_functions` | yes | CONTENT_VALIDATED |
-| 715 | php_roadmap | Functions | Arrow Functions (PHP 7.4+) | `php_roadmap/advanced_functions/arrow_functions` | yes | CONTENT_VALIDATED |
-| 716 | php_roadmap | Functions | Closures | `php_roadmap/advanced_functions/closures` | yes | CONTENT_VALIDATED |
-| 717 | php_roadmap | Arrays | Indexed Arrays | `php_roadmap/array_basics/indexed_arrays` | yes | CONTENT_VALIDATED |
-| 718 | php_roadmap | Arrays | Associative Arrays | `php_roadmap/array_basics/associative_arrays` | yes | CONTENT_VALIDATED |
-| 719 | php_roadmap | Arrays | Multidimensional Arrays | `php_roadmap/array_basics/multidimensional_arrays` | yes | CONTENT_VALIDATED |
-| 720 | php_roadmap | Arrays | array_push, array_pop, array_shift, array_unshift | `php_roadmap/array_functions/array_manipulation` | yes | CONTENT_VALIDATED |
-| 721 | php_roadmap | Arrays | array_map, array_filter, array_reduce | `php_roadmap/array_functions/array_iteration` | yes | CONTENT_VALIDATED |
-| 722 | php_roadmap | Arrays | Sorting Arrays | `php_roadmap/array_functions/array_sorting` | yes | CONTENT_VALIDATED |
-| 723 | php_roadmap | Arrays | Searching في Arrays | `php_roadmap/array_functions/array_search` | yes | CONTENT_VALIDATED |
-| 724 | php_roadmap | Superglobals | $_GET | `php_roadmap/get_post/get_method` | yes | CONTENT_VALIDATED |
-| 725 | php_roadmap | Superglobals | $_POST | `php_roadmap/get_post/post_method` | yes | CONTENT_VALIDATED |
-| 726 | php_roadmap | Superglobals | $_REQUEST | `php_roadmap/get_post/request` | yes | CONTENT_VALIDATED |
-| 727 | php_roadmap | Superglobals | $_SERVER | `php_roadmap/other_superglobals/server` | yes | CONTENT_VALIDATED |
+| 689 | php_roadmap | الأساسيات | ما هي PHP؟ | `php_roadmap/php_intro/what_is_php` | yes | COMPLETE |
+| 690 | php_roadmap | الأساسيات | تاريخ PHP | `php_roadmap/php_intro/php_history` | yes | COMPLETE |
+| 691 | php_roadmap | الأساسيات | إعداد بيئة التطوير (XAMPP, WAMP, MAMP) | `php_roadmap/php_intro/setup_environment` | yes | COMPLETE |
+| 692 | php_roadmap | الأساسيات | PHP Tags | `php_roadmap/syntax_basics/php_tags` | yes | COMPLETE |
+| 693 | php_roadmap | الأساسيات | Echo و Print | `php_roadmap/syntax_basics/echo_print` | yes | COMPLETE |
+| 694 | php_roadmap | الأساسيات | Comments | `php_roadmap/syntax_basics/comments` | yes | COMPLETE |
+| 695 | php_roadmap | الأساسيات | Variables | `php_roadmap/variables_datatypes/variables` | yes | COMPLETE |
+| 696 | php_roadmap | الأساسيات | أنواع البيانات (String, Integer, Float, Boolean, Array) | `php_roadmap/variables_datatypes/data_types` | yes | COMPLETE |
+| 697 | php_roadmap | الأساسيات | Type Casting | `php_roadmap/variables_datatypes/type_casting` | yes | COMPLETE |
+| 698 | php_roadmap | الأساسيات | Constants | `php_roadmap/variables_datatypes/constants` | yes | COMPLETE |
+| 699 | php_roadmap | الأساسيات | Arithmetic Operators | `php_roadmap/operators/arithmetic` | yes | COMPLETE |
+| 700 | php_roadmap | الأساسيات | Comparison Operators | `php_roadmap/operators/comparison` | yes | COMPLETE |
+| 701 | php_roadmap | الأساسيات | Logical Operators | `php_roadmap/operators/logical` | yes | COMPLETE |
+| 702 | php_roadmap | الأساسيات | String Operators | `php_roadmap/operators/string_operators` | yes | COMPLETE |
+| 703 | php_roadmap | الأساسيات | if, else, elseif | `php_roadmap/control_structures/if_else` | yes | COMPLETE |
+| 704 | php_roadmap | الأساسيات | Switch | `php_roadmap/control_structures/switch` | yes | COMPLETE |
+| 705 | php_roadmap | الأساسيات | Ternary Operator | `php_roadmap/control_structures/ternary` | yes | COMPLETE |
+| 706 | php_roadmap | الأساسيات | For Loop | `php_roadmap/loops/for_loop` | yes | COMPLETE |
+| 707 | php_roadmap | الأساسيات | While و Do-While | `php_roadmap/loops/while_do_while` | yes | COMPLETE |
+| 708 | php_roadmap | الأساسيات | Foreach | `php_roadmap/loops/foreach` | yes | COMPLETE |
+| 709 | php_roadmap | Functions | تعريف Functions | `php_roadmap/function_basics/defining_functions` | yes | COMPLETE |
+| 710 | php_roadmap | Functions | Parameters و Arguments | `php_roadmap/function_basics/parameters_arguments` | yes | COMPLETE |
+| 711 | php_roadmap | Functions | Return Values | `php_roadmap/function_basics/return_values` | yes | COMPLETE |
+| 712 | php_roadmap | Functions | Default Parameters | `php_roadmap/function_basics/default_parameters` | yes | COMPLETE |
+| 713 | php_roadmap | Functions | Variable Functions | `php_roadmap/advanced_functions/variable_functions` | yes | COMPLETE |
+| 714 | php_roadmap | Functions | Anonymous Functions | `php_roadmap/advanced_functions/anonymous_functions` | yes | COMPLETE |
+| 715 | php_roadmap | Functions | Arrow Functions (PHP 7.4+) | `php_roadmap/advanced_functions/arrow_functions` | yes | COMPLETE |
+| 716 | php_roadmap | Functions | Closures | `php_roadmap/advanced_functions/closures` | yes | COMPLETE |
+| 717 | php_roadmap | Arrays | Indexed Arrays | `php_roadmap/array_basics/indexed_arrays` | yes | COMPLETE |
+| 718 | php_roadmap | Arrays | Associative Arrays | `php_roadmap/array_basics/associative_arrays` | yes | COMPLETE |
+| 719 | php_roadmap | Arrays | Multidimensional Arrays | `php_roadmap/array_basics/multidimensional_arrays` | yes | COMPLETE |
+| 720 | php_roadmap | Arrays | array_push, array_pop, array_shift, array_unshift | `php_roadmap/array_functions/array_manipulation` | yes | COMPLETE |
+| 721 | php_roadmap | Arrays | array_map, array_filter, array_reduce | `php_roadmap/array_functions/array_iteration` | yes | COMPLETE |
+| 722 | php_roadmap | Arrays | Sorting Arrays | `php_roadmap/array_functions/array_sorting` | yes | COMPLETE |
+| 723 | php_roadmap | Arrays | Searching في Arrays | `php_roadmap/array_functions/array_search` | yes | COMPLETE |
+| 724 | php_roadmap | Superglobals | $_GET | `php_roadmap/get_post/get_method` | yes | COMPLETE |
+| 725 | php_roadmap | Superglobals | $_POST | `php_roadmap/get_post/post_method` | yes | COMPLETE |
+| 726 | php_roadmap | Superglobals | $_REQUEST | `php_roadmap/get_post/request` | yes | COMPLETE |
+| 727 | php_roadmap | Superglobals | $_SERVER | `php_roadmap/other_superglobals/server` | yes | COMPLETE |
 | 728 | php_roadmap | Superglobals | $_SESSION | `php_roadmap/other_superglobals/session` | yes | COMPLETE |
-| 729 | php_roadmap | Superglobals | $_COOKIE | `php_roadmap/other_superglobals/cookie` | yes | CONTENT_VALIDATED |
-| 730 | php_roadmap | Superglobals | $_FILES | `php_roadmap/other_superglobals/files` | yes | CONTENT_VALIDATED |
-| 731 | php_roadmap | Forms و Input Handling | أساسيات Forms | `php_roadmap/form_handling/form_basics` | yes | CONTENT_VALIDATED |
-| 732 | php_roadmap | Forms و Input Handling | Form Validation | `php_roadmap/form_handling/form_validation` | yes | CONTENT_VALIDATED |
-| 733 | php_roadmap | Forms و Input Handling | Input Sanitization | `php_roadmap/form_handling/sanitization` | yes | CONTENT_VALIDATED |
-| 734 | php_roadmap | Forms و Input Handling | أساسيات File Upload | `php_roadmap/file_upload/upload_basics` | yes | CONTENT_VALIDATED |
-| 735 | php_roadmap | Forms و Input Handling | File Validation | `php_roadmap/file_upload/file_validation` | yes | CONTENT_VALIDATED |
-| 736 | php_roadmap | Forms و Input Handling | Multiple File Uploads | `php_roadmap/file_upload/multiple_uploads` | yes | CONTENT_VALIDATED |
-| 737 | php_roadmap | Object-Oriented Programming | Classes و Objects | `php_roadmap/oop_basics/classes_objects` | yes | CONTENT_VALIDATED |
-| 738 | php_roadmap | Object-Oriented Programming | Properties و Methods | `php_roadmap/oop_basics/properties_methods` | yes | CONTENT_VALIDATED |
-| 739 | php_roadmap | Object-Oriented Programming | Constructor و Destructor | `php_roadmap/oop_basics/constructor_destructor` | yes | CONTENT_VALIDATED |
-| 740 | php_roadmap | Object-Oriented Programming | Extends Keyword | `php_roadmap/inheritance/extends` | yes | CONTENT_VALIDATED |
-| 741 | php_roadmap | Object-Oriented Programming | Parent Keyword | `php_roadmap/inheritance/parent_keyword` | yes | CONTENT_VALIDATED |
-| 742 | php_roadmap | Object-Oriented Programming | Method Overriding | `php_roadmap/inheritance/method_overriding` | yes | CONTENT_VALIDATED |
-| 743 | php_roadmap | Object-Oriented Programming | Public | `php_roadmap/access_modifiers/public` | yes | CONTENT_VALIDATED |
-| 744 | php_roadmap | Object-Oriented Programming | Private | `php_roadmap/access_modifiers/private` | yes | CONTENT_VALIDATED |
-| 745 | php_roadmap | Object-Oriented Programming | Protected | `php_roadmap/access_modifiers/protected` | yes | CONTENT_VALIDATED |
-| 746 | php_roadmap | Object-Oriented Programming | Interfaces | `php_roadmap/advanced_oop/interfaces` | yes | CONTENT_VALIDATED |
-| 747 | php_roadmap | Object-Oriented Programming | Abstract Classes | `php_roadmap/advanced_oop/abstract_classes` | yes | CONTENT_VALIDATED |
-| 748 | php_roadmap | Object-Oriented Programming | Traits | `php_roadmap/advanced_oop/traits` | yes | CONTENT_VALIDATED |
-| 749 | php_roadmap | Object-Oriented Programming | Namespaces | `php_roadmap/advanced_oop/namespaces` | yes | CONTENT_VALIDATED |
-| 750 | php_roadmap | Database و MySQL | SQL Basics | `php_roadmap/mysql_basics/sql_basics` | yes | CONTENT_VALIDATED |
-| 751 | php_roadmap | Database و MySQL | CRUD Operations | `php_roadmap/mysql_basics/crud_operations` | yes | CONTENT_VALIDATED |
-| 752 | php_roadmap | Database و MySQL | Joins | `php_roadmap/mysql_basics/joins` | yes | CONTENT_VALIDATED |
-| 753 | php_roadmap | Database و MySQL | Database Connection | `php_roadmap/mysqli/mysqli_connection` | yes | CONTENT_VALIDATED |
-| 754 | php_roadmap | Database و MySQL | Queries | `php_roadmap/mysqli/mysqli_queries` | yes | CONTENT_VALIDATED |
-| 755 | php_roadmap | Database و MySQL | Prepared Statements | `php_roadmap/mysqli/prepared_statements` | yes | CONTENT_VALIDATED |
-| 756 | php_roadmap | Database و MySQL | PDO Connection | `php_roadmap/pdo/pdo_connection` | yes | CONTENT_VALIDATED |
-| 757 | php_roadmap | Database و MySQL | PDO Queries | `php_roadmap/pdo/pdo_queries` | yes | CONTENT_VALIDATED |
-| 758 | php_roadmap | Database و MySQL | PDO Prepared Statements | `php_roadmap/pdo/pdo_prepared` | yes | CONTENT_VALIDATED |
-| 759 | php_roadmap | Database و MySQL | Transactions | `php_roadmap/pdo/transactions` | yes | CONTENT_VALIDATED |
-| 760 | php_roadmap | Sessions و Cookies | session_start() | `php_roadmap/sessions/session_start` | yes | CONTENT_VALIDATED |
-| 761 | php_roadmap | Sessions و Cookies | Session Variables | `php_roadmap/sessions/session_variables` | yes | CONTENT_VALIDATED |
-| 762 | php_roadmap | Sessions و Cookies | session_destroy() | `php_roadmap/sessions/session_destroy` | yes | CONTENT_VALIDATED |
-| 763 | php_roadmap | Sessions و Cookies | setcookie() | `php_roadmap/cookies/setcookie` | yes | CONTENT_VALIDATED |
-| 764 | php_roadmap | Sessions و Cookies | Reading Cookies | `php_roadmap/cookies/reading_cookies` | yes | CONTENT_VALIDATED |
-| 765 | php_roadmap | Sessions و Cookies | Deleting Cookies | `php_roadmap/cookies/delete_cookies` | yes | CONTENT_VALIDATED |
-| 766 | php_roadmap | الأمان (Security) | SQL Injection | `php_roadmap/common_vulnerabilities/sql_injection` | yes | CONTENT_VALIDATED |
-| 767 | php_roadmap | الأمان (Security) | Cross-Site Scripting (XSS) | `php_roadmap/common_vulnerabilities/xss` | yes | CONTENT_VALIDATED |
-| 768 | php_roadmap | الأمان (Security) | CSRF (Cross-Site Request Forgery) | `php_roadmap/common_vulnerabilities/csrf` | yes | CONTENT_VALIDATED |
+| 729 | php_roadmap | Superglobals | $_COOKIE | `php_roadmap/other_superglobals/cookie` | yes | COMPLETE |
+| 730 | php_roadmap | Superglobals | $_FILES | `php_roadmap/other_superglobals/files` | yes | COMPLETE |
+| 731 | php_roadmap | Forms و Input Handling | أساسيات Forms | `php_roadmap/form_handling/form_basics` | yes | COMPLETE |
+| 732 | php_roadmap | Forms و Input Handling | Form Validation | `php_roadmap/form_handling/form_validation` | yes | COMPLETE |
+| 733 | php_roadmap | Forms و Input Handling | Input Sanitization | `php_roadmap/form_handling/sanitization` | yes | COMPLETE |
+| 734 | php_roadmap | Forms و Input Handling | أساسيات File Upload | `php_roadmap/file_upload/upload_basics` | yes | COMPLETE |
+| 735 | php_roadmap | Forms و Input Handling | File Validation | `php_roadmap/file_upload/file_validation` | yes | COMPLETE |
+| 736 | php_roadmap | Forms و Input Handling | Multiple File Uploads | `php_roadmap/file_upload/multiple_uploads` | yes | COMPLETE |
+| 737 | php_roadmap | Object-Oriented Programming | Classes و Objects | `php_roadmap/oop_basics/classes_objects` | yes | COMPLETE |
+| 738 | php_roadmap | Object-Oriented Programming | Properties و Methods | `php_roadmap/oop_basics/properties_methods` | yes | COMPLETE |
+| 739 | php_roadmap | Object-Oriented Programming | Constructor و Destructor | `php_roadmap/oop_basics/constructor_destructor` | yes | COMPLETE |
+| 740 | php_roadmap | Object-Oriented Programming | Extends Keyword | `php_roadmap/inheritance/extends` | yes | COMPLETE |
+| 741 | php_roadmap | Object-Oriented Programming | Parent Keyword | `php_roadmap/inheritance/parent_keyword` | yes | COMPLETE |
+| 742 | php_roadmap | Object-Oriented Programming | Method Overriding | `php_roadmap/inheritance/method_overriding` | yes | COMPLETE |
+| 743 | php_roadmap | Object-Oriented Programming | Public | `php_roadmap/access_modifiers/public` | yes | COMPLETE |
+| 744 | php_roadmap | Object-Oriented Programming | Private | `php_roadmap/access_modifiers/private` | yes | COMPLETE |
+| 745 | php_roadmap | Object-Oriented Programming | Protected | `php_roadmap/access_modifiers/protected` | yes | COMPLETE |
+| 746 | php_roadmap | Object-Oriented Programming | Interfaces | `php_roadmap/advanced_oop/interfaces` | yes | COMPLETE |
+| 747 | php_roadmap | Object-Oriented Programming | Abstract Classes | `php_roadmap/advanced_oop/abstract_classes` | yes | COMPLETE |
+| 748 | php_roadmap | Object-Oriented Programming | Traits | `php_roadmap/advanced_oop/traits` | yes | COMPLETE |
+| 749 | php_roadmap | Object-Oriented Programming | Namespaces | `php_roadmap/advanced_oop/namespaces` | yes | COMPLETE |
+| 750 | php_roadmap | Database و MySQL | SQL Basics | `php_roadmap/mysql_basics/sql_basics` | yes | COMPLETE |
+| 751 | php_roadmap | Database و MySQL | CRUD Operations | `php_roadmap/mysql_basics/crud_operations` | yes | COMPLETE |
+| 752 | php_roadmap | Database و MySQL | Joins | `php_roadmap/mysql_basics/joins` | yes | COMPLETE |
+| 753 | php_roadmap | Database و MySQL | Database Connection | `php_roadmap/mysqli/mysqli_connection` | yes | COMPLETE |
+| 754 | php_roadmap | Database و MySQL | Queries | `php_roadmap/mysqli/mysqli_queries` | yes | COMPLETE |
+| 755 | php_roadmap | Database و MySQL | Prepared Statements | `php_roadmap/mysqli/prepared_statements` | yes | COMPLETE |
+| 756 | php_roadmap | Database و MySQL | PDO Connection | `php_roadmap/pdo/pdo_connection` | yes | COMPLETE |
+| 757 | php_roadmap | Database و MySQL | PDO Queries | `php_roadmap/pdo/pdo_queries` | yes | COMPLETE |
+| 758 | php_roadmap | Database و MySQL | PDO Prepared Statements | `php_roadmap/pdo/pdo_prepared` | yes | COMPLETE |
+| 759 | php_roadmap | Database و MySQL | Transactions | `php_roadmap/pdo/transactions` | yes | COMPLETE |
+| 760 | php_roadmap | Sessions و Cookies | session_start() | `php_roadmap/sessions/session_start` | yes | COMPLETE |
+| 761 | php_roadmap | Sessions و Cookies | Session Variables | `php_roadmap/sessions/session_variables` | yes | COMPLETE |
+| 762 | php_roadmap | Sessions و Cookies | session_destroy() | `php_roadmap/sessions/session_destroy` | yes | COMPLETE |
+| 763 | php_roadmap | Sessions و Cookies | setcookie() | `php_roadmap/cookies/setcookie` | yes | COMPLETE |
+| 764 | php_roadmap | Sessions و Cookies | Reading Cookies | `php_roadmap/cookies/reading_cookies` | yes | COMPLETE |
+| 765 | php_roadmap | Sessions و Cookies | Deleting Cookies | `php_roadmap/cookies/delete_cookies` | yes | COMPLETE |
+| 766 | php_roadmap | الأمان (Security) | SQL Injection | `php_roadmap/common_vulnerabilities/sql_injection` | yes | COMPLETE |
+| 767 | php_roadmap | الأمان (Security) | Cross-Site Scripting (XSS) | `php_roadmap/common_vulnerabilities/xss` | yes | COMPLETE |
+| 768 | php_roadmap | الأمان (Security) | CSRF (Cross-Site Request Forgery) | `php_roadmap/common_vulnerabilities/csrf` | yes | COMPLETE |
 | 769 | php_roadmap | الأمان (Security) | Password Hashing | `php_roadmap/security_practices/password_hashing` | yes | CONTENT_VALIDATED |
 | 770 | php_roadmap | الأمان (Security) | Input Validation | `php_roadmap/security_practices/input_validation` | yes | CONTENT_VALIDATED |
 | 771 | php_roadmap | الأمان (Security) | Output Escaping | `php_roadmap/security_practices/output_escaping` | yes | CONTENT_VALIDATED |
 | 772 | php_roadmap | الأمان (Security) | HTTPS | `php_roadmap/security_practices/https` | yes | CONTENT_VALIDATED |
-| 773 | php_roadmap | المفاهيم المتقدمة | Try/Catch/Finally | `php_roadmap/error_handling/try_catch` | yes | CONTENT_VALIDATED |
-| 774 | php_roadmap | المفاهيم المتقدمة | Custom Exceptions | `php_roadmap/error_handling/custom_exceptions` | yes | CONTENT_VALIDATED |
-| 775 | php_roadmap | المفاهيم المتقدمة | Error Reporting | `php_roadmap/error_handling/error_reporting` | yes | CONTENT_VALIDATED |
+| 773 | php_roadmap | المفاهيم المتقدمة | Try/Catch/Finally | `php_roadmap/error_handling/try_catch` | yes | COMPLETE |
+| 774 | php_roadmap | المفاهيم المتقدمة | Custom Exceptions | `php_roadmap/error_handling/custom_exceptions` | yes | COMPLETE |
+| 775 | php_roadmap | المفاهيم المتقدمة | Error Reporting | `php_roadmap/error_handling/error_reporting` | yes | COMPLETE |
 | 776 | php_roadmap | المفاهيم المتقدمة | Reading Files | `php_roadmap/file_handling/reading_files` | yes | CONTENT_VALIDATED |
 | 777 | php_roadmap | المفاهيم المتقدمة | Writing Files | `php_roadmap/file_handling/writing_files` | yes | CONTENT_VALIDATED |
 | 778 | php_roadmap | المفاهيم المتقدمة | File Operations | `php_roadmap/file_handling/file_operations` | yes | CONTENT_VALIDATED |
 | 779 | php_roadmap | المفاهيم المتقدمة | Regex Basics | `php_roadmap/regex/regex_basics` | yes | CONTENT_VALIDATED |
 | 780 | php_roadmap | المفاهيم المتقدمة | preg_match, preg_replace | `php_roadmap/regex/preg_functions` | yes | CONTENT_VALIDATED |
-| 781 | php_roadmap | المفاهيم المتقدمة | إعداد Composer | `php_roadmap/composer/composer_setup` | yes | CONTENT_VALIDATED |
-| 782 | php_roadmap | المفاهيم المتقدمة | Autoloading | `php_roadmap/composer/autoloading` | yes | CONTENT_VALIDATED |
-| 783 | php_roadmap | المفاهيم المتقدمة | إدارة Packages | `php_roadmap/composer/packages` | yes | CONTENT_VALIDATED |
+| 781 | php_roadmap | المفاهيم المتقدمة | إعداد Composer | `php_roadmap/composer/composer_setup` | yes | COMPLETE |
+| 782 | php_roadmap | المفاهيم المتقدمة | Autoloading | `php_roadmap/composer/autoloading` | yes | COMPLETE |
+| 783 | php_roadmap | المفاهيم المتقدمة | إدارة Packages | `php_roadmap/composer/packages` | yes | COMPLETE |
 | 784 | php_roadmap | Modern PHP | Named Arguments | `php_roadmap/php8_features/named_arguments` | yes | CONTENT_VALIDATED |
 | 785 | php_roadmap | Modern PHP | Attributes | `php_roadmap/php8_features/attributes` | yes | CONTENT_VALIDATED |
 | 786 | php_roadmap | Modern PHP | Match Expression | `php_roadmap/php8_features/match_expression` | yes | CONTENT_VALIDATED |
@@ -802,9 +802,9 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 794 | php_roadmap | Testing و Deployment | PHPUnit | `php_roadmap/testing/phpunit` | yes | CONTENT_VALIDATED |
 | 795 | php_roadmap | Testing و Deployment | Unit Testing | `php_roadmap/testing/unit_testing` | yes | CONTENT_VALIDATED |
 | 796 | php_roadmap | Testing و Deployment | Integration Testing | `php_roadmap/testing/integration_testing` | yes | CONTENT_VALIDATED |
-| 797 | php_roadmap | Testing و Deployment | Shared Hosting | `php_roadmap/deployment/shared_hosting` | yes | CONTENT_VALIDATED |
-| 798 | php_roadmap | Testing و Deployment | VPS | `php_roadmap/deployment/vps` | yes | CONTENT_VALIDATED |
-| 799 | php_roadmap | Testing و Deployment | Docker | `php_roadmap/deployment/docker` | yes | CONTENT_VALIDATED |
+| 797 | php_roadmap | Testing و Deployment | Shared Hosting | `php_roadmap/deployment/shared_hosting` | yes | COMPLETE |
+| 798 | php_roadmap | Testing و Deployment | VPS | `php_roadmap/deployment/vps` | yes | COMPLETE |
+| 799 | php_roadmap | Testing و Deployment | Docker | `php_roadmap/deployment/docker` | yes | COMPLETE |
 | 800 | react_roadmap | المتطلبات الأساسية | HTML5 الأساسي | `react_roadmap/html_css/html5` | yes | COMPLETE |
 | 801 | react_roadmap | المتطلبات الأساسية | CSS3 والتنسيق | `react_roadmap/html_css/css3` | yes | COMPLETE |
 | 802 | react_roadmap | المتطلبات الأساسية | Flexbox و Grid | `react_roadmap/html_css/flexbox_grid` | yes | COMPLETE |
@@ -907,7 +907,7 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 899 | wordpress_plugins_roadmap | المتطلبات الأساسية | PHP و MySQL | `wordpress_plugins_roadmap/php_knowledge/php_mysql` | yes | CONTENT_VALIDATED |
 | 900 | wordpress_plugins_roadmap | المتطلبات الأساسية | HTML و CSS | `wordpress_plugins_roadmap/web_basics/html_css` | yes | CONTENT_VALIDATED |
 | 901 | wordpress_plugins_roadmap | المتطلبات الأساسية | JavaScript و jQuery | `wordpress_plugins_roadmap/web_basics/javascript_jquery` | yes | CODE_TESTED |
-| 902 | wordpress_plugins_roadmap | المتطلبات الأساسية | AJAX | `wordpress_plugins_roadmap/web_basics/ajax` | yes | CONTENT_VALIDATED |
+| 902 | wordpress_plugins_roadmap | المتطلبات الأساسية | AJAX | `wordpress_plugins_roadmap/web_basics/ajax` | yes | CODE_TESTED |
 | 903 | wordpress_plugins_roadmap | المتطلبات الأساسية | تثبيت WordPress | `wordpress_plugins_roadmap/wordpress_basics/wp_installation` | yes | CONTENT_VALIDATED |
 | 904 | wordpress_plugins_roadmap | المتطلبات الأساسية | WordPress Admin Panel | `wordpress_plugins_roadmap/wordpress_basics/wp_admin` | yes | CONTENT_VALIDATED |
 | 905 | wordpress_plugins_roadmap | المتطلبات الأساسية | WordPress File Structure | `wordpress_plugins_roadmap/wordpress_basics/wp_structure` | yes | CONTENT_VALIDATED |
@@ -922,26 +922,26 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 914 | wordpress_plugins_roadmap | WordPress Fundamentals | Custom Fields | `wordpress_plugins_roadmap/custom_post_types/custom_fields` | yes | CONTENT_VALIDATED |
 | 915 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | Plugin Header | `wordpress_plugins_roadmap/plugin_structure/plugin_header` | yes | CONTENT_VALIDATED |
 | 916 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | File و Folder Structure | `wordpress_plugins_roadmap/plugin_structure/file_structure` | yes | CONTENT_VALIDATED |
-| 917 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | Naming Conventions | `wordpress_plugins_roadmap/plugin_structure/naming_conventions` | — | NOT_STARTED |
-| 918 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | إنشاء إضافة بسيطة | `wordpress_plugins_roadmap/first_plugin/simple_plugin` | — | NOT_STARTED |
-| 919 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | Activation و Deactivation Hooks | `wordpress_plugins_roadmap/first_plugin/activation_deactivation` | — | NOT_STARTED |
-| 920 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | Uninstall Hook | `wordpress_plugins_roadmap/first_plugin/uninstall` | — | NOT_STARTED |
-| 921 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | PHP Coding Standards | `wordpress_plugins_roadmap/coding_standards/php_standards` | — | NOT_STARTED |
-| 922 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | JavaScript Standards | `wordpress_plugins_roadmap/coding_standards/js_standards` | — | NOT_STARTED |
-| 923 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | CSS Standards | `wordpress_plugins_roadmap/coding_standards/css_standards` | — | NOT_STARTED |
-| 924 | wordpress_plugins_roadmap | Plugin Functionality | add_menu_page() | `wordpress_plugins_roadmap/admin_pages/add_menu_page` | — | NOT_STARTED |
-| 925 | wordpress_plugins_roadmap | Plugin Functionality | add_submenu_page() | `wordpress_plugins_roadmap/admin_pages/add_submenu_page` | — | NOT_STARTED |
-| 926 | wordpress_plugins_roadmap | Plugin Functionality | Settings Pages | `wordpress_plugins_roadmap/admin_pages/settings_pages` | — | NOT_STARTED |
-| 927 | wordpress_plugins_roadmap | Plugin Functionality | register_setting() | `wordpress_plugins_roadmap/settings_api/register_setting` | — | NOT_STARTED |
-| 928 | wordpress_plugins_roadmap | Plugin Functionality | add_settings_section() | `wordpress_plugins_roadmap/settings_api/add_settings_section` | — | NOT_STARTED |
-| 929 | wordpress_plugins_roadmap | Plugin Functionality | add_settings_field() | `wordpress_plugins_roadmap/settings_api/add_settings_field` | — | NOT_STARTED |
-| 930 | wordpress_plugins_roadmap | Plugin Functionality | add_option(), get_option() | `wordpress_plugins_roadmap/options_api/add_option` | — | NOT_STARTED |
-| 931 | wordpress_plugins_roadmap | Plugin Functionality | update_option(), delete_option() | `wordpress_plugins_roadmap/options_api/update_option` | — | NOT_STARTED |
-| 932 | wordpress_plugins_roadmap | Plugin Functionality | add_shortcode() | `wordpress_plugins_roadmap/shortcodes/add_shortcode` | — | NOT_STARTED |
-| 933 | wordpress_plugins_roadmap | Plugin Functionality | Shortcode Attributes | `wordpress_plugins_roadmap/shortcodes/shortcode_attributes` | — | NOT_STARTED |
-| 934 | wordpress_plugins_roadmap | Plugin Functionality | Nested Shortcodes | `wordpress_plugins_roadmap/shortcodes/nested_shortcodes` | — | NOT_STARTED |
-| 935 | wordpress_plugins_roadmap | Plugin Functionality | WP_Widget Class | `wordpress_plugins_roadmap/widgets/widget_class` | — | NOT_STARTED |
-| 936 | wordpress_plugins_roadmap | Plugin Functionality | register_widget() | `wordpress_plugins_roadmap/widgets/register_widget` | — | NOT_STARTED |
+| 917 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | Naming Conventions | `wordpress_plugins_roadmap/plugin_structure/naming_conventions` | yes | CONTENT_VALIDATED |
+| 918 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | إنشاء إضافة بسيطة | `wordpress_plugins_roadmap/first_plugin/simple_plugin` | yes | CONTENT_VALIDATED |
+| 919 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | Activation و Deactivation Hooks | `wordpress_plugins_roadmap/first_plugin/activation_deactivation` | yes | CONTENT_VALIDATED |
+| 920 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | Uninstall Hook | `wordpress_plugins_roadmap/first_plugin/uninstall` | yes | CONTENT_VALIDATED |
+| 921 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | PHP Coding Standards | `wordpress_plugins_roadmap/coding_standards/php_standards` | yes | CONTENT_VALIDATED |
+| 922 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | JavaScript Standards | `wordpress_plugins_roadmap/coding_standards/js_standards` | yes | CONTENT_VALIDATED |
+| 923 | wordpress_plugins_roadmap | أساسيات تطوير الإضافات | CSS Standards | `wordpress_plugins_roadmap/coding_standards/css_standards` | yes | CONTENT_VALIDATED |
+| 924 | wordpress_plugins_roadmap | Plugin Functionality | add_menu_page() | `wordpress_plugins_roadmap/admin_pages/add_menu_page` | yes | CONTENT_VALIDATED |
+| 925 | wordpress_plugins_roadmap | Plugin Functionality | add_submenu_page() | `wordpress_plugins_roadmap/admin_pages/add_submenu_page` | yes | CONTENT_VALIDATED |
+| 926 | wordpress_plugins_roadmap | Plugin Functionality | Settings Pages | `wordpress_plugins_roadmap/admin_pages/settings_pages` | yes | CONTENT_VALIDATED |
+| 927 | wordpress_plugins_roadmap | Plugin Functionality | register_setting() | `wordpress_plugins_roadmap/settings_api/register_setting` | yes | CONTENT_VALIDATED |
+| 928 | wordpress_plugins_roadmap | Plugin Functionality | add_settings_section() | `wordpress_plugins_roadmap/settings_api/add_settings_section` | yes | CONTENT_VALIDATED |
+| 929 | wordpress_plugins_roadmap | Plugin Functionality | add_settings_field() | `wordpress_plugins_roadmap/settings_api/add_settings_field` | yes | CONTENT_VALIDATED |
+| 930 | wordpress_plugins_roadmap | Plugin Functionality | add_option(), get_option() | `wordpress_plugins_roadmap/options_api/add_option` | yes | CONTENT_VALIDATED |
+| 931 | wordpress_plugins_roadmap | Plugin Functionality | update_option(), delete_option() | `wordpress_plugins_roadmap/options_api/update_option` | yes | CONTENT_VALIDATED |
+| 932 | wordpress_plugins_roadmap | Plugin Functionality | add_shortcode() | `wordpress_plugins_roadmap/shortcodes/add_shortcode` | yes | CONTENT_VALIDATED |
+| 933 | wordpress_plugins_roadmap | Plugin Functionality | Shortcode Attributes | `wordpress_plugins_roadmap/shortcodes/shortcode_attributes` | yes | CONTENT_VALIDATED |
+| 934 | wordpress_plugins_roadmap | Plugin Functionality | Nested Shortcodes | `wordpress_plugins_roadmap/shortcodes/nested_shortcodes` | yes | CONTENT_VALIDATED |
+| 935 | wordpress_plugins_roadmap | Plugin Functionality | WP_Widget Class | `wordpress_plugins_roadmap/widgets/widget_class` | yes | CONTENT_VALIDATED |
+| 936 | wordpress_plugins_roadmap | Plugin Functionality | register_widget() | `wordpress_plugins_roadmap/widgets/register_widget` | yes | CONTENT_VALIDATED |
 | 937 | wordpress_plugins_roadmap | Plugin Functionality | Widget Methods (form, update, widget) | `wordpress_plugins_roadmap/widgets/widget_methods` | — | NOT_STARTED |
 | 938 | wordpress_plugins_roadmap | Database و wpdb | $wpdb Class | `wordpress_plugins_roadmap/wpdb_basics/wpdb_class` | — | NOT_STARTED |
 | 939 | wordpress_plugins_roadmap | Database و wpdb | SELECT Queries (get_results, get_row, get_var) | `wordpress_plugins_roadmap/wpdb_basics/select_queries` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 743 with a V3 replacement, 368 complete.
+Totals: 1014 original topics, 799 with a V3 replacement, 456 complete.
