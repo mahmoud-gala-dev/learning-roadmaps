@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T20:20:26.610Z
+Generated: 2026-12-21T20:29:36.723Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -24,30 +24,30 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 16 | django_roadmap | مقدمة في Django | wsgi.py و asgi.py | `django_roadmap/project_structure/wsgi_asgi` | yes | COMPLETE |
 | 17 | django_roadmap | Django Apps | django-admin startapp | `django_roadmap/creating_apps/startapp` | yes | COMPLETE |
 | 18 | django_roadmap | Django Apps | App Structure | `django_roadmap/creating_apps/app_structure` | yes | COMPLETE |
-| 19 | django_roadmap | Django Apps | INSTALLED_APPS | `django_roadmap/creating_apps/installed_apps` | — | NOT_STARTED |
-| 20 | django_roadmap | Views | Basic Views | `django_roadmap/function_based_views/basic_views` | — | NOT_STARTED |
-| 21 | django_roadmap | Views | HttpRequest Object | `django_roadmap/function_based_views/http_request` | — | NOT_STARTED |
-| 22 | django_roadmap | Views | HttpResponse Object | `django_roadmap/function_based_views/http_response` | — | NOT_STARTED |
-| 23 | django_roadmap | Views | View Class | `django_roadmap/class_based_views/view_class` | — | NOT_STARTED |
-| 24 | django_roadmap | Views | TemplateView | `django_roadmap/class_based_views/templateview` | — | NOT_STARTED |
-| 25 | django_roadmap | Views | ListView | `django_roadmap/class_based_views/listview` | — | NOT_STARTED |
-| 26 | django_roadmap | Views | DetailView | `django_roadmap/class_based_views/detailview` | — | NOT_STARTED |
-| 27 | django_roadmap | Views | CreateView, UpdateView, DeleteView | `django_roadmap/class_based_views/createview` | — | NOT_STARTED |
-| 28 | django_roadmap | URLs و Routing | path() Function | `django_roadmap/url_patterns/path_function` | — | NOT_STARTED |
-| 29 | django_roadmap | URLs و Routing | URL Parameters | `django_roadmap/url_patterns/url_parameters` | — | NOT_STARTED |
-| 30 | django_roadmap | URLs و Routing | Path Converters | `django_roadmap/url_patterns/url_converters` | — | NOT_STARTED |
-| 31 | django_roadmap | URLs و Routing | include() Function | `django_roadmap/url_advanced/include` | — | NOT_STARTED |
-| 32 | django_roadmap | URLs و Routing | Named URLs | `django_roadmap/url_advanced/named_urls` | — | NOT_STARTED |
-| 33 | django_roadmap | URLs و Routing | reverse() Function | `django_roadmap/url_advanced/reverse` | — | NOT_STARTED |
-| 34 | django_roadmap | Templates | Template Syntax | `django_roadmap/template_basics/template_syntax` | — | NOT_STARTED |
-| 35 | django_roadmap | Templates | Variables {{ }} | `django_roadmap/template_basics/variables` | — | NOT_STARTED |
-| 36 | django_roadmap | Templates | Tags {% %} | `django_roadmap/template_basics/tags` | — | NOT_STARTED |
-| 37 | django_roadmap | Templates | Filters | | `django_roadmap/template_basics/filters` | — | NOT_STARTED |
-| 38 | django_roadmap | Templates | {% extends %} | `django_roadmap/template_inheritance/extends` | — | NOT_STARTED |
-| 39 | django_roadmap | Templates | {% block %} | `django_roadmap/template_inheritance/block` | — | NOT_STARTED |
-| 40 | django_roadmap | Templates | {% include %} | `django_roadmap/template_inheritance/include_template` | — | NOT_STARTED |
-| 41 | django_roadmap | Templates | Custom Template Tags | `django_roadmap/template_advanced/custom_tags` | — | NOT_STARTED |
-| 42 | django_roadmap | Templates | Custom Filters | `django_roadmap/template_advanced/custom_filters` | — | NOT_STARTED |
+| 19 | django_roadmap | Django Apps | INSTALLED_APPS | `django_roadmap/creating_apps/installed_apps` | yes | COMPLETE |
+| 20 | django_roadmap | Views | Basic Views | `django_roadmap/function_based_views/basic_views` | yes | CONTENT_VALIDATED |
+| 21 | django_roadmap | Views | HttpRequest Object | `django_roadmap/function_based_views/http_request` | yes | CONTENT_VALIDATED |
+| 22 | django_roadmap | Views | HttpResponse Object | `django_roadmap/function_based_views/http_response` | yes | CONTENT_VALIDATED |
+| 23 | django_roadmap | Views | View Class | `django_roadmap/class_based_views/view_class` | yes | CONTENT_VALIDATED |
+| 24 | django_roadmap | Views | TemplateView | `django_roadmap/class_based_views/templateview` | yes | CONTENT_VALIDATED |
+| 25 | django_roadmap | Views | ListView | `django_roadmap/class_based_views/listview` | yes | CONTENT_VALIDATED |
+| 26 | django_roadmap | Views | DetailView | `django_roadmap/class_based_views/detailview` | yes | CONTENT_VALIDATED |
+| 27 | django_roadmap | Views | CreateView, UpdateView, DeleteView | `django_roadmap/class_based_views/createview` | yes | CONTENT_VALIDATED |
+| 28 | django_roadmap | URLs و Routing | path() Function | `django_roadmap/url_patterns/path_function` | yes | CONTENT_VALIDATED |
+| 29 | django_roadmap | URLs و Routing | URL Parameters | `django_roadmap/url_patterns/url_parameters` | yes | CONTENT_VALIDATED |
+| 30 | django_roadmap | URLs و Routing | Path Converters | `django_roadmap/url_patterns/url_converters` | yes | CONTENT_VALIDATED |
+| 31 | django_roadmap | URLs و Routing | include() Function | `django_roadmap/url_advanced/include` | yes | CONTENT_VALIDATED |
+| 32 | django_roadmap | URLs و Routing | Named URLs | `django_roadmap/url_advanced/named_urls` | yes | CONTENT_VALIDATED |
+| 33 | django_roadmap | URLs و Routing | reverse() Function | `django_roadmap/url_advanced/reverse` | yes | CONTENT_VALIDATED |
+| 34 | django_roadmap | Templates | Template Syntax | `django_roadmap/template_basics/template_syntax` | yes | CONTENT_VALIDATED |
+| 35 | django_roadmap | Templates | Variables {{ }} | `django_roadmap/template_basics/variables` | yes | CONTENT_VALIDATED |
+| 36 | django_roadmap | Templates | Tags {% %} | `django_roadmap/template_basics/tags` | yes | CONTENT_VALIDATED |
+| 37 | django_roadmap | Templates | Filters | | `django_roadmap/template_basics/filters` | yes | CONTENT_VALIDATED |
+| 38 | django_roadmap | Templates | {% extends %} | `django_roadmap/template_inheritance/extends` | yes | CONTENT_VALIDATED |
+| 39 | django_roadmap | Templates | {% block %} | `django_roadmap/template_inheritance/block` | yes | CONTENT_VALIDATED |
+| 40 | django_roadmap | Templates | {% include %} | `django_roadmap/template_inheritance/include_template` | yes | CONTENT_VALIDATED |
+| 41 | django_roadmap | Templates | Custom Template Tags | `django_roadmap/template_advanced/custom_tags` | yes | CONTENT_VALIDATED |
+| 42 | django_roadmap | Templates | Custom Filters | `django_roadmap/template_advanced/custom_filters` | yes | CONTENT_VALIDATED |
 | 43 | django_roadmap | Templates | Context Processors | `django_roadmap/template_advanced/context_processors` | — | NOT_STARTED |
 | 44 | django_roadmap | Models و Database | Defining Models | `django_roadmap/model_basics/defining_models` | — | NOT_STARTED |
 | 45 | django_roadmap | Models و Database | Field Types | `django_roadmap/model_basics/field_types` | — | NOT_STARTED |
@@ -509,11 +509,11 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 501 | nextjs_roadmap | Pages و App Router | Pages Directory | `nextjs_roadmap/pages_router/pages_directory` | yes | COMPLETE |
 | 502 | nextjs_roadmap | Pages و App Router | File-based Routing | `nextjs_roadmap/pages_router/file_based_routing` | yes | COMPLETE |
 | 503 | nextjs_roadmap | Pages و App Router | Dynamic Routes | `nextjs_roadmap/pages_router/dynamic_routes` | yes | COMPLETE |
-| 504 | nextjs_roadmap | Pages و App Router | Catch-all Routes | `nextjs_roadmap/pages_router/catch_all_routes` | — | NOT_STARTED |
-| 505 | nextjs_roadmap | Pages و App Router | App Directory | `nextjs_roadmap/app_router/app_directory` | — | NOT_STARTED |
-| 506 | nextjs_roadmap | Pages و App Router | Layouts | `nextjs_roadmap/app_router/layouts` | — | NOT_STARTED |
-| 507 | nextjs_roadmap | Pages و App Router | Templates | `nextjs_roadmap/app_router/templates` | — | NOT_STARTED |
-| 508 | nextjs_roadmap | Pages و App Router | Server Components | `nextjs_roadmap/app_router/server_components` | — | NOT_STARTED |
+| 504 | nextjs_roadmap | Pages و App Router | Catch-all Routes | `nextjs_roadmap/pages_router/catch_all_routes` | yes | COMPLETE |
+| 505 | nextjs_roadmap | Pages و App Router | App Directory | `nextjs_roadmap/app_router/app_directory` | yes | COMPLETE |
+| 506 | nextjs_roadmap | Pages و App Router | Layouts | `nextjs_roadmap/app_router/layouts` | yes | COMPLETE |
+| 507 | nextjs_roadmap | Pages و App Router | Templates | `nextjs_roadmap/app_router/templates` | yes | COMPLETE |
+| 508 | nextjs_roadmap | Pages و App Router | Server Components | `nextjs_roadmap/app_router/server_components` | yes | COMPLETE |
 | 509 | nextjs_roadmap | Pages و App Router | Link Component | `nextjs_roadmap/navigation/link_component` | — | NOT_STARTED |
 | 510 | nextjs_roadmap | Pages و App Router | useRouter Hook | `nextjs_roadmap/navigation/userouter` | — | NOT_STARTED |
 | 511 | nextjs_roadmap | Pages و App Router | Redirect | `nextjs_roadmap/navigation/redirect` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 104 with a V3 replacement, 97 complete.
+Totals: 1014 original topics, 133 with a V3 replacement, 103 complete.
