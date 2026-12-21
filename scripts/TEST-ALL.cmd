@@ -8,5 +8,6 @@ echo === TEST: code examples ===
 node tests\v3-examples.mjs || (echo [X] example output mismatch & exit /b 1)
 echo === TEST: scripts + rendered lessons ===
 node tests\v3-static.mjs --all || (echo [X] site tests failed & exit /b 1)
-echo [OK] all gates passed
+node build\v3-preview.mjs
+echo [OK] all gates passed (v3-preview rebuilt)
 endlocal
