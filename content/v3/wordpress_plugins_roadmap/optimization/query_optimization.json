@@ -1,0 +1,460 @@
+{
+  "id": "wordpress_plugins_roadmap/optimization/query_optimization",
+  "lessonId": "query_optimization",
+  "slug": "query_optimization",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "optimization",
+  "topicId": "optimization",
+  "titleAr": "تحسين الاستعلامات",
+  "titleEn": "Query Optimization",
+  "termEn": "query optimization",
+  "level": 5,
+  "difficulty": "advanced",
+  "estimatedMinutes": 45,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/caching/redis_memcached"
+  ],
+  "objectives": [
+    "تقلل عدد الاستعلامات.",
+    "تستخدم المعاملات بدل دمج النصوص.",
+    "تحدد الأعمدة المطلوبة.",
+    "تفحص الاستعلامات بأخطاء شائعة.",
+    "تتجنب LIKE الذي يبدأ بـ %."
+  ],
+  "terms": [
+    {
+      "ar": "تحسين",
+      "en": "optimization",
+      "meaning": "تقليل كلفة الاستعلام."
+    },
+    {
+      "ar": "معامل",
+      "en": "placeholder",
+      "meaning": "رمز تُمرَّر له القيمة بأمان."
+    },
+    {
+      "ar": "مسح كامل",
+      "en": "full scan",
+      "meaning": "قراءة كل الصفوف."
+    },
+    {
+      "ar": "تجميع",
+      "en": "batching",
+      "meaning": "استعلام واحد بدل عدة."
+    }
+  ],
+  "analogy": {
+    "text": "الاستعلام الغلط زي إنك تدور على ورقة في مكتبة كاملة سطر سطر، بدل ما تروح للرف المحدد.\n\nولو رحت للرف الصح، بتوصل في ثانية بدل ساعة.",
+    "examples": [
+      {
+        "scene": "الرف المحدد",
+        "maps": "index"
+      },
+      {
+        "scene": "قائمة الأوراق",
+        "maps": "SELECT columns"
+      },
+      {
+        "scene": "حد البحث",
+        "maps": "LIMIT"
+      }
+    ],
+    "diagram": "استعلام → فهرس؟ → صفوف قليلة → نتيجة سريعة | لا → مسح كامل.",
+    "limits": "التشبيه مش بيوضح إن الفهرس بيبطأ الكتابة، فكل فهرس له تكلفة على الإدخال والتحديث."
+  },
+  "what": "تحسين الاستعلامات:\n\n- حدد الأعمدة بدل SELECT *.\n- استخدم LIMIT.\n- مرّر القيم كمعاملات.\n- اجمع الاستعلامات بدل حلقة.\n- تجنّب LIKE '%...'.\n- استخدم $wpdb->prepare.\n\nقواعد:\n- قِس قبل وبعد.\n- ابدأ بالأبطأ.\n- افحص EXPLAIN.\n- تجنّب الاستعلامات المتكررة.",
+  "why": "الاستعلام البطيء المتكرر هو السبب الأول لبطء الإضافات. والتجميع بيقلل الكلفة بشكل كبير.\n\nودمج النصوص بيفتح ثغرة SQL injection مباشرة.",
+  "introduction": "الدرس ده عن تحسين الاستعلامات: إزاي تقلل عدد الاستعلامات، تستخدم المعاملات الآمنة، تحدد الأعمدة، وتفحص استعلاماتك من الأخطاء الشائعة قبل ما تظهر في الإنتاج.",
+  "syntax": {
+    "code": "<?php\n// استعلام آمن ومحدود (يحتاج بيئة WP)\nglobal $wpdb;\n\n$rows = $wpdb->get_results(\n    $wpdb->prepare(\n        \"SELECT ID, post_title FROM {$wpdb->posts}\n         WHERE post_type = %s AND post_status = 'publish'\n         ORDER BY post_date DESC LIMIT %d\",\n        'book',\n        10\n    )\n);",
+    "lang": "php",
+    "notes": [
+      "prepare للمعاملات.",
+      "أعمدة محددة.",
+      "LIMIT.",
+      "بدون دمج نصوص."
+    ]
+  },
+  "examples": [
+    {
+      "title": "تجميع الاستعلامات",
+      "difficulty": "easy",
+      "objective": "تقيس أثر التجميع.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// عدد الاستعلامات: حلقة مقابل استعلام واحد\n$posts = 20;\n\n$naive = 1 + $posts;\n$batched = 2;\n\necho 'بدون تجميع: ' . $naive . ' استعلام' . PHP_EOL;\necho 'بعد التجميع: ' . $batched . ' استعلام' . PHP_EOL;\necho 'التوفير: ' . (int) round((1 - $batched / $naive) * 100) . '%' . PHP_EOL;",
+      "lines": [
+        [
+          "حلقة",
+          "استعلام لكل عنصر."
+        ],
+        [
+          "تجميع",
+          "استعلام واحد."
+        ],
+        [
+          "توفير",
+          "بالنسبة."
+        ],
+        [
+          "قياس",
+          "قبل وبعد."
+        ]
+      ],
+      "output": "بدون تجميع: 21 استعلام\nبعد التجميع: 2 استعلام\nالتوفير: 90%",
+      "experiments": [
+        {
+          "change": "زد العناصر",
+          "result": "التوفير بيكبر."
+        },
+        {
+          "change": "قلل العناصر",
+          "result": "التوفير بيقل."
+        }
+      ]
+    },
+    {
+      "title": "استعلام بمعاملات",
+      "difficulty": "medium",
+      "objective": "تبني استعلامًا آمنًا.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// بناء استعلام بمعاملات بدل دمج النصوص\nfunction bookQuery(string $type, int $limit): array\n{\n    return [\n        'sql' => \"SELECT ID, post_title FROM wp_posts WHERE post_type = %s AND post_status = 'publish' ORDER BY post_date DESC LIMIT %d\",\n        'args' => [$type, $limit],\n    ];\n}\n\n$query = bookQuery('book', 10);\n\necho $query['sql'] . PHP_EOL;\necho 'المعاملات: ' . implode(', ', $query['args']) . PHP_EOL;\n\n$malicious = \"book' OR 1=1 --\";\necho 'قيمة خبيثة تمر كمعامل: ' . $malicious . PHP_EOL;\necho 'الحكم: المعامل بيتعامل كنص، مش كود' . PHP_EOL;",
+      "lines": [
+        [
+          "معامل",
+          "%s و%d."
+        ],
+        [
+          "قيمة",
+          "منفصلة."
+        ],
+        [
+          "حقن",
+          "مش بيعمل."
+        ],
+        [
+          "أعمدة",
+          "محددة."
+        ]
+      ],
+      "output": "SELECT ID, post_title FROM wp_posts WHERE post_type = %s AND post_status = 'publish' ORDER BY post_date DESC LIMIT %d\nالمعاملات: book, 10\nقيمة خبيثة تمر كمعامل: book' OR 1=1 --\nالحكم: المعامل بيتعامل كنص، مش كود",
+      "experiments": [
+        {
+          "change": "ادمج النص",
+          "result": "ثغرة حقن."
+        },
+        {
+          "change": "أضف معامل",
+          "result": "لازم ترتيب."
+        }
+      ]
+    },
+    {
+      "title": "فحص استعلامات",
+      "difficulty": "medium",
+      "objective": "تكشف الأخطاء الشائعة.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// فحص استعلامات شائعة الأخطاء\nfunction lintSql(string $sql): array\n{\n    $issues = [];\n\n    if (preg_match('/SELECT\\s+\\*/i', $sql)) {\n        $issues[] = 'SELECT * — حدد الأعمدة';\n    }\n    if (!preg_match('/\\bLIMIT\\b/i', $sql)) {\n        $issues[] = 'مفيش LIMIT';\n    }\n    if (preg_match('/LIKE\\s+[\\'\"]%/', $sql)) {\n        $issues[] = 'LIKE يبدأ بـ % — مش بيستخدم الفهرس';\n    }\n\n    return $issues;\n}\n\n$queries = [\n    'SELECT * FROM wp_posts',\n    'SELECT ID FROM wp_posts LIMIT 10',\n    \"SELECT ID FROM wp_posts WHERE post_title LIKE '%php%' LIMIT 10\",\n];\n\nforeach ($queries as $sql) {\n    $issues = lintSql($sql);\n    echo $sql . PHP_EOL;\n    echo '  → ' . ($issues === [] ? 'سليم' : implode(' + ', $issues)) . PHP_EOL;\n}",
+      "lines": [
+        [
+          "SELECT *",
+          "خطأ."
+        ],
+        [
+          "LIMIT",
+          "مطلوب."
+        ],
+        [
+          "LIKE %",
+          "بدون فهرس."
+        ],
+        [
+          "ناتج",
+          "قائمة."
+        ]
+      ],
+      "output": "SELECT * FROM wp_posts\n  → SELECT * — حدد الأعمدة + مفيش LIMIT\nSELECT ID FROM wp_posts LIMIT 10\n  → سليم\nSELECT ID FROM wp_posts WHERE post_title LIKE '%php%' LIMIT 10\n  → LIKE يبدأ بـ % — مش بيستخدم الفهرس",
+      "experiments": [
+        {
+          "change": "حدد أعمدة",
+          "result": "خطأ أقل."
+        },
+        {
+          "change": "أضف LIMIT",
+          "result": "بيتحسن."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "استعلام في حلقة",
+      "lang": "php",
+      "wrong": "get_post_meta لكل عنصر",
+      "whyWrong": "استعلام لكل صف.",
+      "error": "بطء خطي",
+      "right": "استعلام واحد مجمّع.",
+      "prevent": "عدّ الاستعلامات."
+    },
+    {
+      "title": "دمج قيم في النص",
+      "lang": "php",
+      "wrong": "\"SELECT ... WHERE id = $id\"",
+      "whyWrong": "ثغرة حقن مباشرة.",
+      "error": "SQL injection",
+      "right": "$wpdb->prepare مع %d.",
+      "prevent": "معاملات دايمًا."
+    },
+    {
+      "title": "LIKE يبدأ بـ %",
+      "lang": "php",
+      "wrong": "LIKE '%كلمة%'",
+      "whyWrong": "بيلغي استخدام الفهرس.",
+      "error": "مسح كامل",
+      "right": "بحث نصي مخصص أو فهرس مناسب.",
+      "prevent": "راجع EXPLAIN."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "صفحة بطيئة",
+      "meaning": "استعلامات كثيرة أو بدون فهرس.",
+      "fix": "قِس وافحص EXPLAIN."
+    },
+    {
+      "error": "نتائج ناقصة",
+      "meaning": "LIMIT صغير أو شرط غلط.",
+      "fix": "راجع الشروط."
+    },
+    {
+      "error": "خطأ في prepare",
+      "meaning": "عدد المعاملات مختلف.",
+      "fix": "طابق العدد والترتيب."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "prepare للمعاملات.",
+      "أعمدة محددة.",
+      "LIMIT.",
+      "تجميع."
+    ],
+    "should": [
+      "EXPLAIN للبطيء.",
+      "قياس قبل وبعد.",
+      "فهرس للأعمدة المستخدمة."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "استعلام واحد",
+      "b": "استعلام لكل صف",
+      "when": "الأول أسرع دائمًا."
+    },
+    {
+      "a": "prepare",
+      "b": "دمج نص",
+      "when": "الأول آمن."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "آمن",
+      "level": "easy",
+      "task": "حوّل استعلامًا لمعاملات.",
+      "hint": "%d للرقم.",
+      "solution": "<?php\n$sql = $wpdb->prepare(\"SELECT ID FROM wp_posts WHERE ID = %d\", $id);",
+      "tests": [
+        "prepare",
+        "معامل"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "تجميع",
+      "level": "medium",
+      "task": "احسب التوفير من 30 استعلامًا إلى 3.",
+      "hint": "نسبة الفرق.",
+      "solution": "<?php\n$saving = (int) round((1 - 3 / 30) * 100); // 90",
+      "tests": [
+        "توفير",
+        "نسبة"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "فحص",
+      "level": "hard",
+      "task": "ارفض استعلامًا فيه SELECT * وبدون LIMIT.",
+      "hint": "قواعد regex.",
+      "solution": "<?php\nfunction bad(string $sql): bool {\n    return (bool) preg_match('/SELECT\\s+\\*/i', $sql) || !preg_match('/\\bLIMIT\\b/i', $sql);\n}",
+      "tests": [
+        "SELECT *",
+        "LIMIT"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه أفضل طريقة لتمرير القيم؟",
+      "options": [
+        "دمج النص",
+        "prepare بمعاملات",
+        "addslashes",
+        "htmlspecialchars"
+      ],
+      "answer": 1,
+      "whyRight": "معاملات آمنة.",
+      "whyWrong": [
+        "ثغرة.",
+        "الإجابة الصحيحة.",
+        "غير كافي.",
+        "للعرض."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "ليه نتجنب SELECT *؟",
+      "options": [
+        "أطول كتابة",
+        "سحب أعمدة غير لازمة",
+        "مش مدعوم",
+        "بيبطأ الكتابة"
+      ],
+      "answer": 1,
+      "whyRight": "بيانات زايدة.",
+      "whyWrong": [
+        "مش السبب.",
+        "الإجابة الصحيحة.",
+        "مدعوم.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "LIKE '%x%' بيستخدم الفهرس بكفاءة.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "بيلغيه.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو شلت LIMIT من استعلام على 50 ألف صف؟",
+      "options": [
+        "أسرع",
+        "بطء وذاكرة كبيرة",
+        "مفيش فرق",
+        "بيتوقف"
+      ],
+      "answer": 1,
+      "whyRight": "سحب كامل.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "فرق كبير.",
+        "مش دايمًا."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لتأمين الاستعلام في WordPress نستخدم $wpdb->____.",
+      "answer": "prepare",
+      "whyRight": "prepare."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: استعلام لكل عنصر في حلقة",
+      "answer": "اجمع العناصر واستعلم مرة واحدة بـ IN أو استعلام واحد.",
+      "whyRight": "تقليل العدد."
+    }
+  ],
+  "miniProject": {
+    "title": "تحسين قائمة الكتب",
+    "goal": "استعلام واحد سريع وآمن.",
+    "lang": "php",
+    "deliverable": "includes/books-query.php.",
+    "requirements": [
+      "prepare بمعاملات.",
+      "أعمدة محددة.",
+      "LIMIT.",
+      "بدون استعلامات في حلقة.",
+      "قياس قبل وبعد."
+    ],
+    "steps": [
+      "اكتب الاستعلام.",
+      "أضف المعاملات.",
+      "احدد الأعمدة.",
+      "قِس الزمن.",
+      "قارن."
+    ],
+    "starter": "<?php\n// includes/books-query.php\n",
+    "solution": "<?php\n// includes/books-query.php\nfunction kotobi_recent_books(int $limit = 10): array\n{\n    global $wpdb;\n\n    return $wpdb->get_results(\n        $wpdb->prepare(\n            \"SELECT ID, post_title FROM {$wpdb->posts}\n             WHERE post_type = %s AND post_status = 'publish'\n             ORDER BY post_date DESC LIMIT %d\",\n            'book',\n            $limit\n        )\n    );\n}",
+    "solutionNotes": "استعلام واحد بمعاملات وأعمدة محددة وحد أقصى.",
+    "improvements": [
+      "أضف كاش.",
+      "أضف فهرسًا مناسبًا.",
+      "أضف قياس زمن."
+    ]
+  },
+  "summary": [
+    "prepare للمعاملات.",
+    "أعمدة محددة.",
+    "LIMIT دايمًا.",
+    "تجميع بدل الحلقات.",
+    "تجنّب LIKE %."
+  ],
+  "checklist": [
+    "أكتب الاستعلام.",
+    "أؤمّنه.",
+    "أحدد الأعمدة.",
+    "أقيس."
+  ],
+  "glossary": [
+    {
+      "ar": "معامل",
+      "en": "placeholder",
+      "meaning": "رمز للقيمة."
+    },
+    {
+      "ar": "تجميع",
+      "en": "batching",
+      "meaning": "استعلام واحد."
+    },
+    {
+      "ar": "مسح كامل",
+      "en": "full scan",
+      "meaning": "قراءة كل الصفوف."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — $wpdb",
+      "url": "https://developer.wordpress.org/reference/classes/wpdb/"
+    },
+    {
+      "title": "WordPress — Securing Input",
+      "url": "https://developer.wordpress.org/plugins/security/securing-input/"
+    },
+    {
+      "title": "MySQL — EXPLAIN",
+      "url": "https://dev.mysql.com/doc/refman/8.0/en/explain.html"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/optimization/database_indexing",
+  "nextNote": "الدرس الجاي عن فهارس قاعدة البيانات.",
+  "contentVersion": "3.0"
+}

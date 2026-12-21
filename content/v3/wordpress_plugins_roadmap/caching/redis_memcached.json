@@ -1,0 +1,460 @@
+{
+  "id": "wordpress_plugins_roadmap/caching/redis_memcached",
+  "lessonId": "redis_memcached",
+  "slug": "redis_memcached",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "caching",
+  "topicId": "caching",
+  "titleAr": "Redis و Memcached",
+  "titleEn": "Redis و Memcached",
+  "termEn": "redis / memcached",
+  "level": 5,
+  "difficulty": "advanced",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/caching/page_caching"
+  ],
+  "objectives": [
+    "تختار خادم الكاش المناسب.",
+    "تسمّي المفاتيح ببادئة واضحة.",
+    "تسلسل القيم وتسترجعها.",
+    "تتعامل مع سقوط الخادم.",
+    "تتجنب مفاتيح متضاربة."
+  ],
+  "terms": [
+    {
+      "ar": "خادم كاش",
+      "en": "cache server",
+      "meaning": "خدمة تخزين في الذاكرة."
+    },
+    {
+      "ar": "بادئة",
+      "en": "prefix",
+      "meaning": "بداية ثابتة لكل المفاتيح."
+    },
+    {
+      "ar": "تسلسل",
+      "en": "serialize",
+      "meaning": "تحويل القيمة لنص للتخزين."
+    },
+    {
+      "ar": "سقوط",
+      "en": "outage",
+      "meaning": "توقف الخادم."
+    }
+  ],
+  "analogy": {
+    "text": "Redis وMemcached زي ثلاجة في المطبخ: بتخلي الحاجات الجاهزة قريبة وسريعة.\n\nولو الثلاجة باظت، المطبخ مايقفش، بس كل حاجة بتتعمل من الأول.",
+    "examples": [
+      {
+        "scene": "الثلاجة",
+        "maps": "cache server"
+      },
+      {
+        "scene": "اللصق على العلبة",
+        "maps": "key prefix"
+      },
+      {
+        "scene": "باب احتياطي",
+        "maps": "fallback"
+      }
+    ],
+    "diagram": "طلب → خادم كاش → إصابة/فشل → قاعدة البيانات → تخزين.",
+    "limits": "التشبيه مش بيوضح إن الذاكرة محدودة، وإن الخادم لما يتملي بيحذف مفاتيح حسب سياسته."
+  },
+  "what": "خوادم الكاش:\n\n- Redis: أنواع بيانات أكثر ودعم مجموعات.\n- Memcached: بسيط وسريع للقيم الصغيرة.\n- الاتصال عبر إضافة PHP.\n- WordPress بيستخدم object-cache.php.\n- البادئة بتمنع تضارب المواقع.\n\nقواعد:\n- بادئة لكل موقع.\n- مدة صلاحية.\n- مسار احتياطي عند السقوط.\n- مراقبة الذاكرة.",
+  "why": "الكاش الدائم بيقلل الاستعلامات بين الطلبات، وده اللي بيخلي المواقع الكبيرة تستحمل.\n\nوبدون مسار احتياطي، سقوط الخادم بيوقف الموقع كله.",
+  "introduction": "الدرس ده عن Redis وMemcached: إزاي تختار الخادم المتاح، تسمّي المفاتيح ببادئة واضحة، تسلسل القيم وتسترجعها، وتتعامل مع سقوط الخادم بدون تعطيل الموقع.",
+  "syntax": {
+    "code": "<?php\n// إعداد كاش دائم (يحتاج خادم وإضافة)\n// wp-config.php\n// define('WP_REDIS_HOST', '127.0.0.1');\n// define('WP_REDIS_PORT', 6379);\n// define('WP_CACHE_KEY_SALT', 'example.com');\n\n// قراءة وكتابة\nwp_cache_set('book_5', $book, 'kotobi', 600);\n$book = wp_cache_get('book_5', 'kotobi');",
+    "lang": "php",
+    "notes": [
+      "بادئة لكل موقع.",
+      "مدة صلاحية.",
+      "مسار احتياطي.",
+      "مراقبة الذاكرة."
+    ]
+  },
+  "examples": [
+    {
+      "title": "اختيار الخادم",
+      "difficulty": "easy",
+      "objective": "تختار المتاح فعليًا.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// اختيار خادم الكاش المتاح\nfunction pickBackend(array $env): string\n{\n    if (!empty($env['redis_ext']) && !empty($env['redis_host'])) {\n        return 'redis';\n    }\n    if (!empty($env['memcached_ext']) && !empty($env['memcached_host'])) {\n        return 'memcached';\n    }\n\n    return 'none';\n}\n\n$cases = [\n    'الاثنان متاحان' => ['redis_ext' => true, 'redis_host' => '127.0.0.1', 'memcached_ext' => true, 'memcached_host' => '127.0.0.1'],\n    'memcached فقط' => ['redis_ext' => false, 'memcached_ext' => true, 'memcached_host' => '127.0.0.1'],\n    'redis بدون إضافة' => ['redis_ext' => false, 'redis_host' => '127.0.0.1'],\n    'مفيش حاجة' => [],\n];\n\nforeach ($cases as $name => $env) {\n    echo $name . ': ' . pickBackend($env) . PHP_EOL;\n}",
+      "lines": [
+        [
+          "redis",
+          "أولوية."
+        ],
+        [
+          "memcached",
+          "بديل."
+        ],
+        [
+          "بدون إضافة",
+          "مش متاح."
+        ],
+        [
+          "مفيش",
+          "none."
+        ]
+      ],
+      "output": "الاثنان متاحان: redis\nmemcached فقط: memcached\nredis بدون إضافة: none\nمفيش حاجة: none",
+      "experiments": [
+        {
+          "change": "اقفل redis",
+          "result": "memcached."
+        },
+        {
+          "change": "اقفل الاتنين",
+          "result": "none."
+        }
+      ]
+    },
+    {
+      "title": "مفتاح وقيمة",
+      "difficulty": "medium",
+      "objective": "تسمّي وتسلسل بشكل صحيح.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// بادئة مفاتيح وتسلسل القيم\nfunction cacheKey(string $prefix, string $id): string\n{\n    return $prefix . ':' . $id;\n}\n\n$data = ['id' => 5, 'title' => 'كتاب PHP'];\n$payload = json_encode($data, JSON_UNESCAPED_UNICODE);\n\necho 'المفتاح: ' . cacheKey('wp:kotobi', 'book_5') . PHP_EOL;\necho 'القيمة: ' . $payload . PHP_EOL;\necho 'الحجم: ' . strlen($payload) . ' بايت' . PHP_EOL;\necho 'استرجاع: ' . json_decode($payload, true)['title'] . PHP_EOL;",
+      "lines": [
+        [
+          "بادئة",
+          "wp:kotobi."
+        ],
+        [
+          "تسلسل",
+          "json."
+        ],
+        [
+          "حجم",
+          "بايت."
+        ],
+        [
+          "استرجاع",
+          "ناجح."
+        ]
+      ],
+      "output": "المفتاح: wp:kotobi:book_5\nالقيمة: {\"id\":5,\"title\":\"كتاب PHP\"}\nالحجم: 31 بايت\nاسترجاع: كتاب PHP",
+      "experiments": [
+        {
+          "change": "غيّر البادئة",
+          "result": "مفتاح جديد."
+        },
+        {
+          "change": "أضف حقل",
+          "result": "الحجم بيزيد."
+        }
+      ]
+    },
+    {
+      "title": "سقوط الخادم",
+      "difficulty": "medium",
+      "objective": "تحافظ على عمل الموقع.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// التعامل مع سقوط خادم الكاش\nfunction readThrough(bool $serverUp, callable $fromCache, callable $fromDb): mixed\n{\n    if (!$serverUp) {\n        return $fromDb();\n    }\n\n    return $fromCache();\n}\n\n$fromCache = fn (): string => 'من الكاش';\n$fromDb = fn (): string => 'من قاعدة البيانات';\n\necho 'الخادم شغال: ' . readThrough(true, $fromCache, $fromDb) . PHP_EOL;\necho 'الخادم واقع: ' . readThrough(false, $fromCache, $fromDb) . PHP_EOL;\necho 'الحكم: الموقع بيفضل شغال بالمسار الاحتياطي' . PHP_EOL;",
+      "lines": [
+        [
+          "شغال",
+          "من الكاش."
+        ],
+        [
+          "واقع",
+          "من القاعدة."
+        ],
+        [
+          "حكم",
+          "الموقع شغال."
+        ],
+        [
+          "ملاحظة",
+          "أبطأ."
+        ]
+      ],
+      "output": "الخادم شغال: من الكاش\nالخادم واقع: من قاعدة البيانات\nالحكم: الموقع بيفضل شغال بالمسار الاحتياطي",
+      "experiments": [
+        {
+          "change": "شيل المسار الاحتياطي",
+          "result": "خطأ للمستخدم."
+        },
+        {
+          "change": "ارجع الخادم",
+          "result": "الكاش بيرجع."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "بادئة مشتركة",
+      "lang": "php",
+      "wrong": "نفس البادئة لموقعين على خادم واحد",
+      "whyWrong": "مفاتيح بتتضارب وبيانات بتتخلط.",
+      "error": "بيانات غلط",
+      "right": "بادئة باسم الموقع.",
+      "prevent": "WP_CACHE_KEY_SALT."
+    },
+    {
+      "title": "بدون مسار احتياطي",
+      "lang": "php",
+      "wrong": "الموقع بيتوقف لو الكاش واقع",
+      "whyWrong": "سقوط الخادم = سقوط الموقع.",
+      "error": "توقف كامل",
+      "right": "قراءة من القاعدة عند الفشل.",
+      "prevent": "معالجة الأخطاء."
+    },
+    {
+      "title": "قيم كبيرة",
+      "lang": "php",
+      "wrong": "تخزين نتائج ضخمة",
+      "whyWrong": "بتاكل ذاكرة الخادم وتطرد مفاتيح مهمة.",
+      "error": "كاش غير فعّال",
+      "right": "خزّن ملخصات صغيرة.",
+      "prevent": "حد للحجم."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "الكاش مش بيتخزن",
+      "meaning": "الخادم مش متاح أو الإضافة ناقصة.",
+      "fix": "راجع الاتصال."
+    },
+    {
+      "error": "بيانات موقعين مختلطة",
+      "meaning": "بادئة واحدة.",
+      "fix": "غيّر البادئة."
+    },
+    {
+      "error": "الموقع بطيء مع الكاش",
+      "meaning": "إصابات قليلة.",
+      "fix": "راجع المفاتيح والمدة."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "بادئة لكل موقع.",
+      "مسار احتياطي.",
+      "مدة صلاحية.",
+      "مراقبة الذاكرة."
+    ],
+    "should": [
+      "قيم صغيرة.",
+      "مراقبة الإصابات.",
+      "اختبار السقوط."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "Redis",
+      "b": "Memcached",
+      "when": "الأول أنواع أكثر؛ التاني أبسط."
+    },
+    {
+      "a": "كاش الذاكرة",
+      "b": "كاش دائم",
+      "when": "الثاني بين الطلبات."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "اختيار",
+      "level": "easy",
+      "task": "اختر الخادم المتاح من إعدادات.",
+      "hint": "فحص الإضافة والاتصال.",
+      "solution": "<?php\nfunction pick(array $env): string {\n    return !empty($env['redis_ext']) ? 'redis' : (!empty($env['memcached_ext']) ? 'memcached' : 'none');\n}",
+      "tests": [
+        "اختيار",
+        "اتصال"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "مفتاح",
+      "level": "medium",
+      "task": "ابنِ مفتاحًا ببادئة ومعرّف.",
+      "hint": "دمج بنقطتين.",
+      "solution": "<?php\n$key = 'wp:kotobi:book_' . $id;",
+      "tests": [
+        "بادئة",
+        "معرّف"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "احتياطي",
+      "level": "hard",
+      "task": "اقرا من الكاش مع رجوع للقاعدة عند الفشل.",
+      "hint": "try/catch أو فحص.",
+      "solution": "<?php\nfunction getBook(int $id): array {\n    $cached = wp_cache_get('book_' . $id, 'kotobi');\n    if (is_array($cached)) {\n        return $cached;\n    }\n    $book = get_post($id);\n    wp_cache_set('book_' . $id, [$book], 'kotobi', 600);\n    return [$book];\n}",
+      "tests": [
+        "كاش",
+        "احتياطي"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه فايدة البادئة؟",
+      "options": [
+        "تسريع الشبكة",
+        "منع تضارب المفاتيح",
+        "ضغط القيم",
+        "تشفير البيانات"
+      ],
+      "answer": 1,
+      "whyRight": "تمنع التضارب.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إيه اللي يحصل لو خادم الكاش واقع بدون مسار احتياطي؟",
+      "options": [
+        "الموقع أسرع",
+        "الموقع بيتوقف أو بيبطأ بشدة",
+        "مفيش تأثير",
+        "بيتحذف الكاش"
+      ],
+      "answer": 1,
+      "whyRight": "تأثير مباشر.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "فيه تأثير.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "Memcached بيدعم أنواع بيانات أكتر من Redis.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "Redis أغنى.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو خزّنت قيمة ضخمة؟",
+      "options": [
+        "أداء أفضل",
+        "ذاكرة تتملي ومفاتيح تتطرد",
+        "خطأ فادح",
+        "بيتغير نوع الخادم"
+      ],
+      "answer": 1,
+      "whyRight": "حدود الذاكرة.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لتثبيت بادئة مفاتيح في WordPress نستخدم WP_CACHE_KEY____.",
+      "answer": "SALT",
+      "whyRight": "WP_CACHE_KEY_SALT."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: موقعان على خادم واحد بنفس البادئة",
+      "answer": "أضف بادئة مختلفة لكل موقع.",
+      "whyRight": "منع التضارب."
+    }
+  ],
+  "miniProject": {
+    "title": "كاش دائم مع احتياطي",
+    "goal": "استخدام Redis بأمان.",
+    "lang": "php",
+    "deliverable": "includes/persistent-cache.php.",
+    "requirements": [
+      "بادئة للموقع.",
+      "قراءة وكتابة.",
+      "مسار احتياطي.",
+      "مدة 10 دقائق.",
+      "قياس إصابات."
+    ],
+    "steps": [
+      "أضف البادئة.",
+      "اكتب القراءة.",
+      "أضف الاحتياطي.",
+      "أضف القياس.",
+      "اختبر السقوط."
+    ],
+    "starter": "<?php\n// includes/persistent-cache.php\n",
+    "solution": "<?php\n// includes/persistent-cache.php\nfunction kotobi_cached_book(int $id): ?array\n{\n    $key = 'book_' . $id;\n    $cached = wp_cache_get($key, 'kotobi');\n\n    if (is_array($cached)) {\n        return $cached;\n    }\n\n    $post = get_post($id);\n\n    if ($post === null) {\n        return null;\n    }\n\n    $data = ['id' => $post->ID, 'title' => $post->post_title];\n    wp_cache_set($key, $data, 'kotobi', 600);\n\n    return $data;\n}",
+    "solutionNotes": "البادئة والمجموعة واضحة، والقيمة صغيرة، والرجوع للقاعدة عند غياب الكاش.",
+    "improvements": [
+      "أضف قياس إصابات.",
+      "أضف مراقبة الذاكرة.",
+      "أضف اختبار سقوط."
+    ]
+  },
+  "summary": [
+    "Redis أو Memcached.",
+    "بادئة لكل موقع.",
+    "قيم صغيرة.",
+    "مسار احتياطي.",
+    "مراقبة الذاكرة."
+  ],
+  "checklist": [
+    "أختار الخادم.",
+    "أسمّي المفاتيح.",
+    "أضيف الاحتياطي.",
+    "أراقب."
+  ],
+  "glossary": [
+    {
+      "ar": "خادم كاش",
+      "en": "cache server",
+      "meaning": "تخزين في الذاكرة."
+    },
+    {
+      "ar": "بادئة",
+      "en": "prefix",
+      "meaning": "بداية المفاتيح."
+    },
+    {
+      "ar": "احتياطي",
+      "en": "fallback",
+      "meaning": "مسار بديل."
+    }
+  ],
+  "references": [
+    {
+      "title": "Redis — Documentation",
+      "url": "https://redis.io/docs/"
+    },
+    {
+      "title": "Memcached — Wiki",
+      "url": "https://github.com/memcached/memcached/wiki"
+    },
+    {
+      "title": "WordPress — Persistent Object Cache",
+      "url": "https://developer.wordpress.org/advanced-administration/performance/cache/"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/optimization/query_optimization",
+  "nextNote": "الدرس الجاي عن تحسين الاستعلامات.",
+  "contentVersion": "3.0"
+}
