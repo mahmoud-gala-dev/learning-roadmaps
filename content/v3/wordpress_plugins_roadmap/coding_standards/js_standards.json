@@ -1,0 +1,461 @@
+{
+  "id": "wordpress_plugins_roadmap/coding_standards/js_standards",
+  "lessonId": "js_standards",
+  "slug": "js_standards",
+  "roadmapId": "wordpress_plugins_roadmap",
+  "sectionId": "coding_standards",
+  "topicId": "coding_standards",
+  "titleAr": "معايير JavaScript في WordPress",
+  "titleEn": "WordPress JavaScript Standards",
+  "termEn": "JS standards",
+  "level": 3,
+  "difficulty": "intermediate",
+  "estimatedMinutes": 40,
+  "prerequisites": [
+    "wordpress_plugins_roadmap/coding_standards/php_standards"
+  ],
+  "objectives": [
+    "تطبّق معايير JavaScript في WordPress.",
+    "تحمّل السكربتات بالاعتماديات الصح.",
+    "تمرّر بيانات PHP لـJS بأمان.",
+    "تستخدم wp_enqueue_script صح.",
+    "تتجنب أخطاء الترتيب والتنظيف."
+  ],
+  "terms": [
+    {
+      "ar": "تحميل",
+      "en": "enqueue",
+      "meaning": "تسجيل سكربت أو نمط وتحميله."
+    },
+    {
+      "ar": "اعتمادية",
+      "en": "dependency",
+      "meaning": "سكربت لازم يتحمّل قبله."
+    },
+    {
+      "ar": "بيانات مضمنة",
+      "en": "inline data",
+      "meaning": "بيانات بتتكتب جوه الصفحة."
+    },
+    {
+      "ar": "نونس",
+      "en": "nonce",
+      "meaning": "رمز تحقق أمني."
+    }
+  ],
+  "analogy": {
+    "text": "السكربتات زي طوابير الشغل: فيه عامل لازم يجهز العدة قبل التاني. لو حمّلت السكربت اللي بيعتمد على jQuery قبل jQuery، الطابور بيقف.\n\nوتمرير البيانات زي تسليم ورقة: لازم مكتوبة بشكل آمن، مش أي حد يقدر يزوّد عليها.",
+    "examples": [
+      {
+        "scene": "طابور العمال",
+        "maps": "dependency order"
+      },
+      {
+        "scene": "تسليم ورقة مغلقة",
+        "maps": "wp_localize_script"
+      },
+      {
+        "scene": "توقيع الورقة",
+        "maps": "nonce"
+      }
+    ],
+    "diagram": "wp_enqueue_script(name, src, deps, ver, footer) → wp_localize_script → الصفحة → JS بيقرا البيانات.",
+    "limits": "التشبيه مش بيوضح إن WordPress بيدير طابور على مستوى الموقع كله: تحميل نفس السكربت مرتين بيتلغي تلقائيًا لو بنفس الاسم."
+  },
+  "what": "قواعد JavaScript في WordPress:\n\n- مسافات (مش tab)، semicolons، const/let بدل var.\n- === بدل ==.\n- wp_enqueue_script للتحميل، مع الاعتماديات والنسخة.\n- wp_localize_script أو wp_add_inline_script لتمرير بيانات PHP.\n- بادئة في أسماء المتغيرات العامة.\n- مسافات بادئة 4 في PHP و2 أو tab حسب المعايير في JS (WordPress بيستخدم tab).\n- تجنّب globals قدر الإمكان.",
+  "why": "أخطاء التحميل بتبوّظ الواجهة كلها: سكربت بيدور على jQuery مش موجود، أو نسخة قديمة من الكاش. والبيانات غير الآمنة بتفتح ثغرات XSS.\n\nوالمعايير بتمنع هذه المشاكل من البداية.",
+  "introduction": "الواجهة بقت جزء أساسي من أي إضافة، والدرس ده عن الجانب الآخر من الكود: إزاي تكتب وتحمل JavaScript بأسلوب WordPress الآمن، وتمرر له بيانات من PHP بدون ثغرات.",
+  "syntax": {
+    "code": "<?php\nadd_action('admin_enqueue_scripts', 'kotobi_admin_assets');\n\nfunction kotobi_admin_assets(string $hook): void\n{\n    if ('toplevel_page_kotobi' !== $hook) {\n        return;\n    }\n\n    wp_enqueue_script(\n        'kotobi-admin',\n        plugins_url('assets/js/admin.js', __FILE__),\n        ['jquery', 'wp-api-fetch'],\n        '1.0.0',\n        true\n    );\n\n    wp_localize_script('kotobi-admin', 'kotobiData', [\n        'ajaxUrl' => admin_url('admin-ajax.php'),\n        'nonce' => wp_create_nonce('kotobi_admin'),\n    ]);\n}",
+    "lang": "php",
+    "notes": [
+      "wp_enqueue_script مش وسم script.",
+      "اعتماديات صريحة.",
+      "النسخة للكاش.",
+      "true للتحميل في الفوتر.",
+      "nonce مع كل طلب AJAX."
+    ]
+  },
+  "examples": [
+    {
+      "title": "فحص نمط JS",
+      "difficulty": "medium",
+      "objective": "تكتشف مخالفات شائعة.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// فحص نمط كود JS: مسافات، semicolons، متغيرات\nfunction auditJs(array $lines): array\n{\n    $issues = [];\n\n    foreach ($lines as $i => $line) {\n        $n = $i + 1;\n        $trimmed = trim($line);\n\n        if ($trimmed === '' || str_starts_with($trimmed, '//')) {\n            continue;\n        }\n        if (str_contains($line, \"\\t\")) {\n            $issues[] = \"سطر $n: tab\";\n        }\n        if (!str_ends_with($trimmed, ';') && !str_ends_with($trimmed, '{') && !str_ends_with($trimmed, '}')) {\n            $issues[] = \"سطر $n: ناقص ;\";\n        }\n        if (preg_match('/\\bvar\\s+/', $line)) {\n            $issues[] = \"سطر $n: var بدل const/let\";\n        }\n        if (preg_match('/[^=!<>]==[^=]/', $line)) {\n            $issues[] = \"سطر $n: == بدل ===\";\n        }\n    }\n\n    return $issues;\n}\n\n$js = [\n    \"var total = 0;\",\n    \"\\tconst items = [];\",\n    \"if (total == 0) {\",\n    \"  total++;\",\n    \"}\",\n    \"return total\",\n];\n\nforeach (auditJs($js) as $issue) {\n    echo $issue . PHP_EOL;\n}\necho 'عدد الأسطر: ' . count($js) . PHP_EOL;",
+      "lines": [
+        [
+          "tab",
+          "مخالف."
+        ],
+        [
+          "semicolon",
+          "إلزامي."
+        ],
+        [
+          "var",
+          "قديم."
+        ],
+        [
+          "==",
+          "خطر."
+        ]
+      ],
+      "output": "سطر 1: var بدل const/let\nسطر 2: tab\nسطر 3: == بدل ===\nسطر 6: ناقص ;\nعدد الأسطر: 6",
+      "experiments": [
+        {
+          "change": "استخدم const",
+          "result": "تحذير var بيروح."
+        },
+        {
+          "change": "أضف ;",
+          "result": "تحذير السطر بيروح."
+        }
+      ]
+    },
+    {
+      "title": "ترتيب الاعتماديات",
+      "difficulty": "hard",
+      "objective": "تحل ترتيب التحميل وتكشف الدورات.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// ترتيب تحميل السكربتات والاعتماديات\nfunction resolveOrder(array $scripts): array\n{\n    $order = [];\n    $pending = $scripts;\n    $guard = 0;\n\n    while ($pending !== [] && $guard < 50) {\n        $guard++;\n        $progress = false;\n\n        foreach ($pending as $name => $deps) {\n            $ready = true;\n            foreach ($deps as $dep) {\n                if (!in_array($dep, $order, true) && isset($scripts[$dep])) {\n                    $ready = false;\n                }\n            }\n            if ($ready) {\n                $order[] = $name;\n                unset($pending[$name]);\n                $progress = true;\n            }\n        }\n\n        if (!$progress) {\n            return ['error' => 'اعتمادية دائرية: ' . implode(', ', array_keys($pending))];\n        }\n    }\n\n    return $order;\n}\n\n$scripts = [\n    'kotobi-admin' => ['jquery', 'kotobi-utils'],\n    'kotobi-utils' => [],\n    'jquery' => [],\n];\n\necho 'الترتيب: ' . implode(' → ', resolveOrder($scripts)) . PHP_EOL;\n\n$cyclic = [\n    'a' => ['b'],\n    'b' => ['a'],\n];\necho 'دائري: ' . json_encode(resolveOrder($cyclic), JSON_UNESCAPED_UNICODE) . PHP_EOL;",
+      "lines": [
+        [
+          "حلقة",
+          "حتى يستقر الترتيب."
+        ],
+        [
+          "فحص",
+          "كل الاعتماديات جاهزة."
+        ],
+        [
+          "دورة",
+          "كشف الاعتمادية الدائرية."
+        ],
+        [
+          "حد",
+          "منع حلقة لا نهائية."
+        ]
+      ],
+      "output": "الترتيب: kotobi-utils → jquery → kotobi-admin\nدائري: {\"error\":\"اعتمادية دائرية: a, b\"}",
+      "experiments": [
+        {
+          "change": "شيل kotobi-utils من الاعتماديات",
+          "result": "الترتيب بيتغير."
+        },
+        {
+          "change": "أضف دورة",
+          "result": "رسالة خطأ واضحة."
+        }
+      ]
+    },
+    {
+      "title": "بيانات آمنة لـJS",
+      "difficulty": "medium",
+      "objective": "تمرر بيانات بتشفير آمن.",
+      "lang": "php",
+      "run": true,
+      "runtime": "php",
+      "code": "<?php\ndeclare(strict_types=1);\n\n// تمرير بيانات PHP لـJS بأمان\nfunction buildInlineData(array $data, string $objectName): string\n{\n    $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);\n    return 'var ' . $objectName . ' = ' . $json . ';';\n}\n\n$data = [\n    'ajaxUrl' => 'https://example.com/wp-admin/admin-ajax.php',\n    'nonce' => 'abc123',\n    'labels' => ['save' => 'حفظ', 'cancel' => 'إلغاء'],\n    'html' => '<b>نص</b>',\n];\n\n$inline = buildInlineData($data, 'kotobiData');\necho $inline . PHP_EOL;\necho 'طول السكربت: ' . strlen($inline) . ' بايت' . PHP_EOL;\n\n$decoded = json_decode(substr($inline, strpos($inline, '=') + 1, -1), true);\necho 'عدد المفاتيح: ' . count($decoded) . PHP_EOL;",
+      "lines": [
+        [
+          "json_encode",
+          "تحويل."
+        ],
+        [
+          "JSON_HEX_TAG",
+          "منع إغلاق الوسوم."
+        ],
+        [
+          "اسم كائن",
+          "بادئة."
+        ],
+        [
+          "تحقق",
+          "فك التشفير."
+        ]
+      ],
+      "output": "var kotobiData = {\"ajaxUrl\":\"https://example.com/wp-admin/admin-ajax.php\",\"nonce\":\"abc123\",\"labels\":{\"save\":\"حفظ\",\"cancel\":\"إلغاء\"},\"html\":\"\\u003Cb\\u003Eنص\\u003C/b\\u003E\"};\nطول السكربت: 182 بايت\nعدد المفاتيح: 4",
+      "experiments": [
+        {
+          "change": "شيل JSON_HEX_TAG",
+          "result": "الوسوم بتبقى خام — خطر XSS."
+        },
+        {
+          "change": "أضف بيانات سرية",
+          "result": "متبعتش أسرار للواجهة."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "وسم script يدوي",
+      "lang": "php",
+      "wrong": "echo '<script src=\"...admin.js\"></script>';",
+      "whyWrong": "بيتخطى الطابور والاعتماديات والكاش.",
+      "error": "تحميل غير موثوق",
+      "right": "wp_enqueue_script('kotobi-admin', $url, ['jquery'], '1.0.0', true);",
+      "prevent": "استخدم enqueue دايمًا."
+    },
+    {
+      "title": "بدون اعتماديات",
+      "lang": "php",
+      "wrong": "wp_enqueue_script('kotobi-admin', $url);",
+      "whyWrong": "السكربت بيشتغل قبل jQuery.",
+      "error": "Uncaught ReferenceError",
+      "right": "wp_enqueue_script('kotobi-admin', $url, ['jquery'], '1.0.0', true);",
+      "prevent": "حدد الاعتماديات."
+    },
+    {
+      "title": "بيانات بلا تشفير",
+      "lang": "php",
+      "wrong": "wp_add_inline_script('kotobi-admin', 'var d = ' . json_encode($data));",
+      "whyWrong": "قيمة فيها </script> بتكسر الصفحة.",
+      "error": "XSS أو صفحة مكسورة",
+      "right": "wp_localize_script('kotobi-admin', 'kotobiData', $data);",
+      "prevent": "استخدم الدوال المخصصة."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "jQuery is not defined",
+      "meaning": "اعتمادية ناقصة.",
+      "fix": "أضف jquery."
+    },
+    {
+      "error": "السكربت مش بيتحمّل",
+      "meaning": "هوك غلط أو شرط الشاشة.",
+      "fix": "راجع admin_enqueue_scripts والـhook."
+    },
+    {
+      "error": "نسخة قديمة",
+      "meaning": "الكاش.",
+      "fix": "حدّث رقم النسخة."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "wp_enqueue_script.",
+      "اعتماديات.",
+      "رقم نسخة.",
+      "nonce للطلبات."
+    ],
+    "should": [
+      "شرط الشاشة.",
+      "بادئة في الأسماء.",
+      "=== بدل ==."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "wp_localize_script",
+      "b": "wp_add_inline_script",
+      "when": "الأول لبيانات منظمة؛ التاني لكود إضافي."
+    },
+    {
+      "a": "enqueue في الفوتر",
+      "b": "في الهيدر",
+      "when": "الفوتر أسرع للصفحة عادة."
+    }
+  ],
+  "exercises": [
+    {
+      "title": "تحميل",
+      "level": "easy",
+      "task": "حمّل سكربت يعتمد على jQuery.",
+      "hint": "wp_enqueue_script مع deps.",
+      "solution": "<?php\nwp_enqueue_script('kotobi-admin', plugins_url('assets/js/admin.js', __FILE__), ['jquery'], '1.0.0', true);",
+      "tests": [
+        "deps",
+        "نسخة"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "بيانات",
+      "level": "medium",
+      "task": "مرّر ajaxUrl وnonce للسكربت.",
+      "hint": "wp_localize_script.",
+      "solution": "<?php\nwp_localize_script('kotobi-admin', 'kotobiData', [\n    'ajaxUrl' => admin_url('admin-ajax.php'),\n    'nonce' => wp_create_nonce('kotobi_admin'),\n]);",
+      "tests": [
+        "nonce",
+        "اسم كائن"
+      ],
+      "lang": "php"
+    },
+    {
+      "title": "ترتيب",
+      "level": "hard",
+      "task": "اكتب دالة ترتب سكربتات حسب الاعتماديات.",
+      "hint": "حلقة حتى الاستقرار.",
+      "solution": "<?php\nfunction order(array $s): array {\n    $o = [];\n    while ($s) {\n        $moved = false;\n        foreach ($s as $n => $d) {\n            if (array_diff($d, $o) === []) { $o[] = $n; unset($s[$n]); $moved = true; }\n        }\n        if (!$moved) return ['error' => 'cycle'];\n    }\n    return $o;\n}",
+      "tests": [
+        "ترتيب",
+        "كشف دورة"
+      ],
+      "lang": "php"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه الطريقة الصح لتحميل سكربت؟",
+      "options": [
+        "وسم script يدوي",
+        "wp_enqueue_script",
+        "wp_head",
+        "echo"
+      ],
+      "answer": 1,
+      "whyRight": "بيدير الطابور والاعتماديات.",
+      "whyWrong": [
+        "بيتخطى الطابور.",
+        "الإجابة الصحيحة.",
+        "هوك مش تحميل.",
+        "طباعة خام."
+      ]
+    },
+    {
+      "type": "mcq",
+      "q": "إيه اللي بيمنع مشكلة jQuery is not defined؟",
+      "options": [
+        "نسخة أعلى",
+        "اعتمادية jquery",
+        "تحميل في الهيدر",
+        "nonce"
+      ],
+      "answer": 1,
+      "whyRight": "الاعتمادية بتضمن الترتيب.",
+      "whyWrong": [
+        "مش السبب.",
+        "الإجابة الصحيحة.",
+        "مش كفاية.",
+        "للأمان."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "تمرير أسرار للواجهة آمن لأنها في ملف JS.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "أي بيانات في الواجهة مكشوفة.",
+      "whyWrong": [
+        "مش صحيح.",
+        "الإجابة الصحيحة."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي بيحصل لو حمّلت نفس السكربت مرتين بنفس الاسم؟",
+      "options": [
+        "بيتحمّل مرتين",
+        "بيتحمّل مرة",
+        "خطأ",
+        "بيتمسح"
+      ],
+      "answer": 1,
+      "whyRight": "الطابور بيمنع التكرار.",
+      "whyWrong": [
+        "لأ.",
+        "الإجابة الصحيحة.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: لتمرير بيانات PHP لـJS نستخدم wp_localize____.",
+      "answer": "_script",
+      "whyRight": "wp_localize_script."
+    },
+    {
+      "type": "fix",
+      "q": "صلّح: سكربت بدون اعتمادية\nwp_enqueue_script('k', $url);",
+      "answer": "wp_enqueue_script('k', $url, ['jquery'], '1.0.0', true);",
+      "whyRight": "اعتماديات ونسخة."
+    }
+  ],
+  "miniProject": {
+    "title": "أصول كتبي",
+    "goal": "تحمّل سكربت وأنماط الإدارة ببيانات آمنة.",
+    "lang": "php",
+    "deliverable": "includes/assets.php.",
+    "requirements": [
+      "تحميل بس في شاشة الإضافة.",
+      "اعتماديات jquery.",
+      "بيانات ajax وnonce.",
+      "أنماط منفصلة.",
+      "نسخة من ثابت."
+    ],
+    "steps": [
+      "سجّل الهوك.",
+      "افحص الشاشة.",
+      "حمّل السكربت.",
+      "مرّر البيانات.",
+      "حمّل الأنماط."
+    ],
+    "starter": "<?php\nadd_action('admin_enqueue_scripts', 'kotobi_assets');\n",
+    "solution": "<?php\nadd_action('admin_enqueue_scripts', 'kotobi_assets');\n\nfunction kotobi_assets(string $hook): void\n{\n    if ('toplevel_page_kotobi' !== $hook) {\n        return;\n    }\n\n    wp_enqueue_style(\n        'kotobi-admin',\n        plugins_url('assets/css/admin.css', __FILE__),\n        [],\n        KOTOBI_VERSION\n    );\n\n    wp_enqueue_script(\n        'kotobi-admin',\n        plugins_url('assets/js/admin.js', __FILE__),\n        ['jquery'],\n        KOTOBI_VERSION,\n        true\n    );\n\n    wp_localize_script('kotobi-admin', 'kotobiData', [\n        'ajaxUrl' => admin_url('admin-ajax.php'),\n        'nonce' => wp_create_nonce('kotobi_admin'),\n        'i18n' => [\n            'saving' => 'جارٍ الحفظ',\n            'saved' => 'تم الحفظ',\n        ],\n    ]);\n}",
+    "solutionNotes": "شرط الشاشة بيمنع تحميل غير ضروري، والبيانات كلها منظمة تحت اسم واحد ببادئة.",
+    "improvements": [
+      "أضف نسخة مصغرة.",
+      "أضف تحميل للواجهة.",
+      "أضف CSP متوافق."
+    ]
+  },
+  "summary": [
+    "enqueue مش وسم يدوي.",
+    "اعتماديات صريحة.",
+    "wp_localize_script.",
+    "nonce مع AJAX.",
+    "نسخة للكاش."
+  ],
+  "checklist": [
+    "أسجّل الهوك.",
+    "أحدد الاعتماديات.",
+    "أمرر البيانات.",
+    "أحمي الطلبات."
+  ],
+  "glossary": [
+    {
+      "ar": "تحميل",
+      "en": "enqueue",
+      "meaning": "تسجيل وتحميل."
+    },
+    {
+      "ar": "اعتمادية",
+      "en": "dependency",
+      "meaning": "شرط ترتيب."
+    },
+    {
+      "ar": "نونس",
+      "en": "nonce",
+      "meaning": "رمز تحقق."
+    }
+  ],
+  "references": [
+    {
+      "title": "WordPress — JavaScript Coding Standards",
+      "url": "https://developer.wordpress.org/coding-standards/wordpress-coding-standards/javascript/"
+    },
+    {
+      "title": "WordPress — wp_enqueue_script",
+      "url": "https://developer.wordpress.org/reference/functions/wp_enqueue_script/"
+    },
+    {
+      "title": "WordPress — wp_localize_script",
+      "url": "https://developer.wordpress.org/reference/functions/wp_localize_script/"
+    }
+  ],
+  "nextLessonId": "wordpress_plugins_roadmap/coding_standards/css_standards",
+  "nextNote": "الدرس الجاي عن معايير CSS في WordPress.",
+  "contentVersion": "3.0"
+}
