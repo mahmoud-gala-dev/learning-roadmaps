@@ -1,8 +1,33 @@
 # 11 — Final technical report (EN)
 
 Updated: 2026-12-21 · Branch: `feature/learning-roadmaps-v3-content-rewrite`
-Status: **INCOMPLETE** (brief §20) — the system is built and proven; the content rewrite has covered 7 of 1014
-lessons and continues in scheduled batches on the same branch.
+Status: **INCOMPLETE** (brief §20) — the system is built and proven; the content rewrite has covered **233 of
+1014 lessons (22.98%)** and continues in batches on the same branch. Every number below is read from
+`reports/06-CONTENT-REWRITE-PROGRESS.json` and `reports/07-code-validation.json` at the time of writing.
+
+### Current state
+
+| Metric | Value |
+|---|---|
+| Lessons rewritten | 233 / 1014 (22.98%) |
+| Lessons still on the old content | 781 |
+| Code examples authored | 938 |
+| Examples executed here and output-verified | 476 |
+| Examples not executed (conceptual or non-executable runtime) | 462 |
+| Exercises | 835 |
+| Assessment questions | 1162 |
+| Mini projects with reference solutions | 233 |
+| Documented mistakes / comparisons / debugging entries | 651 / 652 / 590 |
+| Validator errors | 0 |
+| Headless-Chrome renders passing | 233 / 233 lessons, 18 sections each |
+| Structural scorecard | average 95 / 100, 0 lessons under 90 |
+
+Per roadmap (complete / total): JavaScript 68/98, React 60/97, Django+Git 63/134, Next.js 42/95,
+Laravel 0/126, PHP 0/111, Node.js 0/105, WordPress Plugins 0/118.
+
+Execution split by language, so "executed" is never inflated: JavaScript examples run under node, Python
+examples under python3, PHP examples under the PHP runner when a php binary exists; anything marked
+`run: false` is conceptual and is reported as not executed, never as tested.
 
 ## 1. What was wrong with the old version
 
