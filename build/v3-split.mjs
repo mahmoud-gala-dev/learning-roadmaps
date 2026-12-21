@@ -114,6 +114,34 @@ out = out.replace(anchor, LOADER + '\n' + anchor);
 fs.writeFileSync(path.join(OUT, 'index.html'), out);
 
 const kb = n => (n / 1024).toFixed(0) + ' KB';
+// --- QA-lite page: same app, legacy lesson text stripped ---
+// Chrome pays the parse cost of the inline legacy data (EXPL/EXMP, ~4 MB) on every render, which
+// makes rendering 1000 lessons for QA take hours. The QA page drops that payload: it is only used
+// by the render test, never shipped.
+function stripLiteral(html, name) {
+  const at = html.indexOf('const ' + name + '=');
+  if (at < 0) return html;
+  const start = html.indexOf('=', at) + 1;
+  let i = start, depth = 0, q = null, esc = false;
+  for (; i < html.length; i++) {
+    const c = html[i];
+    if (q) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === q) q = null; continue; }
+    if (c === '"' || c === "'" || c === '`') q = c;
+    else if (c === '{' || c === '[') depth++;
+    else if (c === '}' || c === ']') { depth--; if (!depth) { i++; break; } }
+  }
+  const empty = html[start] === '{' ? '{}' : '[]';
+  return html.slice(0, start) + empty + html.slice(i);
+}
+let qa = out;
+qa = stripLiteral(qa, 'EXPL');
+qa = stripLiteral(qa, 'EXMP');
+const QA = path.join(ROOT, 'dist-qa');
+fs.mkdirSync(QA, { recursive: true });
+fs.cpSync(path.join(OUT, 'v3-data'), path.join(QA, 'v3-data'), { recursive: true });
+fs.writeFileSync(path.join(QA, 'index.html'), qa);
+console.log(`  qa page         ${kb(Buffer.byteLength(qa))} (legacy text stripped, render test only)`);
+
 console.log(`split build: ${OUT}`);
 console.log(`  index.html      ${kb(Buffer.byteLength(out))} (was ${kb(Buffer.byteLength(html))})`);
 console.log(`  v3-data/        ${kb(dataBytes)} across ${manifest.roadmaps.length} roadmaps`);

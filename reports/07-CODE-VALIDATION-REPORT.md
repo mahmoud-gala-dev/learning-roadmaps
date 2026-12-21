@@ -1,14 +1,18 @@
 # Code example validation
 
-Generated: 2026-12-21T21:09:31.513Z
+Generated: 2026-12-21T21:19:25.976Z
 
 | metric | count |
 |---|---|
-| executed | 737 |
-| passed | 737 |
-| failed | 0 |
-| not executed | 1008 |
+| executed | 848 |
+| passed | 846 |
+| failed | 2 |
+| not executed | 1134 |
 
+- **mismatch** django_roadmap/testing_basics/unittest example 3 — got: تهيئة
+تنظيف
+True — expected: تهيئة\nتنظيف\nTrue
+- **mismatch** django_roadmap/testing_basics/unittest example 5 — expected: الاختباران بينجحوا بأي ترتيب.
 - **skipped** php_roadmap/access_modifiers/private example 1 (runtime php not executed here)
 - **skipped** php_roadmap/access_modifiers/private example 2 (runtime php not executed here)
 - **skipped** php_roadmap/access_modifiers/private example 3 (runtime php not executed here)

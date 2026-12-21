@@ -61,10 +61,7 @@ let DIST_PORT = 0, distServer = null;
 if (DIST) {
   const { spawn, execFileSync: ef } = await import('child_process');
   ef(process.execPath, [path.join(ROOT, 'build/v3-split.mjs')], { stdio: 'ignore' });
-  DIST_PORT = 8900 + Math.floor(Math.random() * 90);
-  distServer = spawn('python3', ['-m', 'http.server', String(DIST_PORT), '--bind', '127.0.0.1'], { cwd: path.join(ROOT, 'dist'), stdio: 'ignore' });
-  await new Promise(r => setTimeout(r, 800));
-  process.on('exit', () => { try { distServer.kill('SIGKILL'); } catch {} });
+  DIST_PORT = 0;
 }
 
 // concurrent render: each lesson gets its own chrome profile; CONC at a time
@@ -76,13 +73,15 @@ const run = promisify(execFile);
 async function checkOne(ek) {
   const pos = indexOf(ek);
   if (!pos) return { ek, error: 'not in inventory' };
+  // dist mode renders the QA page (split data, legacy text stripped) straight from disk: no
+  // local http server, because a single-threaded one made every render slower than the parse it saved.
   const url = DIST
-    ? `http://127.0.0.1:${DIST_PORT}/index.html#` + pos[0] + '/L' + pos[1]
+    ? 'file://' + path.join(ROOT, 'dist-qa/index.html') + '#' + pos[0] + '/L' + pos[1]
     : 'file://' + path.join(ROOT, 'index.html') + '#' + pos[0] + '/L' + pos[1];
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'v3t-'));
   let dom = '';
   try {
-    const r = await run(chrome, ['--headless=new', '--disable-gpu', '--no-sandbox', '--user-data-dir=' + prof, '--virtual-time-budget=6000', '--dump-dom', url], { encoding: 'utf8', timeout: 90000, maxBuffer: 128 * 1024 * 1024 });
+    const r = await run(chrome, ['--headless=new', '--disable-gpu', '--no-sandbox', '--user-data-dir=' + prof, '--virtual-time-budget=2500', '--dump-dom', url], { encoding: 'utf8', timeout: 90000, maxBuffer: 128 * 1024 * 1024 });
     dom = r.stdout;
   } catch (e) { return { ek, error: 'chrome failed ' + e.message }; }
   const missing = HEADS.filter(h => !dom.includes(h));
