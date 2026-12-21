@@ -14,7 +14,8 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const args = process.argv.slice(2);
 const ALL = args.includes('--all');
-const LIMIT = ALL ? 10000 : +(args[args.indexOf('--limit') + 1] || 12);
+const ONLY = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
+const LIMIT = ALL || ONLY ? 10000 : +(args[args.indexOf('--limit') + 1] || 12);
 
 const results = { scripts: [], lessons: [], errors: [] };
 
@@ -31,7 +32,7 @@ while ((m = re.exec(html))) {
 const v3m = /\/\*V3-DATA:BEGIN\*\/const V3=([\s\S]*?);\/\*V3-DATA:END\*\//.exec(html);
 const V3 = v3m ? JSON.parse(v3m[1]) : {};
 const keys = Object.keys(V3);
-const sample = keys.slice(0, LIMIT);
+const sample = ONLY ? keys.filter(k => k.includes(ONLY)) : keys.slice(0, LIMIT);
 const HEADS = ['مقدمة الدرس', 'المتطلبات السابقة', 'أهداف التعلم', 'ما هو المفهوم؟', 'لماذا نحتاج إليه؟', 'تشبيهات من الحياة', 'مصطلحات الدرس', 'الصيغة (Syntax)', 'أمثلة الكود وشرحها سطر بسطر', 'الأخطاء الشائعة', 'تصحيح الأخطاء', 'أفضل الممارسات', 'مقارنات', 'تمارين عملية', 'اختبر فهمك', 'مشروع صغير', 'الملخص', 'قاموس المصطلحات والمراجع'];
 
 const DATA = eval('(' + (function block(i) { let d = 0, j = i, q = null, e = false; for (; j < html.length; j++) { const c = html[j]; if (q) { if (e) e = false; else if (c === '\\') e = true; else if (c === q) q = null; } else { if (c === '"' || c === "'") q = c; else if (c === '[' || c === '{') d++; else if (c === ']' || c === '}') { d--; if (!d) { j++; break; } } } } return html.slice(i, j); })(/const DATA\s*=\s*([\[{])/.exec(html).index + /const DATA\s*=\s*([\[{])/.exec(html)[0].length - 1) + ')');
