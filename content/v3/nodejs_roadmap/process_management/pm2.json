@@ -1,0 +1,430 @@
+{
+  "id": "nodejs_roadmap/process_management/pm2",
+  "roadmapId": "nodejs_roadmap",
+  "sectionId": "nodejs_deployment",
+  "topicId": "process_management",
+  "lessonId": "pm2",
+  "slug": "pm2",
+  "titleAr": "إدارة العمليات بـPM2",
+  "titleEn": "PM2",
+  "difficulty": "advanced",
+  "level": 6,
+  "estimatedMinutes": 30,
+  "prerequisites": [
+    "nodejs_roadmap/caching/cache_strategies"
+  ],
+  "objectives": [
+    "تعرف دور مدير العمليات.",
+    "تشغّل نسخًا متعددة.",
+    "تضبط ملف ecosystem.",
+    "تعمل إعادة تحميل بدون انقطاع.",
+    "تضبط حدود الذاكرة."
+  ],
+  "introduction": "في الإنتاج، السيرفر لازم يفضل شغال: لو العملية وقعت ترجع، ولو الذاكرة زادت تعيد التشغيل، ولو عايز تستخدم كل الأنوية تشغّل نسخًا. PM2 أشهر مدير عمليات لـNode.\n\nالأمثلة هنا بتنفذ عمليات حقيقية بـchild_process، ومشرف صغير بديل عن PM2 نفسه (PM2 مش مثبت في بيئة الشرح). الأوامر والشكل زي اللي هتستخدمه مع PM2.",
+  "what": "الأوامر:\n\npm2 start app.js: تشغيل.\npm2 start ecosystem.config.js: تشغيل بإعداد.\npm2 list: الحالة.\npm2 logs: السجلات.\npm2 restart all: إعادة تشغيل.\npm2 reload all: إعادة تحميل بدون توقف.\npm2 delete: إيقاف وحذف.\n\nوالإعدادات: instances، exec_mode، max_memory_restart، env.",
+  "termEn": "process manager",
+  "why": "الموقع اللي بيسقط لما العملية تقع محتاج إشرافًا. وPM2 بيوفر إعادة تشغيل تلقائية، وتشغيل نسخ متعددة (cluster)، وإعادة تحميل تدريجية.\n\nوmax_memory_restart بيمنع تسريب ذاكرة من إنهاء السيرفر.",
+  "analogy": {
+    "text": "فكّر في PM2 كمشرف ورشة: لو عامل تعب أو وقع، يجيب غيره فورًا، ولو الورشة كبيرة يوزع الشغل على كام عامل، ولو عايز توقف خط إنتاج ما بتقفلش الورشة كلها.\n\nوده الفرق بين restart وreload.",
+    "examples": [
+      {
+        "scene": "عامل بديل فورًا.",
+        "maps": "restart تلقائي."
+      },
+      {
+        "scene": "عمال على نفس الخط.",
+        "maps": "cluster."
+      },
+      {
+        "scene": "تغيير خط بدون توقف.",
+        "maps": "reload."
+      }
+    ],
+    "diagram": "pm2 -> [app instance 1, instance 2, ...] -> logs / metrics",
+    "limits": "PM2 مش بديل عن Docker أو Kubernetes في التوزيع. والسجلات لازم توجّه. وإعادة التحميل محتاجة تطبيقًا يقبل الإشارة."
+  },
+  "terms": [
+    {
+      "ar": "مدير عمليات",
+      "en": "process manager",
+      "meaning": "يشرف على التشغيل."
+    },
+    {
+      "ar": "نسخ",
+      "en": "instances",
+      "meaning": "عدد العمليات."
+    },
+    {
+      "ar": "إعادة تحميل",
+      "en": "reload",
+      "meaning": "تبديل بدون توقف."
+    },
+    {
+      "ar": "حد ذاكرة",
+      "en": "memory limit",
+      "meaning": "إعادة تشغيل عند التجاوز."
+    }
+  ],
+  "syntax": {
+    "code": "module.exports = {\n  apps: [{\n    name: \"api\",\n    script: \"./server.js\",\n    instances: \"max\",\n    exec_mode: \"cluster\",\n    max_memory_restart: \"300M\",\n    env: { NODE_ENV: \"production\", PORT: 3000 }\n  }]\n};",
+    "lang": "js",
+    "notes": [
+      "name للتعريف.",
+      "instances عدد النسخ.",
+      "exec_mode cluster.",
+      "env للمتغيرات."
+    ]
+  },
+  "examples": [
+    {
+      "title": "إعادة تشغيل بعد الخروج",
+      "difficulty": "medium",
+      "objective": "تشرف على عملية حقيقية.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "setup": "بدون حزم — child_process من Node المدمجة، مشرف صغير بديل عن PM2",
+      "code": "const { spawn } = require(\"node:child_process\");\n\nlet restarts = 0;\nconst maxRestarts = 2;\n\nconst start = () => {\n  const child = spawn(process.execPath, [\"-e\", \"process.exit(1)\"], { stdio: \"ignore\" });\n  child.on(\"exit\", (code) => {\n    console.log(\"خرج بكود:\", code);\n    if (restarts < maxRestarts) {\n      restarts += 1;\n      console.log(\"إعادة تشغيل:\", restarts);\n      start();\n    } else {\n      console.log(\"توقف نهائي بعد\", restarts, \"محاولات\");\n    }\n  });\n};\n\nstart();",
+      "lines": [
+        [
+          "spawn",
+          "تشغيل عملية."
+        ],
+        [
+          "exit",
+          "مراقبة الخروج."
+        ],
+        [
+          "maxRestarts",
+          "سقف المحاولات."
+        ]
+      ],
+      "output": "خرج بكود: 1\nإعادة تشغيل: 1\nخرج بكود: 1\nإعادة تشغيل: 2\nخرج بكود: 1\nتوقف نهائي بعد 2 محاولات",
+      "experiments": [
+        {
+          "change": "اجعل maxRestarts = 0",
+          "result": "يتوقف بعد أول خروج."
+        },
+        {
+          "change": "اجعل الخروج بكود 0",
+          "result": "لسه هيعيد التشغيل لأن السكربت بيخرج دايمًا."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "ملف ecosystem",
+      "difficulty": "medium",
+      "objective": "تتحقق من إعداد قبل التشغيل.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "setup": "بدون حزم — كائن JS بديل عن ملف ecosystem.config.js",
+      "code": "const config = {\n  apps: [\n    {\n      name: \"api\",\n      script: \"./server.js\",\n      instances: \"max\",\n      exec_mode: \"cluster\",\n      max_memory_restart: \"300M\",\n      env: { NODE_ENV: \"production\", PORT: \"3000\" }\n    }\n  ]\n};\n\nconst validate = (c) => {\n  const errors = [];\n  for (const app of c.apps) {\n    if (!app.name) errors.push(\"name مطلوب\");\n    if (!app.script) errors.push(\"script مطلوب\");\n    if (app.exec_mode === \"cluster\" && !app.instances) errors.push(\"cluster يحتاج instances\");\n    if (app.max_memory_restart && !/^\\d+[MG]$/.test(app.max_memory_restart)) errors.push(\"max_memory_restart غير صالح\");\n  }\n  return errors;\n};\n\nconsole.log(validate(config).length);\nconsole.log(validate({ apps: [{ name: \"x\", exec_mode: \"cluster\" }] }).join(\" | \"));\nconsole.log(config.apps[0].env.NODE_ENV);",
+      "lines": [
+        [
+          "apps",
+          "قائمة التطبيقات."
+        ],
+        [
+          "validate",
+          "فحص الحقول."
+        ],
+        [
+          "regex",
+          "فحص الذاكرة."
+        ]
+      ],
+      "output": "0\nscript مطلوب | cluster يحتاج instances\nproduction",
+      "experiments": [
+        {
+          "change": "شيل name",
+          "result": "خطأ إلزامي."
+        },
+        {
+          "change": "اكتب 300MB",
+          "result": "يفشل الفحص."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "إعادة تحميل تدريجية",
+      "difficulty": "hard",
+      "objective": "تبدل النسخ على دفعات.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "setup": "بدون حزم — دوال JS فقط، محاكاة سلوك reload",
+      "code": "const instances = [\n  { id: 1, state: \"online\" },\n  { id: 2, state: \"online\" },\n  { id: 3, state: \"online\" }\n];\n\nconst reload = (list, batch = 1) => {\n  const steps = [];\n  for (let i = 0; i < list.length; i += batch) {\n    const group = list.slice(i, i + batch);\n    group.forEach((inst) => { inst.state = \"reloading\"; });\n    steps.push(group.map((inst) => inst.id).join(\",\"));\n    group.forEach((inst) => { inst.state = \"online\"; });\n  }\n  return steps;\n};\n\nconsole.log(reload(instances, 1).join(\" | \"));\nconsole.log(instances.every((i) => i.state === \"online\"));\nconsole.log(reload(instances, 2).join(\" | \"));",
+      "lines": [
+        [
+          "batch",
+          "حجم الدفعة."
+        ],
+        [
+          "reloading",
+          "حالة انتقالية."
+        ],
+        [
+          "online",
+          "رجوع للخدمة."
+        ]
+      ],
+      "output": "1 | 2 | 3\ntrue\n1,2 | 3",
+      "experiments": [
+        {
+          "change": "batch = 3",
+          "result": "كل النسخ مرة واحدة، انقطاع."
+        },
+        {
+          "change": "batch = 1",
+          "result": "أبطأ وأأمن."
+        }
+      ],
+      "related": []
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "تشغيل كل النسخ بـfork",
+      "lang": "js",
+      "wrong": "instances: 4,\nexec_mode: \"fork\"",
+      "whyWrong": "أربع عمليات على منفذ واحد تفشل.",
+      "error": "EADDRINUSE.",
+      "right": "instances: 4,\nexec_mode: \"cluster\"",
+      "prevent": "cluster عند تعدد النسخ."
+    },
+    {
+      "title": "إعادة تشغيل بلا سقف",
+      "lang": "js",
+      "wrong": "setInterval(() => spawn(process.execPath, [\"app.js\"]), 100);",
+      "whyWrong": "حلقة تشغيل لا نهائية عند عطل دائم.",
+      "error": "استهلاك موارد.",
+      "right": "const maxRestarts = 5;",
+      "prevent": "سقف وتراجع."
+    },
+    {
+      "title": "سجلات على الشاشة فقط",
+      "lang": "js",
+      "wrong": "pm2 start app.js",
+      "whyWrong": "السجلات مش محفوظة ولا مقسمة.",
+      "error": "فقدان سجلات.",
+      "right": "pm2 start app.js --log-date-format \"YYYY-MM-DD HH:mm\" --output logs/out.log",
+      "prevent": "ملفات سجلات وrotation."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "EADDRINUSE",
+      "meaning": "نسختان على نفس المنفذ.",
+      "fix": "cluster أو منفذ مختلف."
+    },
+    {
+      "error": "إعادة تشغيل متكررة",
+      "meaning": "خطأ عند الإقلاع.",
+      "fix": "اقرأ السجلات أولًا."
+    },
+    {
+      "error": "الذاكرة تكبر",
+      "meaning": "تسريب.",
+      "fix": "max_memory_restart + تحليل."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "ملف ecosystem في المستودع.",
+      "cluster مع instances.",
+      "حد ذاكرة."
+    ],
+    "should": [
+      "سجلات بملفات.",
+      "reload بدل restart.",
+      "مراقبة الحالة."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "restart",
+      "b": "reload",
+      "when": "الأول بتوقف قصير، والتاني بدون توقف."
+    },
+    {
+      "a": "PM2",
+      "b": "Docker",
+      "when": "الأول إشراف داخل الخادم، والتاني تغليف ونشر."
+    },
+    {
+      "a": "fork",
+      "b": "cluster",
+      "when": "الأول عملية واحدة، والتاني نسخ تتشارك المنفذ."
+    }
+  ],
+  "exercises": [
+    {
+      "level": "easy",
+      "task": "اكتب ملف ecosystem لتطبيق بمنفذ 3000.",
+      "hint": "apps",
+      "lang": "js",
+      "solution": "module.exports = { apps: [{ name: \"api\", script: \"./server.js\", env: { PORT: 3000 } }] };"
+    },
+    {
+      "level": "medium",
+      "task": "شغّل 4 نسخ على المنفذ نفسه.",
+      "hint": "cluster",
+      "lang": "js",
+      "solution": "module.exports = { apps: [{ name: \"api\", script: \"./server.js\", instances: 4, exec_mode: \"cluster\" }] };"
+    },
+    {
+      "level": "hard",
+      "task": "أضف إعادة تشغيل عند تجاوز 300 ميجا.",
+      "hint": "max_memory_restart",
+      "lang": "js",
+      "solution": "module.exports = { apps: [{ name: \"api\", script: \"./server.js\", max_memory_restart: \"300M\" }] };"
+    },
+    {
+      "level": "real",
+      "task": "اقرأ سجلات آخر 100 سطر لأخطاء تطبيقك.",
+      "hint": "logs",
+      "lang": "js",
+      "solution": "const { execFileSync } = require(\"node:child_process\");\nconst out = execFileSync(\"pm2\", [\"logs\", \"api\", \"--lines\", \"100\", \"--nostream\"], { encoding: \"utf8\" });\nconsole.log(out.split(\"\\n\").filter((l) => l.includes(\"Error\")).length);"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه الفرق الأساسي بين restart وreload؟",
+      "options": [
+        "مفيش",
+        "reload بدون توقف",
+        "restart أسرع",
+        "reload للكل"
+      ],
+      "answer": 1,
+      "whyRight": "reload تدريجي.",
+      "whyWrong": [
+        "لأ.",
+        "صح.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "cluster يسمح بنسخ متعددة على نفس المنفذ.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 0,
+      "whyRight": "صح.",
+      "whyWrong": [
+        "صح.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي يحصل لو instances = 4 وexec_mode = fork؟",
+      "options": [
+        "يعمل",
+        "EADDRINUSE",
+        "بطء",
+        "لا شيء"
+      ],
+      "answer": 1,
+      "whyRight": "تعارض منفذ.",
+      "whyWrong": [
+        "لأ.",
+        "صح.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: ____ = \"300M\" لإعادة التشغيل عند تجاوز الذاكرة",
+      "answer": 0,
+      "options": [],
+      "whyRight": "max_memory_restart.",
+      "modelAnswer": "max_memory_restart = \"300M\""
+    },
+    {
+      "type": "explain",
+      "q": "اشرح ليه مدير العمليات مهم في الإنتاج.",
+      "answer": 0,
+      "whyRight": "لأنه يعيد التشغيل تلقائيًا ويشغّل نسخًا ويحفظ السجلات بدون تدخل يدوي.",
+      "options": [],
+      "modelAnswer": "بدون مدير عمليات، أي خطأ غير معالج بيوقف الخدمة لحد ما حد يلاحظ ويعيد التشغيل يدويًا، وده وقت توقف حقيقي. المدير بيراقب الخروج ويعيد التشغيل بسقف، ويوزع الحمل على نسخ متعددة، ويحفظ السجلات للمراجعة. كمان بيسمح بإعادة تحميل تدريجية عند النشر بدل توقف كامل."
+    }
+  ],
+  "miniProject": {
+    "title": "مشرف عمليات",
+    "goal": "تبني مشرفًا يعيد التشغيل بسقف.",
+    "requirements": [
+      "تشغيل عملية.",
+      "مراقبة الخروج.",
+      "سقف محاولات.",
+      "حالة واضحة."
+    ],
+    "steps": [
+      "شغّل بـspawn.",
+      "راقب exit.",
+      "أعد التشغيل بتراجع.",
+      "اسجل الحالة."
+    ],
+    "lang": "js",
+    "starter": "const { spawn } = require(\"node:child_process\");\n// اكتب المشرف",
+    "solution": "const { spawn } = require(\"node:child_process\");\n\nconst makeSupervisor = ({ script, maxRestarts = 3, backoffMs = 20 }) => {\n  const state = { restarts: 0, status: \"starting\" };\n  const run = () => {\n    const child = spawn(process.execPath, [\"-e\", script], { stdio: \"ignore\" });\n    state.status = \"online\";\n    child.on(\"exit\", (code) => {\n      state.status = \"exited\";\n      if (code === 0) {\n        state.status = \"stopped\";\n        return;\n      }\n      if (state.restarts >= maxRestarts) {\n        state.status = \"errored\";\n        return;\n      }\n      state.restarts += 1;\n      setTimeout(run, backoffMs);\n    });\n  };\n  return { state, run };\n};\n\nconst good = makeSupervisor({ script: \"process.exit(0)\" });\ngood.run();\nconst bad = makeSupervisor({ script: \"process.exit(1)\" });\nbad.run();\n\nsetTimeout(() => {\n  console.log(good.state.status, good.state.restarts);\n  console.log(bad.state.status, bad.state.restarts);\n}, 300);",
+    "solutionNotes": "العملية اللي بتخرج بكود 0 بتتوقف، واللي بتفشل بتتعاد بسقف 3 محاولات، وبعدها الحالة errored.",
+    "improvements": [
+      "استخدم PM2 الحقيقي.",
+      "أضف سجلات.",
+      "أضف قياس ذاكرة.",
+      "أضف إشارات إيقاف."
+    ],
+    "deliverable": "ملف supervisor.js + مخرجات التشغيل."
+  },
+  "summary": [
+    "PM2 يدير العمليات.",
+    "cluster للنسخ المتعددة.",
+    "ecosystem ملف الإعداد.",
+    "reload بدون توقف.",
+    "حد ذاكرة يمنع التسريب."
+  ],
+  "checklist": [
+    "أكتب ecosystem.",
+    "أستخدم cluster.",
+    "أضيف حد ذاكرة.",
+    "أقرأ السجلات."
+  ],
+  "glossary": [
+    {
+      "ar": "نسخة",
+      "en": "instance",
+      "meaning": "عملية."
+    },
+    {
+      "ar": "إعادة تحميل",
+      "en": "reload",
+      "meaning": "تبديل تدريجي."
+    },
+    {
+      "ar": "مجموعة",
+      "en": "cluster",
+      "meaning": "نسخ تتشارك المنفذ."
+    }
+  ],
+  "references": [
+    {
+      "title": "PM2 — Quick start",
+      "url": "https://pm2.keymetrics.io/docs/usage/quick-start/"
+    },
+    {
+      "title": "PM2 — Cluster mode",
+      "url": "https://pm2.keymetrics.io/docs/usage/cluster-mode/"
+    }
+  ],
+  "nextLessonId": "nodejs_roadmap/process_management/docker",
+  "contentVersion": "3.0"
+}
