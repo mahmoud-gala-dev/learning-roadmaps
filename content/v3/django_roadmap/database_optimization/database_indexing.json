@@ -85,26 +85,26 @@
    "objective": "أساسي.",
    "lang": "python",
    "setup": null,
-   "code": "class Product(models.Model):\n    sku = models.CharField(max_length=40, db_index=True)",
+   "code": "import os\nimport sqlite3\n\ndb = sqlite3.connect(os.environ[\"NOUR_DB\"])\n\nprint(\"الفهارس الموجودة على store_product:\")\nfor row in db.execute(\"PRAGMA index_list('store_product')\"):\n    print(\" \", row[1], \"| unique:\", row[2])\n\nprint(\"بحث بالـ sku:\")\nfor row in db.execute(\"EXPLAIN QUERY PLAN SELECT * FROM store_product WHERE sku = 'SKU-1001'\"):\n    print(\" \", row[-1])\n\nprint(\"بحث بالوصف (مفيش فهرس):\")\nfor row in db.execute(\"EXPLAIN QUERY PLAN SELECT * FROM store_product WHERE description = 'x'\"):\n    print(\" \", row[-1])",
    "lines": [
     [
-     "db_index",
-     "فهرس."
+     "db_index=True",
+     "بيولّد فهرس على العمود في الترحيل."
     ],
     [
-     "الاستعلام",
-     "filter(sku=...)."
+     "PRAGMA index_list",
+     "بيوري الفهارس الفعلية على الجدول."
     ],
     [
-     "الفايدة",
-     "بحث سريع."
+     "SEARCH ... USING INDEX",
+     "القاعدة استخدمت الفهرس."
     ],
     [
-     "الحذر",
-     "كتابة أبطأ قليلًا."
+     "SCAN",
+     "مسح كامل للجدول، وده اللي بيتحسن بالفهرس."
     ]
    ],
-   "output": "بحث بالـ SKU سريع.",
+   "output": "الفهارس الموجودة على store_product:\n  idx_product_sku | unique: 0\n  store_product_category_id_574bae65 | unique: 0\n  sqlite_autoindex_store_product_2 | unique: 1\n  sqlite_autoindex_store_product_1 | unique: 1\nبحث بالـ sku:\n  SEARCH store_product USING INDEX sqlite_autoindex_store_product_2 (sku=?)\nبحث بالوصف (مفيش فهرس):\n  SCAN store_product",
    "experiments": [
     [
      "تفلتر على حقل بلا فهرس",
@@ -116,7 +116,7 @@
     ]
    ],
    "related": [],
-   "run": false,
+   "run": true,
    "runtime": "python"
   },
   {
@@ -125,26 +125,26 @@
    "objective": "ترتيب الحقول.",
    "lang": "python",
    "setup": null,
-   "code": "class Meta:\n    indexes = [\n        models.Index(fields=[\"category\", \"-created_at\"], name=\"cat_created_idx\"),\n    ]",
+   "code": "import os\nimport sqlite3\n\ndb = sqlite3.connect(os.environ[\"NOUR_DB\"])\ndb.execute(\"CREATE INDEX IF NOT EXISTS cat_created_idx ON store_product(category_id, created_at DESC)\")\n\nfor row in db.execute(\"\"\"EXPLAIN QUERY PLAN\nSELECT id, name FROM store_product\nWHERE category_id = 1\nORDER BY created_at DESC\nLIMIT 20\"\"\"):\n    print(row[-1])",
    "lines": [
     [
-     "category أولًا",
-     "الفلترة."
+     "fields=[category, -created_at]",
+     "ترتيب الحقول هو ترتيب الاستعلام."
     ],
     [
-     "created_at",
-     "الترتيب."
+     "category_id الأول",
+     "الفلترة بتبدأ بيه، فلازم يبقى أول حقل."
     ],
     [
-     "name",
-     "معرّف."
+     "created_at DESC",
+     "نفس اتجاه الترتيب في الاستعلام."
     ],
     [
-     "الفايدة",
-     "استعلام واحد."
+     "LIMIT 20",
+     "الفهرس بيرجّع أول 20 صف من غير ترتيب إضافي."
     ]
    ],
-   "output": "فلترة بالفئة وترتيب بالتاريخ.",
+   "output": "SEARCH store_product USING INDEX cat_created_idx (category_id=?)",
    "experiments": [
     [
      "تعكس الترتيب",
@@ -156,7 +156,7 @@
     ]
    ],
    "related": [],
-   "run": false,
+   "run": true,
    "runtime": "python"
   },
   {
@@ -165,26 +165,26 @@
    "objective": "قياس.",
    "lang": "python",
    "setup": null,
-   "code": "EXPLAIN ANALYZE\nSELECT id, name FROM shop_product\nWHERE category_id = 3\nORDER BY created_at DESC\nLIMIT 20;",
+   "code": "import os\nimport sqlite3\n\ndb = sqlite3.connect(os.environ[\"NOUR_DB\"])\ndb.execute(\"CREATE INDEX IF NOT EXISTS cat_created_idx ON store_product(category_id, created_at DESC)\")\n\nsql = \"\"\"SELECT id, name FROM store_product\nWHERE category_id = 1\nORDER BY created_at DESC\nLIMIT 3\"\"\"\n\nprint(\"خطة التنفيذ:\")\nfor row in db.execute(\"EXPLAIN QUERY PLAN \" + sql):\n    print(\" \", row[-1])\n\nprint(\"النتيجة:\")\nfor row in db.execute(sql):\n    print(\" \", row)",
    "lines": [
     [
-     "Index Scan",
-     "فهرس."
+     "EXPLAIN QUERY PLAN",
+     "بيوري الخطة اللي القاعدة اختارتها."
     ],
     [
-     "Seq Scan",
-     "فحص كامل."
+     "SEARCH ... USING INDEX",
+     "الفهرس اتستخدم للفلترة والترتيب."
     ],
     [
-     "cost",
-     "تقدير."
+     "LIMIT 3",
+     "القاعدة بتقف بعد أول 3 صفوف."
     ],
     [
-     "الفايدة",
-     "دليل."
+     "EXPLAIN ANALYZE",
+     "نسخة Postgres اللي بتنفّذ وتقيس الزمن الفعلي."
     ]
    ],
-   "output": "تعرف هل الفهرس مستخدم.",
+   "output": "خطة التنفيذ:\n  SEARCH store_product USING INDEX cat_created_idx (category_id=?)\nالنتيجة:\n  (2, 'شاشة 24 بوصة')\n  (1, 'شاشة 27 بوصة')",
    "experiments": [
     [
      "تفترض بلا قياس",
@@ -196,7 +196,7 @@
     ]
    ],
    "related": [],
-   "run": false,
+   "run": true,
    "runtime": "python"
   },
   {
@@ -205,26 +205,26 @@
    "objective": "تطابق.",
    "lang": "python",
    "setup": null,
-   "code": "# الاستعلام\nProduct.objects.filter(category_id=3).order_by(\"-created_at\")\n\n# الفهرس المناسب\nmodels.Index(fields=[\"category\", \"-created_at\"])\n\n# فهرس على created_at فقط مش هيفيد الترتيب مع الفلترة بنفس الكفاءة",
+   "code": "import os\nimport sqlite3\n\ndb = sqlite3.connect(os.environ[\"NOUR_DB\"])\ndb.execute(\"DROP INDEX IF EXISTS idx_created_only\")\ndb.execute(\"DROP INDEX IF EXISTS cat_created_idx\")\ndb.execute(\"CREATE INDEX idx_created_only ON store_product(created_at)\")\n\nsql = \"SELECT id FROM store_product WHERE category_id = 1 ORDER BY created_at DESC LIMIT 5\"\nprint(\"فهرس على created_at لوحده:\")\nfor row in db.execute(\"EXPLAIN QUERY PLAN \" + sql):\n    print(\" \", row[-1])\n\ndb.execute(\"CREATE INDEX cat_created_idx ON store_product(category_id, created_at)\")\nprint(\"فهرس مركب (category_id, created_at):\")\nfor row in db.execute(\"EXPLAIN QUERY PLAN \" + sql):\n    print(\" \", row[-1])",
    "lines": [
     [
-     "الفلترة",
-     "category."
+     "الفهرس المفرد",
+     "بيفيد الترتيب بس، والفلترة بتحصل بعده."
     ],
     [
-     "الترتيب",
-     "created_at."
+     "الفهرس المركب",
+     "بيفلتر ويرتّب في نفس الخطوة."
     ],
     [
-     "المطابقة",
-     "نفس الترتيب."
+     "ترتيب الحقول",
+     "الحقل اللي في WHERE بييجي الأول."
     ],
     [
-     "الفايدة",
-     "أداء."
+     "النتيجة",
+     "الفهرس لازم يطابق شكل الاستعلام."
     ]
    ],
-   "output": "الفهرس يطابق شكل الاستعلام.",
+   "output": "فهرس على created_at لوحده:\n  SEARCH store_product USING INDEX store_product_category_id_574bae65 (category_id=?)\n  USE TEMP B-TREE FOR ORDER BY\nفهرس مركب (category_id, created_at):\n  SEARCH store_product USING COVERING INDEX cat_created_idx (category_id=?)",
    "experiments": [
     [
      "فهرس منفصل لكل حقل",
@@ -236,7 +236,7 @@
     ]
    ],
    "related": [],
-   "run": false,
+   "run": true,
    "runtime": "python"
   },
   {
@@ -245,26 +245,26 @@
    "objective": "توازن.",
    "lang": "python",
    "setup": null,
-   "code": "# جدول فيه 8 فهارس وكتابة عالية\n# كل INSERT يحدّث 8 فهارس\n# النتيجة: كتابة أبطأ وحجم أكبر",
+   "code": "import time\nimport sqlite3\n\ndef bench(indexes):\n    db = sqlite3.connect(\":memory:\")\n    db.execute(\"CREATE TABLE p (id INTEGER PRIMARY KEY, name TEXT, sku TEXT, cat INTEGER, created TEXT)\")\n    for i, col in enumerate([\"sku\", \"cat\", \"created\", \"name\"][:indexes]):\n        db.execute(f\"CREATE INDEX i{i} ON p({col})\")\n    start = time.perf_counter()\n    for i in range(3000):\n        db.execute(\"INSERT INTO p (name, sku, cat, created) VALUES (?, ?, ?, ?)\", (f\"n{i}\", f\"s{i}\", i % 5, \"2026-01-01\"))\n    db.commit()\n    return (time.perf_counter() - start) * 1000\n\nprint(f\"3000 صف بدون فهارس: {bench(0):.0f} ms\")\nprint(f\"3000 صف بـ4 فهارس: {bench(4):.0f} ms\")",
    "lines": [
     [
-     "قراءة",
-     "أسرع."
+     "indexes",
+     "عدد الفهارس على نفس الجدول."
     ],
     [
-     "كتابة",
-     "أبطأ."
+     "كل INSERT",
+     "بيحدّث كل فهرس، فالتكلفة بتزيد."
     ],
     [
-     "حجم",
-     "أكبر."
+     "القياس",
+     "نفس عدد الصفوف في الحالتين."
     ],
     [
-     "القاعدة",
-     "فقط لما تحتاج."
+     "النتيجة",
+     "الفهرس مقايضة: قراءة أسرع وكتابة أبطأ."
     ]
    ],
-   "output": "الفهرس مقايضة لا مكسب مجاني.",
+   "output": "3000 صف بدون فهارس: 5 ms\n3000 صف بـ4 فهارس: 12 ms",
    "experiments": [
     [
      "تفهرس كل حقل",
@@ -276,8 +276,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [
