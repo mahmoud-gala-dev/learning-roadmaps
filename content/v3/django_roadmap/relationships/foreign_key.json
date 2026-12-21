@@ -81,26 +81,26 @@
    "objective": "تربط منتج بتصنيف.",
    "lang": "python",
    "setup": null,
-   "code": "class Category(models.Model):\n    name = models.CharField(max_length=80)\n\nclass Product(models.Model):\n    name = models.CharField(max_length=120)\n    category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name=\"products\")\n\n# الاستخدام\ncat = Category.objects.create(name=\"أدوات\")\np = Product.objects.create(name=\"مفتاح\", category=cat)\np.category.name       # 'أدوات'\ncat.products.count()  # 1",
+   "code": "from store.models import Category, Product\n\ncat = Category.objects.create(name=\"أدوات\", slug=\"adawat\")\np = Product.objects.create(name=\"مفتاح\", slug=\"meftah\", sku=\"SKU-8001\", price=120, stock=5, category=cat)\n\nprint(\"قسم المنتج:\", p.category.name)\nprint(\"عدد منتجات القسم:\", cat.products.count())\nprint(\"WHERE:\", str(Product.objects.filter(category=cat).query).split(\"WHERE\")[1])",
    "lines": [
     [
-     "p.category",
-     "الصف المرتبط."
+     "ForeignKey",
+     "علاقة متعدد لواحد."
     ],
     [
-     "p.category_id",
-     "العمود الفعلي."
+     "p.category",
+     "منتج واحد لقسم واحد."
     ],
     [
      "cat.products",
-     "الوصول العكسي."
+     "الوصول العكسي بـrelated_name."
     ],
     [
-     "create",
-     "بيحفظ فورًا."
+     "WHERE category_id",
+     "المفتاح بيتخزن كعمود رقمي."
     ]
    ],
-   "output": "منتج مرتبط بتصنيف، وتصنيف بيعرف منتجاته.",
+   "output": "قسم المنتج: أدوات\nعدد منتجات القسم: 1\nWHERE:  \"store_product\".\"category_id\" = 4 ORDER BY \"store_product\".\"created_at\" DESC, \"store_product\".\"name\" ASC",
    "experiments": [
     [
      "استخدم product_set",
@@ -112,8 +112,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "اختيار on_delete",
@@ -121,26 +121,26 @@
    "objective": "تقارن خيارات الحذف.",
    "lang": "python",
    "setup": null,
-   "code": "# حذف الطلبات مع العميل\ncustomer = models.ForeignKey(Customer, on_delete=models.CASCADE)\n\n# منع حذف التصنيف لو فيه منتجات\ncategory = models.ForeignKey(Category, on_delete=models.PROTECT)\n\n# سيب الحقل فاضي\nauthor = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)\n\n# منع الحذف لو فيه ارتباط آخر\norder = models.ForeignKey(Order, on_delete=models.RESTRICT)",
+   "code": "from django.db.models import ProtectedError\n\nfrom store.models import Category, Order, OrderItem, Product\n\nfor model, name in ((Product, \"category\"), (OrderItem, \"product\"), (Order, \"customer\"), (OrderItem, \"order\")):\n    print(f\"{model.__name__}.{name:9} → {model._meta.get_field(name).remote_field.on_delete.__name__}\")\n\ncat = Category.objects.get(slug=\"shashas\")\ntry:\n    cat.delete()\nexcept ProtectedError as exc:\n    print(\"حذف قسم فيه منتجات:\", type(exc).__name__, \"| عدد الحاجزات:\", len(exc.protected_objects))",
    "lines": [
     [
      "CASCADE",
-     "حذف تابع."
+     "بيحذف الأبناء مع الأب."
     ],
     [
      "PROTECT",
-     "منع الحذف."
+     "بيمنع الحذف ويرفع ProtectedError."
     ],
     [
      "SET_NULL",
-     "يحتاج null=True."
+     "بيسيب الحقل فاضي، محتاج null=True."
     ],
     [
      "RESTRICT",
-     "زي PROTECT بفروق في الحالات المركّبة."
+     "بيمنع الحذف لو فيه ارتباط."
     ]
    ],
-   "output": "كل علاقة بسلوك حذف مناسب لدورها.",
+   "output": "Product.category  → PROTECT\nOrderItem.product   → PROTECT\nOrder.customer  → CASCADE\nOrderItem.order     → CASCADE\nحذف قسم فيه منتجات: ProtectedError | عدد الحاجزات: 2",
    "experiments": [
     [
      "SET_NULL بدون null=True",
@@ -152,8 +152,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "الوصول العكسي",
@@ -161,26 +161,26 @@
    "objective": "تستخدم related_name.",
    "lang": "python",
    "setup": null,
-   "code": "class Category(models.Model):\n    name = models.CharField(max_length=80)\n\nclass Product(models.Model):\n    category = models.ForeignKey(Category, related_name=\"products\", on_delete=models.CASCADE)\n\ncat = Category.objects.get(pk=1)\ncat.products.all()\ncat.products.filter(stock__gt=0).count()\n\n# علاقتان لنفس الموديل\nclass Message(models.Model):\n    sender = models.ForeignKey(User, related_name=\"sent_messages\", on_delete=models.CASCADE)\n    receiver = models.ForeignKey(User, related_name=\"received_messages\", on_delete=models.CASCADE)",
+   "code": "from store.models import Category, Order\n\ncat = Category.objects.get(slug=\"keyboards\")\nprint(\"الوصول العكسي:\", [p.name for p in cat.products.all()])\nprint(\"مع فلتر:\", cat.products.filter(stock=0).count())\n\nfor f in Order._meta.get_fields():\n    if f.auto_created and not f.concrete:\n        print(\"عكسي:\", f.name, \"| من:\", f.related_model.__name__)",
    "lines": [
     [
      "related_name",
-     "اسم واضح."
+     "بيخلي الوصول العكسي مقروء."
     ],
     [
-     "فلترة عكسية",
-     "manager كامل."
+     "بدون related_name",
+     "بيبقى <model>_set."
     ],
     [
-     "علاقتان",
-     "لازم أسماء مختلفة."
+     "filter",
+     "بيشتغل على الاستعلام العكسي."
     ],
     [
-     "بدون اسم",
-     "product_set."
+     "علاقتان لنفس الموديل",
+     "لازم related_name مختلف لكل واحدة."
     ]
    ],
-   "output": "كود واضح يقرأ كجملة.",
+   "output": "الوصول العكسي: ['ماوس لاسلكي', 'كيبورد ميكانيكي']\nمع فلتر: 0\nعكسي: items | من: OrderItem\nعكسي: logs | من: OrderLog",
    "experiments": [
     [
      "تنسى related_name مع علاقتين",
@@ -192,8 +192,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "select_related",
@@ -201,26 +201,26 @@
    "objective": "تحل مشكلة N+1.",
    "lang": "python",
    "setup": null,
-   "code": "# بطيء: استعلام لكل منتج\nfor p in Product.objects.all():\n    print(p.category.name)\n\n# سريع: JOIN واحد\nfor p in Product.objects.select_related(\"category\"):\n    print(p.category.name)\n\n# علاقة متعددة\nProduct.objects.select_related(\"category\", \"brand\")",
+   "code": "from django.db import connection\nfrom django.test.utils import CaptureQueriesContext\n\nfrom store.models import Product\n\nwith CaptureQueriesContext(connection) as slow:\n    for p in Product.objects.all()[:6]:\n        p.category.name\n\nwith CaptureQueriesContext(connection) as fast:\n    for p in Product.objects.select_related(\"category\")[:6]:\n        p.category.name\n\nprint(\"بدون select_related:\", len(slow.captured_queries), \"استعلام\")\nprint(\"مع select_related:\", len(fast.captured_queries), \"استعلام\")",
    "lines": [
     [
      "N+1",
-     "استعلام لكل صف."
+     "استعلام للقائمة واستعلام لكل صف."
     ],
     [
      "select_related",
-     "JOIN للأمام."
+     "JOIN واحد بيجيب الأب مع الابن."
     ],
     [
-     "الحجم",
-     "بيقلل عدد الاستعلامات."
+     "المقياس",
+     "عدد الاستعلامات هو الدليل."
     ],
     [
-     "الاستخدام",
-     "مع ForeignKey وOneToOne."
+     "للمتعدد",
+     "استخدم prefetch_related بدلها."
     ]
    ],
-   "output": "عدد استعلامات ثابت بدل عدد الصفوف.",
+   "output": "بدون select_related: 7 استعلام\nمع select_related: 1 استعلام",
    "experiments": [
     [
      "استخدم select_related مع ManyToMany",
@@ -232,8 +232,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "الفلترة عبر العلاقة",
@@ -241,26 +241,26 @@
    "objective": "تستعلم بحقول الأب.",
    "lang": "python",
    "setup": null,
-   "code": "Product.objects.filter(category__name=\"أدوات\")\nProduct.objects.filter(category__isnull=True)\nProduct.objects.filter(category__name__icontains=\"أد\")\n\n# من الأب للتابع\nCategory.objects.filter(products__stock=0).distinct()",
+   "code": "from store.models import Category, Product\n\nprint(\"منتجات قسم:\", [p.name for p in Product.objects.filter(category__name=\"شاشات\")])\nprint(\"بدون قسم:\", Product.objects.filter(category__isnull=True).count())\nprint(\"بحث جزئي:\", Product.objects.filter(category__slug__icontains=\"key\").count())\nprint(\"أقسام فيها نواقص:\", [c.name for c in Category.objects.filter(products__stock=0).distinct()])",
    "lines": [
     [
      "category__name",
-     "JOIN."
+     "الشرطتين بيعبروا العلاقة."
     ],
     [
      "isnull",
-     "بدون تصنيف."
+     "بيرجع الصفوف اللي ملهاش أب."
     ],
     [
-     "من الأب",
-     "عبر related_name."
+     "icontains",
+     "بحث جزئي غير حساس للحالة."
     ],
     [
      "distinct",
-     "لمنع التكرار."
+     "بيمنع تكرار القسم في النتيجة."
     ]
    ],
-   "output": "منتجات في تصنيف معيّن، وتصنيفات فيها نواقص.",
+   "output": "منتجات قسم: ['شاشة 24 بوصة', 'شاشة 27 بوصة']\nبدون قسم: 0\nبحث جزئي: 2\nأقسام فيها نواقص: ['شاشات', 'صوتيات']",
    "experiments": [
     [
      "تنسى distinct",
@@ -272,8 +272,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [
