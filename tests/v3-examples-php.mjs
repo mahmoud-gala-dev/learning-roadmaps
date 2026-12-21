@@ -62,6 +62,7 @@ for (const f of walk(CDIR).sort()) {
       rows.push({ lesson: L.id, ex: i + 1, status: 'error', got: String(e.stderr || e.message).slice(0, 400) });
       return;
     }
+    out = out.split(file).join('example.php');
     if (norm(out) === norm(ex.output)) { passed++; rows.push({ lesson: L.id, ex: i + 1, status: 'pass' }); }
     else { failed++; rows.push({ lesson: L.id, ex: i + 1, status: 'mismatch', got: norm(out).slice(0, 400), want: norm(ex.output).slice(0, 400) }); }
   });
