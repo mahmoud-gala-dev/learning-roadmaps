@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T18:23:23.593Z
+Generated: 2026-12-21T18:24:17.822Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -277,7 +277,7 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 269 | javascript_roadmap | الأساسيات | أنواع البيانات (String, Number, Boolean, Null, Undefined) | `javascript_roadmap/variables/data_types` | yes | COMPLETE |
 | 270 | javascript_roadmap | الأساسيات | تحويل الأنواع | `javascript_roadmap/variables/type_conversion` | yes | COMPLETE |
 | 271 | javascript_roadmap | الأساسيات | المعاملات الحسابية | `javascript_roadmap/operators/arithmetic_operators` | yes | COMPLETE |
-| 272 | javascript_roadmap | الأساسيات | معاملات المقارنة | `javascript_roadmap/operators/comparison_operators` | — | NOT_STARTED |
+| 272 | javascript_roadmap | الأساسيات | معاملات المقارنة | `javascript_roadmap/operators/comparison_operators` | yes | CODE_TESTED |
 | 273 | javascript_roadmap | الأساسيات | المعاملات المنطقية | `javascript_roadmap/operators/logical_operators` | — | NOT_STARTED |
 | 274 | javascript_roadmap | الأساسيات | if, else, else if | `javascript_roadmap/control_flow/if_else` | — | NOT_STARTED |
 | 275 | javascript_roadmap | الأساسيات | Switch Statement | `javascript_roadmap/control_flow/switch` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 7 with a V3 replacement, 7 complete.
+Totals: 1014 original topics, 8 with a V3 replacement, 7 complete.
