@@ -3787,6 +3787,7 @@ function lessonTab(r,dir){
  const x=L[i],doneN=L.filter(l=>st[l.sk]).length,pr=Math.round((i+1)/L.length*100);
  const rg=secRanges(r)[x.si],secDone=rg.filter(j=>st[L[j].sk]).length;
  const tEx=EXPL[x.tk],ex=EXPL[x.ek],doc=DOCS[x.ek]||DOCS[x.tk],prev=L[i-1],next=L[i+1];
+ const _nx2=next?null:nextRoadmapStart(r);const _nx=next?{on:`goL(${i+1},'n')`,t:next.title}:(_nx2?{on:`jump('${_nx2.r.id}',0)`,t:_nx2.title}:null);
  const sibs=L.map((l,j)=>[l,j]).filter(([l])=>l.si===x.si&&l.ti===x.ti&&x.nsub>1);
  const outline=r.sections.map((s,si)=>{const idx=secRanges(r)[si],d=idx.filter(j=>st[L[j].sk]).length;return `<details class="osec" ${si===x.si?'open':''}><summary><span class="onum ${d===idx.length?'dn':''}">${d===idx.length?'✓':si+1}<\/span><b>${esc(s.title)}<\/b><small>${d}/${idx.length}<\/small><\/summary>${idx.map(j=>`<a class="oi ${j===i?'cur':''} ${st[L[j].sk]?'dn':''}" onclick="document.body.classList.remove('idx');goL(${j})"><i><\/i>${esc(L[j].title)}<\/a>`).join('')}<\/details>`}).join('');
  $('#tabbody').innerHTML=`<div class="lv"><section class="lc ${dir?'sl-'+dir:''}" id="lc">
@@ -3800,11 +3801,15 @@ function lessonTab(r,dir){
  ${(EXMP[x.ek]&&!WALK[x.ek])?`<div class="lcard c-life"><div class="lh">🏠 مثال حقيقي من الحياة + الكود<\/div>${exm(x.ek)}<\/div>`:''}
  <div class="lnav"><button class="btn nb" ${prev?'':'disabled'} onclick="goL(${i-1},'p')">→ السابق<small>${prev?esc(prev.title):''}<\/small><\/button>
  <button class="btn dbtn ${st[x.sk]?'on':''}" onclick="doneL(${i},${next?1:0})">${st[x.sk]?'✓ خلصت (اضغط للإلغاء)':'✅ خلصت الدرس'}<\/button>
- <button class="btn nb nx" ${next?'':'disabled'} onclick="goL(${i+1},'n')">التالي ←<small>${next?esc(next.title):''}<\/small><\/button><\/div>
+ <button class="btn nb nx" ${_nx?'':'disabled'} onclick="${_nx?_nx.on:''}">التالي ←<small>${_nx?esc(_nx.t):''}<\/small><\/button><\/div>
  <div class="hint">اختصارات: ← التالي · → السابق · <code class="ic">Enter</code> يعلّم الدرس خلصان<\/div><\/section>
  <aside class="outline" onclick="if(event.target===this)document.body.classList.remove('idx')"><button class="btn xb" onclick="document.body.classList.remove('idx')">✕<\/button><div class="oh">📑 فهرس المسار<\/div>${outline}<\/aside><\/div>`;
  savePos();try{scanAsk()}catch(e){}try{requestAnimationFrame(function(){ldDraw('ldA')})}catch(e){}const lc=$('#lc');let tx=null;lc.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});lc.addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>70){dx<0?goL(i+1,'n'):goL(i-1,'p')}},{passive:true});
  const cu=document.querySelector('.oi.cur');if(cu&&innerWidth>860){const o=cu.closest('.outline');o.scrollTop=cu.offsetTop-o.clientHeight/2}}
+/* the pager stopped dead at the end of a roadmap: goL(i+1) is past the end, so the button
+   looked live but did nothing. At a roadmap end the next lesson is the first lesson of the
+   next roadmap in DATA order, the same destination the V3 card links to. */
+function nextRoadmapStart(r){const ri=DATA.findIndex(x=>x.id===r.id);if(ri<0||ri+1>=DATA.length)return null;const nr=DATA[ri+1],L=lessons(nr);if(!L.length)return null;return {r:nr,i:0,title:L[0].title}}
 function goL(i,dir){const r=curR(),L=lessons(r);if(i<0||i>=L.length)return;POS[r.id]=i;savePos();tab='lesson';lessonTab(r,dir||(i>(POS._p||0)?'n':'p'));if(innerWidth<860)$('#tabbody').scrollIntoView({behavior:'smooth',block:'start'});else scrollTo({top:0,behavior:'smooth'});history.replaceState(null,'','#'+r.id+'/L'+i)}
 function jump(rid,i){cur=rid;tab='lesson';POS[rid]=i;savePos();renderNav();roadmap(DATA.find(r=>r.id===rid));scrollTo(0,0)}
 function doneL(i,adv){const r=curR(),L=lessons(r),x=L[i];const was=!!st[x.sk];was?delete st[x.sk]:st[x.sk]=1;save();updHero(r);
@@ -4185,7 +4190,7 @@ function v3Card(x){
  S.push(['sum',V3T.sum,sb]);
  var rb='<div class="v3gl">'+(L.glossary||[]).map(function(g){return '<div class="r"><dt>'+esc(g.ar)+'</dt><dd dir="ltr">'+esc(g.en)+'</dd><dd>'+v3t(g.meaning)+'</dd></div>'}).join('')+'</div>'
   +'<p class="v3refs"><b>مصادر:</b> '+v3arr(L.references).map(function(r){return '<a href="'+esc(r.url)+'" target="_blank" rel="noopener">'+esc(r.title)+'</a>'}).join(' · ')+'</p>';
- if(L.nextLessonId)rb+='<p class="v3next"><b>الدرس التالي:</b> '+v3link(L.nextLessonId)+(L.nextNote?'<br><span class="v3nextn">'+v3t(L.nextNote)+'</span>':'')+'</p>';
+ if(L.nextLessonId||L.nextNote)rb+='<p class="v3next">'+(L.nextLessonId?'<b>الدرس التالي:</b> '+v3link(L.nextLessonId):'<b>آخر درس في المسار.</b>')+(L.nextNote?'<br><span class="v3nextn">'+v3t(L.nextNote)+'</span>':'')+'</p>';
  S.push(['ref',V3T.ref,rb]);
  var base='v3s-'+x.ek.replace(/[^a-z0-9]/gi,'-')+'-';
  var toc=S.map(function(s2){return '<a class="ltoc" href="#'+base+s2[0]+'" onclick="event.preventDefault();var e=document.getElementById(\''+base+s2[0]+'\');if(e)e.scrollIntoView({behavior:\'smooth\',block:\'start\'})">'+s2[1]+'</a>'}).join('');
@@ -4271,7 +4276,7 @@ lessonTab=function(r,dir){
 };
 
 /* ---------- per-roadmap lazy loading (production build) ---------- */
-window.__v3Manifest=[{"id":"django_roadmap","lessons":134,"bytes":2502670},{"id":"git_roadmap","lessons":130,"bytes":1511943},{"id":"javascript_roadmap","lessons":98,"bytes":2015029},{"id":"laravel_roadmap","lessons":126,"bytes":1638411},{"id":"nextjs_roadmap","lessons":95,"bytes":1816460},{"id":"nodejs_roadmap","lessons":59,"bytes":1130679},{"id":"php_roadmap","lessons":111,"bytes":2135953},{"id":"react_roadmap","lessons":97,"bytes":1661822},{"id":"wordpress_plugins_roadmap","lessons":68,"bytes":1120724}];
+window.__v3Manifest=[{"id":"django_roadmap","lessons":134,"bytes":2502670},{"id":"git_roadmap","lessons":130,"bytes":1511943},{"id":"javascript_roadmap","lessons":98,"bytes":2015089},{"id":"laravel_roadmap","lessons":126,"bytes":1638411},{"id":"nextjs_roadmap","lessons":95,"bytes":1816460},{"id":"nodejs_roadmap","lessons":59,"bytes":1130679},{"id":"php_roadmap","lessons":111,"bytes":2135953},{"id":"react_roadmap","lessons":97,"bytes":1661822},{"id":"wordpress_plugins_roadmap","lessons":68,"bytes":1120724}];
 window.__v3Loads={};
 window.__v3Index=function(v){return [v.titleAr,v.titleEn,v.introduction,v.what,v.why,(v.objectives||[]).join(' '),(v.summary||[]).join(' '),(v.terms||[]).map(function(t){return t.ar+' '+t.en}).join(' ')].join(' ').toLowerCase()};
 window.__v3Load=function(rm){
