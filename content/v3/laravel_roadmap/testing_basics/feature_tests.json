@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/testing_basics/feature_tests",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "testing_basics",
+ "topicId": "testing_basics",
+ "lessonId": "feature_tests",
+ "slug": "feature-tests",
+ "titleAr": "اختبارات الميزات",
+ "titleEn": "Feature Tests",
+ "difficulty": "intermediate",
+ "level": 3,
+ "estimatedMinutes": 24,
+ "prerequisites": [
+  "laravel_roadmap/testing_basics/phpunit"
+ ],
+ "objectives": [
+  "تختبر مسارًا كاملًا.",
+  "تستخدم actingAs.",
+  "تتحقق من الحالة والمحتوى."
+ ],
+ "introduction": "اختبار الميزة بيمر بدورة الطلب الحقيقية: middleware، تحقق، كنترولر، وقاعدة بيانات. ده اللي بيكشف المشاكل اللي اختبار الوحدة مش شايفها.",
+ "what": "الأساسيات:\n$response = $this->get('/posts');\n$response->assertStatus(200);\n$response->assertSee('المقالات');\n\n$response = $this->actingAs($user)->post('/posts', ['title' => 'عنوان']);\n$response->assertRedirect('/posts');\n\nميزات:\n- RefreshDatabase لبيئة قاعدة بيانات نظيفة.\n- assertDatabaseHas('posts', ['title' => 'عنوان']).\n- assertUnauthorized وassertForbidden.\n- withoutMiddleware عند الحاجة (بحذر).\n- followingRedirects()->post(...) لتتبع التحويل.",
+ "termEn": "Feature Tests",
+ "why": "أغلب الأخطاء في تطبيقات الويب بتحصل في التوصيل بين الطبقات: وسيط مش مسجل، تحقق مش شغال، صلاحية مش متحققة. اختبار الميزة هو اللي بيكشفها لأن بيمر بنفس المسار اللي المستخدم بيمر بيه. وده اللي بيخليك تطور بثقة في المسارات الحساسة.",
+ "analogy": {
+  "text": "اختبار الوحدة زي فحص قطعة غيار لوحدها، واختبار الميزة زي تجربة العربية على الطريق كله.",
+  "examples": [
+   {
+    "scene": "قطعة الغيار.",
+    "maps": "unit"
+   },
+   {
+    "scene": "الطريق كله.",
+    "maps": "feature"
+   },
+   {
+    "scene": "السواق المسجل.",
+    "maps": "actingAs"
+   }
+  ],
+  "diagram": "request ← middleware ← controller ← DB ← response",
+  "limits": "التشبيه مش بيوضح إن الاختبار بيشتغل على قاعدة بيانات اختبار، مش بيانات الإنتاج."
+ },
+ "terms": [
+  {
+   "ar": "اختبار ميزة",
+   "en": "Feature test",
+   "meaning": "اختبار بدورة طلب."
+  },
+  {
+   "ar": "محاكاة مستخدم",
+   "en": "actingAs",
+   "meaning": "تسجيل دخول في الاختبار."
+  },
+  {
+   "ar": "قاعدة نظيفة",
+   "en": "RefreshDatabase",
+   "meaning": "تهيئة القاعدة لكل اختبار."
+  }
+ ],
+ "syntax": {
+  "code": "class PostTest extends TestCase\n{\n    use RefreshDatabase;\n\n    public function test_guest_cannot_create_post(): void\n    {\n        $this->post('/posts', ['title' => 'عنوان'])\n            ->assertRedirect('/login');\n    }\n\n    public function test_user_can_create_post(): void\n    {\n        $user = User::factory()->create();\n\n        $this->actingAs($user)\n            ->post('/posts', ['title' => 'عنوان', 'body' => 'نص'])\n            ->assertRedirect('/posts');\n\n        $this->assertDatabaseHas('posts', ['title' => 'عنوان']);\n    }\n}",
+  "lang": "php",
+  "notes": [
+   "RefreshDatabase لكل اختبار.",
+   "actingAs للمستخدم.",
+   "assertDatabaseHas للتحقق."
+  ]
+ },
+ "examples": [
+  {
+   "title": "طلب ورد",
+   "difficulty": "easy",
+   "objective": "تفهم شكل الاختبار.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction handle(string $method, string $path, ?array $user = null): array\n{\n    if (str_starts_with($path, '/posts') && $method === 'POST' && $user === null) {\n        return ['status' => 302, 'location' => '/login'];\n    }\n    if ($path === '/posts' && $method === 'GET') {\n        return ['status' => 200, 'body' => 'المقالات'];\n    }\n    return ['status' => 404, 'body' => 'غير موجود'];\n}\n\n$r1 = handle('GET', '/posts');\necho 'GET /posts → ', $r1['status'], ' | ', $r1['body'] ?? '', \"\\n\";\n\n$r2 = handle('POST', '/posts');\necho 'POST بدون مستخدم → ', $r2['status'], ' إلى ', $r2['location'], \"\\n\";\n\n$r3 = handle('GET', '/missing');\necho 'GET /missing → ', $r3['status'], \"\\n\";",
+   "lines": [
+    [
+     "function handle(...)",
+     "محاكاة مسار."
+    ],
+    [
+     "$user === null",
+     "شرط الزائر."
+    ],
+    [
+     "echo 'GET /posts ...'",
+     "ثلاث حالات."
+    ]
+   ],
+   "output": "GET /posts → 200 | المقالات\nPOST بدون مستخدم → 302 إلى /login\nGET /missing → 404"
+  },
+  {
+   "title": "مستخدم مسجل",
+   "difficulty": "medium",
+   "objective": "تختبر حالة بعد الدخول.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction store(?array $user, array $data): array\n{\n    if ($user === null) {\n        return ['status' => 302, 'location' => '/login'];\n    }\n\n    $errors = [];\n    if (empty($data['title'])) {\n        $errors['title'] = 'مطلوب';\n    }\n\n    if ($errors) {\n        return ['status' => 422, 'errors' => $errors];\n    }\n\n    return ['status' => 302, 'location' => '/posts', 'saved' => $data['title']];\n}\n\n$user = ['id' => 7];\n\n$cases = [\n    ['زائر', null, ['title' => 'عنوان']],\n    ['مسجل بدون عنوان', $user, []],\n    ['مسجل بعنوان', $user, ['title' => 'عنوان']],\n];\n\nforeach ($cases as [$label, $u, $d]) {\n    $r = store($u, $d);\n    echo $label, ' → ', $r['status'], ' ', $r['location'] ?? json_encode($r['errors'] ?? [], JSON_UNESCAPED_UNICODE), \"\\n\";\n}",
+   "lines": [
+    [
+     "function store(...)",
+     "محاكاة كنترولر."
+    ],
+    [
+     "if ($user === null)",
+     "حماية الزائر."
+    ],
+    [
+     "foreach ($cases ...)",
+     "ثلاث حالات."
+    ]
+   ],
+   "output": "زائر → 302 /login\nمسجل بدون عنوان → 422 {\"title\":\"مطلوب\"}\nمسجل بعنوان → 302 /posts"
+  },
+  {
+   "title": "تحقق من قاعدة البيانات",
+   "difficulty": "hard",
+   "objective": "تتحقق من الأثر بعد الطلب.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$db = [];\n\nfunction store(array $data, array &$db): array\n{\n    $id = count($db) + 1;\n    $db[] = ['id' => $id] + $data;\n    return ['status' => 201, 'id' => $id];\n}\n\nfunction assertDatabaseHas(array $db, array $where): bool\n{\n    foreach ($db as $row) {\n        $match = true;\n        foreach ($where as $k => $v) {\n            if (($row[$k] ?? null) !== $v) {\n                $match = false;\n                break;\n            }\n        }\n        if ($match) {\n            return true;\n        }\n    }\n    return false;\n}\n\n$r = store(['title' => 'عنوان', 'body' => 'نص'], $db);\necho 'الحالة: ', $r['status'], \"\\n\";\necho 'الصف موجود؟ ', assertDatabaseHas($db, ['title' => 'عنوان']) ? 'أيوه' : 'لأ', \"\\n\";\necho 'صف غلط موجود؟ ', assertDatabaseHas($db, ['title' => 'تاني']) ? 'أيوه' : 'لأ', \"\\n\";\necho 'عدد الصفوف: ', count($db), \"\\n\";",
+   "lines": [
+    [
+     "function store(...)",
+     "كتابة في القاعدة."
+    ],
+    [
+     "function assertDatabaseHas(...)",
+     "فحص الصف."
+    ],
+    [
+     "echo 'صف غلط موجود؟ ...'",
+     "التأكيد بيكشف الغلط."
+    ]
+   ],
+   "output": "الحالة: 201\nالصف موجود؟ أيوه\nصف غلط موجود؟ لأ\nعدد الصفوف: 1"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "اختبار بدون RefreshDatabase",
+   "lang": "php",
+   "wrong": "اختبارات بتعتمد على بيانات متراكمة",
+   "whyWrong": "نتائج غير مستقرة.",
+   "error": "فشل متقطع.",
+   "right": "RefreshDatabase.",
+   "prevent": "بيئة نظيفة."
+  },
+  {
+   "title": "withoutMiddleware لتجاوز الحماية",
+   "lang": "php",
+   "wrong": "withoutMiddleware(auth) في كل الاختبارات",
+   "whyWrong": "بيخفي أخطاء الحماية.",
+   "error": "ثغرات غير مكتشفة.",
+   "right": "اختبر الحماية صريحًا.",
+   "prevent": "استخدمها بحذر."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "302 غير متوقع",
+   "meaning": "مستخدم غير مسجل.",
+   "fix": "actingAs."
+  },
+  {
+   "error": "422 في اختبار سليم",
+   "meaning": "بيانات ناقصة أو تحقق.",
+   "fix": "راجع الرد errors."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "RefreshDatabase.",
+   "actingAs للحماية.",
+   "تحقق من القاعدة."
+  ],
+  "should": [
+   "اختبر الزائر والمسجل.",
+   "أسماء معبرة."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "feature",
+   "b": "unit",
+   "when": "الأول دورة كاملة، والتاني منطق معزول."
+  },
+  {
+   "a": "assertSee",
+   "b": "assertJson",
+   "when": "الأول HTML، والتاني JSON."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اختبر مسار عام.",
+   "hint": "get + assertStatus",
+   "lang": "php",
+   "solution": "$this->get('/posts')->assertStatus(200);"
+  },
+  {
+   "level": "medium",
+   "task": "اختبر مستخدمًا مسجلًا.",
+   "hint": "actingAs",
+   "lang": "php",
+   "solution": "$this->actingAs($user)->post('/posts', $data)->assertRedirect('/posts');"
+  },
+  {
+   "level": "hard",
+   "task": "تحقق من صف محفوظ.",
+   "hint": "assertDatabaseHas",
+   "lang": "php",
+   "solution": "$this->assertDatabaseHas('posts', ['title' => 'عنوان']);"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيسجل مستخدمًا في الاختبار؟",
+   "options": [
+    "actingAs",
+    "login",
+    "auth",
+    "withUser"
+   ],
+   "answer": 0,
+   "whyRight": "دالة الاختبار.",
+   "whyWrong": [
+    "صح.",
+    "مش في الاختبار.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيهيئ قاعدة البيانات؟",
+   "options": [
+    "RefreshDatabase",
+    "SeedDatabase",
+    "Migrate",
+    "Reset"
+   ],
+   "answer": 0,
+   "whyRight": "trait.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "جزء منها.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "اختبار الميزة بيمر بالوسطاء.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 0,
+   "whyRight": "دورة كاملة.",
+   "whyWrong": [
+    "صح.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "طلب بدون مستخدم لمسار محمي، إيه الرد؟",
+   "options": [
+    "302 إلى login",
+    "200",
+    "500",
+    "404"
+   ],
+   "answer": 0,
+   "whyRight": "auth بيحول.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "اختبار إنشاء مقال",
+  "goal": "اختبر الزائر والمسجل والتحقق والقاعدة.",
+  "requirements": [
+   "حالة زائر.",
+   "حالة مسجل.",
+   "حالة تحقق فاشل.",
+   "تحقق القاعدة.",
+   "تشغيل."
+  ],
+  "steps": [
+   "اكتب الحالات.",
+   "أضف actingAs.",
+   "أضف assertDatabaseHas.",
+   "شغل.",
+   "وثّق."
+  ],
+  "lang": "php",
+  "starter": "public function test_guest_cannot_create(): void { }",
+  "solution": "class PostTest extends TestCase\n{\n    use RefreshDatabase;\n\n    public function test_guest_cannot_create(): void\n    {\n        $this->post('/posts', ['title' => 'عنوان'])\n            ->assertRedirect('/login');\n\n        $this->assertDatabaseCount('posts', 0);\n    }\n\n    public function test_validation_required(): void\n    {\n        $user = User::factory()->create();\n\n        $this->actingAs($user)\n            ->post('/posts', ['title' => ''])\n            ->assertSessionHasErrors('title');\n    }\n\n    public function test_user_can_create(): void\n    {\n        $user = User::factory()->create();\n\n        $this->actingAs($user)\n            ->post('/posts', ['title' => 'عنوان', 'body' => 'نص'])\n            ->assertRedirect('/posts');\n\n        $this->assertDatabaseHas('posts', ['title' => 'عنوان', 'user_id' => $user->id]);\n    }\n}",
+  "solutionNotes": "assertDatabaseCount في حالة الزائر بيثبت إن الطلب اتمنع فعلًا مش بس اتحول.",
+  "improvements": [
+   "أضف اختبار صلاحية مستخدم آخر.",
+   "أضف factories.",
+   "أضف تغطية."
+  ],
+  "deliverable": "ملف اختبار + تشغيل ناجح."
+ },
+ "summary": [
+  "feature بدورة كاملة.",
+  "actingAs للمستخدم.",
+  "assertStatus وassertSee.",
+  "RefreshDatabase."
+ ],
+ "glossary": [
+  {
+   "ar": "اختبار ميزة",
+   "en": "Feature test",
+   "meaning": "دورة طلب كاملة."
+  },
+  {
+   "ar": "محاكاة مستخدم",
+   "en": "actingAs",
+   "meaning": "دخول في الاختبار."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — HTTP Tests",
+   "url": "https://laravel.com/docs/11.x/http-tests"
+  },
+  {
+   "title": "Laravel — Refreshing Database",
+   "url": "https://laravel.com/docs/11.x/database-testing#resetting-the-database-after-each-test"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/testing_basics/unit_tests",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أختبر مسارًا.",
+  "أستخدم actingAs.",
+  "أتحقق من الحالة."
+ ]
+}

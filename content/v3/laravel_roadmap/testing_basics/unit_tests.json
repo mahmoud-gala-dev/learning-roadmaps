@@ -1,0 +1,355 @@
+{
+ "id": "laravel_roadmap/testing_basics/unit_tests",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "testing_basics",
+ "topicId": "testing_basics",
+ "lessonId": "unit_tests",
+ "slug": "unit-tests",
+ "titleAr": "اختبارات الوحدات",
+ "titleEn": "Unit Tests",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 22,
+ "prerequisites": [
+  "laravel_roadmap/testing_basics/feature_tests"
+ ],
+ "objectives": [
+  "تختبر منطقًا معزولًا.",
+  "تستخدم بدائل وهمية.",
+  "تعرف حدود الاختبار."
+ ],
+ "introduction": "اختبار الوحدة بيختبر كلاس أو دالة لوحدها بدون قاعدة بيانات أو شبكة. سرعته بتخليه يعمل آلاف المرات في ثواني، وده اللي بيسمح بتغطية منطق معقد.",
+ "what": "الأدوات:\n- اختبار كلاس بخدمة وهمية (fake) بدل الحقيقية.\n- Mockery أو $this->mock() للتحقق من الاستدعاءات.\n- Mail::fake وQueue::fake وHttp::fake في اختبارات Laravel.\n- data provider لتكرار نفس الاختبار بقيم مختلفة.\n\nمتى وحدة:\n- حساب سعر، خصم، صلاحية، تحويل بيانات.\n\nمتى ميزة:\n- تحقق، صلاحيات، حفظ في القاعدة.\n\nالوحدة مش بتثبت إن التوصيل صح، والميزة مش بتغطي كل الحالات الحدّية.",
+ "termEn": "Unit Tests",
+ "why": "منطق الأسعار والخصومات فيه حالات حدّية كثيرة، واختبارها عبر دورة طلب كاملة بطيء ومليان إعداد. اختبار الوحدة بيغطيها بسرعة وبدقة، فالخطأ بيظهر في مكانه بدل ما يظهر كرد غلط من مسار كامل. لكن الوحدة لوحدها مش كفاية لأن التوصيل بين الأجزاء بيفضل غير مختبر.",
+ "analogy": {
+  "text": "اختبار الوحدة زي فحص قطعة غيار على المنضدة: سريع ودقيق، لكنه مش بيقول إن العربية هتمشي على الطريق.",
+  "examples": [
+   {
+    "scene": "المنضدة.",
+    "maps": "عزل"
+   },
+   {
+    "scene": "قطعة بديلة للتجربة.",
+    "maps": "fake"
+   },
+   {
+    "scene": "التجربة على الطريق.",
+    "maps": "feature"
+   }
+  ],
+  "diagram": "service + fake deps ← test ← assert",
+  "limits": "التشبيه مش بيوضح إن الوحدة المعزولة جدًا ممكن تنجح رغم إن التوصيل مكسور."
+ },
+ "terms": [
+  {
+   "ar": "وحدة",
+   "en": "Unit",
+   "meaning": "أصغر جزء قابل للاختبار."
+  },
+  {
+   "ar": "بديل",
+   "en": "Fake",
+   "meaning": "تنفيذ مبسط للتجربة."
+  },
+  {
+   "ar": "استهزاء",
+   "en": "Mock",
+   "meaning": "بديل يسجل الاستدعاءات."
+  }
+ ],
+ "syntax": {
+  "code": "class ShippingCalculatorTest extends TestCase\n{\n    public function test_free_shipping_over_threshold(): void\n    {\n        $rates = new class {\n            public function rate(string $city): int { return 50; }\n        };\n\n        $calc = new ShippingCalculator($rates);\n\n        $this->assertSame(0, $calc->cost(600, 'Cairo'));\n        $this->assertSame(50, $calc->cost(100, 'Cairo'));\n    }\n}",
+  "lang": "php",
+  "notes": [
+   "بديل بسيط بدل خدمة حقيقية.",
+   "assertSame صارم.",
+   "بدون قاعدة بيانات."
+  ]
+ },
+ "examples": [
+  {
+   "title": "خدمة معزولة",
+   "difficulty": "easy",
+   "objective": "تختبر منطق بدون تبعيات حقيقية.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nclass ShippingCalculator\n{\n    public function __construct(private object $rates) {}\n\n    public function cost(int $subtotal, string $city): int\n    {\n        if ($subtotal >= 500) {\n            return 0;\n        }\n        return $this->rates->rate($city);\n    }\n}\n\n$rates = new class {\n    public function rate(string $city): int\n    {\n        return $city === 'Cairo' ? 50 : 80;\n    }\n};\n\n$calc = new ShippingCalculator($rates);\n\n$cases = [[600, 'Cairo', 0], [100, 'Cairo', 50], [100, 'Alex', 80]];\nforeach ($cases as [$subtotal, $city, $expected]) {\n    $actual = $calc->cost($subtotal, $city);\n    echo $subtotal, ' / ', $city, ' → ', $actual, $actual === $expected ? ' نجح' : ' فشل', \"\\n\";\n}",
+   "lines": [
+    [
+     "class ShippingCalculator",
+     "منطق الاختبار."
+    ],
+    [
+     "$rates = new class {...}",
+     "بديل بسيط."
+    ],
+    [
+     "foreach ($cases ...)",
+     "ثلاث حالات."
+    ]
+   ],
+   "output": "600 / Cairo → 0 نجح\n100 / Cairo → 50 نجح\n100 / Alex → 80 نجح"
+  },
+  {
+   "title": "التحقق من الاستدعاء",
+   "difficulty": "medium",
+   "objective": "تتأكد إن الخدمة اتنادت صح.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nclass SpyMailer\n{\n    public array $sent = [];\n\n    public function send(string $to, string $body): void\n    {\n        $this->sent[] = ['to' => $to, 'body' => $body];\n    }\n}\n\nclass Notifier\n{\n    public function __construct(private SpyMailer $mailer) {}\n\n    public function notifyUser(array $user, string $message): void\n    {\n        $this->mailer->send($user['email'], $message);\n    }\n}\n\n$spy = new SpyMailer();\n$notifier = new Notifier($spy);\n\n$notifier->notifyUser(['email' => 's@e.com'], 'مرحبا');\n\n$ok = count($spy->sent) === 1\n    && $spy->sent[0]['to'] === 's@e.com'\n    && $spy->sent[0]['body'] === 'مرحبا';\n\necho 'اتنادت مرة واحدة للعنوان الصح؟ ', $ok ? 'أيوه' : 'لأ', \"\\n\";\necho 'عدد الاستدعاءات: ', count($spy->sent), \"\\n\";",
+   "lines": [
+    [
+     "class SpyMailer",
+     "بديل بيسجل."
+    ],
+    [
+     "$this->mailer->send(...)",
+     "الاستدعاء."
+    ],
+    [
+     "$ok = count(...) === 1 && ...",
+     "تحقق من التفاصيل."
+    ]
+   ],
+   "output": "اتنادت مرة واحدة للعنوان الصح؟ أيوه\nعدد الاستدعاءات: 1"
+  },
+  {
+   "title": "حالات بجدول",
+   "difficulty": "hard",
+   "objective": "تكرر الاختبار بقيم متعددة.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction tier(int $points): string\n{\n    return match (true) {\n        $points >= 1000 => 'gold',\n        $points >= 500 => 'silver',\n        $points >= 100 => 'bronze',\n        default => 'new',\n    };\n}\n\n$table = [\n    [0, 'new'],\n    [99, 'new'],\n    [100, 'bronze'],\n    [499, 'bronze'],\n    [500, 'silver'],\n    [999, 'silver'],\n    [1000, 'gold'],\n    [5000, 'gold'],\n];\n\n$failed = 0;\nforeach ($table as [$points, $expected]) {\n    $actual = tier($points);\n    if ($actual !== $expected) {\n        $failed++;\n        echo 'فشل عند ', $points, ': متوقع ', $expected, ' وجد ', $actual, \"\\n\";\n    }\n}\n\necho 'عدد الحالات: ', count($table), \"\\n\";\necho 'فشل: ', $failed, \"\\n\";\necho 'نجح الكل؟ ', $failed === 0 ? 'أيوه' : 'لأ', \"\\n\";",
+   "lines": [
+    [
+     "function tier(...)",
+     "منطق بمستويات."
+    ],
+    [
+     "$table = [...]",
+     "جدول حالات."
+    ],
+    [
+     "if ($actual !== $expected)",
+     "عدّاد الفشل."
+    ]
+   ],
+   "output": "عدد الحالات: 8\nفشل: 0\nنجح الكل؟ أيوه"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "اختبار كل شيء كوحدة",
+   "lang": "php",
+   "wrong": "اختبار التحقق والصلاحيات في وحدة",
+   "whyWrong": "بيحتاج إطار كامل.",
+   "error": "إعداد معقد.",
+   "right": "ميزة للمسارات.",
+   "prevent": "اختار النوع الصح."
+  },
+  {
+   "title": "بديل بيخفي خطأ حقيقي",
+   "lang": "php",
+   "wrong": "fake بيرجع نجاح دايماً",
+   "whyWrong": "الاختبار بيمر على كود مكسور.",
+   "error": "طمأنينة كاذبة.",
+   "right": "بديل بيرجع حالات حقيقية.",
+   "prevent": "حاكي السلوك الواقعي."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الاختبار بيفشل بسبب وقت",
+   "meaning": "استخدام now() في المنطق.",
+   "fix": "مرر الوقت كمعامل."
+  },
+  {
+   "error": "بطء في اختبارات الوحدة",
+   "meaning": "قاعدة بيانات أو شبكة.",
+   "fix": "اعزل التبعيات."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "عزل التبعيات.",
+   "حالات حدّية.",
+   "أسماء واضحة."
+  ],
+  "should": [
+   "data provider.",
+   "اختبارات ميزة للتوصيل."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "unit",
+   "b": "feature",
+   "when": "الوحدة للمنطق، والميزة للتوصيل."
+  },
+  {
+   "a": "fake",
+   "b": "mock",
+   "when": "fake بيسهل السلوك، وmock بيتحقق من الاستدعاء."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اختبر دالة حساب.",
+   "hint": "assertSame",
+   "lang": "php",
+   "solution": "$this->assertSame(170, discount(200, 15));"
+  },
+  {
+   "level": "medium",
+   "task": "استخدم بديلًا للخدمة.",
+   "hint": "new class",
+   "lang": "php",
+   "solution": "$rates = new class { public function rate(string $c): int { return 50; } };"
+  },
+  {
+   "level": "hard",
+   "task": "اختبر جدول حالات.",
+   "hint": "provider",
+   "lang": "php",
+   "solution": "public static function tiers(): array { return [[0,'new'],[100,'bronze'],[500,'silver'],[1000,'gold']]; }"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه ميزة اختبار الوحدة؟",
+   "options": [
+    "سرعة",
+    "تغطية المسارات",
+    "اختبار الوسائط",
+    "قاعدة بيانات"
+   ],
+   "answer": 0,
+   "whyRight": "بدون إطار.",
+   "whyWrong": [
+    "صح.",
+    "دي الميزة.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيسجل الاستدعاءات؟",
+   "options": [
+    "spy/mock",
+    "fake only",
+    "seeder",
+    "factory"
+   ],
+   "answer": 0,
+   "whyRight": "بديل مسجل.",
+   "whyWrong": [
+    "صح.",
+    "أبسط.",
+    "بيانات.",
+    "بناء بيانات."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "اختبار الوحدة يكفي للتأكد من التوصيل.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "محتاج ميزة.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "بديل بيرجع نجاح دايماً في اختبار فشل، إيه النتيجة؟",
+   "options": [
+    "الاختبار بيمر غلط",
+    "بيفشل",
+    "خطأ 500",
+    "بطء"
+   ],
+   "answer": 0,
+   "whyRight": "البديل بيخفي المشكلة.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "اختبارات حاسبة",
+  "goal": "اختبر حاسبة شحن بجدول حالات وبديل للأسعار.",
+  "requirements": [
+   "بديل.",
+   "جدول حالات.",
+   "حالة حدّية.",
+   "تشغيل.",
+   "توثيق."
+  ],
+  "steps": [
+   "اكتب البديل.",
+   "اكتب الحالات.",
+   "أضف حدود.",
+   "شغل.",
+   "وثّق."
+  ],
+  "lang": "php",
+  "starter": "class ShippingCalculatorTest extends TestCase { }",
+  "solution": "class ShippingCalculatorTest extends TestCase\n{\n    private function calculator(): ShippingCalculator\n    {\n        $rates = new class {\n            public function rate(string $city): int\n            {\n                return match ($city) {\n                    'Cairo' => 50,\n                    'Alex' => 80,\n                    default => 120,\n                };\n            }\n        };\n\n        return new ShippingCalculator($rates);\n    }\n\n    public function test_free_shipping_threshold(): void\n    {\n        $calc = $this->calculator();\n\n        $this->assertSame(0, $calc->cost(500, 'Cairo'));\n        $this->assertSame(50, $calc->cost(499, 'Cairo'));\n    }\n\n    public function test_other_cities(): void\n    {\n        $calc = $this->calculator();\n\n        $this->assertSame(80, $calc->cost(100, 'Alex'));\n        $this->assertSame(120, $calc->cost(100, 'Aswan'));\n    }\n}",
+  "solutionNotes": "اختبار 499 و500 بيثبت الحد بدقة، وده أشهر مكان لخطأ المقارنة.",
+  "improvements": [
+   "أضف data provider.",
+   "أضف اختبار مدينة فارغة.",
+   "أضف تغطية."
+  ],
+  "deliverable": "ملف اختبار + تشغيل ناجح."
+ },
+ "summary": [
+  "وحدة معزولة وسريعة.",
+  "fake وmock.",
+  "جدول حالات.",
+  "الميزة للتوصيل."
+ ],
+ "glossary": [
+  {
+   "ar": "وحدة",
+   "en": "Unit",
+   "meaning": "أصغر جزء."
+  },
+  {
+   "ar": "بديل",
+   "en": "Fake",
+   "meaning": "تنفيذ مبسط."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Mocking",
+   "url": "https://laravel.com/docs/11.x/mocking"
+  },
+  {
+   "title": "PHPUnit — Data Providers",
+   "url": "https://docs.phpunit.de/en/11.0/writing-tests-for-phpunit.html#data-providers"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/http_testing/testing_routes",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أختبر منطقًا.",
+  "أستخدم بدائل.",
+  "أعرف الحدود."
+ ]
+}
