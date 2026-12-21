@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T23:45:59.524Z
+Generated: 2026-12-21T23:47:18.089Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -675,8 +675,8 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 667 | nodejs_roadmap | المفاهيم المتقدمة | Worker Threads | `nodejs_roadmap/async_patterns/worker_threads` | yes | COMPLETE |
 | 668 | nodejs_roadmap | المفاهيم المتقدمة | Cluster Module | `nodejs_roadmap/async_patterns/cluster` | yes | COMPLETE |
 | 669 | nodejs_roadmap | المفاهيم المتقدمة | GraphQL الأساسيات | `nodejs_roadmap/graphql/graphql_basics` | yes | COMPLETE |
-| 670 | nodejs_roadmap | المفاهيم المتقدمة | Apollo Server | `nodejs_roadmap/graphql/apollo_server` | — | NOT_STARTED |
-| 671 | nodejs_roadmap | المفاهيم المتقدمة | Resolvers و Schemas | `nodejs_roadmap/graphql/resolvers` | — | NOT_STARTED |
+| 670 | nodejs_roadmap | المفاهيم المتقدمة | Apollo Server | `nodejs_roadmap/graphql/apollo_server` | yes | COMPLETE |
+| 671 | nodejs_roadmap | المفاهيم المتقدمة | Resolvers و Schemas | `nodejs_roadmap/graphql/resolvers` | yes | COMPLETE |
 | 672 | nodejs_roadmap | المفاهيم المتقدمة | Socket.io | `nodejs_roadmap/websockets/socketio` | — | NOT_STARTED |
 | 673 | nodejs_roadmap | المفاهيم المتقدمة | Real-time Applications | `nodejs_roadmap/websockets/realtime_apps` | — | NOT_STARTED |
 | 674 | nodejs_roadmap | المفاهيم المتقدمة | Redis | `nodejs_roadmap/caching/redis` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | yes | COMPLETE |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | yes | COMPLETE |
 
-Totals: 1014 original topics, 995 with a V3 replacement, 995 complete.
+Totals: 1014 original topics, 997 with a V3 replacement, 997 complete.
