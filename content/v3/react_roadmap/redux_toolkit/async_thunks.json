@@ -1,0 +1,356 @@
+{
+ "id": "react_roadmap/redux_toolkit/async_thunks",
+ "roadmapId": "react_roadmap",
+ "sectionId": "state_management_advanced",
+ "topicId": "redux_toolkit",
+ "lessonId": "async_thunks",
+ "slug": "async-thunks",
+ "titleAr": "Async Thunks",
+ "titleEn": "Async Thunks",
+ "difficulty": "advanced",
+ "level": 5,
+ "estimatedMinutes": 30,
+ "prerequisites": ["react_roadmap/redux_toolkit/create_slice"],
+ "objectives": [
+  "تكتب thunk غير متزامن بـ createAsyncThunk.",
+  "تتعامل مع pending/fulfilled/rejected.",
+  "تستخدم unwrap للتعامل مع النتيجة.",
+  "تتجنب أخطاء التحميل والحالة."
+ ],
+ "introduction": "المخفّضات نقية، فمش مكان لنداءات الشبكة. الـ thunk هو الدالة اللي بتتعامل مع الجانب غير المتزامن وتبعت إجراءات للمخزن في كل مرحلة: بداية، نجاح، فشل.",
+ "what": "createAsyncThunk بترجّع دالة بتبعت ثلاث حالات تلقائياً:\n- users/fetch/pending\n- users/fetch/fulfilled\n- users/fetch/rejected\n\nالشكل:\nconst fetchUsers = createAsyncThunk(\"users/fetch\", async (arg, { rejectWithValue }) => {...});\n\nوextraReducers في الشريحة بتتعامل مع الحالات دي.\n\nمهم:\n- متستخدمش try/catch بتسكت الأخطاء، ارجع rejectWithValue للتحكم في الرسالة.\n- في المكوّن استخدم dispatch(fetchUsers()) واقرأ الحالة من الشريحة.\n- unwrap() بترجّع النتيجة أو بترمي الخطأ، وده مفيد بعد نجاح العملية.",
+ "termEn": "Async Thunks",
+ "why": "التعامل مع الحالات الثلاثة بشكل موحد بيمنع نسيان حالة الفشل أو التحميل. والـ thunk بيمنع وضع منطق الشبكة في المخفّض، فيفضل نقي وقابل للاختبار.",
+ "analogy": {
+  "text": "فكّر في الـ thunk كأنه مندوب: بياخد الطلب، بيخرج يجيبه، وبعدين بيرجع يقول \"بدأت\" و\"وصلت\" أو \"فشلت\". المخزن بيسمع التقارير بس.",
+  "examples": [
+   {
+    "scene": "المندوب بياخد الطلب.",
+    "maps": "thunkArg"
+   },
+   {
+    "scene": "تقرير بالبداية.",
+    "maps": "pending"
+   },
+   {
+    "scene": "تقرير بالوصول أو الفشل.",
+    "maps": "fulfilled/rejected"
+   }
+  ],
+  "diagram": "dispatch(thunk) → pending → fulfilled | rejected → extraReducers → state",
+  "limits": "التشبيه بيفترض إن المندوب بيرجع دايماً، لكن الطلبات ممكن تتعلق أو تتلغي، فمحتاج معالجة إلغاء ومهلة."
+ },
+ "terms": [
+  {
+   "ar": "مهمة غير متزامنة",
+   "en": "thunk",
+   "meaning": "دالة بتتنفذ بدل إجراء عادي."
+  },
+  {
+   "ar": "قيد الانتظار",
+   "en": "pending",
+   "meaning": "حالة بداية الطلب."
+  },
+  {
+   "ar": "تم",
+   "en": "fulfilled",
+   "meaning": "حالة نجاح الطلب."
+  },
+  {
+   "ar": "مرفوض",
+   "en": "rejected",
+   "meaning": "حالة فشل الطلب."
+  }
+ ],
+ "syntax": {
+  "code": "import { createAsyncThunk, createSlice } from \"@reduxjs/toolkit\";\n\nexport const fetchUsers = createAsyncThunk(\n  \"users/fetch\",\n  async (_, { rejectWithValue, signal }) => {\n    try {\n      const res = await fetch(\"/api/users\", { signal });\n      if (!res.ok) throw new Error(`فشل: ${res.status}`);\n      return await res.json();\n    } catch (err) {\n      return rejectWithValue(err.message);\n    }\n  }\n);\n\nconst usersSlice = createSlice({\n  name: \"users\",\n  initialState: { items: [], status: \"idle\", error: null },\n  reducers: {},\n  extraReducers: (builder) => {\n    builder\n      .addCase(fetchUsers.pending, (state) => {\n        state.status = \"loading\";\n        state.error = null;\n      })\n      .addCase(fetchUsers.fulfilled, (state, action) => {\n        state.status = \"succeeded\";\n        state.items = action.payload;\n      })\n      .addCase(fetchUsers.rejected, (state, action) => {\n        state.status = \"failed\";\n        state.error = action.payload ?? action.error.message;\n      });\n  }\n});",
+  "lang": "js",
+  "notes": [
+   "الاسم بيبقى بادئة الأنواع.",
+   "rejectWithValue بيحفظ رسالة مخصصة.",
+   "extraReducers للحالات التلاتة.",
+   "status بيمثل حالة الطلب."
+  ]
+ },
+ "examples": [
+  {
+   "title": "محاكاة الحالات الثلاثة",
+   "difficulty": "easy",
+   "objective": "تتتبع انتقالات الحالة.",
+   "lang": "js", "run": true, "runtime": "node",
+   "code": "let state = { status: \"idle\", items: [], error: null };\n\nfunction reduce(s, action) {\n  if (action.type === \"pending\") return { ...s, status: \"loading\", error: null };\n  if (action.type === \"fulfilled\") return { ...s, status: \"succeeded\", items: action.payload };\n  if (action.type === \"rejected\") return { ...s, status: \"failed\", error: action.payload };\n  return s;\n}\n\nstate = reduce(state, { type: \"pending\" });\nconsole.log(\"بعد البدء:\", state.status);\nstate = reduce(state, { type: \"fulfilled\", payload: [\"منى\", \"سارة\"] });\nconsole.log(\"بعد النجاح:\", state.status, \"عدد:\", state.items.length);\nstate = reduce(state, { type: \"rejected\", payload: \"انتهت المهلة\" });\nconsole.log(\"بعد الفشل:\", state.status, state.error);",
+   "lines": [
+    ["if (action.type === \"pending\") ...", "البداية بتصفّر الخطأ."],
+    ["if (action.type === \"fulfilled\") ...", "النجاح بيحط البيانات."],
+    ["state = reduce(state, { type: \"rejected\", ... })", "الفشل بيحفظ الرسالة."]
+   ],
+   "output": "بعد البدء: loading\nبعد النجاح: succeeded عدد: 2\nبعد الفشل: failed انتهت المهلة",
+   "experiments": [
+    {"change": "شيل حالة rejected", "result": "الواجهة هتفضل عالقة على loading بعد الفشل."}
+   ],
+   "related": ["react_roadmap/api_calls/async_await"]
+  },
+  {
+   "title": "thunk بسيط من الصفر",
+   "difficulty": "hard",
+   "objective": "تفهم إزاي thunk بيتنفذ.",
+   "lang": "js", "run": true, "runtime": "node",
+   "code": "const log = [];\nlet state = { status: \"idle\", items: [] };\n\nfunction reducer(s, action) {\n  if (action.type === \"pending\") return { ...s, status: \"loading\" };\n  if (action.type === \"fulfilled\") return { ...s, status: \"succeeded\", items: action.payload };\n  return s;\n}\n\nfunction dispatch(action) {\n  if (typeof action === \"function\") return action(dispatch, () => state);\n  state = reducer(state, action);\n  log.push(action.type);\n  return action;\n}\n\nconst fetchItems = () => async (dispatch) => {\n  dispatch({ type: \"pending\" });\n  const items = await Promise.resolve([\"قلم\", \"دفتر\"]);\n  dispatch({ type: \"fulfilled\", payload: items });\n};\n\ndispatch(fetchItems()).then(() => {\n  console.log(\"الإجراءات:\", log.join(\" -> \"));\n  console.log(\"الحالة:\", state.status, \"عدد:\", state.items.length);\n});",
+   "lines": [
+    ["if (typeof action === \"function\") return action(dispatch, () => state);", "ده قلب middleware الـ thunk: دالة بتتنفذ بدل ما تتحول لإجراء."],
+    ["dispatch({ type: \"pending\" });", "البداية قبل العملية غير المتزامنة."],
+    ["dispatch({ type: \"fulfilled\", payload: items });", "النتيجة بعد الانتظار."]
+   ],
+   "output": "الإجراءات: pending -> fulfilled\nالحالة: succeeded عدد: 2",
+   "experiments": [
+    {"change": "أضف rejected في حالة الخطأ", "result": "الحالة هتغطي الفشل كمان."}
+   ],
+   "related": ["react_roadmap/redux/redux_store"]
+  },
+  {
+   "title": "unwrap للتعامل مع النتيجة",
+   "difficulty": "medium",
+   "objective": "تفهم unwrap في المكوّن.",
+   "lang": "js", "run": true, "runtime": "node",
+   "code": "function makeThunk(result) {\n  const p = Promise.resolve(result);\n  p.unwrap = () => (result.ok ? Promise.resolve(result.data) : Promise.reject(new Error(result.error)));\n  return p;\n}\n\nmakeThunk({ ok: true, data: [\"منى\"] })\n  .unwrap()\n  .then((data) => console.log(\"نجاح:\", data.length))\n  .catch((e) => console.log(\"فشل:\", e.message));\n\nmakeThunk({ ok: false, error: \"مفيش صلاحية\" })\n  .unwrap()\n  .then((data) => console.log(\"نجاح:\", data))\n  .catch((e) => console.log(\"فشل:\", e.message));",
+   "lines": [
+    ["p.unwrap = () => ...", "محاكاة unwrap اللي بترجّع النتيجة أو ترمي الخطأ."],
+    ["makeThunk({ ok: true, data: [...] }).unwrap()", "المسار الناجح."],
+    ["makeThunk({ ok: false, ... }).unwrap()", "المسار الفاشل بيرمي، فالـ catch بيشتغل."]
+   ],
+   "output": "نجاح: 1\nفشل: مفيش صلاحية",
+   "experiments": [
+    {"change": "استخدم النتيجة من الحالة بدل unwrap", "result": "شغال، لكن unwrap بيدي تحكم أفضل بعد العملية مباشرة."}
+   ],
+   "related": ["react_roadmap/redux_toolkit/create_slice"]
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "منطق الشبكة في المخفّض",
+   "lang": "js",
+   "wrong": "reducers: { load(state) { fetch(\"/api\"); } }",
+   "whyWrong": "المخفّض لازم يكون نقي.",
+   "error": "طلبات مكررة وسلوك غير متوقع.",
+   "right": "createAsyncThunk للشبكة.",
+   "prevent": "الشبكة في thunk، والحساب في المخفّض."
+  },
+  {
+   "title": "نسيان حالة rejected",
+   "lang": "js",
+   "wrong": "builder.addCase(fetchUsers.pending, ...).addCase(fetchUsers.fulfilled, ...)",
+   "whyWrong": "الفشل مش متعامل معاه.",
+   "error": "الواجهة عالقة على التحميل.",
+   "right": "addCase(fetchUsers.rejected, ...)",
+   "prevent": "غطّي الحالات الثلاثة."
+  },
+  {
+   "title": "catch بيسكت الخطأ",
+   "lang": "js",
+   "wrong": "try { ... } catch (e) { return []; }",
+   "whyWrong": "الفشل بيتحول لنجاح بقيمة فاضية.",
+   "error": "المستخدم بيشوف \"مفيش بيانات\" بدل رسالة خطأ.",
+   "right": "return rejectWithValue(e.message);",
+   "prevent": "مرّر رسالة الخطأ للحالة."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "الحالة مش بتتحدث",
+   "meaning": "extraReducers مش مربوط أو النوع مختلف.",
+   "fix": "تأكد من addCase على نفس الـ thunk."
+  },
+  {
+   "error": "الواجهة عالقة على loading",
+   "meaning": "مفيش معالجة للفشل أو الطلب اتعلق.",
+   "fix": "أضف rejected ومهلة للطلب."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "createAsyncThunk للشبكة.",
+   "الحالات الثلاثة في extraReducers.",
+   "rejectWithValue للرسائل.",
+   "status واحد للواجهة."
+  ],
+  "should": [
+   "مرّر signal للإلغاء.",
+   "أضف مهلة.",
+   "استخدم unwrap بعد العمليات الحساسة."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "thunk",
+   "b": "redux-saga",
+   "when": "thunk أبسط لمعظم الحالات، وsaga للتدفقات المعقدة."
+  },
+  {
+   "a": "createAsyncThunk",
+   "b": "fetch في useEffect",
+   "when": "الثانك للبيانات المشتركة في المخزن، وuseEffect للبيانات المحلية."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "اكتب thunk بيجيب مستخدمين.",
+   "hint": "createAsyncThunk",
+   "lang": "js",
+   "solution": "export const fetchUsers = createAsyncThunk(\"users/fetch\", async () => {\n  const res = await fetch(\"/api/users\");\n  if (!res.ok) throw new Error(res.status);\n  return res.json();\n});"
+  },
+  {
+   "level": "medium",
+   "task": "أضف الحالات الثلاثة في extraReducers.",
+   "hint": "builder.addCase",
+   "lang": "js",
+   "solution": "extraReducers: (builder) => {\n  builder\n    .addCase(fetchUsers.pending, (s) => { s.status = \"loading\"; })\n    .addCase(fetchUsers.fulfilled, (s, a) => { s.status = \"succeeded\"; s.items = a.payload; })\n    .addCase(fetchUsers.rejected, (s, a) => { s.status = \"failed\"; s.error = a.payload ?? a.error.message; });\n}"
+  },
+  {
+   "level": "hard",
+   "task": "استخدم rejectWithValue مع رسالة من السيرفر.",
+   "hint": "rejectWithValue",
+   "lang": "js",
+   "solution": "async (_, { rejectWithValue }) => {\n  try {\n    const res = await fetch(\"/api/users\");\n    if (!res.ok) {\n      const body = await res.json();\n      return rejectWithValue(body.message ?? `فشل: ${res.status}`);\n    }\n    return await res.json();\n  } catch (e) {\n    return rejectWithValue(e.message);\n  }\n}"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "كام حالة بيبعتهم createAsyncThunk؟",
+   "options": [
+    "ثلاثة",
+    "واحد",
+    "اتنين",
+    "أربعة"
+   ],
+   "answer": 0,
+   "whyRight": "pending وfulfilled وrejected.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه وظيفة rejectWithValue؟",
+   "options": [
+    "تمرير رسالة خطأ مخصصة",
+    "إلغاء الطلب",
+    "تكرار الطلب",
+    "تحويل الرد"
+   ],
+   "answer": 0,
+   "whyRight": "بتحفظ الرسالة في action.payload.",
+   "whyWrong": [
+    "صح.",
+    "ده signal.",
+    "مش تكرار.",
+    "مش تحويل."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "منطق الشبكة مكانه المخفّض.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "المخفّض نقي.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه اللي بيحصل لو نسيت rejected؟",
+   "options": [
+    "الواجهة تفضل على التحميل",
+    "الطلب بيتكرر",
+    "الحالة تتصفّر",
+    "خطأ فوري"
+   ],
+   "answer": 0,
+   "whyRight": "مفيش انتقال بعد الفشل.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "مفيش خطأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "جلب مستخدمين بـ thunk",
+  "goal": "تبني شريحة مستخدمين مع thunk للجلب وthunk للإضافة، وحالات واضحة في الواجهة.",
+  "requirements": [
+   "createAsyncThunk للجلب.",
+   "الحالات الثلاثة.",
+   "thunk للإضافة مع إعادة جلب.",
+   "واجهة فيها تحميل وخطأ وإعادة محاولة."
+  ],
+  "steps": [
+   "اكتب thunk الجلب.",
+   "اكتب الشريحة مع extraReducers.",
+   "اكتب thunk الإضافة.",
+   "اربط الواجهة بالحالة.",
+   "اختبر الفشل والإعادة."
+  ],
+  "lang": "js",
+  "starter": "export const fetchUsers = createAsyncThunk(...);\n// اكتب الشريحة",
+  "solution": "export const fetchUsers = createAsyncThunk(\"users/fetch\", async (_, { rejectWithValue }) => {\n  try {\n    const res = await fetch(\"/api/users\");\n    if (!res.ok) throw new Error(`فشل: ${res.status}`);\n    return await res.json();\n  } catch (e) {\n    return rejectWithValue(e.message);\n  }\n});\n\nexport const addUser = createAsyncThunk(\"users/add\", async (body, { dispatch, rejectWithValue }) => {\n  try {\n    const res = await fetch(\"/api/users\", { method: \"POST\", body: JSON.stringify(body), headers: { \"Content-Type\": \"application/json\" } });\n    if (!res.ok) throw new Error(`فشل: ${res.status}`);\n    await dispatch(fetchUsers());\n    return await res.json();\n  } catch (e) {\n    return rejectWithValue(e.message);\n  }\n});\n\nconst usersSlice = createSlice({\n  name: \"users\",\n  initialState: { items: [], status: \"idle\", error: null },\n  reducers: {},\n  extraReducers: (builder) => {\n    builder\n      .addCase(fetchUsers.pending, (s) => { s.status = \"loading\"; s.error = null; })\n      .addCase(fetchUsers.fulfilled, (s, a) => { s.status = \"succeeded\"; s.items = a.payload; })\n      .addCase(fetchUsers.rejected, (s, a) => { s.status = \"failed\"; s.error = a.payload ?? a.error.message; });\n  }\n});\n\nexport default usersSlice.reducer;",
+  "solutionNotes": "الجلب والإضافة بيمروا على thunk، والشريحة بتغطي الحالات، والواجهة بتقرأ status وerror.",
+  "improvements": [
+   "أضف signal للإلغاء.",
+   "أضف مهلة.",
+   "أضف اختبار للـ thunk بـ mock store."
+  ],
+  "deliverable": "ملف usersSlice.js + مكوّن."
+ },
+ "summary": [
+  "thunk بيتعامل مع غير المتزامن.",
+  "ثلاث حالات تلقائية.",
+  "extraReducers بتغطيها.",
+  "rejectWithValue للرسائل.",
+  "الشبكة بره المخفّض."
+ ],
+ "glossary": [
+  {
+   "ar": "مهمة غير متزامنة",
+   "en": "thunk",
+   "meaning": "دالة بتتنفذ بدل إجراء."
+  },
+  {
+   "ar": "مرفوض",
+   "en": "rejected",
+   "meaning": "حالة الفشل."
+  },
+  {
+   "ar": "تم",
+   "en": "fulfilled",
+   "meaning": "حالة النجاح."
+  }
+ ],
+ "references": [
+  {
+   "title": "Redux Toolkit — createAsyncThunk",
+   "url": "https://redux-toolkit.js.org/api/createAsyncThunk"
+  },
+  {
+   "title": "Redux Toolkit — Async logic and data fetching",
+   "url": "https://redux.js.org/tutorials/essentials/part-5-async-logic"
+  }
+ ],
+ "nextLessonId": "react_roadmap/other_state_managers/zustand",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أكتب thunk.",
+  "أغطي الحالات الثلاثة.",
+  "أستخدم rejectWithValue.",
+  "أستخدم unwrap عند الحاجة."
+ ]
+}
