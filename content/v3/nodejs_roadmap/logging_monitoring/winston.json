@@ -1,0 +1,430 @@
+{
+ "id": "nodejs_roadmap/logging_monitoring/winston",
+ "roadmapId": "nodejs_roadmap",
+ "sectionId": "nodejs_deployment",
+ "topicId": "logging_monitoring",
+ "lessonId": "winston",
+ "slug": "winston",
+ "titleAr": "التسجيل بـWinston",
+ "titleEn": "Winston",
+ "difficulty": "advanced",
+ "level": 6,
+ "estimatedMinutes": 30,
+ "prerequisites": [
+  "nodejs_roadmap/process_management/kubernetes"
+ ],
+ "objectives": [
+  "تعرف المستويات.",
+  "تكتب سجلات منظمة.",
+  "تستخدم ناقلات.",
+  "تربط الطلب بمعرّف.",
+  "تسجل الأخطاء صح."
+ ],
+ "introduction": "السجل المنظم (structured log) هو نص JSON بمفاتيح ثابتة، وده اللي بيخلي البحث والتحليل ممكنين. Winston مكتبة تسجيل بمستويات وناقلات (transports) وأطفال (child loggers).\n\nالأمثلة هنا مسجل صغير بديل عن winston في نفس العملية، لأن المكتبة مش مثبتة في بيئة الشرح. الشكل والمفاتيح زي اللي هتستخدمه معها.",
+ "what": "المفاهيم:\n\nالمستويات: error وwarn وinfo وdebug.\nالناقل: مخرج (طرفية، ملف، خدمة).\nالصيغة: JSON أو نص.\nchild logger: مسجل بمفاتيح ثابتة.\n\nوقواعد: سطر JSON لكل حدث، مفاتيح ثابتة، معرّف طلب، ولا أسرار في السجل.",
+ "termEn": "structured logging",
+ "why": "السجلات النصية الحرة صعب تفلترها. JSON بمفاتيح ثابتة بيخليك تجيب كل أخطاء طلب واحد أو كل الطلبات البطيئة.\n\nومعرّف الطلب بيربط السطور ببعضها عبر مسار كامل.",
+ "analogy": {
+  "text": "فكّر في السجل كدفتر حراسة منظم: كل سطر فيه وقت ومستوى وحدث ومعرّف، مش جملة طويلة.\n\nلو كل حارس كتب بأسلوبه، البحث بيبقى مستحيل. النموذج الموحد هو اللي يخليك تلاقي الحادثة.",
+  "examples": [
+   {
+    "scene": "سطر لكل حدث.",
+    "maps": "JSON log."
+   },
+   {
+    "scene": "درجة أهمية.",
+    "maps": "level."
+   },
+   {
+    "scene": "رقم ملف الحادثة.",
+    "maps": "requestId."
+   }
+  ],
+  "diagram": "app -> logger (level filter) -> transport(s) -> file/collector",
+  "limits": "السجلات بتكبر بسرعة ومحتاجة تدوير. والكتابة المتزامنة بتأثر على الأداء. والأسرار في السجل تبقى تسريبًا دائمًا."
+ },
+ "terms": [
+  {
+   "ar": "مستوى",
+   "en": "level",
+   "meaning": "درجة الأهمية."
+  },
+  {
+   "ar": "ناقل",
+   "en": "transport",
+   "meaning": "مخرج السجل."
+  },
+  {
+   "ar": "سجل منظم",
+   "en": "structured log",
+   "meaning": "JSON بمفاتيح."
+  },
+  {
+   "ar": "معرّف طلب",
+   "en": "requestId",
+   "meaning": "ربط السطور."
+  }
+ ],
+ "syntax": {
+  "code": "const winston = require(\"winston\");\n\nconst logger = winston.createLogger({\n  level: process.env.LOG_LEVEL || \"info\",\n  format: winston.format.json(),\n  transports: [new winston.transports.File({ filename: \"logs/app.log\" })]\n});\n\nlogger.info(\"طلب وارد\", { requestId: req.id, route: req.path });",
+  "lang": "js",
+  "notes": [
+   "level من البيئة.",
+   "format.json.",
+   "transports للمخرج.",
+   "meta ككائن."
+  ]
+ },
+ "examples": [
+  {
+   "title": "مستويات وناقل",
+   "difficulty": "easy",
+   "objective": "تسجل بمستويات وتفلتر.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "setup": "بدون حزم — مسجل صغير بديل عن winston (سجلات في الذاكرة)",
+   "code": "// محاكاة بديلة عن winston: مسجل صغير بمستويات وناقل في الذاكرة\nconst levels = { error: 0, warn: 1, info: 2, debug: 3 };\n\nconst makeLogger = (level = \"info\") => {\n  const lines = [];\n  const logger = { lines };\n  for (const [name, value] of Object.entries(levels)) {\n    logger[name] = (message, meta = {}) => {\n      if (value > levels[level]) return false;\n      lines.push(JSON.stringify({ level: name, message, ...meta }));\n      return true;\n    };\n  }\n  return logger;\n};\n\nconst log = makeLogger(\"info\");\nlog.error(\"فشل الاتصال\", { code: \"ECONNREFUSED\" });\nlog.info(\"بدأ الخادم\", { port: 3000 });\nlog.debug(\"تفاصيل\", {});\nconsole.log(log.lines.length);\nconsole.log(JSON.parse(log.lines[0]).level);\nconsole.log(JSON.parse(log.lines[1]).port);",
+   "lines": [
+    [
+     "levels",
+     "أرقام المستويات."
+    ],
+    [
+     "filter",
+     "تجاهل الأدنى."
+    ],
+    [
+     "JSON",
+     "سطر منظم."
+    ]
+   ],
+   "output": "2\nerror\n3000",
+   "experiments": [
+    {
+     "change": "اجعل المستوى debug",
+     "result": "السطر الثالث يظهر."
+    },
+    {
+     "change": "اجعل المستوى error",
+     "result": "سطر واحد بس."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "مسجل طلب",
+   "difficulty": "medium",
+   "objective": "تربط السطور بمعرّف طلب.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "setup": "بدون حزم — مسجل صغير بديل عن winston child logger",
+   "code": "// محاكاة بديلة عن winston: مسجل صغير بمستويات وناقل في الذاكرة\nconst makeLogger = (sink) => ({\n  info: (message, meta = {}) => sink.push({ level: \"info\", message, ...meta }),\n  error: (message, meta = {}) => sink.push({ level: \"error\", message, ...meta })\n});\n\nconst sink = [];\nconst child = (logger, base) => ({\n  info: (message, meta = {}) => logger.info(message, { ...base, ...meta }),\n  error: (message, meta = {}) => logger.error(message, { ...base, ...meta })\n});\n\nconst root = makeLogger(sink);\nconst requestLogger = child(root, { requestId: \"req-42\", route: \"/books\" });\nrequestLogger.info(\"قراءة الكتب\");\nrequestLogger.error(\"فشل الاستعلام\", { code: \"ETIMEDOUT\" });\n\nconsole.log(sink.length);\nconsole.log(sink[1].requestId, sink[1].route);\nconsole.log(sink[1].code);",
+   "lines": [
+    [
+     "child",
+     "مفاتيح ثابتة."
+    ],
+    [
+     "spread",
+     "دمج الأساس."
+    ],
+    [
+     "meta",
+     "مفاتيح إضافية."
+    ]
+   ],
+   "output": "2\nreq-42 /books\nETIMEDOUT",
+   "experiments": [
+    {
+     "change": "شيل requestId",
+     "result": "السطور ما تترابطش."
+    },
+    {
+     "change": "أضف userId",
+     "result": "مفتاح إضافي في كل سطر."
+    }
+   ],
+   "related": []
+  },
+  {
+   "title": "تسجيل خطأ",
+   "difficulty": "medium",
+   "objective": "تسجل خطأ بمعلومات مفيدة.",
+   "lang": "js",
+   "run": true,
+   "runtime": "node",
+   "setup": "بدون حزم — دوال JS فقط، مفيش مكتبة تسجيل",
+   "code": "const serializeError = (err) => ({\n  name: err.name,\n  message: err.message,\n  code: err.code ?? null,\n  stack: typeof err.stack === \"string\" ? err.stack.split(\"\\n\").slice(0, 2) : []\n});\n\nconst makeLogger = (sink) => ({\n  error: (message, meta) => sink.push({ level: \"error\", message, ...meta })\n});\n\nconst sink = [];\nconst log = makeLogger(sink);\nconst err = new TypeError(\"بيانات غير صالحة\");\nerr.code = \"VALIDATION\";\nlog.error(\"فشل التحقق\", { err: serializeError(err) });\n\nconsole.log(sink[0].err.name);\nconsole.log(sink[0].err.code);\nconsole.log(sink[0].err.stack.length);\nconsole.log(JSON.parse(JSON.stringify(sink[0])).message);",
+   "lines": [
+    [
+     "serializeError",
+     "تحويل آمن."
+    ],
+    [
+     "stack",
+     "أول سطرين."
+    ],
+    [
+     "code",
+     "كود الخطأ."
+    ]
+   ],
+   "output": "TypeError\nVALIDATION\n2\nفشل التحقق",
+   "experiments": [
+    {
+     "change": "سجل err مباشرة",
+     "result": "JSON يفقد الخصائص غير القابلة للتسلسل."
+    },
+    {
+     "change": "سجل stack كامل",
+     "result": "سطور كتير في كل خطأ."
+    }
+   ],
+   "related": []
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "سجل بلا مستوى",
+   "lang": "js",
+   "wrong": "console.log(\"فشل الاتصال\", err);",
+   "whyWrong": "مفيش مستوى، فمش تقدر تفلتر الأخطاء.",
+   "error": "سجل غير قابل للتحليل.",
+   "right": "logger.error(\"فشل الاتصال\", { code: err.code });",
+   "prevent": "استخدم مستويات."
+  },
+  {
+   "title": "تسجيل كلمة المرور",
+   "lang": "js",
+   "wrong": "logger.info(\"تسجيل دخول\", { email, password });",
+   "whyWrong": "الأسرار تبقى في السجل للأبد.",
+   "error": "تسريب أسرار.",
+   "right": "logger.info(\"تسجيل دخول\", { email });",
+   "prevent": "احجب الحقول الحساسة."
+  },
+  {
+   "title": "تسجيل الكائن كاملًا",
+   "lang": "js",
+   "wrong": "logger.error(\"فشل\", { req });",
+   "whyWrong": "الكائن فيه دوال ومراجع ضخمة.",
+   "error": "سجل ضخم أو دائري.",
+   "right": "logger.error(\"فشل\", { requestId: req.id, route: req.path });",
+   "prevent": "اختر الحقول."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "ملفات سجلات ضخمة",
+   "meaning": "مفيش تدوير.",
+   "fix": "أضف rotation."
+  },
+  {
+   "error": "سطور مبعثرة",
+   "meaning": "مفيش معرّف طلب.",
+   "fix": "أضف requestId."
+  },
+  {
+   "error": "أداء بطيء",
+   "meaning": "كتابة متزامنة.",
+   "fix": "ناقل غير متزامن."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "JSON منظم.",
+   "مستويات.",
+   "بلا أسرار."
+  ],
+  "should": [
+   "معرّف طلب.",
+   "تدوير الملفات.",
+   "مفاتيح ثابتة."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "console.log",
+   "b": "winston",
+   "when": "الأول للتطوير، والتاني للإنتاج."
+  },
+  {
+   "a": "نص",
+   "b": "JSON",
+   "when": "الأول للقراءة، والتاني للتحليل."
+  },
+  {
+   "a": "ملف",
+   "b": "مجمع سجلات",
+   "when": "الأول خادم واحد، والتاني عدة خوادم."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "سجل سطر info بمفتاح requestId.",
+   "hint": "logger.info",
+   "lang": "js",
+   "solution": "logger.info(\"طلب وارد\", { requestId: req.id, route: req.path });"
+  },
+  {
+   "level": "medium",
+   "task": "أنشئ child logger بمفتاح requestId ثابت.",
+   "hint": "child",
+   "lang": "js",
+   "solution": "const requestLogger = logger.child({ requestId: req.id });\nrequestLogger.info(\"بدء\");"
+  },
+  {
+   "level": "hard",
+   "task": "حوّل خطأ إلى كائن قابل للتسجيل.",
+   "hint": "serialize",
+   "lang": "js",
+   "solution": "const serializeError = (err) => ({ name: err.name, message: err.message, code: err.code ?? null, stack: err.stack?.split(\"\\n\").slice(0, 2) });"
+  },
+  {
+   "level": "real",
+   "task": "حدد مستوى السجل من متغير بيئة في تطبيقك.",
+   "hint": "LOG_LEVEL",
+   "lang": "js",
+   "solution": "const winston = require(\"winston\");\nconst logger = winston.createLogger({ level: process.env.LOG_LEVEL || \"info\", format: winston.format.json(), transports: [new winston.transports.Console()] });"
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي يفلتر السجلات الأقل أهمية؟",
+   "options": [
+    "transport",
+    "level",
+    "format",
+    "child"
+   ],
+   "answer": 1,
+   "whyRight": "level.",
+   "whyWrong": [
+    "للمخرج.",
+    "صح.",
+    "للصيغة.",
+    "للمفاتيح."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "تسجيل الكائن req كاملًا أفضل دائمًا.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "ضخم ودوائر.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "إيه اللي يربط سطور طلب واحد؟",
+   "options": [
+    "level",
+    "requestId",
+    "format",
+    "stack"
+   ],
+   "answer": 1,
+   "whyRight": "requestId.",
+   "whyWrong": [
+    "لأ.",
+    "صح.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "fill",
+   "q": "أكمل: winston.format.____() لسجل منظم",
+   "answer": 0,
+   "options": [],
+   "whyRight": "json.",
+   "modelAnswer": "winston.format.json()"
+  },
+  {
+   "type": "explain",
+   "q": "اشرح ليه JSON أفضل من نص حر في الإنتاج.",
+   "answer": 0,
+   "whyRight": "لأنه قابل للفلترة والتجميع بمفاتيح ثابتة.",
+   "options": [],
+   "modelAnswer": "النص الحر بيتطلب تعبيرات نمطية هشة لكل سؤال. JSON بمفاتيح ثابتة بيخلي أدوات التحليل تجيب كل الأخطاء، أو كل سطور requestId واحد، أو الطلبات الأبطأ من حد، بمفاتيح مباشرة. وكمان يمنع اختلاف التنسيق بين الخدمات، فالتجميع في مجمع سجلات واحد بيشتغل."
+  }
+ ],
+ "miniProject": {
+  "title": "مسجل تطبيق",
+  "goal": "تبني مسجلًا منظمًا بمستوى من البيئة.",
+  "requirements": [
+   "مستويات.",
+   "JSON.",
+   "مفاتيح ثابتة.",
+   "بلا أسرار."
+  ],
+  "steps": [
+   "عرّف المستويات.",
+   "اقرأ LOG_LEVEL.",
+   "سجل بمفاتيح.",
+   "راجع الحقول."
+  ],
+  "lang": "js",
+  "starter": "const records = [];\n// اكتب logger",
+  "solution": "// محاكاة بديلة عن winston: مسجل صغير بناقل وملف JSON في الذاكرة\nconst levels = { error: 0, warn: 1, info: 2 };\nconst records = [];\n\nconst logger = {\n  log(level, message, meta = {}) {\n    if (levels[level] > levels[process.env.LOG_LEVEL || \"info\"]) return false;\n    records.push(JSON.stringify({ time: new Date(0).toISOString(), level, message, ...meta }));\n    return true;\n  }\n};\n\nlogger.log(\"info\", \"طلب وارد\", { requestId: \"r1\", route: \"/books\" });\nlogger.log(\"error\", \"فشل\", { requestId: \"r1\", code: \"ETIMEDOUT\" });\nlogger.log(\"warn\", \"بطء\", { ms: 1200 });\n\nconst byLevel = records.map((r) => JSON.parse(r).level);\nconsole.log(records.length);\nconsole.log(byLevel.join(\",\"));\nconsole.log(JSON.parse(records[1]).code);",
+  "solutionNotes": "المستوى من البيئة بيمنع debug في الإنتاج، والJSON بيمكّن البحث بمفتاح requestId.",
+  "improvements": [
+   "استخدم winston الحقيقي.",
+   "أضف تدوير ملفات.",
+   "أضف ناقلًا لمجمع.",
+   "أضف حجب الحقول الحساسة."
+  ],
+  "deliverable": "ملف logger.js + مخرجات التشغيل."
+ },
+ "summary": [
+  "سجل منظم JSON.",
+  "مستويات للفلترة.",
+  "ناقلات للمخرج.",
+  "child logger للطلب.",
+  "بلا أسرار."
+ ],
+ "checklist": [
+  "أسجل بمستوى.",
+  "أستخدم JSON.",
+  "أربط الطلب.",
+  "أحجب الأسرار."
+ ],
+ "glossary": [
+  {
+   "ar": "مستوى",
+   "en": "level",
+   "meaning": "أهمية."
+  },
+  {
+   "ar": "ناقل",
+   "en": "transport",
+   "meaning": "مخرج."
+  },
+  {
+   "ar": "معرّف طلب",
+   "en": "requestId",
+   "meaning": "ربط."
+  }
+ ],
+ "references": [
+  {
+   "title": "Winston — Docs",
+   "url": "https://github.com/winstonjs/winston"
+  },
+  {
+   "title": "Node.js — Diagnostics",
+   "url": "https://nodejs.org/api/diagnostics_channel.html"
+  }
+ ],
+ "nextLessonId": "nodejs_roadmap/logging_monitoring/morgan",
+ "contentVersion": "3.0"
+}
