@@ -1,22 +1,22 @@
 # 08 — Content quality scorecard
 
-Generated: 2026-12-21T20:33:58.168Z
+Generated: 2026-12-21T20:37:45.550Z
 
 Method: each lesson is scored against the brief's eight weighted criteria. Every point comes from a measurable
 fact (field lengths, counts, validator result, executed example result, rendered page). Semantic quality —
 is the Arabic clear, is the analogy honest, is the explanation correct — is **not** machine-checkable and is
 flagged as pending editorial review rather than counted as passed.
 
-Lessons scored: **164**
+Lessons scored: **175**
 
 Average structural score: **95/100** (target 90)
 
 | roadmap | lessons scored | average |
 |---|---|---|
 | django_roadmap | 46 | 93 |
-| javascript_roadmap | 41 | 95 |
-| nextjs_roadmap | 32 | 96 |
-| react_roadmap | 45 | 95 |
+| javascript_roadmap | 52 | 96 |
+| nextjs_roadmap | 32 | 97 |
+| react_roadmap | 45 | 96 |
 
 ## Per lesson
 
@@ -72,12 +72,19 @@ Average structural score: **95/100** (target 90)
 | javascript_roadmap/arrays/array_destructuring | 9 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
 | javascript_roadmap/arrays/array_iteration | 12 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **97** |
 | javascript_roadmap/arrays/array_methods | 11 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **96** |
+| javascript_roadmap/async_await/async_syntax | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
+| javascript_roadmap/async_await/await_keyword | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
+| javascript_roadmap/async_await/error_handling | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
+| javascript_roadmap/callbacks/callback_concept | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
+| javascript_roadmap/callbacks/callback_hell | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
 | javascript_roadmap/classes/class_methods | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **95** |
 | javascript_roadmap/classes/class_syntax | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **95** |
 | javascript_roadmap/classes/constructor | 9 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **94** |
 | javascript_roadmap/control_flow/if_else | 13 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **98** |
 | javascript_roadmap/control_flow/switch | 11 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **94** |
 | javascript_roadmap/control_flow/ternary | 11 | 20 | 8 | 14 | 10 | 10 | 10 | 10 | **93** |
+| javascript_roadmap/encapsulation/getters_setters | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
+| javascript_roadmap/encapsulation/private_fields | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
 | javascript_roadmap/function_advanced/callback | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **95** |
 | javascript_roadmap/function_advanced/higher_order | 11 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **94** |
 | javascript_roadmap/function_advanced/parameters | 11 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **95** |
@@ -86,6 +93,7 @@ Average structural score: **95/100** (target 90)
 | javascript_roadmap/function_basics/function_declaration | 12 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **97** |
 | javascript_roadmap/function_basics/function_expression | 15 | 20 | 10 | 14 | 10 | 10 | 10 | 10 | **98** |
 | javascript_roadmap/inheritance/extends | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **95** |
+| javascript_roadmap/inheritance/prototypal_inheritance | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
 | javascript_roadmap/inheritance/super | 8 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | javascript_roadmap/js_intro/js_history | 15 | 20 | 8 | 12 | 10 | 10 | 10 | 10 | **95** |
 | javascript_roadmap/js_intro/setup_environment | 15 | 20 | 8 | 12 | 10 | 10 | 10 | 10 | **95** |
@@ -103,6 +111,9 @@ Average structural score: **95/100** (target 90)
 | javascript_roadmap/other_structures/map | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **95** |
 | javascript_roadmap/other_structures/set | 8 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **93** |
 | javascript_roadmap/other_structures/weakmap_weakset | 10 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **95** |
+| javascript_roadmap/promises/promise_basics | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
+| javascript_roadmap/promises/promise_methods | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
+| javascript_roadmap/promises/then_catch | 15 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **100** |
 | javascript_roadmap/scope_closure/closure | 13 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **98** |
 | javascript_roadmap/scope_closure/lexical_scope | 11 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **96** |
 | javascript_roadmap/scope_closure/scope | 14 | 20 | 10 | 15 | 10 | 10 | 10 | 10 | **99** |
@@ -113,12 +124,12 @@ Average structural score: **95/100** (target 90)
 | nextjs_roadmap/app_router/layouts | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/app_router/server_components | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/app_router/templates | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
-| nextjs_roadmap/isr/isr_concept | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **94** |
-| nextjs_roadmap/isr/on_demand_revalidation | 13 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **92** |
-| nextjs_roadmap/isr/revalidate | 13 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **92** |
-| nextjs_roadmap/navigation/link_component | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **95** |
-| nextjs_roadmap/navigation/redirect | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **95** |
-| nextjs_roadmap/navigation/userouter | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **95** |
+| nextjs_roadmap/isr/isr_concept | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **96** |
+| nextjs_roadmap/isr/on_demand_revalidation | 13 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **94** |
+| nextjs_roadmap/isr/revalidate | 13 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **94** |
+| nextjs_roadmap/navigation/link_component | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| nextjs_roadmap/navigation/redirect | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| nextjs_roadmap/navigation/userouter | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/pages_router/catch_all_routes | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/pages_router/dynamic_routes | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | nextjs_roadmap/pages_router/file_based_routing | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
@@ -161,10 +172,10 @@ Average structural score: **95/100** (target 90)
 | react_roadmap/jsx/jsx_attributes | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | react_roadmap/jsx/jsx_expressions | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | react_roadmap/jsx/jsx_syntax | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
-| react_roadmap/other_hooks/custom_hooks | 11 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **91** |
-| react_roadmap/other_hooks/usecallback | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **90** |
-| react_roadmap/other_hooks/usememo | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **90** |
-| react_roadmap/other_hooks/useref | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **91** |
+| react_roadmap/other_hooks/custom_hooks | 11 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **93** |
+| react_roadmap/other_hooks/usecallback | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **92** |
+| react_roadmap/other_hooks/usememo | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **92** |
+| react_roadmap/other_hooks/useref | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **93** |
 | react_roadmap/props/children_prop | 14 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **96** |
 | react_roadmap/props/default_props | 14 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **94** |
 | react_roadmap/props/passing_props | 14 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **96** |
@@ -172,24 +183,24 @@ Average structural score: **95/100** (target 90)
 | react_roadmap/react_intro/setup_react | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | react_roadmap/react_intro/virtual_dom | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **96** |
 | react_roadmap/react_intro/what_is_react | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
-| react_roadmap/react_router/router_setup | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
-| react_roadmap/react_router/routes | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **89** |
+| react_roadmap/react_router/router_setup | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
+| react_roadmap/react_router/routes | 9 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **91** |
 | react_roadmap/state_management/multiple_states | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | react_roadmap/state_management/state_updates | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
 | react_roadmap/state_management/usestate_hook | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
-| react_roadmap/usecontext/context_api | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 8 | **93** |
-| react_roadmap/usecontext/provider_consumer | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **95** |
-| react_roadmap/usecontext/usecontext_usage | 12 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **92** |
-| react_roadmap/useeffect/cleanup | 13 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **93** |
-| react_roadmap/useeffect/dependency_array | 14 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **94** |
-| react_roadmap/useeffect/useeffect_basics | 14 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **94** |
-| react_roadmap/usereducer/complex_state | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **90** |
-| react_roadmap/usereducer/reducer_concept | 14 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **94** |
-| react_roadmap/usereducer/usereducer_syntax | 12 | 20 | 10 | 12 | 10 | 10 | 10 | 8 | **93** |
+| react_roadmap/usecontext/context_api | 15 | 20 | 10 | 11 | 10 | 10 | 10 | 10 | **95** |
+| react_roadmap/usecontext/provider_consumer | 15 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **97** |
+| react_roadmap/usecontext/usecontext_usage | 12 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **94** |
+| react_roadmap/useeffect/cleanup | 13 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **95** |
+| react_roadmap/useeffect/dependency_array | 14 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **96** |
+| react_roadmap/useeffect/useeffect_basics | 14 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **96** |
+| react_roadmap/usereducer/complex_state | 10 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **92** |
+| react_roadmap/usereducer/reducer_concept | 14 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **96** |
+| react_roadmap/usereducer/usereducer_syntax | 12 | 20 | 10 | 12 | 10 | 10 | 10 | 10 | **95** |
 
 ## Limits of this scorecard
 
 - Technical accuracy is only partly measurable: it counts executed examples, valid references, mistakes and debugging coverage. It cannot prove that a sentence is correct.
 - Beginner-friendliness is proxied by prose length, not by readability. A human read is still required.
 - Lessons not yet rewritten are not scored at all (they are listed as NOT_STARTED in `06-CONTENT-REWRITE-PROGRESS.json`).
-- Lessons under 90: react_roadmap/react_router/router_setup (89), react_roadmap/react_router/routes (89)
+- Every scored lesson is at or above 90 on the structural scale.

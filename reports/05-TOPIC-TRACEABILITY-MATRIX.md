@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T20:33:57.911Z
+Generated: 2026-12-21T20:37:45.248Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -311,17 +311,17 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 303 | javascript_roadmap | البرمجة الكائنية (OOP) | Methods و Properties | `javascript_roadmap/classes/class_methods` | yes | COMPLETE |
 | 304 | javascript_roadmap | البرمجة الكائنية (OOP) | Extends Keyword | `javascript_roadmap/inheritance/extends` | yes | COMPLETE |
 | 305 | javascript_roadmap | البرمجة الكائنية (OOP) | Super Keyword | `javascript_roadmap/inheritance/super` | yes | COMPLETE |
-| 306 | javascript_roadmap | البرمجة الكائنية (OOP) | Prototypal Inheritance | `javascript_roadmap/inheritance/prototypal_inheritance` | — | NOT_STARTED |
-| 307 | javascript_roadmap | البرمجة الكائنية (OOP) | Private Fields | `javascript_roadmap/encapsulation/private_fields` | — | NOT_STARTED |
-| 308 | javascript_roadmap | البرمجة الكائنية (OOP) | Getters و Setters | `javascript_roadmap/encapsulation/getters_setters` | — | NOT_STARTED |
-| 309 | javascript_roadmap | البرمجة غير المتزامنة | مفهوم Callbacks | `javascript_roadmap/callbacks/callback_concept` | — | NOT_STARTED |
-| 310 | javascript_roadmap | البرمجة غير المتزامنة | Callback Hell ومشاكله | `javascript_roadmap/callbacks/callback_hell` | — | NOT_STARTED |
-| 311 | javascript_roadmap | البرمجة غير المتزامنة | أساسيات Promises | `javascript_roadmap/promises/promise_basics` | — | NOT_STARTED |
-| 312 | javascript_roadmap | البرمجة غير المتزامنة | then, catch, finally | `javascript_roadmap/promises/then_catch` | — | NOT_STARTED |
-| 313 | javascript_roadmap | البرمجة غير المتزامنة | Promise.all, Promise.race, Promise.allSettled | `javascript_roadmap/promises/promise_methods` | — | NOT_STARTED |
-| 314 | javascript_roadmap | البرمجة غير المتزامنة | Async Function Syntax | `javascript_roadmap/async_await/async_syntax` | — | NOT_STARTED |
-| 315 | javascript_roadmap | البرمجة غير المتزامنة | Await Keyword | `javascript_roadmap/async_await/await_keyword` | — | NOT_STARTED |
-| 316 | javascript_roadmap | البرمجة غير المتزامنة | معالجة الأخطاء مع try/catch | `javascript_roadmap/async_await/error_handling` | — | NOT_STARTED |
+| 306 | javascript_roadmap | البرمجة الكائنية (OOP) | Prototypal Inheritance | `javascript_roadmap/inheritance/prototypal_inheritance` | yes | COMPLETE |
+| 307 | javascript_roadmap | البرمجة الكائنية (OOP) | Private Fields | `javascript_roadmap/encapsulation/private_fields` | yes | COMPLETE |
+| 308 | javascript_roadmap | البرمجة الكائنية (OOP) | Getters و Setters | `javascript_roadmap/encapsulation/getters_setters` | yes | COMPLETE |
+| 309 | javascript_roadmap | البرمجة غير المتزامنة | مفهوم Callbacks | `javascript_roadmap/callbacks/callback_concept` | yes | COMPLETE |
+| 310 | javascript_roadmap | البرمجة غير المتزامنة | Callback Hell ومشاكله | `javascript_roadmap/callbacks/callback_hell` | yes | COMPLETE |
+| 311 | javascript_roadmap | البرمجة غير المتزامنة | أساسيات Promises | `javascript_roadmap/promises/promise_basics` | yes | COMPLETE |
+| 312 | javascript_roadmap | البرمجة غير المتزامنة | then, catch, finally | `javascript_roadmap/promises/then_catch` | yes | COMPLETE |
+| 313 | javascript_roadmap | البرمجة غير المتزامنة | Promise.all, Promise.race, Promise.allSettled | `javascript_roadmap/promises/promise_methods` | yes | COMPLETE |
+| 314 | javascript_roadmap | البرمجة غير المتزامنة | Async Function Syntax | `javascript_roadmap/async_await/async_syntax` | yes | COMPLETE |
+| 315 | javascript_roadmap | البرمجة غير المتزامنة | Await Keyword | `javascript_roadmap/async_await/await_keyword` | yes | COMPLETE |
+| 316 | javascript_roadmap | البرمجة غير المتزامنة | معالجة الأخطاء مع try/catch | `javascript_roadmap/async_await/error_handling` | yes | COMPLETE |
 | 317 | javascript_roadmap | التعامل مع DOM | ما هو DOM؟ | `javascript_roadmap/dom_basics/what_is_dom` | — | NOT_STARTED |
 | 318 | javascript_roadmap | التعامل مع DOM | اختيار العناصر (getElementById, querySelector, etc.) | `javascript_roadmap/dom_basics/selecting_elements` | — | NOT_STARTED |
 | 319 | javascript_roadmap | التعامل مع DOM | التنقل في DOM | `javascript_roadmap/dom_basics/dom_traversal` | — | NOT_STARTED |
@@ -514,18 +514,18 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 506 | nextjs_roadmap | Pages و App Router | Layouts | `nextjs_roadmap/app_router/layouts` | yes | COMPLETE |
 | 507 | nextjs_roadmap | Pages و App Router | Templates | `nextjs_roadmap/app_router/templates` | yes | COMPLETE |
 | 508 | nextjs_roadmap | Pages و App Router | Server Components | `nextjs_roadmap/app_router/server_components` | yes | COMPLETE |
-| 509 | nextjs_roadmap | Pages و App Router | Link Component | `nextjs_roadmap/navigation/link_component` | yes | CODE_TESTED |
-| 510 | nextjs_roadmap | Pages و App Router | useRouter Hook | `nextjs_roadmap/navigation/userouter` | yes | CODE_TESTED |
-| 511 | nextjs_roadmap | Pages و App Router | Redirect | `nextjs_roadmap/navigation/redirect` | yes | CODE_TESTED |
+| 509 | nextjs_roadmap | Pages و App Router | Link Component | `nextjs_roadmap/navigation/link_component` | yes | COMPLETE |
+| 510 | nextjs_roadmap | Pages و App Router | useRouter Hook | `nextjs_roadmap/navigation/userouter` | yes | COMPLETE |
+| 511 | nextjs_roadmap | Pages و App Router | Redirect | `nextjs_roadmap/navigation/redirect` | yes | COMPLETE |
 | 512 | nextjs_roadmap | Rendering Strategies | getServerSideProps | `nextjs_roadmap/ssr/getserversideprops` | yes | COMPLETE |
 | 513 | nextjs_roadmap | Rendering Strategies | مميزات SSR | `nextjs_roadmap/ssr/ssr_benefits` | yes | COMPLETE |
 | 514 | nextjs_roadmap | Rendering Strategies | متى تستخدم SSR | `nextjs_roadmap/ssr/ssr_use_cases` | yes | COMPLETE |
 | 515 | nextjs_roadmap | Rendering Strategies | getStaticProps | `nextjs_roadmap/ssg/getstaticprops` | yes | COMPLETE |
 | 516 | nextjs_roadmap | Rendering Strategies | getStaticPaths | `nextjs_roadmap/ssg/getstaticpaths` | yes | COMPLETE |
 | 517 | nextjs_roadmap | Rendering Strategies | مميزات SSG | `nextjs_roadmap/ssg/ssg_benefits` | yes | COMPLETE |
-| 518 | nextjs_roadmap | Rendering Strategies | مفهوم ISR | `nextjs_roadmap/isr/isr_concept` | yes | CODE_TESTED |
-| 519 | nextjs_roadmap | Rendering Strategies | Revalidate Option | `nextjs_roadmap/isr/revalidate` | yes | CODE_TESTED |
-| 520 | nextjs_roadmap | Rendering Strategies | On-Demand Revalidation | `nextjs_roadmap/isr/on_demand_revalidation` | yes | CODE_TESTED |
+| 518 | nextjs_roadmap | Rendering Strategies | مفهوم ISR | `nextjs_roadmap/isr/isr_concept` | yes | COMPLETE |
+| 519 | nextjs_roadmap | Rendering Strategies | Revalidate Option | `nextjs_roadmap/isr/revalidate` | yes | COMPLETE |
+| 520 | nextjs_roadmap | Rendering Strategies | On-Demand Revalidation | `nextjs_roadmap/isr/on_demand_revalidation` | yes | COMPLETE |
 | 521 | nextjs_roadmap | Rendering Strategies | Data Fetching مع useEffect | `nextjs_roadmap/csr/useeffect_fetching` | — | NOT_STARTED |
 | 522 | nextjs_roadmap | Rendering Strategies | SWR و React Query | `nextjs_roadmap/csr/swr_react_query` | — | NOT_STARTED |
 | 523 | nextjs_roadmap | جلب البيانات | Fetch API | `nextjs_roadmap/server_side_fetching/fetch_api` | — | NOT_STARTED |
@@ -835,21 +835,21 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 827 | react_roadmap | State والأحداث | Uncontrolled Components | `react_roadmap/forms/uncontrolled_components` | yes | COMPLETE |
 | 828 | react_roadmap | State والأحداث | Form Validation | `react_roadmap/forms/form_validation` | yes | COMPLETE |
 | 829 | react_roadmap | State والأحداث | التعامل مع عدة Inputs | `react_roadmap/forms/multiple_inputs` | yes | COMPLETE |
-| 830 | react_roadmap | React Hooks | أساسيات useEffect | `react_roadmap/useeffect/useeffect_basics` | yes | CODE_TESTED |
-| 831 | react_roadmap | React Hooks | Dependency Array | `react_roadmap/useeffect/dependency_array` | yes | CODE_TESTED |
-| 832 | react_roadmap | React Hooks | Cleanup Function | `react_roadmap/useeffect/cleanup` | yes | CODE_TESTED |
-| 833 | react_roadmap | React Hooks | Context API | `react_roadmap/usecontext/context_api` | yes | CODE_TESTED |
-| 834 | react_roadmap | React Hooks | Provider و Consumer | `react_roadmap/usecontext/provider_consumer` | yes | CODE_TESTED |
-| 835 | react_roadmap | React Hooks | استخدام useContext | `react_roadmap/usecontext/usecontext_usage` | yes | CODE_TESTED |
-| 836 | react_roadmap | React Hooks | مفهوم Reducer | `react_roadmap/usereducer/reducer_concept` | yes | CODE_TESTED |
-| 837 | react_roadmap | React Hooks | useReducer Syntax | `react_roadmap/usereducer/usereducer_syntax` | yes | CODE_TESTED |
-| 838 | react_roadmap | React Hooks | إدارة State المعقد | `react_roadmap/usereducer/complex_state` | yes | CODE_TESTED |
-| 839 | react_roadmap | React Hooks | useRef | `react_roadmap/other_hooks/useref` | yes | CODE_TESTED |
-| 840 | react_roadmap | React Hooks | useMemo | `react_roadmap/other_hooks/usememo` | yes | CODE_TESTED |
-| 841 | react_roadmap | React Hooks | useCallback | `react_roadmap/other_hooks/usecallback` | yes | CODE_TESTED |
-| 842 | react_roadmap | React Hooks | Custom Hooks | `react_roadmap/other_hooks/custom_hooks` | yes | CODE_TESTED |
-| 843 | react_roadmap | التوجيه (Routing) | إعداد React Router | `react_roadmap/react_router/router_setup` | yes | CODE_TESTED |
-| 844 | react_roadmap | التوجيه (Routing) | Routes و Route | `react_roadmap/react_router/routes` | yes | CODE_TESTED |
+| 830 | react_roadmap | React Hooks | أساسيات useEffect | `react_roadmap/useeffect/useeffect_basics` | yes | COMPLETE |
+| 831 | react_roadmap | React Hooks | Dependency Array | `react_roadmap/useeffect/dependency_array` | yes | COMPLETE |
+| 832 | react_roadmap | React Hooks | Cleanup Function | `react_roadmap/useeffect/cleanup` | yes | COMPLETE |
+| 833 | react_roadmap | React Hooks | Context API | `react_roadmap/usecontext/context_api` | yes | COMPLETE |
+| 834 | react_roadmap | React Hooks | Provider و Consumer | `react_roadmap/usecontext/provider_consumer` | yes | COMPLETE |
+| 835 | react_roadmap | React Hooks | استخدام useContext | `react_roadmap/usecontext/usecontext_usage` | yes | COMPLETE |
+| 836 | react_roadmap | React Hooks | مفهوم Reducer | `react_roadmap/usereducer/reducer_concept` | yes | COMPLETE |
+| 837 | react_roadmap | React Hooks | useReducer Syntax | `react_roadmap/usereducer/usereducer_syntax` | yes | COMPLETE |
+| 838 | react_roadmap | React Hooks | إدارة State المعقد | `react_roadmap/usereducer/complex_state` | yes | COMPLETE |
+| 839 | react_roadmap | React Hooks | useRef | `react_roadmap/other_hooks/useref` | yes | COMPLETE |
+| 840 | react_roadmap | React Hooks | useMemo | `react_roadmap/other_hooks/usememo` | yes | COMPLETE |
+| 841 | react_roadmap | React Hooks | useCallback | `react_roadmap/other_hooks/usecallback` | yes | COMPLETE |
+| 842 | react_roadmap | React Hooks | Custom Hooks | `react_roadmap/other_hooks/custom_hooks` | yes | COMPLETE |
+| 843 | react_roadmap | التوجيه (Routing) | إعداد React Router | `react_roadmap/react_router/router_setup` | yes | COMPLETE |
+| 844 | react_roadmap | التوجيه (Routing) | Routes و Route | `react_roadmap/react_router/routes` | yes | COMPLETE |
 | 845 | react_roadmap | التوجيه (Routing) | Link و NavLink | `react_roadmap/react_router/link_navlink` | — | NOT_STARTED |
 | 846 | react_roadmap | التوجيه (Routing) | URL Parameters | `react_roadmap/router_advanced/url_parameters` | — | NOT_STARTED |
 | 847 | react_roadmap | التوجيه (Routing) | Nested Routes | `react_roadmap/router_advanced/nested_routes` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | — | NOT_STARTED |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | — | NOT_STARTED |
 
-Totals: 1014 original topics, 164 with a V3 replacement, 143 complete.
+Totals: 1014 original topics, 175 with a V3 replacement, 175 complete.
