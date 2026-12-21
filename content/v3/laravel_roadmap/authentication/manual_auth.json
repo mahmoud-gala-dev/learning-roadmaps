@@ -1,0 +1,356 @@
+{
+ "id": "laravel_roadmap/authentication/manual_auth",
+ "roadmapId": "laravel_roadmap",
+ "sectionId": "authentication",
+ "topicId": "authentication",
+ "lessonId": "manual_auth",
+ "slug": "manual-auth",
+ "titleAr": "المصادقة اليدوية",
+ "titleEn": "Manual Authentication",
+ "difficulty": "advanced",
+ "level": 4,
+ "estimatedMinutes": 25,
+ "prerequisites": [
+  "laravel_roadmap/authentication/laravel_jetstream"
+ ],
+ "objectives": [
+  "تستخدم Auth::attempt.",
+  "تدير الجلسة بعد الدخول.",
+  "تنفذ خروج آمن."
+ ],
+ "introduction": "السقالات مريحة، لكن لازم تعرف اللي بيحصل تحتها. المصادقة اليدوية بتديك تحكم كامل: بتتحقق من بيانات الدخول، بتفتح جلسة، وبتجدد المعرّف بعد الدخول لمنع تثبيت الجلسة.",
+ "what": "الدخول:\nif (Auth::attempt(['email' => $email, 'password' => $password], $remember)) {\n    $request->session()->regenerate();\n    return redirect()->intended('/dashboard');\n}\n\nالخروج:\nAuth::logout();\n$request->session()->invalidate();\n$request->session()->regenerateToken();\n\nمفاهيم:\n- attempt بيعمل hash للباسورد ويقارن، وبيرجع bool.\n- remember لتذكرني (كوكي طويل).\n- regenerate ضروري بعد الدخول.\n- intended بيرجع المسار اللي كان بيحاول يوصله.\n- Auth::user() وauth()->id().\n\nقاعدة: رسالة خطأ واحدة عامة، مش \"البريد غلط\" أو \"الباسورد غلط\".",
+ "termEn": "Manual Authentication",
+ "why": "الاعتماد على سقالة بدون فهم بيخلي الأخطاء مخفية: جلسة مش متجددة بعد الدخول، خروج مش بيلغي الجلسة، أو رسائل خطأ بتكشف إن البريد موجود. الفهم اليدوي بيخليك تنفذ التدفق بشكل آمن، وتقدر تراجع أي سقالة أو تكتب تدفق مخصص لاحقًا بثقة.",
+ "analogy": {
+  "text": "الدخول زي استلام مفتاح غرفة: بتتحقق من هويتك، وبتاخد مفتاح جديد برقم جديد، ولما تخرج بتسلم المفتاح وبيتغير القفل.",
+  "examples": [
+   {
+    "scene": "التحقق من الهوية.",
+    "maps": "attempt"
+   },
+   {
+    "scene": "مفتاح برقم جديد.",
+    "maps": "regenerate"
+   },
+   {
+    "scene": "تغيير القفل.",
+    "maps": "invalidate"
+   }
+  ],
+  "diagram": "attempt ← regenerate ← redirect intended | logout ← invalidate ← regenerateToken",
+  "limits": "التشبيه مش بيوضح إن الكوكي والجلسة طبقتين مختلفتين، وكل واحدة ليها خطوة تنضيف."
+ },
+ "terms": [
+  {
+   "ar": "محاولة دخول",
+   "en": "attempt",
+   "meaning": "التحقق من بيانات الدخول."
+  },
+  {
+   "ar": "تثبيت الجلسة",
+   "en": "Session fixation",
+   "meaning": "هجوم بيثبت معرّف جلسة قديم."
+  },
+  {
+   "ar": "تذكرني",
+   "en": "Remember me",
+   "meaning": "كوكي دخول طويل."
+  }
+ ],
+ "syntax": {
+  "code": "public function store(LoginRequest $request)\n{\n    $credentials = $request->validate([\n        'email' => ['required', 'email'],\n        'password' => ['required'],\n    ]);\n\n    if (!Auth::attempt($credentials, $request->boolean('remember'))) {\n        throw ValidationException::withMessages([\n            'email' => 'بيانات الدخول غير صحيحة',\n        ]);\n    }\n\n    $request->session()->regenerate();\n\n    return redirect()->intended('/dashboard');\n}",
+  "lang": "php",
+  "notes": [
+   "attempt بالبيانات.",
+   "regenerate بعد الدخول.",
+   "رسالة واحدة عامة."
+  ]
+ },
+ "examples": [
+  {
+   "title": "محاكاة attempt",
+   "difficulty": "easy",
+   "objective": "تفهم المقارنة بالهاش.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\n$users = [\n    'sara@e.com' => password_hash('secret123', PASSWORD_DEFAULT),\n    'omar@e.com' => password_hash('pass456', PASSWORD_DEFAULT),\n];\n\nfunction attempt(array $users, string $email, string $password): bool\n{\n    $hash = $users[$email] ?? null;\n    if ($hash === null) {\n        password_verify($password, password_hash('dummy', PASSWORD_DEFAULT));\n        return false;\n    }\n    return password_verify($password, $hash);\n}\n\necho 'صحيح: ', attempt($users, 'sara@e.com', 'secret123') ? 'دخل' : 'رفض', \"\\n\";\necho 'غلط: ', attempt($users, 'sara@e.com', 'wrong') ? 'دخل' : 'رفض', \"\\n\";\necho 'بريد مش موجود: ', attempt($users, 'x@e.com', 'secret123') ? 'دخل' : 'رفض', \"\\n\";",
+   "lines": [
+    [
+     "$users = [...]",
+     "هاشات مخزنة."
+    ],
+    [
+     "password_verify($password, $hash)",
+     "المقارنة."
+    ],
+    [
+     "echo 'بريد مش موجود ...'",
+     "نفس السلوك والتوقيت."
+    ]
+   ],
+   "output": "صحيح: دخل\nغلط: رفض\nبريد مش موجود: رفض"
+  },
+  {
+   "title": "دورة حياة الجلسة",
+   "difficulty": "medium",
+   "objective": "تقلد regenerate وinvalidate.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nclass Session\n{\n    private string $id;\n    private array $data = [];\n\n    public function __construct()\n    {\n        $this->id = bin2hex(random_bytes(4));\n    }\n\n    public function id(): string { return $this->id; }\n    public function put(string $k, $v): void { $this->data[$k] = $v; }\n    public function get(string $k) { return $this->data[$k] ?? null; }\n    public function regenerate(): void { $this->id = bin2hex(random_bytes(4)); }\n    public function invalidate(): void { $this->data = []; $this->id = bin2hex(random_bytes(4)); }\n    public function count(): int { return count($this->data); }\n}\n\n$s = new Session();\n$old = $s->id();\n$s->put('user_id', 7);\necho 'معرّف قبل الدخول: ', strlen($old), ' حرف', \"\\n\";\n\n$s->regenerate();\necho 'المعرّف اتغير بعد الدخول؟ ', $s->id() !== $old ? 'أيوه' : 'لأ', \"\\n\";\necho 'المستخدم موجود؟ ', $s->get('user_id') === 7 ? 'أيوه' : 'لأ', \"\\n\";\n\n$s->invalidate();\necho 'بعد الخروج، عدد البيانات: ', $s->count(), \"\\n\";\necho 'المستخدم اتشال؟ ', $s->get('user_id') === null ? 'أيوه' : 'لأ', \"\\n\";",
+   "lines": [
+    [
+     "class Session",
+     "جلسة مبسطة."
+    ],
+    [
+     "regenerate()",
+     "تغيير المعرّف."
+    ],
+    [
+     "invalidate()",
+     "تفريغ البيانات."
+    ]
+   ],
+   "output": "معرّف قبل الدخول: 8 حرف\nالمعرّف اتغير بعد الدخول؟ أيوه\nالمستخدم موجود؟ أيوه\nبعد الخروج، عدد البيانات: 0\nالمستخدم اتشال؟ أيوه"
+  },
+  {
+   "title": "منع كشف الحساب",
+   "difficulty": "hard",
+   "objective": "تستخدم رسالة واحدة لكل حالات الفشل.",
+   "lang": "php",
+   "run": true,
+   "runtime": "php",
+   "code": "<?php\nfunction loginError(bool $emailExists, bool $passwordOk): string\n{\n    if (!$emailExists) {\n        return 'بيانات الدخول غير صحيحة';\n    }\n    if (!$passwordOk) {\n        return 'بيانات الدخول غير صحيحة';\n    }\n    return '';\n}\n\n$cases = [\n    ['بريد موجود وباسورد صح', true, true],\n    ['بريد موجود وباسورد غلط', true, false],\n    ['بريد مش موجود', false, false],\n];\n\nforeach ($cases as [$label, $exists, $ok]) {\n    $err = loginError($exists, $ok);\n    echo $label, ' → ', $err === '' ? 'دخول' : $err, \"\\n\";\n}\n\necho 'كل الرسائل متطابقة؟ ', loginError(true, false) === loginError(false, false) ? 'أيوه' : 'لأ', \"\\n\";",
+   "lines": [
+    [
+     "function loginError(...)",
+     "رسالة موحدة."
+    ],
+    [
+     "return 'بيانات الدخول غير صحيحة'",
+     "نفس النص."
+    ],
+    [
+     "echo 'كل الرسائل متطابقة؟ ...'",
+     "منع تعداد الحسابات."
+    ]
+   ],
+   "output": "بريد موجود وباسورد صح → دخول\nبريد موجود وباسورد غلط → بيانات الدخول غير صحيحة\nبريد مش موجود → بيانات الدخول غير صحيحة\nكل الرسائل متطابقة؟ أيوه"
+  }
+ ],
+ "mistakes": [
+  {
+   "title": "نسيان regenerate",
+   "lang": "php",
+   "wrong": "Auth::attempt(...) ثم redirect",
+   "whyWrong": "الجلسة القديمة بتفضل.",
+   "error": "تثبيت جلسة.",
+   "right": "$request->session()->regenerate();",
+   "prevent": "خطوة ثابتة بعد الدخول."
+  },
+  {
+   "title": "خروج بدون invalidate",
+   "lang": "php",
+   "wrong": "Auth::logout() فقط",
+   "whyWrong": "بيانات الجلسة بتفضل.",
+   "error": "استخدام جلسة قديمة.",
+   "right": "logout + invalidate + regenerateToken",
+   "prevent": "ثلاث خطوات للخروج."
+  }
+ ],
+ "debugging": [
+  {
+   "error": "attempt بترجع false دايماً",
+   "meaning": "عمود الباسورد مش hash أو اسم العمود غلط.",
+   "fix": "راجع casts واسم الحقل."
+  },
+  {
+   "error": "المستخدم بيتخرج بعد كل طلب",
+   "meaning": "الجلسة مش متخزنة أو الكوكي مش بيتبعت.",
+   "fix": "راجع إعدادات session والمسار."
+  }
+ ],
+ "bestPractices": {
+  "must": [
+   "regenerate بعد الدخول.",
+   "invalidate عند الخروج.",
+   "رسالة خطأ واحدة."
+  ],
+  "should": [
+   "حد لمحاولات الدخول.",
+   "تسجيل المحاولات الفاشلة."
+  ]
+ },
+ "comparisons": [
+  {
+   "a": "Auth::attempt",
+   "b": "Auth::login",
+   "when": "attempt بيتحقق، وlogin بيدخل مستخدم موجود."
+  },
+  {
+   "a": "logout",
+   "b": "invalidate",
+   "when": "logout للهوية، وinvalidate للبيانات."
+  }
+ ],
+ "exercises": [
+  {
+   "level": "easy",
+   "task": "سجل دخول بـ attempt.",
+   "hint": "Auth::attempt",
+   "lang": "php",
+   "solution": "if (Auth::attempt($credentials)) { $request->session()->regenerate(); }"
+  },
+  {
+   "level": "medium",
+   "task": "نفذ خروج كامل.",
+   "hint": "ثلاث خطوات",
+   "lang": "php",
+   "solution": "Auth::logout();\n$request->session()->invalidate();\n$request->session()->regenerateToken();"
+  },
+  {
+   "level": "hard",
+   "task": "اشرح تثبيت الجلسة.",
+   "hint": "session fixation",
+   "lang": "text",
+   "solution": "المهاجم بيحصل على معرّف جلسة قبل الدخول ويثبته في متصفح الضحية. لو التطبيق ما غيرش المعرّف بعد الدخول، المهاجم يستخدم نفس المعرّف ويبقى داخل الجلسة. الحل regenerate بعد الدخول."
+  }
+ ],
+ "quiz": [
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيحمي من تثبيت الجلسة؟",
+   "options": [
+    "regenerate",
+    "remember",
+    "intended",
+    "attempt"
+   ],
+   "answer": 0,
+   "whyRight": "معرّف جديد.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "mcq",
+   "q": "إيه اللي بيرجعه attempt؟",
+   "options": [
+    "bool",
+    "المستخدم",
+    "الجلسة",
+    "توكن"
+   ],
+   "answer": 0,
+   "whyRight": "نجاح أو فشل.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  },
+  {
+   "type": "truefalse",
+   "q": "رسالة \"البريد غير موجود\" أفضل للمستخدم.",
+   "options": [
+    "صح",
+    "غلط"
+   ],
+   "answer": 1,
+   "whyRight": "بتكشف الحسابات.",
+   "whyWrong": [
+    "لأ.",
+    "صح."
+   ]
+  },
+  {
+   "type": "predict",
+   "q": "لو نسيت regenerate بعد الدخول، إيه الخطر؟",
+   "options": [
+    "تثبيت جلسة",
+    "بطء",
+    "خطأ 500",
+    "لا خطر"
+   ],
+   "answer": 0,
+   "whyRight": "المعرّف القديم بيفضل.",
+   "whyWrong": [
+    "صح.",
+    "لأ.",
+    "لأ.",
+    "لأ."
+   ]
+  }
+ ],
+ "miniProject": {
+  "title": "دخول وخروج يدوي",
+  "goal": "نفذ تسجيل دخول وخروج آمن بدون سقالة.",
+  "requirements": [
+   "تحقق من البيانات.",
+   "attempt.",
+   "regenerate.",
+   "خروج بثلاث خطوات.",
+   "رسالة واحدة."
+  ],
+  "steps": [
+   "اكتب الكنترولر.",
+   "تحقق.",
+   "attempt.",
+   "regenerate.",
+   "خروج.",
+   "اختبر."
+  ],
+  "lang": "php",
+  "starter": "if (Auth::attempt($credentials)) { }",
+  "solution": "public function store(Request $request)\n{\n    $credentials = $request->validate([\n        'email' => ['required', 'email'],\n        'password' => ['required'],\n    ]);\n\n    if (!Auth::attempt($credentials, $request->boolean('remember'))) {\n        throw ValidationException::withMessages([\n            'email' => 'بيانات الدخول غير صحيحة',\n        ]);\n    }\n\n    $request->session()->regenerate();\n\n    return redirect()->intended('/dashboard');\n}\n\npublic function destroy(Request $request)\n{\n    Auth::logout();\n    $request->session()->invalidate();\n    $request->session()->regenerateToken();\n\n    return redirect('/');\n}",
+  "solutionNotes": "نفس الرسالة لكل حالات الفشل بتمنع معرفة البريد المسجل.",
+  "improvements": [
+   "أضف حد محاولات.",
+   "أضف تسجيل.",
+   "أضف اختبارات."
+  ],
+  "deliverable": "كنترولران + اختبار."
+ },
+ "summary": [
+  "attempt للتحقق.",
+  "regenerate بعد الدخول.",
+  "ثلاث خطوات للخروج.",
+  "رسالة واحدة عامة."
+ ],
+ "glossary": [
+  {
+   "ar": "محاولة دخول",
+   "en": "attempt",
+   "meaning": "تحقق من البيانات."
+  },
+  {
+   "ar": "تثبيت الجلسة",
+   "en": "Session fixation",
+   "meaning": "هجوم بمعرّف قديم."
+  }
+ ],
+ "references": [
+  {
+   "title": "Laravel — Manual Authentication",
+   "url": "https://laravel.com/docs/11.x/authentication#authenticating-users"
+  },
+  {
+   "title": "OWASP — Session Fixation",
+   "url": "https://owasp.org/www-community/attacks/Session_fixation"
+  }
+ ],
+ "nextLessonId": "laravel_roadmap/authentication/password_reset",
+ "contentVersion": "3.0",
+ "checklist": [
+  "أستخدم attempt.",
+  "أدير الجلسة.",
+  "أنفذ خروج آمن."
+ ]
+}
