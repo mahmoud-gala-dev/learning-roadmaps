@@ -85,26 +85,22 @@
    "objective": "أنواع.",
    "lang": "python",
    "setup": null,
-   "code": "# 1) علاقة بصف واحد\nfor p in Product.objects.all():\n    print(p.category.name)\n\n# 2) علاقة متعددة\nfor p in Product.objects.all():\n    print([t.name for t in p.tags.all()])\n\n# 3) عدّ داخل حلقة\nfor p in Product.objects.all():\n    print(p.reviews.count())",
+   "code": "import importlib.util\n\nfrom django.conf import settings\n\nprint(\"الحزمة متسطّبة:\", importlib.util.find_spec(\"debug_toolbar\") is not None)\nprint(\"في INSTALLED_APPS:\", \"debug_toolbar\" in settings.INSTALLED_APPS)\nprint(\"في MIDDLEWARE:\", [m for m in settings.MIDDLEWARE if \"debug_toolbar\" in m])\nprint(\"INTERNAL_IPS:\", getattr(settings, \"INTERNAL_IPS\", \"غير محدد\"))\nprint(\"التفعيل: INSTALLED_APPS + DebugToolbarMiddleware أول MIDDLEWARE + INTERNAL_IPS\")",
    "lines": [
     [
-     "FK",
-     "select_related."
+     "N+1",
+     "استعلام لكل صف."
     ],
     [
-     "M2M",
-     "prefetch."
+     "one",
+     "بيتحل بـselect_related."
     ],
     [
-     "count",
-     "annotate."
-    ],
-    [
-     "الفايدة",
-     "تشخيص دقيق."
+     "many",
+     "بيتحل بـprefetch_related."
     ]
    ],
-   "output": "ثلاثة أشكال لنفس المشكلة.",
+   "output": "الحزمة متسطّبة: True\nفي INSTALLED_APPS: False\nفي MIDDLEWARE: []\nINTERNAL_IPS: []\nالتفعيل: INSTALLED_APPS + DebugToolbarMiddleware أول MIDDLEWARE + INTERNAL_IPS",
    "experiments": [
     [
      "تصلح واحدًا فقط",
@@ -116,8 +112,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "الإصلاح بالجلب المسبق",
@@ -125,26 +121,22 @@
    "objective": "JOIN وprefetch.",
    "lang": "python",
    "setup": null,
-   "code": "qs = (\n    Product.objects\n    .select_related(\"category\")\n    .prefetch_related(\"tags\")\n)",
+   "code": "from django.conf import settings\nfrom django.db import connection, reset_queries\n\nfrom store.models import Product\n\nsettings.DEBUG = True\nreset_queries()\nqs = Product.objects.select_related(\"category\").prefetch_related(\"tags\")\nfor p in qs:\n    p.category.name\n    list(p.tags.all())\nprint(\"بعد التحسين:\", len(connection.queries), \"استعلام\")\nfor q in connection.queries:\n    print(\" -\", q[\"sql\"][:60])",
    "lines": [
     [
-     "select",
-     "للفئة."
+     "select_related",
+     "JOIN للعلاقة الواحدة."
     ],
     [
-     "prefetch",
-     "للوسوم."
+     "prefetch_related",
+     "استعلام إضافي للمتعددة."
     ],
     [
      "النتيجة",
-     "استعلامان أو ثلاثة."
-    ],
-    [
-     "الفايدة",
-     "أسرع بكتير."
+     "عدد ثابت من الاستعلامات."
     ]
    ],
-   "output": "من مئات إلى استعلامات قليلة.",
+   "output": "بعد التحسين: 2 استعلام\n - SELECT \"store_product\".\"id\", \"store_product\".\"created_at\", \"\n - SELECT (\"store_product_tags\".\"product_id\") AS \"_prefetch_rel",
    "experiments": [
     [
      "تنسى أحدهما",
@@ -156,8 +148,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "الإصلاح بالتجميع",
@@ -165,26 +157,22 @@
    "objective": "annotate.",
    "lang": "python",
    "setup": null,
-   "code": "from django.db.models import Avg, Count\n\nqs = Product.objects.annotate(\n    avg_rating=Avg(\"reviews__rating\"),\n    reviews_count=Count(\"reviews\"),\n)\n\nfor p in qs:\n    print(p.name, p.avg_rating, p.reviews_count)",
+   "code": "from django.db.models import Count\n\nfrom store.models import Category\n\nrows = (\n    Category.objects.annotate(products_count=Count(\"products\"))\n    .order_by(\"-products_count\")\n    .values_list(\"name\", \"products_count\")\n)\nprint(list(rows))\nprint(\"استعلام واحد بدل حلقة على كل قسم\")",
    "lines": [
     [
      "annotate",
-     "حساب في SQL."
-    ],
-    [
-     "Avg",
-     "متوسط."
+     "حساب في القاعدة."
     ],
     [
      "Count",
-     "عدد."
+     "بدل حلقة في بايثون."
     ],
     [
-     "الفايدة",
-     "استعلام واحد."
+     "النتيجة",
+     "تجميع أسرع وأقل حملًا."
     ]
    ],
-   "output": "كل الأرقام في نفس الاستعلام.",
+   "output": "[('صوتيات', 2), ('لوحات مفاتيح', 2), ('شاشات', 2)]\nاستعلام واحد بدل حلقة على كل قسم",
    "experiments": [
     [
      "تحسب في بايثون",
@@ -196,8 +184,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "الاكتشاف في اختبار",
@@ -205,26 +193,22 @@
    "objective": "منع التراجع.",
    "lang": "python",
    "setup": null,
-   "code": "from django.test import TestCase\n\nclass PerfTest(TestCase):\n    def test_no_n_plus_one(self):\n        with self.assertNumQueries(2):\n            products = list(Product.objects.select_related(\"category\"))\n            for p in products:\n                _ = p.category.name",
+   "code": "from django.conf import settings\nfrom django.db import connection, reset_queries\nfrom django.test import Client\n\nsettings.DEBUG = True\nc = Client()\nreset_queries()\nr = c.get(\"/products/\")\nprint(\"الحالة:\", r.status_code)\nprint(\"استعلامات الصفحة:\", len(connection.queries))\nprint(\"أول استعلام:\", connection.queries[0][\"sql\"][:70])",
    "lines": [
     [
-     "assertNumQueries",
-     "حد ثابت."
+     "صفحة كاملة",
+     "مش استعلام واحد بس."
     ],
     [
-     "الرقم",
-     "2."
+     "العدد",
+     "خط الأساس للتحسين."
     ],
     [
-     "الفايدة",
-     "حماية."
-    ],
-    [
-     "الحذر",
-     "حدّثه عند تغيير مقصود."
+     "النتيجة",
+     "تعرف فين المشكلة."
     ]
    ],
-   "output": "الاختبار بيفشل لو رجعت المشكلة.",
+   "output": "الحالة: 200\nاستعلامات الصفحة: 3\nأول استعلام: SELECT COUNT(*) AS \"__count\" FROM \"store_product\" WHERE (\"store_produc",
    "experiments": [
     [
      "تشيل التحسين",
@@ -236,8 +220,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "الحلول البديلة",
@@ -245,26 +229,22 @@
    "objective": "values وonly.",
    "lang": "python",
    "setup": null,
-   "code": "# تحتاج حقولًا فقط\nProduct.objects.values(\"id\", \"name\", \"category__name\")\n\n# تحتاج مجموعة حقول محددة\nProduct.objects.only(\"id\", \"name\").select_related(\"category\")\n\n# تحويل قائمة إلى استعلام واحد\nids = [1, 2, 3]\nProduct.objects.filter(id__in=ids)",
+   "code": "from django.conf import settings\nfrom django.db import connection, reset_queries\n\nfrom store.models import Product\n\nsettings.DEBUG = True\nreset_queries()\nfull = list(Product.objects.all()[:3])\nfor p in full:\n    p.category.name\nprint(\"كل الحقول:\", len(connection.queries), \"استعلام\")\n\nreset_queries()\nvalues = list(Product.objects.values(\"id\", \"name\", \"category__name\")[:3])\nprint(\"values فقط:\", len(connection.queries), \"استعلام\")\nprint(\"الصفوف:\", [v[\"name\"] for v in values])",
    "lines": [
     [
-     "values",
-     "قاموس."
+     "values()",
+     "أعمدة محددة بس."
     ],
     [
-     "only",
-     "حقول أقل."
+     "أخف",
+     "بيقلل البيانات المسحوبة."
     ],
     [
-     "id__in",
-     "بدل حلقة."
-    ],
-    [
-     "الفايدة",
-     "بيانات أقل."
+     "النتيجة",
+     "قوائم للعرض مش كائنات كاملة."
     ]
    ],
-   "output": "طرق أخرى لتقليل الاستعلامات.",
+   "output": "كل الحقول: 4 استعلام\nvalues فقط: 1 استعلام\nالصفوف: ['ميكروفون USB', 'سماعة بلوتوث', 'ماوس لاسلكي']",
    "experiments": [
     [
      "تستخدم only ثم حقلًا آخر",
@@ -276,8 +256,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [
