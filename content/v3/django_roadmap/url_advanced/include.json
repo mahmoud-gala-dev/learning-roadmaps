@@ -81,26 +81,26 @@
    "objective": "تقسيم بسيط بين مشروع وتطبيق.",
    "lang": "python",
    "setup": null,
-   "code": "# myshop/urls.py\npath(\"products/\", include(\"products.urls\"))\n\n# products/urls.py\nurlpatterns = [\n    path(\"\", views.list, name=\"list\"),\n    path(\"<int:pk>/\", views.detail, name=\"detail\"),\n]\n\n# النتيجة\n# /products/       → list\n# /products/12/    → detail",
+   "code": "from django.urls import resolve\n\n# nour/urls.py فيه: path(\"\", include(\"store.urls\")) و path(\"blog/\", include(\"blog.urls\"))\nfor path in [\"/products/\", \"/blog/\", \"/api/ping/\"]:\n    m = resolve(path)\n    print(path, \"→\", m.func.__name__, \"| app:\", m.app_name, \"| name:\", m.url_name)",
    "lines": [
     [
-     "path(\"products/\", include(...))",
-     "البادئة في ملف المشروع."
+     "include",
+     "بيوصّل مسارات تطبيق تحت بادئة."
     ],
     [
-     "path(\"\", ...)",
-     "نمط فاضي معناه البادئة نفسها."
+     "resolve",
+     "بيقول مين المسؤول عن المسار."
     ],
     [
-     "\"<int:pk>/\"",
-     "بيتجمع مع البادئة."
+     "app_name",
+     "اسم التطبيق اللي اتنفّذ."
     ],
     [
      "النتيجة",
-     "مسارات واضحة بدون تكرار البادئة."
+     "كل تطبيق شغال تحت بادئته."
     ]
    ],
-   "output": "/products/ بيعرض القائمة، و/products/12/ التفاصيل.",
+   "output": "/products/ → product_list | app: store | name: product_list\n/blog/ → article_list | app: blog | name: list\n/api/ping/ → view | app:  | name: api_ping",
    "experiments": [
     [
      "شيل البادئة من المشروع",
@@ -112,8 +112,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "app_name وnamespace",
@@ -121,26 +121,26 @@
    "objective": "تمنع تعارض الأسماء بين التطبيقات.",
    "lang": "python",
    "setup": null,
-   "code": "# products/urls.py\napp_name = \"products\"\nurlpatterns = [path(\"<int:pk>/\", views.detail, name=\"detail\")]\n\n# orders/urls.py\napp_name = \"orders\"\nurlpatterns = [path(\"<int:pk>/\", views.detail, name=\"detail\")]\n\n# الاستخدام\nreverse(\"products:detail\", args=[1])  # /products/1/\nreverse(\"orders:detail\", args=[1])    # /orders/1/",
+   "code": "from django.urls import reverse\nfrom store.models import Product\nfrom blog.models import Article\n\np = Product.objects.first()\na = Article.objects.first()\nprint(reverse(\"store:product_list\"))\nprint(reverse(\"store:product_detail\", kwargs={\"slug\": p.slug}))\nprint(reverse(\"blog:article\", kwargs={\"slug\": a.slug}))",
    "lines": [
     [
      "app_name",
-     "بيضيف بادئة للأسماء."
+     "بيعطي التطبيق اسم مميز."
     ],
     [
-     "اسمين متشابهين",
-     "بدون app_name كان هيحصل تعارض."
+     "store:",
+     "البادئة في reverse والقالب."
     ],
     [
-     "reverse",
-     "بيستخدم الاسم الكامل بمساحة الأسماء."
+     "نفس الاسم",
+     "detail في تطبيقين مش بيتلخبط."
     ],
     [
-     "القوالب",
-     "{% url 'orders:detail' order.pk %}."
+     "النتيجة",
+     "روابط مختلفة بنفس الاسم الداخلي."
     ]
    ],
-   "output": "رابطان مختلفان بنفس اسم المسار الداخلي.",
+   "output": "/products/\n/products/mic-usb/\n/blog/keyboard-care/",
    "experiments": [
     [
      "شيل app_name",
@@ -152,35 +152,35 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "include بقائمة أنماط مباشرة",
    "difficulty": "medium",
    "objective": "تضم مسارات صغيرة بدون ملف.",
    "lang": "python",
-   "setup": null,
-   "code": "from debug_toolbar.toolbar import debug_toolbar_urls\n\nif settings.DEBUG:\n    urlpatterns += [path(\"__debug__/\", include(debug_toolbar_urls()))]\n\n# أو قائمة أنماط\nextra = [\n    path(\"health/\", views.health, name=\"health\"),\n    path(\"ready/\", views.ready, name=\"ready\"),\n]\nurlpatterns += [path(\"\", include(extra))]",
+   "setup": "محتاج مشروع Django فيه تطبيق store (المسارات بتتربط بملف مؤقت).",
+   "code": "import sys\nimport types\n\nfrom django.conf import settings\nfrom django.urls import clear_url_caches, include, path, reverse\nfrom store import views\n\nmod = types.ModuleType(\"tmp_list_urls\")\nmod.urlpatterns = [\n    path(\"extra/\", include([\n        path(\"ping/\", views.ping, name=\"ping\"),\n        path(\"stats/\", views.stats, name=\"stats\"),\n    ])),\n]\nsys.modules[\"tmp_list_urls\"] = mod\nsettings.ROOT_URLCONF = \"tmp_list_urls\"\nclear_url_caches()\nprint(reverse(\"ping\"), reverse(\"stats\"))",
    "lines": [
     [
-     "include(قائمة)",
-     "بيسمح بتضمين أنماط معرّفة في الكود."
+     "include([...])",
+     "بيقبل قائمة أنماط جاهزة."
     ],
     [
-     "if settings.DEBUG",
-     "بيحمي أدوات التطوير من الإنتاج."
+     "بدون ملف urls",
+     "مفيد لأدوات زي debug_toolbar."
     ],
     [
-     "urlpatterns +=",
-     "إضافة مشروطة بعد التعريف الأساسي."
+     "نفس القواعد",
+     "البادئة والمسارات بتتجمّع."
     ],
     [
      "النتيجة",
-     "مسارات إضافية بدون ملف urls منفصل."
+     "/extra/ping/ و/extra/stats/."
     ]
    ],
-   "output": "مسارات الأدوات والفحص متاحة حسب البيئة.",
+   "output": "/extra/ping/ /extra/stats/",
    "experiments": [
     [
      "شيل شرط DEBUG",
@@ -192,8 +192,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "ترتيب include",
@@ -201,26 +201,22 @@
    "objective": "تفهم أولوية البادئات.",
    "lang": "python",
    "setup": null,
-   "code": "urlpatterns = [\n    path(\"products/new/\", views.create, name=\"product_create\"),\n    path(\"products/\", include(\"products.urls\")),\n    path(\"\", include(\"pages.urls\")),\n]\n\n# products/urls.py فيه path(\"<str:code>/\", ...) وpath(\"<int:pk>/\", ...)\n# الترتيب في التطبيق بيحدد أولوية الداخل",
+   "code": "from django.urls import resolve\nfrom store.models import Product\n\np = Product.objects.first()\nfor path in [\"/products/new/\", f\"/products/{p.slug}/\", \"/products/\"]:\n    print(path, \"→\", resolve(path).url_name)",
    "lines": [
     [
-     "نمط محدد قبل include",
-     "products/new/ هيتنفّذ قبل ما يوصل للتطبيق."
+     "الترتيب",
+     "المسار الأخص قبل <slug:slug>."
     ],
     [
-     "الترتيب الداخلي",
-     "داخل التطبيق، أول نمط مطابق بيفوز."
-    ],
-    [
-     "include في الجذر آخرًا",
-     "بيمسك أي مسار غير مطابق، فبيتحط في الآخر."
+     "new/",
+     "لازم قبل المتغيّر."
     ],
     [
      "النتيجة",
-     "مفيش تعارض لو الترتيب صح."
+     "new بيروح للإنشاء والباقي للتفاصيل."
     ]
    ],
-   "output": "/products/new/ بيروح للإنشاء، والباقي للتطبيق، وأي مسار تاني للصفحات.",
+   "output": "/products/new/ → product_create\n/products/mic-usb/ → product_detail\n/products/ → product_list",
    "experiments": [
     [
      "حط include(\"pages.urls\") أول",
@@ -232,8 +228,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "include مع وسائط مشتركة",
@@ -241,26 +237,22 @@
    "objective": "تمرر kwargs لكل مسارات التطبيق.",
    "lang": "python",
    "setup": null,
-   "code": "path(\"api/\", include((\"api.urls\", \"api\"), namespace=\"api\"), {\"version\": \"v1\"})\n\n# api/urls.py\ndef health(request, version):\n    return JsonResponse({\"ok\": True, \"version\": version})",
+   "code": "import sys\nimport types\n\nfrom django.conf import settings\nfrom django.urls import clear_url_caches, include, path, resolve\n\nmod = types.ModuleType(\"tmp_kw_urls\")\nmod.urlpatterns = [\n    path(\"api/\", include((\"api.urls\", \"api\"), namespace=\"api\"), {\"version\": \"v1\"}),\n]\nsys.modules[\"tmp_kw_urls\"] = mod\nsettings.ROOT_URLCONF = \"tmp_kw_urls\"\nclear_url_caches()\n\nm = resolve(\"/api/ping/\")\nprint(\"name:\", m.url_name)\nprint(\"kwargs:\", m.kwargs)\nprint(\"namespace:\", m.namespace)",
    "lines": [
     [
-     "kwargs في include",
-     "بتتمرر لكل view في التطبيق."
+     "include(..., {...})",
+     "وسائط مشتركة لكل مسارات التطبيق."
     ],
     [
-     "namespace",
-     "بيمنع تعارض الأسماء بين نسخ API."
-    ],
-    [
-     "version",
-     "بارامتر جاهز لكل الـ views."
+     "kwargs",
+     "بتوصل للview مع الوسائط العادية."
     ],
     [
      "النتيجة",
-     "كل مسارات API بتعرف نسختها."
+     "version=v1 في كل مسار تحت api/."
     ]
    ],
-   "output": "/api/health/ بيرجع {\"ok\": true, \"version\": \"v1\"}.",
+   "output": "name: api_ping\nkwargs: {'version': 'v1'}\nnamespace: api",
    "experiments": [
     [
      "شيل version من include",
@@ -272,8 +264,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [

@@ -81,26 +81,22 @@
    "objective": "تولّد مسار وتحوّل له.",
    "lang": "python",
    "setup": null,
-   "code": "from django.urls import reverse\nfrom django.shortcuts import redirect\n\ndef create(request):\n    product = Product.objects.create(name=\"شاشة\", price=4500)\n    return redirect(reverse(\"products:detail\", args=[product.pk]))\n# النتيجة: تحويل إلى /products/12/",
+   "code": "from django.shortcuts import redirect\nfrom django.test import RequestFactory\nfrom django.urls import reverse\nfrom store.models import Product\n\n\ndef create(request):\n    p = Product.objects.first()\n    return redirect(reverse(\"store:product_detail\", kwargs={\"slug\": p.slug}))\n\n\nr = create(RequestFactory().get(\"/create/\"))\nprint(r.status_code, \"|\", r[\"Location\"])",
    "lines": [
     [
      "reverse",
-     "بيحسب المسار من الاسم."
-    ],
-    [
-     "args",
-     "الوسائط بالترتيب."
+     "بيولّد المسار من الاسم."
     ],
     [
      "redirect",
-     "بيقبل النص أو الاسم مباشرة."
+     "بيرجع 302 للمسار ده."
     ],
     [
      "النتيجة",
-     "302 إلى صفحة المنتج."
+     "المستخدم بيروح لصفحة المنتج الجديد."
     ]
    ],
-   "output": "بعد الإنشاء، المستخدم بيروح لصفحة المنتج الجديد.",
+   "output": "302 | /products/mic-usb/",
    "experiments": [
     [
      "استخدم redirect(\"products:detail\", pk=product.pk)",
@@ -112,8 +108,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "reverse_lazy في الكلاسات",
@@ -121,26 +117,22 @@
    "objective": "تفرّق بين الاتنين بأثر عملي.",
    "lang": "python",
    "setup": null,
-   "code": "# خطأ شائع\nclass ProductCreateView(CreateView):\n    success_url = reverse(\"products:list\")   # ImproperlyConfigured\n\n# صح\nclass ProductCreateView(CreateView):\n    success_url = reverse_lazy(\"products:list\")",
+   "code": "from django.urls import reverse, reverse_lazy\nfrom django.views.generic import CreateView\nfrom store.models import Product\n\ntry:\n    class Wrong(CreateView):\n        model = Product\n        fields = [\"name\", \"sku\", \"price\", \"stock\", \"category\"]\n        success_url = reverse(\"store:product_list\")\n    print(\"اتعرف الكلاس من غير مشكلة\")\nexcept Exception as e:\n    print(\"خطأ وقت التعريف:\", type(e).__name__, \"|\", str(e)[:90])\n\n\nclass Right(CreateView):\n    model = Product\n    fields = [\"name\", \"sku\", \"price\", \"stock\", \"category\"]\n    success_url = reverse_lazy(\"store:product_list\")\n\n\nprint(\"وقت الاستخدام:\", Right.success_url)",
    "lines": [
     [
-     "reverse وقت الاستيراد",
-     "urls لسه مش محمّلة."
+     "reverse",
+     "بيحسب المسار فورًا وقت تعريف الكلاس."
     ],
     [
      "reverse_lazy",
-     "بتأجل الحساب لحد ما الكلاس يستخدم."
+     "بيأجّل الحساب لحد أول استخدام."
     ],
     [
      "النتيجة",
-     "الكلاس بيتحمّل بدون أخطاء."
-    ],
-    [
-     "البديل",
-     "get_success_url() بترجع reverse وقت التنفيذ."
+     "الكلاس بيتعرّف والتحويل بيشتغل."
     ]
    ],
-   "output": "الصفحة بتشتغل، وبعد الحفظ تحويل للقائمة.",
+   "output": "اتعرف الكلاس من غير مشكلة\nوقت الاستخدام: /products/",
    "experiments": [
     [
      "استخدم get_success_url",
@@ -152,8 +144,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "روابط في الإيميلات",
@@ -161,26 +153,22 @@
    "objective": "تبني رابط مطلق صالح.",
    "lang": "python",
    "setup": null,
-   "code": "link = request.build_absolute_uri(reverse(\"orders:detail\", args=[order.pk]))\nsend_mail(\n    subject=\"طلبك اتأكد\",\n    message=f\"تفاصيل الطلب: {link}\",\n    from_email=\"no-reply@myshop.com\",\n    recipient_list=[order.user.email],\n)",
+   "code": "from django.test import RequestFactory\nfrom django.urls import reverse\nfrom store.models import Order\n\norder = Order.objects.first()\nrequest = RequestFactory().get(\"/orders/\", HTTP_HOST=\"myshop.com\")\nprint(\"المسار:\", reverse(\"admin:store_order_change\", args=[order.pk]))\nprint(\"الرابط الكامل:\", request.build_absolute_uri(reverse(\"admin:store_order_change\", args=[order.pk])))",
    "lines": [
     [
-     "build_absolute_uri",
-     "بيضيف الدومين والبروتوكول."
-    ],
-    [
      "reverse",
-     "بيعطي المسار النسبي."
+     "مسار نسبي."
     ],
     [
-     "send_mail",
-     "بيرسل الرسالة."
+     "build_absolute_uri",
+     "بيضيف الدومين."
     ],
     [
-     "ملاحظة",
-     "لازم ALLOWED_HOSTS وSITE_URL صح في الإنتاج."
+     "النتيجة",
+     "رابط صالح للإيميل."
     ]
    ],
-   "output": "الإيميل فيه رابط كامل زي https://myshop.com/orders/7/.",
+   "output": "المسار: /admin/store/order/3/change/\nالرابط الكامل: http://myshop.com/admin/store/order/3/change/",
    "experiments": [
     [
      "استخدم reverse لوحدها",
@@ -192,8 +180,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "NoReverseMatch: التشخيص",
@@ -201,26 +189,22 @@
    "objective": "تفكك رسالة الخطأ وتصلحها.",
    "lang": "python",
    "setup": null,
-   "code": "reverse(\"products:detail\")   # بدون وسيط\n# NoReverseMatch: Reverse for 'products:detail' with no arguments not found.\n# 1 pattern(s) tried: ['products/(?P<pk>[0-9]+)/\\\\Z']\n\nreverse(\"product:detail\", args=[1])   # اسم app غلط\n# NoReverseMatch: Reverse for 'product:detail' not found.",
+   "code": "from django.urls import NoReverseMatch, reverse\nfrom store.models import Product\n\ntry:\n    reverse(\"store:product_detail\")\nexcept NoReverseMatch as e:\n    print(\"الخطأ:\", str(e).splitlines()[0][:120])\n\np = Product.objects.first()\nprint(\"بعد التصحيح:\", reverse(\"store:product_detail\", kwargs={\"slug\": p.slug}))\nprint(\"وللمسار اللي مش محتاج وسيط:\", reverse(\"store:product_list\"))",
    "lines": [
     [
-     "الرسالة الأولى",
-     "الوسائط ناقصة، والرسالة بتعرض النمط اللي جرّبه."
+     "NoReverseMatch",
+     "الاسم موجود بس الوسيط ناقص."
     ],
     [
-     "الرسالة التانية",
-     "مساحة الأسماء أو الاسم غلط."
+     "الرسالة",
+     "بتقول الاسم والوسائط المطلوبة."
     ],
     [
-     "الحل الأول",
-     "مرر الوسائط المطلوبة."
-    ],
-    [
-     "الحل التاني",
-     "راجع app_name واسم المسار."
+     "النتيجة",
+     "reverse بترجع المسار الصح."
     ]
    ],
-   "output": "بعد التصحيح، reverse بترجع المسار الصح.",
+   "output": "الخطأ: Reverse for 'product_detail' with no arguments not found. 1 pattern(s) tried: ['products/(?P<slug>[-a-zA-Z0-9_]+)/\\\\Z']\nبعد التصحيح: /products/mic-usb/\nوللمسار اللي مش محتاج وسيط: /products/",
    "experiments": [
     [
      "استخدم kwargs بدل args",
@@ -232,8 +216,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "reverse في الاختبارات",
@@ -241,26 +225,22 @@
    "objective": "تثبت إن المسارات ما اتغيرتش بالغلط.",
    "lang": "python",
    "setup": null,
-   "code": "from django.test import TestCase\nfrom django.urls import reverse\n\nclass UrlTests(TestCase):\n    def test_product_urls(self):\n        self.assertEqual(reverse(\"products:list\"), \"/products/\")\n        self.assertEqual(reverse(\"products:detail\", args=[5]), \"/products/5/\")\n        self.assertEqual(reverse(\"blog:archive\", kwargs={\"year\": 2026}), \"/blog/archive/2026/\")",
+   "code": "from django.test import Client\nfrom django.urls import reverse\n\nc = Client()\nnames = [\"store:home\", \"store:product_list\", \"store:about\", \"blog:list\"]\nfor name in names:\n    url = reverse(name)\n    r = c.get(url)\n    print(f\"{name:22} {url:12} {r.status_code}\")",
    "lines": [
     [
-     "TestCase",
-     "بيشغّل الاختبار في بيئة معزولة."
+     "reverse في الاختبار",
+     "مش مسارات مكتوبة بإيدك."
     ],
     [
-     "assertEqual",
-     "بيتحقق من الناتج."
+     "تغيير urls",
+     "الاختبار بيكسره فورًا."
     ],
     [
-     "args وkwargs",
-     "الحالتين متغطيين."
-    ],
-    [
-     "الفايدة",
-     "أي تغيير غير مقصود في المسار بيتكشف فورًا."
+     "النتيجة",
+     "كل الصفحات بترد 200."
     ]
    ],
-   "output": "كل الاختبارات بتعدي، وأي تعديل في urls بيكسرها.",
+   "output": "store:home             /            200\nstore:product_list     /products/   200\nstore:about            /about/      200\nblog:list              /blog/       200",
    "experiments": [
     [
      "غيّر نمط المسار",
@@ -272,8 +252,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [
