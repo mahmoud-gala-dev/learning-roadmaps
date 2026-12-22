@@ -81,26 +81,22 @@
    "objective": "تخزن صفحة رئيسية.",
    "lang": "python",
    "setup": null,
-   "code": "@cache_page(60)\ndef home(request):\n    products = Product.objects.all()[:20]\n    return render(request, \"home.html\", {\"products\": products})",
+   "code": "from django.core.cache import cache\nfrom django.http import HttpResponse\nfrom django.test import RequestFactory\nfrom django.views.decorators.cache import cache_page\n\nhits = []\n\n\n@cache_page(60)\ndef home(request):\n    hits.append(1)\n    return HttpResponse(f\"زيارات: {len(hits)}\")\n\n\ncache.clear()\nrf = RequestFactory()\nprint(\"أول طلب:\", home(rf.get(\"/\")).content.decode())\nprint(\"تاني طلب:\", home(rf.get(\"/\")).content.decode())\nprint(\"عدد مرات تنفيذ الـview:\", len(hits))",
    "lines": [
     [
-     "60",
-     "ثانية واحدة."
+     "cache_page(60)",
+     "بيخزّن الاستجابة دقيقة."
     ],
     [
-     "بدون استعلامات",
-     "بعد أول طلب."
+     "الview",
+     "بيتنفّذ مرة واحدة بس."
     ],
     [
-     "الفايدة",
-     "سرعة كبيرة."
-    ],
-    [
-     "الحذر",
-     "بيانات قديمة."
+     "النتيجة",
+     "صفحات أسرع تحت الحمل."
     ]
    ],
-   "output": "الصفحة الرئيسية تخدم من الكاش.",
+   "output": "أول طلب: زيارات: 1\nتاني طلب: زيارات: 1\nعدد مرات تنفيذ الـview: 1",
    "experiments": [
     [
      "تخزن صفحة فيها بيانات مستخدم",
@@ -112,8 +108,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "صفحة شخصية",
@@ -121,26 +117,22 @@
    "objective": "تمنع التخزين.",
    "lang": "python",
    "setup": null,
-   "code": "from django.views.decorators.cache import never_cache\n\n@never_cache\n@login_required\ndef my_orders(request):\n    orders = Order.objects.filter(customer=request.user)\n    return render(request, \"orders/mine.html\", {\"orders\": orders})",
+   "code": "from django.contrib.auth.models import AnonymousUser\nfrom django.core.cache import cache\nfrom django.http import HttpResponse\nfrom django.test import RequestFactory\nfrom django.views.decorators.cache import never_cache\n\ncalls = []\n\n\n@never_cache\ndef my_account(request):\n    calls.append(1)\n    return HttpResponse(f\"حسابي {len(calls)}\")\n\n\ncache.clear()\nrf = RequestFactory()\nreq = rf.get(\"/account/\")\nreq.user = AnonymousUser()\nprint(\"أول طلب:\", my_account(req).content.decode())\nprint(\"تاني طلب:\", my_account(req).content.decode())\nprint(\"عدد التنفيذ:\", len(calls))\nprint(\"هيدر الكاش:\", my_account(req).get(\"Cache-Control\"))",
    "lines": [
     [
      "never_cache",
-     "منع التخزين."
+     "بيمنع كاش المتصفح والوسيط."
     ],
     [
-     "ترتيب",
-     "الأقرب للعرض."
+     "بيانات شخصية",
+     "ممنوع تتخزن في كاش مشترك."
     ],
     [
-     "الفايدة",
-     "بيانات خاصة."
-    ],
-    [
-     "الحذر",
-     "الترتيب يهم."
+     "النتيجة",
+     "كل طلب بيوصل للسيرفر."
     ]
    ],
-   "output": "صفحة الطلبات لا تُخزن.",
+   "output": "أول طلب: حسابي 1\nتاني طلب: حسابي 2\nعدد التنفيذ: 2\nهيدر الكاش: max-age=0, no-cache, no-store, must-revalidate, private",
    "experiments": [
     [
      "تخزنها بـ cache_page",
@@ -152,8 +144,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "vary_on_cookie",
@@ -161,26 +153,22 @@
    "objective": "تفرّق النسخ.",
    "lang": "python",
    "setup": null,
-   "code": "from django.views.decorators.vary import vary_on_cookie\nfrom django.views.decorators.cache import cache_page\n\n@cache_page(60)\n@vary_on_cookie\ndef product_list(request):\n    return render(request, \"products/list.html\")",
+   "code": "from django.core.cache import cache\nfrom django.http import HttpResponse\nfrom django.test import RequestFactory\nfrom django.views.decorators.cache import cache_page\nfrom django.views.decorators.vary import vary_on_cookie\n\ncount = []\n\n\n@cache_page(60)\n@vary_on_cookie\ndef home(request):\n    count.append(1)\n    return HttpResponse(f\"نسخة {len(count)}\")\n\n\ncache.clear()\nrf = RequestFactory()\nr1 = home(rf.get(\"/\", HTTP_COOKIE=\"sessionid=aaa\"))\nr2 = home(rf.get(\"/\", HTTP_COOKIE=\"sessionid=bbb\"))\nprint(\"مستخدم أ:\", r1.content.decode())\nprint(\"مستخدم ب:\", r2.content.decode())\nprint(\"Vary:\", r1.get(\"Vary\"))\nprint(\"عدد التنفيذ:\", len(count))",
    "lines": [
     [
-     "vary",
-     "تمييز بالكوكي."
+     "vary_on_cookie",
+     "نسخة لكل كوكي."
     ],
     [
-     "نسخة لكل كوكي",
-     "أمان أعلى."
+     "Vary",
+     "المتصفح والوسيط بيفهموها."
     ],
     [
-     "التكلفة",
-     "نسخ أكثر."
-    ],
-    [
-     "الفايدة",
-     "توازن."
+     "النتيجة",
+     "مفيش خلط بين المستخدمين."
     ]
    ],
-   "output": "نسخة لكل زائر مع كوكي مختلف.",
+   "output": "مستخدم أ: نسخة 1\nمستخدم ب: نسخة 2\nVary: Cookie\nعدد التنفيذ: 2",
    "experiments": [
     [
      "تعتمد على cache_page فقط",
@@ -192,8 +180,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "vary_on_headers",
@@ -201,26 +189,22 @@
    "objective": "تفرّق حسب اللغة.",
    "lang": "python",
    "setup": null,
-   "code": "from django.views.decorators.vary import vary_on_headers\n\n@cache_page(300)\n@vary_on_headers(\"Accept-Language\")\ndef landing(request):\n    return render(request, \"landing.html\")",
+   "code": "from django.core.cache import cache\nfrom django.http import HttpResponse\nfrom django.test import RequestFactory\nfrom django.utils import translation\nfrom django.views.decorators.cache import cache_page\nfrom django.views.decorators.vary import vary_on_headers\n\ncount = []\n\n\n@cache_page(300)\n@vary_on_headers(\"Accept-Language\")\ndef home(request):\n    count.append(1)\n    return HttpResponse(f\"نسخة {len(count)} | {translation.get_language()}\")\n\n\ncache.clear()\nrf = RequestFactory()\nwith translation.override(\"ar\"):\n    r1 = home(rf.get(\"/\", HTTP_ACCEPT_LANGUAGE=\"ar\"))\nwith translation.override(\"en\"):\n    r2 = home(rf.get(\"/\", HTTP_ACCEPT_LANGUAGE=\"en\"))\nwith translation.override(\"en\"):\n    r3 = home(rf.get(\"/\", HTTP_ACCEPT_LANGUAGE=\"en\"))\n\nprint(\"عربي:\", r1.content.decode(), \"| Vary:\", r1.get(\"Vary\"))\nprint(\"إنجليزي:\", r2.content.decode(), \"| Vary:\", r2.get(\"Vary\"))\nprint(\"إنجليزي تاني:\", r3.content.decode())\nprint(\"عدد تنفيذ الـview:\", len(count))",
    "lines": [
     [
-     "رأس",
-     "Accept-Language."
+     "vary_on_headers",
+     "نسخة لكل لغة."
     ],
     [
-     "نسخة لكل لغة",
-     "صحيح."
+     "Accept-Language",
+     "الهيدر اللي بيفرق."
     ],
     [
-     "الفايدة",
-     "محتوى مناسب."
-    ],
-    [
-     "الحذر",
-     "زيادة النسخ."
+     "النتيجة",
+     "كل مستخدم بيشوف لغته."
     ]
    ],
-   "output": "صفحة بلغات متعددة بكاش صحيح.",
+   "output": "عربي: نسخة 1 | ar | Vary: Accept-Language\nإنجليزي: نسخة 2 | en | Vary: Accept-Language\nإنجليزي تاني: نسخة 2 | en\nعدد تنفيذ الـview: 2",
    "experiments": [
     [
      "تتجاهل اللغة",
@@ -232,8 +216,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "كاش في القالب",
@@ -241,26 +225,22 @@
    "objective": "تخزن جزءًا.",
    "lang": "python",
    "setup": null,
-   "code": "{% load cache %}\n{% cache 600 sidebar request.user.id %}\n  <aside>...</aside>\n{% endcache %}",
+   "code": "from django.core.cache import cache\nfrom django.template import Context, Template\n\ncache.clear()\nt = Template(\"{% load cache %}{% cache 600 sidebar user_id %}القائمة للمستخدم {{ user_id }}{% endcache %}\")\nprint(\"أول عرض:\", t.render(Context({\"user_id\": 1})))\nprint(\"نفس المستخدم:\", t.render(Context({\"user_id\": 1})))\nprint(\"مستخدم تاني:\", t.render(Context({\"user_id\": 2})))",
    "lines": [
     [
      "{% cache %}",
-     "جزء من الصفحة."
+     "كاش لجزء من الصفحة."
     ],
     [
-     "مفتاح",
-     "معرّف المستخدم."
+     "user_id",
+     "متغيّر في اسم المفتاح."
     ],
     [
-     "الفايدة",
-     "دقة أعلى."
-    ],
-    [
-     "الحذر",
-     "مفاتيح فريدة."
+     "النتيجة",
+     "أجزاء ثقيلة بتتحسب مرة."
     ]
    ],
-   "output": "الشريط الجانبي بيتخزن منفصلًا.",
+   "output": "أول عرض: القائمة للمستخدم 1\nنفس المستخدم: القائمة للمستخدم 1\nمستخدم تاني: القائمة للمستخدم 2",
    "experiments": [
     [
      "تنسى مفتاح المستخدم",
@@ -272,8 +252,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [

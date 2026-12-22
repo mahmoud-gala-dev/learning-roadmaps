@@ -81,26 +81,22 @@
    "objective": "تنفذ كودًا بعد الحفظ.",
    "lang": "python",
    "setup": null,
-   "code": "from django.db.models.signals import post_save\nfrom django.dispatch import receiver\n\n@receiver(post_save, sender=Order)\ndef log_order(sender, instance, created, **kwargs):\n    if created:\n        print(\"طلب جديد:\", instance.number)",
+   "code": "from django.db.models.signals import post_save\nfrom django.dispatch import receiver\nfrom store.models import Order\n\ncalls = []\n\n\n@receiver(post_save, sender=Order)\ndef log_order(sender, instance, created, **kwargs):\n    calls.append((instance.number, created))\n\n\no = Order.objects.first()\no.note = (o.note or \"\") + \" تم الفحص.\"\no.save()\nprint(\"النداءات:\", calls)\n\no2 = Order.objects.create(number=\"ORD-9999\", customer=o.customer, status=\"new\")\nprint(\"بعد الإنشاء:\", calls[-1])\no2.delete()",
    "lines": [
     [
      "post_save",
-     "بعد الحفظ."
+     "بيتنفّذ بعد الحفظ."
     ],
     [
      "created",
-     "إنشاء فقط."
+     "True للإنشاء وFalse للتعديل."
     ],
     [
-     "instance",
-     "الكائن."
-    ],
-    [
-     "الفايدة",
-     "منطق مركزي."
+     "النتيجة",
+     "كود بيشتغل تلقائيًا مع أي حفظ."
     ]
    ],
-   "output": "كل طلب جديد بيتسجل.",
+   "output": "النداءات: [('ORD-1003', False)]\nبعد الإنشاء: ('ORD-9999', True)",
    "experiments": [
     [
      "تنسى created",
@@ -112,8 +108,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "تسجيل آمن",
@@ -121,26 +117,22 @@
    "objective": "تستخدم apps.py.",
    "lang": "python",
    "setup": null,
-   "code": "# apps.py\nclass OrdersConfig(AppConfig):\n    name = \"orders\"\n\n    def ready(self):\n        from . import signals  # noqa: F401",
+   "code": "from django.apps import apps\nfrom django.db.models.signals import post_save\nfrom django.dispatch import receiver\nfrom store.models import Product\n\nbefore = len(post_save.receivers)\n\n\n@receiver(post_save, sender=Product)\ndef after_product(sender, instance, **kwargs):\n    pass\n\n\nafter = len(post_save.receivers)\nprint(\"مستقبلات post_save قبل:\", before)\nprint(\"بعد التسجيل بالديكوريتر:\", after)\nprint(\"التطبيقات المحمّلة:\", [a.label for a in apps.get_app_configs()][:4])\nprint(\"الملفات دي بتتستورد عند الإقلاع، فالتسجيل بيحصل تلقائيًا\")",
    "lines": [
     [
-     "ready",
-     "وقت التحميل."
+     "الاستيراد",
+     "هو اللي بيسجّل الـreceiver."
     ],
     [
-     "import",
-     "يسجل المستقبلين."
+     "apps.ready()",
+     "بتستورد الملفات دي عند الإقلاع."
     ],
     [
-     "الفايدة",
-     "تحميل موثوق."
-    ],
-    [
-     "الحذر",
-     "استيراد دائري."
+     "النتيجة",
+     "الإشارات بتشتغل تلقائيًا."
     ]
    ],
-   "output": "الإشارات مسجلة دائمًا.",
+   "output": "مستقبلات post_save قبل: 1\nبعد التسجيل بالديكوريتر: 2\nالتطبيقات المحمّلة: ['admin', 'auth', 'contenttypes', 'sessions']\nالملفات دي بتتستورد عند الإقلاع، فالتسجيل بيحصل تلقائيًا",
    "experiments": [
     [
      "تسجل في models.py",
@@ -152,8 +144,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "pre_save",
@@ -161,26 +153,22 @@
    "objective": "تعدل قبل الحفظ.",
    "lang": "python",
    "setup": null,
-   "code": "@receiver(pre_save, sender=Article)\ndef set_slug(sender, instance, **kwargs):\n    if not instance.slug:\n        instance.slug = slugify(instance.title)",
+   "code": "from django.db.models.signals import pre_save\nfrom django.dispatch import receiver\nfrom django.utils.text import slugify\nfrom blog.models import Article\n\n\n@receiver(pre_save, sender=Article)\ndef set_slug(sender, instance, **kwargs):\n    if not instance.slug:\n        instance.slug = slugify(instance.title)\n\n\na = Article(title=\"Keyboard Care Guide\", slug=\"\", body=\"نص\", author_id=1)\na.save()\nprint(\"العنوان:\", a.title)\nprint(\"المعرّف اتولد:\", a.slug)\na.delete()",
    "lines": [
     [
      "pre_save",
-     "قبل الحفظ."
+     "قبل الحفظ: بتعدّل القيمة."
     ],
     [
-     "تعديل",
-     "على الكائن."
+     "slugify",
+     "من العنوان لمسار صالح."
     ],
     [
-     "الفايدة",
-     "تطبيع مركزي."
-    ],
-    [
-     "الحذر",
-     "update مش بيشغلها."
+     "النتيجة",
+     "مسار جاهز بدون تدخل المستخدم."
     ]
    ],
-   "output": "slug بيتولد تلقائيًا.",
+   "output": "العنوان: Keyboard Care Guide\nالمعرّف اتولد: keyboard-care-guide",
    "experiments": [
     [
      "تعتمد عليها مع update",
@@ -192,8 +180,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "مخاطر الإشارات",
@@ -201,26 +189,22 @@
    "objective": "تفهم الحدود.",
    "lang": "python",
    "setup": null,
-   "code": "# لا تعمل مع:\nOrder.objects.filter(status=\"new\").update(status=\"paid\")\n\n# تعمل مع:\nfor order in Order.objects.filter(status=\"new\"):\n    order.status = \"paid\"\n    order.save()",
+   "code": "from django.db.models.signals import post_save\nfrom django.dispatch import receiver\nfrom store.models import Order\n\nseen = []\n\n\n@receiver(post_save, sender=Order)\ndef watch(sender, instance, created, **kwargs):\n    seen.append(instance.number)\n\n\nOrder.objects.filter(number__startswith=\"ORD-T\").delete()\nfor i in range(3):\n    Order.objects.create(number=f\"ORD-T{i}\", customer_id=1, status=\"new\")\nprint(\"بعد create:\", len(seen))\n\nseen.clear()\nOrder.objects.filter(number__startswith=\"ORD-T\").update(status=\"paid\")\nprint(\"بعد update:\", len(seen))\n\nfor o in Order.objects.filter(number__startswith=\"ORD-T\"):\n    o.status = \"paid\"\n    o.save()\nprint(\"بعد save في حلقة:\", len(seen))\nOrder.objects.filter(number__startswith=\"ORD-T\").delete()",
    "lines": [
     [
-     "update",
-     "لا يشغّل إشارات."
+     "update()",
+     "بيتخطى save والإشارات."
     ],
     [
-     "loop",
-     "يشغّلها لكل صف."
+     "save()",
+     "بيشغّل post_save."
     ],
     [
-     "الفايدة",
-     "توقعات واضحة."
-    ],
-    [
-     "الحذر",
-     "الأداء."
+     "النتيجة",
+     "تعرف إمتى الإشارة مش هتشتغل."
     ]
    ],
-   "output": "تعرف متى تعمل الإشارة ومتى لا.",
+   "output": "بعد create: 3\nبعد update: 0\nبعد save في حلقة: 3",
    "experiments": [
     [
      "تتوقع إشارة بعد update",
@@ -232,8 +216,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "بديل أنسب",
@@ -241,26 +225,22 @@
    "objective": "تقارن بالحلول الأخرى.",
    "lang": "python",
    "setup": null,
-   "code": "# بدائل الإشارات\n# 1) داخل save() أو clean() للموديل\n# 2) في الخدمة (service) اللي بتنفذ العملية\n# 3) في العرض بعد الحفظ\n# 4) في مهمة خلفية (Celery)\n\n# الإشارة مناسبة لو الحفظ ممكن يحصل من أماكن كثيرة",
+   "code": "from store.models import Order\n\n\ndef mark_paid(order):\n    order.status = \"paid\"\n    order.save()\n    return f\"إشعار: الطلب {order.number} اتدفع\"\n\n\no = Order.objects.first()\nprint(mark_paid(o))\nprint(\"الحالة:\", Order.objects.get(pk=o.pk).status)\nprint(\"المنطق في دالة واحدة: أسهل في القراءة والاختبار\")",
    "lines": [
     [
-     "الخدمة",
-     "أوضح."
+     "خدمة",
+     "دالة بتنفّذ الخطوتين معًا."
     ],
     [
-     "الإشارة",
-     "لكل المسارات."
+     "بدون إشارة",
+     "مفيش سحر مخفي."
     ],
     [
-     "المهمة",
-     "للعمل الثقيل."
-    ],
-    [
-     "القاعدة",
-     "أقل سحرية ممكن."
+     "النتيجة",
+     "بديل أوضح لو المنطق لمكان واحد."
     ]
    ],
-   "output": "قرار مبرر بين الإشارة والبدائل.",
+   "output": "إشعار: الطلب ORD-1003 اتدفع\nالحالة: paid\nالمنطق في دالة واحدة: أسهل في القراءة والاختبار",
    "experiments": [
     [
      "تستخدم إشارة لبريد بطيء",
@@ -272,8 +252,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [

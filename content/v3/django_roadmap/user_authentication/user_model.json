@@ -85,26 +85,22 @@
    "objective": "تقرأ بيانات المستخدم.",
    "lang": "python",
    "setup": null,
-   "code": "def dashboard(request):\n    if not request.user.is_authenticated:\n        return redirect(\"login\")\n    return render(request, \"dashboard.html\", {\n        \"username\": request.user.get_username(),\n        \"email\": request.user.email,\n        \"is_staff\": request.user.is_staff,\n    })",
+   "code": "from django.contrib.auth.models import AnonymousUser\nfrom django.http import HttpResponse, HttpResponseRedirect\nfrom django.test import RequestFactory\n\n\ndef dashboard(request):\n    if not request.user.is_authenticated:\n        return HttpResponseRedirect(\"/login/?next=/dashboard/\")\n    return HttpResponse(f\"أهلاً {request.user.get_username()}\")\n\n\nrf = RequestFactory()\nguest = rf.get(\"/dashboard/\")\nguest.user = AnonymousUser()\nr = dashboard(guest)\nprint(\"زائر:\", r.status_code, \"|\", r[\"Location\"])",
    "lines": [
     [
+     "request.user",
+     "متاح في كل view."
+    ],
+    [
      "is_authenticated",
-     "تحقق أولًا."
+     "أول فحص دايمًا."
     ],
     [
-     "get_username",
-     "بديل عام."
-    ],
-    [
-     "is_staff",
-     "صلاحية اللوحة."
-    ],
-    [
-     "الفايدة",
-     "عرض مخصص."
+     "النتيجة",
+     "تحويل واضح لصفحة الدخول."
     ]
    ],
-   "output": "لوحة تحكم باسم المستخدم.",
+   "output": "زائر: 302 | /login/?next=/dashboard/",
    "experiments": [
     [
      "تعتمد على request.user مباشرة",
@@ -116,8 +112,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "موديل مخصص",
@@ -125,26 +121,22 @@
    "objective": "تضيف حقولًا للمستخدم.",
    "lang": "python",
    "setup": null,
-   "code": "# accounts/models.py\nfrom django.contrib.auth.models import AbstractUser\n\nclass User(AbstractUser):\n    phone = models.CharField(max_length=11, blank=True)\n    birth_date = models.DateField(null=True, blank=True)\n\n# settings.py\nAUTH_USER_MODEL = \"accounts.User\"",
+   "code": "from django.contrib.auth import get_user_model\nfrom django.db import models\n\nUser = get_user_model()\n\n\nclass DraftArticle(models.Model):\n    title = models.CharField(max_length=120)\n    author = models.ForeignKey(User, on_delete=models.CASCADE, related_name=\"drafts\")\n\n    class Meta:\n        app_label = \"blog\"\n        managed = False\n\n\nprint(\"الموديل:\", User.__name__, \"| الجدول:\", User._meta.db_table)\nprint(\"حقول جاهزة:\", [f.name for f in User._meta.fields][:6])\nprint(\"FK بيشاور على:\", DraftArticle._meta.get_field(\"author\").related_model.__name__)",
    "lines": [
     [
-     "AbstractUser",
-     "كلاس جاهز للتوسيع."
+     "get_user_model",
+     "بدل استيراد User مباشرة."
     ],
     [
-     "AUTH_USER_MODEL",
-     "إعداد إجباري."
+     "ForeignKey",
+     "الكاتب مستخدم من مشروعك."
     ],
     [
-     "الحذر",
-     "لازم قبل أول ترحيل."
-    ],
-    [
-     "الفايدة",
-     "حقول مخصصة."
+     "النتيجة",
+     "ربط آمن بمستخدم المشروع."
     ]
    ],
-   "output": "مستخدم فيه رقم هاتف وتاريخ ميلاد.",
+   "output": "الموديل: User | الجدول: auth_user\nحقول جاهزة: ['id', 'password', 'last_login', 'is_superuser', 'username', 'first_name']\nFK بيشاور على: User",
    "experiments": [
     [
      "تغيّر AUTH_USER_MODEL بعد ترحيلات",
@@ -156,8 +148,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "العلاقة بالمستخدم",
@@ -165,26 +157,22 @@
    "objective": "تربط موديلًا بالمستخدم.",
    "lang": "python",
    "setup": null,
-   "code": "from django.conf import settings\n\nclass Article(models.Model):\n    title = models.CharField(max_length=200)\n    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name=\"articles\")",
+   "code": "from blog.models import Article\n\nrows = Article.objects.select_related(\"author\").all()[:3]\nfor a in rows:\n    print(a.title, \"→\", a.author.get_username(), \"|\", a.author.email)",
    "lines": [
     [
-     "settings.AUTH_USER_MODEL",
-     "مرجع مرن."
+     "FK للمستخدم",
+     "الكاتب مربوط بالمستخدم."
     ],
     [
-     "on_delete",
-     "سلوك الحذف."
+     "select_related",
+     "بيجيب الكاتب في نفس الاستعلام."
     ],
     [
-     "related_name",
-     "وصول عكسي."
-    ],
-    [
-     "الفايدة",
-     "يشتغل مع أي موديل مستخدم."
+     "النتيجة",
+     "بيانات الكاتب بدون استعلامات زيادة."
     ]
    ],
-   "output": "مقالات مرتبطة بكاتبها.",
+   "output": "صيانة الكيبورد → sara | sara@nour.example\nإزاي تختار شاشة → mahmoud | mahmoud@nour.example\nمسودة → mahmoud | mahmoud@nour.example",
    "experiments": [
     [
      "تستورد User مباشرة",
@@ -196,8 +184,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "إنشاء مستخدم",
@@ -205,26 +193,22 @@
    "objective": "تنشئ مستخدمًا بشكل صحيح.",
    "lang": "python",
    "setup": null,
-   "code": "from django.contrib.auth import get_user_model\n\nUser = get_user_model()\nuser = User.objects.create_user(username=\"mahmoud\", email=\"m@example.com\", password=\"S3cret!pass\")\nuser.set_password(\"NewS3cret!pass\")\nuser.save()",
+   "code": "from django.contrib.auth import get_user_model\n\nUser = get_user_model()\nu = User.objects.get(username=\"mahmoud\")\nprint(\"get_username:\", u.get_username())\nprint(\"is_active:\", u.is_active, \"| is_staff:\", u.is_staff)\nprint(\"آخر دخول:\", u.last_login)\nprint(\"عدد المستخدمين:\", User.objects.count())",
    "lines": [
     [
-     "create_user",
-     "بيشفّر كلمة المرور."
+     "get_username",
+     "بيشتغل مع أي موديل مستخدم."
     ],
     [
-     "set_password",
-     "لتغييرها."
+     "is_staff",
+     "تفريق بين مستخدم ومشرف."
     ],
     [
-     "get_user_model",
-     "الطريقة المرنة."
-    ],
-    [
-     "الحذر",
-     "create() مش بيشفّر."
+     "النتيجة",
+     "بيانات المستخدم من الموديل الصح."
     ]
    ],
-   "output": "مستخدم جديد بكلمة مرور مشفرة.",
+   "output": "get_username: mahmoud\nis_active: True | is_staff: False\nآخر دخول: None\nعدد المستخدمين: 3",
    "experiments": [
     [
      "تستخدم create مباشرة",
@@ -236,8 +220,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "حماية العرض",
@@ -245,26 +229,22 @@
    "objective": "تستخدم decorator.",
    "lang": "python",
    "setup": null,
-   "code": "from django.contrib.auth.decorators import login_required\n\n@login_required\ndef profile(request):\n    return render(request, \"profile.html\")\n\n# أو في إعدادات عامة\nLOGIN_URL = \"/accounts/login/\" ",
+   "code": "from django.contrib.auth.decorators import login_required\nfrom django.contrib.auth.models import AnonymousUser\nfrom django.http import HttpResponse\nfrom django.test import RequestFactory\n\n\n@login_required\ndef my_orders(request):\n    return HttpResponse(\"طلباتي\")\n\n\nrf = RequestFactory()\nguest = rf.get(\"/my-orders/\")\nguest.user = AnonymousUser()\nr = my_orders(guest)\nprint(\"زائر:\", r.status_code, \"|\", r[\"Location\"])\nprint(\"بيرجع للصفحة الأصلية بعد الدخول\")",
    "lines": [
     [
-     "login_required",
-     "حماية العرض."
+     "@login_required",
+     "حماية بسطر."
     ],
     [
-     "LOGIN_URL",
-     "مسار الدخول."
+     "next",
+     "الرجوع لنفس الصفحة."
     ],
     [
-     "الفايدة",
-     "منع الوصول لغير المسجلين."
-    ],
-    [
-     "الحذر",
-     "مش بديل عن فحص الصلاحيات."
+     "النتيجة",
+     "تجربة سلسة للمستخدم."
     ]
    ],
-   "output": "صفحة الملف الشخصي محمية.",
+   "output": "زائر: 302 | /login/?next=/my-orders/\nبيرجع للصفحة الأصلية بعد الدخول",
    "experiments": [
     [
      "تنسى login_required",
@@ -276,8 +256,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [
