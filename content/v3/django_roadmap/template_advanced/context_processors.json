@@ -81,26 +81,22 @@
    "objective": "تضيف اسم الموقع لكل القوالب.",
    "lang": "python",
    "setup": null,
-   "code": "# context_processors.py\ndef site_info(request):\n    return {\"site_name\": \"متجري\", \"year\": 2026}\n\n# settings.py → OPTIONS.context_processors += [\"products.context_processors.site_info\"]\n\n# template\n<footer>{{ site_name }} © {{ year }}</footer>",
+   "code": "from django.test import RequestFactory\nfrom store.context_processors import site_info\n\nprint(site_info(RequestFactory().get(\"/\")))",
    "lines": [
     [
-     "site_info",
-     "دالة بترجع قاموس."
+     "context processor",
+     "دالة بتاخد request وبترجع قاموس."
     ],
     [
      "التسجيل",
-     "في إعدادات TEMPLATES."
-    ],
-    [
-     "القالب",
-     "بيستخدم المتغير مباشرة."
+     "في TEMPLATES → context_processors."
     ],
     [
      "النتيجة",
-     "بيانات متاحة في كل صفحة."
+     "المتغيرات متاحة في كل قالب."
     ]
    ],
-   "output": "الفوتر فيه اسم الموقع والسنة في كل الصفحات.",
+   "output": "{'site_name': 'متجري', 'year': 2026}",
    "experiments": [
     [
      "شيل التسجيل",
@@ -112,8 +108,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "بيانات من القاعدة مع كاش",
@@ -121,26 +117,22 @@
    "objective": "تضيف قائمة أقسام بدون ضغط على القاعدة.",
    "lang": "python",
    "setup": null,
-   "code": "from django.core.cache import cache\nfrom .models import Category\n\ndef categories(request):\n    items = cache.get(\"nav_categories\")\n    if items is None:\n        items = list(Category.objects.filter(active=True))\n        cache.set(\"nav_categories\", items, 600)\n    return {\"nav_categories\": items}",
+   "code": "from django.conf import settings\nfrom django.core.cache import cache\nfrom django.db import connection, reset_queries\nfrom django.test import RequestFactory\nfrom store.context_processors import categories\n\nsettings.DEBUG = True\ncache.clear()\nrf = RequestFactory()\nreset_queries()\nprint(\"أول نداء:\", categories(rf.get(\"/\")))\nprint(\"استعلامات:\", len(connection.queries))\nreset_queries()\nprint(\"تاني نداء:\", categories(rf.get(\"/\")))\nprint(\"استعلامات:\", len(connection.queries))",
    "lines": [
     [
      "cache.get",
-     "بيقرا من الكاش الأول."
-    ],
-    [
-     "list(...)",
-     "بيحوّل QuerySet لقائمة قابلة للتخزين."
+     "بيجرّب الكاش الأول."
     ],
     [
      "cache.set",
-     "بيخزن 10 دقايق."
+     "بيخزّن النتيجة لمدة محددة."
     ],
     [
      "النتيجة",
-     "استعلام واحد كل 10 دقايق بدل كل طلب."
+     "الاستعلام مش بيتكرر مع كل صفحة."
     ]
    ],
-   "output": "قائمة الأقسام ظاهرة في الهيدر، والاستعلام مش بيتكرر مع كل صفحة.",
+   "output": "أول نداء: {'nav_categories': ['شاشات', 'صوتيات', 'لوحات مفاتيح']}\nاستعلامات: 1\nتاني نداء: {'nav_categories': ['شاشات', 'صوتيات', 'لوحات مفاتيح']}\nاستعلامات: 0",
    "experiments": [
     [
      "شيل الكاش",
@@ -152,8 +144,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "بيانات تعتمد على المستخدم",
@@ -161,26 +153,22 @@
    "objective": "تعرض عدد السلة للمسجل بس.",
    "lang": "python",
    "setup": null,
-   "code": "def cart_summary(request):\n    user = getattr(request, \"user\", None)\n    if not user or not user.is_authenticated:\n        return {\"cart_count\": 0}\n    return {\"cart_count\": Cart.objects.filter(user=user, active=True).count()}\n\n# template\n<a href=\"{% url 'cart:detail' %}\">السلة ({{ cart_count }})</a>",
+   "code": "from django.contrib.auth import get_user_model\nfrom django.contrib.auth.models import AnonymousUser\nfrom django.test import RequestFactory\nfrom store.context_processors import cart_summary\n\nrf = RequestFactory()\nguest = rf.get(\"/\")\nguest.user = AnonymousUser()\nprint(\"زائر:\", cart_summary(guest))\n\nreq = rf.get(\"/\")\nreq.user = get_user_model().objects.get(username=\"mahmoud\")\nprint(\"مسجل:\", cart_summary(req))",
    "lines": [
     [
-     "getattr",
-     "بيحمي لو user مش موجود."
+     "request.user",
+     "المصدر الأساسي للتخصيص."
     ],
     [
      "is_authenticated",
-     "بيتجنّب استعلام للزوار."
-    ],
-    [
-     "count()",
-     "عدّ في القاعدة بدون تحميل الصفوف."
+     "الزائر مالوش عربيات."
     ],
     [
      "النتيجة",
-     "رقم صحيح لكل حالة."
+     "الزائر بيشوف 0 والمسجل عدده."
     ]
    ],
-   "output": "الزائر بيشوف 0، والمسجل بيشوف عدد عناصره.",
+   "output": "زائر: {'cart_count': 0}\nمسجل: {'cart_count': 2}",
    "experiments": [
     [
      "شيل شرط المصادقة",
@@ -192,8 +180,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "الأخطاء الشائعة والتشخيص",
@@ -201,26 +189,22 @@
    "objective": "تكتشف processors مش مسجلة أو بطيئة.",
    "lang": "python",
    "setup": null,
-   "code": "# 1) مسار غلط\n\"products.context_processors.categories\"  # لو الدالة في ملف تاني\n\n# 2) نسيان التسجيل\n# المتغير فراغ بدون خطأ\n\n# 3) استعلام ثقيل\n# كل صفحة بتعمل join كبير\n\n# التشخيص\nfrom django.test import Client\nc = Client()\nresp = c.get(\"/\")\nprint(resp.context[\"nav_categories\"])  # في الاختبارات بس",
+   "code": "from django.utils.module_loading import import_string\n\ntry:\n    import_string(\"store.context_processors.shipping\")\nexcept ImportError as e:\n    print(\"مسار غلط:\", str(e).splitlines()[0])\n\nfn = import_string(\"store.context_processors.site_info\")\nprint(\"بعد التصحيح:\", fn.__name__)\n\nfrom django.template import Context, Template\nprint(\"متغير ناقص:\", repr(Template(\"{{ shipping_note }}\").render(Context({}))))",
    "lines": [
     [
      "مسار غلط",
-     "ImportError عند التشغيل."
+     "ImportError وقت الإقلاع."
     ],
     [
      "نسيان التسجيل",
-     "فراغ صامت في القوالب."
+     "المتغير بيطلع فراغ بدون خطأ."
     ],
     [
-     "استعلام ثقيل",
-     "بطء في كل الصفحات."
-    ],
-    [
-     "التشخيص",
-     "اختبارات بتقرا السياق."
+     "النتيجة",
+     "بعد التصحيح البيانات موجودة."
     ]
    ],
-   "output": "بعد التصحيح، البيانات موجودة والأداء مقبول.",
+   "output": "مسار غلط: Module \"store.context_processors\" does not define a \"shipping\" attribute/class\nبعد التصحيح: site_info\nمتغير ناقص: ''",
    "experiments": [
     [
      "سجّل دالة مش موجودة",
@@ -232,8 +216,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "مقارنة: context processor مقابل include",
@@ -241,26 +225,22 @@
    "objective": "تختار الأسلوب الأنسب.",
    "lang": "python",
    "setup": null,
-   "code": "# context processor: بيانات لكل القوالب\ndef site_info(request):\n    return {\"site_name\": \"متجري\"}\n\n# include: جزء ثابت\n{% include \"partials/footer.html\" %}\n\n# تمرير من الـ view: بيانات خاصة بالصفحة\nreturn render(request, \"p.html\", {\"products\": qs})",
+   "code": "from django.template import Context, Template\nfrom store.context_processors import site_info\n\nprocessor_ctx = site_info(None)\nt = Template(\"{{ site_name }} - {{ year }}\")\nprint(\"context processor:\", t.render(Context(processor_ctx)))\n\ninclude_ctx = Context({\"footer_note\": \"شكرًا لزيارتك\"})\nt2 = Template(\"{{ footer_note }}\")\nprint(\"include:\", t2.render(include_ctx))",
    "lines": [
     [
-     "processor",
-     "بيانات عامة لكل القوالب."
+     "context processor",
+     "بيانات لكل القوالب."
     ],
     [
      "include",
-     "HTML مشترك بدون بيانات."
+     "جزء ثابت بتضيفه في مكانه."
     ],
     [
-     "view",
-     "بيانات خاصة بالصفحة."
-    ],
-    [
-     "القاعدة",
-     "العام في processor، والخاص في view."
+     "النتيجة",
+     "كل بيانات في مكانها الصح."
     ]
    ],
-   "output": "كل بيانات في مكانها الصح، ومفيش تكرار.",
+   "output": "context processor: متجري - 2026\ninclude: شكرًا لزيارتك",
    "experiments": [
     [
      "حط بيانات الصفحة في processor",
@@ -272,8 +252,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [
