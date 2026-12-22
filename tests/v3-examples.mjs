@@ -26,7 +26,7 @@ for (const f of walk(CDIR).sort()) {
   (L.examples || []).forEach((ex, i) => {
     if (!ex.run) { skipped++; return; }
     const runtime = ex.runtime || 'node';
-    if (!['node', 'python', 'py'].includes(runtime)) { skipped++; rows.push({ lesson: L.id, ex: i + 1, status: 'skipped', note: `runtime ${runtime} not executed here` }); return; }
+    if (!['node', 'python', 'py'].includes(runtime)) { skipped++; rows.push({ lesson: L.id, ex: i + 1, runtime, status: 'skipped', note: `runtime ${runtime} not executed here` }); return; }
     ran++;
     let out;
     try {
@@ -36,15 +36,29 @@ for (const f of walk(CDIR).sort()) {
     } catch (e) {
       failed++; rows.push({ lesson: L.id, ex: i + 1, status: 'error', got: String(e.stderr || e.message).slice(0, 400) }); return;
     }
-    if (norm(out) === norm(ex.output)) { passed++; rows.push({ lesson: L.id, ex: i + 1, status: 'pass' }); }
-    else { failed++; rows.push({ lesson: L.id, ex: i + 1, status: 'mismatch', got: norm(out).slice(0, 400), want: norm(ex.output).slice(0, 400) }); }
+    if (norm(out) === norm(ex.output)) { passed++; rows.push({ lesson: L.id, ex: i + 1, runtime, status: 'pass' }); }
+    else { failed++; rows.push({ lesson: L.id, ex: i + 1, runtime, status: 'mismatch', got: norm(out).slice(0, 400), want: norm(ex.output).slice(0, 400) }); }
   });
 }
-const report = { generatedAt: new Date().toISOString(), ran, passed, failed, skipped, rows };
+const generatedAt = new Date().toISOString();
+const runId = generatedAt.replace(/[-:.]/g, '').replace('Z', 'Z') + '-' + process.pid;
+const report = { runId, generatedAt, ran, passed, failed, skipped, rows };
 fs.writeFileSync(path.join(ROOT, 'reports/07-code-validation.json'), JSON.stringify(report, null, 2));
 const md = ['# Code example validation', '', `Generated: ${report.generatedAt}`, '',
   `| metric | count |`, `|---|---|`, `| executed | ${ran} |`, `| passed | ${passed} |`, `| failed | ${failed} |`, `| not executed | ${skipped} |`, '',
   ...rows.filter(r => r.status !== 'pass').map(r => `- **${r.status}** ${r.lesson} example ${r.ex}${r.got ? ` — got: ${r.got}` : ''}${r.want ? ` — expected: ${r.want}` : ''}${r.note ? ` (${r.note})` : ''}`)];
 fs.writeFileSync(path.join(ROOT, 'reports/07-CODE-VALIDATION-REPORT.md'), md.join('\n') + '\n');
-console.log(`examples: ran ${ran}, passed ${passed}, failed ${failed}, skipped ${skipped}`);
+// A red run must leave evidence and a green run must prove it was green, so every run
+// writes this file: counts always, failures in full when there are any.
+const run = {
+  runId, generatedAt, head: process.env.V3_HEAD || null,
+  ran, passed, failed, skipped,
+  failures: rows.filter(r => r.status === 'error' || r.status === 'mismatch')
+    .map(r => ({ lesson: r.lesson, example: r.ex, runtime: r.runtime || null, status: r.status,
+                 error: r.status === 'error' ? (r.got || null) : null,
+                 got: r.status === 'mismatch' ? (r.got || null) : null,
+                 want: r.status === 'mismatch' ? (r.want || null) : null })),
+};
+fs.writeFileSync(path.join(ROOT, 'reports/examples-run.json'), JSON.stringify(run, null, 2));
+console.log(`examples: ran ${ran}, passed ${passed}, failed ${failed}, skipped ${skipped} (run ${runId})`);
 if (failed) process.exit(1);
