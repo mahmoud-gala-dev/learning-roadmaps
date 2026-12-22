@@ -59,6 +59,22 @@ runtime. The table separates them, per roadmap.
   would mean installing Django in the merge sandbox, which is not done: a gate that passes because
   one sandbox happens to have a package is the failure mode this rewrite spent the night removing.
 
+### One non-deterministic example, named
+
+`git_roadmap/merging/git_merge` example 2 builds a repo, commits a base and a feature on a branch,
+merges, and prints `git log --format=%s`. `git log` orders by commit date, so the printed order
+depends on whether the two commits land in the same second: on an idle box they always do and the
+output matches the lesson, and under suite load they cross a second boundary and it comes out
+reversed. Observed once during a merge run (the failing row is preserved in
+`reports/07-code-validation.json` at commit aaf97f0), then 40 isolated runs of that one example
+produced the expected output 40 times, which is the asymmetry of a load-dependent example, not a
+rare one. The fix is the author's and is not a retry loop: `--topo-order` or `--date-order`, or
+printing only `rev-list --parents` and not the message list. Recorded as an open content defect.
+
+Every run of `tests/v3-examples.mjs` now writes `reports/examples-run.json`: counts and run id always,
+and a failures array with lesson key, example index, runtime, error text, got and want. A clean run
+writes it with an empty failures array, so a red verdict always carries its own evidence.
+
 ### Independent PHP verification — WordPress 69-108
 
 This repo's gate cannot execute PHP (no PHP runtime in the merge sandbox), so those examples are
