@@ -85,26 +85,22 @@
    "objective": "أول خطوة.",
    "lang": "python",
    "setup": null,
-   "code": "import sentry_sdk\nfrom sentry_sdk.integrations.django import DjangoIntegration\n\nsentry_sdk.init(dsn=os.environ[\"SENTRY_DSN\"], integrations=[DjangoIntegration()])",
+   "code": "import sentry_sdk\nfrom sentry_sdk.integrations.django import DjangoIntegration\n\ncaptured = []\n\n\ndef before_send(event, hint):\n    captured.append(event)\n    return None          # في الدرس ده بنمسك الحدث بدل ما يتبعت\n\n\nsentry_sdk.init(\n    dsn=\"https://public@example.com/1\",\n    integrations=[DjangoIntegration()],\n    environment=\"production\",\n    before_send=before_send,\n)\n\ntry:\n    raise ValueError(\"قاعدة البيانات وقعت\")\nexcept ValueError:\n    sentry_sdk.capture_exception()\n\nevent = captured[0]\nprint(\"level:\", event[\"level\"])\nprint(\"النوع:\", event[\"exception\"][\"values\"][0][\"type\"])\nprint(\"الرسالة:\", event[\"exception\"][\"values\"][0][\"value\"])\nprint(\"environment:\", event[\"environment\"])",
    "lines": [
     [
-     "dsn",
-     "مفتاح المشروع."
+     "sentry_sdk.init",
+     "إعداد مرة واحدة عند الإقلاع."
     ],
     [
      "DjangoIntegration",
-     "يرصد الطلبات."
+     "بيقرأ الطلب والمستخدم."
     ],
     [
-     "الفايدة",
-     "أخطاء تلقائية."
-    ],
-    [
-     "الحذر",
-     "لا تحط dsn في git."
+     "النتيجة",
+     "أخطاء المشروع بتتجمع في مكان واحد."
     ]
    ],
-   "output": "Sentry بيستقبل الأخطاء.",
+   "output": "level: error\nالنوع: ValueError\nالرسالة: قاعدة البيانات وقعت\nenvironment: production",
    "experiments": [
     [
      "تنسى integration",
@@ -116,8 +112,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "سياق مفيد",
@@ -125,26 +121,22 @@
    "objective": "وسوم.",
    "lang": "python",
    "setup": null,
-   "code": "sentry_sdk.set_tag(\"tenant\", request.tenant.slug)\nsentry_sdk.set_extra(\"order_id\", order.pk)\nsentry_sdk.capture_message(\"دفعة متأخرة\", level=\"warning\")",
+   "code": "import sentry_sdk\n\ncaptured = []\nsentry_sdk.init(\n    dsn=\"https://public@example.com/1\",\n    before_send=lambda event, hint: (captured.append(event), None)[1],\n)\n\nsentry_sdk.set_tag(\"tenant\", \"nour\")\nsentry_sdk.set_extra(\"order_id\", 42)\nwith sentry_sdk.new_scope() as scope:\n    scope.set_tag(\"page\", \"checkout\")\n    sentry_sdk.capture_message(\"الدفع اتأخر\", level=\"warning\")\n\nevent = captured[0]\nprint(\"الرسالة:\", event[\"message\"])\nprint(\"tags:\", event.get(\"tags\"))\nprint(\"extra:\", event.get(\"extra\"))\nprint(\"level:\", event[\"level\"])",
    "lines": [
     [
      "set_tag",
-     "للفلترة."
+     "بيانات للفلترة والتجميع."
     ],
     [
      "set_extra",
-     "تفاصيل."
+     "تفاصيل للسياق."
     ],
     [
-     "capture_message",
-     "حدث بلا استثناء."
-    ],
-    [
-     "الفايدة",
-     "تشخيص أسرع."
+     "النتيجة",
+     "حدث فيه كل اللي محتاجه للتشخيص."
     ]
    ],
-   "output": "كل خطأ ومعه سياقه.",
+   "output": "الرسالة: الدفع اتأخر\ntags: {'tenant': 'nour', 'page': 'checkout'}\nextra: {'order_id': 42, 'sys.argv': ['/workspace/nour/_run.py', 'django', '/tmp/tmp1zkb2atl/ex.py']}\nlevel: warning",
    "experiments": [
     [
      "تحط بيانات شخصية",
@@ -156,8 +148,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "فلترة قبل الإرسال",
@@ -165,26 +157,22 @@
    "objective": "تقليل الضجيج.",
    "lang": "python",
    "setup": null,
-   "code": "def before_send(event, hint):\n    if event.get(\"request\", {}).get(\"url\", \"\").endswith(\"/health/\"):\n        return None\n    return event\n\nsentry_sdk.init(dsn=dsn, before_send=before_send)",
+   "code": "import sentry_sdk\n\ncaptured = []\n\n\ndef before_send(event, hint):\n    if event.get(\"tags\", {}).get(\"path\", \"\").startswith(\"/health/\"):\n        return None      # نتجاهل فحوص الصحة\n    captured.append(event)\n    return None\n\n\nsentry_sdk.init(dsn=\"https://public@example.com/1\", before_send=before_send)\n\nwith sentry_sdk.new_scope() as scope:\n    scope.set_tag(\"path\", \"/health/\")\n    sentry_sdk.capture_message(\"فحص صحة\", level=\"info\")\nprint(\"بعد رسالة /health/:\", len(captured))\n\nwith sentry_sdk.new_scope() as scope:\n    scope.set_tag(\"path\", \"/checkout/\")\n    sentry_sdk.capture_message(\"خطأ حقيقي\", level=\"error\")\nprint(\"بعد رسالة خطأ:\", len(captured))\nprint(\"الرسالة المحفوظة:\", captured[0][\"message\"])",
    "lines": [
     [
      "before_send",
-     "خطاف."
+     "فلتر قبل الإرسال."
     ],
     [
      "None",
-     "لا يرسل."
+     "بيرمي الحدث."
     ],
     [
-     "health",
-     "مثال."
-    ],
-    [
-     "الفايدة",
-     "حصة أقل."
+     "النتيجة",
+     "ضجيج أقل في لوحة الأخطاء."
     ]
    ],
-   "output": "الأحداث غير المهمة بتتفلتر.",
+   "output": "بعد رسالة /health/: 0\nبعد رسالة خطأ: 1\nالرسالة المحفوظة: خطأ حقيقي",
    "experiments": [
     [
      "ترسل كل شيء",
@@ -196,8 +184,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "Releases",
@@ -205,26 +193,22 @@
    "objective": "ربط بالإصدار.",
    "lang": "python",
    "setup": null,
-   "code": "sentry_sdk.init(\n    dsn=dsn,\n    release=os.environ.get(\"GIT_SHA\"),\n    environment=\"production\",\n)",
+   "code": "import os\n\nimport sentry_sdk\n\nos.environ[\"GIT_SHA\"] = \"5ee89bd\"\ncaptured = []\nsentry_sdk.init(\n    dsn=\"https://public@example.com/1\",\n    release=os.environ.get(\"GIT_SHA\"),\n    environment=\"production\",\n    before_send=lambda event, hint: (captured.append(event), None)[1],\n)\nsentry_sdk.capture_message(\"خطأ بعد النشر\", level=\"error\")\nevent = captured[0]\nprint(\"release:\", event[\"release\"])\nprint(\"environment:\", event[\"environment\"])\nprint(\"بيقول أي نسخة فيها المشكلة:\", event[\"release\"] == \"5ee89bd\")",
    "lines": [
     [
      "release",
-     "نسخة."
+     "رقم النسخة من CI."
     ],
     [
      "environment",
-     "بيئة."
+     "إنتاج ولا تجربة."
     ],
     [
-     "الفايدة",
-     "أخطاء جديدة."
-    ],
-    [
-     "الحذر",
-     "SHA فاضي."
+     "النتيجة",
+     "تعرف المشكلة ظهرت في أي نشر."
     ]
    ],
-   "output": "بتعرف إن الخطأ ظهر بعد إصدار.",
+   "output": "release: 5ee89bd\nenvironment: production\nبيقول أي نسخة فيها المشكلة: True",
    "experiments": [
     [
      "تنسى release",
@@ -236,8 +220,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "حماية الخصوصية",
@@ -245,26 +229,22 @@
    "objective": "بيانات.",
    "lang": "python",
    "setup": null,
-   "code": "sentry_sdk.init(\n    dsn=dsn,\n    send_default_pii=False,\n    max_request_body_size=\"never\",\n)\n\n# وفلتر الحقول الحساسة\ndef before_send(event, hint):\n    if \"request\" in event:\n        event[\"request\"].pop(\"data\", None)\n    return event",
+   "code": "import sentry_sdk\n\ncaptured = []\nsentry_sdk.init(\n    dsn=\"https://public@example.com/1\",\n    max_request_body_size=\"never\",\n    before_send=lambda event, hint: (captured.append(event), None)[1],\n)\nsentry_sdk.capture_message(\"محاولة دخول فاشلة\", level=\"warning\")\n\noptions = sentry_sdk.get_client().options\nprint(\"max_request_body_size:\", options[\"max_request_body_size\"])\nprint(\"data_collection:\", options.get(\"data_collection\"))\nprint(\"الحدث فيه request body؟\", \"data\" in captured[0].get(\"request\", {}))",
    "lines": [
     [
-     "send_default_pii",
-     "False."
+     "max_request_body_size",
+     "جسم الطلب ماتخزّنش."
     ],
     [
-     "body",
-     "لا يرسل."
+     "data_collection",
+     "تحكم في اللي بيتجمع."
     ],
     [
-     "فلتر",
-     "طبقة إضافية."
-    ],
-    [
-     "الفايدة",
-     "خصوصية."
+     "النتيجة",
+     "مراقبة من غير تسريب بيانات."
     ]
    ],
-   "output": "لا بيانات شخصية في التقارير.",
+   "output": "max_request_body_size: never\ndata_collection: {'user_info': True, 'cookies': {'mode': 'denylist'}, 'http_headers': {'request': {'mode': 'denylist'}}, 'http_bodies': ['incoming_request', 'outgoing_request', 'outgoing_response'], 'url_query_params': {'mode': 'denylist'}, 'graphql': {'document': True, 'variables': True}, 'gen_ai': {'inputs': True, 'outputs': True}, 'mcp': {'inputs': True, 'outputs': True}, 'database_query_data': True, 'queues': True, 'stack_frame_variables': True, 'frame_context_lines': 5}\nالحدث فيه request body؟ False",
    "experiments": [
     [
      "تفعّل pii",
@@ -276,8 +256,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [
