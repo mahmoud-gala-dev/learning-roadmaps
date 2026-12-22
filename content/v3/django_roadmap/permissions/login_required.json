@@ -81,26 +81,22 @@
    "objective": "تضيف decorator.",
    "lang": "python",
    "setup": null,
-   "code": "@login_required\ndef profile(request):\n    return render(request, \"accounts/profile.html\", {\"user\": request.user})",
+   "code": "from django.contrib.auth.decorators import login_required\nfrom django.contrib.auth.models import AnonymousUser\nfrom django.http import HttpResponse\nfrom django.test import RequestFactory\nfrom django.contrib.auth import get_user_model\n\n\n@login_required\ndef profile(request):\n    return HttpResponse(f\"بروفايل {request.user.username}\")\n\n\nrf = RequestFactory()\nguest = rf.get(\"/profile/\")\nguest.user = AnonymousUser()\nr = profile(guest)\nprint(\"زائر:\", r.status_code, \"| التحويل:\", r[\"Location\"])\n\nreq = rf.get(\"/profile/\")\nreq.user = get_user_model().objects.get(username=\"mahmoud\")\nr2 = profile(req)\nprint(\"مسجل:\", r2.status_code, \"|\", r2.content.decode())",
    "lines": [
     [
-     "decorator",
-     "سطر واحد."
+     "@login_required",
+     "بيحمي الدالة بسطر."
     ],
     [
-     "التوجيه",
-     "لصفحة الدخول."
+     "?next=",
+     "بيرجع لنفس الصفحة بعد الدخول."
     ],
     [
-     "next",
-     "يعود للصفحة."
-    ],
-    [
-     "الفايدة",
-     "حماية أساسية."
+     "النتيجة",
+     "زائر بيتحوّل، مسجل بيدخل."
     ]
    ],
-   "output": "الملف الشخصي للمسجلين فقط.",
+   "output": "زائر: 302 | التحويل: /login/?next=/profile/\nمسجل: 200 | بروفايل mahmoud",
    "experiments": [
     [
      "تنسى LOGIN_URL",
@@ -112,8 +108,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "عرض كلاسي",
@@ -121,26 +117,22 @@
    "objective": "تستخدم Mixin.",
    "lang": "python",
    "setup": null,
-   "code": "from django.contrib.auth.mixins import LoginRequiredMixin\nfrom django.views.generic import ListView\n\nclass MyOrdersView(LoginRequiredMixin, ListView):\n    model = Order\n    template_name = \"orders/mine.html\"\n\n    def get_queryset(self):\n        return Order.objects.filter(customer=self.request.user)",
+   "code": "from django.contrib.auth.mixins import LoginRequiredMixin\nfrom django.contrib.auth.models import AnonymousUser\nfrom django.test import RequestFactory\nfrom django.views.generic import TemplateView\n\n\nclass OrdersView(LoginRequiredMixin, TemplateView):\n    template_name = \"store/order_list.html\"\n\n\nrf = RequestFactory()\nguest = rf.get(\"/orders-page/\")\nguest.user = AnonymousUser()\nr = OrdersView.as_view()(guest)\nprint(\"زائر:\", r.status_code, \"| التحويل:\", r[\"Location\"])",
    "lines": [
     [
-     "Mixin",
-     "أول كلاس."
+     "LoginRequiredMixin",
+     "نسخة الكلاسات."
     ],
     [
-     "get_queryset",
-     "فلترة بالمالك."
+     "الأول في الوراثة",
+     "لازم قبل TemplateView."
     ],
     [
-     "الفايدة",
-     "حماية وفلترة."
-    ],
-    [
-     "الحذر",
-     "الترتيب مهم في الوراثة."
+     "النتيجة",
+     "نفس الحماية في الـviews."
     ]
    ],
-   "output": "صفحة طلبات المستخدم فقط.",
+   "output": "زائر: 302 | التحويل: /login/?next=/orders-page/",
    "experiments": [
     [
      "تضع Mixin بعد ListView",
@@ -152,8 +144,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "فحص الملكية",
@@ -161,26 +153,22 @@
    "objective": "تتحقق من الصف نفسه.",
    "lang": "python",
    "setup": null,
-   "code": "@login_required\ndef order_detail(request, pk):\n    order = get_object_or_404(Order, pk=pk, customer=request.user)\n    return render(request, \"orders/detail.html\", {\"order\": order})",
+   "code": "from django.contrib.auth.decorators import login_required\nfrom django.http import HttpResponse, HttpResponseForbidden\nfrom django.test import Client\nfrom store.models import Order\n\n\n@login_required\ndef order_detail(request, pk):\n    order = Order.objects.get(pk=pk)\n    if order.customer.user_id != request.user.id:\n        return HttpResponseForbidden(\"مش طلبك\")\n    return HttpResponse(f\"طلب {order.number}\")\n\n\nc = Client()\nc.login(username=\"sara\", password=\"demo12345\")\nmine = Order.objects.filter(customer__user__username=\"sara\").first()\nother = Order.objects.exclude(customer__user__username=\"sara\").first()\nprint(\"طلبي:\", order_detail(c.get(\"/o/\").wsgi_request, mine.pk).status_code)\nreq = c.get(\"/o/\").wsgi_request\nprint(\"طلب حد تاني:\", order_detail(req, other.pk).status_code)",
    "lines": [
     [
-     "customer=request.user",
-     "فلتر بالمالك."
+     "login_required",
+     "بيضمن وجود مستخدم."
     ],
     [
-     "404",
-     "بدل 403 أحيانًا للخصوصية."
+     "فحص الملكية",
+     "مش أي مستخدم يشوف أي طلب."
     ],
     [
-     "الفايدة",
-     "منع الوصول لبيانات الغير."
-    ],
-    [
-     "الحذر",
-     "الفلترة بعد get_object_or_404 ممكن تسرّب وجود الصف."
+     "النتيجة",
+     "403 لطلب غيرك."
     ]
    ],
-   "output": "تفاصيل الطلب لمالكه فقط.",
+   "output": "طلبي: 200\nطلب حد تاني: 403",
    "experiments": [
     [
      "تجيب بالـ pk فقط",
@@ -192,8 +180,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "شروط إضافية",
@@ -201,26 +189,22 @@
    "objective": "تستخدم اختبارًا.",
    "lang": "python",
    "setup": null,
-   "code": "from django.contrib.auth.mixins import UserPassesTestMixin\n\nclass StaffOnlyView(UserPassesTestMixin, View):\n    def test_func(self):\n        return self.request.user.is_staff\n\n    def handle_no_permission(self):\n        return render(self.request, \"403.html\", status=403)",
+   "code": "from django.contrib.auth import get_user_model\nfrom django.contrib.auth.mixins import UserPassesTestMixin\nfrom django.test import RequestFactory\nfrom django.views.generic import TemplateView\n\n\nclass StaffOnlyView(UserPassesTestMixin, TemplateView):\n    template_name = \"store/about.html\"\n\n    def test_func(self):\n        return self.request.user.is_staff\n\n\nrf = RequestFactory()\nUser = get_user_model()\nfrom django.core.exceptions import PermissionDenied\n\nfor username in [\"mahmoud\", \"admin\"]:\n    req = rf.get(\"/staff/\")\n    req.user = User.objects.get(username=username)\n    try:\n        r = StaffOnlyView.as_view()(req)\n        print(username, \"staff:\", req.user.is_staff, \"→\", r.status_code)\n    except PermissionDenied:\n        print(username, \"staff:\", req.user.is_staff, \"→ 403 PermissionDenied\")",
    "lines": [
     [
+     "UserPassesTestMixin",
+     "شرط مخصص للدخول."
+    ],
+    [
      "test_func",
-     "شرط مخصص."
+     "بيرجع True أو False."
     ],
     [
-     "handle_no_permission",
-     "سلوك الرفض."
-    ],
-    [
-     "الفايدة",
-     "شروط مرنة."
-    ],
-    [
-     "الحذر",
-     "الشرط بيتنفذ في كل طلب."
+     "النتيجة",
+     "صفحات للإدارة بس."
     ]
    ],
-   "output": "صفحة للموظفين فقط.",
+   "output": "mahmoud staff: False → 403 PermissionDenied\nadmin staff: True → 200",
    "experiments": [
     [
      "تعتمد على is_staff للصلاحيات الدقيقة",
@@ -232,8 +216,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "توجيه بعد الدخول",
@@ -241,26 +225,22 @@
    "objective": "تتحكم في العودة.",
    "lang": "python",
    "setup": null,
-   "code": "@login_required(login_url=\"accounts:login\")\ndef dashboard(request):\n    ...\n\n# settings.py\nLOGIN_URL = \"accounts:login\"\nLOGIN_REDIRECT_URL = \"dashboard\"",
+   "code": "from django.conf import settings\nfrom django.contrib.auth.decorators import login_required\nfrom django.contrib.auth.models import AnonymousUser\nfrom django.http import HttpResponse\nfrom django.test import RequestFactory\n\n\n@login_required(login_url=\"/login/\")\ndef dashboard(request):\n    return HttpResponse(\"لوحة\")\n\n\nrf = RequestFactory()\nguest = rf.get(\"/dashboard/\")\nguest.user = AnonymousUser()\nr = dashboard(guest)\nprint(\"LOGIN_URL في الإعدادات:\", settings.LOGIN_URL)\nprint(\"زائر:\", r.status_code, \"| التحويل:\", r[\"Location\"])",
    "lines": [
     [
      "login_url",
-     "مسار مخصص."
+     "تحدد صفحة الدخول للدالة دي."
     ],
     [
-     "namespace",
-     "اسم مساحة."
+     "LOGIN_URL",
+     "الافتراضي لكل المشروع."
     ],
     [
-     "LOGIN_REDIRECT_URL",
-     "بعد النجاح."
-    ],
-    [
-     "next",
-     "يعود للصفحة الأصلية."
+     "النتيجة",
+     "تحويل لصفحة الدخول الصح."
     ]
    ],
-   "output": "توجيه واضح قبل وبعد الدخول.",
+   "output": "LOGIN_URL في الإعدادات: /login/\nزائر: 302 | التحويل: /login/?next=/dashboard/",
    "experiments": [
     [
      "تستخدم مسارًا نصيًا خاطئًا",
@@ -272,8 +252,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [

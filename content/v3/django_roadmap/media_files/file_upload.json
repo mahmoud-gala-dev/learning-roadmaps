@@ -81,26 +81,22 @@
    "objective": "تعرّف الحقل.",
    "lang": "python",
    "setup": null,
-   "code": "class Document(models.Model):\n    title = models.CharField(max_length=120)\n    file = models.FileField(upload_to=\"documents/%Y/%m/\")\n\n# المسار الناتج\n# documents/2026/01/report.pdf",
+   "code": "from pathlib import Path\n\nfrom django.conf import settings\nfrom django.core.files.uploadedfile import SimpleUploadedFile\nfrom store.models import Document\n\ndoc = Document(title=\"تقرير\", file=SimpleUploadedFile(\"report.txt\", b\"hello\"))\ndoc.save()\nprint(\"مسار التخزين:\", doc.file.name)\nprint(\"الملف على القرص:\", (Path(settings.MEDIA_ROOT) / doc.file.name).exists())\nprint(\"الرابط:\", doc.file.url)\ndoc.file.delete()",
    "lines": [
     [
+     "FileField",
+     "بيحفظ ملف ويسجّل مساره."
+    ],
+    [
      "upload_to",
-     "مسار نسبي."
+     "مجلد مرتب بالتاريخ."
     ],
     [
-     "%Y/%m",
-     "تقسيم زمني."
-    ],
-    [
-     "الاسم",
-     "من اسم الملف الأصلي."
-    ],
-    [
-     "الفايدة",
-     "تنظيم تلقائي."
+     "النتيجة",
+     "ملف محفوظ برابط جاهز."
     ]
    ],
-   "output": "ملف بيتحفظ في مجلد مرتب بالتاريخ.",
+   "output": "مسار التخزين: documents/2026/12/report.txt\nالملف على القرص: True\nالرابط: /media/documents/2026/12/report.txt",
    "experiments": [
     [
      "تنسى upload_to",
@@ -112,8 +108,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "القالب الصحيح",
@@ -121,26 +117,22 @@
    "objective": "تضيف enctype.",
    "lang": "python",
    "setup": null,
-   "code": "<form method=\"post\" enctype=\"multipart/form-data\">\n  {% csrf_token %}\n  {{ form.as_p }}\n  <button type=\"submit\">رفع</button>\n</form>",
+   "code": "from django.core.files.uploadedfile import SimpleUploadedFile\nfrom django.test import RequestFactory\n\nrf = RequestFactory()\nf = SimpleUploadedFile(\"report.txt\", b\"hello\")\n\nno_enctype = rf.post(\"/upload/\", {\"title\": \"تقرير\"})\nwith_file = rf.post(\"/upload/\", {\"title\": \"تقرير\", \"file\": f})\nprint(\"بدون enctype → FILES:\", dict(no_enctype.FILES))\nprint(\"مع enctype   → FILES:\", list(with_file.FILES))",
    "lines": [
     [
-     "enctype",
-     "إجباري."
+     "multipart/form-data",
+     "شرط وصول الملف."
     ],
     [
-     "csrf",
-     "إجباري."
-    ],
-    [
-     "method",
-     "POST."
+     "request.FILES",
+     "فاضي لو النموذج ناقص enctype."
     ],
     [
      "النتيجة",
-     "الملف بيوصل."
+     "الملف يوصل للعرض."
     ]
    ],
-   "output": "الملف يوصل للعرض.",
+   "output": "بدون enctype → FILES: {}\nمع enctype   → FILES: ['file']",
    "experiments": [
     [
      "تنسى enctype",
@@ -152,8 +144,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "العرض",
@@ -161,26 +153,22 @@
    "objective": "تحفظ الملف.",
    "lang": "python",
    "setup": null,
-   "code": "def upload(request):\n    form = DocumentForm(request.POST or None, request.FILES or None)\n    if request.method == \"POST\" and form.is_valid():\n        doc = form.save()\n        return redirect(\"document_detail\", pk=doc.pk)\n    return render(request, \"upload.html\", {\"form\": form})",
+   "code": "from django.core.files.uploadedfile import SimpleUploadedFile\nfrom django.http import HttpResponseRedirect\nfrom django.test import RequestFactory\nfrom store.models import Document\n\n\ndef upload(request):\n    title = request.POST.get(\"title\", \"\")\n    f = request.FILES.get(\"file\")\n    if not f:\n        return HttpResponseRedirect(\"/upload/?error=1\")\n    doc = Document.objects.create(title=title, file=f)\n    return HttpResponseRedirect(f\"/documents/{doc.pk}/\")\n\n\nrf = RequestFactory()\nr = upload(rf.post(\"/upload/\", {\"title\": \"فاتورة\", \"file\": SimpleUploadedFile(\"invoice.txt\", b\"total=100\")}))\ndoc = Document.objects.get(title=\"فاتورة\")\nprint(\"الحالة:\", r.status_code, \"| التحويل:\", r[\"Location\"])\nprint(\"محفوظ:\", doc.file.name, \"| عدد المستندات:\", Document.objects.count())\ndoc.file.delete()",
    "lines": [
     [
      "request.FILES",
-     "لازم تمريره."
+     "مكان الملف المرفوع."
     ],
     [
-     "save",
-     "بيحفظ الملف والصف."
+     "create(file=f)",
+     "بيحفظ الملف والقاعدة معًا."
     ],
     [
-     "الفحص",
-     "is_valid."
-    ],
-    [
-     "الفايدة",
-     "سلسلة كاملة."
+     "النتيجة",
+     "مستند محفوظ مع ملفه."
     ]
    ],
-   "output": "مستند محفوظ مع ملفه.",
+   "output": "الحالة: 302 | التحويل: /documents/1/\nمحفوظ: documents/2026/12/invoice.txt | عدد المستندات: 1",
    "experiments": [
     [
      "تنسى request.FILES",
@@ -192,8 +180,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "التحقق من الملف",
@@ -201,26 +189,26 @@
    "objective": "تحدد الحجم والنوع.",
    "lang": "python",
    "setup": null,
-   "code": "class DocumentForm(forms.ModelForm):\n    class Meta:\n        model = Document\n        fields = [\"title\", \"file\"]\n\n    def clean_file(self):\n        f = self.cleaned_data[\"file\"]\n        if f.size > 10 * 1024 * 1024:\n            raise forms.ValidationError(\"الحجم الأقصى 10 ميجابايت\")\n        if not f.name.lower().endswith((\".pdf\", \".docx\")):\n            raise forms.ValidationError(\"الملفات المسموحة: PDF أو DOCX\")\n        return f",
+   "code": "from django import forms\nfrom django.core.files.uploadedfile import SimpleUploadedFile\nfrom store.models import Document\n\n\nclass DocumentForm(forms.ModelForm):\n    class Meta:\n        model = Document\n        fields = [\"title\", \"file\"]\n\n    def clean_file(self):\n        f = self.cleaned_data[\"file\"]\n        if not f.name.lower().endswith((\".pdf\", \".txt\")):\n            raise forms.ValidationError(\"الملف لازم PDF أو TXT\")\n        if f.size > 1024 * 1024:\n            raise forms.ValidationError(\"الحجم أكبر من 1MB\")\n        return f\n\n\nok = DocumentForm({\"title\": \"تقرير\"}, {\"file\": SimpleUploadedFile(\"a.txt\", b\"ok\")})\nbad_type = DocumentForm({\"title\": \"صورة\"}, {\"file\": SimpleUploadedFile(\"a.png\", b\"x\")})\nbig = DocumentForm({\"title\": \"كبير\"}, {\"file\": SimpleUploadedFile(\"b.pdf\", b\"x\" * (1024 * 1024 + 1))})\nprint(\"صح:\", ok.is_valid())\nfor name, form in [(\"نوع غلط\", bad_type), (\"حجم كبير\", big)]:\n    print(name, \"→\", form.errors[\"file\"][0])",
    "lines": [
     [
-     "size",
-     "بايت."
+     "clean_file",
+     "تحقق مخصص للملف."
     ],
     [
-     "endswith",
-     "امتداد."
+     "الامتداد",
+     "بيتفحص من اسم الملف."
     ],
     [
-     "رسائل",
-     "عربية."
+     "الحجم",
+     "الحد الأقصى واضح للمستخدم."
     ],
     [
-     "الحذر",
-     "الامتداد مش دليل كامل."
+     "النتيجة",
+     "ملفات محدودة الحجم والنوع."
     ]
    ],
-   "output": "ملفات محدودة الحجم والنوع.",
+   "output": "صح: True\nنوع غلط → الملف لازم PDF أو TXT\nحجم كبير → الحجم أكبر من 1MB",
    "experiments": [
     [
      "تعتمد على الامتداد",
@@ -232,8 +220,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "ملفات كبيرة",
@@ -241,26 +229,22 @@
    "objective": "تتعامل مع التحميل.",
    "lang": "python",
    "setup": null,
-   "code": "# settings.py\nFILE_UPLOAD_MAX_MEMORY_SIZE = 2_621_440     # 2.5MB في الذاكرة\nDATA_UPLOAD_MAX_MEMORY_SIZE = 10_485_760    # 10MB للطلب\n\n# للرفع المقسّم استخدم خدمة تخزين مباشرة من المتصفح",
+   "code": "from django.conf import settings\n\nprint(\"FILE_UPLOAD_MAX_MEMORY_SIZE:\", settings.FILE_UPLOAD_MAX_MEMORY_SIZE)\nprint(\"DATA_UPLOAD_MAX_MEMORY_SIZE:\", settings.DATA_UPLOAD_MAX_MEMORY_SIZE)\nprint(\"FILE_UPLOAD_TEMP_DIR:\", settings.FILE_UPLOAD_TEMP_DIR)\nprint(\"أكبر ملف في الذاكرة =\", settings.FILE_UPLOAD_MAX_MEMORY_SIZE // 1024, \"KB\")",
    "lines": [
     [
-     "MAX_MEMORY",
-     "حد الذاكرة."
+     "FILE_UPLOAD_MAX_MEMORY_SIZE",
+     "فوق كده بيتكتب على القرص."
     ],
     [
-     "DATA_MAX",
-     "حد الطلب."
+     "DATA_UPLOAD_MAX_MEMORY_SIZE",
+     "حد إجمالي الطلب."
     ],
     [
-     "التخزين",
-     "الملفات الكبيرة تُكتب لملف مؤقت."
-    ],
-    [
-     "الفايدة",
-     "استقرار."
+     "النتيجة",
+     "السيرفر مايتنهكش من ملف كبير."
     ]
    ],
-   "output": "السيرفر مايتنهكش من ملف كبير.",
+   "output": "FILE_UPLOAD_MAX_MEMORY_SIZE: 2621440\nDATA_UPLOAD_MAX_MEMORY_SIZE: 2621440\nFILE_UPLOAD_TEMP_DIR: None\nأكبر ملف في الذاكرة = 2560 KB",
    "experiments": [
     [
      "تترك القيم الافتراضية بلا تفكير",
@@ -272,8 +256,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [

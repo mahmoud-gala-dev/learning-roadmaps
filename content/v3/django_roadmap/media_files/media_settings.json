@@ -81,26 +81,22 @@
    "objective": "تضبط المسار والمجلد.",
    "lang": "python",
    "setup": null,
-   "code": "MEDIA_URL = \"/media/\"\nMEDIA_ROOT = BASE_DIR / \"media\"",
+   "code": "from pathlib import Path\n\nfrom django.conf import settings\n\nprint(\"MEDIA_URL:\", settings.MEDIA_URL)\nprint(\"MEDIA_ROOT:\", settings.MEDIA_ROOT)\nPath(settings.MEDIA_ROOT).mkdir(parents=True, exist_ok=True)\nprint(\"مجلد موجود:\", Path(settings.MEDIA_ROOT).is_dir())",
    "lines": [
     [
      "MEDIA_URL",
-     "مسار الروابط."
+     "بادئة روابط الملفات."
     ],
     [
      "MEDIA_ROOT",
-     "مجلد التخزين."
+     "المكان على القرص."
     ],
     [
-     "الفرق",
-     "عن static."
-    ],
-    [
-     "الفايدة",
-     "تنظيم."
+     "النتيجة",
+     "مجلد media جاهز للرفع."
     ]
    ],
-   "output": "مجلد media جاهز للرفع.",
+   "output": "MEDIA_URL: /media/\nMEDIA_ROOT: /workspace/nour/media\nمجلد موجود: True",
    "experiments": [
     [
      "تستخدم STATIC_ROOT",
@@ -112,8 +108,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "تقديم في التطوير",
@@ -121,26 +117,22 @@
    "objective": "تضيف المسار.",
    "lang": "python",
    "setup": null,
-   "code": "from django.conf import settings\nfrom django.conf.urls.static import static\n\nurlpatterns = [\n    # مساراتك\n] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)",
+   "code": "from django.conf import settings\nfrom django.conf.urls.static import static\n\npatterns = static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)\nprint(\"عدد المسارات المضافة:\", len(patterns))\nprint(\"البادئة:\", patterns[0].pattern)\nprint(\"الجذر:\", patterns[0].default_args[\"document_root\"])",
    "lines": [
     [
      "static()",
-     "مساعد للتطوير."
+     "بيقدّم الملفات في التطوير بس."
     ],
     [
-     "document_root",
-     "MEDIA_ROOT."
+     "DEBUG=True",
+     "شرط إضافته."
     ],
     [
-     "الفايدة",
-     "الملفات تظهر محليًا."
-    ],
-    [
-     "الحذر",
-     "مش للإنتاج."
+     "النتيجة",
+     "صور المستخدم تظهر في التطوير."
     ]
    ],
-   "output": "صور المستخدم تظهر في التطوير.",
+   "output": "عدد المسارات المضافة: 1\nالبادئة: ^media/(?P<path>.*)$\nالجذر: /workspace/nour/media",
    "experiments": [
     [
      "تستخدمها في الإنتاج",
@@ -152,8 +144,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "رابط ملف",
@@ -161,26 +153,22 @@
    "objective": "تبني رابطًا في القالب.",
    "lang": "python",
    "setup": null,
-   "code": "<img src=\"{{ product.image.url }}\" alt=\"{{ product.name }}\">\n\n{% if product.image %}\n  <a href=\"{{ product.image.url }}\">تحميل الصورة</a>\n{% endif %}",
+   "code": "import shutil\nfrom pathlib import Path\n\nfrom django.conf import settings\n\nfor sub in [\"products\", \"thumbs\", \"documents\"]:\n    shutil.rmtree(Path(settings.MEDIA_ROOT) / sub, ignore_errors=True)\n\nfrom io import BytesIO\n\nfrom django.core.files.uploadedfile import SimpleUploadedFile\nfrom django.template import Context, Template\nfrom PIL import Image\nfrom store.models import Product\n\nbuf = BytesIO()\nImage.new(\"RGB\", (300, 200), \"white\").save(buf, format=\"PNG\")\np = Product.objects.first()\np.image = SimpleUploadedFile(\"p.png\", buf.getvalue(), content_type=\"image/png\")\np.save()\np.refresh_from_db()\n\nt = Template('{% if product.image %}<img src=\"{{ product.image.url }}\" alt=\"{{ product.name }}\">{% else %}بدون صورة{% endif %}')\nprint(t.render(Context({\"product\": p})))\n\nempty = Product(name=\"منتج بدون صورة\", sku=\"SKU-9001\", price=100, stock=1)\nprint(t.render(Context({\"product\": empty})))",
    "lines": [
     [
-     "url",
-     "رابط الملف."
+     "image.url",
+     "بيستخدم MEDIA_URL."
     ],
     [
-     "الفحص",
-     "قبل العرض."
+     "{% if %}",
+     "بيحمي من صورة ناقصة."
     ],
     [
-     "name",
-     "اسم الملف."
-    ],
-    [
-     "الفايدة",
-     "روابط صحيحة."
+     "النتيجة",
+     "صورة أو بديل واضح."
     ]
    ],
-   "output": "صورة المنتج تظهر مع رابط تحميل.",
+   "output": "<img src=\"/media/products/p.png\" alt=\"ميكروفون USB\">\nبدون صورة",
    "experiments": [
     [
      "تستخدم .url بدون فحص",
@@ -192,8 +180,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "خدمة تخزين خارجية",
@@ -201,26 +189,22 @@
    "objective": "تستخدم S3.",
    "lang": "python",
    "setup": null,
-   "code": "# settings.py\nDEFAULT_FILE_STORAGE = \"storages.backends.s3.S3Storage\"\nAWS_STORAGE_BUCKET_NAME = \"my-bucket\"\nAWS_S3_REGION_NAME = \"eu-west-1\"\nMEDIA_URL = \"https://my-bucket.s3.eu-west-1.amazonaws.com/\"",
+   "code": "from django.conf import settings\n\nprint(\"default:\", settings.STORAGES[\"default\"])\nprint(\"staticfiles:\", settings.STORAGES[\"staticfiles\"])\nprint(\"الفرق:\", \"ملفات المستخدم\" , \"vs\", \"ملفات الموقع\")",
    "lines": [
     [
-     "تخزين خارجي",
-     "بدل القرص."
+     "STORAGES",
+     "مكان تعريف المخزن (Django 5)."
     ],
     [
-     "MEDIA_URL",
-     "رابط الخدمة."
+     "S3",
+     "بتحط المسار هنا بدل MEDIA_ROOT."
     ],
     [
-     "الفايدة",
-     "تحجيم وسرعة."
-    ],
-    [
-     "الحذر",
-     "صلاحيات الوصول."
+     "النتيجة",
+     "ملفات المستخدم على خدمة تخزين."
     ]
    ],
-   "output": "ملفات المستخدم على خدمة تخزين.",
+   "output": "default: {'BACKEND': 'django.core.files.storage.FileSystemStorage'}\nstaticfiles: {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'}\nالفرق: ملفات المستخدم vs ملفات الموقع",
    "experiments": [
     [
      "تترك المجلد عامًا",
@@ -232,8 +216,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "أمان الملفات",
@@ -241,26 +225,22 @@
    "objective": "تحمي الرفع.",
    "lang": "python",
    "setup": null,
-   "code": "def clean_file(self):\n    f = self.cleaned_data[\"file\"]\n    if f.size > 5 * 1024 * 1024:\n        raise forms.ValidationError(\"الحجم الأقصى 5 ميجابايت\")\n    if not f.name.lower().endswith((\".pdf\", \".jpg\", \".png\")):\n        raise forms.ValidationError(\"نوع الملف غير مسموح\")\n    return f",
+   "code": "from django import forms\nfrom django.core.files.uploadedfile import SimpleUploadedFile\n\nMAX = 5 * 1024 * 1024\n\n\nclass UploadForm(forms.Form):\n    file = forms.FileField()\n\n    def clean_file(self):\n        f = self.cleaned_data[\"file\"]\n        if f.size > MAX:\n            raise forms.ValidationError(f\"الحد 5MB، ملفك {f.size // 1024}KB\")\n        return f\n\n\nok = UploadForm({}, {\"file\": SimpleUploadedFile(\"a.txt\", b\"x\" * 1024)})\nbig = UploadForm({}, {\"file\": SimpleUploadedFile(\"b.txt\", b\"x\" * (MAX + 1024))})\nprint(\"صغير:\", ok.is_valid())\nprint(\"كبير:\", big.is_valid(), \"→\", big.errors[\"file\"][0])",
    "lines": [
     [
-     "الحجم",
-     "حد واضح."
+     "clean_file",
+     "الحد في مكان واحد."
     ],
     [
-     "النوع",
-     "امتدادات مسموحة."
+     "الرسالة",
+     "بتقول الحجم الفعلي."
     ],
     [
-     "التخزين",
-     "خارج مجلد الكود."
-    ],
-    [
-     "الحذر",
-     "الامتداد مش دليل كافٍ."
+     "النتيجة",
+     "رفع آمن بحدود واضحة."
     ]
    ],
-   "output": "رفع آمن بحدود واضحة.",
+   "output": "صغير: True\nكبير: False → الحد 5MB، ملفك 5121KB",
    "experiments": [
     [
      "تعتمد على الامتداد فقط",
@@ -272,8 +252,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [

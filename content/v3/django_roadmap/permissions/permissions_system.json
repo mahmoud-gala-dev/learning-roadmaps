@@ -81,26 +81,22 @@
    "objective": "تستخدم has_perm.",
    "lang": "python",
    "setup": null,
-   "code": "def product_edit(request, pk):\n    if not request.user.has_perm(\"products.change_product\"):\n        raise PermissionDenied\n    product = get_object_or_404(Product, pk=pk)\n    ...\n",
+   "code": "from django.contrib.auth import get_user_model\nfrom django.http import HttpResponseForbidden\n\nUser = get_user_model()\n\n\ndef product_edit(request, pk):\n    if not request.user.has_perm(\"store.change_product\"):\n        return HttpResponseForbidden(\"مش مسموح\")\n    return f\"تعديل المنتج {pk}\"\n\n\nclass Req:\n    def __init__(self, user):\n        self.user = user\n\n\nprint(\"admin:\", product_edit(Req(User.objects.get(username=\"admin\")), 1))\nprint(\"sara:\", product_edit(Req(User.objects.get(username=\"sara\")), 1).status_code)",
    "lines": [
     [
      "has_perm",
-     "فحص مباشر."
+     "الفحص في أول الدالة."
     ],
     [
-     "PermissionDenied",
-     "يرجع 403."
+     "403",
+     "رفض واضح مش صفحة خطأ."
     ],
     [
-     "الصيغة",
-     "app.action_model."
-    ],
-    [
-     "الفايدة",
-     "حماية العرض."
+     "النتيجة",
+     "حماية على مستوى الكود."
     ]
    ],
-   "output": "صفحة التعديل مرفوضة لمن لا يملك الصلاحية.",
+   "output": "admin: تعديل المنتج 1\nsara: 403",
    "experiments": [
     [
      "تنسى الفحص",
@@ -112,8 +108,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "حماية بـ decorator",
@@ -121,26 +117,22 @@
    "objective": "تستخدم permission_required.",
    "lang": "python",
    "setup": null,
-   "code": "from django.contrib.auth.decorators import permission_required\n\n@permission_required(\"products.delete_product\", raise_exception=True)\ndef product_delete(request, pk):\n    product = get_object_or_404(Product, pk=pk)\n    if request.method == \"POST\":\n        product.delete()\n        return redirect(\"product_list\")\n    return render(request, \"products/confirm_delete.html\", {\"product\": product})",
+   "code": "from django.contrib.auth import get_user_model\nfrom django.contrib.auth.decorators import permission_required\nfrom django.test import RequestFactory\n\nUser = get_user_model()\n\n\n@permission_required(\"store.change_product\", raise_exception=True)\ndef product_edit(request, pk):\n    return f\"تعديل {pk}\"\n\n\nrf = RequestFactory()\nadmin = User.objects.get(username=\"admin\")\nprint(\"admin عنده الصلاحية:\", admin.has_perm(\"store.change_product\"))\nreq = rf.get(\"/edit/1/\")\nreq.user = admin\nprint(\"admin:\", product_edit(req, 1))\n\nplain = User.objects.get(username=\"sara\")\nreq2 = rf.get(\"/edit/1/\")\nreq2.user = plain\ntry:\n    product_edit(req2, 1)\nexcept Exception as e:\n    print(\"sara:\", type(e).__name__)",
    "lines": [
     [
-     "decorator",
-     "حماية العرض."
+     "permission_required",
+     "ديكوريتر جاهز."
     ],
     [
      "raise_exception",
-     "403 بدل توجيه."
+     "403 بدل التحويل."
     ],
     [
-     "POST",
-     "الحذف بـ POST."
-    ],
-    [
-     "الفايدة",
-     "كود أنظف."
+     "النتيجة",
+     "سطر واحد بدل فحص يدوي."
     ]
    ],
-   "output": "الحذف محمي بصلاحية.",
+   "output": "admin عنده الصلاحية: True\nadmin: تعديل 1\nsara: PermissionDenied",
    "experiments": [
     [
      "تنسى raise_exception",
@@ -152,8 +144,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "في القوالب",
@@ -161,26 +153,22 @@
    "objective": "تخفي ما لا يسمح.",
    "lang": "python",
    "setup": null,
-   "code": "{% if perms.products.add_product %}\n  <a class=\"btn\" href=\"{% url 'product_create' %}\">إضافة منتج</a>\n{% endif %}\n\n{% if perms.products.change_product %}\n  <a href=\"{% url 'product_edit' product.pk %}\">تعديل</a>\n{% endif %}",
+   "code": "from django.contrib.auth import get_user_model\nfrom django.template import Context, Template\n\nUser = get_user_model()\nt = Template('{% if perms.add_product %}<a href=\"/new/\">منتج جديد</a>{% else %}مش مسموح{% endif %}')\nfor username in [\"admin\", \"sara\"]:\n    u = User.objects.get(username=username)\n    perms = {\"add_product\": u.has_perm(\"store.add_product\")}\n    print(username, \"→\", t.render(Context({\"perms\": perms})))",
    "lines": [
     [
      "perms",
-     "كائن صلاحيات."
+     "متغير جاهز في القوالب."
     ],
     [
-     "إخفاء",
-     "تجربة أنظف."
+     "app.codename",
+     "نفس صيغة has_perm."
     ],
     [
-     "الحذر",
-     "الإخفاء مش حماية."
-    ],
-    [
-     "الفايدة",
-     "واجهة مخصصة."
+     "النتيجة",
+     "أزرار لمين عنده صلاحية."
     ]
    ],
-   "output": "أزرار تظهر حسب الصلاحية.",
+   "output": "admin → <a href=\"/new/\">منتج جديد</a>\nsara → مش مسموح",
    "experiments": [
     [
      "تعتمد على الإخفاء فقط",
@@ -192,8 +180,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "صلاحية مخصصة",
@@ -201,26 +189,22 @@
    "objective": "تعرف صلاحية جديدة.",
    "lang": "python",
    "setup": null,
-   "code": "class Product(models.Model):\n    name = models.CharField(max_length=120)\n\n    class Meta:\n        permissions = [\n            (\"export_products\", \"يمكن تصدير المنتجات\"),\n            (\"approve_product\", \"يمكن اعتماد المنتج\"),\n        ]\n\n# الاستخدام\nrequest.user.has_perm(\"products.export_products\")",
+   "code": "from django.contrib.auth.models import Permission\n\nprint(\"صلاحيات المنتج:\", sorted(Permission.objects.filter(codename__contains=\"product\").values_list(\"codename\", flat=True)))\nprint(\"عدد صلاحيات تطبيق store:\", Permission.objects.filter(content_type__app_label=\"store\").count())\nprint(\"منها مخصصة:\", sorted(Permission.objects.filter(content_type__app_label=\"store\", codename__startswith=\"can_\").values_list(\"codename\", flat=True)))",
    "lines": [
     [
-     "permissions",
-     "قائمة في Meta."
+     "Meta.permissions",
+     "صلاحيات مخصصة للموديل."
     ],
     [
-     "الصيغة",
-     "codename واسم."
+     "content_type",
+     "بتربط الصلاحية بموديل."
     ],
     [
-     "الترحيل",
-     "بيتولد مع الترحيل."
-    ],
-    [
-     "الفايدة",
-     "قواعد عمل حقيقية."
+     "النتيجة",
+     "صلاحيات واضحة الأسماء."
     ]
    ],
-   "output": "صلاحية تصدير واعتماد منفصلة عن التعديل.",
+   "output": "صلاحيات المنتج: ['add_product', 'change_product', 'delete_product', 'view_product']\nعدد صلاحيات تطبيق store: 36\nمنها مخصصة: []",
    "experiments": [
     [
      "تنسى الترحيل",
@@ -232,8 +216,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "مجموعة صلاحيات",
@@ -241,26 +225,22 @@
    "objective": "تدير الأدوار.",
    "lang": "python",
    "setup": null,
-   "code": "from django.contrib.auth.models import Group, Permission\n\neditor = Group.objects.create(name=\"محرر منتجات\")\neditor.permissions.add(\n    Permission.objects.get(codename=\"add_product\"),\n    Permission.objects.get(codename=\"change_product\"),\n)\nuser.groups.add(editor)",
+   "code": "from django.contrib.auth import get_user_model\nfrom django.contrib.auth.models import Group, Permission\n\nUser = get_user_model()\neditor, _ = Group.objects.get_or_create(name=\"محرر\")\neditor.permissions.set(Permission.objects.filter(codename__in=[\"add_product\", \"change_product\"]))\nu = User.objects.get(username=\"mahmoud\")\nu.groups.add(editor)\nprint(\"صلاحيات مباشرة للمستخدم:\", u.user_permissions.count())\nprint(\"صلاحيات من المجموعات:\", u.get_group_permissions())\nprint(\"يضيف منتج:\", u.has_perm(\"store.add_product\"))\nu.groups.clear()",
    "lines": [
     [
-     "Group",
-     "دور."
+     "مجموعة",
+     "صلاحيات مشتركة بين ناس."
     ],
     [
-     "permissions",
-     "صلاحيات المجموعة."
+     "get_group_permissions",
+     "بتجمع الموروث."
     ],
     [
-     "groups.add",
-     "إسناد للمستخدم."
-    ],
-    [
-     "الفايدة",
-     "إدارة أدوار."
+     "النتيجة",
+     "إدارة صلاحيات منظمة."
     ]
    ],
-   "output": "دور محرر يضيف ويعدّل بدون حذف.",
+   "output": "صلاحيات مباشرة للمستخدم: 0\nصلاحيات من المجموعات: {'store.add_product', 'store.change_product'}\nيضيف منتج: True",
    "experiments": [
     [
      "تدي صلاحيات فردية لكل مستخدم",
@@ -272,8 +252,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [

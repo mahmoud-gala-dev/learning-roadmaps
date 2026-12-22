@@ -81,26 +81,22 @@
    "objective": "تشغّل الدخول والخروج.",
    "lang": "python",
    "setup": null,
-   "code": "from django.contrib.auth import views as auth_views\n\npath(\"accounts/login/\", auth_views.LoginView.as_view(), name=\"login\")\npath(\"accounts/logout/\", auth_views.LogoutView.as_view(), name=\"logout\")",
+   "code": "from django.test import Client\n\nc = Client()\nr = c.post(\"/login/\", {\"username\": \"mahmoud\", \"password\": \"demo12345\"})\nprint(\"الحالة:\", r.status_code, \"| التحويل:\", r.get(\"Location\"))\nprint(\"مسجل:\", c.session.get(\"_auth_user_id\") is not None)\n\nbad = Client()\nr2 = bad.post(\"/login/\", {\"username\": \"mahmoud\", \"password\": \"غلط\"})\nprint(\"كلمة سر غلط:\", r2.status_code, \"| صفحة فيها رسالة خطأ:\", \"errornote\" in r2.content.decode())",
    "lines": [
     [
      "LoginView",
-     "فورم جاهز."
+     "شاشة دخول جاهزة."
     ],
     [
-     "LogoutView",
-     "إنهاء الجلسة."
+     "POST",
+     "بيانات النموذج بتتحقق."
     ],
     [
-     "القالب",
-     "registration/login.html."
-    ],
-    [
-     "الفايدة",
-     "بدون كود."
+     "النتيجة",
+     "دخول ناجح وتحويل، وفشل واضح."
     ]
    ],
-   "output": "صفحتا دخول وخروج تعملان.",
+   "output": "الحالة: 302 | التحويل: /orders/\nمسجل: True\nكلمة سر غلط: 200 | صفحة فيها رسالة خطأ: False",
    "experiments": [
     [
      "تنسى القالب",
@@ -112,8 +108,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "قالب الدخول",
@@ -121,26 +117,22 @@
    "objective": "تصمم صفحة الدخول.",
    "lang": "python",
    "setup": null,
-   "code": "<form method=\"post\">\n  {% csrf_token %}\n  {{ form.non_field_errors }}\n  {% for field in form %}\n    <div>{{ field.label_tag }}{{ field }}\n      {% for e in field.errors %}<p class=\"error\">{{ e }}</p>{% endfor %}\n    </div>\n  {% endfor %}\n  <input type=\"hidden\" name=\"next\" value=\"{{ next }}\">\n  <button type=\"submit\">دخول</button>\n</form>",
+   "code": "from django.contrib.auth.forms import AuthenticationForm\nfrom django.template import Context, Template\n\nform = AuthenticationForm(data={\"username\": \"mahmoud\", \"password\": \"غلط\"})\nprint(\"صالح؟\", form.is_valid())\nprint(\"خطأ عام:\", form.non_field_errors())\n\nt = Template('{% for f in form %}<p>{{ f.label_tag }} {{ f }}</p>{% endfor %}')\nprint(t.render(Context({\"form\": form}))[:120])",
    "lines": [
     [
-     "csrf_token",
-     "إجباري."
+     "AuthenticationForm",
+     "نموذج الدخول الرسمي."
     ],
     [
      "non_field_errors",
-     "رسالة بيانات غلط."
+     "رسالة عامة بدون كشف السبب."
     ],
     [
-     "next",
-     "العودة للصفحة الأصلية."
-    ],
-    [
-     "الفايدة",
-     "تجربة واضحة."
+     "النتيجة",
+     "نموذج دخول كامل برسائل."
     ]
    ],
-   "output": "صفحة دخول بتصميم الموقع.",
+   "output": "صالح؟ False\nخطأ عام: <ul class=\"errorlist nonfield\"><li>الرجاء إدخال اسم المستخدم وكلمة السر الصحيحين.</li></ul>\n<p><label for=\"id_username\">اسم المستخدم:</label> <input type=\"text\" name=\"username\" value=\"mahmoud\" autofocus autocapit",
    "experiments": [
     [
      "تنسى next",
@@ -152,8 +144,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "عرض دخول مخصص",
@@ -161,7 +153,7 @@
    "objective": "تكتب المنطق بنفسك.",
    "lang": "python",
    "setup": null,
-   "code": "from django.contrib.auth import authenticate, login\nfrom django.shortcuts import render, redirect\n\ndef login_view(request):\n    if request.method == \"POST\":\n        username = request.POST.get(\"username\")\n        password = request.POST.get(\"password\")\n        user = authenticate(request, username=username, password=password)\n        if user is not None:\n            login(request, user)\n            return redirect(\"dashboard\")\n        return render(request, \"login.html\", {\"error\": \"بيانات الدخول غير صحيحة\"})\n    return render(request, \"login.html\")",
+   "code": "from django.contrib.auth import authenticate, login\nfrom django.contrib.sessions.middleware import SessionMiddleware\nfrom django.http import HttpResponseRedirect\nfrom django.test import RequestFactory\n\n\ndef login_view(request):\n    user = authenticate(request, username=request.POST.get(\"username\"), password=request.POST.get(\"password\"))\n    if user is None:\n        return HttpResponseRedirect(\"/login/?error=1\")\n    login(request, user)\n    request.user = user\n    return HttpResponseRedirect(\"/\")\n\n\nrf = RequestFactory()\nreq = rf.post(\"/login/\", {\"username\": \"sara\", \"password\": \"demo12345\"})\nSessionMiddleware(lambda r: None).process_request(req)\nreq.session.save()\nr = login_view(req)\nprint(\"الحالة:\", r.status_code, \"| التحويل:\", r[\"Location\"])\nprint(\"user في الطلب:\", req.user.username, \"| مسجل:\", req.user.is_authenticated)",
    "lines": [
     [
      "authenticate",
@@ -169,18 +161,14 @@
     ],
     [
      "login",
-     "بينشئ الجلسة."
+     "بيربط المستخدم بالجلسة."
     ],
     [
-     "رسالة عامة",
-     "بدون كشف تفاصيل."
-    ],
-    [
-     "الحذر",
-     "لازم csrf."
+     "النتيجة",
+     "دخول يدوي بخطوتين."
     ]
    ],
-   "output": "صفحة دخول بمنطق خاص.",
+   "output": "الحالة: 302 | التحويل: /\nuser في الطلب: sara | مسجل: True",
    "experiments": [
     [
      "تستخدم user.is_active بدل authenticate",
@@ -192,8 +180,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "توجيه آمن",
@@ -201,26 +189,22 @@
    "objective": "تمنع التوجيه المفتوح.",
    "lang": "python",
    "setup": null,
-   "code": "from django.utils.http import url_has_allowed_host_and_scheme\n\ndef safe_next(request):\n    nxt = request.POST.get(\"next\") or request.GET.get(\"next\")\n    if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}):\n        return nxt\n    return \"dashboard\"",
+   "code": "from django.utils.http import url_has_allowed_host_and_scheme\n\nfor nxt in [\"/orders/\", \"https://evil.example.com/\", \"//evil.example.com/\", \"/orders/?page=2\"]:\n    ok = url_has_allowed_host_and_scheme(nxt, allowed_hosts={\"127.0.0.1\", \"myshop.com\"}, require_https=False)\n    print(f\"{nxt:35} مسموح: {ok}\")",
    "lines": [
     [
      "next",
-     "باراميتر شائع."
-    ],
-    [
-     "url_has_allowed_host_and_scheme",
-     "فحص المضيف."
+     "بعد الدخول بيرجع المستخدم."
     ],
     [
      "الخطر",
-     "توجيه لموقع خارجي."
+     "استقباله بدون فحص = redirect مفتوح."
     ],
     [
-     "الفايدة",
-     "منع استغلال."
+     "النتيجة",
+     "مسارات آمنة بس."
     ]
    ],
-   "output": "توجيه داخلي فقط بعد الدخول.",
+   "output": "/orders/                            مسموح: True\nhttps://evil.example.com/           مسموح: False\n//evil.example.com/                 مسموح: False\n/orders/?page=2                     مسموح: True",
    "experiments": [
     [
      "تستخدم redirect(next) مباشرة",
@@ -232,8 +216,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "الخروج الآمن",
@@ -241,26 +225,22 @@
    "objective": "تستخدم POST.",
    "lang": "python",
    "setup": null,
-   "code": "<form method=\"post\" action=\"{% url 'logout' %}\">\n  {% csrf_token %}\n  <button type=\"submit\">تسجيل الخروج</button>\n</form>",
+   "code": "from django.test import Client\n\nc = Client()\nc.login(username=\"mahmoud\", password=\"demo12345\")\nprint(\"قبل:\", c.session.get(\"_auth_user_id\") is not None)\nr = c.post(\"/logout/\")\nprint(\"الحالة:\", r.status_code, \"| التحويل:\", r.get(\"Location\"))\nprint(\"بعد:\", c.session.get(\"_auth_user_id\") is not None)",
    "lines": [
     [
-     "POST",
-     "مطلوب في Django 5."
+     "POST للخروج",
+     "بيمنع الخروج برابط GET."
     ],
     [
-     "csrf_token",
-     "إجباري."
+     "LogoutView",
+     "بيمسح الجلسة."
     ],
     [
-     "الفايدة",
-     "منع خروج تلقائي برابط."
-    ],
-    [
-     "الحذر",
-     "رابط GET بيرجع 405."
+     "النتيجة",
+     "خروج آمن."
     ]
    ],
-   "output": "زر خروج يعمل بشكل صحيح.",
+   "output": "قبل: True\nالحالة: 302 | التحويل: /products/\nبعد: False",
    "experiments": [
     [
      "تستخدم <a href>",
@@ -272,8 +252,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [

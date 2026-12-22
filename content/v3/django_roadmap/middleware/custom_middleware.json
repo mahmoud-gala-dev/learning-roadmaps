@@ -81,26 +81,22 @@
    "objective": "أبسط شكل.",
    "lang": "python",
    "setup": null,
-   "code": "def security_headers(get_response):\n    def middleware(request):\n        response = get_response(request)\n        response[\"X-Content-Type-Options\"] = \"nosniff\"\n        return response\n    return middleware",
+   "code": "from django.http import HttpResponse\nfrom django.test import RequestFactory\n\n\ndef security_headers(get_response):\n    def middleware(request):\n        response = get_response(request)\n        response[\"X-Frame-Options\"] = \"DENY\"\n        response[\"X-Content-Type-Options\"] = \"nosniff\"\n        response[\"Referrer-Policy\"] = \"same-origin\"\n        return response\n\n    return middleware\n\n\ndef view(request):\n    return HttpResponse(\"صفحة\")\n\n\nr = security_headers(view)(RequestFactory().get(\"/\"))\nprint({k: r[k] for k in [\"X-Frame-Options\", \"X-Content-Type-Options\", \"Referrer-Policy\"]})",
    "lines": [
     [
-     "مصنع",
-     "الدالة الخارجية."
+     "دالة مش كلاس",
+     "أبسط صيغة للميدلوير."
     ],
     [
-     "داخلية",
-     "لكل طلب."
+     "هيدرات أمان",
+     "بتتضاف لكل استجابة."
     ],
     [
-     "رأس",
-     "أمان."
-    ],
-    [
-     "الفايدة",
-     "تطبيق عام."
+     "النتيجة",
+     "حماية موحّدة للموقع."
     ]
    ],
-   "output": "كل استجابة فيها رأس أمان.",
+   "output": "{'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin'}",
    "experiments": [
     [
      "تنسى الإرجاع",
@@ -112,8 +108,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "وسيط بكلاس",
@@ -121,26 +117,22 @@
    "objective": "تستخدم الحالة.",
    "lang": "python",
    "setup": null,
-   "code": "class RequestLogMiddleware:\n    def __init__(self, get_response):\n        self.get_response = get_response\n\n    def __call__(self, request):\n        if not request.path.startswith(\"/static/\"):\n            logger.info(\"%s %s\", request.method, request.path)\n        return self.get_response(request)",
+   "code": "import logging\n\nfrom django.http import HttpResponse\nfrom django.test import RequestFactory\n\nlogger = logging.getLogger(\"shop.requests\")\nrecords = []\n\n\nclass ListHandler(logging.Handler):\n    def emit(self, record):\n        records.append(record.getMessage())\n\n\nlogger.addHandler(ListHandler())\nlogger.setLevel(logging.INFO)\n\n\nclass RequestLogMiddleware:\n    def __init__(self, get_response):\n        self.get_response = get_response\n\n    def __call__(self, request):\n        logger.info(\"%s %s\", request.method, request.path)\n        return self.get_response(request)\n\n\ndef view(request):\n    return HttpResponse(\"تمام\")\n\n\nRequestLogMiddleware(view)(RequestFactory().post(\"/orders/\"))\nprint(\"السجل:\", records)",
    "lines": [
     [
-     "__init__",
-     "مرة واحدة."
+     "logging",
+     "أفضل من print."
     ],
     [
-     "__call__",
-     "لكل طلب."
+     "method + path",
+     "معلومات كافية للتشخيص."
     ],
     [
-     "شرط",
-     "تجاهل الملفات."
-    ],
-    [
-     "الفايدة",
-     "سجلات مفيدة."
+     "النتيجة",
+     "سجل طلبات مركزي."
     ]
    ],
-   "output": "سجل بالطلبات بلا ضجيج الملفات.",
+   "output": "السجل: ['POST /orders/']",
    "experiments": [
     [
      "تسجل كل شيء",
@@ -152,8 +144,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "معالجة استثناء",
@@ -161,26 +153,22 @@
    "objective": "تلتقط أخطاء.",
    "lang": "python",
    "setup": null,
-   "code": "class SafeErrorMiddleware:\n    def __init__(self, get_response):\n        self.get_response = get_response\n\n    def __call__(self, request):\n        try:\n            return self.get_response(request)\n        except ValueError as exc:\n            logger.warning(\"bad request: %s\", exc)\n            return HttpResponseBadRequest(\"طلب غير صالح\")",
+   "code": "import logging\n\nfrom django.http import HttpResponse\nfrom django.test import RequestFactory\n\nlogger = logging.getLogger(\"shop.errors\")\n\n\nclass SafeErrorMiddleware:\n    def __init__(self, get_response):\n        self.get_response = get_response\n\n    def __call__(self, request):\n        try:\n            return self.get_response(request)\n        except Exception as exc:\n            logger.exception(\"خطأ في %s\", request.path)\n            return HttpResponse(\"حصلت مشكلة، جرّب تاني\", status=500)\n\n\ndef broken(request):\n    raise ValueError(\"قاعدة البيانات وقعت\")\n\n\nr = SafeErrorMiddleware(broken)(RequestFactory().get(\"/orders/\"))\nprint(\"الحالة:\", r.status_code, \"| الرسالة:\", r.content.decode())",
    "lines": [
     [
-     "try",
-     "حول get_response."
+     "try/except",
+     "بيلف الـview."
     ],
     [
-     "نوع محدد",
-     "مش كل الأخطاء."
+     "logger.exception",
+     "التفاصيل في السجل بس."
     ],
     [
-     "رد",
-     "400 واضح."
-    ],
-    [
-     "الحذر",
-     "متخفيش أخطاء حقيقية."
+     "النتيجة",
+     "رسالة للمستخدم وتفاصيل للمطور."
     ]
    ],
-   "output": "طلبات غير صالحة ترد 400 بدل 500.",
+   "output": "الحالة: 500 | الرسالة: حصلت مشكلة، جرّب تاني",
    "experiments": [
     [
      "تلتقط Exception",
@@ -192,8 +180,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "حجب مسار",
@@ -201,26 +189,22 @@
    "objective": "تستخدم شروطًا.",
    "lang": "python",
    "setup": null,
-   "code": "class MaintenanceMiddleware:\n    def __init__(self, get_response):\n        self.get_response = get_response\n\n    def __call__(self, request):\n        if settings.MAINTENANCE and not request.path.startswith(\"/admin/\"):\n            return render(request, \"maintenance.html\", status=503)\n        return self.get_response(request)",
+   "code": "from django.conf import settings\nfrom django.http import HttpResponse\nfrom django.test import RequestFactory, override_settings\n\n\nclass MaintenanceMiddleware:\n    def __init__(self, get_response):\n        self.get_response = get_response\n\n    def __call__(self, request):\n        if getattr(settings, \"MAINTENANCE_MODE\", False) and not request.path.startswith(\"/admin/\"):\n            return HttpResponse(\"الموقع تحت الصيانة\", status=503)\n        return self.get_response(request)\n\n\ndef view(request):\n    return HttpResponse(\"شغال\")\n\n\nmw = MaintenanceMiddleware(view)\nrf = RequestFactory()\nprint(\"عادي:\", mw(rf.get(\"/\")).status_code)\nwith override_settings(MAINTENANCE_MODE=True):\n    print(\"صيانة:\", mw(rf.get(\"/\")).status_code)\n    print(\"الإدارة:\", mw(rf.get(\"/admin/\")).status_code)",
    "lines": [
     [
-     "شرط",
-     "إعداد."
-    ],
-    [
-     "استثناء",
-     "لوحة الإدارة."
+     "MAINTENANCE_MODE",
+     "مفتاح في الإعدادات."
     ],
     [
      "503",
-     "الحالة الصحيحة."
+     "كود الخدمة غير متاحة."
     ],
     [
-     "الفايدة",
-     "صيانة مضبوطة."
+     "النتيجة",
+     "صيانة بدون نشر كود."
     ]
    ],
-   "output": "الموقع في وضع صيانة مع وصول للإدارة.",
+   "output": "عادي: 200\nصيانة: 503\nالإدارة: 200",
    "experiments": [
     [
      "تحجب كل شيء",
@@ -232,8 +216,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "اختبار الوسيط",
@@ -241,26 +225,22 @@
    "objective": "تختبره بلا خادم.",
    "lang": "python",
    "setup": null,
-   "code": "from django.test import RequestFactory, TestCase\n\nclass MiddlewareTests(TestCase):\n    def test_header(self):\n        rf = RequestFactory()\n        request = rf.get(\"/\")\n        mw = SecurityHeadersMiddleware(lambda r: HttpResponse(\"ok\"))\n        response = mw(request)\n        self.assertEqual(response[\"X-Content-Type-Options\"], \"nosniff\")",
+   "code": "from django.http import HttpResponse\nfrom django.test import RequestFactory\n\n\nclass SimpleHeaderMiddleware:\n    def __init__(self, get_response):\n        self.get_response = get_response\n\n    def __call__(self, request):\n        response = self.get_response(request)\n        response[\"X-Shop\"] = \"nour\"\n        return response\n\n\ndef view(request):\n    return HttpResponse(\"أهلاً\")\n\n\nmw = SimpleHeaderMiddleware(view)\nr = mw(RequestFactory().get(\"/\"))\nprint(\"الحالة:\", r.status_code)\nprint(\"الهيدر:\", r[\"X-Shop\"])\nprint(\"الاختبار نجح:\", r.status_code == 200 and r[\"X-Shop\"] == \"nour\")",
    "lines": [
     [
-     "RequestFactory",
-     "طلب وهمي."
+     "اختبار مباشر",
+     "من غير تشغيل سيرفر."
     ],
     [
-     "lambda",
-     "get_response بديل."
+     "assertions",
+     "بتتأكد من الهيدر والحالة."
     ],
     [
-     "assertEqual",
-     "تحقق."
-    ],
-    [
-     "الفايدة",
-     "اختبار سريع."
+     "النتيجة",
+     "الميدلوير مختبر زي أي كود."
     ]
    ],
-   "output": "اختبار يثبت إضافة الرأس.",
+   "output": "الحالة: 200\nالهيدر: nour\nالاختبار نجح: True",
    "experiments": [
     [
      "تختبره من خلال الموقع كله",
@@ -272,8 +252,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [

@@ -81,26 +81,22 @@
    "objective": "تنشئ دورًا.",
    "lang": "python",
    "setup": null,
-   "code": "from django.contrib.auth.models import Group, Permission\n\nsupport = Group.objects.create(name=\"دعم فني\")\nsupport.permissions.add(\n    Permission.objects.get(codename=\"view_order\"),\n    Permission.objects.get(codename=\"change_order\"),\n)",
+   "code": "from django.contrib.auth.models import Group, Permission\n\nsupport, created = Group.objects.get_or_create(name=\"دعم فني\")\nperms = Permission.objects.filter(codename__in=[\"view_order\", \"change_order\"])\nsupport.permissions.set(perms)\nprint(\"اتعملت دلوقتي:\", created)\nprint(\"صلاحيات المجموعة:\", sorted(support.permissions.values_list(\"codename\", flat=True)))\nprint(\"عدد المجموعات:\", Group.objects.count())",
    "lines": [
     [
-     "create",
-     "اسم الدور."
+     "Group",
+     "مجموعة بتجمع صلاحيات."
     ],
     [
-     "permissions",
-     "صلاحيات محددة."
+     "permissions.set",
+     "بتحدد صلاحيات المجموعة."
     ],
     [
-     "codename",
-     "اسم الصلاحية."
-    ],
-    [
-     "الفايدة",
-     "دور واضح."
+     "النتيجة",
+     "مجموعة جاهزة للتعيين."
     ]
    ],
-   "output": "دور دعم يشوف ويعدّل الطلبات.",
+   "output": "اتعملت دلوقتي: True\nصلاحيات المجموعة: ['change_order', 'view_order']\nعدد المجموعات: 1",
    "experiments": [
     [
      "تستخدم اسمًا مكررًا",
@@ -112,8 +108,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "إسناد مستخدم",
@@ -121,26 +117,26 @@
    "objective": "تضيف عضوًا للمجموعة.",
    "lang": "python",
    "setup": null,
-   "code": "user.groups.add(support)\nuser.groups.remove(support)\nuser.groups.set([support, editor])\n\nuser.groups.all()",
+   "code": "from django.contrib.auth import get_user_model\nfrom django.contrib.auth.models import Group\n\nUser = get_user_model()\nsupport, _ = Group.objects.get_or_create(name=\"دعم فني\")\neditors, _ = Group.objects.get_or_create(name=\"محرر\")\nu = User.objects.get(username=\"mahmoud\")\n\nu.groups.add(support)\nprint(\"بعد الإضافة:\", list(u.groups.values_list(\"name\", flat=True)))\nu.groups.add(editors)\nu.groups.remove(support)\nprint(\"بعد التبديل:\", list(u.groups.values_list(\"name\", flat=True)))\nu.groups.set([support])\nprint(\"بعد set:\", list(u.groups.values_list(\"name\", flat=True)))\nu.groups.clear()",
    "lines": [
     [
      "add",
-     "إضافة."
+     "بتضيف مجموعة."
     ],
     [
      "remove",
-     "إزالة."
+     "بتشيل مجموعة."
     ],
     [
      "set",
-     "استبدال كامل."
+     "بتحدد القائمة كلها."
     ],
     [
-     "all",
-     "المجموعات الحالية."
+     "النتيجة",
+     "تحكم كامل في العضوية."
     ]
    ],
-   "output": "مستخدم في مجموعة أو أكثر.",
+   "output": "بعد الإضافة: ['دعم فني']\nبعد التبديل: ['محرر']\nبعد set: ['دعم فني']",
    "experiments": [
     [
      "تستخدم clear",
@@ -152,8 +148,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "مراجعة الصلاحيات",
@@ -161,26 +157,22 @@
    "objective": "تتحقق من أثر المجموعة.",
    "lang": "python",
    "setup": null,
-   "code": "def can_delete_products(user):\n    return user.has_perm(\"products.delete_product\")\n\n# المراجعة\nfor group in Group.objects.prefetch_related(\"permissions\"):\n    print(group.name, [p.codename for p in group.permissions.all()])",
+   "code": "from django.contrib.auth import get_user_model\nfrom django.contrib.auth.models import Group, Permission\n\nUser = get_user_model()\nsupport, _ = Group.objects.get_or_create(name=\"دعم فني\")\nsupport.permissions.set(Permission.objects.filter(codename__in=[\"view_order\", \"change_order\"]))\nu = User.objects.get(username=\"mahmoud\")\nu.groups.add(support)\n\n\ndef can_delete_products(user):\n    return user.has_perm(\"store.delete_product\")\n\n\nprint(\"يشوف الطلبات:\", u.has_perm(\"store.view_order\"))\nprint(\"يغيّر الطلبات:\", u.has_perm(\"store.change_order\"))\nprint(\"يمسح منتجات:\", can_delete_products(u))\nu.groups.clear()",
    "lines": [
     [
      "has_perm",
-     "بيجمع المجموعات."
+     "بيتحقق من صلاحية واحدة."
     ],
     [
-     "prefetch_related",
-     "تقليل الاستعلامات."
+     "app_label.codename",
+     "صيغة اسم الصلاحية."
     ],
     [
-     "المراجعة",
-     "قائمة أدوار."
-    ],
-    [
-     "الفايدة",
-     "تتبع واضح."
+     "النتيجة",
+     "فحص صلاحيات واضح في الكود."
     ]
    ],
-   "output": "تقرير بأدوار وصلاحيات كل دور.",
+   "output": "يشوف الطلبات: True\nيغيّر الطلبات: True\nيمسح منتجات: False",
    "experiments": [
     [
      "تعتمد على is_superuser",
@@ -192,8 +184,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "تغيير دور",
@@ -201,26 +193,22 @@
    "objective": "تنقل مستخدمًا بين أدوار.",
    "lang": "python",
    "setup": null,
-   "code": "old = user.groups.get(name=\"دعم فني\")\nuser.groups.remove(old)\nuser.groups.add(Group.objects.get(name=\"محرر منتجات\"))\n\n# تأكد من عدم وجود صلاحيات فردية قديمة\nuser.user_permissions.clear()",
+   "code": "from django.contrib.auth import get_user_model\nfrom django.contrib.auth.models import Group, Permission\n\nUser = get_user_model()\nold, _ = Group.objects.get_or_create(name=\"دعم فني\")\nnew, _ = Group.objects.get_or_create(name=\"دعم عملاء\")\nnew.permissions.set(Permission.objects.filter(codename=\"view_order\"))\nu = User.objects.get(username=\"sara\")\nu.groups.add(old)\nprint(\"قبل:\", list(u.groups.values_list(\"name\", flat=True)), \"| يشوف طلبات:\", u.has_perm(\"store.view_order\"))\n\nu.groups.remove(old)\nu.groups.add(new)\nu = User.objects.get(username=\"sara\")   # نعيد التحميل: الصلاحيات متخزّنة على النسخة القديمة\nprint(\"بعد:\", list(u.groups.values_list(\"name\", flat=True)), \"| يشوف طلبات:\", u.has_perm(\"store.view_order\"))\nu.groups.clear()",
    "lines": [
     [
-     "remove",
-     "إزالة الدور القديم."
+     "نقل الأعضاء",
+     "remove ثم add."
     ],
     [
-     "add",
-     "الدور الجديد."
+     "الصلاحيات",
+     "بتمشي مع المجموعة الجديدة."
     ],
     [
-     "user_permissions",
-     "صلاحيات فردية."
-    ],
-    [
-     "الفايدة",
-     "صلاحيات مطابقة للدور."
+     "النتيجة",
+     "تغيير تنظيمي بدون كود جديد."
     ]
    ],
-   "output": "مستخدم بصلاحيات الدور الجديد فقط.",
+   "output": "قبل: ['دعم فني'] | يشوف طلبات: False\nبعد: ['دعم عملاء'] | يشوف طلبات: True",
    "experiments": [
     [
      "تنسى الصلاحيات الفردية",
@@ -232,8 +220,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "مجموعة في لوحة الإدارة",
@@ -241,26 +229,22 @@
    "objective": "تدير الأدوار بدون كود.",
    "lang": "python",
    "setup": null,
-   "code": "# من /admin/auth/group/\n# 1) أنشئ مجموعة \"محرر\"\n# 2) اختر صلاحيات المنتجات المطلوبة\n# 3) أضف المستخدمين من صفحة المستخدم\n# 4) راجع دوريًا",
+   "code": "from django.contrib.auth.models import Permission\nfrom django.urls import reverse\n\nprint(\"إدارة المجموعات في الإدارة:\", reverse(\"admin:auth_group_changelist\"))\nprint(\"صلاحيات المنتجات:\", Permission.objects.filter(codename__contains=\"product\").count())",
    "lines": [
     [
-     "لوحة الإدارة",
-     "إدارة كاملة."
+     "/admin/auth/group/",
+     "إنشاء المجموعات من الواجهة."
     ],
     [
-     "الاختيار",
-     "صلاحيات بالمربعات."
+     "اختيار الصلاحيات",
+     "بنفس الأسماء اللي في الكود."
     ],
     [
-     "المراجعة",
-     "دورية."
-    ],
-    [
-     "الفايدة",
-     "بدون نشر كود."
+     "النتيجة",
+     "إعداد من غير نشر جديد."
     ]
    ],
-   "output": "الأدوار تدار من اللوحة.",
+   "output": "إدارة المجموعات في الإدارة: /admin/auth/group/\nصلاحيات المنتجات: 4",
    "experiments": [
     [
      "تنسى المراجعة الدورية",
@@ -272,8 +256,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [

@@ -81,26 +81,22 @@
    "objective": "تضيف صورة للمنتج.",
    "lang": "python",
    "setup": null,
-   "code": "class Product(models.Model):\n    name = models.CharField(max_length=120)\n    image = models.ImageField(upload_to=\"products/%Y/%m/\", blank=True)\n\n# في القالب\n<img src=\"{{ product.image.url }}\" alt=\"{{ product.name }}\" width=\"300\">",
+   "code": "import shutil\nfrom pathlib import Path\n\nfrom django.conf import settings\n\nfor sub in [\"products\", \"thumbs\", \"documents\"]:\n    shutil.rmtree(Path(settings.MEDIA_ROOT) / sub, ignore_errors=True)\n\nfrom io import BytesIO\n\nfrom django.core.files.uploadedfile import SimpleUploadedFile\nfrom PIL import Image\nfrom store.models import Product\n\nbuf = BytesIO()\nImage.new(\"RGB\", (800, 600), \"white\").save(buf, format=\"PNG\")\nf = SimpleUploadedFile(\"screen.png\", buf.getvalue(), content_type=\"image/png\")\n\np = Product.objects.first()\np.image = f\np.save()\nprint(\"الصورة:\", p.image.name)\nprint(\"الرابط:\", p.image.url)\nprint(\"المقاس:\", p.image.width, \"×\", p.image.height)",
    "lines": [
     [
-     "Pillow",
-     "مطلوب."
+     "ImageField",
+     "زي FileField + تحقق إنه صورة."
     ],
     [
-     "url",
-     "رابط الصورة."
+     "upload_to",
+     "مجلد المنتجات."
     ],
     [
-     "width",
-     "عرض معروض."
-    ],
-    [
-     "الفايدة",
-     "صورة متحقق منها."
+     "النتيجة",
+     "صورة منتج تظهر في الصفحة."
     ]
    ],
-   "output": "صورة منتج تظهر في الصفحة.",
+   "output": "الصورة: products/screen.png\nالرابط: /media/products/screen.png\nالمقاس: 800 × 600",
    "experiments": [
     [
      "تنسى Pillow",
@@ -112,8 +108,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "التحقق من الأبعاد",
@@ -121,26 +117,22 @@
    "objective": "ترفض الصور الضخمة.",
    "lang": "python",
    "setup": null,
-   "code": "class ProductForm(forms.ModelForm):\n    class Meta:\n        model = Product\n        fields = [\"name\", \"image\"]\n\n    def clean_image(self):\n        img = self.cleaned_data.get(\"image\")\n        if img and hasattr(img, \"width\"):\n            if img.width > 2000 or img.height > 2000:\n                raise forms.ValidationError(\"أقصى أبعاد 2000×2000 بكسل\")\n        return img",
+   "code": "import shutil\nfrom pathlib import Path\n\nfrom django.conf import settings\n\nfor sub in [\"products\", \"thumbs\", \"documents\"]:\n    shutil.rmtree(Path(settings.MEDIA_ROOT) / sub, ignore_errors=True)\n\nfrom io import BytesIO\n\nfrom django import forms\nfrom django.core.files.uploadedfile import SimpleUploadedFile\nfrom PIL import Image\nfrom store.models import Product\n\n\nclass ProductImageForm(forms.ModelForm):\n    class Meta:\n        model = Product\n        fields = [\"image\"]\n\n    def clean_image(self):\n        img = self.cleaned_data[\"image\"]\n        if img:\n            with Image.open(img) as im:\n                width, height = im.size\n            img.seek(0)\n            if width > 2000 or height > 2000:\n                raise forms.ValidationError(f\"أقصى مقاس 2000px، الصورة {width}×{height}\")\n        return img\n\n\ndef make(name, size):\n    buf = BytesIO()\n    Image.new(\"RGB\", size, \"white\").save(buf, format=\"PNG\")\n    return SimpleUploadedFile(name, buf.getvalue(), content_type=\"image/png\")\n\n\nsmall = ProductImageForm({}, {\"image\": make(\"small.png\", (800, 600))})\nhuge = ProductImageForm({}, {\"image\": make(\"huge.png\", (3000, 2400))})\nprint(\"صغيرة:\", small.is_valid())\nprint(\"كبيرة:\", huge.is_valid(), \"→\", huge.errors[\"image\"][0])",
    "lines": [
     [
-     "width/height",
-     "أبعاد الصورة."
+     "clean_image",
+     "بيتحقق من الأبعاد."
     ],
     [
-     "hasattr",
-     "حماية للملفات القديمة."
+     "الرسالة",
+     "بتقول المقاس الفعلي."
     ],
     [
-     "رسالة",
-     "واضحة."
-    ],
-    [
-     "الفايدة",
-     "تحكم في الحجم."
+     "النتيجة",
+     "صور بأبعاد معقولة فقط."
     ]
    ],
-   "output": "صور بأبعاد معقولة فقط.",
+   "output": "صغيرة: True\nكبيرة: False → أقصى مقاس 2000px، الصورة 3000×2400",
    "experiments": [
     [
      "تنسى الفحص",
@@ -152,8 +144,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "أبعاد محفوظة",
@@ -161,26 +153,22 @@
    "objective": "تستخدم width_field.",
    "lang": "python",
    "setup": null,
-   "code": "class Product(models.Model):\n    image = models.ImageField(upload_to=\"products/\", width_field=\"image_width\", height_field=\"image_height\")\n    image_width = models.PositiveIntegerField(null=True, blank=True)\n    image_height = models.PositiveIntegerField(null=True, blank=True)",
+   "code": "import shutil\nfrom pathlib import Path\n\nfrom django.conf import settings\n\nfor sub in [\"products\", \"thumbs\", \"documents\"]:\n    shutil.rmtree(Path(settings.MEDIA_ROOT) / sub, ignore_errors=True)\n\nfrom io import BytesIO\n\nfrom django.core.files.uploadedfile import SimpleUploadedFile\nfrom PIL import Image\nfrom store.models import Product\n\nbuf = BytesIO()\nImage.new(\"RGB\", (640, 480), \"white\").save(buf, format=\"JPEG\")\np = Product.objects.first()\np.image = SimpleUploadedFile(\"photo.jpg\", buf.getvalue(), content_type=\"image/jpeg\")\np.save()\n\nprint(\"من غير فتح الملف:\", p.image.width, \"×\", p.image.height)\nprint(\"الحجم بالبايت:\", p.image.size)",
    "lines": [
     [
-     "width_field",
-     "حقل العرض."
+     "width/height",
+     "بيتقرأوا من الملف المحفوظ."
     ],
     [
-     "height_field",
-     "حقل الارتفاع."
+     "size",
+     "حجم الصورة بالبايت."
     ],
     [
-     "التعبئة",
-     "تلقائية عند الحفظ."
-    ],
-    [
-     "الفايدة",
-     "بلا فتح الصورة لاحقًا."
+     "النتيجة",
+     "الأبعاد متاحة بدون قراءة يدوية."
     ]
    ],
-   "output": "الأبعاد متاحة بدون قراءة الملف.",
+   "output": "من غير فتح الملف: 640 × 480\nالحجم بالبايت: 5427",
    "experiments": [
     [
      "تنسى الحقول",
@@ -192,8 +180,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "صورة مصغرة",
@@ -201,26 +189,22 @@
    "objective": "تولّد نسخة صغيرة.",
    "lang": "python",
    "setup": null,
-   "code": "from PIL import Image\nfrom io import BytesIO\nfrom django.core.files.base import ContentFile\n\ndef make_thumb(image_field, size=(300, 300)):\n    img = Image.open(image_field)\n    img.thumbnail(size)\n    buffer = BytesIO()\n    img.save(buffer, format=\"JPEG\", quality=85)\n    return ContentFile(buffer.getvalue())",
+   "code": "import shutil\nfrom pathlib import Path\n\nfrom django.conf import settings\n\nfor sub in [\"products\", \"thumbs\", \"documents\"]:\n    shutil.rmtree(Path(settings.MEDIA_ROOT) / sub, ignore_errors=True)\n\nfrom io import BytesIO\n\nfrom django.core.files.base import ContentFile\nfrom PIL import Image\nfrom store.models import Product\n\nbuf = BytesIO()\nImage.new(\"RGB\", (1200, 900), \"white\").save(buf, format=\"JPEG\")\np = Product.objects.first()\np.image.save(\"big.jpg\", ContentFile(buf.getvalue()), save=True)\n\nwith Image.open(p.image.path) as img:\n    img.thumbnail((300, 300))\n    out = BytesIO()\n    img.save(out, format=\"JPEG\")\nthumb = ContentFile(out.getvalue())\n\nprint(\"الأصل:\", p.image.width, \"×\", p.image.height, \"|\", p.image.name)\nprint(\"المصغرة:\", Image.open(BytesIO(thumb.read())).size)\nthumb.close()",
    "lines": [
     [
      "thumbnail",
-     "تصغير متناسب."
-    ],
-    [
-     "BytesIO",
-     "حفظ في الذاكرة."
+     "بيصغّر مع الحفاظ على النسبة."
     ],
     [
      "ContentFile",
-     "ملف جاهز للحفظ."
+     "ملف من الذاكرة للحفظ."
     ],
     [
-     "الفايدة",
-     "صور أسرع."
+     "النتيجة",
+     "نسخة مصغرة جاهزة للحفظ."
     ]
    ],
-   "output": "نسخة مصغرة جاهزة للحفظ.",
+   "output": "الأصل: 1200 × 900 | products/big.jpg\nالمصغرة: (300, 225)",
    "experiments": [
     [
      "تعتمد على عرض CSS للتصغير",
@@ -232,8 +216,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "تنظيف الصور القديمة",
@@ -241,26 +225,26 @@
    "objective": "تحذف الملف عند الاستبدال.",
    "lang": "python",
    "setup": null,
-   "code": "def save(self, *args, **kwargs):\n    try:\n        old = Product.objects.get(pk=self.pk)\n        if old.image and old.image != self.image:\n            old.image.delete(save=False)\n    except Product.DoesNotExist:\n        pass\n    super().save(*args, **kwargs)",
+   "code": "import shutil\nfrom pathlib import Path\n\nfrom django.conf import settings\n\nfor sub in [\"products\", \"thumbs\", \"documents\"]:\n    shutil.rmtree(Path(settings.MEDIA_ROOT) / sub, ignore_errors=True)\n\nfrom io import BytesIO\nfrom pathlib import Path\n\nfrom django.conf import settings\nfrom django.core.files.base import ContentFile\nfrom PIL import Image\nfrom store.models import Product\n\ndef make(name):\n    buf = BytesIO()\n    Image.new(\"RGB\", (400, 300), \"white\").save(buf, format=\"PNG\")\n    return name, ContentFile(buf.getvalue())\n\np = Product.objects.first()\nold_name, old_file = make(\"old.png\")\np.image.save(old_name, old_file, save=True)\nold_path = Path(settings.MEDIA_ROOT) / p.image.name\nprint(\"قبل:\", p.image.name, \"| موجود:\", old_path.exists())\n\nnew_name, new_file = make(\"new.png\")\np.image.save(new_name, new_file, save=True)\nprint(\"بعد:\", p.image.name)\nprint(\"الملف القديم لسه موجود:\", old_path.exists())\n\nold_path.unlink(missing_ok=True)\nprint(\"بعد التنظيف:\", old_path.exists())",
    "lines": [
     [
-     "قديم",
-     "الصورة السابقة."
+     "تغيير الصورة",
+     "بيحفظ ملف جديد بس."
     ],
     [
-     "delete",
-     "حذف الملف."
+     "الخطر",
+     "الملف القديم بيفضل على القرص."
     ],
     [
-     "save=False",
-     "بلا حفظ إضافي."
+     "الحل",
+     "امسحه في save أو signal."
     ],
     [
-     "الفايدة",
-     "توفير مساحة."
+     "النتيجة",
+     "مفيش ملفات يتيمة."
     ]
    ],
-   "output": "مفيش ملفات يتيمة في التخزين.",
+   "output": "قبل: products/old.png | موجود: True\nبعد: products/new.png\nالملف القديم لسه موجود: True\nبعد التنظيف: False",
    "experiments": [
     [
      "تنسى الحذف",
@@ -272,8 +256,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [

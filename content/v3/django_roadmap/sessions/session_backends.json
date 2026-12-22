@@ -81,26 +81,22 @@
    "objective": "الخيار الافتراضي.",
    "lang": "python",
    "setup": null,
-   "code": "SESSION_ENGINE = \"django.contrib.sessions.backends.db\"\n\n# الجدول django_session\npython manage.py clearsessions",
+   "code": "from django.conf import settings\nfrom django.contrib.sessions.models import Session\nfrom django.test import Client\n\nprint(\"المحرك:\", settings.SESSION_ENGINE)\nc = Client()\nc.post(\"/ping/\", {})\ns = c.session\ns[\"theme\"] = \"dark\"\ns.save()\nprint(\"مفتاح الجلسة موجود في القاعدة:\", Session.objects.filter(session_key=s.session_key).exists())\nprint(\"عدد صفوف الجلسات:\", Session.objects.count())",
    "lines": [
     [
-     "db",
-     "افتراضي."
+     "db backend",
+     "الجلسة صف في جدول django_session."
     ],
     [
-     "جدول",
-     "django_session."
+     "session_key",
+     "الكوكي بيحمل المفتاح بس."
     ],
     [
-     "الفايدة",
-     "موثوق."
-    ],
-    [
-     "الحذر",
-     "أبطأ قليلًا."
+     "النتيجة",
+     "جلسات محفوظة في القاعدة."
     ]
    ],
-   "output": "جلسات محفوظة في القاعدة.",
+   "output": "المحرك: django.contrib.sessions.backends.db\nمفتاح الجلسة موجود في القاعدة: True\nعدد صفوف الجلسات: 1",
    "experiments": [
     [
      "تنسى التنظيف",
@@ -112,8 +108,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "جلسات الكاش",
@@ -121,26 +117,22 @@
    "objective": "أسرع لكن متطايرة.",
    "lang": "python",
    "setup": null,
-   "code": "SESSION_ENGINE = \"django.contrib.sessions.backends.cache\"",
+   "code": "from django.core.cache import cache\nfrom django.test import Client, override_settings\n\nwith override_settings(SESSION_ENGINE=\"django.contrib.sessions.backends.cache\"):\n    c = Client()\n    c.post(\"/ping/\", {})\n    store = c.session\n    store[\"theme\"] = \"dark\"\n    store.save()\n    key = store.session_key\n    print(\"قبل تفريغ الكاش:\", store.get(\"theme\"))\n\n    cache.clear()\n    c2 = Client()\n    c2.cookies[\"sessionid\"] = key\n    print(\"بعد تفريغ الكاش:\", c2.session.get(\"theme\"))",
    "lines": [
     [
-     "cache",
-     "سريع."
+     "cache backend",
+     "الجلسة في الكاش بس."
     ],
     [
-     "الخطر",
-     "بيانات تُفقد."
+     "cache.clear",
+     "بيضيع كل الجلسات."
     ],
     [
      "النتيجة",
-     "مستخدمون بيطردوا."
-    ],
-    [
-     "الاستخدام",
-     "بحذر."
+     "سريع بس قابل للفقد."
     ]
    ],
-   "output": "جلسات سريعة قد تُفقد عند تفريغ الكاش.",
+   "output": "قبل تفريغ الكاش: dark\nبعد تفريغ الكاش: None",
    "experiments": [
     [
      "تستخدمه بلا cached_db",
@@ -152,8 +144,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "cached_db",
@@ -161,26 +153,22 @@
    "objective": "توازن.",
    "lang": "python",
    "setup": null,
-   "code": "SESSION_ENGINE = \"django.contrib.sessions.backends.cached_db\"",
+   "code": "from django.contrib.sessions.models import Session\nfrom django.test import Client, override_settings\n\nwith override_settings(SESSION_ENGINE=\"django.contrib.sessions.backends.cached_db\"):\n    c = Client()\n    c.post(\"/ping/\", {})\n    store = c.session\n    store[\"theme\"] = \"dark\"\n    store.save()\n    print(\"في القاعدة:\", Session.objects.filter(session_key=store.session_key).exists())\n    print(\"في الكاش:\", store.get(\"theme\"))",
    "lines": [
     [
      "cached_db",
-     "كاش + قاعدة."
+     "قراءة من الكاش وكتابة للقاعدة."
     ],
     [
-     "القراءة",
-     "من الكاش."
+     "الأمان",
+     "الجلسة بتفضل لو الكاش اتفضى."
     ],
     [
-     "الكتابة",
-     "للاتنين."
-    ],
-    [
-     "الفايدة",
-     "سرعة وموثوقية."
+     "النتيجة",
+     "سريع مع بقاء البيانات."
     ]
    ],
-   "output": "جلسات سريعة مع بقاء البيانات.",
+   "output": "في القاعدة: True\nفي الكاش: dark",
    "experiments": [
     [
      "تستخدم cache فقط",
@@ -192,8 +180,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "signed_cookies",
@@ -201,26 +189,22 @@
    "objective": "بلا تخزين.",
    "lang": "python",
    "setup": null,
-   "code": "SESSION_ENGINE = \"django.contrib.sessions.backends.signed_cookies\"\nSESSION_COOKIE_HTTPONLY = True",
+   "code": "from django.contrib.sessions.models import Session\nfrom django.test import Client, override_settings\n\nwith override_settings(SESSION_ENGINE=\"django.contrib.sessions.backends.signed_cookies\"):\n    c = Client()\n    c.post(\"/ping/\", {})\n    store = c.session\n    store[\"theme\"] = \"dark\"\n    store.save()\n    print(\"صفوف الجلسات في القاعدة:\", Session.objects.count())\n    print(\"الكوكي موجود:\", \"sessionid\" in c.cookies)\n    print(\"طول الكوكي:\", len(c.cookies[\"sessionid\"].value))",
    "lines": [
     [
-     "كوكي",
-     "بيانات في المتصفح."
+     "signed_cookies",
+     "البيانات في الكوكي نفسه."
     ],
     [
-     "موقّع",
-     "لا يُعدّل."
+     "مفيش جدول",
+     "مفيش صفوف في القاعدة."
     ],
     [
-     "الحجم",
-     "حدود 4KB."
-    ],
-    [
-     "الحذر",
-     "مينفعش تمسح جلسة فورًا."
+     "النتيجة",
+     "جلسة بلا تخزين على الخادم."
     ]
    ],
-   "output": "جلسة بلا جدول على الخادم.",
+   "output": "صفوف الجلسات في القاعدة: 0\nالكوكي موجود: True\nطول الكوكي: 54",
    "experiments": [
     [
      "تخزن بيانات كثيرة",
@@ -232,8 +216,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "تنظيف الجلسات",
@@ -241,26 +225,22 @@
    "objective": "تحافظ على الحجم.",
    "lang": "python",
    "setup": null,
-   "code": "python manage.py clearsessions\n\n# أو مهمة يومية\n# 0 3 * * * cd /app && python manage.py clearsessions",
+   "code": "python3 manage.py clearsessions 2>&1 | tail -2\nDJANGO_SETTINGS_MODULE=nour.settings python3 -c \"import django; django.setup(); from django.contrib.sessions.models import Session; print('باقي جلسات:', Session.objects.count())\" ",
    "lines": [
     [
      "clearsessions",
-     "حذف المنتهية."
+     "بيمسح الجلسات المنتهية."
     ],
     [
-     "دوري",
-     "يوميًا."
+     "مهمة يومية",
+     "cron أو scheduler."
     ],
     [
-     "الفايدة",
-     "جدول صغير."
-    ],
-    [
-     "الحذر",
-     "متشغّلهاش وقت الذروة."
+     "النتيجة",
+     "جدول الجلسات محافظ على حجمه."
     ]
    ],
-   "output": "جدول الجلسات محافظ على حجمه.",
+   "output": "باقي جلسات: 0",
    "experiments": [
     [
      "تنسى التنظيف",
@@ -273,7 +253,7 @@
    ],
    "related": [],
    "run": false,
-   "runtime": "python"
+   "runtime": "shell"
   }
  ],
  "mistakes": [
