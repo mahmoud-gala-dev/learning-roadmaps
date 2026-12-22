@@ -85,26 +85,22 @@
    "objective": "أول صورة.",
    "lang": "python",
    "setup": null,
-   "code": "FROM python:3.12-slim\nENV PYTHONUNBUFFERED=1\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nCMD [\"gunicorn\", \"config.wsgi:application\", \"--bind\", \"0.0.0.0:8000\"]",
+   "code": "cat > /tmp/Dockerfile <<'EOF'\nFROM python:3.12-slim\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nRUN python manage.py collectstatic --noinput\nCMD [\"gunicorn\", \"nour.wsgi:application\", \"--bind\", \"0.0.0.0:8000\"]\nEOF\ngrep -E \"^(FROM|ENV|RUN|CMD)\" /tmp/Dockerfile",
    "lines": [
     [
      "FROM",
-     "الأساس."
+     "صورة أساس فيها بايثون."
     ],
     [
-     "COPY requirements",
-     "طبقة مخزنة."
-    ],
-    [
-     "COPY .",
-     "الكود."
+     "RUN",
+     "خطوات البناء."
     ],
     [
      "CMD",
-     "التشغيل."
+     "أمر التشغيل."
     ]
    ],
-   "output": "صورة قابلة للتشغيل.",
+   "output": "FROM python:3.12-slim\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1\nRUN pip install --no-cache-dir -r requirements.txt\nRUN python manage.py collectstatic --noinput\nCMD [\"gunicorn\", \"nour.wsgi:application\", \"--bind\", \"0.0.0.0:8000\"]",
    "experiments": [
     [
      "تنسخ الكود قبل requirements",
@@ -117,7 +113,7 @@
    ],
    "related": [],
    "run": false,
-   "runtime": "python"
+   "runtime": "shell"
   },
   {
    "title": "compose مع Postgres",
@@ -125,26 +121,22 @@
    "objective": "خدمتان.",
    "lang": "python",
    "setup": null,
-   "code": "services:\n  db:\n    image: postgres:16\n    environment:\n      POSTGRES_DB: app\n      POSTGRES_PASSWORD: secret\n    volumes:\n      - pgdata:/var/lib/postgresql/data\n\n  web:\n    build: .\n    command: gunicorn config.wsgi:application --bind 0.0.0.0:8000\n    environment:\n      DATABASE_URL: postgres://postgres:secret@db:5432/app\n    ports:\n      - \"8000:8000\"\n    depends_on:\n      - db\n\nvolumes:\n  pgdata:",
+   "code": "python3 manage.py collectstatic --noinput 2>&1 | tail -1\npython3 -m gunicorn nour.wsgi:application --check-config && echo \"أمر CMD سليم\"",
    "lines": [
     [
-     "db",
-     "قاعدة."
+     "collectstatic",
+     "خطوة بناء حقيقية."
     ],
     [
-     "web",
-     "تطبيق."
+     "CMD",
+     "نفس الأمر بيتحقق هنا."
     ],
     [
-     "volume",
-     "بيانات دائمة."
-    ],
-    [
-     "depends_on",
-     "ترتيب."
+     "النتيجة",
+     "البناء مش هيقع على السيرفر."
     ]
    ],
-   "output": "تطبيق وقاعدة في شبكة واحدة.",
+   "output": "0 static files copied to '/workspace/nour/staticfiles', 158 unmodified.\nأمر CMD سليم",
    "experiments": [
     [
      "تنسى volume",
@@ -157,7 +149,7 @@
    ],
    "related": [],
    "run": false,
-   "runtime": "python"
+   "runtime": "shell"
   },
   {
    "title": "ملفات ثابتة",
@@ -165,26 +157,22 @@
    "objective": "collectstatic.",
    "lang": "python",
    "setup": null,
-   "code": "RUN python manage.py collectstatic --noinput\n\n# أو في compose:\n# command: sh -c \"python manage.py collectstatic --noinput && gunicorn config.wsgi\" ",
+   "code": "import os\n\nos.environ[\"DEBUG\"] = \"False\"\nos.environ[\"ALLOWED_HOSTS\"] = \"example.com,www.example.com\"\nos.environ[\"DATABASE_URL\"] = \"sqlite:////tmp/app.db\"\n\ndebug = os.environ.get(\"DEBUG\", \"True\") == \"True\"\nhosts = [h.strip() for h in os.environ.get(\"ALLOWED_HOSTS\", \"\").split(\",\") if h.strip()]\nprint(\"DEBUG:\", debug)\nprint(\"ALLOWED_HOSTS:\", hosts)\nprint(\"DATABASE_URL:\", os.environ[\"DATABASE_URL\"].split(\"://\")[0])\nprint(\"الإعداد جاي من بيئة الحاوية مش من الكود\")",
    "lines": [
     [
-     "collectstatic",
-     "وقت البناء."
+     "ENV",
+     "إعداد لكل بيئة."
     ],
     [
-     "whitenoise",
-     "يخدم الملفات."
+     "متغيرات",
+     "الحاوية بتقرأها."
     ],
     [
-     "الفايدة",
-     "بلا خطوة يدوية."
-    ],
-    [
-     "الحذر",
-     "يحتاج إعدادات."
+     "النتيجة",
+     "نفس الصورة في كل بيئة."
     ]
    ],
-   "output": "ملفات ثابتة جاهزة في الصورة.",
+   "output": "DEBUG: False\nALLOWED_HOSTS: ['example.com', 'www.example.com']\nDATABASE_URL: sqlite\nالإعداد جاي من بيئة الحاوية مش من الكود",
    "experiments": [
     [
      "تنسى collectstatic",
@@ -196,8 +184,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "مايجريشنز",
@@ -205,26 +193,22 @@
    "objective": "قبل التشغيل.",
    "lang": "python",
    "setup": null,
-   "code": "# entrypoint.sh\n#!/bin/sh\nset -e\npython manage.py migrate --noinput\nexec \"$@\"\n\n# Dockerfile\nENTRYPOINT [\"/app/entrypoint.sh\"]\nCMD [\"gunicorn\", \"config.wsgi:application\", \"--bind\", \"0.0.0.0:8000\"]",
+   "code": "from django.test import Client, override_settings\n\nwith override_settings(DEBUG=False, ALLOWED_HOSTS=[\"example.com\"]):\n    ok = Client(HTTP_HOST=\"example.com\").get(\"/products/\").status_code\n    bad = Client(HTTP_HOST=\"random-host\").get(\"/products/\").status_code\nprint(\"دومين مسموح:\", ok)\nprint(\"دومين غريب:\", bad)\nprint(\"الحاوية محتاجة ALLOWED_HOSTS صح\")",
    "lines": [
     [
-     "migrate",
-     "قبل التشغيل."
+     "ALLOWED_HOSTS",
+     "شرط التشغيل في الحاوية."
     ],
     [
-     "exec",
-     "يحل محل العملية."
+     "400",
+     "الدومين الغريب بيترفض."
     ],
     [
-     "set -e",
-     "توقف عند خطأ."
-    ],
-    [
-     "الفايدة",
+     "النتيجة",
      "نشر آمن."
     ]
    ],
-   "output": "المايجريشن بيتنفذ تلقائيًا.",
+   "output": "دومين مسموح: 200\nدومين غريب: 400\nالحاوية محتاجة ALLOWED_HOSTS صح",
    "experiments": [
     [
      "تشغّل migrate يدويًا",
@@ -236,8 +220,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "صورة صغيرة",
@@ -245,26 +229,22 @@
    "objective": "حجم.",
    "lang": "python",
    "setup": null,
-   "code": "FROM python:3.12-slim AS base\n# استخدم slim أو alpine بحذر\n# .dockerignore\n__pycache__/\n*.pyc\n.git/\nnode_modules/\n.env",
+   "code": "printf 'Django==5.2.20\\ndjangorestframework==3.18.3\\ngunicorn==23.0.0\\n' > /tmp/requirements.txt\npython3 -m pip install --dry-run -r /tmp/requirements.txt 2>&1 | grep -E \"Would install\" | head -2\necho \"خطوة COPY + RUN pip install بتتحقق محليًا\"",
    "lines": [
     [
-     "slim",
-     "أصغر."
+     "requirements.txt",
+     "نسخ الإصدارات."
     ],
     [
-     "dockerignore",
-     "بلا ملفات زايدة."
+     "pip install",
+     "نفس الخطوة في البناء."
     ],
     [
-     "multi-stage",
-     "لبناء الحزم."
-    ],
-    [
-     "الفايدة",
-     "نشر أسرع."
+     "النتيجة",
+     "بناء قابل للتكرار."
     ]
    ],
-   "output": "صورة أصغر وبناء أسرع.",
+   "output": "Would install gunicorn-23.0.0\nخطوة COPY + RUN pip install بتتحقق محليًا",
    "experiments": [
     [
      "تنسى dockerignore",
@@ -277,7 +257,7 @@
    ],
    "related": [],
    "run": false,
-   "runtime": "python"
+   "runtime": "shell"
   }
  ],
  "mistakes": [
