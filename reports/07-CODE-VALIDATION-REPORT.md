@@ -1,6 +1,6 @@
 # Code example validation
 
-Generated: 2026-12-22T00:50:09.827Z
+Generated: 2026-12-22T00:52:30.808Z
 
 | metric | count |
 |---|---|
@@ -91,6 +91,12 @@ Generated: 2026-12-22T00:50:09.827Z
 - **skipped** django_roadmap/database_optimization/select_related example 3 (runtime django not executed here)
 - **skipped** django_roadmap/database_optimization/select_related example 4 (runtime django not executed here)
 - **skipped** django_roadmap/database_optimization/select_related example 5 (runtime django not executed here)
+- **skipped** django_roadmap/deployment_platforms/aws example 1 (runtime django not executed here)
+- **skipped** django_roadmap/deployment_platforms/aws example 2 (runtime django not executed here)
+- **skipped** django_roadmap/deployment_platforms/aws example 3 (runtime django not executed here)
+- **skipped** django_roadmap/deployment_platforms/aws example 5 (runtime django not executed here)
+- **skipped** django_roadmap/deployment_platforms/digitalocean example 3 (runtime django not executed here)
+- **skipped** django_roadmap/deployment_platforms/digitalocean example 5 (runtime django not executed here)
 - **skipped** django_roadmap/deployment_platforms/docker example 3 (runtime django not executed here)
 - **skipped** django_roadmap/deployment_platforms/docker example 4 (runtime django not executed here)
 - **skipped** django_roadmap/deployment_platforms/heroku example 4 (runtime django not executed here)
@@ -507,6 +513,11 @@ Generated: 2026-12-22T00:50:09.827Z
 - **skipped** django_roadmap/web_fundamentals/http_basics example 2 (runtime django not executed here)
 - **skipped** django_roadmap/web_fundamentals/http_basics example 3 (runtime django not executed here)
 - **skipped** django_roadmap/web_fundamentals/http_basics example 4 (runtime django not executed here)
+- **skipped** django_roadmap/web_servers/nginx example 3 (runtime django not executed here)
+- **skipped** django_roadmap/web_servers/nginx example 4 (runtime django not executed here)
+- **skipped** django_roadmap/web_servers/uwsgi example 2 (runtime django not executed here)
+- **skipped** django_roadmap/web_servers/uwsgi example 3 (runtime django not executed here)
+- **skipped** django_roadmap/web_servers/uwsgi example 4 (runtime django not executed here)
 - **skipped** django_roadmap/what_is_django/django_philosophy example 1 (runtime django not executed here)
 - **skipped** django_roadmap/what_is_django/django_philosophy example 2 (runtime django not executed here)
 - **skipped** django_roadmap/what_is_django/django_philosophy example 3 (runtime django not executed here)
