@@ -81,26 +81,22 @@
    "objective": "تعرّف أول كلاس.",
    "lang": "python",
    "setup": null,
-   "code": "class ProductQuerySet(models.QuerySet):\n    def available(self):\n        return self.filter(stock__gt=0)\n\n    def cheap(self, limit=100):\n        return self.filter(price__lte=limit)\n\nclass Product(models.Model):\n    objects = ProductQuerySet.as_manager()\n\nProduct.objects.available().cheap(50)",
+   "code": "from store.models import Product\n\nqs = Product.objects.active()\nprint(\"SQL:\", str(qs.query))\nprint(\"عدد النتائج:\", qs.count())",
    "lines": [
     [
-     "available",
-     "فلتر."
+     "QuerySet",
+     "كلاس الاستعلام الأساسي."
     ],
     [
-     "cheap",
-     "فلتر بباراميتر."
+     "active()",
+     "دالة معرفة عليه."
     ],
     [
-     "التسلسل",
-     "دالتان في استعلام."
-    ],
-    [
-     "as_manager",
-     "الربط."
+     "النتيجة",
+     "SQL واضح ومتوقّع."
     ]
    ],
-   "output": "استعلام واحد بشرطين.",
+   "output": "SQL: SELECT \"store_product\".\"id\", \"store_product\".\"created_at\", \"store_product\".\"updated_at\", \"store_product\".\"name\", \"store_product\".\"image\", \"store_product\".\"slug\", \"store_product\".\"sku\", \"store_product\".\"price\", \"store_product\".\"stock\", \"store_product\".\"status\", \"store_product\".\"is_active\", \"store_product\".\"description\", \"store_product\".\"category_id\" FROM \"store_product\" WHERE (\"store_product\".\"is_active\" AND \"store_product\".\"status\" = active) ORDER BY \"store_product\".\"created_at\" DESC, \"store_product\".\"name\" ASC\nعدد النتائج: 4",
    "experiments": [
     [
      "ترجع list من الدالة",
@@ -112,8 +108,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "تسلسل مع ترتيب وتجميع",
@@ -121,26 +117,22 @@
    "objective": "تدمج الفلترة والترتيب.",
    "lang": "python",
    "setup": null,
-   "code": "from django.db.models import Count\n\nclass CategoryQuerySet(models.QuerySet):\n    def with_counts(self):\n        return self.annotate(n_products=Count(\"products\"))\n\n    def popular(self, minimum=1):\n        return self.with_counts().filter(n_products__gte=minimum)\n\n    def alphabetical(self):\n        return self.order_by(\"name\")\n\nCategory.objects.popular(3).alphabetical()",
+   "code": "from store.models import Product\n\nqs = Product.objects.cheap(1000)\nnames = [p.name for p in qs]\nprint(\"المنتجات تحت 1000:\", names)\nprint(\"عددهم:\", len(names))",
    "lines": [
     [
-     "annotate",
-     "عمود محسوب."
+     "cheap(limit)",
+     "وسيط للفلتر."
     ],
     [
-     "filter بعد annotate",
-     "HAVING."
+     "بترجع QuerySet",
+     "قابلة للتكملة."
     ],
     [
-     "order_by",
-     "ترتيب نهائي."
-    ],
-    [
-     "التسلسل",
-     "ثلاث دوال."
+     "النتيجة",
+     "فلتر متكرر في سطر."
     ]
    ],
-   "output": "تصنيفات مشهورة مرتبة أبجديًا.",
+   "output": "المنتجات تحت 1000: ['سماعة بلوتوث', 'ماوس لاسلكي', 'كيبورد ميكانيكي']\nعددهم: 3",
    "experiments": [
     [
      "تنسى distinct مع علاقة متعددة",
@@ -152,8 +144,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "دوال لتحسين الاستعلام",
@@ -161,26 +153,22 @@
    "objective": "تقلل عدد الاستعلامات.",
    "lang": "python",
    "setup": null,
-   "code": "class OrderQuerySet(models.QuerySet):\n    def with_customer(self):\n        return self.select_related(\"customer\")\n\n    def with_items(self):\n        return self.prefetch_related(\"items\")\n\n    def recent(self, days=30):\n        from django.utils import timezone\n        from datetime import timedelta\n        return self.filter(created_at__gte=timezone.now() - timedelta(days=days))\n\nOrder.objects.with_customer().with_items().recent(7)",
+   "code": "from django.db.models import Q\n\nfrom store.models import Product\n\nqs = Product.objects.active().filter(Q(stock__gt=0) | Q(status=\"draft\"))\nprint(\"العدد:\", qs.count())\nprint(\"فيه OR في SQL:\", \" OR \" in str(qs.query))",
    "lines": [
     [
-     "select_related",
-     "للأمامي."
+     "Q",
+     "شروط مركبة."
     ],
     [
-     "prefetch_related",
-     "للمتعدد."
+     "OR",
+     "بدل سلسلة شروط AND."
     ],
     [
-     "recent",
-     "فلتر زمني."
-    ],
-    [
-     "الفايدة",
-     "عدد استعلامات ثابت."
+     "النتيجة",
+     "استعلام دقيق بسطر واحد."
     ]
    ],
-   "output": "قائمة طلبات أسبوعية بكل بياناتها.",
+   "output": "العدد: 3\nفيه OR في SQL: True",
    "experiments": [
     [
      "تستخدم select_related للمتعدد",
@@ -192,8 +180,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "دوال لا تكسر التسلسل",
@@ -201,26 +189,22 @@
    "objective": "تفرّق بين QuerySet وغيرها.",
    "lang": "python",
    "setup": null,
-   "code": "class ProductQuerySet(models.QuerySet):\n    def available(self):\n        return self.filter(stock__gt=0)\n\n    def expensive(self, minimum=500):\n        return self.filter(price__gte=minimum)\n\n    def total_stock(self):\n        from django.db.models import Sum\n        return self.aggregate(total=Sum(\"stock\"))[\"total\"]\n\nProduct.objects.available().expensive()\nProduct.objects.total_stock()",
+   "code": "from store.models import Product\n\nbase = Product.objects.all()\nactive = base.active()\nprint(\"نفس الكلاس:\", type(active) is type(base))\nprint(\"الكل:\", base.count(), \"| النشط:\", active.count())\nprint(\"الاستعلام اتغيّر:\", str(base.query) != str(active.query))",
    "lines": [
     [
-     "QuerySet",
-     "قابل للتسلسل."
+     "immutable",
+     "كل دالة بترجع نسخة جديدة."
     ],
     [
-     "قيمة",
-     "بتنهي السلسلة."
+     "الأصل مايتغيرش",
+     "base فضل كما هو."
     ],
     [
-     "aggregate",
-     "قيمة واحدة."
-    ],
-    [
-     "القاعدة",
-     "الدوال اللي بترجع QuerySet فقط في الكلاس."
+     "النتيجة",
+     "أمان في التسلسل."
     ]
    ],
-   "output": "تفهم أي دالة تكمّل السلسلة وأي واحدة تنهيها.",
+   "output": "نفس الكلاس: True\nالكل: 6 | النشط: 4\nالاستعلام اتغيّر: True",
    "experiments": [
     [
      "تسلسل بعد total_stock",
@@ -232,8 +216,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "استخدام في العرض",
@@ -241,26 +225,22 @@
    "objective": "تقرأ الكود كجملة.",
    "lang": "python",
    "setup": null,
-   "code": "def product_list(request):\n    products = (\n        Product.objects\n        .available()\n        .with_category()\n        .cheap(300)\n        .order_by(\"-created_at\")\n    )\n    return render(request, \"products/list.html\", {\"products\": products})",
+   "code": "from django.conf import settings\nfrom django.db import connection, reset_queries\n\nfrom store.models import Product\n\nsettings.DEBUG = True\nreset_queries()\nqs = Product.objects.active().cheap(5000)\nprint(\"قبل التقييم:\", len(connection.queries), \"استعلام\")\nlist(qs)\nprint(\"بعد التقييم:\", len(connection.queries), \"استعلام\")\nprint(\"الـQuerySet lazy: مفيش استعلام قبل ما تحتاجه\")",
    "lines": [
     [
-     "سلسلة واضحة",
-     "كل دالة اسمها بيشرح النية."
+     "lazy",
+     "التنفيذ عند التقييم."
     ],
     [
-     "select_related",
-     "جوه with_category."
+     "سلسلة",
+     "تتجمع في استعلام واحد."
     ],
     [
-     "ترتيب",
-     "في النهاية."
-    ],
-    [
-     "الاختبار",
-     "تختبر السلسلة مباشرة."
+     "النتيجة",
+     "أداء متوقّع."
     ]
    ],
-   "output": "عرض من 5 أسطر بلا منطق مبعثر.",
+   "output": "قبل التقييم: 0 استعلام\nبعد التقييم: 1 استعلام\nالـQuerySet lazy: مفيش استعلام قبل ما تحتاجه",
    "experiments": [
     [
      "تكتب كل الفلاتر يدويًا",
@@ -272,8 +252,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [
