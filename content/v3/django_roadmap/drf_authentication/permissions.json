@@ -85,26 +85,22 @@
    "objective": "أول استخدام.",
    "lang": "python",
    "setup": null,
-   "code": "class MeView(APIView):\n    permission_classes = [IsAuthenticated]\n\n    def get(self, request):\n        return Response({\"user\": request.user.username})",
+   "code": "from django.contrib.auth import get_user_model\nfrom rest_framework.permissions import IsAuthenticated\nfrom rest_framework.response import Response\nfrom rest_framework.test import APIRequestFactory, force_authenticate\nfrom rest_framework.views import APIView\n\n\nclass MeView(APIView):\n    permission_classes = [IsAuthenticated]\n\n    def get(self, request):\n        return Response({\"username\": request.user.username})\n\n\nrf = APIRequestFactory()\nreq = rf.get(\"/api/me/\")\nprint(\"زائر:\", MeView.as_view()(req).status_code)\n\nreq2 = rf.get(\"/api/me/\")\nforce_authenticate(req2, user=get_user_model().objects.get(username=\"sara\"))\nprint(\"مسجل:\", MeView.as_view()(req2).status_code)",
    "lines": [
     [
      "IsAuthenticated",
-     "مسجل فقط."
+     "شرط الدخول."
     ],
     [
-     "بلا تسجيل",
-     "401."
+     "403",
+     "رفض الزائر."
     ],
     [
-     "الفايدة",
-     "حماية سريعة."
-    ],
-    [
-     "الحذر",
-     "مفيش تحقق صف."
+     "النتيجة",
+     "حماية مركزية للنقطة."
     ]
    ],
-   "output": "endpoint للمستخدم الحالي.",
+   "output": "زائر: 403\nمسجل: 200",
    "experiments": [
     [
      "تستخدم AllowAny",
@@ -116,8 +112,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "قراءة عامة وكتابة للمسجلين",
@@ -125,26 +121,22 @@
    "objective": "شائع جدًا.",
    "lang": "python",
    "setup": null,
-   "code": "class ProductViewSet(viewsets.ModelViewSet):\n    queryset = Product.objects.filter(is_published=True)\n    serializer_class = ProductSerializer\n    permission_classes = [IsAuthenticatedOrReadOnly]",
+   "code": "from django.contrib.auth import get_user_model\nfrom rest_framework.permissions import IsAdminUser\nfrom rest_framework.response import Response\nfrom rest_framework.test import APIRequestFactory, force_authenticate\nfrom rest_framework.views import APIView\n\n\nclass StaffView(APIView):\n    permission_classes = [IsAdminUser]\n\n    def get(self, request):\n        return Response({\"ok\": True})\n\n\nUser = get_user_model()\nrf = APIRequestFactory()\nfor name in [\"mahmoud\", \"admin\"]:\n    user = User.objects.get(username=name)\n    req = rf.get(\"/api/staff/\")\n    force_authenticate(req, user=user)\n    print(name, \"is_staff:\", user.is_staff, \"→\", StaffView.as_view()(req).status_code)",
    "lines": [
     [
-     "GET",
-     "مسموح للجميع."
+     "IsAdminUser",
+     "للمشرفين بس."
     ],
     [
-     "POST",
-     "مسجل فقط."
+     "is_staff",
+     "المصدر الحقيقي للقرار."
     ],
     [
-     "الفايدة",
-     "كتالوج عام."
-    ],
-    [
-     "الحذر",
-     "DELETE يحتاج صلاحية."
+     "النتيجة",
+     "تفريق واضح بين المستخدمين."
     ]
    ],
-   "output": "قراءة للجميع وكتابة للمسجلين.",
+   "output": "mahmoud is_staff: False → 403\nadmin is_staff: True → 200",
    "experiments": [
     [
      "تنسى الحذف",
@@ -156,8 +148,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "صلاحية ملكية",
@@ -165,26 +157,22 @@
    "objective": "تحمي الصفوف.",
    "lang": "python",
    "setup": null,
-   "code": "class IsOwner(BasePermission):\n    def has_object_permission(self, request, view, obj):\n        return obj.owner_id == request.user.id\n\nclass NoteDetail(generics.RetrieveUpdateDestroyAPIView):\n    queryset = Note.objects.all()\n    serializer_class = NoteSerializer\n    permission_classes = [IsAuthenticated, IsOwner]",
+   "code": "from django.contrib.auth import get_user_model\nfrom rest_framework.permissions import BasePermission\nfrom rest_framework.response import Response\nfrom rest_framework.test import APIRequestFactory, force_authenticate\nfrom rest_framework.views import APIView\n\n\nclass HasVerifiedEmail(BasePermission):\n    message = \"لازم تأكد بريدك الأول\"\n\n    def has_permission(self, request, view):\n        return bool(request.user and request.user.email)\n\n\nclass ReportsView(APIView):\n    permission_classes = [HasVerifiedEmail]\n\n    def get(self, request):\n        return Response({\"ok\": True})\n\n\nUser = get_user_model()\nrf = APIRequestFactory()\nu = User.objects.get(username=\"sara\")\nreq = rf.get(\"/api/reports/\")\nforce_authenticate(req, user=u)\nprint(\"بإيميل:\", ReportsView.as_view()(req).status_code)\n\nu.email = \"\"\nu.save()\nreq2 = rf.get(\"/api/reports/\")\nforce_authenticate(req2, user=u)\nresp = ReportsView.as_view()(req2)\nprint(\"بدون إيميل:\", resp.status_code, \"|\", resp.data)\nu.email = \"sara@nour.example\"\nu.save()",
    "lines": [
     [
-     "has_object_permission",
-     "الصف."
+     "BasePermission",
+     "قاعدة خاصة بمشروعك."
     ],
     [
-     "get_object",
-     "بينادي التحقق."
+     "has_permission",
+     "قرار على مستوى الـview."
     ],
     [
      "النتيجة",
-     "403 لغير المالك."
-    ],
-    [
-     "الحذر",
-     "الفلترة أفضل."
+     "رسالة رفض مفهومة."
     ]
    ],
-   "output": "المالك فقط يعدّل الملاحظة.",
+   "output": "بإيميل: 200\nبدون إيميل: 403 | {'detail': ErrorDetail(string='لازم تأكد بريدك الأول', code='permission_denied')}",
    "experiments": [
     [
      "تستخدم get مباشرة",
@@ -196,8 +184,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "صلاحية لكل عملية",
@@ -205,26 +193,22 @@
    "objective": "get_permissions.",
    "lang": "python",
    "setup": null,
-   "code": "class OrderViewSet(viewsets.ModelViewSet):\n    def get_permissions(self):\n        if self.action in (\"list\", \"retrieve\"):\n            return [IsAuthenticated()]\n        if self.action == \"destroy\":\n            return [IsAdminUser()]\n        return [IsAuthenticated(), IsOwner()]",
+   "code": "from django.contrib.auth import get_user_model\nfrom rest_framework.permissions import BasePermission, IsAuthenticated\nfrom rest_framework.response import Response\nfrom rest_framework.test import APIRequestFactory, force_authenticate\nfrom rest_framework.views import APIView\n\nfrom store.models import Order\n\n\nclass IsOrderOwner(BasePermission):\n    def has_object_permission(self, request, view, obj):\n        return obj.customer.user_id == request.user.id\n\n\nclass OrderDetailView(APIView):\n    permission_classes = [IsAuthenticated, IsOrderOwner]\n\n    def get(self, request, pk):\n        order = Order.objects.get(pk=pk)\n        self.check_object_permissions(request, order)\n        return Response({\"number\": order.number})\n\n\nUser = get_user_model()\nrf = APIRequestFactory()\nmine = Order.objects.filter(customer__user__username=\"sara\").first()\nother = Order.objects.exclude(customer__user__username=\"sara\").first()\n\nreq = rf.get(\"/api/orders/\")\nforce_authenticate(req, user=User.objects.get(username=\"sara\"))\nprint(\"طلبي:\", OrderDetailView.as_view()(req, pk=mine.pk).status_code)\n\nreq2 = rf.get(\"/api/orders/\")\nforce_authenticate(req2, user=User.objects.get(username=\"sara\"))\nprint(\"طلب غيري:\", OrderDetailView.as_view()(req2, pk=other.pk).status_code)",
    "lines": [
     [
-     "list",
-     "مسجل."
+     "has_object_permission",
+     "قرار على الصف نفسه."
     ],
     [
-     "destroy",
-     "مشرف."
+     "check_object_permissions",
+     "لازم تتنادى يدويًا."
     ],
     [
-     "تعديل",
-     "مالك."
-    ],
-    [
-     "الفايدة",
-     "تحكم دقيق."
+     "النتيجة",
+     "كل مستخدم يشوف بياناته بس."
     ]
    ],
-   "output": "صلاحيات مختلفة لكل عملية.",
+   "output": "طلبي: 200\nطلب غيري: 403",
    "experiments": [
     [
      "تستخدم صلاحية واحدة",
@@ -236,8 +220,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "الفرق بين 401 و403",
@@ -245,26 +229,22 @@
    "objective": "تشخيص.",
    "lang": "python",
    "setup": null,
-   "code": "# 401 Unauthorized  → مش مسجل دخول أو توكن غير صالح\n# 403 Forbidden     → مسجل لكن مش مسموح\n\n# في DRF: IsAuthenticated بترجع 401، وIsOwner بترجع 403",
+   "code": "from rest_framework.permissions import SAFE_METHODS, BasePermission\n\n\nclass IsOwnerOrReadOnly(BasePermission):\n    def has_object_permission(self, request, view, obj):\n        if request.method in SAFE_METHODS:\n            return True\n        return obj.customer.user_id == request.user.id\n\n\nclass Customer:\n    user_id = 2\n\n\nclass Order:\n    customer = Customer()\n\n\nclass Req:\n    method = \"GET\"\n    user = type(\"U\", (), {\"id\": 2})()\n\n\np = IsOwnerOrReadOnly()\nprint(\"قراءة لأي حد:\", p.has_object_permission(Req(), None, Order()))\nReq.method = \"DELETE\"\nprint(\"حذف لصاحب الطلب:\", p.has_object_permission(Req(), None, Order()))\nReq.user = type(\"U\", (), {\"id\": 9})()\nprint(\"حذف لغيره:\", p.has_object_permission(Req(), None, Order()))",
    "lines": [
     [
-     "401",
-     "مصادقة."
+     "SAFE_METHODS",
+     "GET/HEAD/OPTIONS للكل."
     ],
     [
-     "403",
-     "صلاحية."
+     "التعديل",
+     "لصاحب الصف بس."
     ],
     [
-     "الفايدة",
-     "تشخيص أسرع."
-    ],
-    [
-     "الحذر",
-     "لا تكشف وجود الصف."
+     "النتيجة",
+     "قاعدة واحدة لكل الـviews."
     ]
    ],
-   "output": "الفرق بيوفر وقت في الديباج.",
+   "output": "قراءة لأي حد: True\nحذف لصاحب الطلب: True\nحذف لغيره: False",
    "experiments": [
     [
      "ترجع 403 للجميع",
@@ -276,8 +256,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [
