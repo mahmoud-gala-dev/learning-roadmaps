@@ -85,26 +85,22 @@
    "objective": "تشخيص.",
    "lang": "python",
    "setup": null,
-   "code": "from django.test.utils import CaptureQueriesContext\nfrom django.db import connection\n\nwith CaptureQueriesContext(connection) as ctx:\n    for product in Product.objects.all():\n        _ = product.category.name\n\nprint(\"عدد الاستعلامات:\", len(ctx))",
+   "code": "from django.conf import settings\nfrom django.db import connection, reset_queries\n\nfrom store.models import Product\n\nsettings.DEBUG = True\nreset_queries()\nrows = list(Product.objects.all())\nfor p in rows:\n    p.category.name\nprint(\"بدون select_related:\", len(connection.queries), \"استعلام لـ\", len(rows), \"منتج\")",
    "lines": [
     [
      "N+1",
-     "استعلام لكل صف."
+     "استعلام لكل منتج."
     ],
     [
-     "Capture",
-     "قياس."
+     "connection.queries",
+     "العدد الحقيقي للاستعلامات."
     ],
     [
-     "الرقم",
-     "يكبر خطيًا."
-    ],
-    [
-     "الفايدة",
-     "دليل."
+     "النتيجة",
+     "المشكلة ظاهرة بالرقم."
     ]
    ],
-   "output": "العدد = عدد المنتجات + 1.",
+   "output": "بدون select_related: 7 استعلام لـ 6 منتج",
    "experiments": [
     [
      "تقيس بعد التحسين",
@@ -116,8 +112,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "الإصلاح",
@@ -125,26 +121,22 @@
    "objective": "JOIN.",
    "lang": "python",
    "setup": null,
-   "code": "products = Product.objects.select_related(\"category\").all()\n\nwith CaptureQueriesContext(connection) as ctx:\n    for product in products:\n        _ = product.category.name\n\nprint(\"عدد الاستعلامات:\", len(ctx))",
+   "code": "from django.conf import settings\nfrom django.db import connection, reset_queries\n\nfrom store.models import Product\n\nsettings.DEBUG = True\nreset_queries()\nrows = list(Product.objects.select_related(\"category\"))\nfor p in rows:\n    p.category.name\nprint(\"مع select_related:\", len(connection.queries), \"استعلام لـ\", len(rows), \"منتج\")",
    "lines": [
     [
      "select_related",
-     "JOIN."
+     "JOIN في نفس الاستعلام."
+    ],
+    [
+     "Foreign Key",
+     "مناسب للعلاقات one."
     ],
     [
      "النتيجة",
-     "استعلام واحد."
-    ],
-    [
-     "الفايدة",
-     "أسرع بكتير."
-    ],
-    [
-     "الحذر",
-     "بيزيد عرض الصفوف."
+     "استعلام واحد بدل N+1."
     ]
    ],
-   "output": "استعلام واحد بدل مئات.",
+   "output": "مع select_related: 1 استعلام لـ 6 منتج",
    "experiments": [
     [
      "تستخدمه مع ManyToMany",
@@ -156,8 +148,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "علاقة متداخلة",
@@ -165,26 +157,22 @@
    "objective": "سلسلة.",
    "lang": "python",
    "setup": null,
-   "code": "Product.objects.select_related(\"category__parent\", \"created_by\")",
+   "code": "from django.conf import settings\nfrom django.db import connection, reset_queries\n\nfrom store.models import OrderItem\n\nsettings.DEBUG = True\nreset_queries()\nitems = list(OrderItem.objects.all()[:5])\nfor it in items:\n    it.product.name\nprint(\"بدون select_related:\", len(connection.queries), \"استعلام\")",
    "lines": [
     [
-     "__",
-     "تسلسل."
+     "علاقة عميقة",
+     "عنصر → منتج."
     ],
     [
-     "أكثر من علاقة",
-     "مفصولة بفاصلة."
+     "حلقة",
+     "كل عنصر بيجيب منتجه."
     ],
     [
-     "الفايدة",
-     "كل العلاقات."
-    ],
-    [
-     "الحذر",
-     "JOIN كبير."
+     "النتيجة",
+     "تكلفة بتزيد مع عدد الصفوف."
     ]
    ],
-   "output": "جلب الفئة وأب الفئة والمنشئ.",
+   "output": "بدون select_related: 6 استعلام",
    "experiments": [
     [
      "تستخدم اسم حقل خطأ",
@@ -196,8 +184,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "اختبار العدد",
@@ -205,26 +193,18 @@
    "objective": "حماية من التراجع.",
    "lang": "python",
    "setup": null,
-   "code": "from django.test import TestCase\n\nclass ProductQueryTest(TestCase):\n    def test_list_queries(self):\n        with self.assertNumQueries(2):\n            products = list(Product.objects.select_related(\"category\"))\n            for p in products:\n                _ = p.category.name",
+   "code": "from django.conf import settings\nfrom django.db import connection, reset_queries\n\nfrom store.models import OrderItem\n\nsettings.DEBUG = True\nreset_queries()\nitems = list(OrderItem.objects.select_related(\"product\", \"order\")[:5])\nfor it in items:\n    it.product.name\n    it.order.number\nprint(\"مع select_related لعلاقتين:\", len(connection.queries), \"استعلام\")",
    "lines": [
     [
-     "assertNumQueries",
-     "حد ثابت."
+     "أكتر من علاقة",
+     "كلهم في نفس الاستعلام."
     ],
     [
-     "الرقم",
-     "2."
-    ],
-    [
-     "الفايدة",
-     "منع التراجع."
-    ],
-    [
-     "الحذر",
-     "رقم هش."
+     "النتيجة",
+     "استعلام واحد لكل الصفحة."
     ]
    ],
-   "output": "اختبار بيمنع رجوع N+1.",
+   "output": "مع select_related لعلاقتين: 1 استعلام",
    "experiments": [
     [
      "تشيل select_related",
@@ -236,8 +216,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "حدود select_related",
@@ -245,26 +225,22 @@
    "objective": "متى لا يصلح.",
    "lang": "python",
    "setup": null,
-   "code": "# لا يصلح مع ManyToMany أو reverse FK\n# Product.objects.select_related(\"tags\")  ← خطأ\n\n# الصح\nProduct.objects.prefetch_related(\"tags\")",
+   "code": "from django.conf import settings\nfrom django.db import connection, reset_queries\n\nfrom store.models import Product\n\nsettings.DEBUG = True\nreset_queries()\nrows = list(Product.objects.select_related(\"category\").only(\"name\", \"price\", \"category__name\"))\nprint(\"عدد الاستعلامات:\", len(connection.queries))\nprint(\"الحقول المسحوبة:\", sorted(rows[0].__dict__.keys())[:5])\nprint(\"only() بيقلل البيانات، وselect_related بيقلل الاستعلامات\")",
    "lines": [
     [
-     "ForeignKey",
-     "select_related."
+     "only()",
+     "بيحدد الحقول المطلوبة."
     ],
     [
-     "ManyToMany",
-     "prefetch_related."
+     "select_related",
+     "بيقلل عدد الاستعلامات."
     ],
     [
-     "reverse FK",
-     "prefetch_related."
-    ],
-    [
-     "الفايدة",
-     "أداة صحيحة."
+     "النتيجة",
+     "تحسينين مختلفين لهدفين مختلفين."
     ]
    ],
-   "output": "الاختيار حسب نوع العلاقة.",
+   "output": "عدد الاستعلامات: 1\nالحقول المسحوبة: ['_state', 'category_id', 'id', 'name', 'price']\nonly() بيقلل البيانات، وselect_related بيقلل الاستعلامات",
    "experiments": [
     [
      "تستخدمه مع M2M",
@@ -276,8 +252,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [

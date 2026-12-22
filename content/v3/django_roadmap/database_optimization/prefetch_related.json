@@ -85,26 +85,22 @@
    "objective": "أول خطوة.",
    "lang": "python",
    "setup": null,
-   "code": "products = Product.objects.prefetch_related(\"tags\")",
+   "code": "from django.conf import settings\nfrom django.db import connection, reset_queries\n\nfrom store.models import Order\n\nsettings.DEBUG = True\nreset_queries()\norders = list(Order.objects.all())\nfor o in orders:\n    list(o.items.all())\nprint(\"بدون prefetch:\", len(connection.queries), \"استعلام لـ\", len(orders), \"طلب\")",
    "lines": [
     [
-     "tags",
-     "ManyToMany."
+     "many علاقة",
+     "select_related مش هينفع."
     ],
     [
-     "استعلامان",
-     "الأصل والعلاقة."
+     "N+1",
+     "استعلام لكل طلب."
     ],
     [
-     "الفايدة",
-     "بلا N+1."
-    ],
-    [
-     "الحذر",
-     "لا يصلح لـFK؟ يصلح لكن select أفضل."
+     "النتيجة",
+     "المشكلة ظاهرة بالرقم."
     ]
    ],
-   "output": "كل وسوم المنتجات في استعلام واحد.",
+   "output": "بدون prefetch: 4 استعلام لـ 3 طلب",
    "experiments": [
     [
      "تنسى prefetch",
@@ -116,8 +112,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "Prefetch بفلتر",
@@ -125,26 +121,22 @@
    "objective": "تخصيص.",
    "lang": "python",
    "setup": null,
-   "code": "from django.db.models import Prefetch\n\nproducts = Product.objects.prefetch_related(\n    Prefetch(\"reviews\", queryset=Review.objects.filter(is_approved=True), to_attr=\"ok_reviews\")\n)",
+   "code": "from django.conf import settings\nfrom django.db import connection, reset_queries\n\nfrom store.models import Order\n\nsettings.DEBUG = True\nreset_queries()\norders = list(Order.objects.prefetch_related(\"items\"))\nfor o in orders:\n    list(o.items.all())\nprint(\"مع prefetch_related:\", len(connection.queries), \"استعلام\")",
    "lines": [
     [
-     "Prefetch",
-     "كائن."
+     "prefetch_related",
+     "استعلامين: الطلبات والعناصر."
     ],
     [
-     "queryset",
-     "مفلتر."
+     "many",
+     "مناسب للعلاقات المتعددة."
     ],
     [
-     "to_attr",
-     "خاصية."
-    ],
-    [
-     "الفايدة",
-     "بيانات أقل."
+     "النتيجة",
+     "عدد ثابت مهما زادت الطلبات."
     ]
    ],
-   "output": "كل منتج ومعه مراجعاته المعتمدة.",
+   "output": "مع prefetch_related: 2 استعلام",
    "experiments": [
     [
      "تنسى to_attr",
@@ -156,8 +148,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "علاقة عكسية",
@@ -165,26 +157,22 @@
    "objective": "أبناء.",
    "lang": "python",
    "setup": null,
-   "code": "categories = Category.objects.prefetch_related(\"products\")\n\nfor c in categories:\n    print(c.name, c.products.count())",
+   "code": "from django.conf import settings\nfrom django.db import connection, reset_queries\n\nfrom store.models import Order\n\nsettings.DEBUG = True\nreset_queries()\norders = list(Order.objects.prefetch_related(\"items__product\", \"customer\"))\nfor o in orders:\n    o.customer.name\n    for it in o.items.all():\n        it.product.name\nprint(\"prefetch متداخل:\", len(connection.queries), \"استعلام\")",
    "lines": [
     [
-     "reverse FK",
-     "products."
+     "items__product",
+     "مستوى تاني من العلاقات."
     ],
     [
-     "الوصول",
-     "بلا استعلام."
+     "customer",
+     "علاقة one بتتجاب معاهم."
     ],
     [
-     "count",
-     "من الذاكرة؟"
-    ],
-    [
-     "الحذر",
-     "count ممكن يعمل استعلام."
+     "النتيجة",
+     "صفحة كاملة بعدد استعلامات صغير."
     ]
    ],
-   "output": "كل فئة وعدد منتجاتها.",
+   "output": "prefetch متداخل: 4 استعلام",
    "experiments": [
     [
      "تستخدم filter على products",
@@ -196,8 +184,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "قياس الفرق",
@@ -205,26 +193,22 @@
    "objective": "أرقام.",
    "lang": "python",
    "setup": null,
-   "code": "from django.test.utils import CaptureQueriesContext\nfrom django.db import connection\n\nwith CaptureQueriesContext(connection) as ctx:\n    for p in Product.objects.prefetch_related(\"tags\"):\n        _ = [t.name for t in p.tags.all()]\n\nprint(len(ctx))",
+   "code": "from django.conf import settings\nfrom django.db import connection, reset_queries\nfrom django.db.models import Prefetch\n\nfrom store.models import Order, OrderItem\n\nsettings.DEBUG = True\nreset_queries()\nexpensive = Prefetch(\"items\", queryset=OrderItem.objects.filter(quantity__gte=2), to_attr=\"big_items\")\norders = list(Order.objects.prefetch_related(expensive))\nfor o in orders:\n    print(o.number, \"| عناصر بكمية 2+:\", len(o.big_items))\nprint(\"الاستعلامات:\", len(connection.queries))",
    "lines": [
     [
-     "بلا prefetch",
-     "N+1."
+     "Prefetch",
+     "بتحكم في الاستعلام الجوّاني."
     ],
     [
-     "مع prefetch",
-     "2."
+     "to_attr",
+     "نتيجة منفصلة جاهزة."
     ],
     [
-     "القياس",
-     "دليل."
-    ],
-    [
-     "الفايدة",
-     "تحسين مثبت."
+     "النتيجة",
+     "بيانات مفلترة بدون كود زيادة."
     ]
    ],
-   "output": "استعلامان بدل مئات.",
+   "output": "ORD-1003 | عناصر بكمية 2+: 1\nORD-1002 | عناصر بكمية 2+: 1\nORD-1001 | عناصر بكمية 2+: 1\nالاستعلامات: 2",
    "experiments": [
     [
      "تقيس قبل",
@@ -236,8 +220,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "الفخ: الفلترة بعد الجلب",
@@ -245,26 +229,22 @@
    "objective": "خطأ شائع.",
    "lang": "python",
    "setup": null,
-   "code": "# خطأ: الفلترة بتلغي الـ prefetch\nfor p in products:\n    active = [t for t in p.tags.filter(is_active=True)]   # استعلام جديد\n\n# صح: افلتر في Prefetch\nPrefetch(\"tags\", queryset=Tag.objects.filter(is_active=True), to_attr=\"active_tags\")",
+   "code": "from django.conf import settings\nfrom django.db import connection, reset_queries\n\nfrom store.models import Order\n\nsettings.DEBUG = True\nreset_queries()\norders = list(Order.objects.prefetch_related(\"items\"))\ncounts = [len(o.items.all()) for o in orders]\nprint(\"عدد الطلبات:\", len(orders), \"| مجموع العناصر:\", sum(counts))\nprint(\"الاستعلامات:\", len(connection.queries))\nprint(\"عدد ثابت مهما كان عدد الطلبات\")",
    "lines": [
     [
-     "filter بعد الجلب",
-     "استعلام."
+     "عدد ثابت",
+     "استعلامان للكل."
     ],
     [
-     "Prefetch",
-     "استعلام واحد."
+     "بلا N+1",
+     "الأداء مستقر مع النمو."
     ],
     [
      "النتيجة",
-     "أداء."
-    ],
-    [
-     "الفايدة",
-     "تجنب الفخ."
+     "صفحة قابلة للتوسّع."
     ]
    ],
-   "output": "الفلترة جوه Prefetch لا بعده.",
+   "output": "عدد الطلبات: 3 | مجموع العناصر: 5\nالاستعلامات: 2\nعدد ثابت مهما كان عدد الطلبات",
    "experiments": [
     [
      "تفلتر في القالب",
@@ -276,8 +256,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [
