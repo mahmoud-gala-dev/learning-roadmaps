@@ -81,26 +81,22 @@
    "objective": "أول إشارة مخصصة.",
    "lang": "python",
    "setup": null,
-   "code": "from django.dispatch import Signal\n\norder_shipped = Signal()\n\ndef ship_order(order):\n    order.status = \"shipped\"\n    order.save()\n    order_shipped.send(sender=order.__class__, order=order)",
+   "code": "from django.dispatch import Signal, receiver\n\norder_shipped = Signal()\nlog = []\n\n\n@receiver(order_shipped)\ndef notify_customer(sender, order, **kwargs):\n    log.append(f\"إشعار للطلب {order}\")\n\n\ndef ship_order(order):\n    order_shipped.send(sender=ship_order, order=order)\n    return \"اتشحن\"\n\n\nprint(ship_order(\"ORD-1\"))\nprint(\"النداءات:\", log)",
    "lines": [
     [
-     "Signal",
-     "التعريف."
+     "Signal()",
+     "إشارة خاصة بمشروعك."
     ],
     [
      "send",
-     "الإرسال."
+     "بتبلّغ كل المستقبلين."
     ],
     [
-     "sender",
-     "المرسل."
-    ],
-    [
-     "الفايدة",
-     "حدث واضح."
+     "النتيجة",
+     "مكوّنات منفصلة بتتفاعل."
     ]
    ],
-   "output": "إشعار عند شحن الطلب.",
+   "output": "اتشحن\nالنداءات: ['إشعار للطلب ORD-1']",
    "experiments": [
     [
      "ترسل بدون sender",
@@ -112,8 +108,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "الاستقبال",
@@ -121,26 +117,22 @@
    "objective": "تربط مستقبلًا.",
    "lang": "python",
    "setup": null,
-   "code": "@receiver(order_shipped)\ndef notify_customer(sender, order, **kwargs):\n    send_mail(\"تم الشحن\", f\"طلبك {order.number} في الطريق\", \"shop@example.com\", [order.customer.email])",
+   "code": "from django.core import mail\nfrom django.dispatch import Signal, receiver\nfrom django.test import override_settings\n\npayment_done = Signal()\n\n\n@receiver(payment_done)\ndef email_receipt(sender, order, **kwargs):\n    mail.send_mail(\"إيصال الدفع\", f\"تم دفع الطلب {order}\", \"shop@nour.example\", [\"customer@example.com\"])\n\n\nwith override_settings(EMAIL_BACKEND=\"django.core.mail.backends.locmem.EmailBackend\"):\n    payment_done.send(sender=None, order=\"ORD-7\")\n    print(\"عدد الإيميلات:\", len(mail.outbox))\n    print(\"الموضوع:\", mail.outbox[0].subject)",
    "lines": [
     [
-     "@receiver",
-     "الربط."
+     "receiver",
+     "بيستقبل وبيبعت إيميل."
     ],
     [
-     "kwargs",
-     "بقية الوسائط."
+     "send",
+     "بيتنفّذ في نفس الطلب."
     ],
     [
-     "الفايدة",
-     "فصل المكوّنات."
-    ],
-    [
-     "الحذر",
-     "البريد داخل الطلب."
+     "النتيجة",
+     "إشعار تلقائي بعد الدفع."
     ]
    ],
-   "output": "العميل بياخد بريد عند الشحن.",
+   "output": "عدد الإيميلات: 1\nالموضوع: إيصال الدفع",
    "experiments": [
     [
      "تنسى **kwargs",
@@ -152,8 +144,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "send_robust",
@@ -161,26 +153,22 @@
    "objective": "تستمر عند الخطأ.",
    "lang": "python",
    "setup": null,
-   "code": "from django.dispatch import receiver\n\n@receiver(order_shipped)\ndef broken_receiver(sender, **kwargs):\n    raise ValueError(\"مستقبل فيه خطأ\")\n\n# في الكود\nresponses = order_shipped.send_robust(sender=Order, order=order)\nfor receiver_fn, response in responses:\n    if isinstance(response, Exception):\n        logger.error(\"receiver failed: %s\", response)",
+   "code": "from django.dispatch import Signal, receiver\n\nrisky = Signal()\n\n\n@receiver(risky)\ndef broken(sender, **kwargs):\n    raise ValueError(\"الخدمة الخارجية وقعت\")\n\n\ntry:\n    risky.send(sender=None)\nexcept ValueError as e:\n    print(\"send:\", type(e).__name__, \"|\", e)\n\nresult = risky.send_robust(sender=None)\nprint(\"send_robust رجّع:\", len(result), \"نتيجة\")\nprint(\"النوع:\", type(result[0][1]).__name__)",
    "lines": [
     [
+     "send",
+     "خطأ المستقبل بيوقف الطلب."
+    ],
+    [
      "send_robust",
-     "بيستمر."
+     "بيرجع الأخطاء بدل ما يرميها."
     ],
     [
-     "responses",
-     "قائمة نتائج."
-    ],
-    [
-     "Exception",
-     "خطأ محفوظ."
-    ],
-    [
-     "الفايدة",
-     "مرونة."
+     "النتيجة",
+     "تختار السلوك المناسب."
     ]
    ],
-   "output": "حدث واحد ومستقبل فاشل مايوقفش العملية.",
+   "output": "send: ValueError | الخدمة الخارجية وقعت\nsend_robust رجّع: 1 نتيجة\nالنوع: ValueError",
    "experiments": [
     [
      "تستخدم send",
@@ -192,8 +180,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "توثيق الوسائط",
@@ -201,26 +189,22 @@
    "objective": "تمنع الكسر.",
    "lang": "python",
    "setup": null,
-   "code": "# events.py\n# payment_completed\n# sender: Payment class\n# kwargs: order (Order), amount (Decimal), method (str)\npayment_completed = Signal()",
+   "code": "from django.dispatch import Signal, receiver\n\nstock_low = Signal()\ncalls = []\n\n\n@receiver(stock_low, sender=\"store.Product\")\ndef for_product(sender, **kwargs):\n    calls.append(\"product\")\n\n\n@receiver(stock_low)\ndef for_anything(sender, **kwargs):\n    calls.append(\"any\")\n\n\nstock_low.send(sender=\"store.Product\")\nstock_low.send(sender=\"store.Order\")\nprint(\"النداءات:\", calls)",
    "lines": [
     [
-     "التوثيق",
-     "عقد الإشارة."
+     "sender",
+     "بيحدد مصدر الإشارة."
     ],
     [
-     "الأسماء",
-     "ثابتة."
+     "receiver بدون sender",
+     "بيستقبل الكل."
     ],
     [
-     "التغيير",
-     "بحذر."
-    ],
-    [
-     "الفايدة",
-     "مستقبلات آمنة."
+     "النتيجة",
+     "توصيل دقيق للأحداث."
     ]
    ],
-   "output": "أي مطوّر يعرف الوسائط المتاحة.",
+   "output": "النداءات: ['product', 'any', 'any']",
    "experiments": [
     [
      "تغيّر اسم وسيط",
@@ -232,8 +216,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "بدائل الإشارة",
@@ -241,26 +225,22 @@
    "objective": "تقارن بالحلول.",
    "lang": "python",
    "setup": null,
-   "code": "# إشارة مخصصة: مناسبة لو أكثر من مكوّن مهتم ومفيش استيراد مباشر\n# استدعاء مباشر: أوضح لو مكوّن واحد مهتم\n# مهمة خلفية: للعمل الثقيل أو الخارجي\n# سجل أحداث (event log): لو محتاج تخزين وتتبع",
+   "code": "from django.dispatch import Signal\n\norder_created = Signal()\ncalls = []\n\norder_created.connect(lambda sender, **kw: calls.append(\"إشارة\"))\n\norder_created.send(sender=None)\nprint(\"بعد الإشارة:\", calls)\n\ndef direct(order):\n    calls.append(\"نداء مباشر\")\n\ndirect(\"ORD-1\")\nprint(\"بعد النداء المباشر:\", calls)\nprint(\"الإشارة أوسع انتشارًا، والنداء المباشر أوضح\")",
    "lines": [
     [
-     "الإشارة",
-     "فصل مرن."
+     "connect",
+     "تسجيل بدون ديكوريتر."
     ],
     [
-     "المباشر",
-     "وضوح."
+     "نداء مباشر",
+     "أبسط لما فيه مكوّن واحد."
     ],
     [
-     "المهمة",
-     "للعمل الثقيل."
-    ],
-    [
-     "السجل",
-     "للتتبع."
+     "النتيجة",
+     "تختار حسب عدد المهتمين."
     ]
    ],
-   "output": "قرار مبرر بين الخيارات.",
+   "output": "بعد الإشارة: ['إشارة']\nبعد النداء المباشر: ['إشارة', 'نداء مباشر']\nالإشارة أوسع انتشارًا، والنداء المباشر أوضح",
    "experiments": [
     [
      "تستخدم إشارة لمكوّن واحد",
@@ -272,8 +252,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [
