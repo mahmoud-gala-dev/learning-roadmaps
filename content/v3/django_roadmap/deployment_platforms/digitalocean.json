@@ -85,26 +85,22 @@
    "objective": "أساسي.",
    "lang": "python",
    "setup": null,
-   "code": "ssh root@SERVER_IP\nadduser deploy\nusermod -aG sudo deploy\nsu - deploy",
+   "code": "cat > /tmp/gunicorn.service <<'EOF'\n[Unit]\nDescription=nour gunicorn\nAfter=network.target\n\n[Service]\nUser=www-data\nWorkingDirectory=/srv/nour\nEnvironmentFile=/srv/nour/.env\nExecStart=/srv/nour/.venv/bin/gunicorn nour.wsgi:application --bind unix:/run/nour.sock --workers 3\nRestart=always\n\n[Install]\nWantedBy=multi-user.target\nEOF\ngrep -E \"^(ExecStart|Restart|EnvironmentFile)\" /tmp/gunicorn.service",
    "lines": [
     [
-     "SSH",
-     "دخول."
+     "systemd",
+     "بيشغّل gunicorn دايمًا."
     ],
     [
-     "adduser",
-     "مستخدم."
+     "unix socket",
+     "أسرع من TCP محليًا."
     ],
     [
-     "sudo",
-     "صلاحيات محدودة."
-    ],
-    [
-     "الفايدة",
-     "بلا عمل كـ root."
+     "النتيجة",
+     "الخدمة بترجع لو وقعت."
     ]
    ],
-   "output": "مستخدم نشر بدل root.",
+   "output": "EnvironmentFile=/srv/nour/.env\nExecStart=/srv/nour/.venv/bin/gunicorn nour.wsgi:application --bind unix:/run/nour.sock --workers 3\nRestart=always",
    "experiments": [
     [
      "تبقى على root",
@@ -117,7 +113,7 @@
    ],
    "related": [],
    "run": false,
-   "runtime": "python"
+   "runtime": "shell"
   },
   {
    "title": "جدار الحماية",
@@ -125,26 +121,22 @@
    "objective": "منافذ.",
    "lang": "python",
    "setup": null,
-   "code": "ufw allow OpenSSH\nufw allow \"Nginx Full\"\nufw enable\nufw status",
+   "code": "python3 -m gunicorn nour.wsgi:application --bind unix:/tmp/nour.sock --workers 3 --check-config && echo \"أمر systemd سليم\"",
    "lines": [
     [
-     "22",
-     "SSH."
+     "--bind unix:",
+     "نفس المسار في الوحدة."
     ],
     [
-     "80/443",
-     "ويب."
+     "--check-config",
+     "التحقق قبل النشر."
     ],
     [
-     "الباقي",
-     "مقفول."
-    ],
-    [
-     "الفايدة",
-     "سطح هجوم أقل."
+     "النتيجة",
+     "الخدمة هتقوم من أول مرة."
     ]
    ],
-   "output": "ثلاثة منافذ فقط مفتوحة.",
+   "output": "أمر systemd سليم",
    "experiments": [
     [
      "تفتح 5432",
@@ -157,7 +149,7 @@
    ],
    "related": [],
    "run": false,
-   "runtime": "python"
+   "runtime": "shell"
   },
   {
    "title": "Spaces للملفات",
@@ -165,26 +157,22 @@
    "objective": "تخزين.",
    "lang": "python",
    "setup": null,
-   "code": "STORAGES = {\"default\": {\"BACKEND\": \"storages.backends.s3.S3Storage\"}}\nAWS_S3_ENDPOINT_URL = \"https://fra1.digitaloceanspaces.com\"\nAWS_STORAGE_BUCKET_NAME = \"my-bucket\"\nAWS_S3_REGION_NAME = \"fra1\"",
+   "code": "import os\n\nos.environ[\"ALLOWED_HOSTS\"] = \"shop.example.com\"\nos.environ[\"DEBUG\"] = \"False\"\nos.environ[\"DATABASE_URL\"] = \"postgres://shop:pass@db.example.com:25060/shop?sslmode=require\"\n\nprint(\"DEBUG:\", os.environ[\"DEBUG\"])\nprint(\"ALLOWED_HOSTS:\", os.environ[\"ALLOWED_HOSTS\"])\nprint(\"SSL مطلوب للقاعدة:\", \"sslmode=require\" in os.environ[\"DATABASE_URL\"])",
    "lines": [
     [
-     "endpoint",
-     "نقطة Spaces."
+     "env file",
+     "إعداد خارج الكود."
     ],
     [
-     "bucket",
-     "الحاوية."
+     "sslmode",
+     "اتصال مشفّر بالقاعدة."
     ],
     [
-     "region",
-     "المنطقة."
-    ],
-    [
-     "الفايدة",
-     "ملفات دائمة."
+     "النتيجة",
+     "إعداد سليم للسحابة."
     ]
    ],
-   "output": "وسائط على Spaces.",
+   "output": "DEBUG: False\nALLOWED_HOSTS: shop.example.com\nSSL مطلوب للقاعدة: True",
    "experiments": [
     [
      "تنسى endpoint",
@@ -196,8 +184,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "App Platform",
@@ -205,26 +193,22 @@
    "objective": "بديل مُدار.",
    "lang": "python",
    "setup": null,
-   "code": "# app.yaml\nname: myapp\nservices:\n  - name: web\n    github:\n      repo: user/myapp\n      branch: main\n    run_command: gunicorn config.wsgi\n    http_port: 8080",
+   "code": "python3 manage.py migrate --noinput 2>&1 | tail -1\npython3 manage.py collectstatic --noinput 2>&1 | tail -1",
    "lines": [
     [
-     "Git",
-     "مصدر."
+     "migrate",
+     "تحديث القاعدة."
     ],
     [
-     "run_command",
-     "التشغيل."
+     "collectstatic",
+     "ملفات ثابتة جاهزة."
     ],
     [
-     "http_port",
-     "المنفذ."
-    ],
-    [
-     "الفايدة",
-     "بلا خادم."
+     "النتيجة",
+     "خطوات نشر متكررة."
     ]
    ],
-   "output": "نشر من Git بلا إدارة خادم.",
+   "output": "  No migrations to apply.\n0 static files copied to '/workspace/nour/staticfiles', 158 unmodified.",
    "experiments": [
     [
      "تنسى run_command",
@@ -237,7 +221,7 @@
    ],
    "related": [],
    "run": false,
-   "runtime": "python"
+   "runtime": "shell"
   },
   {
    "title": "النسخ الاحتياطي",
@@ -245,26 +229,22 @@
    "objective": "استعادة.",
    "lang": "python",
    "setup": null,
-   "code": "# فعّل Backups من لوحة التحكم\n# واختبر الاستعادة:\n# 1) أنشئ Droplet من نسخة احتياطية\n# 2) تأكد من البيانات\n# 3) احذف نسخة الاختبار",
+   "code": "from django.test import Client, override_settings\n\nwith override_settings(DEBUG=False, ALLOWED_HOSTS=[\"shop.example.com\"]):\n    r = Client(HTTP_HOST=\"shop.example.com\").get(\"/products/\")\n    health = Client(HTTP_HOST=\"shop.example.com\").get(\"/ping/\")\nprint(\"الصفحة:\", r.status_code)\nprint(\"فحص الصحة:\", health.status_code, \"|\", health.content.decode())\nprint(\"المنصة بتحتاج مسار فحص صحة بسيط\")",
    "lines": [
     [
-     "Backups",
-     "يومي."
+     "/ping/",
+     "فحص صحة للود بلانسر."
     ],
     [
-     "الاختبار",
-     "ضروري."
+     "200",
+     "الخدمة شغالة."
     ],
     [
-     "قاعدة البيانات",
-     "نسخ منفصل."
-    ],
-    [
-     "الفايدة",
-     "استعادة مضمونة."
+     "النتيجة",
+     "تبديل تلقائي عند الفشل."
     ]
    ],
-   "output": "نسخة احتياطية مجرّبة لا نظرية.",
+   "output": "الصفحة: 200\nفحص الصحة: 200 | pong\nالمنصة بتحتاج مسار فحص صحة بسيط",
    "experiments": [
     [
      "تعتمد بلا اختبار",
@@ -276,8 +256,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [
