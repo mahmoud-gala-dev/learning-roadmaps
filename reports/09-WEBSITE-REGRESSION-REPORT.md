@@ -3,7 +3,7 @@
 Every item below is either **automated** (a command re-runs it) or **visual** (an image was opened and
 inspected). Anything not yet covered is listed as pending, not as passed.
 
-**Tree:** feature/learning-roadmaps-v3-content-rewrite at 89669450 · **Build:** 1014 of 1014 lessons ·
+**Tree:** feature/learning-roadmaps-v3-content-rewrite at 6a9ddc4d · **Build:** 1014 of 1014 lessons ·
 **Date:** 22 December 2026.
 
 ## Automated (re-runnable)
@@ -82,11 +82,11 @@ The example suite was run five times on the final tree with `--repeat 2`, each r
 
 | Run | Run id | Executed | Passed | Failed | Nondeterministic |
 |---|---|---|---|---|---|
-| 1 | 20261222T011608585Z-1074 | 1193 | 1193 | 0 | 0 |
-| 2 | 20261222T011643874Z-13667 | 1193 | 1193 | 0 | 0 |
-| 3 | 20261222T011722368Z-26345 | 1193 | 1193 | 0 | 0 |
-| 4 | 20261222T011756741Z-38981 | 1193 | 1193 | 0 | 0 |
-| 5 | 20261222T011834839Z-51557 | 1193 | 1193 | 0 | 0 |
+| 1 | 20261222T012253735Z-77166 | 1193 | 1193 | 0 | 0 |
+| 2 | 20261222T012327097Z-89739 | 1193 | 1193 | 0 | 0 |
+| 3 | 20261222T012403033Z-102315 | 1193 | 1193 | 0 | 0 |
+| 4 | 20261222T012441003Z-114889 | 1193 | 1193 | 0 | 0 |
+| 5 | 20261222T012539055Z-127463 | 1193 | 1193 | 0 | 0 |
 
 Five runs, 0 failures, every run recorded. Each run executes every example twice, so this is ten
 executions of every runnable node and python example with identical output across the pair.
