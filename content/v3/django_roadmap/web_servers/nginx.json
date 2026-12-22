@@ -85,26 +85,22 @@
    "objective": "أول إعداد.",
    "lang": "python",
    "setup": null,
-   "code": "server {\n    listen 80;\n    server_name example.com;\n\n    location / {\n        proxy_pass http://unix:/run/gunicorn.sock;\n        proxy_set_header Host $host;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n        proxy_set_header X-Forwarded-Proto $scheme;\n    }\n}",
+   "code": "cat > /tmp/shop.conf <<'EOF'\nupstream nour_app {\n    server unix:/run/nour.sock;\n}\n\nserver {\n    listen 80;\n    server_name shop.example.com;\n    client_max_body_size 20M;\n\n    location /static/ {\n        alias /workspace/nour/staticfiles/;\n        expires 30d;\n    }\n\n    location / {\n        proxy_pass http://nour_app;\n        proxy_set_header Host $host;\n        proxy_set_header X-Forwarded-Proto $scheme;\n    }\n}\nEOF\ngrep -E \"^(upstream|    server|    listen|    client_max_body_size|        alias|        proxy_pass)\" /tmp/shop.conf",
    "lines": [
     [
+     "upstream",
+     "عنوان gunicorn."
+    ],
+    [
+     "location /static/",
+     "nginx بيقدّم الملفات."
+    ],
+    [
      "proxy_pass",
-     "التطبيق."
-    ],
-    [
-     "Host",
-     "النطاق."
-    ],
-    [
-     "X-Forwarded-For",
-     "IP."
-    ],
-    [
-     "X-Forwarded-Proto",
-     "HTTPS."
+     "الباقي لـDjango."
     ]
    ],
-   "output": "كل الطلبات بتوصل لـ Django.",
+   "output": "upstream nour_app {\n    server unix:/run/nour.sock;\n    listen 80;\n    server_name shop.example.com;\n    client_max_body_size 20M;\n        alias /workspace/nour/staticfiles/;\n        proxy_pass http://nour_app;",
    "experiments": [
     [
      "تنسى Host",
@@ -117,7 +113,7 @@
    ],
    "related": [],
    "run": false,
-   "runtime": "python"
+   "runtime": "shell"
   },
   {
    "title": "ملفات ثابتة",
@@ -125,26 +121,22 @@
    "objective": "أداء.",
    "lang": "python",
    "setup": null,
-   "code": "location /static/ {\n    alias /srv/app/staticfiles/;\n    expires 30d;\n    add_header Cache-Control \"public\";\n}\n\nlocation /media/ {\n    alias /srv/app/media/;\n    expires 7d;\n}",
+   "code": "ls /workspace/nour/staticfiles | head -4\necho \"عدد الملفات: $(find /workspace/nour/staticfiles -type f | wc -l)\"\necho \"ده اللي location /static/ بيقدّمه فعليًا\"",
    "lines": [
     [
      "alias",
-     "المجلد."
+     "لازم يطابق STATIC_ROOT."
     ],
     [
-     "expires",
-     "كاش."
+     "ملفات حقيقية",
+     "من collectstatic."
     ],
     [
-     "الفايدة",
-     "بلا بايثون."
-    ],
-    [
-     "الحذر",
-     "صلاحيات القراءة."
+     "النتيجة",
+     "التصميم بيظهر في الإنتاج."
     ]
    ],
-   "output": "nginx بيخدم الملفات بنفسه.",
+   "output": "admin\ncss\njs\nrest_framework\nعدد الملفات: 158\nده اللي location /static/ بيقدّمه فعليًا",
    "experiments": [
     [
      "تخدم من Django",
@@ -157,7 +149,7 @@
    ],
    "related": [],
    "run": false,
-   "runtime": "python"
+   "runtime": "shell"
   },
   {
    "title": "رفع ملفات كبيرة",
@@ -165,26 +157,22 @@
    "objective": "413.",
    "lang": "python",
    "setup": null,
-   "code": "client_max_body_size 20M;\n\n# Django\nDATA_UPLOAD_MAX_MEMORY_SIZE = 20 * 1024 * 1024",
+   "code": "from django.test import RequestFactory, override_settings\n\nwith override_settings(SECURE_PROXY_SSL_HEADER=(\"HTTP_X_FORWARDED_PROTO\", \"https\")):\n    rf = RequestFactory()\n    proxied = rf.get(\"/products/\", HTTP_X_FORWARDED_PROTO=\"https\")\n    plain = rf.get(\"/products/\")\n    print(\"خلف nginx:\", proxied.is_secure())\n    print(\"بدون الهيدر:\", plain.is_secure())\nprint(\"Django بيقرأ HTTPS من الهيدر اللي nginx بيبعته\")",
    "lines": [
     [
-     "nginx",
-     "سقف الطلب."
+     "SECURE_PROXY_SSL_HEADER",
+     "شرط الفهم الصح للبروتوكول."
     ],
     [
-     "Django",
-     "سقف البيانات."
+     "X-Forwarded-Proto",
+     "nginx بيبعته."
     ],
     [
-     "413",
-     "الملف كبير."
-    ],
-    [
-     "الحذر",
-     "قيمتان لازم تتوافقا."
+     "النتيجة",
+     "روابط https وCSRF صح."
     ]
    ],
-   "output": "رفع حتى 20 ميجا.",
+   "output": "خلف nginx: True\nبدون الهيدر: False\nDjango بيقرأ HTTPS من الهيدر اللي nginx بيبعته",
    "experiments": [
     [
      "تضبط Django فقط",
@@ -196,8 +184,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "SSL",
@@ -205,26 +193,22 @@
    "objective": "HTTPS.",
    "lang": "python",
    "setup": null,
-   "code": "server {\n    listen 443 ssl http2;\n    server_name example.com;\n\n    ssl_certificate /etc/letsencrypt/live/example.com/fullchain.pem;\n    ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;\n    ssl_protocols TLSv1.2 TLSv1.3;\n}\n\nserver {\n    listen 80;\n    server_name example.com;\n    return 301 https://$host$request_uri;\n}",
+   "code": "from django.conf import settings\n\nprint(\"DATA_UPLOAD_MAX_MEMORY_SIZE:\", settings.DATA_UPLOAD_MAX_MEMORY_SIZE)\nprint(\"يعني أقصى حجم طلب:\", settings.DATA_UPLOAD_MAX_MEMORY_SIZE // (1024 * 1024), \"MB تقريبًا\")\nprint(\"client_max_body_size في nginx لازم يكون أكبر أو يساوي\")\nprint(\"وإلا nginx هيرفض الملف قبل ما Django يشوفه (413)\")",
    "lines": [
     [
-     "443",
-     "HTTPS."
+     "nginx",
+     "بيرفض الملف الكبير بدري."
     ],
     [
-     "TLS 1.2+",
-     "بلا قديم."
+     "Django",
+     "حد تاني في الإعدادات."
     ],
     [
-     "301",
-     "تحويل."
-    ],
-    [
-     "الحذر",
-     "تجديد الشهادة."
+     "النتيجة",
+     "الحدين متوافقين."
     ]
    ],
-   "output": "كل الزيارات على HTTPS.",
+   "output": "DATA_UPLOAD_MAX_MEMORY_SIZE: 2621440\nيعني أقصى حجم طلب: 2 MB تقريبًا\nclient_max_body_size في nginx لازم يكون أكبر أو يساوي\nوإلا nginx هيرفض الملف قبل ما Django يشوفه (413)",
    "experiments": [
     [
      "تفعّل TLS 1.0",
@@ -236,8 +220,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "تشخيص 502",
@@ -245,26 +229,22 @@
    "objective": "أخطاء.",
    "lang": "python",
    "setup": null,
-   "code": "# 502 Bad Gateway\nls -l /run/gunicorn.sock          # هل السوكيت موجود؟\nsudo -u www-data curl --unix-socket /run/gunicorn.sock http://localhost/\ntail -f /var/log/nginx/error.log",
+   "code": "python3 -m gunicorn nour.wsgi:application --bind unix:/run/nour.sock --workers 3 --print-config 2>&1 | grep -E \"^bind\"\necho \"نفس مسار upstream في إعداد nginx\"",
    "lines": [
     [
-     "السوكيت",
-     "موجود؟"
+     "unix socket",
+     "gunicorn بيسمع على الملف."
     ],
     [
-     "الصلاحيات",
-     "www-data؟"
+     "upstream",
+     "nginx بيوجّه له."
     ],
     [
-     "اللوج",
-     "السبب."
-    ],
-    [
-     "الفايدة",
-     "تشخيص سريع."
+     "النتيجة",
+     "الاتصال محلي وسريع."
     ]
    ],
-   "output": "502 غالبًا سوكيت أو صلاحيات.",
+   "output": "bind                               = ['unix:/run/nour.sock']\nنفس مسار upstream في إعداد nginx",
    "experiments": [
     [
      "تعيد تشغيل nginx فقط",
@@ -277,7 +257,7 @@
    ],
    "related": [],
    "run": false,
-   "runtime": "python"
+   "runtime": "shell"
   }
  ],
  "mistakes": [
