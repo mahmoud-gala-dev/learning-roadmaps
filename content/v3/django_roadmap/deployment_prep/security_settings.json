@@ -85,26 +85,22 @@
    "objective": "أساسي.",
    "lang": "python",
    "setup": null,
-   "code": "SECURE_SSL_REDIRECT = True\nSECURE_PROXY_SSL_HEADER = (\"HTTP_X_FORWARDED_PROTO\", \"https\")",
+   "code": "from django.test import Client, override_settings\n\nwith override_settings(DEBUG=False, ALLOWED_HOSTS=[\"example.com\"], SECURE_SSL_REDIRECT=True):\n    r = Client(HTTP_HOST=\"example.com\").get(\"/products/\")\nprint(\"الحالة:\", r.status_code)\nprint(\"التحويل إلى:\", r.get(\"Location\"))\nprint(\"كل HTTP بيتحوّل HTTPS:\", r.status_code == 301)",
    "lines": [
     [
-     "HTTP",
-     "301 لـHTTPS."
+     "SECURE_SSL_REDIRECT",
+     "بيحوّل HTTP لـHTTPS."
     ],
     [
-     "البروكسي",
-     "يحدد البروتوكول."
+     "301",
+     "تحويل دائم."
     ],
     [
-     "الحذر",
-     "حلقة تحويل."
-    ],
-    [
-     "الفايدة",
-     "بلا نص مكشوف."
+     "النتيجة",
+     "كل الزيارات مشفّرة."
     ]
    ],
-   "output": "كل الطلبات على HTTPS.",
+   "output": "الحالة: 301\nالتحويل إلى: https://example.com/products/\nكل HTTP بيتحوّل HTTPS: True",
    "experiments": [
     [
      "بلا بروكسي",
@@ -116,8 +112,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "HSTS",
@@ -125,26 +121,22 @@
    "objective": "إلزام المتصفح.",
    "lang": "python",
    "setup": null,
-   "code": "SECURE_HSTS_SECONDS = 3600          # ابدأ صغيرًا\nSECURE_HSTS_INCLUDE_SUBDOMAINS = True\nSECURE_HSTS_PRELOAD = False",
+   "code": "from django.http import HttpResponse\nfrom django.middleware.security import SecurityMiddleware\nfrom django.test import RequestFactory, override_settings\n\nwith override_settings(\n    DEBUG=False,\n    SECURE_HSTS_SECONDS=31536000,\n    SECURE_HSTS_INCLUDE_SUBDOMAINS=True,\n    SECURE_HSTS_PRELOAD=True,\n):\n    mw = SecurityMiddleware(lambda request: HttpResponse(\"ok\"))\n    https = mw(RequestFactory().get(\"/\", secure=True))\n    http = mw(RequestFactory().get(\"/\"))\n\nprint(\"HTTPS:\", https.status_code, \"|\", https.get(\"Strict-Transport-Security\"))\nprint(\"HTTP:\", http.get(\"Strict-Transport-Security\"))\nprint(\"سنة كاملة بالثواني:\", 31536000)",
    "lines": [
     [
-     "3600",
-     "ساعة."
+     "HSTS",
+     "المتصفح بيمنع HTTP بعد كده."
     ],
     [
-     "subdomains",
-     "يشمل الفرعي."
+     "includeSubDomains",
+     "لكل النطاقات الفرعية."
     ],
     [
-     "preload",
-     "متأخر."
-    ],
-    [
-     "الحذر",
-     "لا رجعة."
+     "النتيجة",
+     "لا رجوع للاتصال غير المشفر."
     ]
    ],
-   "output": "المتصفح يرفض HTTP بعد أول زيارة.",
+   "output": "HTTPS: 200 | max-age=31536000; includeSubDomains; preload\nHTTP: None\nسنة كاملة بالثواني: 31536000",
    "experiments": [
     [
      "تبدأ سنة كاملة",
@@ -156,8 +148,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "كوكيز مؤمّنة",
@@ -165,26 +157,22 @@
    "objective": "منع التسريب.",
    "lang": "python",
    "setup": null,
-   "code": "SESSION_COOKIE_SECURE = True\nCSRF_COOKIE_SECURE = True\nSESSION_COOKIE_HTTPONLY = True\nSESSION_COOKIE_SAMESITE = \"Lax\"",
+   "code": "from django.test import Client, override_settings\n\nwith override_settings(DEBUG=False, ALLOWED_HOSTS=[\"example.com\"], SESSION_COOKIE_SECURE=True):\n    c = Client(HTTP_HOST=\"example.com\")\n    c.post(\"/login/\", {\"username\": \"mahmoud\", \"password\": \"demo12345\"})\n    cookie = c.cookies.get(\"sessionid\")\n    print(\"الكوكي اتبعتت:\", cookie is not None)\n    print(\"Secure flag:\", cookie.get(\"secure\") if cookie else None)\n    print(\"HttpOnly:\", cookie.get(\"httponly\") if cookie else None)\n    print(\"المتصفح بيبعتها على HTTPS بس\")",
    "lines": [
     [
-     "secure",
-     "HTTPS فقط."
+     "SESSION_COOKIE_SECURE",
+     "الكوكي على HTTPS بس."
     ],
     [
-     "httponly",
-     "بلا JS."
+     "HTTP",
+     "المتصفح مش هيبعت الجلسة."
     ],
     [
-     "samesite",
-     "تقليل CSRF."
-    ],
-    [
-     "الفايدة",
-     "كوكي محمي."
+     "النتيجة",
+     "منع سرقة الكوكي على شبكة مفتوحة."
     ]
    ],
-   "output": "الكوكي مش بيتسرب على HTTP.",
+   "output": "الكوكي اتبعتت: True\nSecure flag: True\nHttpOnly: True\nالمتصفح بيبعتها على HTTPS بس",
    "experiments": [
     [
      "تنسى secure",
@@ -196,8 +184,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "منع التضمين",
@@ -205,26 +193,22 @@
    "objective": "clickjacking.",
    "lang": "python",
    "setup": null,
-   "code": "X_FRAME_OPTIONS = \"DENY\"\nSECURE_CONTENT_TYPE_NOSNIFF = True\nSECURE_REFERRER_POLICY = \"same-origin\"",
+   "code": "from django.test import Client, override_settings\n\nwith override_settings(DEBUG=False, ALLOWED_HOSTS=[\"example.com\"], SECURE_CONTENT_TYPE_NOSNIFF=True, X_FRAME_OPTIONS=\"DENY\"):\n    r = Client(HTTP_HOST=\"example.com\", secure=True).get(\"/products/\")\nprint(\"X-Content-Type-Options:\", r.get(\"X-Content-Type-Options\"))\nprint(\"X-Frame-Options:\", r.get(\"X-Frame-Options\"))\nprint(\"Referrer-Policy:\", r.get(\"Referrer-Policy\"))",
    "lines": [
     [
-     "DENY",
-     "بلا إطار."
-    ],
-    [
      "nosniff",
-     "بلا تخمين."
+     "المتصفح مايخمّنش النوع."
     ],
     [
-     "referrer",
-     "بلا تسريب مسار."
+     "X-Frame-Options",
+     "منع التضمين في iframe."
     ],
     [
-     "الفايدة",
+     "النتيجة",
      "حماية من clickjacking."
     ]
    ],
-   "output": "موقعك مش بيتضمن في إطار.",
+   "output": "X-Content-Type-Options: nosniff\nX-Frame-Options: DENY\nReferrer-Policy: same-origin",
    "experiments": [
     [
      "تستخدم SAMEORIGIN",
@@ -236,35 +220,31 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "فحص النشر",
    "difficulty": "hard",
    "objective": "قائمة.",
    "lang": "python",
-   "setup": null,
-   "code": "python manage.py check --deploy\n\nW004  SECURE_HSTS_SECONDS not set\nW008  SECURE_SSL_REDIRECT not True\nW012  SESSION_COOKIE_SECURE not True\nW016  CSRF_COOKIE_SECURE not True",
+   "setup": "الإعدادات دي بتتحط في settings.py، والفحص بأمر python3 manage.py check --deploy.",
+   "code": "DEBUG = False\nALLOWED_HOSTS = [\"example.com\"]\nSECRET_KEY = \"prod-key-0123456789abcdefghijklmnopqrstuvwxyz-ABCD\"\nSECURE_SSL_REDIRECT = True\nSECURE_HSTS_SECONDS = 31536000\nSECURE_HSTS_INCLUDE_SUBDOMAINS = True\nSECURE_HSTS_PRELOAD = True\nSESSION_COOKIE_SECURE = True\nCSRF_COOKIE_SECURE = True\nSECURE_CONTENT_TYPE_NOSNIFF = True\nX_FRAME_OPTIONS = \"DENY\"\nSECURE_PROXY_SSL_HEADER = (\"HTTP_X_FORWARDED_PROTO\", \"https\")",
    "lines": [
     [
-     "W004",
-     "HSTS."
+     "كل الإعدادات",
+     "في مكان واحد."
     ],
     [
-     "W008",
-     "تحويل."
+     "SECURE_PROXY_SSL_HEADER",
+     "لما يكون فيه reverse proxy."
     ],
     [
-     "W012",
-     "كوكي جلسة."
-    ],
-    [
-     "W016",
-     "كوكي CSRF."
+     "النتيجة",
+     "فحص النشر بيعدي بدون تحذيرات."
     ]
    ],
-   "output": "أداة تحقق لكل إعداد.",
+   "output": "System check identified no issues (0 silenced).",
    "experiments": [
     [
      "تتجاهل W004",
@@ -277,7 +257,7 @@
    ],
    "related": [],
    "run": false,
-   "runtime": "python"
+   "runtime": "django"
   }
  ],
  "mistakes": [

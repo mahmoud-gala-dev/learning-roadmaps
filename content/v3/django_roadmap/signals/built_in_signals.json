@@ -81,26 +81,22 @@
    "objective": "تفرّق بينهما.",
    "lang": "python",
    "setup": null,
-   "code": "@receiver(pre_save, sender=Article)\ndef before(sender, instance, **kwargs):\n    instance.title = instance.title.strip()\n\n@receiver(post_save, sender=Article)\ndef after(sender, instance, created, **kwargs):\n    if created:\n        logger.info(\"new article %s\", instance.pk)",
+   "code": "from django.db.models.signals import pre_save\nfrom django.dispatch import receiver\n\nfrom blog.models import Article\n\nseen = []\n\n\n@receiver(pre_save, sender=Article)\ndef before(sender, instance, **kwargs):\n    seen.append(instance.title)\n    instance.title = instance.title.strip()\n\n\na = Article(title=\"  لوحة مفاتيح جديدة  \", slug=\"kb-new\", body=\"نص\", author_id=1)\na.save()\nprint(\"قبل الحفظ:\", repr(seen[0]))\na.refresh_from_db()\nprint(\"بعد الحفظ:\", repr(a.title))\na.delete()",
    "lines": [
     [
      "pre_save",
-     "قبل الحفظ."
+     "قبل الكتابة في القاعدة."
     ],
     [
-     "post_save",
-     "بعد الحفظ."
+     "instance",
+     "نفس الكائن اللي بيتحفظ."
     ],
     [
-     "created",
-     "إنشاء فقط."
-    ],
-    [
-     "الفايدة",
-     "تطبيع وتسجيل."
+     "النتيجة",
+     "تنظيف تلقائي للبيانات."
     ]
    ],
-   "output": "عنوان منظف وسجل للإنشاء.",
+   "output": "قبل الحفظ: '  لوحة مفاتيح جديدة  '\nبعد الحفظ: 'لوحة مفاتيح جديدة'",
    "experiments": [
     [
      "تستخدم post_save للتعديل قبل الحفظ",
@@ -112,8 +108,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "pre_delete وpost_delete",
@@ -121,26 +117,22 @@
    "objective": "تراقب الحذف.",
    "lang": "python",
    "setup": null,
-   "code": "@receiver(pre_delete, sender=Order)\ndef before_delete(sender, instance, **kwargs):\n    logger.warning(\"deleting order %s\", instance.number)\n\n@receiver(post_delete, sender=Document)\ndef after_delete(sender, instance, **kwargs):\n    if instance.file:\n        instance.file.delete(save=False)",
+   "code": "from django.db.models.signals import pre_delete\nfrom django.dispatch import receiver\n\nfrom store.models import Order\n\nlog = []\n\n\n@receiver(pre_delete, sender=Order)\ndef before_delete(sender, instance, **kwargs):\n    log.append((instance.number, instance.status))\n\n\no = Order.objects.create(number=\"ORD-DEL\", customer_id=1, status=\"new\")\no.delete()\nprint(\"اتمسح:\", log)\nprint(\"لسه موجود في القاعدة:\", Order.objects.filter(number=\"ORD-DEL\").exists())",
    "lines": [
     [
      "pre_delete",
      "قبل الحذف."
     ],
     [
-     "post_delete",
-     "بعد الحذف."
+     "instance",
+     "بيانات الصف قبل ما يختفي."
     ],
     [
-     "حذف الملف",
-     "تنظيف."
-    ],
-    [
-     "الفايدة",
-     "لا ملفات يتيمة."
+     "النتيجة",
+     "تسجيل أو تنظيف قبل الحذف."
     ]
    ],
-   "output": "حذف الطلب مسجل والملف محذوف.",
+   "output": "اتمسح: [('ORD-DEL', 'new')]\nلسه موجود في القاعدة: False",
    "experiments": [
     [
      "تحذف الملف في pre_delete",
@@ -152,8 +144,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "m2m_changed",
@@ -161,26 +153,22 @@
    "objective": "تراقب العلاقات.",
    "lang": "python",
    "setup": null,
-   "code": "@receiver(m2m_changed, sender=Article.tags.through)\ndef tags_changed(sender, instance, action, pk_set, reverse, **kwargs):\n    if action == \"post_add\":\n        logger.info(\"tags added: %s\", pk_set)\n    elif action == \"post_remove\":\n        logger.info(\"tags removed: %s\", pk_set)",
+   "code": "from django.db.models.signals import m2m_changed\nfrom django.dispatch import receiver\n\nfrom store.models import Product, Tag\n\nevents = []\n\n\n@receiver(m2m_changed, sender=Product.tags.through)\ndef tags_changed(sender, instance, action, pk_set, **kwargs):\n    events.append((action, sorted(pk_set or [])))\n\n\ntag = Tag.objects.first() or Tag.objects.create(name=\"اختبار\", slug=\"test-tag\")\np = Product.objects.first()\np.tags.set([tag.pk])\np.tags.clear()\nprint(\"الأحداث:\", events)",
    "lines": [
     [
+     "m2m_changed",
+     "إشارة خاصة بعلاقات many."
+    ],
+    [
      "action",
-     "نوع التغيير."
+     "pre_add/post_add/pre_clear."
     ],
     [
-     "pk_set",
-     "المعرّفات المتغيرة."
-    ],
-    [
-     "reverse",
-     "اتجاه العملية."
-    ],
-    [
-     "الفايدة",
-     "تتبع دقيق."
+     "النتيجة",
+     "تتبّع الوسوم بدقة."
     ]
    ],
-   "output": "سجل بتغيرات وسوم المقال.",
+   "output": "الأحداث: [('pre_add', [1]), ('post_add', [1]), ('pre_clear', []), ('post_clear', [])]",
    "experiments": [
     [
      "تنسى action",
@@ -192,8 +180,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "إشارات المصادقة",
@@ -201,26 +189,22 @@
    "objective": "تسجل المحاولات.",
    "lang": "python",
    "setup": null,
-   "code": "from django.contrib.auth.signals import user_login_failed, user_logged_in\n\n@receiver(user_login_failed)\ndef on_failed(sender, credentials, request, **kwargs):\n    logger.warning(\"failed login for %s\", credentials.get(\"username\"))\n\n@receiver(user_logged_in)\ndef on_login(sender, request, user, **kwargs):\n    logger.info(\"login: %s\", user.pk)",
+   "code": "from django.contrib.auth.signals import user_logged_in, user_login_failed\nfrom django.dispatch import receiver\nfrom django.test import Client\n\nevents = []\n\n\n@receiver(user_logged_in)\ndef on_login(sender, user, request, **kwargs):\n    events.append((\"نجح\", user.username))\n\n\n@receiver(user_login_failed)\ndef on_fail(sender, credentials, **kwargs):\n    events.append((\"فشل\", credentials.get(\"username\")))\n\n\nc = Client()\nc.post(\"/login/\", {\"username\": \"mahmoud\", \"password\": \"غلط\"})\nc.post(\"/login/\", {\"username\": \"mahmoud\", \"password\": \"demo12345\"})\nprint(events)",
    "lines": [
     [
-     "credentials",
-     "بيانات المحاولة."
+     "user_logged_in",
+     "إشارة جاهزة من auth."
     ],
     [
-     "request",
-     "الطلب."
+     "user_login_failed",
+     "لتسجيل المحاولات الفاشلة."
     ],
     [
-     "الفايدة",
-     "مراقبة أمنية."
-    ],
-    [
-     "الحذر",
-     "متسجلش كلمة المرور."
+     "النتيجة",
+     "مراقبة الدخول بدون تعديل الكود."
     ]
    ],
-   "output": "سجل بمحاولات الدخول.",
+   "output": "[('فشل', 'mahmoud'), ('نجح', 'mahmoud')]",
    "experiments": [
     [
      "تسجل credentials كاملة",
@@ -232,8 +216,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "إشارات الطلب",
@@ -241,26 +225,22 @@
    "objective": "تقيس وتحلل.",
    "lang": "python",
    "setup": null,
-   "code": "from django.core.signals import request_started, got_request_exception\n\n@receiver(got_request_exception)\ndef on_exception(sender, request, **kwargs):\n    logger.error(\"exception on %s\", request.path)",
+   "code": "from django.core.signals import got_request_exception\nfrom django.dispatch import receiver\nfrom django.test import Client\n\nerrors = []\n\n\n@receiver(got_request_exception)\ndef on_error(sender, request, **kwargs):\n    errors.append(request.path)\n\n\nc = Client(raise_request_exception=False)\nr = c.get(\"/__missing__/\")\nprint(\"الحالة:\", r.status_code)\nprint(\"الأخطاء اللي وصلت للإشارة:\", errors)\nprint(\"404 مش استثناء، فمش بيتسجل\")",
    "lines": [
     [
-     "request_started",
-     "بداية الطلب."
-    ],
-    [
      "got_request_exception",
-     "خطأ."
+     "لما الview يرمي استثناء."
     ],
     [
-     "request",
-     "الطلب."
+     "404",
+     "مش استثناء فمش بيتسجل."
     ],
     [
-     "الفايدة",
-     "مراقبة مركزية."
+     "النتيجة",
+     "تسجيل الأخطاء الحقيقية بس."
     ]
    ],
-   "output": "سجل بالأخطاء مع المسار.",
+   "output": "الحالة: 404\nالأخطاء اللي وصلت للإشارة: []\n404 مش استثناء، فمش بيتسجل",
    "experiments": [
     [
      "تستخدم request_started لعمل ثقيل",
@@ -272,8 +252,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [

@@ -85,26 +85,22 @@
    "objective": "أول خطوة.",
    "lang": "python",
    "setup": null,
-   "code": "pip install django-debug-toolbar\n\nINSTALLED_APPS += [\"debug_toolbar\"]\nMIDDLEWARE.insert(0, \"debug_toolbar.middleware.DebugToolbarMiddleware\")\nINTERNAL_IPS = [\"127.0.0.1\"]",
+   "code": "import importlib.util\n\nfrom django.conf import settings\n\nprint(\"الحزمة متسطّبة:\", importlib.util.find_spec(\"debug_toolbar\") is not None)\nprint(\"في INSTALLED_APPS:\", \"debug_toolbar\" in settings.INSTALLED_APPS)\nprint(\"في MIDDLEWARE:\", [m for m in settings.MIDDLEWARE if \"debug_toolbar\" in m])\nprint(\"INTERNAL_IPS:\", getattr(settings, \"INTERNAL_IPS\", \"غير محدد\"))\nprint(\"التفعيل: INSTALLED_APPS + DebugToolbarMiddleware أول MIDDLEWARE + INTERNAL_IPS\")",
    "lines": [
     [
-     "pip",
-     "تثبيت."
+     "debug_toolbar",
+     "لوحة تشخيص في التطوير."
     ],
     [
      "MIDDLEWARE",
-     "أول القائمة."
+     "لازم تكون في الأول."
     ],
     [
-     "INTERNAL_IPS",
-     "محلي."
-    ],
-    [
-     "الفايدة",
-     "لوحة ظاهرة."
+     "النتيجة",
+     "أداة تشخيص جاهزة."
     ]
    ],
-   "output": "اللوحة بتظهر في الصفحة.",
+   "output": "الحزمة متسطّبة: True\nفي INSTALLED_APPS: False\nفي MIDDLEWARE: []\nINTERNAL_IPS: []\nالتفعيل: INSTALLED_APPS + DebugToolbarMiddleware أول MIDDLEWARE + INTERNAL_IPS",
    "experiments": [
     [
      "تنسى الوسيط",
@@ -116,8 +112,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "لوحة SQL",
@@ -125,26 +121,22 @@
    "objective": "أهم لوحة.",
    "lang": "python",
    "setup": null,
-   "code": "# SQL panel\n# 47 queries in 320ms\n# Duplicate: 12 similar queries\n# SELECT ... FROM shop_product WHERE category_id = 3  (x12)",
+   "code": "from django.conf import settings\nfrom django.db import connection, reset_queries\nfrom django.test import Client\n\nsettings.DEBUG = True\nc = Client()\nreset_queries()\nc.get(\"/products/\")\nrows = connection.queries\nprint(\"عدد الاستعلامات:\", len(rows))\nfor q in rows[:4]:\n    print(\" -\", q[\"sql\"][:70])\nprint(\"دي نفس البيانات اللي لوحة SQL بتعرضها\")",
    "lines": [
     [
-     "عدد",
-     "47."
+     "لوحة SQL",
+     "كل استعلام وزمنه."
     ],
     [
-     "زمن",
-     "320ms."
+     "connection.queries",
+     "نفس المصدر."
     ],
     [
-     "Duplicate",
-     "12."
-    ],
-    [
-     "الفايدة",
-     "N+1 ظاهر."
+     "النتيجة",
+     "تشخيص بدون تخمين."
     ]
    ],
-   "output": "بتشوف المشكلة بعينك.",
+   "output": "عدد الاستعلامات: 3\n - SELECT COUNT(*) AS \"__count\" FROM \"store_product\" WHERE (\"store_produc\n - SELECT \"store_category\".\"name\" AS \"name\" FROM \"store_category\" ORDER B\n - SELECT \"store_product\".\"id\", \"store_product\".\"created_at\", \"store_prod\nدي نفس البيانات اللي لوحة SQL بتعرضها",
    "experiments": [
     [
      "تتجاهل Duplicate",
@@ -156,8 +148,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "EXPLAIN",
@@ -165,26 +157,22 @@
    "objective": "فهرس.",
    "lang": "python",
    "setup": null,
-   "code": "# في لوحة SQL اضغط Explain على الاستعلام\n# Seq Scan on shop_product  (cost=0.00..45210.00 rows=120000)\n# vs\n# Index Scan using cat_created_idx  (cost=0.43..8.71 rows=20)",
+   "code": "from django.db import connection\n\nwith connection.cursor() as cur:\n    cur.execute(\"EXPLAIN QUERY PLAN SELECT * FROM store_product WHERE price > 1000\")\n    for row in cur.fetchall():\n        print(row)\n\nwith connection.cursor() as cur:\n    cur.execute(\"EXPLAIN QUERY PLAN SELECT * FROM store_product WHERE sku = 'SKU-2001'\")\n    print(\"بالفهرس:\", cur.fetchall())",
    "lines": [
     [
-     "Seq Scan",
-     "بلا فهرس."
+     "EXPLAIN",
+     "خطة التنفيذ الحقيقية."
     ],
     [
-     "Index Scan",
-     "بفهرس."
+     "SCAN",
+     "قراءة كل الجدول."
     ],
     [
-     "cost",
-     "تقدير."
-    ],
-    [
-     "الفايدة",
-     "قرار مبني على دليل."
+     "SEARCH",
+     "استخدام فهرس."
     ]
    ],
-   "output": "تعرف هل تحتاج فهرسًا.",
+   "output": "(2, 0, 0, 'SCAN store_product')\nبالفهرس: [(3, 0, 0, 'SEARCH store_product USING INDEX sqlite_autoindex_store_product_2 (sku=?)')]",
    "experiments": [
     [
      "تفهرس بلا explain",
@@ -196,8 +184,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "حماية الإنتاج",
@@ -205,26 +193,22 @@
    "objective": "إعداد آمن.",
    "lang": "python",
    "setup": null,
-   "code": "def show_toolbar(request):\n    return settings.DEBUG and request.META.get(\"REMOTE_ADDR\") in settings.INTERNAL_IPS\n\nDEBUG_TOOLBAR_CONFIG = {\"SHOW_TOOLBAR_CALLBACK\": show_toolbar}",
+   "code": "from django.conf import settings\nfrom django.test import RequestFactory, override_settings\n\n\ndef show_toolbar(request):\n    return settings.DEBUG and request.META.get(\"REMOTE_ADDR\") in getattr(settings, \"INTERNAL_IPS\", [])\n\n\nrf = RequestFactory()\nwith override_settings(DEBUG=True, INTERNAL_IPS=[\"127.0.0.1\"]):\n    print(\"من جهازك:\", show_toolbar(rf.get(\"/\", REMOTE_ADDR=\"127.0.0.1\")))\n    print(\"من الخارج:\", show_toolbar(rf.get(\"/\", REMOTE_ADDR=\"8.8.8.8\")))\nwith override_settings(DEBUG=False, INTERNAL_IPS=[\"127.0.0.1\"]):\n    print(\"في الإنتاج:\", show_toolbar(rf.get(\"/\", REMOTE_ADDR=\"127.0.0.1\")))",
    "lines": [
     [
-     "DEBUG",
-     "شرط."
+     "show_toolbar",
+     "تتحكم في ظهور اللوحة."
     ],
     [
-     "IP",
-     "شرط."
+     "INTERNAL_IPS",
+     "جهازك بس."
     ],
     [
-     "الفايدة",
-     "أمان مزدوج."
-    ],
-    [
-     "الحذر",
-     "DEBUG=False في الإنتاج."
+     "النتيجة",
+     "اللوحة ماتظهرش للمستخدمين."
     ]
    ],
-   "output": "الأداة مش بتشتغل في الإنتاج.",
+   "output": "من جهازك: True\nمن الخارج: False\nفي الإنتاج: False",
    "experiments": [
     [
      "تعتمد على DEBUG فقط",
@@ -236,8 +220,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "قياس قبل وبعد",
@@ -245,26 +229,22 @@
    "objective": "عملية.",
    "lang": "python",
    "setup": null,
-   "code": "# قبل: 47 استعلامًا / 320ms\norders = Order.objects.all()\n\n# بعد: 4 استعلامات / 60ms\norders = Order.objects.select_related(\"customer\").prefetch_related(\"items\")",
+   "code": "from django.conf import settings\nfrom django.db import connection, reset_queries\nfrom django.test import Client\n\nsettings.DEBUG = True\nc = Client()\n\nreset_queries()\nc.get(\"/products/\")\nbefore = len(connection.queries)\n\nreset_queries()\nc.get(\"/api/products/\")\nafter = len(connection.queries)\n\nprint(\"صفحة HTML:\", before, \"استعلام\")\nprint(\"نقطة API مع ترقيم:\", after, \"استعلام\")\nprint(\"قارن بالأرقام وبعدين حسّن\")",
    "lines": [
     [
-     "قبل",
-     "47."
+     "قبل/بعد",
+     "قياس قبل التحسين."
     ],
     [
-     "بعد",
-     "4."
+     "مقارنة",
+     "HTML مقابل API."
     ],
     [
-     "الزمن",
-     "320 → 60."
-    ],
-    [
-     "الفايدة",
-     "تحسين ملموس."
+     "النتيجة",
+     "قرار تحسين مبني على أرقام."
     ]
    ],
-   "output": "الرقم بيقول لك نجحت ولا لأ.",
+   "output": "صفحة HTML: 3 استعلام\nنقطة API مع ترقيم: 2 استعلام\nقارن بالأرقام وبعدين حسّن",
    "experiments": [
     [
      "تحسّن بلا قياس",
@@ -276,8 +256,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [
