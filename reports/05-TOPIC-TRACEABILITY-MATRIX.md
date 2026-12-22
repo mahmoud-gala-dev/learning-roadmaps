@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-22T00:16:09.996Z
+Generated: 2026-12-22T00:29:26.603Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -160,7 +160,7 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 152 | git_roadmap | Branching و Merging | git branch | `git_roadmap/branches/git_branch` | yes | COMPLETE |
 | 153 | git_roadmap | Branching و Merging | git checkout | `git_roadmap/branches/git_checkout` | yes | COMPLETE |
 | 154 | git_roadmap | Branching و Merging | git switch (Modern) | `git_roadmap/branches/git_switch` | yes | COMPLETE |
-| 155 | git_roadmap | Branching و Merging | git merge | `git_roadmap/merging/git_merge` | yes | CONTENT_VALIDATED |
+| 155 | git_roadmap | Branching و Merging | git merge | `git_roadmap/merging/git_merge` | yes | COMPLETE |
 | 156 | git_roadmap | Branching و Merging | Fast-Forward Merge | `git_roadmap/merging/fast_forward` | yes | COMPLETE |
 | 157 | git_roadmap | Branching و Merging | Three-Way Merge | `git_roadmap/merging/three_way_merge` | yes | COMPLETE |
 | 158 | git_roadmap | Branching و Merging | فهم Conflicts | `git_roadmap/conflicts/understanding_conflicts` | yes | COMPLETE |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | yes | COMPLETE |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | yes | COMPLETE |
 
-Totals: 1014 original topics, 1014 with a V3 replacement, 1013 complete.
+Totals: 1014 original topics, 1014 with a V3 replacement, 1014 complete.
