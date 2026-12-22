@@ -101,6 +101,21 @@ worker's own stricter detector reported 6 in its roadmap; the difference is two 
 sentence-like and I judge as stdout. Neither number is a defect count; the point is that every one was
 opened and cleared.
 
+### The prose rule, reproducible
+
+`build/prose-audit.mjs` is the rule in the repo, so the next person runs the same thing:
+`V3_HEAD=$(git rev-parse --short HEAD) node build/prose-audit.mjs` writes `reports/prose-audit.json`
+with every flagged field. A field counts as prose only when it holds Arabic and none of three
+signals applies: a code marker (`; { } $ = < > ( ) -> => // #word function class`), a line starting
+with a command (shell, git, php, docker, cloud CLIs, editors, and `./vendor/bin/...`), or a line that
+is a config entry (directive, `key=value`, bare path, comment). Those three carve-outs are why a
+`COPY . .` line, a `.gitignore` listing and `./vendor/bin/pint` are code and not defects.
+
+On the final tree: **69 code fields** — 45 git and 6 nextjs are `miniProject.solution`/`starter`
+prose that renders as prose through `v3sol()`; 18 are real prose in a code slot (12 php mistakes,
+5 laravel mistakes, 1 php miniProject) and are listed field by field in the JSON. Plus 338 conceptual
+exercise solutions, which are meant to be prose, and the 8 known WordPress code-with-Arabic pairs.
+
 ### Determinism mode
 
 `node tests/v3-examples.mjs --repeat 2` runs every executable example twice and fails when the two
