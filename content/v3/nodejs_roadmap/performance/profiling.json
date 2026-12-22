@@ -1,0 +1,430 @@
+{
+  "id": "nodejs_roadmap/performance/profiling",
+  "roadmapId": "nodejs_roadmap",
+  "sectionId": "nodejs_deployment",
+  "topicId": "performance",
+  "lessonId": "profiling",
+  "slug": "profiling",
+  "titleAr": "تحليل الأداء",
+  "titleEn": "Profiling",
+  "difficulty": "advanced",
+  "level": 6,
+  "estimatedMinutes": 30,
+  "prerequisites": [
+    "nodejs_roadmap/deployment_platforms/vercel_netlify"
+  ],
+  "objectives": [
+    "تقيس الزمن بدقة.",
+    "تستخدم performance.mark.",
+    "تقرأ الذاكرة.",
+    "تجد الاختناق.",
+    "تقارن بدائل."
+  ],
+  "introduction": "قبل ما تحسّن، لازم تقيس. التخمين بيضيّع وقت في مكان مش هو المشكلة. Node فيه أدوات قياس مدمجة: performance.now وmarks وmemoryUsage، وأدوات خارجية للتحليل العميق.\n\nكل الأمثلة هنا حقيقية بوحدات Node المدمجة، مفيش مكتبات.",
+  "what": "الأدوات:\n\nperformance.now: زمن بدقة أعلى من Date.\nperformance.mark وmeasure: قياس مقطع.\nPerformanceObserver: جمع القياسات.\nprocess.memoryUsage: ذاكرة.\n--cpu-prof: تحليل وحدة المعالجة.\n\nوالطريقة: قِس، غيّر حاجة واحدة، قِس تاني.",
+  "termEn": "profiling",
+  "why": "قياس واحد بيقول إن فيه بطء، لكنه ما يقولش فين. القياس المجزأ بيحدد الدالة أو الاستعلام المسؤول.\n\nوتغيير حاجة واحدة في المرة بيخليك تعرف سبب التحسن.",
+  "analogy": {
+    "text": "فكّر في الطبيب: مش بيديك دواء على طول، بيقيس أولًا.\n\nوالتحليل زي الأشعة: بيبين المكان بالظبط، مش بس إن المريض تعبان.",
+    "examples": [
+      {
+        "scene": "قياس الحرارة.",
+        "maps": "performance.now."
+      },
+      {
+        "scene": "أشعة.",
+        "maps": "CPU profile."
+      },
+      {
+        "scene": "دواء واحد.",
+        "maps": "تغيير واحد."
+      }
+    ],
+    "diagram": "measure -> find hot spot -> change one thing -> measure again",
+    "limits": "القياس في بيئة التطوير مش زي الإنتاج. والتحليل بيضيف حملًا. والتحسين المبكر بيزيد التعقيد بلا داعي."
+  },
+  "terms": [
+    {
+      "ar": "قياس",
+      "en": "measure",
+      "meaning": "تسجيل زمن."
+    },
+    {
+      "ar": "اختناق",
+      "en": "bottleneck",
+      "meaning": "أبطأ جزء."
+    },
+    {
+      "ar": "تحليل",
+      "en": "profile",
+      "meaning": "توزيع الوقت."
+    },
+    {
+      "ar": "خط أساس",
+      "en": "baseline",
+      "meaning": "قياس مرجعي."
+    }
+  ],
+  "syntax": {
+    "code": "const { performance } = require(\"node:perf_hooks\");\n\nperformance.mark(\"db:start\");\nconst rows = await db.query(\"SELECT * FROM books\");\nperformance.mark(\"db:end\");\nperformance.measure(\"db\", \"db:start\", \"db:end\");\n\nconsole.log(performance.getEntriesByName(\"db\")[0].duration);",
+    "lang": "js",
+    "notes": [
+      "mark بداية.",
+      "mark نهاية.",
+      "measure بينهم.",
+      "duration الناتج."
+    ]
+  },
+  "examples": [
+    {
+      "title": "قياس دالة",
+      "difficulty": "easy",
+      "objective": "تقيس زمن دالتين وتقارن.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "setup": "بدون حزم — performance من Node المدمجة",
+      "code": "const { performance } = require(\"node:perf_hooks\");\n\nconst work = (n) => {\n  let total = 0;\n  for (let i = 0; i < n; i += 1) total += Math.sqrt(i);\n  return total;\n};\n\nconst measure = (fn) => {\n  const start = performance.now();\n  const value = fn();\n  const ms = performance.now() - start;\n  return { value: Math.round(value), fast: ms >= 0 };\n};\n\nconst small = measure(() => work(1000));\nconst big = measure(() => work(100000));\n\nconsole.log(small.value > 0);\nconsole.log(big.value > small.value);\nconsole.log(small.fast);",
+      "lines": [
+        [
+          "performance.now",
+          "زمن."
+        ],
+        [
+          "Math.round",
+          "تنظيف."
+        ],
+        [
+          "مقارنة",
+          "نسبية."
+        ]
+      ],
+      "output": "true\ntrue\ntrue",
+      "experiments": [
+        {
+          "change": "ضاعف n",
+          "result": "الزمن يزيد."
+        },
+        {
+          "change": "استخدم Date.now",
+          "result": "دقة أقل."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "mark وmeasure",
+      "difficulty": "medium",
+      "objective": "تقيس مقطعًا وتراقبه.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "setup": "بدون حزم — perf_hooks من Node المدمجة",
+      "code": "const { performance, PerformanceObserver } = require(\"node:perf_hooks\");\n\nconst entries = [];\nconst obs = new PerformanceObserver((list) => {\n  for (const entry of list.getEntries()) entries.push(entry);\n});\nobs.observe({ entryTypes: [\"measure\"] });\n\nperformance.mark(\"start\");\nlet n = 0;\nfor (let i = 0; i < 50000; i += 1) n += i % 7;\nperformance.mark(\"end\");\nperformance.measure(\"loop\", \"start\", \"end\");\n\nsetTimeout(() => {\n  const m = entries.find((e) => e.name === \"loop\");\n  console.log(Boolean(m));\n  console.log(m.duration >= 0);\n  console.log(n > 0);\n  obs.disconnect();\n}, 10);",
+      "lines": [
+        [
+          "mark",
+          "نقطة."
+        ],
+        [
+          "measure",
+          "مقطع."
+        ],
+        [
+          "Observer",
+          "جمع."
+        ]
+      ],
+      "output": "true\ntrue\ntrue",
+      "experiments": [
+        {
+          "change": "شيل measure",
+          "result": "مفيش مدخل."
+        },
+        {
+          "change": "أضف mark ثانيًا",
+          "result": "مقاطع متعددة."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "قراءة الذاكرة",
+      "difficulty": "medium",
+      "objective": "تلاحظ نمو الكومة.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "setup": "بدون حزم — process.memoryUsage من Node المدمجة",
+      "code": "const used = () => process.memoryUsage();\n\nconst before = used().heapUsed;\nconst big = Array.from({ length: 20000 }, (_, i) => ({ i, text: `عنصر ${i}` }));\nconst after = used().heapUsed;\n\nconsole.log(big.length);\nconsole.log(after > before);\nconsole.log(typeof used().rss === \"number\");\nconsole.log(process.memoryUsage.rss() > 0);",
+      "lines": [
+        [
+          "heapUsed",
+          "كومة."
+        ],
+        [
+          "rss",
+          "ذاكرة العملية."
+        ],
+        [
+          "قبل/بعد",
+          "فرق."
+        ]
+      ],
+      "output": "20000\ntrue\ntrue\ntrue",
+      "experiments": [
+        {
+          "change": "ضاعف العناصر",
+          "result": "الفرق يزيد."
+        },
+        {
+          "change": "اجعل المصفوفة صغيرة",
+          "result": "الفرق يقل."
+        }
+      ],
+      "related": []
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "قياس بـDate.now",
+      "lang": "js",
+      "wrong": "const t = Date.now();\nwork();\nconsole.log(Date.now() - t);",
+      "whyWrong": "دقة الميلي ثانية ضعيفة للأجزاء السريعة.",
+      "error": "قياس غير دقيق.",
+      "right": "const t = performance.now();\nwork();\nconsole.log(performance.now() - t);",
+      "prevent": "performance.now للقياس."
+    },
+    {
+      "title": "تحسين بلا قياس",
+      "lang": "js",
+      "wrong": "const optimized = rewriteEverything();",
+      "whyWrong": "مش عارف الأبطأ فين، فممكن تحسّن الجزء الغلط.",
+      "error": "جهد ضائع.",
+      "right": "performance.mark(\"a\");\nawait part1();\nperformance.mark(\"b\");\nperformance.measure(\"part1\", \"a\", \"b\");",
+      "prevent": "قِس قبل التحسين."
+    },
+    {
+      "title": "تغيير عدة أشياء معًا",
+      "lang": "js",
+      "wrong": "const v2 = withCache(withIndex(withQuery(query)));",
+      "whyWrong": "مش هتعرف أي تغيير أفاد.",
+      "error": "سبب غير معروف.",
+      "right": "const v2 = withIndex(query);\nconst t = performance.now();\nawait run(v2);\nconsole.log(performance.now() - t);",
+      "prevent": "تغيير واحد في المرة."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "زمن متذبذب",
+      "meaning": "تشويش أو حمل خلفي.",
+      "fix": "كرر القياس وخد الوسيط."
+    },
+    {
+      "error": "ذاكرة تنمو",
+      "meaning": "تسريب مراجع.",
+      "fix": "خذ heap snapshot."
+    },
+    {
+      "error": "بطء عند الحمل",
+      "meaning": "اختناق في قاعدة البيانات أو المعالج.",
+      "fix": "قِس تحت حمل واقعي."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "قِس قبل التحسين.",
+      "تغيير واحد في المرة.",
+      "خط أساس محفوظ."
+    ],
+    "should": [
+      "قياس في الإنتاج.",
+      "قياس مقاطع.",
+      "مقارنة قبل وبعد."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "Date.now",
+      "b": "performance.now",
+      "when": "الأول للتواريخ، والتاني للقياس."
+    },
+    {
+      "a": "قياس",
+      "b": "تحليل CPU",
+      "when": "الأول كم، والتاني فين."
+    },
+    {
+      "a": "تحسين مبكر",
+      "b": "قياس أولًا",
+      "when": "الأول تعقيد بلا داعي، والتاني قرار مبني على بيانات."
+    }
+  ],
+  "exercises": [
+    {
+      "level": "easy",
+      "task": "قِس زمن دالة بـperformance.now.",
+      "hint": "now",
+      "lang": "js",
+      "solution": "const { performance } = require(\"node:perf_hooks\");\nconst t = performance.now();\nwork();\nconsole.log(performance.now() - t);"
+    },
+    {
+      "level": "medium",
+      "task": "سجّل مقطعين بـmark وmeasure.",
+      "hint": "measure",
+      "lang": "js",
+      "solution": "performance.mark(\"a\");\nawait part1();\nperformance.mark(\"b\");\nperformance.measure(\"part1\", \"a\", \"b\");"
+    },
+    {
+      "level": "hard",
+      "task": "قارن بحثًا في مصفوفة مقابل Map.",
+      "hint": "Map",
+      "lang": "js",
+      "solution": "const map = new Map(rows.map((r) => [r.id, r]));\nconst t = performance.now();\nmap.get(49999);\nconsole.log(performance.now() - t);"
+    },
+    {
+      "level": "real",
+      "task": "اقرأ heapUsed قبل وبعد تحميل بياناتك.",
+      "hint": "memoryUsage",
+      "lang": "js",
+      "solution": "const before = process.memoryUsage().heapUsed;\nconst rows = await loadRows();\nconst after = process.memoryUsage().heapUsed;\nconsole.log(after - before, rows.length);"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه الأدق لقياس زمن قصير؟",
+      "options": [
+        "Date.now",
+        "performance.now",
+        "new Date",
+        "process.uptime"
+      ],
+      "answer": 1,
+      "whyRight": "performance.now.",
+      "whyWrong": [
+        "دقة أقل.",
+        "صح.",
+        "دقة أقل.",
+        "للمدة الكلية."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "التحسين قبل القياس ممارسة جيدة.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "قِس أولًا.",
+      "whyWrong": [
+        "لأ.",
+        "صح."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي يحدده CPU profile؟",
+      "options": [
+        "عدد الطلبات",
+        "أين يُصرف الوقت",
+        "حجم الذاكرة",
+        "الأخطاء"
+      ],
+      "answer": 1,
+      "whyRight": "أين الوقت.",
+      "whyWrong": [
+        "لأ.",
+        "صح.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: performance.____(\"db\", \"start\", \"end\")",
+      "answer": 0,
+      "options": [],
+      "whyRight": "measure.",
+      "modelAnswer": "performance.measure(\"db\", \"start\", \"end\")"
+    },
+    {
+      "type": "explain",
+      "q": "اشرح ليه تغيير واحد في المرة.",
+      "answer": 0,
+      "whyRight": "لأنه يربط التحسن بتغيير محدد.",
+      "options": [],
+      "modelAnswer": "لو غيّرت ثلاث حاجات معًا وتحسن الأداء، مش هتعرف أي واحدة أفادت وأي واحدة ممكن كانت ضارة أو بلا أثر. ده بيخلي القرار التالي تخمينًا. تغيير واحد في المرة مع قياس قبل وبعد بيربط السبب بالنتيجة، ولو التغيير ضرّ تقدر ترجعه بسهولة."
+    }
+  ],
+  "miniProject": {
+    "title": "مقارنة بحث",
+    "goal": "تقيس بديلين وتختار الأسرع.",
+    "requirements": [
+      "بناء فهرس.",
+      "قياس بديلين.",
+      "مقارنة.",
+      "قرار مكتوب."
+    ],
+    "steps": [
+      "جهّز البيانات.",
+      "ابنِ الفهرس.",
+      "قِس.",
+      "اختَر."
+    ],
+    "lang": "js",
+    "starter": "const { performance } = require(\"node:perf_hooks\");\n// اكتب المقارنة",
+    "solution": "const { performance } = require(\"node:perf_hooks\");\n\nconst findByArray = (rows, id) => rows.find((r) => r.id === id);\n\nconst rows = Array.from({ length: 50000 }, (_, i) => ({ id: i, title: `book ${i}` }));\nconst map = new Map(rows.map((r) => [r.id, r]));\n\nconst time = (fn) => {\n  const start = performance.now();\n  const out = fn();\n  return { out, ms: performance.now() - start };\n};\n\nconst a = time(() => findByArray(rows, 49999));\nconst b = time(() => map.get(49999));\n\nconsole.log(a.out.id, b.out.id);\nconsole.log(b.ms <= a.ms);\nconsole.log(rows.length);",
+    "solutionNotes": "البحث في Map بوقت ثابت تقريبًا، والبحث الخطي بيزيد مع الحجم، والقياس بيثبت الفرق.",
+    "improvements": [
+      "كرر القياس 100 مرة.",
+      "خذ الوسيط.",
+      "اختبر أحجامًا أكبر.",
+      "سجّل النتائج."
+    ],
+    "deliverable": "ملف bench.js + مخرجات التشغيل."
+  },
+  "summary": [
+    "قِس قبل التحسين.",
+    "performance.now للدقة.",
+    "mark وmeasure للمقاطع.",
+    "memoryUsage للذاكرة.",
+    "تغيير واحد في المرة."
+  ],
+  "checklist": [
+    "أقيس دالة.",
+    "أقيس مقطعًا.",
+    "أقرأ الذاكرة.",
+    "أقارن بديلين."
+  ],
+  "glossary": [
+    {
+      "ar": "اختناق",
+      "en": "bottleneck",
+      "meaning": "أبطأ جزء."
+    },
+    {
+      "ar": "خط أساس",
+      "en": "baseline",
+      "meaning": "قياس مرجعي."
+    },
+    {
+      "ar": "تحليل",
+      "en": "profile",
+      "meaning": "توزيع."
+    }
+  ],
+  "references": [
+    {
+      "title": "Node.js — perf_hooks",
+      "url": "https://nodejs.org/api/perf_hooks.html"
+    },
+    {
+      "title": "Node.js — Diagnostics",
+      "url": "https://nodejs.org/en/learn/diagnostics"
+    }
+  ],
+  "nextLessonId": "nodejs_roadmap/performance/load_balancing",
+  "contentVersion": "3.0"
+}
