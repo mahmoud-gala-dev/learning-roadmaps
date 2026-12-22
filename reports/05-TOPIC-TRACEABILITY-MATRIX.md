@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-22T00:03:11.693Z
+Generated: 2026-12-22T00:04:31.666Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -685,15 +685,15 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 677 | nodejs_roadmap | النشر والإنتاج | Docker | `nodejs_roadmap/process_management/docker` | yes | COMPLETE |
 | 678 | nodejs_roadmap | النشر والإنتاج | Kubernetes (مقدمة) | `nodejs_roadmap/process_management/kubernetes` | yes | COMPLETE |
 | 679 | nodejs_roadmap | النشر والإنتاج | Winston | `nodejs_roadmap/logging_monitoring/winston` | yes | COMPLETE |
-| 680 | nodejs_roadmap | النشر والإنتاج | Morgan | `nodejs_roadmap/logging_monitoring/morgan` | yes | CONTENT_VALIDATED |
+| 680 | nodejs_roadmap | النشر والإنتاج | Morgan | `nodejs_roadmap/logging_monitoring/morgan` | yes | COMPLETE |
 | 681 | nodejs_roadmap | النشر والإنتاج | Monitoring Tools | `nodejs_roadmap/logging_monitoring/monitoring_tools` | yes | COMPLETE |
 | 682 | nodejs_roadmap | النشر والإنتاج | Heroku | `nodejs_roadmap/deployment_platforms/heroku` | yes | COMPLETE |
 | 683 | nodejs_roadmap | النشر والإنتاج | AWS (EC2, Lambda) | `nodejs_roadmap/deployment_platforms/aws` | yes | COMPLETE |
 | 684 | nodejs_roadmap | النشر والإنتاج | DigitalOcean | `nodejs_roadmap/deployment_platforms/digitalocean` | yes | COMPLETE |
 | 685 | nodejs_roadmap | النشر والإنتاج | Vercel و Netlify | `nodejs_roadmap/deployment_platforms/vercel_netlify` | yes | COMPLETE |
-| 686 | nodejs_roadmap | النشر والإنتاج | Profiling | `nodejs_roadmap/performance/profiling` | — | NOT_STARTED |
-| 687 | nodejs_roadmap | النشر والإنتاج | Load Balancing | `nodejs_roadmap/performance/load_balancing` | — | NOT_STARTED |
-| 688 | nodejs_roadmap | النشر والإنتاج | Compression | `nodejs_roadmap/performance/compression` | — | NOT_STARTED |
+| 686 | nodejs_roadmap | النشر والإنتاج | Profiling | `nodejs_roadmap/performance/profiling` | yes | COMPLETE |
+| 687 | nodejs_roadmap | النشر والإنتاج | Load Balancing | `nodejs_roadmap/performance/load_balancing` | yes | COMPLETE |
+| 688 | nodejs_roadmap | النشر والإنتاج | Compression | `nodejs_roadmap/performance/compression` | yes | COMPLETE |
 | 689 | php_roadmap | الأساسيات | ما هي PHP؟ | `php_roadmap/php_intro/what_is_php` | yes | COMPLETE |
 | 690 | php_roadmap | الأساسيات | تاريخ PHP | `php_roadmap/php_intro/php_history` | yes | COMPLETE |
 | 691 | php_roadmap | الأساسيات | إعداد بيئة التطوير (XAMPP, WAMP, MAMP) | `php_roadmap/php_intro/setup_environment` | yes | COMPLETE |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | yes | COMPLETE |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | yes | COMPLETE |
 
-Totals: 1014 original topics, 1011 with a V3 replacement, 1010 complete.
+Totals: 1014 original topics, 1014 with a V3 replacement, 1014 complete.

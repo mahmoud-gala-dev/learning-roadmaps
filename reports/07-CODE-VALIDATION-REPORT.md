@@ -1,12 +1,12 @@
 # Code example validation
 
-Generated: 2026-12-22T00:03:08.955Z
+Generated: 2026-12-22T00:04:31.372Z
 
 | metric | count |
 |---|---|
-| executed | 1182 |
-| passed | 1179 |
-| failed | 3 |
+| executed | 1191 |
+| passed | 1191 |
+| failed | 0 |
 | not executed | 2418 |
 
 - **skipped** django_roadmap/admin_basics/admin_site example 2 (runtime django not executed here)
@@ -753,39 +753,6 @@ Generated: 2026-12-22T00:03:08.955Z
 - **skipped** laravel_roadmap/what_is_laravel/laravel_overview example 2 (runtime php not executed here)
 - **skipped** laravel_roadmap/what_is_laravel/laravel_overview example 3 (runtime php not executed here)
 - **skipped** laravel_roadmap/what_is_laravel/laravel_overview example 4 (runtime php not executed here)
-- **error** nodejs_roadmap/logging_monitoring/morgan example 1 — got: node:internal/modules/cjs/loader:1433
-  throw err;
-  ^
-
-Error: Cannot find module 'express'
-Require stack:
-- /workspace/repo/[eval]
-    at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
-    at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
-    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
-    at Function._load (node:internal/modules/cjs/l
-- **error** nodejs_roadmap/logging_monitoring/morgan example 2 — got: node:internal/modules/cjs/loader:1433
-  throw err;
-  ^
-
-Error: Cannot find module 'express'
-Require stack:
-- /workspace/repo/[eval]
-    at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
-    at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
-    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
-    at Function._load (node:internal/modules/cjs/l
-- **error** nodejs_roadmap/logging_monitoring/morgan example 3 — got: node:internal/modules/cjs/loader:1433
-  throw err;
-  ^
-
-Error: Cannot find module 'express'
-Require stack:
-- /workspace/repo/[eval]
-    at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
-    at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
-    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
-    at Function._load (node:internal/modules/cjs/l
 - **skipped** php_roadmap/access_modifiers/private example 1 (runtime php not executed here)
 - **skipped** php_roadmap/access_modifiers/private example 2 (runtime php not executed here)
 - **skipped** php_roadmap/access_modifiers/private example 3 (runtime php not executed here)
