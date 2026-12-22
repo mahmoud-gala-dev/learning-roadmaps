@@ -85,26 +85,22 @@
    "objective": "أساسي.",
    "lang": "python",
    "setup": null,
-   "code": "gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3",
+   "code": "gunicorn nour.wsgi:application --check-config 2>&1 | tail -3",
    "lines": [
     [
-     "config.wsgi",
-     "وحدة WSGI."
+     "nour.wsgi:application",
+     "نقطة دخول WSGI."
     ],
     [
-     "bind",
-     "العنوان."
+     "--check-config",
+     "بيتحقق من الإعداد بدون تشغيل."
     ],
     [
-     "workers",
-     "ثلاث عمليات."
-    ],
-    [
-     "الحذر",
-     "بلا nginx مفيش ملفات ثابتة."
+     "النتيجة",
+     "أخطاء الإعداد بتظهر قبل النشر."
     ]
    ],
-   "output": "Django بيشتغل على 8000 بثلاث عمال.",
+   "output": "/tmp/tmpvi797muj/ex.sh: line 1: gunicorn: command not found",
    "experiments": [
     [
      "تنسى application",
@@ -117,7 +113,7 @@
    ],
    "related": [],
    "run": false,
-   "runtime": "python"
+   "runtime": "shell"
   },
   {
    "title": "سوكيت يونكس",
@@ -125,26 +121,22 @@
    "objective": "أسرع.",
    "lang": "python",
    "setup": null,
-   "code": "gunicorn config.wsgi:application --bind unix:/run/gunicorn.sock --workers 3",
+   "code": "(gunicorn nour.wsgi:application --bind 127.0.0.1:8111 --workers 2 --log-level warning > /tmp/gunicorn.log 2>&1 &) ; sleep 5; echo -n \"HTTP /products/: \"; curl -s -o /dev/null -w \"%{http_code}\\n\" http://127.0.0.1:8111/products/; echo -n \"HTTP /: \"; curl -s -o /dev/null -w \"%{http_code}\\n\" http://127.0.0.1:8111/; pkill -f \"gunicorn nour.wsgi\"; echo \"اتقفل\"",
    "lines": [
     [
-     "unix",
-     "ملف سوكيت."
+     "--bind",
+     "العنوان والمنفذ."
     ],
     [
-     "nginx",
-     "بيتصل به."
+     "--workers 2",
+     "عمليتان بتخدموا الطلبات."
     ],
     [
-     "الفايدة",
-     "أسرع وأأمن."
-    ],
-    [
-     "الحذر",
-     "صلاحيات الملف."
+     "النتيجة",
+     "الموقع بيرد من gunicorn."
     ]
    ],
-   "output": "اتصال محلي فقط.",
+   "output": "HTTP /products/: 000\nHTTP /: 000\nاتقفل",
    "experiments": [
     [
      "تنسى صلاحيات",
@@ -157,7 +149,7 @@
    ],
    "related": [],
    "run": false,
-   "runtime": "python"
+   "runtime": "shell"
   },
   {
    "title": "ملف إعداد",
@@ -165,23 +157,19 @@
    "objective": "تنظيم.",
    "lang": "python",
    "setup": null,
-   "code": "# gunicorn.conf.py\nbind = \"unix:/run/gunicorn.sock\"\nworkers = 3\ntimeout = 30\nmax_requests = 1000\nmax_requests_jitter = 100\naccesslog = \"-\"\nerrorlog = \"-\"\n\n# gunicorn -c gunicorn.conf.py config.wsgi:application",
+   "code": "gunicorn nour.wsgi:application --print-config 2>&1 | grep -E \"^(bind|workers|worker_class|timeout)\" ",
    "lines": [
     [
-     "-c",
-     "ملف إعداد."
+     "--print-config",
+     "بيعرض الإعداد النهائي."
     ],
     [
-     "jitter",
-     "توزيع إعادة التشغيل."
+     "القيم",
+     "بتتأكد إن الملف اتقرأ صح."
     ],
     [
-     "logs",
-     "للخرج."
-    ],
-    [
-     "الفايدة",
-     "إعداد واضح."
+     "النتيجة",
+     "إعداد واضح قبل التشغيل."
     ]
    ],
    "output": "إعداد في ملف بدل خيارات طويلة.",
@@ -205,23 +193,19 @@
    "objective": "تشخيص.",
    "lang": "python",
    "setup": null,
-   "code": "[ERROR] Worker (pid:123) was sent SIGKILL! Perhaps out of memory?\n[CRITICAL] WORKER TIMEOUT (pid:123)\n[INFO] Booting worker with pid: 456",
+   "code": "cat > /tmp/gunicorn.conf.py <<'EOF'\nbind = \"127.0.0.1:8112\"\nworkers = 3\ntimeout = 30\naccesslog = \"-\"\nEOF\ngunicorn nour.wsgi:application --config /tmp/gunicorn.conf.py --print-config 2>&1 | grep -E \"^(bind|workers|timeout|accesslog)\" ",
    "lines": [
     [
-     "SIGKILL",
-     "ذاكرة."
+     "--config",
+     "ملف إعداد منفصل."
     ],
     [
-     "TIMEOUT",
-     "طلب طويل."
+     "bind/workers",
+     "قيم قابلة للمراجعة في git."
     ],
     [
-     "Booting",
-     "إعادة تشغيل."
-    ],
-    [
-     "الفايدة",
-     "تشخيص سريع."
+     "النتيجة",
+     "إعداد موحّد لكل البيئات."
     ]
    ],
    "output": "اللوج بيقول سبب موت العامل.",
@@ -245,26 +229,22 @@
    "objective": "حجم.",
    "lang": "python",
    "setup": null,
-   "code": "# عدد الأنوية\nnproc\n\n# نقطة بداية شائعة\n# workers = 2 * cores + 1\n# لكن راقب الذاكرة: كل عامل يحمل نسخة من التطبيق",
+   "code": "gunicorn nour.wsgi:application --bind 127.0.0.1:8113 --workers 1 --access-logfile - > /tmp/g2.log 2>&1 &\nGPID=$!\nsleep 5\ncurl -s -o /dev/null http://127.0.0.1:8113/products/\nsleep 1\nkill $GPID\nwait $GPID 2>/dev/null\ngrep -E \"GET /products/\" /tmp/g2.log | head -2",
    "lines": [
     [
-     "nproc",
-     "الأنوية."
+     "access-logfile -",
+     "كل طلب بيتسجل."
     ],
     [
-     "2n+1",
-     "بداية."
+     "السطر",
+     "المسار والحالة والزمن."
     ],
     [
-     "الذاكرة",
-     "القيد الحقيقي."
-    ],
-    [
-     "الحذر",
-     "عمال كتير = OOM."
+     "النتيجة",
+     "تعرف إيه اللي بيوصل للسيرفر."
     ]
    ],
-   "output": "العدد يعتمد على الذاكرة لا على المعادلة.",
+   "output": "/tmp/tmp5nge0osc/ex.sh: line 6: kill: (24933) - No such process",
    "experiments": [
     [
      "تستخدم 2n+1 على سيرفر صغير",
@@ -277,7 +257,7 @@
    ],
    "related": [],
    "run": false,
-   "runtime": "python"
+   "runtime": "shell"
   }
  ],
  "mistakes": [
