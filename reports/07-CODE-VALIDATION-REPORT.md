@@ -1,16 +1,31 @@
 # Code example validation
 
-Generated: 2026-12-22T00:45:16.078Z
+Generated: 2026-12-22T00:47:23.251Z
 
 | metric | count |
 |---|---|
-| executed | 1191 |
-| passed | 1189 |
+| executed | 1193 |
+| passed | 1191 |
 | failed | 2 |
-| not executed | 2418 |
+| not executed | 2416 |
 
 - **skipped** django_roadmap/admin_basics/admin_site example 2 (runtime django not executed here)
 - **skipped** django_roadmap/admin_basics/admin_site example 3 (runtime django not executed here)
+- **skipped** django_roadmap/admin_customization/list_display example 1 (runtime django not executed here)
+- **skipped** django_roadmap/admin_customization/list_display example 2 (runtime django not executed here)
+- **skipped** django_roadmap/admin_customization/list_display example 3 (runtime django not executed here)
+- **skipped** django_roadmap/admin_customization/list_display example 4 (runtime django not executed here)
+- **skipped** django_roadmap/admin_customization/list_display example 5 (runtime django not executed here)
+- **skipped** django_roadmap/admin_customization/list_filter example 1 (runtime django not executed here)
+- **skipped** django_roadmap/admin_customization/list_filter example 2 (runtime django not executed here)
+- **skipped** django_roadmap/admin_customization/list_filter example 3 (runtime django not executed here)
+- **skipped** django_roadmap/admin_customization/list_filter example 4 (runtime django not executed here)
+- **skipped** django_roadmap/admin_customization/list_filter example 5 (runtime django not executed here)
+- **skipped** django_roadmap/caching/cache_backends example 1 (runtime django not executed here)
+- **skipped** django_roadmap/caching/cache_backends example 2 (runtime django not executed here)
+- **skipped** django_roadmap/caching/cache_backends example 3 (runtime django not executed here)
+- **skipped** django_roadmap/caching/cache_backends example 4 (runtime django not executed here)
+- **skipped** django_roadmap/caching/cache_backends example 5 (runtime django not executed here)
 - **skipped** django_roadmap/caching/cache_decorators example 1 (runtime django not executed here)
 - **skipped** django_roadmap/caching/cache_decorators example 2 (runtime django not executed here)
 - **skipped** django_roadmap/caching/cache_decorators example 3 (runtime django not executed here)
@@ -56,6 +71,16 @@ Generated: 2026-12-22T00:45:16.078Z
 - **skipped** django_roadmap/custom_user/abstractuser example 3 (runtime django not executed here)
 - **skipped** django_roadmap/custom_user/abstractuser example 4 (runtime django not executed here)
 - **skipped** django_roadmap/database_optimization/database_indexing example 5 (runtime django not executed here)
+- **skipped** django_roadmap/database_optimization/prefetch_related example 1 (runtime django not executed here)
+- **skipped** django_roadmap/database_optimization/prefetch_related example 2 (runtime django not executed here)
+- **skipped** django_roadmap/database_optimization/prefetch_related example 3 (runtime django not executed here)
+- **skipped** django_roadmap/database_optimization/prefetch_related example 4 (runtime django not executed here)
+- **skipped** django_roadmap/database_optimization/prefetch_related example 5 (runtime django not executed here)
+- **skipped** django_roadmap/database_optimization/select_related example 1 (runtime django not executed here)
+- **skipped** django_roadmap/database_optimization/select_related example 2 (runtime django not executed here)
+- **skipped** django_roadmap/database_optimization/select_related example 3 (runtime django not executed here)
+- **skipped** django_roadmap/database_optimization/select_related example 4 (runtime django not executed here)
+- **skipped** django_roadmap/database_optimization/select_related example 5 (runtime django not executed here)
 - **skipped** django_roadmap/deployment_prep/allowed_hosts example 1 (runtime django not executed here)
 - **skipped** django_roadmap/deployment_prep/allowed_hosts example 2 (runtime django not executed here)
 - **skipped** django_roadmap/deployment_prep/allowed_hosts example 3 (runtime django not executed here)
@@ -66,6 +91,10 @@ Generated: 2026-12-22T00:45:16.078Z
 - **skipped** django_roadmap/deployment_prep/debug_false example 3 (runtime django not executed here)
 - **skipped** django_roadmap/deployment_prep/debug_false example 4 (runtime django not executed here)
 - **skipped** django_roadmap/deployment_prep/debug_false example 5 (runtime django not executed here)
+- **skipped** django_roadmap/deployment_prep/security_settings example 1 (runtime django not executed here)
+- **skipped** django_roadmap/deployment_prep/security_settings example 2 (runtime django not executed here)
+- **skipped** django_roadmap/deployment_prep/security_settings example 3 (runtime django not executed here)
+- **skipped** django_roadmap/deployment_prep/security_settings example 4 (runtime django not executed here)
 - **skipped** django_roadmap/drf_advanced/filtering example 1 (runtime django not executed here)
 - **skipped** django_roadmap/drf_advanced/filtering example 2 (runtime django not executed here)
 - **skipped** django_roadmap/drf_advanced/filtering example 3 (runtime django not executed here)
@@ -106,6 +135,11 @@ Generated: 2026-12-22T00:45:16.078Z
 - **skipped** django_roadmap/drf_basics/serializers example 3 (runtime django not executed here)
 - **skipped** django_roadmap/drf_basics/serializers example 4 (runtime django not executed here)
 - **skipped** django_roadmap/drf_basics/serializers example 5 (runtime django not executed here)
+- **skipped** django_roadmap/drf_viewsets/routers example 1 (runtime django not executed here)
+- **skipped** django_roadmap/drf_viewsets/routers example 2 (runtime django not executed here)
+- **skipped** django_roadmap/drf_viewsets/routers example 3 (runtime django not executed here)
+- **skipped** django_roadmap/drf_viewsets/routers example 4 (runtime django not executed here)
+- **skipped** django_roadmap/drf_viewsets/routers example 5 (runtime django not executed here)
 - **skipped** django_roadmap/drf_viewsets/viewsets example 1 (runtime django not executed here)
 - **skipped** django_roadmap/drf_viewsets/viewsets example 2 (runtime django not executed here)
 - **skipped** django_roadmap/drf_viewsets/viewsets example 3 (runtime django not executed here)
@@ -242,6 +276,16 @@ Generated: 2026-12-22T00:45:16.078Z
 - **skipped** django_roadmap/project_structure/urls_py example 3 (runtime django not executed here)
 - **skipped** django_roadmap/project_structure/urls_py example 4 (runtime django not executed here)
 - **skipped** django_roadmap/project_structure/urls_py example 5 (runtime django not executed here)
+- **skipped** django_roadmap/query_optimization/django_debug_toolbar example 1 (runtime django not executed here)
+- **skipped** django_roadmap/query_optimization/django_debug_toolbar example 2 (runtime django not executed here)
+- **skipped** django_roadmap/query_optimization/django_debug_toolbar example 3 (runtime django not executed here)
+- **skipped** django_roadmap/query_optimization/django_debug_toolbar example 4 (runtime django not executed here)
+- **skipped** django_roadmap/query_optimization/django_debug_toolbar example 5 (runtime django not executed here)
+- **skipped** django_roadmap/query_optimization/n_plus_one example 1 (runtime django not executed here)
+- **skipped** django_roadmap/query_optimization/n_plus_one example 2 (runtime django not executed here)
+- **skipped** django_roadmap/query_optimization/n_plus_one example 3 (runtime django not executed here)
+- **skipped** django_roadmap/query_optimization/n_plus_one example 4 (runtime django not executed here)
+- **skipped** django_roadmap/query_optimization/n_plus_one example 5 (runtime django not executed here)
 - **skipped** django_roadmap/querysets/field_lookups example 1 (runtime django not executed here)
 - **skipped** django_roadmap/querysets/field_lookups example 2 (runtime django not executed here)
 - **skipped** django_roadmap/querysets/field_lookups example 3 (runtime django not executed here)
@@ -282,6 +326,11 @@ Generated: 2026-12-22T00:45:16.078Z
 - **skipped** django_roadmap/sessions/session_framework example 3 (runtime django not executed here)
 - **skipped** django_roadmap/sessions/session_framework example 4 (runtime django not executed here)
 - **skipped** django_roadmap/sessions/session_framework example 5 (runtime django not executed here)
+- **skipped** django_roadmap/signals/built_in_signals example 1 (runtime django not executed here)
+- **skipped** django_roadmap/signals/built_in_signals example 2 (runtime django not executed here)
+- **skipped** django_roadmap/signals/built_in_signals example 3 (runtime django not executed here)
+- **skipped** django_roadmap/signals/built_in_signals example 4 (runtime django not executed here)
+- **skipped** django_roadmap/signals/built_in_signals example 5 (runtime django not executed here)
 - **skipped** django_roadmap/signals/custom_signals example 1 (runtime django not executed here)
 - **skipped** django_roadmap/signals/custom_signals example 2 (runtime django not executed here)
 - **skipped** django_roadmap/signals/custom_signals example 3 (runtime django not executed here)
