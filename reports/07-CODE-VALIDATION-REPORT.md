@@ -1,12 +1,12 @@
 # Code example validation
 
-Generated: 2026-12-22T00:14:30.122Z
+Generated: 2026-12-22T00:16:09.699Z
 
 | metric | count |
 |---|---|
 | executed | 1191 |
-| passed | 1191 |
-| failed | 0 |
+| passed | 1190 |
+| failed | 1 |
 | not executed | 2418 |
 
 - **skipped** django_roadmap/admin_basics/admin_site example 2 (runtime django not executed here)
@@ -91,6 +91,31 @@ Generated: 2026-12-22T00:14:30.122Z
 - **skipped** django_roadmap/function_based_views/http_response example 3 (runtime django not executed here)
 - **skipped** django_roadmap/function_based_views/http_response example 4 (runtime django not executed here)
 - **skipped** django_roadmap/function_based_views/http_response example 5 (runtime django not executed here)
+- **skipped** django_roadmap/media_files/file_upload example 1 (runtime django not executed here)
+- **skipped** django_roadmap/media_files/file_upload example 2 (runtime django not executed here)
+- **skipped** django_roadmap/media_files/file_upload example 3 (runtime django not executed here)
+- **skipped** django_roadmap/media_files/file_upload example 4 (runtime django not executed here)
+- **skipped** django_roadmap/media_files/file_upload example 5 (runtime django not executed here)
+- **skipped** django_roadmap/media_files/image_field example 1 (runtime django not executed here)
+- **skipped** django_roadmap/media_files/image_field example 2 (runtime django not executed here)
+- **skipped** django_roadmap/media_files/image_field example 3 (runtime django not executed here)
+- **skipped** django_roadmap/media_files/image_field example 4 (runtime django not executed here)
+- **skipped** django_roadmap/media_files/image_field example 5 (runtime django not executed here)
+- **skipped** django_roadmap/media_files/media_settings example 1 (runtime django not executed here)
+- **skipped** django_roadmap/media_files/media_settings example 2 (runtime django not executed here)
+- **skipped** django_roadmap/media_files/media_settings example 3 (runtime django not executed here)
+- **skipped** django_roadmap/media_files/media_settings example 4 (runtime django not executed here)
+- **skipped** django_roadmap/media_files/media_settings example 5 (runtime django not executed here)
+- **skipped** django_roadmap/middleware/custom_middleware example 1 (runtime django not executed here)
+- **skipped** django_roadmap/middleware/custom_middleware example 2 (runtime django not executed here)
+- **skipped** django_roadmap/middleware/custom_middleware example 3 (runtime django not executed here)
+- **skipped** django_roadmap/middleware/custom_middleware example 4 (runtime django not executed here)
+- **skipped** django_roadmap/middleware/custom_middleware example 5 (runtime django not executed here)
+- **skipped** django_roadmap/middleware/middleware_basics example 1 (runtime django not executed here)
+- **skipped** django_roadmap/middleware/middleware_basics example 2 (runtime django not executed here)
+- **skipped** django_roadmap/middleware/middleware_basics example 3 (runtime django not executed here)
+- **skipped** django_roadmap/middleware/middleware_basics example 4 (runtime django not executed here)
+- **skipped** django_roadmap/middleware/middleware_basics example 5 (runtime django not executed here)
 - **skipped** django_roadmap/model_basics/defining_models example 1 (runtime django not executed here)
 - **skipped** django_roadmap/model_basics/defining_models example 2 (runtime django not executed here)
 - **skipped** django_roadmap/model_basics/defining_models example 3 (runtime django not executed here)
@@ -121,6 +146,21 @@ Generated: 2026-12-22T00:14:30.122Z
 - **skipped** django_roadmap/modelforms/modelform_save example 3 (runtime django not executed here)
 - **skipped** django_roadmap/modelforms/modelform_save example 4 (runtime django not executed here)
 - **skipped** django_roadmap/modelforms/modelform_save example 5 (runtime django not executed here)
+- **skipped** django_roadmap/permissions/groups example 1 (runtime django not executed here)
+- **skipped** django_roadmap/permissions/groups example 2 (runtime django not executed here)
+- **skipped** django_roadmap/permissions/groups example 3 (runtime django not executed here)
+- **skipped** django_roadmap/permissions/groups example 4 (runtime django not executed here)
+- **skipped** django_roadmap/permissions/groups example 5 (runtime django not executed here)
+- **skipped** django_roadmap/permissions/login_required example 1 (runtime django not executed here)
+- **skipped** django_roadmap/permissions/login_required example 2 (runtime django not executed here)
+- **skipped** django_roadmap/permissions/login_required example 3 (runtime django not executed here)
+- **skipped** django_roadmap/permissions/login_required example 4 (runtime django not executed here)
+- **skipped** django_roadmap/permissions/login_required example 5 (runtime django not executed here)
+- **skipped** django_roadmap/permissions/permissions_system example 1 (runtime django not executed here)
+- **skipped** django_roadmap/permissions/permissions_system example 2 (runtime django not executed here)
+- **skipped** django_roadmap/permissions/permissions_system example 3 (runtime django not executed here)
+- **skipped** django_roadmap/permissions/permissions_system example 4 (runtime django not executed here)
+- **skipped** django_roadmap/permissions/permissions_system example 5 (runtime django not executed here)
 - **skipped** django_roadmap/project_structure/settings_py example 1 (runtime django not executed here)
 - **skipped** django_roadmap/project_structure/settings_py example 5 (runtime django not executed here)
 - **skipped** django_roadmap/project_structure/urls_py example 1 (runtime django not executed here)
@@ -159,6 +199,15 @@ Generated: 2026-12-22T00:14:30.122Z
 - **skipped** django_roadmap/relationships/one_to_one example 3 (runtime django not executed here)
 - **skipped** django_roadmap/relationships/one_to_one example 4 (runtime django not executed here)
 - **skipped** django_roadmap/relationships/one_to_one example 5 (runtime django not executed here)
+- **skipped** django_roadmap/sessions/session_backends example 1 (runtime django not executed here)
+- **skipped** django_roadmap/sessions/session_backends example 2 (runtime django not executed here)
+- **skipped** django_roadmap/sessions/session_backends example 3 (runtime django not executed here)
+- **skipped** django_roadmap/sessions/session_backends example 4 (runtime django not executed here)
+- **skipped** django_roadmap/sessions/session_framework example 1 (runtime django not executed here)
+- **skipped** django_roadmap/sessions/session_framework example 2 (runtime django not executed here)
+- **skipped** django_roadmap/sessions/session_framework example 3 (runtime django not executed here)
+- **skipped** django_roadmap/sessions/session_framework example 4 (runtime django not executed here)
+- **skipped** django_roadmap/sessions/session_framework example 5 (runtime django not executed here)
 - **skipped** django_roadmap/static_files/static_settings example 1 (runtime django not executed here)
 - **skipped** django_roadmap/static_files/static_settings example 3 (runtime django not executed here)
 - **skipped** django_roadmap/static_files/static_tag example 1 (runtime django not executed here)
@@ -246,6 +295,16 @@ Generated: 2026-12-22T00:14:30.122Z
 - **skipped** django_roadmap/url_patterns/url_parameters example 3 (runtime django not executed here)
 - **skipped** django_roadmap/url_patterns/url_parameters example 4 (runtime django not executed here)
 - **skipped** django_roadmap/url_patterns/url_parameters example 5 (runtime django not executed here)
+- **skipped** django_roadmap/user_authentication/login_logout example 1 (runtime django not executed here)
+- **skipped** django_roadmap/user_authentication/login_logout example 2 (runtime django not executed here)
+- **skipped** django_roadmap/user_authentication/login_logout example 3 (runtime django not executed here)
+- **skipped** django_roadmap/user_authentication/login_logout example 4 (runtime django not executed here)
+- **skipped** django_roadmap/user_authentication/login_logout example 5 (runtime django not executed here)
+- **skipped** django_roadmap/user_authentication/password_management example 1 (runtime django not executed here)
+- **skipped** django_roadmap/user_authentication/password_management example 2 (runtime django not executed here)
+- **skipped** django_roadmap/user_authentication/password_management example 3 (runtime django not executed here)
+- **skipped** django_roadmap/user_authentication/password_management example 4 (runtime django not executed here)
+- **skipped** django_roadmap/user_authentication/password_management example 5 (runtime django not executed here)
 - **skipped** django_roadmap/web_fundamentals/databases example 3 (runtime django not executed here)
 - **skipped** django_roadmap/web_fundamentals/html_css example 5 (runtime django not executed here)
 - **skipped** django_roadmap/web_fundamentals/http_basics example 1 (runtime django not executed here)
@@ -322,6 +381,9 @@ Generated: 2026-12-22T00:14:30.122Z
 - **skipped** git_roadmap/interactive_rebase/reorder example 1 (runtime git not executed here)
 - **skipped** git_roadmap/interactive_rebase/reword example 1 (runtime git not executed here)
 - **skipped** git_roadmap/interactive_rebase/squash example 1 (runtime git not executed here)
+- **mismatch** git_roadmap/merging/git_merge example 2 — got: عدد آباء آخر إصدار: 2
+الرسايل: دمج الميزة / إضافة ميزة / أساس — expected: عدد آباء آخر إصدار: 2
+الرسايل: دمج الميزة / أساس / إضافة ميزة
 - **skipped** git_roadmap/rebase_basics/git_rebase example 1 (runtime git not executed here)
 - **skipped** git_roadmap/rebase_basics/git_rebase example 2 (runtime git not executed here)
 - **skipped** git_roadmap/rebase_basics/rebase_vs_merge example 1 (runtime git not executed here)

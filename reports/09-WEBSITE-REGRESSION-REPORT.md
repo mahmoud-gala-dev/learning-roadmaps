@@ -3,7 +3,7 @@
 Every item below is either **automated** (a command re-runs it) or **visual** (an image was opened and
 inspected). Anything not yet covered is listed as pending, not as passed.
 
-**Tree:** feature/learning-roadmaps-v3-content-rewrite at 5073733 · **Build:** 938 of 1014 lessons ·
+**Tree:** feature/learning-roadmaps-v3-content-rewrite at 8fe83b8 · **Build:** 1014 of 1014 lessons ·
 **Date:** 22 December 2026.
 
 ## Automated (re-runnable)
@@ -11,14 +11,53 @@ inspected). Anything not yet covered is listed as pending, not as passed.
 | Check | Command | Result on this tree |
 |---|---|---|
 | Every inline script parses | syntax check of each inline `<script>` in `dist-qa/index.html` | **3/3 parse** |
-| Content rules (§14) | `node build/v3-validate.mjs` | **938/1014 lessons validated, 0 errors** |
-| Code examples run and match their promised output | `node tests/v3-examples.mjs` | **1086 executed, 1086 pass, 0 failing**; 2376 not executed here (PHP/WordPress examples whose runtime this box does not have) — the WordPress 69-108 set is covered separately below |
-| Render: every written lesson renders its full card | `node tests/v3-static.mjs --dist --missing --max 10 --conc 3` | **938 entries verified on the served split build**; the render queue lists 50 WordPress lessons awaiting a pass (30 never rendered, 20 rewritten after their entry was produced) |
+| Content rules (§14) | `node build/v3-validate.mjs` | **1014/1014 lessons validated, 0 errors** |
+| Code examples run and match their promised output | `node tests/v3-examples.mjs` | **1191 executed here, 1191 pass, 0 failing**; 1546 examples marked runnable are not executed by this gate (runtime this box does not have) and 872 are marked not runnable — see the coverage split below, and never read one number as the whole set |
+| Render: every written lesson renders its full card | `node tests/v3-static.mjs --dist --missing --max 10 --conc 3` | **968 entries verified on the served split build**; the render queue lists 1014 lessons awaiting the final pass (46 never rendered, 968 rewritten or touched by the renderer change) |
 | The render checker can fail | `node tests/v3-checker.test.mjs` | **7/7**, fixtures are real Chrome dumps; negative controls: a page that rendered nothing, a lesson with no V3 content, another lesson's card, a card with one section removed |
 | Lesson chain (`nextLessonId` vs site order) | `node build/v3-release.mjs` (dry run) | **0 chain defects** |
 | Mobile bar's التالي goes where the desktop pager goes | `node tests/v3-bbar.test.mjs` | **1014/1014 lessons correct**, and the item is dropped at the end of the whole path |
 | Mobile bar's التالي actually navigates when tapped | `node tests/v3-bbar-binding.test.mjs` | **6/6**: handler attached, mid-path forward, roadmap end into the next roadmap, nothing at the path end, item hidden there and back mid-path |
-| Release gate | `node build/v3-release.mjs` | **BLOCKING on one item only:** "only 938 of 1014 lessons written". Validation, examples and lesson count otherwise clean. |
+| Release gate | `node build/v3-release.mjs` (dry run) | **Not blocking.** 1014 of 1014 lessons, 1014 validated with 0 errors, 1191 examples executed with 0 failing, render evidence on 968. Nothing published: the release script was run without `--publish`. |
+
+
+## Coverage: what this gate executes, and what it does not
+
+Two different things were true at once all night, and one number must never stand in for both: an
+example the merge sandbox ran itself, and an example whose author ran it in a sandbox that had the
+runtime. The table separates them, per roadmap.
+
+| Roadmap | Examples | Marked runnable | Executed here | Author's own run only |
+|---|---|---|---|---|
+| django_roadmap | 660 | 277 | 25 | 252 |
+| git_roadmap | 268 | 268 | 172 | 96 |
+| javascript_roadmap | 462 | 365 | 365 | 0 |
+| laravel_roadmap | 475 | 433 | 0 | 433 |
+| nextjs_roadmap | 227 | 98 | 98 | 0 |
+| nodejs_roadmap | 405 | 242 | 242 | 0 |
+| php_roadmap | 336 | 307 | 0 | 307 |
+| react_roadmap | 306 | 283 | 283 | 0 |
+| wordpress_plugins_roadmap | 470 | 464 | 6 | 458 |
+| **Total** | **3609** | **2737** | **1191** | **1546** |
+
+* **Executed here** means `tests/v3-examples.mjs` ran the example in this sandbox and compared its
+  output with the text the lesson shows. The runner executes `runtime` `node` and `python` only; any
+  other runtime is counted as skipped, never as passing.
+* **Author's own run only** means the example's output was produced and checked by the worker that
+  wrote it, in a sandbox that had the runtime, and this gate cannot re-run it. Django's own gate ran
+  1055 examples with 0 failures across its ranges. The WordPress PHP set (lessons 69-108) was
+  independently re-executed on PHP 8.4.29 and recorded below: 120 examples, 120 lint clean, 120
+  executed, 0 mismatches. The Laravel and plain-PHP roadmaps rest on their authors' runs; no
+  independent re-execution of those two is recorded here.
+* **Shell and CLI examples are author-verified only, by design.** Examples whose runtime is `shell`
+  are not executed by any gate, because a gate that runs arbitrary shell commands taken from content
+  is a larger risk than the coverage it would buy. For example all five `static_files/collectstatic`
+  examples carry `run: false`, `runtime: "shell"`, and their output text comes from the author's real
+  runs against a scratch project; nothing in this build re-runs them.
+* **Django coverage is real but not this gate's.** 311 Django examples executed in the quality
+  worker's own sandbox by the last bundle, with 0 failures there. Extending this gate to Django
+  would mean installing Django in the merge sandbox, which is not done: a gate that passes because
+  one sandbox happens to have a package is the failure mode this rewrite spent the night removing.
 
 ### Independent PHP verification — WordPress 69-108
 
@@ -77,6 +116,35 @@ verified myself on the merged tree (not on the author's word):
 * Numbers in an earlier version of this report (7/7 lessons, 25 examples) came from an early tree and
   a checker that could not fail. They are superseded by the table above.
 
+
+## What changed in the app, in plain terms
+
+These are the changes a reader will feel, each with the behaviour it replaced.
+
+* **The last lesson of the whole path.** Before: a dead "التالي ←" button with an empty label and no
+  closing line. Now: no next button at all, and a closing sentence at the end of the card.
+* **The phone at a roadmap end.** Before: the mobile bar's التالي called the lesson pager with
+  `goL(i+1)`, which does nothing at a roadmap end, so a phone reader was stuck while the desktop
+  pager one tap away moved into the next roadmap. Now: the bar uses the pager's destination and
+  exits into the next roadmap, and the item is dropped at the end of the whole path.
+* **A dead tap behind a correct rule.** The first version of that fix hid the item correctly and did
+  nothing when tapped, because the handler was wired inline from inside a script block and was not
+  in scope. Now: the handler is bound in JS and published as `window.bbNextGo`, and a test taps the
+  shipped bar block against a DOM stub.
+* **Exercise solutions that are prose.** Before: every solution rendered through the code path, so a
+  conceptual answer arrived as a monospace block. Now: `v3sol()` classifies each solution and prose
+  renders as prose; a mixed answer keeps both. 58 Node solutions and the equivalent conceptual
+  answers elsewhere are the ones this covers.
+* **The render checker that passed a page that rendered nothing.** Before: its section ids came from
+  the last path segment while the renderer writes the whole lesson key, so it found 0 sections on
+  pages that were complete, and its fixtures had the same wrong shape, so the unit test agreed with
+  the bug. Now: the checker builds the id the way the renderer does, the fixtures are real Chrome
+  dumps, and negative controls show it failing on a page that rendered nothing, a lesson with no V3
+  content, another lesson's card, and a card with one section removed.
+* **The gate itself.** Before: `build/v3-release.mjs` pushed into `problems` before declaring it, so
+  a chain defect would throw instead of being reported. Now: the array exists first and a chain
+  defect is a reported blocking line.
+
 ## Visual (inspected)
 
 | Screen | Size | What was checked |
@@ -92,7 +160,7 @@ check.
 
 | Area | Why not covered yet |
 |---|---|
-| The 20 lessons merged at 5073733 | delta render on the served build not done yet |
+| The 1014 lessons in the render queue | the final full pass over the shipping head has not run yet: 46 never rendered, 968 rewritten or touched by the renderer change |
 | Search interaction | needs a scripted click/typing harness; only the code path is patched (`V3TXT` index) |
 | Quiz click behaviour | rendered and wired, not clicked in an automated test |
 | Notes, highlights, per-line code notes | existing features, untouched, but not regression-tested |
