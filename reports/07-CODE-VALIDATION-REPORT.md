@@ -1,6 +1,6 @@
 # Code example validation
 
-Generated: 2026-12-22T00:07:36.084Z
+Generated: 2026-12-22T00:10:02.195Z
 
 | metric | count |
 |---|---|
@@ -159,6 +159,13 @@ Generated: 2026-12-22T00:07:36.084Z
 - **skipped** django_roadmap/relationships/one_to_one example 3 (runtime django not executed here)
 - **skipped** django_roadmap/relationships/one_to_one example 4 (runtime django not executed here)
 - **skipped** django_roadmap/relationships/one_to_one example 5 (runtime django not executed here)
+- **skipped** django_roadmap/static_files/static_settings example 1 (runtime django not executed here)
+- **skipped** django_roadmap/static_files/static_settings example 3 (runtime django not executed here)
+- **skipped** django_roadmap/static_files/static_tag example 1 (runtime django not executed here)
+- **skipped** django_roadmap/static_files/static_tag example 2 (runtime django not executed here)
+- **skipped** django_roadmap/static_files/static_tag example 3 (runtime django not executed here)
+- **skipped** django_roadmap/static_files/static_tag example 4 (runtime django not executed here)
+- **skipped** django_roadmap/static_files/static_tag example 5 (runtime django not executed here)
 - **skipped** django_roadmap/template_advanced/context_processors example 1 (runtime django not executed here)
 - **skipped** django_roadmap/template_advanced/context_processors example 2 (runtime django not executed here)
 - **skipped** django_roadmap/template_advanced/context_processors example 3 (runtime django not executed here)
