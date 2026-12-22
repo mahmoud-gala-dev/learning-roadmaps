@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-21T23:59:59.156Z
+Generated: 2026-12-22T00:00:57.800Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -688,9 +688,9 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 680 | nodejs_roadmap | النشر والإنتاج | Morgan | `nodejs_roadmap/logging_monitoring/morgan` | yes | CONTENT_VALIDATED |
 | 681 | nodejs_roadmap | النشر والإنتاج | Monitoring Tools | `nodejs_roadmap/logging_monitoring/monitoring_tools` | yes | COMPLETE |
 | 682 | nodejs_roadmap | النشر والإنتاج | Heroku | `nodejs_roadmap/deployment_platforms/heroku` | yes | COMPLETE |
-| 683 | nodejs_roadmap | النشر والإنتاج | AWS (EC2, Lambda) | `nodejs_roadmap/deployment_platforms/aws` | — | NOT_STARTED |
-| 684 | nodejs_roadmap | النشر والإنتاج | DigitalOcean | `nodejs_roadmap/deployment_platforms/digitalocean` | — | NOT_STARTED |
-| 685 | nodejs_roadmap | النشر والإنتاج | Vercel و Netlify | `nodejs_roadmap/deployment_platforms/vercel_netlify` | — | NOT_STARTED |
+| 683 | nodejs_roadmap | النشر والإنتاج | AWS (EC2, Lambda) | `nodejs_roadmap/deployment_platforms/aws` | yes | COMPLETE |
+| 684 | nodejs_roadmap | النشر والإنتاج | DigitalOcean | `nodejs_roadmap/deployment_platforms/digitalocean` | yes | COMPLETE |
+| 685 | nodejs_roadmap | النشر والإنتاج | Vercel و Netlify | `nodejs_roadmap/deployment_platforms/vercel_netlify` | yes | COMPLETE |
 | 686 | nodejs_roadmap | النشر والإنتاج | Profiling | `nodejs_roadmap/performance/profiling` | — | NOT_STARTED |
 | 687 | nodejs_roadmap | النشر والإنتاج | Load Balancing | `nodejs_roadmap/performance/load_balancing` | — | NOT_STARTED |
 | 688 | nodejs_roadmap | النشر والإنتاج | Compression | `nodejs_roadmap/performance/compression` | — | NOT_STARTED |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | yes | COMPLETE |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | yes | COMPLETE |
 
-Totals: 1014 original topics, 1008 with a V3 replacement, 1007 complete.
+Totals: 1014 original topics, 1011 with a V3 replacement, 1010 complete.
