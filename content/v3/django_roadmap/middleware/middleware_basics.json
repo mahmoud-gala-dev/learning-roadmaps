@@ -81,26 +81,22 @@
    "objective": "تضيف رأسًا.",
    "lang": "python",
    "setup": null,
-   "code": "class SimpleHeaderMiddleware:\n    def __init__(self, get_response):\n        self.get_response = get_response\n\n    def __call__(self, request):\n        response = self.get_response(request)\n        response[\"X-App\"] = \"store\"\n        return response",
+   "code": "from django.http import HttpResponse\nfrom django.test import RequestFactory\n\n\nclass SimpleHeaderMiddleware:\n    def __init__(self, get_response):\n        self.get_response = get_response\n\n    def __call__(self, request):\n        response = self.get_response(request)\n        response[\"X-Shop\"] = \"nour\"\n        return response\n\n\ndef view(request):\n    return HttpResponse(\"أهلاً\")\n\n\nwrapped = SimpleHeaderMiddleware(view)\nr = wrapped(RequestFactory().get(\"/\"))\nprint(\"الحالة:\", r.status_code, \"| الهيدر:\", r[\"X-Shop\"])",
    "lines": [
     [
      "__init__",
-     "مرة واحدة."
+     "بياخد الـview اللي بعده."
     ],
     [
      "__call__",
-     "لكل طلب."
+     "بيتنفّذ مع كل طلب."
     ],
     [
-     "response",
-     "تعديل الرأس."
-    ],
-    [
-     "الفايدة",
-     "تطبيق عام."
+     "النتيجة",
+     "هيدر مضاف لكل استجابة."
     ]
    ],
-   "output": "كل استجابة فيها رأس X-App.",
+   "output": "الحالة: 200 | الهيدر: nour",
    "experiments": [
     [
      "تنسى تسجيله في MIDDLEWARE",
@@ -112,8 +108,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "قياس الزمن",
@@ -121,26 +117,22 @@
    "objective": "تقيس أداء الطلبات.",
    "lang": "python",
    "setup": null,
-   "code": "import time\n\nclass TimingMiddleware:\n    def __init__(self, get_response):\n        self.get_response = get_response\n\n    def __call__(self, request):\n        start = time.monotonic()\n        response = self.get_response(request)\n        elapsed = (time.monotonic() - start) * 1000\n        response[\"X-Elapsed-Ms\"] = str(int(elapsed))\n        return response",
+   "code": "import time\n\nfrom django.http import HttpResponse\nfrom django.test import RequestFactory\n\n\nclass TimingMiddleware:\n    def __init__(self, get_response):\n        self.get_response = get_response\n\n    def __call__(self, request):\n        start = time.perf_counter()\n        response = self.get_response(request)\n        response[\"X-Time-Taken\"] = f\"{time.perf_counter() - start:.6f}\"\n        return response\n\n\ndef slow(request):\n    return HttpResponse(\"خلصت\")\n\n\nr = TimingMiddleware(slow)(RequestFactory().get(\"/\"))\nprint(\"الهيدر موجود:\", \"X-Time-Taken\" in r)\nprint(\"قيمته رقم:\", float(r[\"X-Time-Taken\"]) >= 0)",
    "lines": [
     [
-     "monotonic",
-     "قياس دقيق."
+     "perf_counter",
+     "قياس دقيق للوقت."
     ],
     [
-     "قبل/بعد",
-     "زمن الطلب."
+     "بعد الـview",
+     "القياس بيغلف التنفيذ."
     ],
     [
-     "رأس",
-     "القيمة."
-    ],
-    [
-     "الفايدة",
-     "مراقبة."
+     "النتيجة",
+     "زمن كل طلب متاح للتشخيص."
     ]
    ],
-   "output": "زمن كل طلب متاح في الاستجابة.",
+   "output": "الهيدر موجود: True\nقيمته رقم: True",
    "experiments": [
     [
      "تستخدم time.time",
@@ -152,8 +144,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "رفض طلبات",
@@ -161,26 +153,22 @@
    "objective": "تحجب بشرط.",
    "lang": "python",
    "setup": null,
-   "code": "from django.http import HttpResponseForbidden\n\nclass BlockAdminMiddleware:\n    def __init__(self, get_response):\n        self.get_response = get_response\n\n    def __call__(self, request):\n        if request.path.startswith(\"/admin/\") and not request.user.is_staff:\n            return HttpResponseForbidden(\"غير مسموح\")\n        return self.get_response(request)",
+   "code": "from django.http import HttpResponse, HttpResponseForbidden\nfrom django.test import RequestFactory\n\n\nclass BlockAdminMiddleware:\n    def __init__(self, get_response):\n        self.get_response = get_response\n\n    def __call__(self, request):\n        if request.path.startswith(\"/admin/\") and not request.user.is_staff:\n            return HttpResponseForbidden(\"الإدارة للمشرفين بس\")\n        return self.get_response(request)\n\n\ndef view(request):\n    return HttpResponse(\"صفحة عادية\")\n\n\nmw = BlockAdminMiddleware(view)\nrf = RequestFactory()\n\n\nclass Guest:\n    is_staff = False\n\n\nreq = rf.get(\"/admin/store/product/\")\nreq.user = Guest()\nprint(\"زائر على /admin/:\", mw(req).status_code)\nprint(\"صفحة عادية:\", mw(rf.get(\"/products/\")).status_code)",
    "lines": [
     [
-     "الحجب",
-     "قبل العرض."
+     "قبل الـview",
+     "الرفض بيحصل بدري."
     ],
     [
-     "is_staff",
-     "شرط."
+     "request.user",
+     "متاح لأن AuthenticationMiddleware قبله."
     ],
     [
-     "403",
-     "رد مناسب."
-    ],
-    [
-     "الحذر",
-     "مش بديل عن صلاحيات اللوحة."
+     "النتيجة",
+     "حماية مركزية لكل المسارات."
     ]
    ],
-   "output": "مسارات الإدارة محجوبة لغير الموظفين.",
+   "output": "زائر على /admin/: 403\nصفحة عادية: 200",
    "experiments": [
     [
      "تعتمد عليه للصلاحيات",
@@ -192,8 +180,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "الترتيب",
@@ -201,26 +189,22 @@
    "objective": "تفهم أثر الترتيب.",
    "lang": "python",
    "setup": null,
-   "code": "MIDDLEWARE = [\n    \"django.middleware.security.SecurityMiddleware\",\n    \"django.contrib.sessions.middleware.SessionMiddleware\",\n    \"django.middleware.common.CommonMiddleware\",\n    \"django.middleware.csrf.CsrfViewMiddleware\",\n    \"django.contrib.auth.middleware.AuthenticationMiddleware\",\n    \"django.contrib.messages.middleware.MessageMiddleware\",\n]",
+   "code": "from django.http import HttpResponse\nfrom django.test import RequestFactory\n\norder = []\n\n\ndef make(name):\n    class MW:\n        def __init__(self, get_response):\n            self.get_response = get_response\n\n        def __call__(self, request):\n            order.append(f\"{name}:طلب\")\n            response = self.get_response(request)\n            order.append(f\"{name}:استجابة\")\n            return response\n\n    return MW\n\n\ndef view(request):\n    order.append(\"view\")\n    return HttpResponse(\"تمام\")\n\n\nwrapped = make(\"أول\")(make(\"تاني\")(view))\nwrapped(RequestFactory().get(\"/\"))\nprint(\"الترتيب:\", \" → \".join(order))",
    "lines": [
     [
-     "Security",
-     "أولًا."
+     "MIDDLEWARE",
+     "الترتيب من فوق لتحت في الطلب."
     ],
     [
-     "Session",
-     "قبل Auth."
+     "الاستجابة",
+     "بترجع بالعكس."
     ],
     [
-     "CSRF",
-     "بعد Session."
-    ],
-    [
-     "Auth",
-     "محتاج Session."
+     "النتيجة",
+     "الترتيب بيفرق فعلًا."
     ]
    ],
-   "output": "سلسلة صحيحة تعمل كل الميزات.",
+   "output": "الترتيب: أول:طلب → تاني:طلب → view → تاني:استجابة → أول:استجابة",
    "experiments": [
     [
      "تضع Auth قبل Session",
@@ -232,8 +216,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "الأداء",
@@ -241,26 +225,22 @@
    "objective": "تقلل التكلفة.",
    "lang": "python",
    "setup": null,
-   "code": "class CheapMiddleware:\n    def __init__(self, get_response):\n        self.get_response = get_response\n\n    def __call__(self, request):\n        # لا استعلامات، لا اتصال شبكة\n        if request.path.startswith(\"/health\"):\n            return HttpResponse(\"ok\")\n        return self.get_response(request)",
+   "code": "from django.test import Client\n\nhits = []\n\n\nclass CheapMiddleware:\n    def __init__(self, get_response):\n        self.get_response = get_response\n\n    def __call__(self, request):\n        hits.append(request.path)\n        return self.get_response(request)\n\n\nmw = CheapMiddleware(lambda r: __import__(\"django.http\", fromlist=[\"HttpResponse\"]).HttpResponse(\"ok\"))\nc = Client()\nmw(c.get(\"/\").wsgi_request)\nmw(c.get(\"/missing/\").wsgi_request)\nprint(\"اتنادى على:\", hits)\nprint(\"عدد الطلبات:\", len(hits))",
    "lines": [
     [
-     "مسار سريع",
-     "بدون عمل ثقيل."
+     "كل طلب",
+     "بيمر على الميدلوير."
     ],
     [
-     "الاستثناء",
-     "مسارات صحية."
+     "حتى 404",
+     "الميدلوير بيشتغل قبل الرد."
     ],
     [
-     "الحذر",
-     "استعلام هنا = استعلام لكل طلب."
-    ],
-    [
-     "الفايدة",
-     "أداء متوقع."
+     "النتيجة",
+     "حاسب تكلفته: بيتنفّذ دايمًا."
     ]
    ],
-   "output": "middleware خفيف لا يبطئ الموقع.",
+   "output": "اتنادى على: ['/', '/missing/']\nعدد الطلبات: 2",
    "experiments": [
     [
      "تستعلم في middleware",
@@ -272,8 +252,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [
