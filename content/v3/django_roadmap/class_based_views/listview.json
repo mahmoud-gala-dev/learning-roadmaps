@@ -81,26 +81,26 @@
    "objective": "تعرض قائمة ب4 أسطر.",
    "lang": "python",
    "setup": null,
-   "code": "class ProductListView(ListView):\n    model = Product\n    template_name = \"products/list.html\"\n    context_object_name = \"products\"\n\n# templates/products/list.html\n<ul>{% for p in products %}<li>{{ p.name }}</li>{% endfor %}</ul>",
+   "code": "from django.test import Client\n\nr = Client().get(\"/products/\")\nprint(\"الحالة:\", r.status_code)\nprint(\"العناصر:\", [p.name for p in r.context[\"page\"]])",
    "lines": [
     [
-     "model = Product",
-     "ListView بيبني queryset تلقائيًا."
-    ],
-    [
-     "template_name",
-     "بدونه بيدور على products/product_list.html."
+     "ListView",
+     "قائمة جاهزة من موديل."
     ],
     [
      "context_object_name",
      "اسم المتغير في القالب."
     ],
     [
-     "القالب",
-     "حلقة عادية على القائمة."
+     "object_list",
+     "النتائج نفسها."
+    ],
+    [
+     "النتيجة",
+     "صفحة قائمة بلا كود تقريبًا."
     ]
    ],
-   "output": "صفحة فيها كل المنتجات بأسمائها.",
+   "output": "الحالة: 200\nالعناصر: ['ماوس لاسلكي', 'كيبورد ميكانيكي', 'شاشة 24 بوصة']",
    "experiments": [
     [
      "شيل template_name",
@@ -112,8 +112,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "تقسيم صفحات",
@@ -121,26 +121,26 @@
    "objective": "تعرض 12 عنصر في كل صفحة مع روابط.",
    "lang": "python",
    "setup": null,
-   "code": "class ProductListView(ListView):\n    model = Product\n    template_name = \"products/list.html\"\n    context_object_name = \"products\"\n    paginate_by = 12\n\n# القالب\n{% for p in products %}<p>{{ p.name }}</p>{% endfor %}\n\n{% if is_paginated %}\n  {% if page_obj.has_previous %}\n    <a href=\"?page={{ page_obj.previous_page_number }}\">السابق</a>\n  {% endif %}\n  <span>صفحة {{ page_obj.number }} من {{ paginator.num_pages }}</span>\n  {% if page_obj.has_next %}\n    <a href=\"?page={{ page_obj.next_page_number }}\">التالي</a>\n  {% endif %}\n{% endif %}",
+   "code": "from django.test import Client\n\nc = Client()\nfor page in (\"1\", \"2\"):\n    r = c.get(\"/products/?page=\" + page)\n    print(\"صفحة\", page, \"→\", [p.name for p in r.context[\"page\"]], \"| فيه تالي؟\", r.context[\"page\"].has_next())",
    "lines": [
     [
-     "paginate_by = 12",
-     "ListView بيقسّم النتائج تلقائيًا."
+     "paginate_by",
+     "عدد العناصر في الصفحة."
     ],
     [
-     "is_paginated",
-     "True لو فيه أكتر من صفحة."
+     "?page=",
+     "الصفحة المطلوبة من الرابط."
     ],
     [
-     "page_obj",
-     "بيحتوي رقم الصفحة والروابط."
+     "has_next",
+     "لو فيه صفحة تالية."
     ],
     [
-     "paginator",
-     "بيحتوي العدد الكلي وعدد الصفحات."
+     "النتيجة",
+     "ترقيم جاهز في القالب."
     ]
    ],
-   "output": "الصفحة بتعرض 12 منتج، وروابط السابق والتالي شغالة.",
+   "output": "صفحة 1 → ['ماوس لاسلكي', 'كيبورد ميكانيكي', 'شاشة 24 بوصة'] | فيه تالي؟ True\nصفحة 2 → ['شاشة 27 بوصة'] | فيه تالي؟ False",
    "experiments": [
     [
      "اطلب ?page=999",
@@ -152,8 +152,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "بحث وفلترة وترتيب",
@@ -161,26 +161,26 @@
    "objective": "تضيف فلترة من معاملات GET.",
    "lang": "python",
    "setup": null,
-   "code": "class ProductListView(ListView):\n    model = Product\n    template_name = \"products/list.html\"\n    context_object_name = \"products\"\n    paginate_by = 12\n    ordering = [\"-price\"]\n\n    def get_queryset(self):\n        qs = super().get_queryset().filter(in_stock=True)\n        q = self.request.GET.get(\"q\", \"\").strip()\n        cat = self.request.GET.get(\"category\", \"\").strip()\n        if q:\n            qs = qs.filter(name__icontains=q)\n        if cat:\n            qs = qs.filter(category__slug=cat)\n        return qs\n\n    def get_context_data(self, **kwargs):\n        ctx = super().get_context_data(**kwargs)\n        ctx[\"categories\"] = Category.objects.all()\n        ctx[\"q\"] = self.request.GET.get(\"q\", \"\")\n        return ctx",
+   "code": "from django.test import RequestFactory\nfrom django.views.generic import ListView\n\nfrom store.models import Product\n\n\nclass FilteredListView(ListView):\n    model = Product\n    template_name = \"store/product_list.html\"\n    context_object_name = \"page\"\n    paginate_by = 12\n    ordering = [\"-price\"]\n\n    def get_queryset(self):\n        qs = super().get_queryset().filter(is_active=True)\n        q = self.request.GET.get(\"q\")\n        if q:\n            qs = qs.filter(name__icontains=q)\n        return qs\n\n\nresp = FilteredListView.as_view()(RequestFactory().get(\"/filtered/\", {\"q\": \"شاشة\"}))\nprint(\"الحالة:\", resp.status_code)\nprint(\"النتائج:\", [(p.name, str(p.price)) for p in resp.context_data[\"page\"]])",
    "lines": [
     [
-     "filter(in_stock=True)",
-     "بيقلل النتائج قبل التقسيم."
+     "ordering",
+     "ترتيب افتراضي."
     ],
     [
-     "icontains",
-     "بحث غير حساس لحالة الأحرف."
+     "get_queryset",
+     "فلترة من request.GET."
     ],
     [
-     "category__slug",
-     "فلترة عبر علاقة بمفتاح أجنبي."
+     "is_active",
+     "بيخفي غير المتاح."
     ],
     [
-     "get_context_data",
-     "بيوفر قائمة الأقسام وقيمة البحث للقالب."
+     "النتيجة",
+     "قائمة مفلترة ومرتبة."
     ]
    ],
-   "output": "قائمة مفلترة بالبحث والقسم، ومرتبة بالسعر تنازليًا.",
+   "output": "الحالة: 200\nالنتائج: [('شاشة 27 بوصة', '4500.00'), ('شاشة 24 بوصة', '3200.00')]",
    "experiments": [
     [
      "استخدم contains بدل icontains",
@@ -192,8 +192,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "الأداء: منع N+1",
@@ -201,26 +201,26 @@
    "objective": "تشوف أثر select_related على عدد الاستعلامات.",
    "lang": "python",
    "setup": null,
-   "code": "# بطيء: استعلام لكل منتج لعرض القسم\nclass ProductListView(ListView):\n    model = Product\n    # في القالب: {{ p.category.name }} → استعلام لكل صف\n\n# سريع\nclass ProductListView(ListView):\n    model = Product\n    def get_queryset(self):\n        return super().get_queryset().select_related(\"category\")\n\n# لو علاقة عكسية أو many-to-many\n    def get_queryset(self):\n        return super().get_queryset().prefetch_related(\"tags\")",
+   "code": "from django.db import connection\nfrom django.test.utils import CaptureQueriesContext\n\nfrom store.models import Product\n\nwith CaptureQueriesContext(connection) as slow:\n    for p in Product.objects.all()[:6]:\n        p.category.name\n\nwith CaptureQueriesContext(connection) as fast:\n    for p in Product.objects.select_related(\"category\")[:6]:\n        p.category.name\n\nprint(\"بدون select_related:\", len(slow.captured_queries), \"استعلام\")\nprint(\"مع select_related:\", len(fast.captured_queries), \"استعلام\")",
    "lines": [
     [
-     "select_related",
-     "JOIN للمفاتيح الأجنبية، استعلام واحد بدل N."
-    ],
-    [
-     "prefetch_related",
-     "استعلام إضافي واحد للعلاقات المتعددة."
-    ],
-    [
      "N+1",
-     "مشكلة استعلام لكل عنصر في القائمة."
+     "استعلام لكل صف في القالب."
     ],
     [
-     "القياس",
-     "استخدم debug toolbar أو connection.queries."
+     "select_related",
+     "JOIN واحد."
+    ],
+    [
+     "المقياس",
+     "عدد الاستعلامات."
+    ],
+    [
+     "النتيجة",
+     "صفحة أسرع بكتير."
     ]
    ],
-   "output": "عدد الاستعلامات بينزل من 13 لـ 2 في صفحة 12 منتج، والصفحة بتفتح أسرع.",
+   "output": "بدون select_related: 7 استعلام\nمع select_related: 1 استعلام",
    "experiments": [
     [
      "استخدم prefetch_related لمفتاح أجنبي",
@@ -232,8 +232,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "ListView بموديل وعلاقة",
@@ -241,26 +241,26 @@
    "objective": "تعرض طلبات المستخدم الحالي.",
    "lang": "python",
    "setup": null,
-   "code": "class MyOrdersView(LoginRequiredMixin, ListView):\n    model = Order\n    template_name = \"orders/mine.html\"\n    context_object_name = \"orders\"\n    paginate_by = 20\n\n    def get_queryset(self):\n        return (super().get_queryset()\n                .filter(user=self.request.user)\n                .select_related(\"user\")\n                .order_by(\"-created_at\"))",
+   "code": "from django.contrib.auth.mixins import LoginRequiredMixin\nfrom django.test import RequestFactory\nfrom django.views.generic import ListView\n\nfrom store.models import Order\n\n\nclass MyOrdersView(LoginRequiredMixin, ListView):\n    model = Order\n    template_name = \"store/order_list.html\"\n    context_object_name = \"orders\"\n\n    def get_queryset(self):\n        return super().get_queryset().filter(customer__user=self.request.user).order_by(\"-created_at\")\n\n\nfrom django.contrib.auth import get_user_model\nfrom django.contrib.auth.models import AnonymousUser\n\nUser = get_user_model()\nfor username in (\"mahmoud\", \"sara\"):\n    req = RequestFactory().get(\"/mine/\")\n    req.user = User.objects.get(username=username)\n    resp = MyOrdersView.as_view()(req)\n    print(username, \"→\", [o.number for o in resp.context_data[\"orders\"]])",
    "lines": [
     [
      "LoginRequiredMixin",
-     "بيحمي الصفحة قبل أي استعلام."
+     "لازم تسجيل دخول."
     ],
     [
-     "filter(user=self.request.user)",
-     "بيقيّد النتائج بالمستخدم الحالي."
-    ],
-    [
-     "select_related",
-     "بيجيب بيانات المستخدم في نفس الاستعلام."
+     "filter(customer__user)",
+     "كل مستخدم يشوف طلباته."
     ],
     [
      "order_by",
-     "ترتيب واضح بدل الاعتماد على ترتيب القاعدة."
+     "الأحدث أولًا."
+    ],
+    [
+     "النتيجة",
+     "بيانات معزولة لكل مستخدم."
     ]
    ],
-   "output": "كل مستخدم بيشوف طلباته بس، مرتبة من الأحدث.",
+   "output": "mahmoud → ['ORD-1003', 'ORD-1001']\nsara → ['ORD-1002']",
    "experiments": [
     [
      "شيل filter(user=...)",
@@ -272,8 +272,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [

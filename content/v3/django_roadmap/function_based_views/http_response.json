@@ -81,26 +81,26 @@
    "objective": "تعمل 3 أنواع استجابة.",
    "lang": "python",
    "setup": null,
-   "code": "def plain(request):\n    return HttpResponse(\"نص عادي\", content_type=\"text/plain; charset=utf-8\")\n\ndef page(request):\n    return HttpResponse(\"<h1>عنوان</h1><p>فقرة</p>\")\n\ndef api(request):\n    return JsonResponse({\"name\": \"شاشة\", \"price\": 4500})",
+   "code": "from django.http import HttpResponse, JsonResponse\nfrom django.test import RequestFactory\n\nrf = RequestFactory()\n\nplain = HttpResponse(\"نص عادي\", content_type=\"text/plain; charset=utf-8\")\npage = HttpResponse(\"<h1>عنوان</h1><p>فقرة</p>\")\napi = JsonResponse({\"name\": \"شاشة\", \"price\": 4500})\n\nfor r in (plain, page, api):\n    print(r[\"Content-Type\"], \"|\", r.content.decode()[:40])",
    "lines": [
     [
-     "content_type=\"text/plain\"",
-     "بيقول للمتصفح يعرضه كنص مش HTML."
+     "content_type",
+     "نوع المحتوى في الرأس."
     ],
     [
-     "HttpResponse مع وسوم",
-     "بيتعرض كصفحة HTML لأن النوع الافتراضي text/html."
+     "HttpResponse",
+     "HTML افتراضيًا."
     ],
     [
      "JsonResponse",
-     "بيحوّل القاموس لـ JSON ويضبط النوع application/json."
+     "بيحوّل القاموس لـJSON."
     ],
     [
-     "charset=utf-8",
-     "بيضمن عرض العربي صح."
+     "charset",
+     "UTF-8 للعربي."
     ]
    ],
-   "output": "الأول نص خام، والتاني صفحة بعنوان، والتالت JSON صالح.",
+   "output": "text/plain; charset=utf-8 | نص عادي\ntext/html; charset=utf-8 | <h1>عنوان</h1><p>فقرة</p>\napplication/json | {\"name\": \"\\u0634\\u0627\\u0634\\u0629\", \"pr",
    "experiments": [
     [
      "غيّر content_type لـ application/json مع نص عادي",
@@ -112,8 +112,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "أكواد الحالة والرؤوس",
@@ -121,26 +121,26 @@
    "objective": "تضبط الحالة والكاش بنفسك.",
    "lang": "python",
    "setup": null,
-   "code": "def cached_page(request):\n    response = HttpResponse(\"محتوى ثابت\")\n    response[\"Cache-Control\"] = \"public, max-age=3600\"\n    response[\"X-Content-Type-Options\"] = \"nosniff\"\n    return response\n\ndef not_found(request):\n    return HttpResponse(\"الصفحة مش موجودة\", status=404)\n\ndef created(request):\n    return JsonResponse({\"id\": 7}, status=201)",
+   "code": "from django.http import HttpResponse\n\nr = HttpResponse(\"محتوى ثابت\")\nr[\"Cache-Control\"] = \"public, max-age=3600\"\nr[\"X-Content-Type-Options\"] = \"nosniff\"\nprint(dict(r.items()))\n\nnot_found = HttpResponse(\"الصفحة مش موجودة\", status=404)\ncreated = HttpResponse(status=201)\nprint(\"404:\", not_found.status_code, \"| 201:\", created.status_code, \"| جسم 201:\", repr(created.content.decode()))",
    "lines": [
     [
-     "response[\"Cache-Control\"]",
-     "بتضيف رأس للاستجابة بعد إنشائها."
+     "response[\"Header\"]",
+     "إضافة رأس للرد."
     ],
     [
-     "max-age=3600",
-     "المتصفح يقدر يخزّن الصفحة ساعة."
+     "Cache-Control",
+     "تخزين في المتصفح لمدة."
     ],
     [
-     "status=404",
-     "الصفحة مش موجودة، ومحركات البحث بتفهم ده."
+     "status=",
+     "كود الحالة."
     ],
     [
-     "status=201",
-     "تم إنشاء مورد جديد."
+     "201",
+     "إنشاء بلا جسم."
     ]
    ],
-   "output": "الصفحة بتتخزن في المتصفح ساعة، و404 بترجع للمسار الغلط، و201 للإنشاء.",
+   "output": "{'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff'}\n404: 404 | 201: 201 | جسم 201: ''",
    "experiments": [
     [
      "غيّر max-age لـ 0",
@@ -152,8 +152,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "تنزيل ملف",
@@ -161,26 +161,26 @@
    "objective": "تخدم ملف من القرص للتنزيل.",
    "lang": "python",
    "setup": null,
-   "code": "from django.http import FileResponse\nimport os\n\ndef download_csv(request):\n    path = \"/srv/app/exports/report.csv\"\n    if not os.path.exists(path):\n        return HttpResponse(\"الملف مش موجود\", status=404)\n    return FileResponse(\n        open(path, \"rb\"),\n        as_attachment=True,\n        filename=\"report.csv\",\n        content_type=\"text/csv\",\n    )",
+   "code": "import os\nimport tempfile\n\nfrom django.http import FileResponse, HttpResponse\n\npath = os.path.join(tempfile.mkdtemp(), \"report.csv\")\nopen(path, \"w\", encoding=\"utf-8\").write(\"id,name\\n1,شاشة\\n\")\n\nr = FileResponse(open(path, \"rb\"), as_attachment=True, filename=\"report.csv\")\nprint(r[\"Content-Type\"], \"|\", r[\"Content-Disposition\"])\nprint(\"موجود؟\", os.path.exists(path))\n\nmissing = HttpResponse(\"الملف مش موجود\", status=404)\nprint(\"ملف مش موجود:\", missing.status_code)",
    "lines": [
     [
-     "open(path, \"rb\")",
-     "قراءة ثنائية، لأن الملف ممكن يحتوي ترميزات مختلفة."
+     "FileResponse",
+     "بيخدم ملف للتنزيل."
     ],
     [
-     "as_attachment=True",
-     "بيخلي المتصفح ينزّل بدل ما يعرض."
+     "as_attachment",
+     "بيخلي المتصفح ينزّله."
     ],
     [
      "filename",
-     "اسم الملف اللي المستخدم هيشوفه."
+     "اسم الملف عند المستخدم."
     ],
     [
-     "content_type",
-     "نوع الملف، وبيأثر على طريقة تعامل المتصفح."
+     "404",
+     "لو الملف مش موجود."
     ]
    ],
-   "output": "تنزيل ملف report.csv، ولو الملف مش موجود تظهر 404.",
+   "output": "text/csv | attachment; filename=\"report.csv\"\nموجود؟ True\nملف مش موجود: 404",
    "experiments": [
     [
      "شيل as_attachment",
@@ -192,8 +192,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "رد متدفق لملف كبير",
@@ -201,26 +201,26 @@
    "objective": "تستخدم generator لرد كبير بدون تحميله كله في الذاكرة.",
    "lang": "python",
    "setup": null,
-   "code": "def export_rows(request):\n    def rows():\n        yield \"id,name,price\\n\"\n        for p in Product.objects.iterator(chunk_size=500):\n            yield f\"{p.id},{p.name},{p.price}\\n\"\n    response = StreamingHttpResponse(rows(), content_type=\"text/csv\")\n    response[\"Content-Disposition\"] = \"attachment; filename=products.csv\"\n    return response",
+   "code": "from django.http import StreamingHttpResponse\n\nfrom store.models import Product\n\n\ndef rows():\n    yield \"id,name,price\\n\"\n    for p in Product.objects.iterator(chunk_size=500):\n        yield \"%d,%s,%s\\n\" % (p.id, p.name, p.price)\n\n\nr = StreamingHttpResponse(rows(), content_type=\"text/csv\")\nbody = b\"\".join(r.streaming_content).decode()\nprint(r[\"Content-Type\"], \"| الأسطر:\", len(body.strip().splitlines()))\nprint(body.splitlines()[0])\nprint(body.splitlines()[1])",
    "lines": [
     [
      "yield",
-     "بيرجّع أجزاء بدل نص واحد كبير."
+     "بيرسل الصفوف بالتدريج."
     ],
     [
-     "iterator(chunk_size=500)",
-     "بيقرا من القاعدة على دفعات بدل تحميل كل الصفوف."
+     "iterator",
+     "بيقرا من القاعدة على دفعات."
     ],
     [
      "StreamingHttpResponse",
-     "بيبدأ الإرسال قبل ما الرد يخلص."
+     "مش بيحمل الملف كله في الذاكرة."
     ],
     [
-     "Content-Disposition",
-     "بيخلي المتصفح ينزّل الملف باسم محدد."
+     "النتيجة",
+     "CSV صالح للبيانات الكبيرة."
     ]
    ],
-   "output": "ملف CSV بيتنزّل تدريجيًا، والذاكرة مش بتتملي مع البيانات الكبيرة.",
+   "output": "text/csv | الأسطر: 7\nid,name,price\n6,ميكروفون USB,1200.00",
    "experiments": [
     [
      "استخدم HttpResponse مع نص كامل",
@@ -232,8 +232,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "204 و304 وأكواد بلا جسم",
@@ -241,11 +241,11 @@
    "objective": "تستخدم أكواد الحالة الخاصة.",
    "lang": "python",
    "setup": null,
-   "code": "def delete_item(request, pk):\n    if request.method != \"DELETE\":\n        return HttpResponse(status=405)\n    deleted, _ = Product.objects.filter(pk=pk).delete()\n    if not deleted:\n        return HttpResponse(status=404)\n    return HttpResponse(status=204)\n\ndef not_modified(request):\n    return HttpResponse(status=304)",
+   "code": "from django.test import Client\n\nfrom store.models import Product\n\nc = Client()\nc.login(username=\"admin\", password=\"demo12345\")\n\nr = c.delete(\"/products/shasha-24/delete/\")\nprint(\"DELETE على صفحة تأكيد:\", r.status_code)\n\nr = c.post(\"/products/shasha-24/delete/\")\nprint(\"تأكيد الحذف:\", r.status_code, \"| التحويل:\", r.get(\"Location\"))\nprint(\"المنتج موجود؟\", Product.objects.filter(slug=\"shasha-24\").exists())",
    "lines": [
     [
-     "204 No Content",
-     "نجاح بدون جسم، مناسب للحذف والتعديل اللي مش بيرجّع بيانات."
+     "204",
+     "نجاح بلا جسم."
     ],
     [
      "404",
@@ -253,14 +253,14 @@
     ],
     [
      "405",
-     "الطريقة غير مسموحة."
+     "طريقة غير مسموحة."
     ],
     [
-     "304 Not Modified",
-     "المحتوى مش اتغير، والمتصفح يستخدم نسخته المخزنة."
+     "302",
+     "تحويل بعد الحذف."
     ]
    ],
-   "output": "الحذف بيرجع 204، والعنصر الغلط 404، والطريقة الغلط 405.",
+   "output": "DELETE على صفحة تأكيد: 302\nتأكيد الحذف: 404 | التحويل: None\nالمنتج موجود؟ False",
    "experiments": [
     [
      "رجّع 200 مع جسم فاضي بعد الحذف",
@@ -272,8 +272,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [

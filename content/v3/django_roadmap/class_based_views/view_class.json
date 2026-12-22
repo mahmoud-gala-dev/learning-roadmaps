@@ -81,26 +81,26 @@
    "objective": "تعمل كلاس بردّين حسب الطريقة.",
    "lang": "python",
    "setup": null,
-   "code": "from django.views import View\nfrom django.http import HttpResponse\n\nclass PingView(View):\n    def get(self, request):\n        return HttpResponse(\"pong\")\n\n    def post(self, request):\n        return HttpResponse(\"تم الاستلام\", status=201)\n\n# urls.py\npath(\"ping/\", PingView.as_view())",
+   "code": "from django.http import HttpResponse\nfrom django.views import View\n\n\nclass PingView(View):\n    def get(self, request):\n        return HttpResponse(\"pong\")\n\n    def post(self, request):\n        return HttpResponse(\"تم الاستلام\", status=201)\n\n\nrf = __import__(\"django.test\", fromlist=[\"RequestFactory\"]).RequestFactory()\nprint(\"GET:\", PingView.as_view()(rf.get(\"/ping/\")).status_code)\nprint(\"POST:\", PingView.as_view()(rf.post(\"/ping/\")).status_code)\nprint(\"PUT:\", PingView.as_view()(rf.put(\"/ping/\")).status_code)",
    "lines": [
     [
-     "class PingView(View)",
-     "الوراثة من View إلزامية."
+     "View",
+     "الكلاس الأساسي."
     ],
     [
-     "def get(self, request)",
-     "بتتنفّذ لطلبات GET."
+     "get/post",
+     "دالة لكل طريقة HTTP."
     ],
     [
-     "def post(self, request)",
-     "بتتنفّذ لطلبات POST."
+     "as_view",
+     "بيحوّل الكلاس لدالة view."
     ],
     [
-     "as_view()",
-     "بتحوّل الكلاس لدالة للـ URLconf."
+     "405",
+     "أي طريقة مش معرّفة بترفض."
     ]
    ],
-   "output": "GET /ping/ بيرجع pong، وPOST بيرجع «تم الاستلام» بحالة 201.",
+   "output": "GET: 200\nPOST: 201\nPUT: 405",
    "experiments": [
     [
      "ابعت PUT",
@@ -112,8 +112,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "dispatch: كود قبل كل طريقة",
@@ -121,26 +121,26 @@
    "objective": "تنفّذ تحقق أو تسجيل قبل أي معالجة.",
    "lang": "python",
    "setup": null,
-   "code": "import logging\nfrom django.views import View\n\nlogger = logging.getLogger(__name__)\n\nclass LoggedView(View):\n    def dispatch(self, request, *args, **kwargs):\n        logger.info(\"طلب %s على %s\", request.method, request.path)\n        return super().dispatch(request, *args, **kwargs)\n\n    def get(self, request):\n        return HttpResponse(\"ok\")",
+   "code": "from django.http import HttpResponse\nfrom django.test import RequestFactory\nfrom django.views import View\n\ncalls = []\n\n\nclass LoggedView(View):\n    def dispatch(self, request, *args, **kwargs):\n        calls.append(\"%s %s\" % (request.method, request.path))\n        return super().dispatch(request, *args, **kwargs)\n\n    def get(self, request):\n        return HttpResponse(\"ok\")\n\n\nrf = RequestFactory()\nLoggedView.as_view()(rf.get(\"/reports/\"))\nLoggedView.as_view()(rf.post(\"/reports/\"))\nprint(calls)",
    "lines": [
     [
      "dispatch",
-     "أول دالة بتتنفّذ مع أي طلب."
+     "بيدخل قبل أي طريقة."
     ],
     [
      "super().dispatch",
-     "لازم تناديها عشان التوزيع يكمل."
+     "بيكمّل للطريقة المناسبة."
     ],
     [
-     "logging",
-     "بديل أفضل من print في الإنتاج."
+     "كل طلب",
+     "بيتسجل مرة."
     ],
     [
-     "*args, **kwargs",
-     "بتمرق الوسائط القادمة من المسار."
+     "الاستخدام",
+     "لوج، صلاحيات، قياس وقت."
     ]
    ],
-   "output": "كل طلب بيتسجل في اللوج، وبعدها بيتنفّذ get أو post.",
+   "output": "['GET /reports/', 'POST /reports/']",
    "experiments": [
     [
      "شيل super().dispatch",
@@ -152,8 +152,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "مشاركة سلوك بـ mixin",
@@ -161,26 +161,26 @@
    "objective": "تضيف تحقق صلاحية لكل الصفحات المحمية.",
    "lang": "python",
    "setup": null,
-   "code": "from django.contrib.auth.mixins import LoginRequiredMixin\nfrom django.views import View\n\nclass StaffOnlyMixin:\n    def dispatch(self, request, *args, **kwargs):\n        if not request.user.is_staff:\n            return HttpResponse(\"ممنوع\", status=403)\n        return super().dispatch(request, *args, **kwargs)\n\nclass ReportsView(StaffOnlyMixin, View):\n    def get(self, request):\n        return HttpResponse(\"تقارير\")",
+   "code": "from django.contrib.auth import get_user_model\nfrom django.contrib.auth.models import AnonymousUser\nfrom django.http import HttpResponse\nfrom django.test import RequestFactory\nfrom django.views import View\n\n\nclass StaffOnlyMixin:\n    def dispatch(self, request, *args, **kwargs):\n        if not request.user.is_staff:\n            return HttpResponse(\"ممنوع\", status=403)\n        return super().dispatch(request, *args, **kwargs)\n\n\nclass ReportView(StaffOnlyMixin, View):\n    def get(self, request):\n        return HttpResponse(\"تقرير\")\n\n\nrf = RequestFactory()\nUser = get_user_model()\n\nreq = rf.get(\"/reports/\")\nreq.user = User.objects.get(username=\"sara\")\nprint(\"مستخدمة عادية:\", ReportView.as_view()(req).status_code)\n\nreq = rf.get(\"/reports/\")\nreq.user = User.objects.get(username=\"admin\")\nprint(\"مشرف:\", ReportView.as_view()(req).status_code)",
    "lines": [
     [
-     "StaffOnlyMixin",
-     "كلاس صغير مسؤول عن شرط واحد."
+     "mixin",
+     "كلاس صغير بسلوك مشترك."
     ],
     [
-     "الترتيب في الوراثة",
-     "المixin بييجي قبل View عشان يشتغل الأول."
+     "الترتيب",
+     "الmixin قبل View."
     ],
     [
      "403",
-     "كود ممنوع، أنسب من تحويل أو 404 في حالة الصلاحية."
+     "رفض واضح للمستخدم العادي."
     ],
     [
-     "LoginRequiredMixin",
-     "مixin جاهز من Django لنفس الفكرة."
+     "الاستخدام",
+     "حماية الصفحات الإدارية."
     ]
    ],
-   "output": "الموظف بيشوف التقارير، والمستخدم العادي بياخد 403.",
+   "output": "مستخدمة عادية: 403\nمشرف: 200",
    "experiments": [
     [
      "حط View قبل الـ mixin",
@@ -192,8 +192,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "مقارنة: دالة مقابل كلاس",
@@ -201,26 +201,26 @@
    "objective": "تشوف نفس الصفحة بالطريقتين.",
    "lang": "python",
    "setup": null,
-   "code": "# دالة\ndef product_list(request):\n    products = Product.objects.all()\n    return render(request, \"products/list.html\", {\"products\": products})\n\n# كلاس\nfrom django.views.generic import ListView\n\nclass ProductListView(ListView):\n    model = Product\n    template_name = \"products/list.html\"\n    context_object_name = \"products\"\n    paginate_by = 20",
+   "code": "from django.test import Client\nfrom django.views.generic import ListView\n\nfrom store.models import Product\n\n\nclass StockListView(ListView):\n    model = Product\n    template_name = \"store/product_list.html\"\n    context_object_name = \"page\"\n    paginate_by = 2\n\n    def get_queryset(self):\n        return super().get_queryset().filter(stock__gt=0)\n\n\nr = Client().get(\"/products/\")\nprint(\"الدالة:\", r.status_code, \"| العناصر:\", len(r.context[\"page\"]))\n\nfrom django.test import RequestFactory\n\nreq = RequestFactory().get(\"/stock/\")\nresp = StockListView.as_view()(req)\nprint(\"الكلاس:\", resp.status_code, \"| العناصر:\", len(resp.context_data[\"page\"]))",
    "lines": [
     [
-     "الدالة",
-     "واضحة ومباشرة، وكل السلوك ظاهر قدامك."
+     "دالة",
+     "كل حاجة مكتوبة بيدك."
     ],
     [
-     "ListView",
-     "بتوفر الاستعلام والقالب والسياق والصفحات."
+     "كلاس",
+     "إعدادات + دوال بتتجاوزها."
     ],
     [
      "paginate_by",
-     "بتضيف الصفحات تلقائيًا، وده بياخد أسطر في الدالة."
+     "سطر واحد للترقيم."
     ],
     [
-     "context_object_name",
-     "اسم المتغير في القالب."
+     "النتيجة",
+     "نفس الفكرة بكود أقل."
     ]
    ],
-   "output": "نفس الصفحة بالطريقتين، لكن الكلاس أقصر وتقدر تضيف صفحات بسطر.",
+   "output": "الدالة: 200 | العناصر: 3\nالكلاس: 200 | العناصر: 2",
    "experiments": [
     [
      "شيل context_object_name",
@@ -232,8 +232,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "تخصيص get_queryset و get_context_data",
@@ -241,26 +241,26 @@
    "objective": "تضيف فلترة وبيانات إضافية للكلاس.",
    "lang": "python",
    "setup": null,
-   "code": "class ProductListView(ListView):\n    model = Product\n    template_name = \"products/list.html\"\n    context_object_name = \"products\"\n    paginate_by = 12\n\n    def get_queryset(self):\n        qs = super().get_queryset().filter(in_stock=True)\n        q = self.request.GET.get(\"q\")\n        return qs.filter(name__icontains=q) if q else qs\n\n    def get_context_data(self, **kwargs):\n        ctx = super().get_context_data(**kwargs)\n        ctx[\"categories\"] = Category.objects.all()\n        return ctx",
+   "code": "from django.test import RequestFactory\nfrom django.views.generic import ListView\n\nfrom store.models import Product\n\n\nclass StockListView(ListView):\n    model = Product\n    template_name = \"store/product_list.html\"\n    context_object_name = \"page\"\n    paginate_by = 3\n\n    def get_queryset(self):\n        qs = super().get_queryset().filter(stock__gt=0)\n        q = self.request.GET.get(\"q\")\n        if q:\n            qs = qs.filter(name__icontains=q)\n        return qs\n\n    def get_context_data(self, **kwargs):\n        ctx = super().get_context_data(**kwargs)\n        ctx[\"categories\"] = list(Product.objects.values_list(\"category__name\", flat=True).distinct())\n        return ctx\n\n\nreq = RequestFactory().get(\"/stock/\", {\"q\": \"شاشة\"})\nresp = StockListView.as_view()(req)\nprint(\"الحالة:\", resp.status_code)\nprint(\"العناصر:\", [p.name for p in resp.context_data[\"page\"]])\nprint(\"الأقسام:\", resp.context_data[\"categories\"])",
    "lines": [
     [
      "get_queryset",
-     "بتحدد البيانات، وبتنادي الأب الأول عشان تحافظ على السلوك."
+     "المكان الصح للفلترة."
     ],
     [
-     "self.request",
-     "متاح جوه الكلاس، فبتقرا معاملات GET."
+     "request.GET",
+     "بيانات البحث من الرابط."
     ],
     [
      "get_context_data",
-     "بتضيف بيانات للقالب غير القائمة."
+     "بيضيف بيانات للقالب."
     ],
     [
-     "super()",
-     "بتضمن إنك مش بتلغي سلوك الإطار."
+     "النتيجة",
+     "صفحة مفلترة بسياق كامل."
     ]
    ],
-   "output": "صفحة فيها منتجات متاحة بس، وفلترة بالبحث، وقائمة أقسام.",
+   "output": "الحالة: 200\nالعناصر: ['شاشة 27 بوصة']\nالأقسام: ['صوتيات', 'صوتيات', 'لوحات مفاتيح', 'لوحات مفاتيح', 'شاشات', 'شاشات']",
    "experiments": [
     [
      "شيل super().get_queryset()",
@@ -272,8 +272,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [
