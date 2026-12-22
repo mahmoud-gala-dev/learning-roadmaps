@@ -145,6 +145,17 @@ These are the changes a reader will feel, each with the behaviour it replaced.
   a chain defect would throw instead of being reported. Now: the array exists first and a chain
   defect is a reported blocking line.
 
+### Content defects found by review and fixed
+
+* **Node, `database_design/migrations` exercise 3.** The task asked for a column change in two steps
+  while the answer gave three ordered migrations (add nullable, backfill, set NOT NULL). Fixed at the
+  task end, not the answer end: the task now names the three steps, the hint names the three
+  migrations, and the solution is unchanged, so the backfill stays. Collapsing the answer to two
+  entries would have dropped the safe-migration step. Verified in the merged content: task, hint and
+  three-entry solution agree. Found-and-fixed.
+* **WordPress 69-108.** The three unparseable exercise solutions and the eight genuine prose fields
+  described above, found by the independent verifier and fixed in the follow-up bundles.
+
 ## Visual (inspected)
 
 | Screen | Size | What was checked |
