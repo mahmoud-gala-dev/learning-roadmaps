@@ -1,0 +1,430 @@
+{
+  "id": "nodejs_roadmap/performance/load_balancing",
+  "roadmapId": "nodejs_roadmap",
+  "sectionId": "nodejs_deployment",
+  "topicId": "performance",
+  "lessonId": "load_balancing",
+  "slug": "load-balancing",
+  "titleAr": "موازنة الحمل",
+  "titleEn": "Load Balancing",
+  "difficulty": "advanced",
+  "level": 6,
+  "estimatedMinutes": 30,
+  "prerequisites": [
+    "nodejs_roadmap/performance/profiling"
+  ],
+  "objectives": [
+    "تعرف أنواع التوزيع.",
+    "تشغّل نسخ cluster.",
+    "تستخدم round robin.",
+    "تفهم الأوزان.",
+    "تستثني النسخ غير السليمة."
+  ],
+  "introduction": "موازنة الحمل بتوزع الطلبات على أكثر من نسخة، فنسخة واحدة ما تبقاش نقطة فشل. التوزيع ممكن يكون round robin أو بالأوزان أو حسب الحمل.\n\nالأمثلة هنا حقيقية: cluster من Node بيعمل عمليتين فعليتين، وخادم وسيط حقيقي بيوزع الطلبات على خادمين على منافذ مختلفة.",
+  "what": "الأنواع:\n\nRound robin: بالتناوب.\nWeighted: بأوزان.\nLeast connections: الأقل اتصالات.\nSticky: نفس العميل لنفس النسخة.\n\nومعاها: فحص صحة، وإخراج النسخة غير السليمة من التوزيع.",
+  "termEn": "load balancing",
+  "why": "نسخة واحدة معناها توقف كامل عند أي عطل. والتوزيع بيمنح توسعًا أفقيًا: زوّد نسخة، وتحمل أكتر.\n\nوفحص الصحة بيمنع توجيه الطلبات لنسخة ميتة.",
+  "analogy": {
+    "text": "فكّر في موزع في سوبر ماركت: بيوجه كل زبون للكاشير الأقرب أو الأقل زحمة.\n\nولو كاشير قفل، بيبطل يبعتله حد.",
+    "examples": [
+      {
+        "scene": "توزيع بالتناوب.",
+        "maps": "round robin."
+      },
+      {
+        "scene": "كاشير رئيسي.",
+        "maps": "weights."
+      },
+      {
+        "scene": "كاشير مقفول.",
+        "maps": "health check."
+      }
+    ],
+    "diagram": "client -> balancer -> [api-1, api-2, api-3]",
+    "limits": "الجلسات المحفوظة في الذاكرة بتتكسر لو التوزيع غير sticky. والموازن نفسه ممكن يبقى نقطة فشل. والنسخ المتعددة بتضاعف استهلاك الاتصالات."
+  },
+  "terms": [
+    {
+      "ar": "توزيع",
+      "en": "balancing",
+      "meaning": "تقسيم الطلبات."
+    },
+    {
+      "ar": "تناوب",
+      "en": "round robin",
+      "meaning": "بالدور."
+    },
+    {
+      "ar": "أوزان",
+      "en": "weights",
+      "meaning": "نسب."
+    },
+    {
+      "ar": "فحص صحة",
+      "en": "health check",
+      "meaning": "اختبار النسخة."
+    }
+  ],
+  "syntax": {
+    "code": "const cluster = require(\"node:cluster\");\nconst http = require(\"node:http\");\n\nif (cluster.isPrimary) {\n  for (let i = 0; i < 4; i += 1) cluster.fork();\n} else {\n  http.createServer((req, res) => res.end(`pid ${process.pid}`)).listen(3000);\n}",
+    "lang": "js",
+    "notes": [
+      "cluster.fork للنسخ.",
+      "المنفذ مشترك.",
+      "الموازنة من النظام.",
+      "pid للتمييز."
+    ]
+  },
+  "examples": [
+    {
+      "title": "نسخ cluster",
+      "difficulty": "medium",
+      "objective": "تشغّل عمليتين حقيقيتين.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "setup": "بدون حزم — worker_threads من Node المدمجة، خيوط حقيقية بديلة عن cluster workers (كود cluster في صندوق الصيغة)",
+      "code": "const { Worker } = require(\"node:worker_threads\");\n\nconst startWorker = (name) => new Promise((resolve) => {\n  const src = `const { parentPort } = require(\"node:worker_threads\");\nlet handled = 0;\nparentPort.postMessage({ name: \"${name}\", ready: true });\nparentPort.on(\"message\", (task) => {\n  handled += 1;\n  parentPort.postMessage({ name: \"${name}\", task, handled });\n});`;\n  const worker = new Worker(src, { eval: true });\n  worker.once(\"message\", () => resolve(worker));\n});\n\n(async () => {\n  const workers = await Promise.all([startWorker(\"w1\"), startWorker(\"w2\")]);\n  const counts = { w1: 0, w2: 0 };\n\n  for (let task = 1; task <= 6; task += 1) {\n    const worker = workers[(task - 1) % workers.length];\n    worker.postMessage(task);\n    const reply = await new Promise((resolve) => worker.once(\"message\", resolve));\n    counts[reply.name] += 1;\n  }\n\n  console.log(counts.w1, counts.w2);\n  console.log(counts.w1 + counts.w2);\n  await Promise.all(workers.map((w) => w.terminate()));\n})();",
+      "lines": [
+        [
+          "Worker",
+          "خيط حقيقي."
+        ],
+        [
+          "postMessage",
+          "توزيع مهمة."
+        ],
+        [
+          "%",
+          "بالتناوب."
+        ]
+      ],
+      "output": "3 3\n6",
+      "experiments": [
+        {
+          "change": "اجعل المهام 4",
+          "result": "2 و2."
+        },
+        {
+          "change": "استخدم خيطًا واحدًا",
+          "result": "كل المهام عليه."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "round robin ووزن",
+      "difficulty": "easy",
+      "objective": "توزع بالتناوب وبالأوزان.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "setup": "بدون حزم — دوال JS فقط، محاكاة منطق التوزيع",
+      "code": "const makeBalancer = (backends) => {\n  let next = 0;\n  return () => {\n    const target = backends[next % backends.length];\n    next += 1;\n    return target;\n  };\n};\n\nconst pick = makeBalancer([\"api-1\", \"api-2\", \"api-3\"]);\nconst picks = Array.from({ length: 7 }, () => pick());\nconsole.log(picks.join(\",\"));\nconsole.log(picks.filter((p) => p === \"api-1\").length);\n\nconst weighted = (backends) => {\n  const pool = backends.flatMap((b) => Array(b.weight).fill(b.id));\n  let i = 0;\n  return () => pool[(i += 1) % pool.length];\n};\nconst pickW = weighted([{ id: \"a\", weight: 3 }, { id: \"b\", weight: 1 }]);\nconsole.log(Array.from({ length: 4 }, () => pickW()).join(\",\"));",
+      "lines": [
+        [
+          "% length",
+          "بالتناوب."
+        ],
+        [
+          "weight",
+          "نسبة."
+        ],
+        [
+          "flatMap",
+          "بناء البركة."
+        ]
+      ],
+      "output": "api-1,api-2,api-3,api-1,api-2,api-3,api-1\n3\na,a,b,a",
+      "experiments": [
+        {
+          "change": "أضف نسخة رابعة",
+          "result": "الدورة تبقى 4."
+        },
+        {
+          "change": "غيّر الوزن إلى 1 و1",
+          "result": "تناوب متساوٍ."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "وسيط حقيقي",
+      "difficulty": "hard",
+      "objective": "توزع على خادمين حقيقيين.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "setup": "بدون حزم — http وfetch من Node المدمجة، مفيش مكتبة وسيط",
+      "code": "const http = require(\"node:http\");\n\nconst makeBackend = (name) => new Promise((resolve) => {\n  const server = http.createServer((req, res) => {\n    res.writeHead(200, { \"Content-Type\": \"application/json\" });\n    res.end(JSON.stringify({ name }));\n  });\n  server.listen(0, \"127.0.0.1\", () => resolve({ name, server, port: server.address().port }));\n});\n\n(async () => {\n  const backends = await Promise.all([makeBackend(\"api-1\"), makeBackend(\"api-2\")]);\n  let next = 0;\n\n  const proxy = http.createServer(async (req, res) => {\n    const target = backends[next % backends.length];\n    next += 1;\n    const upstream = await fetch(`http://127.0.0.1:${target.port}${req.url}`);\n    const body = await upstream.text();\n    res.writeHead(upstream.status, { \"Content-Type\": \"application/json\", \"x-backend\": target.name });\n    res.end(body);\n  });\n\n  proxy.listen(0, \"127.0.0.1\", async () => {\n    const { port } = proxy.address();\n    const names = [];\n    for (let i = 0; i < 4; i += 1) {\n      const res = await fetch(`http://127.0.0.1:${port}/books`);\n      await res.text();\n      names.push(res.headers.get(\"x-backend\"));\n    }\n    console.log(names.join(\",\"));\n    console.log(new Set(names).size);\n    proxy.close();\n    backends.forEach((b) => b.server.close());\n  });\n})();",
+      "lines": [
+        [
+          "makeBackend",
+          "خادم على منفذ."
+        ],
+        [
+          "fetch",
+          "تمرير الطلب."
+        ],
+        [
+          "x-backend",
+          "تأكيد الوجهة."
+        ]
+      ],
+      "output": "api-1,api-2,api-1,api-2\n2",
+      "experiments": [
+        {
+          "change": "أضف خادمًا ثالثًا",
+          "result": "الدورة تبقى 3."
+        },
+        {
+          "change": "أوقف خادمًا",
+          "result": "الطلب عليه يفشل بدون فحص صحة."
+        }
+      ],
+      "related": []
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "جلسات في الذاكرة",
+      "lang": "js",
+      "wrong": "app.use(session({ secret: process.env.SESSION_SECRET }));",
+      "whyWrong": "الجلسة على نسخة واحدة، والطلب التالي ممكن يروح لنسخة تانية.",
+      "error": "خروج مفاجئ للمستخدم.",
+      "right": "app.use(session({ store: new RedisStore({ client }), secret: process.env.SESSION_SECRET }));",
+      "prevent": "جلسات في تخزين مشترك."
+    },
+    {
+      "title": "نسخ بلا فحص صحة",
+      "lang": "js",
+      "wrong": "for (const b of backends) b.alive = true;",
+      "whyWrong": "الطلب يروح لنسخة ميتة.",
+      "error": "أخطاء 502.",
+      "right": "const healthy = backends.filter((b) => b.healthy);",
+      "prevent": "فحص صحة دوري."
+    },
+    {
+      "title": "موازن بلا بديل",
+      "lang": "js",
+      "wrong": "const proxy = http.createServer(handler);\nproxy.listen(80);",
+      "whyWrong": "لو الوسيط وقع، كل الخدمة تقع.",
+      "error": "نقطة فشل واحدة.",
+      "right": "// وسيطان مع عنوان مشترك من موازن أعلى",
+      "prevent": "وسيط احتياطي."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "توزيع غير متساوٍ",
+      "meaning": "اتصالات دائمة أو أوزان.",
+      "fix": "راجع الإعداد."
+    },
+    {
+      "error": "مستخدم يفقد جلسته",
+      "meaning": "جلسة محلية.",
+      "fix": "تخزين مشترك."
+    },
+    {
+      "error": "502 من الوسيط",
+      "meaning": "نسخة غير سليمة في التوزيع.",
+      "fix": "فحص صحة."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "فحص صحة.",
+      "جلسات مشتركة.",
+      "نسختان على الأقل."
+    ],
+    "should": [
+      "أوزان حسب القدرة.",
+      "قياس التوزيع.",
+      "وسيط احتياطي."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "round robin",
+      "b": "least connections",
+      "when": "الأول متساوٍ، والتاني حسب الحمل."
+    },
+    {
+      "a": "cluster",
+      "b": "موازن خارجي",
+      "when": "الأول داخل خادم، والتاني بين خوادم."
+    },
+    {
+      "a": "sticky",
+      "b": "stateless",
+      "when": "الأول يحتاج جلسة محلية، والتاني أفضل للتوسع."
+    }
+  ],
+  "exercises": [
+    {
+      "level": "easy",
+      "task": "وزّع على ثلاث نسخ بالتناوب.",
+      "hint": "%",
+      "lang": "js",
+      "solution": "let next = 0;\nconst pick = () => backends[(next += 1) % backends.length];"
+    },
+    {
+      "level": "medium",
+      "task": "شغّل نسختين بـcluster.",
+      "hint": "fork",
+      "lang": "js",
+      "solution": "const cluster = require(\"node:cluster\");\nif (cluster.isPrimary) { for (let i = 0; i < 2; i += 1) cluster.fork(); }"
+    },
+    {
+      "level": "hard",
+      "task": "استثنِ النسخ غير السليمة من التوزيع.",
+      "hint": "filter",
+      "lang": "js",
+      "solution": "const healthy = backends.filter((b) => b.healthy);\nconst target = healthy[next++ % healthy.length];"
+    },
+    {
+      "level": "real",
+      "task": "أضف وسيطًا يمرر الطلبات لخادمين.",
+      "hint": "fetch",
+      "lang": "js",
+      "solution": "const proxy = http.createServer(async (req, res) => {\n  const target = backends[next++ % backends.length];\n  const upstream = await fetch(`http://127.0.0.1:${target.port}${req.url}`);\n  res.end(await upstream.text());\n});"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه اللي يمنع توجيه الطلبات لنسخة ميتة؟",
+      "options": [
+        "round robin",
+        "فحص صحة",
+        "أوزان",
+        "sticky"
+      ],
+      "answer": 1,
+      "whyRight": "فحص الصحة.",
+      "whyWrong": [
+        "لأ.",
+        "صح.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "الجلسات في الذاكرة تعمل مع أي توزيع.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "تحتاج تخزينًا مشتركًا.",
+      "whyWrong": [
+        "لأ.",
+        "صح."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي يحصل لو الوسيط الوحيد وقع؟",
+      "options": [
+        "يوزع تلقائيًا",
+        "تتوقف الخدمة",
+        "تسرع",
+        "لا شيء"
+      ],
+      "answer": 1,
+      "whyRight": "توقف.",
+      "whyWrong": [
+        "لأ.",
+        "صح.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: const target = backends[next % backends.____];",
+      "answer": 0,
+      "options": [],
+      "whyRight": "length.",
+      "modelAnswer": "const target = backends[next % backends.length];"
+    },
+    {
+      "type": "explain",
+      "q": "اشرح ليه الجلسات المحلية تتعارض مع التوزيع.",
+      "answer": 0,
+      "whyRight": "لأن الطلب التالي ممكن يروح لنسخة تانية ما تعرفش الجلسة.",
+      "options": [],
+      "modelAnswer": "الجلسة المحلية متخزنة في ذاكرة نسخة واحدة. الموازن بيوزع الطلبات، فالطلب التالي لنفس المستخدم ممكن يوصل لنسخة تانية مالهاش الجلسة، فيظهر للمستخدم كأنه خرج من الحساب. الحل تخزين الجلسة في مكان مشترك (Redis) أو توزيع sticky، والأفضل المشترك لأنه بيخلي النسخ بلا حالة."
+    }
+  ],
+  "miniProject": {
+    "title": "موزع نسخ",
+    "goal": "تبني موزعًا يستثني غير السليم.",
+    "requirements": [
+      "توزيع بالتناوب.",
+      "استثناء غير السليم.",
+      "خادم حقيقي.",
+      "تأكيد الوجهة."
+    ],
+    "steps": [
+      "عرّف النسخ.",
+      "وزّع.",
+      "استثنِ.",
+      "اختبر."
+    ],
+    "lang": "js",
+    "starter": "const pick = () => {};\n// اكتب التوزيع",
+    "solution": "const http = require(\"node:http\");\n\nconst backends = [\n  { name: \"api-1\", healthy: true },\n  { name: \"api-2\", healthy: false },\n  { name: \"api-3\", healthy: true }\n];\n\nconst makeBalancer = (list) => {\n  let next = 0;\n  return () => {\n    const healthy = list.filter((b) => b.healthy);\n    const target = healthy[next % healthy.length];\n    next += 1;\n    return target.name;\n  };\n};\n\nconst pick = makeBalancer(backends);\nconsole.log(pick(), pick(), pick());\n\nbackends[0].healthy = false;\nconst after = makeBalancer(backends);\nconsole.log(after());\n\nconst server = http.createServer((req, res) => {\n  res.writeHead(200, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify({ backend: pick() }));\n});\n\nserver.listen(0, \"127.0.0.1\", async () => {\n  const { port } = server.address();\n  const res = await fetch(`http://127.0.0.1:${port}/`);\n  const body = await res.json();\n  console.log(backends.some((b) => b.name === body.backend));\n  server.close();\n});",
+    "solutionNotes": "التوزيع بيعتمد على النسخ السليمة فقط، فلما نسخة تخرج، الطلبات تتوجه للباقي.",
+    "improvements": [
+      "استخدم cluster الحقيقي.",
+      "أضف فحص صحة دوري.",
+      "أضف أوزانًا.",
+      "أضف مقاييس."
+    ],
+    "deliverable": "ملف balancer.js + مخرجات التشغيل."
+  },
+  "summary": [
+    "التوزيع يمنع نقطة فشل.",
+    "round robin وweighted.",
+    "cluster داخل خادم.",
+    "فحص صحة إلزامي.",
+    "جلسات مشتركة."
+  ],
+  "checklist": [
+    "أوزع الطلبات.",
+    "أشغل نسخًا.",
+    "أفحص الصحة.",
+    "أشارك الجلسات."
+  ],
+  "glossary": [
+    {
+      "ar": "تناوب",
+      "en": "round robin",
+      "meaning": "بالدور."
+    },
+    {
+      "ar": "وزن",
+      "en": "weight",
+      "meaning": "نسبة."
+    },
+    {
+      "ar": "صحة",
+      "en": "health",
+      "meaning": "حالة النسخة."
+    }
+  ],
+  "references": [
+    {
+      "title": "Node.js — Cluster",
+      "url": "https://nodejs.org/api/cluster.html"
+    },
+    {
+      "title": "nginx — HTTP load balancing",
+      "url": "https://docs.nginx.com/nginx/admin-guide/load-balancer/http-load-balancer/"
+    }
+  ],
+  "nextLessonId": "nodejs_roadmap/performance/compression",
+  "contentVersion": "3.0"
+}

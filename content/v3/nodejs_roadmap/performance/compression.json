@@ -1,0 +1,430 @@
+{
+  "id": "nodejs_roadmap/performance/compression",
+  "roadmapId": "nodejs_roadmap",
+  "sectionId": "nodejs_deployment",
+  "topicId": "performance",
+  "lessonId": "compression",
+  "slug": "compression",
+  "titleAr": "الضغط",
+  "titleEn": "Compression",
+  "difficulty": "intermediate",
+  "level": 6,
+  "estimatedMinutes": 25,
+  "prerequisites": [
+    "nodejs_roadmap/performance/load_balancing"
+  ],
+  "objectives": [
+    "تضغط استجابات.",
+    "تستخدم gzip وbrotli.",
+    "تفحص Accept-Encoding.",
+    "تحدد حدًا أدنى.",
+    "تعرف Vary."
+  ],
+  "introduction": "الضغط بيقلل حجم البيانات المنقولة، وده أسرع للمستخدم وأرخص للشبكة. Node فيه zlib مدمج يدعم gzip وdeflate وbrotli.\n\nكل الأمثلة هنا حقيقية بوحدات Node المدمجة: خادم http بيضغط فعلًا، وعميل fetch بيقرأ المحتوى مضغوطًا.",
+  "what": "المفاهيم:\n\ngzip: أشيع وأسرع.\nbrotli: نسبة أفضل أحيانًا.\nAccept-Encoding: ما يقبله العميل.\nContent-Encoding: ما استُخدم.\nVary: Accept-Encoding: مفتاح كاش.\n\nوقواعد: لا تضغط الصور والفيديو، واضبط حدًا أدنى، واذكر Vary.",
+  "termEn": "compression",
+  "why": "ملف JSON كبير بيقل بنسبة كبيرة جدًا، فالضغط بيفرق في زمن التحميل. لكن ضغط صورة مضغوطة أصلًا بيضيع معالج بلا فائدة.\n\nوVary بيمنع كاش من تقديم نسخة مضغوطة لعميل ما يقبلهاش.",
+  "analogy": {
+    "text": "فكّر في الضغط كتغليف الهدوم في شنطة: نفس المحتوى بحجم أصغر.\n\nلكن لو حاجة متغلفة أصلًا (زي صورة JPEG)، إعادة تغليفها مش هتوفّر مساحة.",
+    "examples": [
+      {
+        "scene": "تغليف الهدوم.",
+        "maps": "gzip."
+      },
+      {
+        "scene": "حاجة متغلفة.",
+        "maps": "صورة مضغوطة."
+      },
+      {
+        "scene": "لافتة على الشنطة.",
+        "maps": "Vary."
+      }
+    ],
+    "diagram": "body -> threshold check -> gzip -> Content-Encoding -> client",
+    "limits": "الضغط بيستهلك معالج. والضغط المزدوج بيضر. والملفات الصغيرة بتكبر بعد الضغط."
+  },
+  "terms": [
+    {
+      "ar": "ضغط",
+      "en": "compression",
+      "meaning": "تقليل الحجم."
+    },
+    {
+      "ar": "ترميز المحتوى",
+      "en": "Content-Encoding",
+      "meaning": "طريقة الضغط."
+    },
+    {
+      "ar": "يختلف حسب",
+      "en": "Vary",
+      "meaning": "مفتاح الكاش."
+    },
+    {
+      "ar": "عتبة",
+      "en": "threshold",
+      "meaning": "أقل حجم للضغط."
+    }
+  ],
+  "syntax": {
+    "code": "const compression = require(\"compression\");\n\napp.use(compression({\n  threshold: 1024,\n  level: 6,\n  filter: (req, res) => {\n    if (res.getHeader(\"Content-Type\")?.startsWith(\"image/\")) return false;\n    return compression.filter(req, res);\n  }\n}));",
+    "lang": "js",
+    "notes": [
+      "threshold للحد الأدنى.",
+      "level للسرعة.",
+      "filter للاستثناء.",
+      "Vary تلقائي."
+    ]
+  },
+  "examples": [
+    {
+      "title": "gzip وbrotli",
+      "difficulty": "easy",
+      "objective": "تقارن الأحجام.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "setup": "بدون حزم — zlib من Node المدمجة",
+      "code": "const zlib = require(\"node:zlib\");\n\nconst text = \"كتاب Node \".repeat(200);\nconst raw = Buffer.byteLength(text);\nconst gz = zlib.gzipSync(text);\nconst br = zlib.brotliCompressSync(text);\n\nconsole.log(raw > 1000);\nconsole.log(gz.length < raw);\nconsole.log(br.length < gz.length);\nconsole.log(Math.round((gz.length / raw) * 100) < 10);",
+      "lines": [
+        [
+          "byteLength",
+          "الحجم الأصلي."
+        ],
+        [
+          "gzipSync",
+          "ضغط."
+        ],
+        [
+          "brotli",
+          "ضغط أقوى."
+        ]
+      ],
+      "output": "true\ntrue\ntrue\ntrue",
+      "experiments": [
+        {
+          "change": "استخدم نصًا قصيرًا",
+          "result": "النسبة أقل فائدة."
+        },
+        {
+          "change": "استخدم نصًا عشوائيًا",
+          "result": "الضغط يكاد لا يفيد."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "خادم يضغط",
+      "difficulty": "medium",
+      "objective": "تضغط حسب قبول العميل.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "setup": "بدون حزم — http وzlib من Node المدمجة",
+      "code": "const http = require(\"node:http\");\nconst zlib = require(\"node:zlib\");\n\nconst payload = JSON.stringify(Array.from({ length: 200 }, (_, i) => ({ id: i, title: `كتاب ${i}` })));\n\nconst server = http.createServer((req, res) => {\n  const accepts = String(req.headers[\"accept-encoding\"] || \"\").includes(\"gzip\");\n  if (!accepts) {\n    res.writeHead(200, { \"Content-Type\": \"application/json\" });\n    res.end(payload);\n    return;\n  }\n  const body = zlib.gzipSync(payload);\n  res.writeHead(200, {\n    \"Content-Type\": \"application/json\",\n    \"Content-Encoding\": \"gzip\",\n    Vary: \"Accept-Encoding\"\n  });\n  res.end(body);\n});\n\nserver.listen(0, \"127.0.0.1\", async () => {\n  const { port } = server.address();\n  const gz = await fetch(`http://127.0.0.1:${port}/books`, { headers: { \"accept-encoding\": \"gzip\" } });\n  const plain = await fetch(`http://127.0.0.1:${port}/books`, { headers: { \"accept-encoding\": \"identity\" } });\n  const gzBody = await gz.text();\n  const plainBody = await plain.text();\n  console.log(gz.headers.get(\"content-encoding\"));\n  console.log(gzBody === plainBody);\n  console.log(gz.headers.get(\"vary\"));\n  server.close();\n});",
+      "lines": [
+        [
+          "accept-encoding",
+          "قبول العميل."
+        ],
+        [
+          "Content-Encoding",
+          "الضغط."
+        ],
+        [
+          "Vary",
+          "مفتاح كاش."
+        ]
+      ],
+      "output": "gzip\ntrue\nAccept-Encoding",
+      "experiments": [
+        {
+          "change": "اطلب بدون gzip",
+          "result": "نص عادي."
+        },
+        {
+          "change": "شيل Vary",
+          "result": "كاش قد يخطئ."
+        }
+      ],
+      "related": []
+    },
+    {
+      "title": "قرار الضغط",
+      "difficulty": "easy",
+      "objective": "تحدد ما يُضغط.",
+      "lang": "js",
+      "run": true,
+      "runtime": "node",
+      "setup": "بدون حزم — دوال JS فقط، منطق قرار الضغط",
+      "code": "const shouldCompress = ({ size, type, threshold = 1024 }) => {\n  const compressible = /^text\\/|json|javascript|svg|xml/.test(type);\n  return compressible && size >= threshold;\n};\n\nconst cases = [\n  { size: 300, type: \"application/json\" },\n  { size: 5000, type: \"application/json\" },\n  { size: 5000, type: \"image/png\" },\n  { size: 5000, type: \"text/html\" }\n];\n\nconsole.log(cases.map((c) => shouldCompress(c)).join(\",\"));\nconsole.log(cases.filter((c) => shouldCompress(c)).length);",
+      "lines": [
+        [
+          "threshold",
+          "حد أدنى."
+        ],
+        [
+          "type",
+          "نوع المحتوى."
+        ],
+        [
+          "regex",
+          "قابل للضغط."
+        ]
+      ],
+      "output": "false,true,false,true\n2",
+      "experiments": [
+        {
+          "change": "أنزل العتبة إلى 100",
+          "result": "الحالة الأولى تبقى true."
+        },
+        {
+          "change": "أضف image/svg+xml",
+          "result": "يبقى قابلًا للضغط."
+        }
+      ],
+      "related": []
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "ضغط الصور",
+      "lang": "js",
+      "wrong": "app.use(compression());",
+      "whyWrong": "الصور مضغوطة أصلًا، فالضغط يستهلك معالجًا بلا فائدة.",
+      "error": "حمل معالج زائد.",
+      "right": "app.use(compression({ filter: (req, res) => !String(res.getHeader(\"Content-Type\")).startsWith(\"image/\") && compression.filter(req, res) }));",
+      "prevent": "استثنِ غير القابل للضغط."
+    },
+    {
+      "title": "بلا Vary",
+      "lang": "js",
+      "wrong": "res.setHeader(\"Content-Encoding\", \"gzip\");",
+      "whyWrong": "كاش مشترك قد يقدم نسخة مضغوطة لعميل لا يقبلها.",
+      "error": "استجابة غير مقروءة.",
+      "right": "res.setHeader(\"Content-Encoding\", \"gzip\");\nres.setHeader(\"Vary\", \"Accept-Encoding\");",
+      "prevent": "أضف Vary دائمًا."
+    },
+    {
+      "title": "ضغط مزدوج",
+      "lang": "js",
+      "wrong": "app.use(compression());\n// والوسيط الأعلى يضغط مرة أخرى",
+      "whyWrong": "الضغط مرتين بيضر الحجم والأداء.",
+      "error": "استجابة تالفة.",
+      "right": "// اضغط في طبقة واحدة فقط",
+      "prevent": "اتفق على طبقة الضغط."
+    }
+  ],
+  "debugging": [
+    {
+      "error": "استجابة مشوهة",
+      "meaning": "Content-Encoding لا يطابق المحتوى.",
+      "fix": "طابق الترويسة مع الضغط."
+    },
+    {
+      "error": "كاش يقدم محتوى غريب",
+      "meaning": "Vary ناقص.",
+      "fix": "أضف Vary."
+    },
+    {
+      "error": "معالج مرتفع",
+      "meaning": "ضغط محتوى غير قابل للضغط أو مستوى عالٍ.",
+      "fix": "فلتر ومستوى أقل."
+    }
+  ],
+  "bestPractices": {
+    "must": [
+      "اضغط النص فقط.",
+      "Vary: Accept-Encoding.",
+      "حد أدنى للحجم."
+    ],
+    "should": [
+      "brotli عند الدعم.",
+      "مستوى معتدل.",
+      "قياس الحجم."
+    ]
+  },
+  "comparisons": [
+    {
+      "a": "gzip",
+      "b": "brotli",
+      "when": "الأول أوسع وأسرع، والتاني نسبة أفضل للنص."
+    },
+    {
+      "a": "ضغط عند التطبيق",
+      "b": "عند الوسيط",
+      "when": "الأول تحكم، والتاني يخفف عن Node."
+    },
+    {
+      "a": "ضغط",
+      "b": "كاش",
+      "when": "الأول حجم أصغر، والتاني طلبات أقل."
+    }
+  ],
+  "exercises": [
+    {
+      "level": "easy",
+      "task": "اضغط نصًا بـgzip واطبع الحجم.",
+      "hint": "gzipSync",
+      "lang": "js",
+      "solution": "const gz = zlib.gzipSync(text);\nconsole.log(Buffer.byteLength(text), gz.length);"
+    },
+    {
+      "level": "medium",
+      "task": "أضف Content-Encoding وVary للاستجابة.",
+      "hint": "setHeader",
+      "lang": "js",
+      "solution": "res.setHeader(\"Content-Encoding\", \"gzip\");\nres.setHeader(\"Vary\", \"Accept-Encoding\");\nres.end(zlib.gzipSync(payload));"
+    },
+    {
+      "level": "hard",
+      "task": "اكتب دالة تقرر الضغط حسب النوع والحجم.",
+      "hint": "threshold",
+      "lang": "js",
+      "solution": "const shouldCompress = ({ size, type, threshold = 1024 }) => /^text\\/|json|javascript|svg/.test(type) && size >= threshold;"
+    },
+    {
+      "level": "real",
+      "task": "قارن حجم استجابة مشروعك قبل الضغط وبعده.",
+      "hint": "gzipSync",
+      "lang": "js",
+      "solution": "const raw = Buffer.byteLength(JSON.stringify(data));\nconst gz = zlib.gzipSync(JSON.stringify(data));\nconsole.log(raw, gz.length, Math.round((gz.length / raw) * 100));"
+    }
+  ],
+  "quiz": [
+    {
+      "type": "mcq",
+      "q": "إيه الترويسة اللي تقول للعميل طريقة الضغط؟",
+      "options": [
+        "Accept-Encoding",
+        "Content-Encoding",
+        "Content-Type",
+        "Vary"
+      ],
+      "answer": 1,
+      "whyRight": "Content-Encoding.",
+      "whyWrong": [
+        "من العميل.",
+        "صح.",
+        "للنوع.",
+        "للكاش."
+      ]
+    },
+    {
+      "type": "truefalse",
+      "q": "ضغط الصور JPEG مفيد دائمًا.",
+      "options": [
+        "صح",
+        "غلط"
+      ],
+      "answer": 1,
+      "whyRight": "مضغوطة أصلًا.",
+      "whyWrong": [
+        "لأ.",
+        "صح."
+      ]
+    },
+    {
+      "type": "predict",
+      "q": "إيه اللي يمنع كاش من تقديم نسخة مضغوطة لعميل لا يقبلها؟",
+      "options": [
+        "Content-Type",
+        "Vary",
+        "Content-Length",
+        "ETag"
+      ],
+      "answer": 1,
+      "whyRight": "Vary.",
+      "whyWrong": [
+        "لأ.",
+        "صح.",
+        "لأ.",
+        "لأ."
+      ]
+    },
+    {
+      "type": "fill",
+      "q": "أكمل: res.setHeader(\"Vary\", \"____\")",
+      "answer": 0,
+      "options": [],
+      "whyRight": "Accept-Encoding.",
+      "modelAnswer": "res.setHeader(\"Vary\", \"Accept-Encoding\")"
+    },
+    {
+      "type": "explain",
+      "q": "اشرح ليه حد أدنى للحجم قبل الضغط.",
+      "answer": 0,
+      "whyRight": "لأن الملفات الصغيرة قد تكبر بعد الضغط وتستهلك معالجًا بلا فائدة.",
+      "options": [],
+      "modelAnswer": "الضغط بيضيف ترويسات ورأسًا لصيغة الضغط، فالمحتوى الصغير جدًا ممكن يخرج أكبر من الأصل. وكمان بيستهلك وقت معالج لكل طلب. العتبة (عادة 1 كيلوبايت) بتخلي الضغط يشتغل على المحتوى اللي فعلاً بيستفيد، وده بيوفر معالج ويقلل الحجم في نفس الوقت."
+    }
+  ],
+  "miniProject": {
+    "title": "وسيط ضغط",
+    "goal": "تضغط حسب النوع والحجم والقبول.",
+    "requirements": [
+      "فحص النوع.",
+      "عتبة حجم.",
+      "فحص Accept-Encoding.",
+      "Vary."
+    ],
+    "steps": [
+      "عرّف القواعد.",
+      "اضغط.",
+      "أضف الترويسات.",
+      "اختبر."
+    ],
+    "lang": "js",
+    "starter": "const compress = (body, opts) => {};\n// اكتب الدالة",
+    "solution": "const zlib = require(\"node:zlib\");\n\nconst COMPRESSIBLE = /^text\\/|json|javascript|svg|xml/;\n\nconst compress = (body, { type, threshold = 1024, acceptEncoding = \"\" } = {}) => {\n  const raw = Buffer.byteLength(body);\n  const wanted = COMPRESSIBLE.test(type) && raw >= threshold;\n  if (!wanted || !acceptEncoding.includes(\"gzip\")) {\n    return { body, headers: {}, ratio: 1 };\n  }\n  const gz = zlib.gzipSync(body);\n  return {\n    body: gz,\n    headers: { \"Content-Encoding\": \"gzip\", Vary: \"Accept-Encoding\" },\n    ratio: Math.round((gz.length / raw) * 100) / 100\n  };\n};\n\nconst json = JSON.stringify(Array.from({ length: 500 }, (_, i) => ({ id: i })));\nconst a = compress(json, { type: \"application/json\", acceptEncoding: \"gzip\" });\nconst b = compress(json, { type: \"application/json\", acceptEncoding: \"\" });\nconst c = compress(\"صغير\", { type: \"application/json\", acceptEncoding: \"gzip\" });\n\nconsole.log(a.headers[\"Content-Encoding\"], a.ratio < 1);\nconsole.log(b.ratio, Object.keys(b.headers).length);\nconsole.log(c.ratio, Object.keys(c.headers).length);",
+    "solutionNotes": "المحتوى الصغير أو غير القابل للضغط أو العميل اللي ما يقبلش gzip بيرجع كما هو، والباقي مضغوط بترويسة صحيحة.",
+    "improvements": [
+      "استخدم compression الحقيقي.",
+      "أضف brotli.",
+      "أضف كاشًا.",
+      "أضف مقاييس."
+    ],
+    "deliverable": "ملف compress.js + مخرجات التشغيل."
+  },
+  "summary": [
+    "الضغط يقلل الحجم.",
+    "gzip أشيع، brotli أقوى.",
+    "اقرأ Accept-Encoding.",
+    "Vary للكاش.",
+    "لا تضغط الصور."
+  ],
+  "checklist": [
+    "أضغط نصًا.",
+    "أضيف ترويسات.",
+    "أحدد عتبة.",
+    "أستثني الصور."
+  ],
+  "glossary": [
+    {
+      "ar": "ضغط",
+      "en": "compression",
+      "meaning": "تقليل حجم."
+    },
+    {
+      "ar": "عتبة",
+      "en": "threshold",
+      "meaning": "حد أدنى."
+    },
+    {
+      "ar": "يختلف",
+      "en": "Vary",
+      "meaning": "مفتاح كاش."
+    }
+  ],
+  "references": [
+    {
+      "title": "Node.js — zlib",
+      "url": "https://nodejs.org/api/zlib.html"
+    },
+    {
+      "title": "MDN — Accept-Encoding",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Accept-Encoding"
+    }
+  ],
+  "nextLessonId": null,
+  "contentVersion": "3.0"
+}
