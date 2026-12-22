@@ -3,7 +3,7 @@
 Every item below is either **automated** (a command re-runs it) or **visual** (an image was opened and
 inspected). Anything not yet covered is listed as pending, not as passed.
 
-**Tree:** feature/learning-roadmaps-v3-content-rewrite at 8fe83b8 · **Build:** 1014 of 1014 lessons ·
+**Tree:** feature/learning-roadmaps-v3-content-rewrite at 16cc1dee · **Build:** 1014 of 1014 lessons ·
 **Date:** 22 December 2026.
 
 ## Automated (re-runnable)
@@ -12,7 +12,7 @@ inspected). Anything not yet covered is listed as pending, not as passed.
 |---|---|---|
 | Every inline script parses | syntax check of each inline `<script>` in `dist-qa/index.html` | **3/3 parse** |
 | Content rules (§14) | `node build/v3-validate.mjs` | **1014/1014 lessons validated, 0 errors** |
-| Code examples run and match their promised output | `node tests/v3-examples.mjs` | **1191 executed here, 1191 pass, 0 failing**; 1546 examples marked runnable are not executed by this gate (runtime this box does not have) and 872 are marked not runnable — see the coverage split below, and never read one number as the whole set |
+| Code examples run and match their promised output | `node tests/v3-examples.mjs --repeat 2` | **1193 executed here, 1193 pass, 0 failing, 0 nondeterministic**; 1801 examples marked runnable are not executed by this gate (runtime this box does not have) and 615 are marked not runnable — see the coverage split below, and never read one number as the whole set |
 | Render: every written lesson renders its full card | `node tests/v3-static.mjs --dist --missing --max 10 --conc 3` | **968 entries verified on the served split build**; the render queue lists 1014 lessons awaiting the final pass (46 never rendered, 968 rewritten or touched by the renderer change) |
 | The render checker can fail | `node tests/v3-checker.test.mjs` | **7/7**, fixtures are real Chrome dumps; negative controls: a page that rendered nothing, a lesson with no V3 content, another lesson's card, a card with one section removed |
 | Lesson chain (`nextLessonId` vs site order) | `node build/v3-release.mjs` (dry run) | **0 chain defects** |
@@ -29,7 +29,7 @@ runtime. The table separates them, per roadmap.
 
 | Roadmap | Examples | Marked runnable | Executed here | Author's own run only |
 |---|---|---|---|---|
-| django_roadmap | 660 | 277 | 25 | 252 |
+| django_roadmap | 660 | 534 | 27 | 507 |
 | git_roadmap | 268 | 268 | 172 | 96 |
 | javascript_roadmap | 462 | 365 | 365 | 0 |
 | laravel_roadmap | 475 | 433 | 0 | 433 |
@@ -38,7 +38,11 @@ runtime. The table separates them, per roadmap.
 | php_roadmap | 336 | 307 | 0 | 307 |
 | react_roadmap | 306 | 283 | 283 | 0 |
 | wordpress_plugins_roadmap | 470 | 464 | 6 | 458 |
-| **Total** | **3609** | **2737** | **1191** | **1546** |
+| **Total** | **3609** | **2994** | **1193** | **1801** |
+
+The Django numbers moved because the quality pass made examples runnable that were not before: 534
+marked runnable now against 277 at the start of the pass, of which 507 are verified by that worker's
+own runner in a sandbox that has Django.
 
 * **Executed here** means `tests/v3-examples.mjs` ran the example in this sandbox and compared its
   output with the text the lesson shows. The runner executes `runtime` `node` and `python` only; any
@@ -70,6 +74,15 @@ reversed. Observed once during a merge run (the failing row is preserved in
 produced the expected output 40 times, which is the asymmetry of a load-dependent example, not a
 rare one. The fix is the author's and is not a retry loop: `--topo-order` or `--date-order`, or
 printing only `rev-list --parents` and not the message list. Recorded as an open content defect.
+
+### Determinism mode
+
+`node tests/v3-examples.mjs --repeat 2` runs every executable example twice and fails when the two
+outputs differ, naming the lesson, the example, the runtime and both outputs. A single pass can never
+tell you an example is stable; this can. It is not the default because it doubles the run, and it is
+the mode used for the final evidence. On the current tree: 1193 ran, 1193 passed, 0 nondeterministic.
+The two failures it distinguished earlier were not flaky at all — they failed on both passes, which is
+how a machine-dependent example is told apart from a race.
 
 Every run of `tests/v3-examples.mjs` now writes `reports/examples-run.json`: counts and run id always,
 and a failures array with lesson key, example index, runtime, error text, got and want. A clean run
