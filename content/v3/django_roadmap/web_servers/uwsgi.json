@@ -85,26 +85,22 @@
    "objective": "أساسي.",
    "lang": "python",
    "setup": null,
-   "code": "uwsgi --http :8000 --module config.wsgi:application --master --processes 3",
+   "code": "cat > /tmp/nour_uwsgi.ini <<'EOF'\n[uwsgi]\nmodule = nour.wsgi:application\nchdir = /workspace/nour\nmaster = true\nprocesses = 4\nsocket = /run/nour-uwsgi.sock\nchmod-socket = 660\nvacuum = true\nstatic-map = /static=/workspace/nour/staticfiles\nEOF\ngrep -E \"^(module|chdir|master|processes|socket|vacuum|static-map)\" /tmp/nour_uwsgi.ini",
    "lines": [
     [
-     "--http",
-     "منفذ مباشر."
+     "module",
+     "نقطة دخول WSGI."
     ],
     [
-     "--master",
-     "مدير عمال."
-    ],
-    [
-     "--processes",
+     "processes",
      "عدد العمال."
     ],
     [
-     "الحذر",
-     "بلا nginx."
+     "static-map",
+     "ملفات ثابتة من uwsgi."
     ]
    ],
-   "output": "تشغيل مباشر للتجربة.",
+   "output": "module = nour.wsgi:application\nchdir = /workspace/nour\nmaster = true\nprocesses = 4\nsocket = /run/nour-uwsgi.sock\nvacuum = true\nstatic-map = /static=/workspace/nour/staticfiles",
    "experiments": [
     [
      "تنسى module",
@@ -117,7 +113,7 @@
    ],
    "related": [],
    "run": false,
-   "runtime": "python"
+   "runtime": "shell"
   },
   {
    "title": "ملف ini",
@@ -125,26 +121,22 @@
    "objective": "تنظيم.",
    "lang": "python",
    "setup": null,
-   "code": "[uwsgi]\nmodule = config.wsgi:application\nmaster = true\nprocesses = 3\nsocket = /run/uwsgi/app.sock\nharakiri = 30",
+   "code": "from nour.wsgi import application\n\nprint(\"نوع التطبيق:\", type(application).__name__)\nprint(\"قابل للنداء:\", callable(application))\nprint(\"ده اللي uwsgi بيحمّله من module = nour.wsgi:application\")",
    "lines": [
     [
-     "[uwsgi]",
-     "قسم الإعداد."
+     "wsgi.py",
+     "بيعمل application."
     ],
     [
-     "socket",
-     "سوكيت."
+     "callable",
+     "شرط أي خادم WSGI."
     ],
     [
-     "harakiri",
-     "مهلة قتل."
-    ],
-    [
-     "الفايدة",
-     "إعداد واضح."
+     "النتيجة",
+     "نقطة الدخول جاهزة."
     ]
    ],
-   "output": "إعداد في ملف بدل خيارات.",
+   "output": "نوع التطبيق: WSGIHandler\nقابل للنداء: True\nده اللي uwsgi بيحمّله من module = nour.wsgi:application",
    "experiments": [
     [
      "تنسى master",
@@ -156,8 +148,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "مع nginx",
@@ -165,26 +157,22 @@
    "objective": "uwsgi_pass.",
    "lang": "python",
    "setup": null,
-   "code": "location / {\n    include uwsgi_params;\n    uwsgi_pass unix:/run/uwsgi/app.sock;\n}",
+   "code": "from django.test import Client\n\nc = Client(REMOTE_ADDR=\"10.0.0.5\", HTTP_X_FORWARDED_FOR=\"203.0.113.9\")\nr = c.get(\"/products/\")\nreq = r.wsgi_request\nprint(\"الحالة:\", r.status_code)\nprint(\"REMOTE_ADDR:\", req.META[\"REMOTE_ADDR\"])\nprint(\"X-Forwarded-For:\", req.META[\"HTTP_X_FORWARDED_FOR\"])\nprint(\"uwsgi بيحط IP العميل في REMOTE_ADDR، وخلف بروكسي استخدم X-Forwarded-For\")",
    "lines": [
     [
-     "uwsgi_params",
-     "رؤوس."
+     "REMOTE_ADDR",
+     "IP اللي uwsgi شايفه."
     ],
     [
-     "uwsgi_pass",
-     "سوكيت."
+     "X-Forwarded-For",
+     "IP العميل الحقيقي خلف nginx."
     ],
     [
-     "الفايدة",
-     "أسرع من HTTP."
-    ],
-    [
-     "الحذر",
-     "صيغة خاصة."
+     "النتيجة",
+     "تسجيل IP صح في اللوجز."
     ]
    ],
-   "output": "nginx بيمرر لـ uWSGI.",
+   "output": "الحالة: 200\nREMOTE_ADDR: 10.0.0.5\nX-Forwarded-For: 203.0.113.9\nuwsgi بيحط IP العميل في REMOTE_ADDR، وخلف بروكسي استخدم X-Forwarded-For",
    "experiments": [
     [
      "تستخدم proxy_pass",
@@ -196,8 +184,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "حدود الموارد",
@@ -205,26 +193,22 @@
    "objective": "حصص.",
    "lang": "python",
    "setup": null,
-   "code": "[uwsgi]\nprocesses = 3\nharakiri = 30\nmax-requests = 1000\nreload-on-rss = 250\ndie-on-term = true",
+   "code": "from pathlib import Path\n\nfrom django.conf import settings\n\nstatic = Path(settings.STATIC_ROOT)\nprint(\"static-map في uwsgi:\", \"/static=\" + str(static))\nprint(\"المجلد موجود:\", static.is_dir())\nprint(\"عدد الملفات:\", len(list(static.rglob(\"*\"))))\nprint(\"لو المسار غلط، الصفحة بتظهر بدون تصميم\")",
    "lines": [
     [
-     "harakiri",
-     "زمن."
+     "static-map",
+     "لازم يطابق STATIC_ROOT."
     ],
     [
-     "max-requests",
-     "طلبات."
+     "التحقق",
+     "المجلد والملفات موجودة."
     ],
     [
-     "reload-on-rss",
-     "ذاكرة."
-    ],
-    [
-     "die-on-term",
-     "إيقاف نظيف."
+     "النتيجة",
+     "التصميم شغال."
     ]
    ],
-   "output": "الخادم بيحمي نفسه من الاستهلاك.",
+   "output": "static-map في uwsgi: /static=/workspace/nour/staticfiles\nالمجلد موجود: True\nعدد الملفات: 180\nلو المسار غلط، الصفحة بتظهر بدون تصميم",
    "experiments": [
     [
      "تترك rss",
@@ -236,8 +220,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "مقارنة عملية",
@@ -245,26 +229,22 @@
    "objective": "اختيار.",
    "lang": "python",
    "setup": null,
-   "code": "# Gunicorn\ngunicorn config.wsgi:application --workers 3\n\n# uWSGI\nuwsgi --ini uwsgi.ini",
+   "code": "command -v uwsgi >/dev/null 2>&1 && echo \"uwsgi موجود\" || echo \"uwsgi غير مثبت في هذه البيئة - يحتاج pip install uwsgi على السيرفر\"\npython3 -m gunicorn nour.wsgi:application --check-config && echo \"نفس تطبيق WSGI بيشتغل على gunicorn\"",
    "lines": [
     [
-     "Gunicorn",
-     "أبسط."
+     "uwsgi",
+     "مش مثبت هنا."
     ],
     [
-     "uWSGI",
-     "أدق."
+     "نفس التطبيق",
+     "بيشتغل على gunicorn."
     ],
     [
-     "الفريق",
-     "المعرفة تحدد."
-    ],
-    [
-     "الأداء",
-     "متقارب عمليًا."
+     "النتيجة",
+     "الكود واحد والخادم اختيار."
     ]
    ],
-   "output": "الاختيار حسب الحاجة لا السرعة.",
+   "output": "uwsgi غير مثبت في هذه البيئة - يحتاج pip install uwsgi على السيرفر\nنفس تطبيق WSGI بيشتغل على gunicorn",
    "experiments": [
     [
      "تختار uWSGI بلا معرفة",
@@ -277,7 +257,7 @@
    ],
    "related": [],
    "run": false,
-   "runtime": "python"
+   "runtime": "shell"
   }
  ],
  "mistakes": [
