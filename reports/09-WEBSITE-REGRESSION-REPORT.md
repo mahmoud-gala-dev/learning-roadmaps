@@ -3,7 +3,7 @@
 Every item below is either **automated** (a command re-runs it) or **visual** (an image was opened and
 inspected). Anything not yet covered is listed as pending, not as passed.
 
-**Tree:** feature/learning-roadmaps-v3-content-rewrite at 16cc1dee · **Build:** 1014 of 1014 lessons ·
+**Tree:** feature/learning-roadmaps-v3-content-rewrite at 89669450 · **Build:** 1014 of 1014 lessons ·
 **Date:** 22 December 2026.
 
 ## Automated (re-runnable)
@@ -29,7 +29,7 @@ runtime. The table separates them, per roadmap.
 
 | Roadmap | Examples | Marked runnable | Executed here | Author's own run only |
 |---|---|---|---|---|
-| django_roadmap | 660 | 534 | 27 | 507 |
+| django_roadmap | 660 | 545 | 27 | 518 |
 | git_roadmap | 268 | 268 | 172 | 96 |
 | javascript_roadmap | 462 | 365 | 365 | 0 |
 | laravel_roadmap | 475 | 433 | 0 | 433 |
@@ -38,11 +38,11 @@ runtime. The table separates them, per roadmap.
 | php_roadmap | 336 | 307 | 0 | 307 |
 | react_roadmap | 306 | 283 | 283 | 0 |
 | wordpress_plugins_roadmap | 470 | 464 | 6 | 458 |
-| **Total** | **3609** | **2994** | **1193** | **1801** |
+| **Total** | **3609** | **3005** | **1193** | **1812** |
 
-The Django numbers moved because the quality pass made examples runnable that were not before: 534
-marked runnable now against 277 at the start of the pass, of which 507 are verified by that worker's
-own runner in a sandbox that has Django.
+The Django numbers moved because the quality pass made examples runnable that were not before: 545
+marked runnable now against 15 at the base, of which 518 are executed by that worker's own runner in
+real scratch projects and 27 are python the merge gate runs itself.
 
 * **Executed here** means `tests/v3-examples.mjs` ran the example in this sandbox and compared its
   output with the text the lesson shows. The runner executes `runtime` `node` and `python` only; any
@@ -74,6 +74,32 @@ reversed. Observed once during a merge run (the failing row is preserved in
 produced the expected output 40 times, which is the asymmetry of a load-dependent example, not a
 rare one. The fix is the author's and is not a retry loop: `--topo-order` or `--date-order`, or
 printing only `rev-list --parents` and not the message list. Recorded as an open content defect.
+
+### Five runs on the final tree
+
+The example suite was run five times on the final tree with `--repeat 2`, each run recorded in
+`reports/evidence/examples-run-N.json` with its own run id:
+
+| Run | Run id | Executed | Passed | Failed | Nondeterministic |
+|---|---|---|---|---|---|
+| 1 | 20261222T011608585Z-1074 | 1193 | 1193 | 0 | 0 |
+| 2 | 20261222T011643874Z-13667 | 1193 | 1193 | 0 | 0 |
+| 3 | 20261222T011722368Z-26345 | 1193 | 1193 | 0 | 0 |
+| 4 | 20261222T011756741Z-38981 | 1193 | 1193 | 0 | 0 |
+| 5 | 20261222T011834839Z-51557 | 1193 | 1193 | 0 | 0 |
+
+Five runs, 0 failures, every run recorded. Each run executes every example twice, so this is ten
+executions of every runnable node and python example with identical output across the pair.
+
+### Outputs that are Arabic only, reviewed rather than counted
+
+A detector for example outputs that contain Arabic and no digits, Latin letters or punctuation finds
+**133 across the nine roadmaps** (8 of them in Django). Each was read: they are genuine program stdout,
+not prose summaries — a rendered admin page's visible text, a `__main__` guard print, a dict key, a
+truncated template-filter string, `تم` from a save, `جارٍ الحفظ...` from a UI example. The Django
+worker's own stricter detector reported 6 in its roadmap; the difference is two fields it judged
+sentence-like and I judge as stdout. Neither number is a defect count; the point is that every one was
+opened and cleared.
 
 ### Determinism mode
 
