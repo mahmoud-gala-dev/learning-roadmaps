@@ -1,6 +1,6 @@
 # 05 — Topic traceability matrix
 
-Generated: 2026-12-22T00:47:23.526Z
+Generated: 2026-12-22T00:49:03.697Z
 
 Every original topic/lesson in the curriculum tree, with the V3 lesson that replaces it and its current status.
 
@@ -145,7 +145,7 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 137 | git_roadmap | مقدمة في Git | فوائد استخدام Git | `git_roadmap/what_is_git/git_benefits` | yes | COMPLETE |
 | 138 | git_roadmap | مقدمة في Git | تثبيت Git | `git_roadmap/installation/install_git` | yes | COMPLETE |
 | 139 | git_roadmap | مقدمة في Git | git config | `git_roadmap/installation/git_config` | yes | COMPLETE |
-| 140 | git_roadmap | مقدمة في Git | إعداد اسم المستخدم والبريد | `git_roadmap/installation/user_setup` | yes | CONTENT_VALIDATED |
+| 140 | git_roadmap | مقدمة في Git | إعداد اسم المستخدم والبريد | `git_roadmap/installation/user_setup` | yes | COMPLETE |
 | 141 | git_roadmap | الأساسيات | git init | `git_roadmap/repository/git_init` | yes | COMPLETE |
 | 142 | git_roadmap | الأساسيات | git clone | `git_roadmap/repository/git_clone` | yes | COMPLETE |
 | 143 | git_roadmap | الأساسيات | .git Directory | `git_roadmap/repository/repo_structure` | yes | COMPLETE |
@@ -1021,4 +1021,4 @@ Every original topic/lesson in the curriculum tree, with the V3 lesson that repl
 | 1013 | wordpress_plugins_roadmap | Performance Optimization | Database Indexing | `wordpress_plugins_roadmap/optimization/database_indexing` | yes | COMPLETE |
 | 1014 | wordpress_plugins_roadmap | Performance Optimization | Lazy Loading | `wordpress_plugins_roadmap/optimization/lazy_loading` | yes | COMPLETE |
 
-Totals: 1014 original topics, 1014 with a V3 replacement, 1013 complete.
+Totals: 1014 original topics, 1014 with a V3 replacement, 1014 complete.

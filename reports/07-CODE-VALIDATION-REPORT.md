@@ -1,12 +1,12 @@
 # Code example validation
 
-Generated: 2026-12-22T00:47:23.251Z
+Generated: 2026-12-22T00:49:03.476Z
 
 | metric | count |
 |---|---|
 | executed | 1193 |
-| passed | 1191 |
-| failed | 2 |
+| passed | 1193 |
+| failed | 0 |
 | not executed | 2416 |
 
 - **skipped** django_roadmap/admin_basics/admin_site example 2 (runtime django not executed here)
@@ -535,14 +535,6 @@ Generated: 2026-12-22T00:47:23.251Z
 - **skipped** git_roadmap/hooks_basics/what_are_hooks example 1 (runtime git not executed here)
 - **skipped** git_roadmap/husky/husky_hooks example 1 (runtime git not executed here)
 - **skipped** git_roadmap/husky/husky_setup example 1 (runtime git not executed here)
-- **mismatch** git_roadmap/installation/user_setup example 2 — got: المؤلف: Instinct Agent
-البريد: agent@instinct.com — expected: المؤلف: سارة
-البريد: sara@example.com
-- **mismatch** git_roadmap/installation/user_setup example 3 — got: العام: sara@example.com
-المحلي: sara@company.com
-المسجل في الإصدار: agent@instinct.com — expected: العام: sara@example.com
-المحلي: sara@company.com
-المسجل في الإصدار: sara@company.com
 - **skipped** git_roadmap/interactive_rebase/rebase_i example 1 (runtime git not executed here)
 - **skipped** git_roadmap/interactive_rebase/reorder example 1 (runtime git not executed here)
 - **skipped** git_roadmap/interactive_rebase/reword example 1 (runtime git not executed here)
