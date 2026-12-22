@@ -1,6 +1,6 @@
 # Code example validation
 
-Generated: 2026-12-22T00:05:39.908Z
+Generated: 2026-12-22T00:07:36.084Z
 
 | metric | count |
 |---|---|
@@ -159,6 +159,21 @@ Generated: 2026-12-22T00:05:39.908Z
 - **skipped** django_roadmap/relationships/one_to_one example 3 (runtime django not executed here)
 - **skipped** django_roadmap/relationships/one_to_one example 4 (runtime django not executed here)
 - **skipped** django_roadmap/relationships/one_to_one example 5 (runtime django not executed here)
+- **skipped** django_roadmap/template_advanced/context_processors example 1 (runtime django not executed here)
+- **skipped** django_roadmap/template_advanced/context_processors example 2 (runtime django not executed here)
+- **skipped** django_roadmap/template_advanced/context_processors example 3 (runtime django not executed here)
+- **skipped** django_roadmap/template_advanced/context_processors example 4 (runtime django not executed here)
+- **skipped** django_roadmap/template_advanced/context_processors example 5 (runtime django not executed here)
+- **skipped** django_roadmap/template_advanced/custom_filters example 1 (runtime django not executed here)
+- **skipped** django_roadmap/template_advanced/custom_filters example 2 (runtime django not executed here)
+- **skipped** django_roadmap/template_advanced/custom_filters example 3 (runtime django not executed here)
+- **skipped** django_roadmap/template_advanced/custom_filters example 4 (runtime django not executed here)
+- **skipped** django_roadmap/template_advanced/custom_filters example 5 (runtime django not executed here)
+- **skipped** django_roadmap/template_advanced/custom_tags example 1 (runtime django not executed here)
+- **skipped** django_roadmap/template_advanced/custom_tags example 2 (runtime django not executed here)
+- **skipped** django_roadmap/template_advanced/custom_tags example 3 (runtime django not executed here)
+- **skipped** django_roadmap/template_advanced/custom_tags example 4 (runtime django not executed here)
+- **skipped** django_roadmap/template_advanced/custom_tags example 5 (runtime django not executed here)
 - **skipped** django_roadmap/template_basics/filters example 1 (runtime django not executed here)
 - **skipped** django_roadmap/template_basics/filters example 2 (runtime django not executed here)
 - **skipped** django_roadmap/template_basics/filters example 3 (runtime django not executed here)
@@ -194,6 +209,21 @@ Generated: 2026-12-22T00:05:39.908Z
 - **skipped** django_roadmap/template_inheritance/include_template example 3 (runtime django not executed here)
 - **skipped** django_roadmap/template_inheritance/include_template example 4 (runtime django not executed here)
 - **skipped** django_roadmap/template_inheritance/include_template example 5 (runtime django not executed here)
+- **skipped** django_roadmap/url_advanced/include example 1 (runtime django not executed here)
+- **skipped** django_roadmap/url_advanced/include example 2 (runtime django not executed here)
+- **skipped** django_roadmap/url_advanced/include example 3 (runtime django not executed here)
+- **skipped** django_roadmap/url_advanced/include example 4 (runtime django not executed here)
+- **skipped** django_roadmap/url_advanced/include example 5 (runtime django not executed here)
+- **skipped** django_roadmap/url_advanced/named_urls example 1 (runtime django not executed here)
+- **skipped** django_roadmap/url_advanced/named_urls example 2 (runtime django not executed here)
+- **skipped** django_roadmap/url_advanced/named_urls example 3 (runtime django not executed here)
+- **skipped** django_roadmap/url_advanced/named_urls example 4 (runtime django not executed here)
+- **skipped** django_roadmap/url_advanced/named_urls example 5 (runtime django not executed here)
+- **skipped** django_roadmap/url_advanced/reverse example 1 (runtime django not executed here)
+- **skipped** django_roadmap/url_advanced/reverse example 2 (runtime django not executed here)
+- **skipped** django_roadmap/url_advanced/reverse example 3 (runtime django not executed here)
+- **skipped** django_roadmap/url_advanced/reverse example 4 (runtime django not executed here)
+- **skipped** django_roadmap/url_advanced/reverse example 5 (runtime django not executed here)
 - **skipped** django_roadmap/url_patterns/path_function example 1 (runtime django not executed here)
 - **skipped** django_roadmap/url_patterns/path_function example 2 (runtime django not executed here)
 - **skipped** django_roadmap/url_patterns/path_function example 3 (runtime django not executed here)
