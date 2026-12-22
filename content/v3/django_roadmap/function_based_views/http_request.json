@@ -81,26 +81,26 @@
    "objective": "تقرا قيم من العنوان بقيمة افتراضية.",
    "lang": "python",
    "setup": null,
-   "code": "def search(request):\n    q = request.GET.get(\"q\", \"\").strip()\n    page = request.GET.get(\"page\", \"1\")\n    tags = request.GET.getlist(\"tag\")\n    return JsonResponse({\"q\": q, \"page\": page, \"tags\": tags})\n\n# /search/?q=شاشة&page=2&tag=a&tag=b\n# {\"q\": \"شاشة\", \"page\": \"2\", \"tags\": [\"a\", \"b\"]}",
+   "code": "from django.http import JsonResponse\nfrom django.test import RequestFactory\n\n\ndef search(request):\n    return JsonResponse({\n        \"q\": request.GET.get(\"q\", \"\").strip(),\n        \"page\": request.GET.get(\"page\", \"1\"),\n        \"tags\": request.GET.getlist(\"tag\"),\n    })\n\n\nr = search(RequestFactory().get(\"/search/?q=شاشة&page=2&tag=a&tag=b\"))\nprint(r.content.decode())",
    "lines": [
     [
-     "GET.get(\"q\", \"\")",
-     "بترجع القيمة أو النص الفاضي لو المفتاح مش موجود."
+     "request.GET",
+     "قاموس قيم الرابط."
     ],
     [
-     "strip()",
-     "بتشيل المسافات الزايدة، وده مهم قبل أي تحقق."
+     "get",
+     "بترجع None أو قيمة افتراضية."
     ],
     [
-     "getlist(\"tag\")",
-     "بترجع كل قيم المفتاح المتكرر."
+     "getlist",
+     "بتجمع القيم المتكررة."
     ],
     [
-     "page كنص",
-     "قيم GET دايمًا نصوص، فلازم تحوّلها لرقم لو محتاج."
+     "النتيجة",
+     "JSON فيه كل المدخلات."
     ]
    ],
-   "output": "رد JSON فيه القيم التلاتة، والقيم المتكررة في قائمة.",
+   "output": "{\"q\": \"\\u0634\\u0627\\u0634\\u0629\", \"page\": \"2\", \"tags\": [\"a\", \"b\"]}",
    "experiments": [
     [
      "شيل القيمة الافتراضية",
@@ -112,8 +112,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "قراءة POST والتحقق منها",
@@ -121,26 +121,26 @@
    "objective": "تتعامل مع بيانات فورم بأمان.",
    "lang": "python",
    "setup": null,
-   "code": "def create(request):\n    if request.method != \"POST\":\n        return HttpResponse(\"استخدم POST\", status=405)\n    data = request.POST\n    name = data.get(\"name\", \"\").strip()\n    price = data.get(\"price\", \"\").strip()\n    if not name or not price:\n        return JsonResponse({\"error\": \"الاسم والسعر مطلوبين\"}, status=400)\n    product = Product.objects.create(name=name, price=price)\n    return JsonResponse({\"id\": product.id}, status=201)",
+   "code": "from django.http import JsonResponse\nfrom django.test import RequestFactory\n\n\ndef create(request):\n    if request.method != \"POST\":\n        return JsonResponse({\"error\": \"استخدم POST\"}, status=405)\n    name = request.POST.get(\"name\", \"\").strip()\n    price = request.POST.get(\"price\", \"\").strip()\n    if not name or not price:\n        return JsonResponse({\"error\": \"الاسم والسعر مطلوبين\"}, status=400)\n    return JsonResponse({\"id\": 1, \"name\": name, \"price\": price}, status=201)\n\n\nrf = RequestFactory()\nprint(create(rf.get(\"/create/\")).status_code)\nr = create(rf.post(\"/create/\", {\"name\": \"شاشة\"}))\nprint(r.status_code, r.content.decode())\nr = create(rf.post(\"/create/\", {\"name\": \"شاشة\", \"price\": \"4500\"}))\nprint(r.status_code, r.content.decode())",
    "lines": [
     [
      "request.method",
-     "بنمنع الطرق التانية غير POST."
+     "بيفرّق بين GET وPOST."
     ],
     [
-     "data.get",
-     "قراءة آمنة بدون KeyError."
+     "request.POST",
+     "بيانات جسم الطلب."
     ],
     [
-     "strip + تحقق",
-     "بنرفض القيم الفاضية قبل الحفظ."
+     "strip()",
+     "تنضيف المسافات."
     ],
     [
-     "status=201",
-     "كود الإنشاء الصحيح."
+     "201",
+     "تم الإنشاء بنجاح."
     ]
    ],
-   "output": "POST كامل بيرجع 201 مع id، وناقص بيرجع 400 مع رسالة.",
+   "output": "405\n400 {\"error\": \"\\u0627\\u0644\\u0627\\u0633\\u0645 \\u0648\\u0627\\u0644\\u0633\\u0639\\u0631 \\u0645\\u0637\\u0644\\u0648\\u0628\\u064a\\u0646\"}\n201 {\"id\": 1, \"name\": \"\\u0634\\u0627\\u0634\\u0629\", \"price\": \"4500\"}",
    "experiments": [
     [
      "اقرا request.POST[\"name\"] مباشرة",
@@ -152,8 +152,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "المستخدم والجلسة",
@@ -161,26 +161,26 @@
    "objective": "تستخدم request.user بدل ما تاخد id من الفورم.",
    "lang": "python",
    "setup": null,
-   "code": "from django.contrib.auth.decorators import login_required\n\n@login_required\ndef my_orders(request):\n    orders = Order.objects.filter(user=request.user)\n    visits = request.session.get(\"orders_visits\", 0) + 1\n    request.session[\"orders_visits\"] = visits\n    return render(request, \"orders/list.html\", {\"orders\": orders, \"visits\": visits})",
+   "code": "from django.test import Client\n\nc = Client()\nc.login(username=\"mahmoud\", password=\"demo12345\")\nr = c.get(\"/cart/add/1/\")\nprint(\"أول إضافة:\", r.content.decode())\nr = c.get(\"/cart/add/3/\")\nprint(\"تاني إضافة:\", r.content.decode())\nprint(\"الجلسة:\", c.session.get(\"cart\"))\nprint(\"المستخدم:\", c.session.get(\"_auth_user_id\") is not None)",
    "lines": [
     [
-     "@login_required",
-     "بيمنع غير المسجل ويحوّله للدخول."
+     "request.session",
+     "بيانات محفوظة بين الطلبات."
     ],
     [
-     "filter(user=request.user)",
-     "بيجيب طلبات المستخدم الحالي بس، وده آمن."
+     "session[\"cart\"]",
+     "بتتخزن في الكوكي/القاعدة."
     ],
     [
-     "request.session.get",
-     "بيقرا قيمة من الجلسة بقيمة افتراضية."
+     "login",
+     "بيربط الجلسة بالمستخدم."
     ],
     [
-     "request.session[...] = ...",
-     "بيحفظ القيمة للطلبات الجاية."
+     "النتيجة",
+     "السلة بتفضل بين الطلبات."
     ]
    ],
-   "output": "صفحة فيها طلبات المستخدم وعدد مرات زيارته للصفحة.",
+   "output": "أول إضافة: {\"cart\": [1]}\nتاني إضافة: {\"cart\": [1, 3]}\nالجلسة: [1, 3]\nالمستخدم: True",
    "experiments": [
     [
      "استخدم user_id من POST",
@@ -192,8 +192,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "الملفات المرفوعة",
@@ -201,26 +201,26 @@
    "objective": "تستقبل ملف وتتحقق من نوعه وحجمه.",
    "lang": "python",
    "setup": null,
-   "code": "def upload(request):\n    if request.method != \"POST\":\n        return render(request, \"products/upload.html\")\n    f = request.FILES.get(\"image\")\n    if not f:\n        return HttpResponse(\"الملف مطلوب\", status=400)\n    if f.size > 2 * 1024 * 1024:\n        return HttpResponse(\"الحجم أكبر من 2 ميجا\", status=400)\n    if not f.content_type.startswith(\"image/\"):\n        return HttpResponse(\"النوع غير مسموح\", status=400)\n    Product.objects.create(name=f.name, price=0, image=f)\n    return redirect(\"products:list\")",
+   "code": "from django.core.files.uploadedfile import SimpleUploadedFile\nfrom django.http import HttpResponse\nfrom django.test import RequestFactory\n\n\ndef upload(request):\n    f = request.FILES.get(\"image\")\n    if not f:\n        return HttpResponse(\"الملف مطلوب\", status=400)\n    if f.size > 2 * 1024 * 1024:\n        return HttpResponse(\"الحجم أكبر من 2 ميجا\", status=400)\n    if not f.content_type.startswith(\"image/\"):\n        return HttpResponse(\"لازم صورة\", status=400)\n    return HttpResponse(\"اتحفظ: %s (%d بايت)\" % (f.name, f.size))\n\n\nrf = RequestFactory()\nok = upload(rf.post(\"/upload/\", {\"image\": SimpleUploadedFile(\"a.png\", b\"x\" * 100, content_type=\"image/png\")}))\nprint(\"صورة صغيرة:\", ok.status_code, ok.content.decode())\nbad = upload(rf.post(\"/upload/\", {\"image\": SimpleUploadedFile(\"a.txt\", b\"x\", content_type=\"text/plain\")}))\nprint(\"نوع غلط:\", bad.status_code, bad.content.decode())\nbig = upload(rf.post(\"/upload/\", {\"image\": SimpleUploadedFile(\"b.png\", b\"x\" * (3 * 1024 * 1024), content_type=\"image/png\")}))\nprint(\"كبير:\", big.status_code, big.content.decode())",
    "lines": [
     [
      "request.FILES",
-     "بيحتوي الملفات، ومحتاج enctype=multipart/form-data في الفورم."
+     "الملفات في قاموس منفصل."
     ],
     [
      "f.size",
-     "الحجم بالبايت، وبنرفض اللي أكبر من الحد."
+     "الحجم بالبايت."
     ],
     [
-     "f.content_type",
-     "نوع الملف المرسل من المتصفح، ومفيد كفلتر أولي."
+     "content_type",
+     "نوع الملف."
     ],
     [
-     "image=f",
-     "Django بيتولى حفظ الملف عبر FileField."
+     "400",
+     "رفض بسبب واضح."
     ]
    ],
-   "output": "ملف صورة صغير بيتحفظ، وملف كبير أو مش صورة بيترفض بـ 400.",
+   "output": "صورة صغيرة: 200 اتحفظ: a.png (100 بايت)\nنوع غلط: 400 لازم صورة\nكبير: 400 الحجم أكبر من 2 ميجا",
    "experiments": [
     [
      "شيل enctype من الفورم",
@@ -232,8 +232,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "الرؤوس وطلب JSON",
@@ -241,26 +241,26 @@
    "objective": "تقرا رؤوس وتستقبل جسم JSON.",
    "lang": "python",
    "setup": null,
-   "code": "import json\n\ndef api_create(request):\n    if request.method != \"POST\":\n        return HttpResponse(status=405)\n    ctype = request.headers.get(\"Content-Type\", \"\")\n    if \"application/json\" not in ctype:\n        return HttpResponse(\"لازم JSON\", status=415)\n    try:\n        payload = json.loads(request.body)\n    except json.JSONDecodeError:\n        return HttpResponse(\"JSON غير صالح\", status=400)\n    return JsonResponse({\"received\": payload}, status=201)",
+   "code": "import json\n\nfrom django.http import JsonResponse\nfrom django.test import RequestFactory\n\n\ndef api_create(request):\n    if request.method != \"POST\":\n        return JsonResponse({}, status=405)\n    ctype = request.headers.get(\"Content-Type\", \"\")\n    if \"application/json\" not in ctype:\n        return JsonResponse({\"error\": \"لازم JSON\"}, status=415)\n    try:\n        payload = json.loads(request.body)\n    except json.JSONDecodeError:\n        return JsonResponse({\"error\": \"JSON غلط\"}, status=400)\n    return JsonResponse({\"created\": payload.get(\"name\")}, status=201)\n\n\nrf = RequestFactory()\nr = api_create(rf.post(\"/api/create/\", data=\"name=x\", content_type=\"application/x-www-form-urlencoded\"))\nprint(\"نوع غلط:\", r.status_code, r.content.decode())\nr = api_create(rf.post(\"/api/create/\", data=\"{bad\", content_type=\"application/json\"))\nprint(\"JSON غلط:\", r.status_code, r.content.decode())\nr = api_create(rf.post(\"/api/create/\", data=json.dumps({\"name\": \"شاشة\"}), content_type=\"application/json\"))\nprint(\"صح:\", r.status_code, r.content.decode())",
    "lines": [
     [
-     "request.headers.get",
-     "قراءة الرؤوس بأسماء غير حساسة لحالة الأحرف."
-    ],
-    [
-     "request.body",
-     "الجسم الخام بالبايت، ومناسب لـ JSON."
+     "request.headers",
+     "قراءة Content-Type."
     ],
     [
      "415",
-     "كود نوع المحتوى غير المدعوم."
+     "نوع محتوى غير مدعوم."
+    ],
+    [
+     "request.body",
+     "الجسم الخام."
     ],
     [
      "json.loads",
-     "تحويل النص لقاموس، مع معالجة خطأ التحليل."
+     "تحويل مع معالجة الخطأ."
     ]
    ],
-   "output": "طلب JSON صالح بيرجع 201، وطلب بنوع تاني بيرجع 415.",
+   "output": "نوع غلط: 415 {\"error\": \"\\u0644\\u0627\\u0632\\u0645 JSON\"}\nJSON غلط: 400 {\"error\": \"JSON \\u063a\\u0644\\u0637\"}\nصح: 201 {\"created\": \"\\u0634\\u0627\\u0634\\u0629\"}",
    "experiments": [
     [
      "اقرا request.POST لطلب JSON",
@@ -272,8 +272,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [

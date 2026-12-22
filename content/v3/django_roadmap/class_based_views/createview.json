@@ -81,26 +81,26 @@
    "objective": "تضيف منتج من صفحة.",
    "lang": "python",
    "setup": null,
-   "code": "class ProductCreateView(CreateView):\n    model = Product\n    fields = [\"name\", \"price\"]\n    template_name = \"products/form.html\"\n    success_url = reverse_lazy(\"products:list\")",
+   "code": "from django.test import Client\n\nanon = Client()\nprint(\"زائر:\", anon.get(\"/products/new/\").status_code)\n\nc = Client()\nc.login(username=\"admin\", password=\"demo12345\")\nr = c.get(\"/products/new/\")\nprint(\"مسجل:\", r.status_code)\nprint(\"الحقول:\", list(r.context[\"form\"].fields))",
    "lines": [
     [
-     "model + fields",
-     "Django بيبني ModelForm تلقائيًا."
+     "CreateView",
+     "فورم + حفظ + تحويل."
     ],
     [
-     "template_name",
-     "قالب فيه {{ form.as_p }} وcsrf_token."
+     "fields",
+     "الحقول المسموحة."
     ],
     [
-     "success_url",
-     "مكان التحويل بعد النجاح."
+     "LoginRequiredMixin",
+     "الزائر بيتحوّل للدخول."
     ],
     [
-     "reverse_lazy",
-     "لأن المسارات مش جاهزة وقت التعريف."
+     "النتيجة",
+     "صفحة إضافة بلا كود."
     ]
    ],
-   "output": "فورم فيه الاسم والسعر، وبعد الحفظ تحويل للقائمة.",
+   "output": "زائر: 302\nمسجل: 200\nالحقول: ['name', 'sku', 'price', 'stock', 'category']",
    "experiments": [
     [
      "احذف fields",
@@ -112,8 +112,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "form_valid: ضبط بيانات مش في الفورم",
@@ -121,26 +121,26 @@
    "objective": "تربط العنصر بالمستخدم الحالي.",
    "lang": "python",
    "setup": null,
-   "code": "class ProductCreateView(LoginRequiredMixin, CreateView):\n    model = Product\n    fields = [\"name\", \"price\"]\n    success_url = reverse_lazy(\"products:list\")\n\n    def form_valid(self, form):\n        form.instance.owner = self.request.user\n        return super().form_valid(form)",
+   "code": "from django.test import Client\nfrom django.views.generic import CreateView\n\nfrom store.models import Product\n\nimport types\nfrom django.urls import path\nfrom django.test import override_settings\n\n\nclass DraftProductView(CreateView):\n    model = Product\n    fields = [\"name\", \"slug\", \"sku\", \"price\", \"stock\", \"category\"]\n    success_url = \"/products/\"\n\n    def form_valid(self, form):\n        form.instance.status = \"draft\"\n        form.instance.is_active = False\n        return super().form_valid(form)\n\n\nurls = types.ModuleType(\"c\")\nurls.urlpatterns = [path(\"new/\", DraftProductView.as_view())]\n\nwith override_settings(ROOT_URLCONF=urls):\n    r = Client().post(\"/new/\", {\"name\": \"تابلت\", \"slug\": \"tab\", \"sku\": \"SKU-7101\", \"price\": \"5000\", \"stock\": \"2\", \"category\": \"1\"})\n    print(\"الحالة:\", r.status_code, \"| التحويل:\", r.get(\"Location\"))\n\np = Product.objects.get(sku=\"SKU-7101\")\nprint(\"في القاعدة:\", p.status, \"| ظاهر:\", p.is_active)",
    "lines": [
     [
-     "form.instance",
-     "كائن الموديل قبل الحفظ."
+     "form_valid",
+     "بيتنفّذ بعد نجاح الفورم."
     ],
     [
-     "owner = self.request.user",
-     "بيتحدد من الجلسة مش من الفورم."
+     "form.instance",
+     "الكائن قبل الحفظ."
     ],
     [
      "super().form_valid",
-     "بيحفظ ويعمل redirect."
+     "بيحفظ ويعمل التحويل."
     ],
     [
-     "LoginRequiredMixin",
-     "بيمنع الزوار من الإضافة."
+     "النتيجة",
+     "قيم مش في الفورم بتتحفظ."
     ]
    ],
-   "output": "أي منتج جديد بيتسجل باسم المستخدم اللي أضافه.",
+   "output": "الحالة: 302 | التحويل: /products/\nفي القاعدة: draft | ظاهر: False",
    "experiments": [
     [
      "شيل super().form_valid",
@@ -152,8 +152,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "UpdateView مع تحقق الملكية",
@@ -161,26 +161,26 @@
    "objective": "يعدّل صاحب المنتج بس.",
    "lang": "python",
    "setup": null,
-   "code": "class ProductUpdateView(LoginRequiredMixin, UpdateView):\n    model = Product\n    fields = [\"name\", \"price\"]\n    success_url = reverse_lazy(\"products:list\")\n\n    def get_queryset(self):\n        return super().get_queryset().filter(owner=self.request.user)",
+   "code": "from django.test import RequestFactory\nfrom django.views.generic import UpdateView\n\nfrom store.models import Product\n\n\nclass ScopedUpdateView(UpdateView):\n    model = Product\n    fields = [\"name\", \"price\"]\n    success_url = \"/products/\"\n    slug_url_kwarg = \"slug\"\n\n    def get_queryset(self):\n        return super().get_queryset().filter(category__slug=\"shashas\")\n\n\nprint(\"في نطاقه:\", ScopedUpdateView.as_view()(RequestFactory().get(\"/e/\"), slug=\"shasha-27\").status_code)\n\ntry:\n    ScopedUpdateView.as_view()(RequestFactory().get(\"/e/\"), slug=\"mouse-wireless\")\nexcept Exception as exc:\n    print(\"خارج النطاق:\", type(exc).__name__)",
    "lines": [
     [
      "UpdateView",
-     "بيجيب العنصر وبيعرض الفورم مملوء."
+     "فورم معدّل من صف موجود."
     ],
     [
      "get_queryset",
-     "بيقيّد العناصر المسموح تعديلها."
+     "بيحدد الصفوف المسموحة."
     ],
     [
      "404",
-     "منتج مستخدم تاني مش موجود بالنسبة له."
+     "صف خارج النطاق."
     ],
     [
-     "fields",
-     "الحقول القابلة للتعديل."
+     "الفايدة",
+     "حماية على مستوى الاستعلام."
     ]
    ],
-   "output": "صاحب المنتج يعدّله، وغيره بياخد 404.",
+   "output": "في نطاقه: 200\nخارج النطاق: Http404",
    "experiments": [
     [
      "شيل get_queryset",
@@ -192,8 +192,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "DeleteView مع تأكيد",
@@ -201,26 +201,26 @@
    "objective": "تحذف عنصر بعد تأكيد.",
    "lang": "python",
    "setup": null,
-   "code": "class ProductDeleteView(LoginRequiredMixin, DeleteView):\n    model = Product\n    success_url = reverse_lazy(\"products:list\")\n    template_name = \"products/confirm_delete.html\"\n\n    def get_queryset(self):\n        return super().get_queryset().filter(owner=self.request.user)\n\n# confirm_delete.html\n<form method=\"post\">{% csrf_token %}\n  <p>متأكد إنك عايز تحذف {{ object.name }}؟</p>\n  <button type=\"submit\">احذف</button>\n</form>",
+   "code": "from django.test import Client\n\nfrom store.models import Product\n\nc = Client()\nc.login(username=\"admin\", password=\"demo12345\")\nprint(\"صفحة التأكيد:\", c.get(\"/products/headphones-bt/delete/\").status_code)\nr = c.post(\"/products/headphones-bt/delete/\")\nprint(\"بعد التأكيد:\", r.status_code, \"| التحويل:\", r.get(\"Location\"))\nprint(\"موجود؟\", Product.objects.filter(slug=\"headphones-bt\").exists())",
    "lines": [
     [
      "DeleteView",
-     "بيعرض تأكيد على GET وبيحذف على POST."
+     "صفحة تأكيد ثم حذف."
     ],
     [
-     "csrf_token",
-     "إلزامي، وإلا الحذف هيرجع 403."
+     "GET",
+     "بيعرض التأكيد."
     ],
     [
-     "get_queryset",
-     "بيمنع حذف عناصر مستخدمين تانيين."
+     "POST",
+     "بينفّذ الحذف."
     ],
     [
-     "success_url",
-     "مكان التحويل بعد الحذف."
+     "302",
+     "تحويل للقائمة بعد الحذف."
     ]
    ],
-   "output": "صفحة تأكيد، وبعد الضغط المنتج بيتحذف والتحويل للقائمة.",
+   "output": "صفحة التأكيد: 200\nبعد التأكيد: 302 | التحويل: /products/\nموجود؟ False",
    "experiments": [
     [
      "افتح رابط الحذف بـ GET",
@@ -232,8 +232,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "حذف ناعم بدل الحذف النهائي",
@@ -241,26 +241,26 @@
    "objective": "تحفظ البيانات وتحذف منطقيًا.",
    "lang": "python",
    "setup": null,
-   "code": "class Product(models.Model):\n    name = models.CharField(max_length=100)\n    is_deleted = models.BooleanField(default=False)\n\nclass ProductDeleteView(LoginRequiredMixin, UpdateView):\n    model = Product\n    fields = []\n    success_url = reverse_lazy(\"products:list\")\n\n    def form_valid(self, form):\n        self.object = form.save(commit=False)\n        self.object.is_deleted = True\n        self.object.save()\n        return redirect(self.success_url)",
+   "code": "from django.test import RequestFactory\nfrom django.views.generic import UpdateView\n\nfrom store.models import Product\n\n\nclass SoftDeleteView(UpdateView):\n    model = Product\n    fields = []\n    success_url = \"/products/\"\n    slug_url_kwarg = \"slug\"\n\n    def form_valid(self, form):\n        form.instance.is_active = False\n        form.instance.status = \"archived\"\n        return super().form_valid(form)\n\n\nresp = SoftDeleteView.as_view()(RequestFactory().get(\"/soft/\"), slug=\"keyboard-mech\")\nprint(\"GET:\", resp.status_code)\nprint(\"في القاعدة:\", Product.objects.filter(slug=\"keyboard-mech\").exists())\nprint(\"ظاهر:\", Product.objects.get(slug=\"keyboard-mech\").is_active)\nprint(\"في القائمة:\", [p.name for p in Product.objects.active()])",
    "lines": [
     [
-     "is_deleted",
-     "علامة بدل مسح الصف."
-    ],
-    [
      "UpdateView بدل DeleteView",
-     "بنعدّل العلامة بدل الحذف."
+     "بيعدّل بدل ما يحذف."
     ],
     [
-     "commit=False",
-     "بنمنع الحفظ الفوري عشان نضبط الحقل."
+     "is_active=False",
+     "بيختفي من الموقع."
     ],
     [
-     "الاستعلامات",
-     "لازم كل الاستعلامات تستثني is_deleted=True."
+     "البيانات",
+     "بتفضل في القاعدة."
+    ],
+    [
+     "الفايدة",
+     "رجوع سهل وتاريخ محفوظ."
     ]
    ],
-   "output": "العنصر بيختفي من الموقع لكن بياناته موجودة في القاعدة.",
+   "output": "GET: 200\nفي القاعدة: True\nظاهر: True\nفي القائمة: ['ماوس لاسلكي', 'كيبورد ميكانيكي', 'شاشة 24 بوصة', 'شاشة 27 بوصة']",
    "experiments": [
     [
      "انسَ استثناء is_deleted في القوائم",
@@ -272,8 +272,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [
