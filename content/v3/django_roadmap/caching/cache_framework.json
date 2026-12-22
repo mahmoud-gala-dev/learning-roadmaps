@@ -81,26 +81,22 @@
    "objective": "أول استخدام.",
    "lang": "python",
    "setup": null,
-   "code": "from django.core.cache import cache\n\ndef product_count():\n    count = cache.get(\"product_count\")\n    if count is None:\n        count = Product.objects.count()\n        cache.set(\"product_count\", count, 300)\n    return count",
+   "code": "from django.conf import settings\nfrom django.core.cache import cache\nfrom store.models import Product\n\nsettings.DEBUG = True\ncache.clear()\nfrom django.db import connection, reset_queries\n\ndef product_count():\n    count = cache.get(\"product_count\")\n    if count is None:\n        count = Product.objects.count()\n        cache.set(\"product_count\", count, 60)\n    return count\n\n\nreset_queries()\nprint(\"أول نداء:\", product_count(), \"| استعلامات:\", len(connection.queries))\nreset_queries()\nprint(\"تاني نداء:\", product_count(), \"| استعلامات:\", len(connection.queries))",
    "lines": [
     [
-     "get",
-     "قراءة."
+     "cache.get",
+     "بيجرّب الكاش الأول."
     ],
     [
-     "None",
-     "يعني غير موجود."
+     "cache.set",
+     "بيخزّن مع مدة صلاحية."
     ],
     [
-     "set",
-     "تخزين."
-    ],
-    [
-     "timeout",
-     "5 دقائق."
+     "النتيجة",
+     "الاستعلام بيحصل مرة واحدة."
     ]
    ],
-   "output": "العدد بيتحسب مرة كل 5 دقائق.",
+   "output": "أول نداء: 6 | استعلامات: 1\nتاني نداء: 6 | استعلامات: 0",
    "experiments": [
     [
      "تفترض وجود القيمة",
@@ -112,8 +108,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "get_or_set",
@@ -121,26 +117,22 @@
    "objective": "تبسيط النمط.",
    "lang": "python",
    "setup": null,
-   "code": "def expensive_stats():\n    return cache.get_or_set(\"stats\", lambda: Order.objects.aggregate(total=Sum(\"total\")), 600)",
+   "code": "from django.core.cache import cache\nfrom store.models import Order\n\ncache.clear()\n\n\ndef expensive_stats():\n    return cache.get_or_set(\"order_stats\", lambda: Order.objects.count(), 300)\n\n\nprint(\"أول حساب:\", expensive_stats())\nprint(\"من الكاش:\", expensive_stats())\nprint(\"القيمة في الكاش:\", cache.get(\"order_stats\"))",
    "lines": [
     [
      "get_or_set",
-     "قراءة أو حساب."
+     "بيحسب لو مش موجود."
     ],
     [
-     "callable",
-     "بتتنفذ لو ناقص."
+     "lambda",
+     "الحساب الغالي في مكانه."
     ],
     [
-     "الفايدة",
-     "كود أقل."
-    ],
-    [
-     "الحذر",
-     "لو الحساب فشل، مفيش تخزين."
+     "النتيجة",
+     "سطر واحد للكاش والحساب."
     ]
    ],
-   "output": "إحصائية محسوبة مرة كل 10 دقائق.",
+   "output": "أول حساب: 3\nمن الكاش: 3\nالقيمة في الكاش: 3",
    "experiments": [
     [
      "تمرر قيمة بدل callable",
@@ -152,8 +144,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "إبطال الكاش",
@@ -161,26 +153,22 @@
    "objective": "تمسح عند التغيير.",
    "lang": "python",
    "setup": null,
-   "code": "def save_product(product):\n    product.save()\n    cache.delete(\"product_count\")\n    cache.delete(f\"product:{product.pk}\")",
+   "code": "from django.core.cache import cache\nfrom store.models import Product\n\ncache.clear()\ncache.set(\"product_count\", Product.objects.count(), 600)\nprint(\"قبل الإضافة:\", cache.get(\"product_count\"))\n\np = Product.objects.create(name=\"منتج كاش\", slug=\"cache-item\", sku=\"SKU-C1\", price=100, stock=1, category_id=1)\ncache.delete(\"product_count\")\nprint(\"بعد الإضافة:\", Product.objects.count())\nprint(\"الكاش اتمسح:\", cache.get(\"product_count\"))\np.delete()",
    "lines": [
     [
      "delete",
-     "مسح المفتاح."
+     "بتمسح المفتاح عند التغيير."
     ],
     [
-     "بعد الحفظ",
-     "لضمان التحديث."
+     "الخطر",
+     "بيانات قديمة لو نسيت المسح."
     ],
     [
-     "المفاتيح",
-     "مرتبطة بالبيانات."
-    ],
-    [
-     "الفايدة",
-     "لا بيانات قديمة."
+     "النتيجة",
+     "الكاش متزامن مع القاعدة."
     ]
    ],
-   "output": "العدد بيتحدث بعد أي تغيير.",
+   "output": "قبل الإضافة: 6\nبعد الإضافة: 7\nالكاش اتمسح: None",
    "experiments": [
     [
      "تنسى المسح",
@@ -192,8 +180,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "مفاتيح منظمة",
@@ -201,26 +189,22 @@
    "objective": "تسمّي المفاتيح.",
    "lang": "python",
    "setup": null,
-   "code": "def product_key(pk, version=\"v1\"):\n    return f\"{version}:product:{pk}\"\n\ncache.set(product_key(5), data, 300)\ncache.delete(product_key(5))",
+   "code": "from django.core.cache import cache\n\ndef product_key(pk, version=\"v1\"):\n    return f\"{version}:product:{pk}\"\n\n\ncache.clear()\ncache.set(product_key(1), \"بيانات قديمة\", 600)\ncache.set(product_key(1, \"v2\"), \"بيانات جديدة\", 600)\nprint(\"v1:\", cache.get(product_key(1)))\nprint(\"v2:\", cache.get(product_key(1, \"v2\")))\nprint(\"المفاتيح:\", sorted(k for k in [product_key(1), product_key(1, \"v2\")]))",
    "lines": [
     [
-     "بادئة",
-     "تنظيم."
+     "نسخة في المفتاح",
+     "تغيير الشكل بدون تعارض."
     ],
     [
-     "نسخة",
-     "تغيير جماعي."
+     "v2",
+     "بيانات جديدة جنب القديمة."
     ],
     [
-     "معرّف",
-     "دقة."
-    ],
-    [
-     "الفايدة",
-     "إدارة أسهل."
+     "النتيجة",
+     "ترقية آمنة للكاش."
     ]
    ],
-   "output": "مفاتيح واضحة وسهلة المسح.",
+   "output": "v1: بيانات قديمة\nv2: بيانات جديدة\nالمفاتيح: ['v1:product:1', 'v2:product:1']",
    "experiments": [
     [
      "تستخدم مفاتيح عامة",
@@ -232,8 +216,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "الكاش مش مضمون",
@@ -241,26 +225,22 @@
    "objective": "تكتب كودًا آمنًا.",
    "lang": "python",
    "setup": null,
-   "code": "def get_product(pk):\n    data = cache.get(f\"product:{pk}\")\n    if data is None:\n        product = Product.objects.filter(pk=pk).first()\n        if product is None:\n            return None\n        data = {\"id\": product.pk, \"name\": product.name}\n        cache.set(f\"product:{pk}\", data, 300)\n    return data",
+   "code": "from django.conf import settings\nfrom django.core.cache import cache\nfrom django.db import connection, reset_queries\nfrom store.models import Product\n\nsettings.DEBUG = True\ncache.clear()\n\n\ndef get_product(pk):\n    key = f\"product:{pk}\"\n    data = cache.get(key)\n    if data is None:\n        p = Product.objects.get(pk=pk)\n        data = {\"name\": p.name, \"price\": str(p.price)}\n        cache.set(key, data, 300)\n        return data, \"من القاعدة\"\n    return data, \"من الكاش\"\n\n\np = Product.objects.first()\nreset_queries()\nprint(get_product(p.pk), \"| استعلامات:\", len(connection.queries))\nreset_queries()\nprint(get_product(p.pk), \"| استعلامات:\", len(connection.queries))",
    "lines": [
     [
-     "احتمال الغياب",
-     "الكاش ممكن يفرغ."
+     "cache-aside",
+     "الأشهر في Django."
     ],
     [
-     "fallback",
-     "القاعدة."
+     "miss",
+     "بيقرأ من القاعدة ويخزّن."
     ],
     [
-     "None",
-     "حالة غير موجود."
-    ],
-    [
-     "الفايدة",
-     "كود يعمل في كل الحالات."
+     "النتيجة",
+     "قراءة سريعة بعد أول مرة."
     ]
    ],
-   "output": "الصفحة تعمل حتى لو الكاش فاضي.",
+   "output": "({'name': 'ميكروفون USB', 'price': '1200.00'}, 'من القاعدة') | استعلامات: 1\n({'name': 'ميكروفون USB', 'price': '1200.00'}, 'من الكاش') | استعلامات: 0",
    "experiments": [
     [
      "تعتمد على الكاش كمصدر",
@@ -272,8 +252,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [
