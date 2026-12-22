@@ -1,12 +1,12 @@
 # Code example validation
 
-Generated: 2026-12-22T00:16:09.699Z
+Generated: 2026-12-22T00:18:59.273Z
 
 | metric | count |
 |---|---|
 | executed | 1191 |
-| passed | 1190 |
-| failed | 1 |
+| passed | 1191 |
+| failed | 0 |
 | not executed | 2418 |
 
 - **skipped** django_roadmap/admin_basics/admin_site example 2 (runtime django not executed here)
@@ -381,9 +381,6 @@ Generated: 2026-12-22T00:16:09.699Z
 - **skipped** git_roadmap/interactive_rebase/reorder example 1 (runtime git not executed here)
 - **skipped** git_roadmap/interactive_rebase/reword example 1 (runtime git not executed here)
 - **skipped** git_roadmap/interactive_rebase/squash example 1 (runtime git not executed here)
-- **mismatch** git_roadmap/merging/git_merge example 2 — got: عدد آباء آخر إصدار: 2
-الرسايل: دمج الميزة / إضافة ميزة / أساس — expected: عدد آباء آخر إصدار: 2
-الرسايل: دمج الميزة / أساس / إضافة ميزة
 - **skipped** git_roadmap/rebase_basics/git_rebase example 1 (runtime git not executed here)
 - **skipped** git_roadmap/rebase_basics/git_rebase example 2 (runtime git not executed here)
 - **skipped** git_roadmap/rebase_basics/rebase_vs_merge example 1 (runtime git not executed here)
