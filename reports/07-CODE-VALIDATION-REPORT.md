@@ -1,12 +1,12 @@
 # Code example validation
 
-Generated: 2026-12-22T00:40:52.115Z
+Generated: 2026-12-22T00:42:42.825Z
 
 | metric | count |
 |---|---|
 | executed | 1191 |
-| passed | 1191 |
-| failed | 0 |
+| passed | 1189 |
+| failed | 2 |
 | not executed | 2418 |
 
 - **skipped** django_roadmap/admin_basics/admin_site example 2 (runtime django not executed here)
@@ -56,6 +56,56 @@ Generated: 2026-12-22T00:40:52.115Z
 - **skipped** django_roadmap/custom_user/abstractuser example 3 (runtime django not executed here)
 - **skipped** django_roadmap/custom_user/abstractuser example 4 (runtime django not executed here)
 - **skipped** django_roadmap/database_optimization/database_indexing example 5 (runtime django not executed here)
+- **skipped** django_roadmap/deployment_prep/allowed_hosts example 1 (runtime django not executed here)
+- **skipped** django_roadmap/deployment_prep/allowed_hosts example 2 (runtime django not executed here)
+- **skipped** django_roadmap/deployment_prep/allowed_hosts example 3 (runtime django not executed here)
+- **skipped** django_roadmap/deployment_prep/allowed_hosts example 4 (runtime django not executed here)
+- **skipped** django_roadmap/deployment_prep/allowed_hosts example 5 (runtime django not executed here)
+- **skipped** django_roadmap/deployment_prep/debug_false example 1 (runtime django not executed here)
+- **skipped** django_roadmap/deployment_prep/debug_false example 2 (runtime django not executed here)
+- **skipped** django_roadmap/deployment_prep/debug_false example 3 (runtime django not executed here)
+- **skipped** django_roadmap/deployment_prep/debug_false example 4 (runtime django not executed here)
+- **skipped** django_roadmap/deployment_prep/debug_false example 5 (runtime django not executed here)
+- **skipped** django_roadmap/drf_advanced/filtering example 1 (runtime django not executed here)
+- **skipped** django_roadmap/drf_advanced/filtering example 2 (runtime django not executed here)
+- **skipped** django_roadmap/drf_advanced/filtering example 3 (runtime django not executed here)
+- **skipped** django_roadmap/drf_advanced/filtering example 4 (runtime django not executed here)
+- **skipped** django_roadmap/drf_advanced/filtering example 5 (runtime django not executed here)
+- **skipped** django_roadmap/drf_advanced/pagination example 1 (runtime django not executed here)
+- **skipped** django_roadmap/drf_advanced/pagination example 2 (runtime django not executed here)
+- **skipped** django_roadmap/drf_advanced/pagination example 3 (runtime django not executed here)
+- **skipped** django_roadmap/drf_advanced/pagination example 4 (runtime django not executed here)
+- **skipped** django_roadmap/drf_advanced/pagination example 5 (runtime django not executed here)
+- **skipped** django_roadmap/drf_advanced/throttling example 1 (runtime django not executed here)
+- **skipped** django_roadmap/drf_advanced/throttling example 2 (runtime django not executed here)
+- **skipped** django_roadmap/drf_advanced/throttling example 3 (runtime django not executed here)
+- **skipped** django_roadmap/drf_advanced/throttling example 4 (runtime django not executed here)
+- **skipped** django_roadmap/drf_advanced/throttling example 5 (runtime django not executed here)
+- **skipped** django_roadmap/drf_authentication/jwt example 1 (runtime django not executed here)
+- **skipped** django_roadmap/drf_authentication/jwt example 2 (runtime django not executed here)
+- **skipped** django_roadmap/drf_authentication/jwt example 3 (runtime django not executed here)
+- **skipped** django_roadmap/drf_authentication/jwt example 4 (runtime django not executed here)
+- **skipped** django_roadmap/drf_authentication/jwt example 5 (runtime django not executed here)
+- **skipped** django_roadmap/drf_authentication/permissions example 1 (runtime django not executed here)
+- **skipped** django_roadmap/drf_authentication/permissions example 2 (runtime django not executed here)
+- **skipped** django_roadmap/drf_authentication/permissions example 3 (runtime django not executed here)
+- **skipped** django_roadmap/drf_authentication/permissions example 4 (runtime django not executed here)
+- **skipped** django_roadmap/drf_authentication/permissions example 5 (runtime django not executed here)
+- **skipped** django_roadmap/drf_authentication/token_auth example 1 (runtime django not executed here)
+- **skipped** django_roadmap/drf_authentication/token_auth example 2 (runtime django not executed here)
+- **skipped** django_roadmap/drf_authentication/token_auth example 3 (runtime django not executed here)
+- **skipped** django_roadmap/drf_authentication/token_auth example 4 (runtime django not executed here)
+- **skipped** django_roadmap/drf_authentication/token_auth example 5 (runtime django not executed here)
+- **skipped** django_roadmap/drf_basics/api_views example 1 (runtime django not executed here)
+- **skipped** django_roadmap/drf_basics/api_views example 2 (runtime django not executed here)
+- **skipped** django_roadmap/drf_basics/api_views example 3 (runtime django not executed here)
+- **skipped** django_roadmap/drf_basics/api_views example 4 (runtime django not executed here)
+- **skipped** django_roadmap/drf_basics/api_views example 5 (runtime django not executed here)
+- **skipped** django_roadmap/drf_basics/serializers example 1 (runtime django not executed here)
+- **skipped** django_roadmap/drf_basics/serializers example 2 (runtime django not executed here)
+- **skipped** django_roadmap/drf_basics/serializers example 3 (runtime django not executed here)
+- **skipped** django_roadmap/drf_basics/serializers example 4 (runtime django not executed here)
+- **skipped** django_roadmap/drf_basics/serializers example 5 (runtime django not executed here)
 - **skipped** django_roadmap/drf_viewsets/viewsets example 1 (runtime django not executed here)
 - **skipped** django_roadmap/drf_viewsets/viewsets example 2 (runtime django not executed here)
 - **skipped** django_roadmap/drf_viewsets/viewsets example 3 (runtime django not executed here)
@@ -160,6 +210,16 @@ Generated: 2026-12-22T00:40:52.115Z
 - **skipped** django_roadmap/modelforms/modelform_save example 3 (runtime django not executed here)
 - **skipped** django_roadmap/modelforms/modelform_save example 4 (runtime django not executed here)
 - **skipped** django_roadmap/modelforms/modelform_save example 5 (runtime django not executed here)
+- **skipped** django_roadmap/monitoring/logging example 1 (runtime django not executed here)
+- **skipped** django_roadmap/monitoring/logging example 2 (runtime django not executed here)
+- **skipped** django_roadmap/monitoring/logging example 3 (runtime django not executed here)
+- **skipped** django_roadmap/monitoring/logging example 4 (runtime django not executed here)
+- **skipped** django_roadmap/monitoring/logging example 5 (runtime django not executed here)
+- **skipped** django_roadmap/monitoring/sentry example 1 (runtime django not executed here)
+- **skipped** django_roadmap/monitoring/sentry example 2 (runtime django not executed here)
+- **skipped** django_roadmap/monitoring/sentry example 3 (runtime django not executed here)
+- **skipped** django_roadmap/monitoring/sentry example 4 (runtime django not executed here)
+- **skipped** django_roadmap/monitoring/sentry example 5 (runtime django not executed here)
 - **skipped** django_roadmap/permissions/groups example 1 (runtime django not executed here)
 - **skipped** django_roadmap/permissions/groups example 2 (runtime django not executed here)
 - **skipped** django_roadmap/permissions/groups example 3 (runtime django not executed here)
@@ -426,6 +486,14 @@ Generated: 2026-12-22T00:40:52.115Z
 - **skipped** git_roadmap/hooks_basics/what_are_hooks example 1 (runtime git not executed here)
 - **skipped** git_roadmap/husky/husky_hooks example 1 (runtime git not executed here)
 - **skipped** git_roadmap/husky/husky_setup example 1 (runtime git not executed here)
+- **mismatch** git_roadmap/installation/user_setup example 2 — got: المؤلف: Instinct Agent
+البريد: agent@instinct.com — expected: المؤلف: سارة
+البريد: sara@example.com
+- **mismatch** git_roadmap/installation/user_setup example 3 — got: العام: sara@example.com
+المحلي: sara@company.com
+المسجل في الإصدار: agent@instinct.com — expected: العام: sara@example.com
+المحلي: sara@company.com
+المسجل في الإصدار: sara@company.com
 - **skipped** git_roadmap/interactive_rebase/rebase_i example 1 (runtime git not executed here)
 - **skipped** git_roadmap/interactive_rebase/reorder example 1 (runtime git not executed here)
 - **skipped** git_roadmap/interactive_rebase/reword example 1 (runtime git not executed here)
