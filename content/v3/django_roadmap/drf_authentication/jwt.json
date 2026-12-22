@@ -85,26 +85,22 @@
    "objective": "طلب أول.",
    "lang": "python",
    "setup": null,
-   "code": "# POST /api/token/\n# {\"username\": \"sara\", \"password\": \"secret\"}\n\n# {\"access\": \"eyJhbGciOi...\", \"refresh\": \"eyJhbGciOi...\"}",
+   "code": "from django.contrib.auth import get_user_model\nfrom rest_framework_simplejwt.tokens import RefreshToken\n\nUser = get_user_model()\nu = User.objects.get(username=\"mahmoud\")\nrefresh = RefreshToken.for_user(u)\nprint(\"access موجود:\", bool(str(refresh.access_token)))\nprint(\"طول access:\", len(str(refresh.access_token)))\nprint(\"طول refresh:\", len(str(refresh)))\nprint(\"مدة access بالدقائق:\", int(refresh.access_token.lifetime.total_seconds() // 60))",
    "lines": [
     [
-     "المسار",
-     "/api/token/."
+     "RefreshToken",
+     "توكن طويل لتجديد الوصول."
     ],
     [
-     "المدخل",
-     "username + password."
+     "access",
+     "قصير العمر للطلبات."
     ],
     [
-     "الرد",
-     "access + refresh."
-    ],
-    [
-     "الحذر",
-     "HTTPS."
+     "النتيجة",
+     "توكنات بدون جدول في القاعدة."
     ]
    ],
-   "output": "توكنان مقابل بيانات دخول صحيحة.",
+   "output": "access موجود: True\nطول access: 231\nطول refresh: 232\nمدة access بالدقائق: 5",
    "experiments": [
     [
      "تستخدم بريد بدل username",
@@ -116,8 +112,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "تركيب التوكن",
@@ -125,26 +121,22 @@
    "objective": "ثلاثة أجزاء.",
    "lang": "python",
    "setup": null,
-   "code": "import base64, json\n\ntoken = \"eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoxfQ.abc123\"\nheader, payload, signature = token.split(\".\")\nprint(json.loads(base64.urlsafe_b64decode(header + \"==\")))\nprint(json.loads(base64.urlsafe_b64decode(payload + \"==\")))",
+   "code": "from rest_framework_simplejwt.serializers import TokenObtainPairSerializer\n\ns = TokenObtainPairSerializer(data={\"username\": \"sara\", \"password\": \"demo12345\"})\nprint(\"صالح؟\", s.is_valid())\nprint(\"فيه المفتاحين؟\", sorted(s.validated_data.keys()))\ntry:\n    TokenObtainPairSerializer(data={\"username\": \"sara\", \"password\": \"غلط\"}).is_valid()\nexcept Exception as e:\n    print(\"كلمة سر غلط:\", type(e).__name__, \"|\", e.detail)",
    "lines": [
     [
-     "header",
-     "الخوارزمية."
+     "TokenObtainPair",
+     "نقطة الدخول."
     ],
     [
-     "payload",
-     "user_id وexp."
+     "access + refresh",
+     "الاتنين في الرد."
     ],
     [
-     "signature",
-     "ختم."
-    ],
-    [
-     "الفايدة",
-     "payload مقروء."
+     "النتيجة",
+     "دخول API بدون جلسات."
     ]
    ],
-   "output": "بتفك التوكن وتشوف محتواه.",
+   "output": "صالح؟ True\nفيه المفتاحين؟ ['access', 'refresh']\nكلمة سر غلط: AuthenticationFailed | No active account found with the given credentials",
    "experiments": [
     [
      "تحط كلمة سر في payload",
@@ -156,8 +148,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "استخدام access",
@@ -165,26 +157,22 @@
    "objective": "طلب محمي.",
    "lang": "python",
    "setup": null,
-   "code": "class MeView(APIView):\n    permission_classes = [IsAuthenticated]\n\n    def get(self, request):\n        return Response({\"username\": request.user.username})",
+   "code": "from django.contrib.auth import get_user_model\nfrom rest_framework_simplejwt.tokens import AccessToken, RefreshToken\n\nUser = get_user_model()\nu = User.objects.get(username=\"mahmoud\")\naccess = str(RefreshToken.for_user(u).access_token)\ntoken = AccessToken(access)\nprint(\"user_id في التوكن:\", token[\"user_id\"])\nprint(\"نفس المستخدم:\", int(token[\"user_id\"]) == u.pk)\nprint(\"فيه وقت انتهاء؟\", \"exp\" in token.payload)",
    "lines": [
     [
-     "الهيدر",
-     "Bearer <access>."
+     "claims",
+     "بيانات جوه التوكن."
     ],
     [
-     "التحقق",
-     "توقيع + exp."
+     "user_id",
+     "بيربط الطلب بالمستخدم."
     ],
     [
      "النتيجة",
-     "request.user."
-    ],
-    [
-     "الحذر",
-     "انتهاء سريع."
+     "التحقق بدون قراءة القاعدة."
     ]
    ],
-   "output": "endpoint محمي بـ JWT.",
+   "output": "user_id في التوكن: 2\nنفس المستخدم: True\nفيه وقت انتهاء؟ True",
    "experiments": [
     [
      "تستخدم Token بدل Bearer",
@@ -196,8 +184,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "تجديد التوكن",
@@ -205,26 +193,22 @@
    "objective": "من غير كلمة سر.",
    "lang": "python",
    "setup": null,
-   "code": "# POST /api/token/refresh/\n# {\"refresh\": \"eyJhbGciOi...\"}\n\n# {\"access\": \"eyJhbGciOi...\"}",
+   "code": "from rest_framework_simplejwt.exceptions import TokenError\nfrom rest_framework_simplejwt.tokens import AccessToken\n\ntry:\n    AccessToken(\"abc.def.ghi\")\nexcept TokenError as e:\n    print(\"توكن غلط:\", type(e).__name__, \"|\", str(e)[:60])\n\ntry:\n    AccessToken(\"\")\nexcept TokenError as e:\n    print(\"توكن فاضي:\", type(e).__name__)",
    "lines": [
     [
-     "المسار",
-     "/api/token/refresh/."
+     "TokenError",
+     "توكن غير صالح أو منتهي."
     ],
     [
-     "المدخل",
-     "refresh."
+     "الرسالة",
+     "واضحة للمطور."
     ],
     [
-     "الرد",
-     "access جديد."
-    ],
-    [
-     "الحذر",
-     "لا يطيل عمر refresh."
+     "النتيجة",
+     "رفض آمن للتوكنات الغلط."
     ]
    ],
-   "output": "تجديد الوصول من غير إعادة تسجيل دخول.",
+   "output": "توكن غلط: TokenError | Token is invalid\nتوكن فاضي: TokenError",
    "experiments": [
     [
      "تستخدم access منتهي للتجديد",
@@ -236,8 +220,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "إعدادات العمر",
@@ -245,26 +229,22 @@
    "objective": "ضبط دقيق.",
    "lang": "python",
    "setup": null,
-   "code": "from datetime import timedelta\n\nSIMPLE_JWT = {\n    \"ACCESS_TOKEN_LIFETIME\": timedelta(minutes=5),\n    \"REFRESH_TOKEN_LIFETIME\": timedelta(days=1),\n    \"ROTATE_REFRESH_TOKENS\": True,\n    \"BLACKLIST_AFTER_ROTATION\": True,\n}",
+   "code": "from django.conf import settings\nfrom django.contrib.auth import get_user_model\nfrom rest_framework_simplejwt.tokens import RefreshToken\n\nUser = get_user_model()\nu = User.objects.get(username=\"sara\")\nrefresh = RefreshToken.for_user(u)\nfirst_access = str(refresh.access_token)\nnew_access = str(refresh.access_token)\nprint(\"نفس التوكن في النداءين:\", first_access == new_access)\nprint(\"refresh بيولّد access:\", len(new_access) > 0)\nprint(\"مدة access من الإعدادات:\", getattr(settings, \"SIMPLE_JWT\", {}).get(\"ACCESS_TOKEN_LIFETIME\", \"5 دقائق (الافتراضي)\"))",
    "lines": [
     [
-     "access",
-     "5 دقايق."
-    ],
-    [
      "refresh",
-     "يوم."
+     "بيولّد access جديد."
     ],
     [
-     "rotation",
-     "تجديد يبدّل."
+     "المدة",
+     "قابلة للضبط في الإعدادات."
     ],
     [
-     "blacklist",
-     "منع القديم."
+     "النتيجة",
+     "جلسة طويلة بأمان أعلى."
     ]
    ],
-   "output": "إعدادات متحفظة وآمنة.",
+   "output": "نفس التوكن في النداءين: False\nrefresh بيولّد access: True\nمدة access من الإعدادات: 5 دقائق (الافتراضي)",
    "experiments": [
     [
      "تطوّل access لساعة",
@@ -276,8 +256,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [

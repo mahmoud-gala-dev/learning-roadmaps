@@ -85,26 +85,22 @@
    "objective": "أول خطوة.",
    "lang": "python",
    "setup": null,
-   "code": "import os\n\nDEBUG = os.environ.get(\"DEBUG\", \"False\") == \"True\"\nSECRET_KEY = os.environ[\"SECRET_KEY\"]",
+   "code": "import os\n\nfrom django.conf import settings\n\nprint(\"DEBUG من البيئة:\", os.environ.get(\"DEBUG\", \"غير متاح\"))\nprint(\"DEBUG الحالي:\", settings.DEBUG)\nprint(\"التوصية: DEBUG=False في الإنتاج دايمًا\")",
    "lines": [
     [
-     "الافتراضي",
-     "False."
+     "os.environ",
+     "الإعداد من البيئة."
     ],
     [
-     "SECRET_KEY",
-     "إلزامي."
+     "DEBUG=False",
+     "مفيش تفاصيل داخلية للمستخدم."
     ],
     [
-     "الفايدة",
-     "نفس الكود لكل بيئة."
-    ],
-    [
-     "الحذر",
-     "لا تكتب المفتاح في الكود."
+     "النتيجة",
+     "إعداد آمن للإنتاج."
     ]
    ],
-   "output": "الإعدادات من متغيرات البيئة.",
+   "output": "DEBUG من البيئة: غير متاح\nDEBUG الحالي: True\nالتوصية: DEBUG=False في الإنتاج دايمًا",
    "experiments": [
     [
      "تنسى المتغير",
@@ -116,8 +112,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "ملفات ثابتة",
@@ -125,26 +121,22 @@
    "objective": "collectstatic.",
    "lang": "python",
    "setup": null,
-   "code": "STATIC_URL = \"/static/\"\nSTATIC_ROOT = BASE_DIR / \"staticfiles\"\n\n# python manage.py collectstatic --noinput",
+   "code": "from django.test import Client, override_settings\n\nwith override_settings(DEBUG=False, ALLOWED_HOSTS=[\"example.com\"]):\n    r = Client(HTTP_HOST=\"evil.com\").get(\"/\")\nprint(\"هوست غير مسموح:\", r.status_code)\nprint(\"الصفحة فيها تفاصيل؟\", \"DisallowedHost\" in r.content.decode())",
    "lines": [
     [
-     "STATIC_ROOT",
-     "مجلد التجميع."
+     "ALLOWED_HOSTS",
+     "بيمنع الهوستات الغريبة."
     ],
     [
-     "collectstatic",
-     "نسخ الملفات."
+     "400",
+     "رد فوري بدون كود."
     ],
     [
-     "الخدمة",
-     "nginx أو whitenoise."
-    ],
-    [
-     "الحذر",
-     "بلا تجميع التنسيق يضيع."
+     "النتيجة",
+     "حماية من هجمات الهوست."
     ]
    ],
-   "output": "ملفات ثابتة جاهزة للنشر.",
+   "output": "هوست غير مسموح: 400\nالصفحة فيها تفاصيل؟ False",
    "experiments": [
     [
      "تنسى collectstatic",
@@ -156,8 +148,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "صفحة 500",
@@ -165,26 +157,22 @@
    "objective": "النتيجة.",
    "lang": "python",
    "setup": null,
-   "code": "# settings.py\nDEBUG = False\nALLOWED_HOSTS = [\"example.com\"]\n\n# templates/500.html\n<h1>حدث خطأ غير متوقع</h1>\n<p>جرّب تاني بعد شوية.</p>",
+   "code": "from django.test import Client, override_settings\n\nwith override_settings(DEBUG=False, ALLOWED_HOSTS=[\"testserver\"]):\n    r = Client().get(\"/missing-page/\")\nbody = r.content.decode()\nprint(\"الحالة:\", r.status_code)\nprint(\"فيه Traceback؟\", \"Traceback\" in body)\nprint(\"فيه مسارات داخلية؟\", \"site-packages\" in body)",
    "lines": [
     [
-     "بلا DEBUG",
-     "500 عام."
+     "404",
+     "صفحة عامة للمستخدم."
     ],
     [
-     "500.html",
-     "صفحة مخصصة."
+     "بدون تتبّع",
+     "مفيش مسارات داخلية."
     ],
     [
-     "الأمان",
-     "بلا تفاصيل."
-    ],
-    [
-     "الحذر",
-     "لازم قالب."
+     "النتيجة",
+     "لا تسريب معلومات."
     ]
    ],
-   "output": "خطأ بلا كشف تفاصيل.",
+   "output": "الحالة: 404\nفيه Traceback؟ False\nفيه مسارات داخلية؟ False",
    "experiments": [
     [
      "تترك 500.html",
@@ -196,8 +184,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "تسجيل الأخطاء بدل العرض",
@@ -205,26 +193,22 @@
    "objective": "مراقبة.",
    "lang": "python",
    "setup": null,
-   "code": "LOGGING = {\n    \"version\": 1,\n    \"handlers\": {\"file\": {\"class\": \"logging.FileHandler\", \"filename\": \"/var/log/django.log\"}},\n    \"loggers\": {\"django.request\": {\"handlers\": [\"file\"], \"level\": \"ERROR\"}},\n}",
+   "code": "from django.conf import settings\nfrom django.conf.urls.static import static\nfrom django.test import override_settings\n\nwith override_settings(DEBUG=True):\n    print(\"مع DEBUG=True:\", len(static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)))\nwith override_settings(DEBUG=False):\n    print(\"مع DEBUG=False:\", len(static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)))\nprint(\"في الإنتاج: السيرفر أو CDN بيقدّم الملفات\")",
    "lines": [
     [
-     "بلا DEBUG",
-     "الخطأ في اللوج."
+     "static()",
+     "بس في التطوير."
     ],
     [
-     "django.request",
-     "مسجل الطلبات."
+     "DEBUG=False",
+     "مفيش تقديم ملفات من Django."
     ],
     [
-     "الفايدة",
-     "تشخيص."
-    ],
-    [
-     "الحذر",
-     "اللوج فيه بيانات."
+     "النتيجة",
+     "الإنتاج محتاج خادم ملفات."
     ]
    ],
-   "output": "الأخطاء بتتسجل بدل ما تتعرض.",
+   "output": "مع DEBUG=True: 1\nمع DEBUG=False: 0\nفي الإنتاج: السيرفر أو CDN بيقدّم الملفات",
    "experiments": [
     [
      "تنسى اللوج",
@@ -236,8 +220,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "اختبار الإعدادات",
@@ -245,26 +229,22 @@
    "objective": "قبل النشر.",
    "lang": "python",
    "setup": null,
-   "code": "# python manage.py check --deploy\nSystem check identified some issues:\n\nWARNING?: (security.W004) You have not set a value for the SECURE_HSTS_SECONDS setting.\nWARNING?: (security.W018) You should not have DEBUG set to True in deployment.",
+   "code": "from django.conf import settings\nfrom django.test import Client, override_settings\n\nwith override_settings(DEBUG=False, ALLOWED_HOSTS=[\"example.com\"]):\n    ok = Client(HTTP_HOST=\"example.com\").get(\"/products/\").status_code\n    missing = Client(HTTP_HOST=\"example.com\").get(\"/__none__/\").status_code\nprint(\"صفحة موجودة:\", ok)\nprint(\"صفحة غير موجودة:\", missing)\nprint(\"DEBUG في الإعدادات:\", settings.DEBUG)\nprint(\"في الإنتاج: DEBUG من متغير بيئة مش True ثابت\")",
    "lines": [
     [
-     "check --deploy",
-     "فحص."
+     "DEBUG=False",
+     "السلوك الإنتاجي."
     ],
     [
-     "W018",
-     "DEBUG مفعّل."
+     "404/400",
+     "ردود عامة بدون تفاصيل."
     ],
     [
-     "W004",
-     "HSTS."
-    ],
-    [
-     "الفايدة",
-     "قائمة تحقق."
+     "النتيجة",
+     "نشر آمن."
     ]
    ],
-   "output": "أداة تكشف إعدادات خطر.",
+   "output": "صفحة موجودة: 200\nصفحة غير موجودة: 404\nDEBUG في الإعدادات: True\nفي الإنتاج: DEBUG من متغير بيئة مش True ثابت",
    "experiments": [
     [
      "تتجاهل التحذيرات",
@@ -276,8 +256,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [

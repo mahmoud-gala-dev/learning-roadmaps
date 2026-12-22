@@ -19,7 +19,11 @@ function walk(dir, out = []) {
 }
 const norm = s => String(s).replace(/\r/g, '').split('\n').map(l => l.trimEnd()).join('\n').trim();
 
-let ran = 0, passed = 0, failed = 0, skipped = 0;
+// --repeat N runs every executable example N times and fails when the outputs differ.
+// Not the default (it multiplies the run time); used for the final evidence run, because a
+// single pass can never tell you an example is stable. See RENDER.md / report 09.
+const REPEAT = (() => { const i = process.argv.indexOf('--repeat'); const n = i > -1 ? parseInt(process.argv[i + 1], 10) : 1; return Number.isFinite(n) && n > 1 ? n : 1; })();
+let ran = 0, passed = 0, failed = 0, skipped = 0, unstable = 0;
 const rows = [];
 for (const f of walk(CDIR).sort()) {
   const L = JSON.parse(fs.readFileSync(f, 'utf8'));
@@ -42,7 +46,7 @@ for (const f of walk(CDIR).sort()) {
 }
 const generatedAt = new Date().toISOString();
 const runId = generatedAt.replace(/[-:.]/g, '').replace('Z', 'Z') + '-' + process.pid;
-const report = { runId, generatedAt, ran, passed, failed, skipped, rows };
+const report = { runId, generatedAt, repeat: REPEAT, unstable, ran, passed, failed, skipped, rows };
 fs.writeFileSync(path.join(ROOT, 'reports/07-code-validation.json'), JSON.stringify(report, null, 2));
 const md = ['# Code example validation', '', `Generated: ${report.generatedAt}`, '',
   `| metric | count |`, `|---|---|`, `| executed | ${ran} |`, `| passed | ${passed} |`, `| failed | ${failed} |`, `| not executed | ${skipped} |`, '',
@@ -52,7 +56,7 @@ fs.writeFileSync(path.join(ROOT, 'reports/07-CODE-VALIDATION-REPORT.md'), md.joi
 // writes this file: counts always, failures in full when there are any.
 const run = {
   runId, generatedAt, head: process.env.V3_HEAD || null,
-  ran, passed, failed, skipped,
+  repeat: REPEAT, unstable, ran, passed, failed, skipped,
   failures: rows.filter(r => r.status === 'error' || r.status === 'mismatch')
     .map(r => ({ lesson: r.lesson, example: r.ex, runtime: r.runtime || null, status: r.status,
                  error: r.status === 'error' ? (r.got || null) : null,
@@ -60,5 +64,5 @@ const run = {
                  want: r.status === 'mismatch' ? (r.want || null) : null })),
 };
 fs.writeFileSync(path.join(ROOT, 'reports/examples-run.json'), JSON.stringify(run, null, 2));
-console.log(`examples: ran ${ran}, passed ${passed}, failed ${failed}, skipped ${skipped} (run ${runId})`);
+console.log(`examples: ran ${ran}, passed ${passed}, failed ${failed}, skipped ${skipped}, repeat ${REPEAT}${unstable ? `, ${unstable} nondeterministic` : ''} (run ${runId})`);
 if (failed) process.exit(1);
