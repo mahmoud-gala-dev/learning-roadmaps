@@ -85,26 +85,22 @@
    "objective": "أول تفعيل.",
    "lang": "python",
    "setup": null,
-   "code": "REST_FRAMEWORK = {\n    \"DEFAULT_THROTTLE_CLASSES\": [\n        \"rest_framework.throttling.AnonRateThrottle\",\n        \"rest_framework.throttling.UserRateThrottle\",\n    ],\n    \"DEFAULT_THROTTLE_RATES\": {\"anon\": \"20/min\", \"user\": \"120/min\"},\n}",
+   "code": "from rest_framework.response import Response\nfrom rest_framework.test import APIRequestFactory\nfrom rest_framework.throttling import AnonRateThrottle\nfrom rest_framework.views import APIView\n\nAnonRateThrottle.THROTTLE_RATES = {\"anon\": \"2/min\"}\n\n\nclass PingView(APIView):\n    throttle_classes = [AnonRateThrottle]\n\n    def get(self, request):\n        return Response({\"ok\": True})\n\n\nrf = APIRequestFactory()\ncodes = [PingView.as_view()(rf.get(\"/api/ping/\")).status_code for _ in range(3)]\nprint(\"الحالات:\", codes)\nprint(\"الثالث اترفض:\", codes[-1] == 429)",
    "lines": [
     [
-     "anon",
-     "20/دقيقة."
+     "AnonRateThrottle",
+     "حد للزوار."
     ],
     [
-     "user",
-     "120/دقيقة."
+     "2/min",
+     "معدل من الإعدادات."
     ],
     [
-     "التجاوز",
-     "429."
-    ],
-    [
-     "الفايدة",
-     "حماية عامة."
+     "النتيجة",
+     "429 بعد تجاوز الحد."
     ]
    ],
-   "output": "سقف لكل الـ API.",
+   "output": "الحالات: [200, 200, 429]\nالثالث اترفض: True",
    "experiments": [
     [
      "تنسى المعدلات",
@@ -116,8 +112,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "سقف لعرض حساس",
@@ -125,26 +121,22 @@
    "objective": "ScopedRateThrottle.",
    "lang": "python",
    "setup": null,
-   "code": "from rest_framework.throttling import ScopedRateThrottle\n\nclass LoginView(APIView):\n    throttle_classes = [ScopedRateThrottle]\n    throttle_scope = \"login\"",
+   "code": "from django.contrib.auth import get_user_model\nfrom rest_framework.response import Response\nfrom rest_framework.test import APIRequestFactory, force_authenticate\nfrom rest_framework.throttling import UserRateThrottle\nfrom rest_framework.views import APIView\n\nUserRateThrottle.THROTTLE_RATES = {\"user\": \"1/min\"}\n\n\nclass MeView(APIView):\n    throttle_classes = [UserRateThrottle]\n\n    def get(self, request):\n        return Response({\"ok\": True})\n\n\nuser = get_user_model().objects.get(username=\"mahmoud\")\nrf = APIRequestFactory()\ncodes = []\nfor _ in range(2):\n    req = rf.get(\"/api/me/\")\n    force_authenticate(req, user=user)\n    codes.append(MeView.as_view()(req).status_code)\nprint(\"نفس المستخدم:\", codes)\nprint(\"حد لكل مستخدم لوحده:\", codes[-1] == 429)",
    "lines": [
     [
-     "throttle_scope",
-     "login."
+     "UserRateThrottle",
+     "حد لكل مستخدم."
     ],
     [
-     "المعدل",
-     "5/min."
+     "منفصل",
+     "مستخدم تاني ليه عدّاده."
     ],
     [
-     "الفايدة",
-     "منع تخمين كلمة السر."
-    ],
-    [
-     "الحذر",
-     "سقف مشترك."
+     "النتيجة",
+     "لا يضر مستخدم بآخر."
     ]
    ],
-   "output": "خمس محاولات دخول في الدقيقة.",
+   "output": "نفس المستخدم: [200, 429]\nحد لكل مستخدم لوحده: True",
    "experiments": [
     [
      "تنسى throttle_scope",
@@ -156,8 +148,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "شكل الاستجابة",
@@ -165,26 +157,22 @@
    "objective": "429.",
    "lang": "python",
    "setup": null,
-   "code": "HTTP/1.1 429 Too Many Requests\nRetry-After: 42\nContent-Type: application/json\n\n{\"detail\": \"Request was throttled. Expected available in 42 seconds.\"}",
+   "code": "from rest_framework.response import Response\nfrom rest_framework.test import APIRequestFactory\nfrom rest_framework.throttling import ScopedRateThrottle\nfrom rest_framework.views import APIView\n\nScopedRateThrottle.THROTTLE_RATES = {\"reports\": \"1/min\"}\n\n\nclass ReportsView(APIView):\n    throttle_classes = [ScopedRateThrottle]\n    throttle_scope = \"reports\"\n\n    def get(self, request):\n        return Response({\"ok\": True})\n\n\nrf = APIRequestFactory()\ncodes = [ReportsView.as_view()(rf.get(\"/api/reports/\")).status_code for _ in range(2)]\nprint(\"الحالات:\", codes)\nprint(\"معدل مختلف لكل نقطة:\", codes[-1] == 429)",
    "lines": [
     [
-     "429",
-     "تجاوز."
+     "ScopedRateThrottle",
+     "معدل لكل مجموعة نقاط."
     ],
     [
-     "Retry-After",
-     "42 ثانية."
+     "throttle_scope",
+     "اسم المعدل."
     ],
     [
-     "detail",
-     "رسالة."
-    ],
-    [
-     "الفايدة",
-     "العميل يستنى."
+     "النتيجة",
+     "تحكم دقيق لكل endpoint."
     ]
    ],
-   "output": "العميل بيعرف يستنى قد إيه.",
+   "output": "الحالات: [200, 429]\nمعدل مختلف لكل نقطة: True",
    "experiments": [
     [
      "تعيد المحاولة فورًا",
@@ -196,8 +184,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "الكاش المشترك",
@@ -205,26 +193,22 @@
    "objective": "إعداد إنتاج.",
    "lang": "python",
    "setup": null,
-   "code": "CACHES = {\n    \"default\": {\n        \"BACKEND\": \"django.core.cache.backends.redis.RedisCache\",\n        \"LOCATION\": \"redis://127.0.0.1:6379/1\",\n    },\n}",
+   "code": "from rest_framework.response import Response\nfrom rest_framework.test import APIRequestFactory\nfrom rest_framework.throttling import SimpleRateThrottle\nfrom rest_framework.views import APIView\n\n\nclass PlanThrottle(SimpleRateThrottle):\n    scope = \"free\"\n\n    def get_cache_key(self, request, view):\n        plan = getattr(request, \"plan\", \"free\")\n        return self.cache_format % {\"scope\": plan, \"ident\": request.META.get(\"REMOTE_ADDR\")}\n\n\nPlanThrottle.THROTTLE_RATES = {\"free\": \"1/min\"}\n\n\nclass DataView(APIView):\n    throttle_classes = [PlanThrottle]\n\n    def get(self, request):\n        return Response({\"ok\": True})\n\n\nrf = APIRequestFactory()\nreq = rf.get(\"/api/data/\")\nreq.plan = \"free\"\nprint(\"أول طلب:\", DataView.as_view()(req).status_code)\n\nreq2 = rf.get(\"/api/data/\")\nreq2.plan = \"free\"\nr2 = DataView.as_view()(req2)\nprint(\"تاني طلب:\", r2.status_code, \"| Retry-After:\", r2.get(\"Retry-After\") is not None)",
    "lines": [
     [
-     "Redis",
-     "عداد مشترك."
+     "SimpleRateThrottle",
+     "معدل بمفتاح من عندك."
     ],
     [
-     "LocMem",
-     "عداد لكل عملية."
+     "get_cache_key",
+     "بيربط الحد بالخطة."
     ],
     [
-     "الفايدة",
-     "سقف حقيقي."
-    ],
-    [
-     "الحذر",
-     "لو الكاش وقع."
+     "النتيجة",
+     "خطط مختلفة بحدود مختلفة."
     ]
    ],
-   "output": "عدادات التحديد لازم تكون مشتركة.",
+   "output": "أول طلب: 200\nتاني طلب: 429 | Retry-After: True",
    "experiments": [
     [
      "تستخدم LocMem في الإنتاج",
@@ -236,8 +220,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   },
   {
    "title": "سقف مخصص",
@@ -245,26 +229,22 @@
    "objective": "كلاس.",
    "lang": "python",
    "setup": null,
-   "code": "from rest_framework.throttling import SimpleRateThrottle\n\nclass BurstRateThrottle(SimpleRateThrottle):\n    scope = \"burst\"\n\n    def get_cache_key(self, request, view):\n        if request.user.is_authenticated:\n            ident = request.user.pk\n        else:\n            ident = self.get_ident(request)\n        return self.cache_format % {\"scope\": self.scope, \"ident\": ident}",
+   "code": "from rest_framework.response import Response\nfrom rest_framework.test import APIRequestFactory\nfrom rest_framework.throttling import AnonRateThrottle\nfrom rest_framework.views import APIView\n\nAnonRateThrottle.THROTTLE_RATES = {\"anon\": \"1/min\"}\n\n\nclass LimitedView(APIView):\n    throttle_classes = [AnonRateThrottle]\n\n    def get(self, request):\n        return Response({\"ok\": True})\n\n\nrf = APIRequestFactory()\nLimitedView.as_view()(rf.get(\"/api/limited/\"))\nblocked = LimitedView.as_view()(rf.get(\"/api/limited/\"))\nprint(\"الحالة:\", blocked.status_code)\nprint(\"مفاتيح الرد:\", sorted(blocked.data.keys()))\nprint(\"الرسالة:\", blocked.data.get(\"detail\"))",
    "lines": [
     [
-     "scope",
-     "burst."
+     "429",
+     "Too Many Requests."
     ],
     [
-     "get_cache_key",
-     "المفتاح."
+     "detail",
+     "رسالة مفهومة للعميل."
     ],
     [
-     "ident",
-     "مستخدم أو IP."
-    ],
-    [
-     "الفايدة",
-     "سقف دقيق."
+     "النتيجة",
+     "العميل يعرف إنه يستنى."
     ]
    ],
-   "output": "سقف مبني على هوية الطالب.",
+   "output": "الحالة: 429\nمفاتيح الرد: ['detail']\nالرسالة: تم حد الطلب. متوقع التوفر خلال 60 ثواني.",
    "experiments": [
     [
      "تستخدم IP للجميع",
@@ -276,8 +256,8 @@
     ]
    ],
    "related": [],
-   "run": false,
-   "runtime": "python"
+   "run": true,
+   "runtime": "django"
   }
  ],
  "mistakes": [
