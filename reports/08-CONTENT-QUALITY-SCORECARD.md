@@ -1,6 +1,6 @@
 # 08 — Content quality scorecard
 
-Generated: 2026-12-22T00:34:30.276Z
+Generated: 2026-12-22T01:18:37.754Z
 
 Method: each lesson is scored against the brief's eight weighted criteria. Every point comes from a measurable
 fact (field lengths, counts, validator result, executed example result, rendered page). Semantic quality —
