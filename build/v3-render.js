@@ -109,6 +109,151 @@ function v3sol(t){
  flush();
  return out||v3ps(t);
 }
+/* ---------- per-lesson prompt: Claude Code / ChatGPT ----------
+   One click puts a self-contained prompt on the clipboard: the roadmap and the lesson, the whole
+   explanation, every code example with its line-by-line reading, the mistakes, the exercises and
+   the summary, plus what the model is asked to do with it. The small arrow beside each button opens
+   the platform in a new tab, so the reader pastes into a page that is already there.
+   Clipboard: navigator.clipboard on https, with the hidden-textarea + execCommand fallback the
+   phone browsers need when the async clipboard API is unavailable or refused. */
+function v3promptFor(ek){
+ var f=v3find(ek);if(!f)return '';
+ var rm=f[0],L=V3[ek];if(!L)return '';
+ var name=(typeof META!=='undefined'&&META[rm.id])?META[rm.id][1]:rm.id;
+ var P=[];
+ function add(h,t){t=String(t==null?'':t).trim();if(t)P.push(h+'\n'+t+'\n')}
+ P.push('أنت مدرّس برمجة خصوصي. هديك درس كامل من مسار تعليمي، وعايزك تشرحه لي من الأول بأسلوب مبسط جدًا خطوة بخطوة، بالعربي، وتشرح كل سطر كود.');
+ P.push('');
+ P.push('## المسار: '+name);
+ P.push('## الدرس: '+(L.titleAr||'')+(L.titleEn?' — '+L.titleEn:''));
+ if(L.difficulty)P.push('## المستوى: '+(V3LV[L.difficulty]||L.difficulty)+(L.level!==undefined?' · '+(V3LEVELS[L.level]||('المستوى '+L.level)):''));
+ if(L.estimatedMinutes)P.push('## الوقت المتوقع: '+L.estimatedMinutes+' دقيقة');
+ P.push('');
+ add('## مقدمة الدرس',L.introduction);
+ add('## الفكرة الأساسية (ما هو المفهوم؟)',L.what+(L.termEn?'\nالمصطلح بالإنجليزي: '+L.termEn:''));
+ add('## ليه محتاجينه؟',L.why);
+ if(L.analogy){
+  var an=L.analogy;
+  if(an.text)add('## تشبيه من الحياة',an.text);
+  if(an.examples&&an.examples.length)add('## تشبيهات إضافية',an.examples.map(function(e){return '- '+e.scene+' ⇒ '+e.maps}).join('\n'));
+  if(an.limits)add('## حدود التشبيه',an.limits);
+ }
+ if(L.terms&&L.terms.length)add('## مصطلحات الدرس',L.terms.map(function(t){return '- '+t.ar+' ('+t.en+'): '+(t.meaning||'')}).join('\n'));
+ if(L.syntax){
+  var sy='```'+(L.syntax.lang||'')+'\n'+(L.syntax.code||'')+'\n```';
+  if(L.syntax.notes&&L.syntax.notes.length)sy+='\n'+L.syntax.notes.map(function(n){return '- '+n}).join('\n');
+  add('## الصيغة (Syntax)',sy);
+ }
+ var exs=v3arr(L.examples);
+ if(exs.length){
+  var exb=[];
+  exs.forEach(function(e,i2){
+   var b='### مثال '+(i2+1)+': '+(e.title||'');
+   if(e.objective)b+='\nالهدف: '+e.objective;
+   if(e.code)b+='\n```'+(e.lang||'')+'\n'+e.code+'\n```';
+   if(e.lines&&e.lines.length)b+='\nشرح سطر بسطر:\n'+e.lines.map(function(p2){return '- '+p2[0]+' ⇒ '+p2[1]}).join('\n');
+   if(e.output)b+='\nالناتج:\n'+e.output;
+   if(e.experiments&&e.experiments.length)b+='\nجرّب تغيّر:\n'+e.experiments.map(function(x){var ch=Array.isArray(x)?x[0]:x.change,rs=Array.isArray(x)?x[1]:x.result;return '- '+ch+' ⇒ '+rs}).join('\n');
+   exb.push(b);
+  });
+  add('## أمثلة الكود وشرحها',exb.join('\n\n'));
+ }
+ var mis=v3arr(L.mistakes);
+ if(mis.length)add('## الأخطاء الشائعة',mis.map(function(m){
+  var b='### '+(m.title||'');
+  if(m.wrong)b+='\nكود غلط:\n```'+(m.lang||'')+'\n'+m.wrong+'\n```';
+  if(m.whyWrong)b+='\nليه غلط: '+m.whyWrong;
+  if(m.error)b+='\nاللي بيحصل: '+m.error;
+  if(m.right)b+='\nالكود الصح:\n```'+(m.lang||'')+'\n'+m.right+'\n```';
+  if(m.prevent)b+='\nإزاي تمنعه: '+m.prevent;
+  return b;
+ }).join('\n\n'));
+ if(L.bestPractices)add('## أفضل الممارسات','لازم:\n'+v3arr(L.bestPractices.must).map(function(t){return '- '+t}).join('\n')+'\nيفضل:\n'+v3arr(L.bestPractices.should).map(function(t){return '- '+t}).join('\n'));
+ var exc=v3arr(L.exercises);
+ if(exc.length)add('## تمارين عملية',exc.map(function(e,i2){return (i2+1)+') '+e.task+(e.hint?'\n   تلميح: '+e.hint:'')}).join('\n'));
+ var pr=L.miniProject||{};
+ if(pr.title)add('## مشروع صغير',pr.title+(pr.goal?' — '+pr.goal:'')+(v3arr(pr.requirements).length?'\nالمتطلبات:\n'+v3arr(pr.requirements).map(function(t){return '- '+t}).join('\n'):''));
+ add('## الملخص',v3arr(L.summary).map(function(t){return '- '+t}).join('\n'));
+ P.push('## المطلوب منك');
+ P.push('1. اشرح الدرس كله من الأول بأسلوب مبسط جدًا، كأنك بتشرح لحد أول مرة يسمع عن الموضوع، وبالعربي.');
+ P.push('2. اربط كل مفهوم بمثال من الحياة اليومية قبل ما تدخل في الكود.');
+ P.push('3. اشرح كل سطر كود في الأمثلة، ووضّح إيه اللي بيحصل وإيه اللي هيطلع.');
+ P.push('4. لو فيه جزء ناقص أو مختصر في المحتوى اللي فوق، كمّله من عندك وقول إنه إضافة.');
+ P.push('5. في الآخر: لخّص الدرس في 5 نقط، واعمل جدول مصطلحات عربي/إنجليزي، وادّيني 3 تمارين متدرجة واسألني أحلّهم واحد واحد.');
+ P.push('6. اسألني سؤال تأكيد بعد كل جزء كبير قبل ما تكمّل.');
+ return P.join('\n');
+}
+function v3toast(m){
+ var t=document.getElementById('v3toast');
+ if(!t){t=document.createElement('div');t.id='v3toast';t.setAttribute('role','status');t.setAttribute('aria-live','polite');document.body.appendChild(t)}
+ t.textContent=m;t.classList.add('on');
+ clearTimeout(window.__v3tt);window.__v3tt=setTimeout(function(){t.classList.remove('on')},3600);
+}
+function v3copy(text){
+ return new Promise(function(res){
+  var done=false;
+  function finish(ok){if(done)return;done=true;res(ok)}
+  function fallback(){
+   var ok=false;
+   try{
+    var ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');
+    ta.style.cssText='position:fixed;top:0;inset-inline-start:0;width:1px;height:1px;padding:0;border:0;opacity:0';
+    document.body.appendChild(ta);
+    var sel=window.getSelection?window.getSelection():null,prev=(sel&&sel.rangeCount)?sel.getRangeAt(0):null;
+    ta.select();ta.setSelectionRange(0,ta.value.length);
+    ok=document.execCommand('copy');
+    ta.remove();
+    if(prev&&sel){sel.removeAllRanges();sel.addRange(prev)}
+   }catch(e){ok=false}
+   return ok;
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+   navigator.clipboard.writeText(text).then(function(){finish(true)},function(){finish(fallback())});
+  }else finish(fallback());
+ });
+}
+window.v3ShowPrompt=function(ek,btn){
+ var box=document.querySelector('.v3pbox[data-ek="'+ek+'"]');
+ if(!box)return;
+ if(!box.dataset.filled){box.innerHTML='<pre dir="rtl"></pre>';box.querySelector('pre').textContent=v3promptFor(ek);box.dataset.filled='1'}
+ box.hidden=!box.hidden;
+ if(btn)btn.textContent=box.hidden?'اعرض البرومبت':'اخفي البرومبت';
+};
+window.v3Prompt=function(which,ek,btn){
+ var txt=v3promptFor(ek);
+ if(!txt){v3toast('مش قادر أجهّز البرومبت للدرس ده');return}
+ v3copy(txt).then(function(ok){
+  if(!ok){v3toast('المتصفح رفض النسخ التلقائي — البرومبت تحت، حدده وانسخه');window.v3ShowPrompt(ek,btn);return}
+  v3toast(which==='claude'?'✅ البرومبت اتنسخ — الصقه في Claude Code':'✅ البرومبت اتنسخ — الصقه في ChatGPT');
+  var bar=(btn&&btn.closest)?btn.closest('.v3askbar'):null;
+  if(bar){var a=bar.querySelector('.v3open[data-p="'+which+'"]');if(a)a.classList.add('hot')}
+ });
+};
+function v3askbar(ek){
+ var e=esc(ek);
+ return '<div class="v3askbar"><span class="v3askbl">🧠 اشرح الدرس على منصتك:</span>'
+  +'<button type="button" class="btn v3cp" onclick="v3Prompt(\'claude\',\''+e+'\',this)">📋 Claude Code</button>'
+  +'<a class="v3open" data-p="claude" href="https://claude.ai/new" target="_blank" rel="noopener" aria-label="افتح Claude Code في تاب جديد" title="افتح Claude Code">↗</a>'
+  +'<button type="button" class="btn v3cp" onclick="v3Prompt(\'chatgpt\',\''+e+'\',this)">📋 ChatGPT</button>'
+  +'<a class="v3open" data-p="chatgpt" href="https://chatgpt.com/" target="_blank" rel="noopener" aria-label="افتح ChatGPT في تاب جديد" title="افتح ChatGPT">↗</a>'
+  +'<button type="button" class="btn v3show" onclick="v3ShowPrompt(\''+e+'\',this)">اعرض البرومبت</button>'
+  +'</div><div class="v3pbox" data-ek="'+e+'" hidden></div>';
+}
+/* the header bar and the lesson-card bar were two font systems; the header's px variables never
+   reached the V3 card. Route the header's A-/A+ into the same --fx/--fc state so both controls do
+   one thing. Line spacing keeps the v1 handler, whose --rm-lh these rules already read. */
+(function(){
+ if(window.__v3fsHook)return;window.__v3fsHook=1;
+ document.addEventListener('click',function(e){
+  var b=(e.target&&e.target.closest)?e.target.closest('#rmBar button[data-k]'):null;
+  if(!b||typeof window.__fs!=='function')return;
+  var k=b.getAttribute('data-k'),d=parseFloat(b.getAttribute('data-d'))||0;
+  if(k!=='text'&&k!=='code')return;
+  e.preventDefault();e.stopPropagation();
+  window.__fs(k==='text'?'x':'c',d>0?0.1:-0.1);
+ },true);
+})();
+
 function v3Card(x){
  var L=V3[x.ek];if(!L)return '';
  var S=[];
@@ -219,6 +364,14 @@ lessonTab=function(r,dir){
  var first=holder.firstElementChild;
  var anchor=lc.querySelector('.c-beg')||lc.querySelector('.ltitle');
  if(anchor&&first)anchor.insertAdjacentElement('afterend',first);
+ /* The prompt buttons belong at the top of the lesson, next to the font controls. Inside the V3
+    card they sat about 1700px down the page, under the beginner block, where nobody scrolls. */
+ var _pi=lc.querySelector('.pinfo');
+ if(_pi){
+  var _old=lc.querySelector('.v3askwrap');if(_old)_old.remove();
+  var _wrap=document.createElement('div');_wrap.className='v3askwrap';
+  try{_wrap.innerHTML=v3askbar(x.ek);_pi.insertAdjacentElement('afterend',_wrap)}catch(e){}
+ }
  /* the legacy lesson view sometimes adds its own quiz/walkthrough cards after we insert the V3
     card, which left a quiz whose questions did not belong to the lesson. Watch the container and
     drop any legacy card that appears later. */
